@@ -561,6 +561,25 @@ For new Lean work, run `lake exe cache get` followed by the affected module's
 `lake build`; run `./dev/verify_next_phase.sh` when finishing a tranche. This
 is a regression workflow, not an extra gate on the existing results.
 
+> **C1 cost-optimization certificate (2026-11-27, session 119):** the scalar content of the 22+21
+> binary-riffle terminal schedule is LANDED in the new canonical module `Shufflemath/FiniteDeck/CostCertificate.lean`
+> (added to the `Shufflemath.lean` aggregator and `dev/verify_next_phase.sh`; full build green — 37/37 tests,
+> 0 sorry/admit). Contents: `leftCollisionBudget`/`rightCollisionBudget` (`C(50,2)/2^r` and `C(49,2)/2^s`),
+> `collisionBudget` (the `rowTV_22_21` row-bound shape `1225/2^r + 1176/2^s`), `terminalBudget` (`q3` +
+> `collisionBudget`), `q3_nonneg`/`collisionBudget_nonneg`/`terminalBudget_nonneg` (nonnegativity),
+> the `1/1000`-margin facts `leftCollisionBudget_20_gt` (`1/1000 < 1225/2^20`), `rightCollisionBudget_20_gt`
+> (`1/1000 < 1176/2^20`) and `riffles21_gt` (`1/1000 < 2401/2^21`), `terminalBudget_22_21_feasible`
+> (`q3 + 1225/2^22 + 1176/2^21 < 1/1000` — the scalar half of `terminal_22_21_anyDeck`), and
+> **`terminalBudget_feasible_ge_43`** — the exact scalar optimality under the sufficient bound: any `(r, s)`
+> with `terminalBudget r s < 1/1000` has `43 ≤ r + s` (the two-sided `r ≥ 21`/`s ≥ 21` squeeze — each
+> one-pile budget at `20` alone exceeds `1/1000` — then the `r = s = 21` exclusion via `2401/2^21 > 1/1000`).
+> The **cost export** `terminalBinaryProtocol` (three exchange steps + `r + s` riffle steps) +
+> `terminalBinaryProtocol_cost` (`3 * c_exchange + (r + s) * c_riffle`, `3 * c_exchange + 43 * c_riffle`
+> at 22+21) + `terminalBinaryProtocol_nonneg` is the explicit costed-schedule pin. This is certificate-optimality
+> over the sufficient bound, not a physical minimum claim; the operational unequal-binary schedule *equality*
+> (left-only 22-riffle ∘ right-only 21-riffle = the product pullback law) and the full Pareto-frontier
+> optimizer remain open follow-ups.
+
 ## Work queue in dependency order
 
 ### F1. Prove the exact Commander fiber count -- COMPLETE

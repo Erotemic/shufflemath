@@ -4621,5 +4621,19 @@ lake build Shufflemath._ProbeK1comb Shufflemath._ProbeK1uniform
 > arbitrary (p, c) and the fixed-pair Pick-level choice type.
 
 
+> **✅ (session 119, 2026-11-27) — the C1 cost-optimization certificate is LANDED** in a new canonical module
+> **`Shufflemath/FiniteDeck/CostCertificate.lean`** (added to the `Shufflemath.lean` aggregator and `dev/verify_next_phase.sh`).
+> Pure `Rat` arithmetic, no deck terms — the scalar content of the 22+21 binary-riffle terminal schedule:
+> `collisionBudget` (`1225/2^r + 1176/2^s`, the row-bound shape of `rowTV_22_21` at `(r, s)`), `terminalBudget`
+> (`q3` + `collisionBudget`), `terminalBudget_22_21_feasible` (`q3 + 1225/2^22 + 1176/2^21 < 1/1000`, the scalar
+> content of `terminal_22_21_anyDeck`'s budget), `terminalBudget_feasible_ge_43` (**exact scalar optimality under the
+> sufficient bound** — any `(r, s)` with budget `< 1/1000` needs `43 ≤ r + s`; the two-sided `r ≥ 21`/`s ≥ 21`
+> squeeze from `1225/2^20` and `1176/2^20` both exceeding `1/1000`, then the `r = s = 21` exclusion from
+> `2401/2^21 > 1/1000`), and the cost export `terminalBinaryProtocol`/`terminalBinaryProtocol_cost`
+> (`3 * c_exchange + (r + s) * c_riffle` — `3 * c_exchange + 43 * c_riffle` at 22+21) with its nonnegativity.
+> This lands the cost-optimization half of the C item (the scalar lower bound + the costed-schedule export);
+> the operational unequal-binary terminal schedule *equality* (left-only 22-riffle ∘ right-only 21-riffle =
+> the product pullback law) and the full Pareto-frontier optimizer remain open follow-ups.
+
 ## Do NOT stop (the standing directive)
 Compaction is not a stopping signal.  Continue from here.
