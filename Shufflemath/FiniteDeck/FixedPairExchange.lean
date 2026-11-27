@@ -1251,6 +1251,18 @@ theorem fixedPairHistKernel_run_stationary (hsum : (∑ i, n i) = N)
   rw [hraw] at hproj
   exact hproj.symm
 
+
+/-- **M1 export — the at-point identity for the quotient kernel**: the quotient row at an observed state
+(i.e. at the observation of some raw state `A`) is the raw kernel's pushforward through the observation —
+the M1/M2 row-mass form for the fixed-pair chain. -/
+theorem fixedPairHistKernel_at (i j : Fin p) (k : Nat) (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j)
+    (color : Fin N → Fin c) (A : Allocation N p n) :
+    fixedPairHistKernel i j k hij hki hkj color (histObserve N p c n color A) =
+      (fixedPairKernel A i j k hij hki hkj).map (histObserve N p c n color) := by
+  exact GenericQuotient.quotient_at (signedHist color)
+    (fun B => fixedPairKernel B i j k hij hki hkj)
+    (fun A' B' h => fixedPairKernel_strong_lumpable color A' B' h i j k hij hki hkj) A
+
 end FiniteDeck
 
 end Shufflemath
