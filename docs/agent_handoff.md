@@ -4568,5 +4568,23 @@ lake build Shufflemath._ProbeK1comb Shufflemath._ProbeK1uniform
 > content for the fixed-pair chain).
 
 
+> **✅ (session 115, 2026-11-27) — the fixed-pair allocation kernel is connected to `GenericQuotient.quotient`** in
+> `Shufflemath/FiniteDeck/FixedPairExchange.lean` (full build green — `lake build Shufflemath` 9045 jobs —
+> 37/37 tests pass, 0 sorry/admit). On top of the landed strong-lumpability and stationarity, the M1/M2-style chain
+> for the fixed-pair kernel is now instantiated (the exact gap the 2026-11-26 evening campaign review flagged as
+> remaining: "no general normalized fixed-pair allocation kernel connected to `GenericQuotient.quotient`"):
+> (1) **`fixedPairHistKernel`** — the reachable-quotient kernel over the signed-histogram observation
+> (`GenericQuotient.quotient (signedHist color) (fun A => fixedPairKernel A i j k hij hki hkj)`), the
+> histogram-level fixed-pair `k`-subset exchange as a genuine non-scalar kernel; (2) **`fixedPairHist_comp_square`**
+> — the commuting square (raw fixed-pair kernel pushed through the histogram observation equals the quotient
+> kernel applied after the observation — `GenericQuotient.quotient_intertwines` + the strong-lumpability hypothesis);
+> (3) **`fixedPairHistKernel_stationary`** — the quotient stationary law (`histStationary` pushforward stationary
+> under `fixedPairHistKernel`, via the landed `fixedPairKernel_uniformStationary` for the raw law +
+> `GenericQuotient.quotient_stationary`); and (4) **`fixedPairHist_run_observation`** — the all-step projection
+> (`(run K t μ).map histObserve = run Q t (μ.map histObserve)`). This is the B4 "general normalized fixed-pair
+> allocation kernel" headline — the reachable-quotient machinery now applies to the fixed-pair allocation-independent
+> choice type end-to-end.
+
+
 ## Do NOT stop (the standing directive)
 Compaction is not a stopping signal.  Continue from here.

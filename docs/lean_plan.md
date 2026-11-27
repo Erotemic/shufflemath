@@ -400,6 +400,24 @@ strategy note) — not faked; the finset-level content is the honest, landed hal
 > allocation-independent `Pick`-level k-subset exchange (the B4 "uniform allocations are stationary"
 > content for the fixed-pair chain). 0 sorries; full build green (9045 jobs), 37/37 tests.
 
+> **Session 115 (2026-11-27, continuation):** the fixed-pair allocation kernel is now connected to
+> `GenericQuotient.quotient` — the normalized histogram-level fixed-pair exchange kernel. On top of the
+> landed strong-lumpability (`fixedPairKernel_strong_lumpable`) and stationarity
+> (`fixedPairKernel_uniformStationary`), the M1/M2-style chain is instantiated for the fixed-pair kernel
+> (this is the exact gap the 2026-11-26 evening campaign review flagged as remaining: "no general normalized
+> fixed-pair allocation kernel connected to `GenericQuotient.quotient`"): (1) **`fixedPairHistKernel`** — the
+> reachable-quotient kernel over the signed-histogram observation (`GenericQuotient.quotient (signedHist color)
+> (fun A => fixedPairKernel A i j k hij hki hkj)`), the histogram-level fixed-pair `k`-subset exchange as a
+> genuine non-scalar kernel; (2) **`fixedPairHist_comp_square`** — the commuting square (raw fixed-pair kernel
+> pushed through the histogram observation equals the quotient kernel applied after the observation —
+> `GenericQuotient.quotient_intertwines` + the strong-lumpability hypothesis); (3) **`fixedPairHistKernel_stationary`** —
+> the quotient stationary law (`histStationary` pushforward stationary under `fixedPairHistKernel`, via the
+> landed `fixedPairKernel_uniformStationary` for the raw law + `GenericQuotient.quotient_stationary`); and
+> (4) **`fixedPairHist_run_observation`** — the all-step projection (`(run K t μ).map histObserve =
+> run Q t (μ.map histObserve)`). This is the B4 "general normalized fixed-pair allocation kernel" headline
+> — the reachable-quotient machinery now applies to the fixed-pair allocation-independent choice type end-to-end.
+> 0 sorries; full build green (9045 jobs), 37/37 tests.
+
 > **Next on the G5 thread:** the `G5capstone` multi-pile exchange kernel-equality (the B4
 > histogram lumping + stationary law + final kernel-equality headline). Precise diagnosis + steps:
 > `docs/planning/proof-strategies/2026-12-31-g5-multipile-state-and-walls.md`.

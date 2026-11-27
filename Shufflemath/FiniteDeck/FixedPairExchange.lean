@@ -1164,6 +1164,64 @@ theorem fixedPairKernel_uniformStationary (hsum : (∑ i, n i) = N)
   exact Shufflemath.detailedBalance_implies_stationary (uniformAlloc hsum)
     (fun B => fixedPairKernel B i j k hij hki hkj) hdb A
 
+
+/-- The normalized histogram-level fixed-pair exchange kernel — the reachable-quotient
+of the fixed-pair kernel over the signed-histogram observation: the histogram-level
+`k`-subset exchange realized as a genuine, non-scalar kernel. -/
+noncomputable def fixedPairHistKernel (i j : Fin p) (k : Nat)
+    (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j)
+    (color : Fin N → Fin c) :
+    FiniteKernel
+      (@GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color))
+      (@GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color)) :=
+  GenericQuotient.quotient (signedHist color)
+    (fun A => fixedPairKernel A i j k hij hki hkj)
+/-- The commuting square for the fixed-pair kernel: pushing the raw
+fixed-pair kernel through the histogram observation equals the quotient
+kernel applied after the observation — the M1-style square for the
+fixed-pair k-subset exchange. -/
+theorem fixedPairHist_comp_square (i j : Fin p) (k : Nat)
+    (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j)
+    (color : Fin N → Fin c) :
+    FiniteKernel.comp (fun A => fixedPairKernel A i j k hij hki hkj)
+        (FiniteKernel.deterministic (histObserve N p c n color)) =
+      FiniteKernel.comp (FiniteKernel.deterministic (histObserve N p c n color))
+        (fixedPairHistKernel i j k hij hki hkj color) := by
+  exact GenericQuotient.quotient_intertwines (signedHist color)
+    (fun A => fixedPairKernel A i j k hij hki hkj)
+    (fun A B h => fixedPairKernel_strong_lumpable color A B h i j k hij hki hkj)
+/-- **M1 export — the fixed-pair stationary law**: the uniform-allocation pushforward
+through the histogram observation (`histStationary`) is stationary under the
+fixed-pair quotient kernel. -/
+theorem fixedPairHistKernel_stationary (hsum : (∑ i, n i) = N)
+    (i j : Fin p) (k : Nat) (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j)
+    (color : Fin N → Fin c) :
+    FiniteKernel.apply (histStationary N p c n hsum color)
+        (fixedPairHistKernel i j k hij hki hkj color) =
+      histStationary N p c n hsum color := by
+  have hμ : FiniteKernel.apply (uniformAlloc hsum)
+      (fun B => fixedPairKernel B i j k hij hki hkj) = uniformAlloc hsum := by
+    ext A
+    exact fixedPairKernel_uniformStationary hsum i j k hij hki hkj A
+  exact GenericQuotient.quotient_stationary (signedHist color)
+    (fun A => fixedPairKernel A i j k hij hki hkj)
+    (fun A B h => fixedPairKernel_strong_lumpable color A B h i j k hij hki hkj)
+    (uniformAlloc hsum) hμ
+/-- **M1 export — all-step projection for the fixed-pair chain**: the histogram law
+after `t` steps of the fixed-pair kernel is the `t`-step run of the quotient kernel
+from the projected start. -/
+theorem fixedPairHist_run_observation (t : Nat) (μ : Dist (Allocation N p n))
+    (i j : Fin p) (k : Nat) (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j)
+    (color : Fin N → Fin c) :
+    (FiniteKernel.run (fun A => fixedPairKernel A i j k hij hki hkj) t μ).map
+        (histObserve N p c n color) =
+      FiniteKernel.run (fixedPairHistKernel i j k hij hki hkj color) t
+        (μ.map (histObserve N p c n color)) := by
+  exact GenericQuotient.run_observation (histObserve N p c n color)
+    (fun A => fixedPairKernel A i j k hij hki hkj)
+    (fixedPairHistKernel i j k hij hki hkj color)
+    (fixedPairHist_comp_square i j k hij hki hkj color) t μ
+
 end FiniteDeck
 
 end Shufflemath
