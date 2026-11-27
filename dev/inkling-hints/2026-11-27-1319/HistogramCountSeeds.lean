@@ -49,7 +49,7 @@ theorem fiber_card_mul {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [De
     intro y
     rw [Fintype.card_subtype]
     exact h y
-  simp only [hc, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  simp [hc]
 
 -- A cell-preserving pointwise map implies both color preservation and the
 -- intended allocation relabeling. This avoids constructing another sigmaEquiv.
