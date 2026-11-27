@@ -82,3 +82,5 @@ public import Shufflemath.FiniteDeck.GeneralSchedule
 public import Shufflemath.FiniteDeck.BinaryStableSort
 public import Shufflemath.FiniteDeck.FixedPairExchange
 public import Shufflemath.FiniteDeck.FixedPairQuotient
+public import Shufflemath.FiniteDeck.AllocationProjection
+public import Shufflemath.FiniteDeck.HistogramCounts

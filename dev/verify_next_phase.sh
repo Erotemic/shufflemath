@@ -83,8 +83,10 @@ lake build \
   Shufflemath.FiniteDeck.TerminalResetLower \
   Shufflemath.FiniteDeck.GeneralSchedule \
   Shufflemath.FiniteDeck.BinaryStableSort \
-  Shufflemath.FiniteDeck.FixedPairExchange
-  Shufflemath.FiniteDeck.FixedPairQuotient
+  Shufflemath.FiniteDeck.FixedPairExchange \
+  Shufflemath.FiniteDeck.FixedPairQuotient \
+  Shufflemath.FiniteDeck.AllocationProjection \
+  Shufflemath.FiniteDeck.HistogramCounts
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace
