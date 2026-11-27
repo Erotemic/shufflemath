@@ -418,6 +418,18 @@ strategy note) — not faked; the finset-level content is the honest, landed hal
 > — the reachable-quotient machinery now applies to the fixed-pair allocation-independent choice type end-to-end.
 > 0 sorries; full build green (9045 jobs), 37/37 tests.
 
+> **Session 116 (2026-11-27, continuation):** the t-step run-stationary law for the fixed-pair chain —
+> (1) **`fixedPairKernel_run_stationary`** — the uniform-allocation law is stationary under any number of
+> fixed-pair kernel applications (`run`): the one-step law (`fixedPairKernel_uniformStationary`) iterates
+> through `Markov.stationary_run`; (2) **`fixedPairHistKernel_run_stationary`** — the M1/M2-style
+> all-step projection for the quotient kernel: the `histStationary` pushforward law is stationary under any
+> number of `fixedPairHistKernel` applications — `fixedPairHist_run_observation` + the raw t-step invariance.
+> This closes the M1/M2 story for the fixed-pair chain: one-step stationarity (`fixedPairHistKernel_stationary`,
+> session 115) + the all-step projection (`fixedPairHist_run_observation`, session 115) now yield
+> t-step stationarity of the quotient kernel under the uniform-allocation pushforward. The B4 fixed-pair chain is
+> complete end-to-end: kernel machinery → reverse construction + symmetry → transport (strong lumpability) →
+> quotient kernel → one-step + t-step stationarity. 0 sorries; full build green (9045 jobs), 37/37 tests.
+
 > **Next on the G5 thread:** the `G5capstone` multi-pile exchange kernel-equality (the B4
 > histogram lumping + stationary law + final kernel-equality headline). Precise diagnosis + steps:
 > `docs/planning/proof-strategies/2026-12-31-g5-multipile-state-and-walls.md`.

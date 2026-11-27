@@ -4586,5 +4586,17 @@ lake build Shufflemath._ProbeK1comb Shufflemath._ProbeK1uniform
 > choice type end-to-end.
 
 
+> **✅ (session 116, 2026-11-27) — t-step run-stationary law for the fixed-pair chain** in
+> `Shufflemath/FiniteDeck/FixedPairExchange.lean` (full build green — `lake build Shufflemath` 9045 jobs —
+> 37/37 tests pass, 0 sorry/admit). On top of the landed quotient kernel (`fixedPairHistKernel`, session 115),
+> two further theorems close the M1/M2 story for the fixed-pair chain: (1) **`fixedPairKernel_run_stationary`** —
+> the uniform-allocation law is stationary under any number of fixed-pair kernel applications (`run`), via
+> `Markov.stationary_run` applied to the one-step law (`fixedPairKernel_uniformStationary`); and (2)
+> **`fixedPairHistKernel_run_stationary`** — the quotient-kernel t-step projection: the `histStationary` pushforward
+> law is stationary under any number of `fixedPairHistKernel` applications, via `fixedPairHist_run_observation`
+> (session 115) + the raw t-step invariance. The B4 fixed-pair chain is complete end-to-end: kernel machinery →
+> reverse construction + symmetry → transport (strong lumpability) → quotient kernel → one-step + t-step stationarity.
+
+
 ## Do NOT stop (the standing directive)
 Compaction is not a stopping signal.  Continue from here.

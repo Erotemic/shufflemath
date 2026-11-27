@@ -1222,6 +1222,35 @@ theorem fixedPairHist_run_observation (t : Nat) (μ : Dist (Allocation N p n))
     (fixedPairHistKernel i j k hij hki hkj color)
     (fixedPairHist_comp_square i j k hij hki hkj color) t μ
 
+
+/-- **t-step uniform-law invariance**: the uniform-allocation law is stationary under every number of
+fixed-pair kernel applications (`run`).  The one-step law (`fixedPairKernel_uniformStationary`) iterates
+through `stationary_run`. -/
+theorem fixedPairKernel_run_stationary (hsum : (∑ i, n i) = N)
+    (t : Nat) (i j : Fin p) (k : Nat) (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j) :
+    FiniteKernel.run (fun A => fixedPairKernel A i j k hij hki hkj) t (uniformAlloc hsum) =
+      uniformAlloc hsum := by
+  have hμ : FiniteKernel.apply (uniformAlloc hsum)
+      (fun B => fixedPairKernel B i j k hij hki hkj) = uniformAlloc hsum := by
+    ext A
+    exact fixedPairKernel_uniformStationary hsum i j k hij hki hkj A
+  exact stationary_run t (uniformAlloc hsum)
+    (fun B => fixedPairKernel B i j k hij hki hkj) hμ
+
+/-- **M1 export — t-step stationary law for the quotient kernel**: the histStationary law is stationary
+under any number of fixed-pair quotient-kernel applications.  Via the raw t-step invariance + the
+all-step projection (`fixedPairHist_run_observation`). -/
+theorem fixedPairHistKernel_run_stationary (hsum : (∑ i, n i) = N)
+    (t : Nat) (i j : Fin p) (k : Nat) (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j)
+    (color : Fin N → Fin c) :
+    FiniteKernel.run (fixedPairHistKernel i j k hij hki hkj color) t
+        (histStationary N p c n hsum color) =
+      histStationary N p c n hsum color := by
+  have hraw := fixedPairKernel_run_stationary hsum t i j k hij hki hkj
+  have hproj := fixedPairHist_run_observation t (uniformAlloc hsum) i j k hij hki hkj color
+  rw [hraw] at hproj
+  exact hproj.symm
+
 end FiniteDeck
 
 end Shufflemath
