@@ -4598,5 +4598,13 @@ lake build Shufflemath._ProbeK1comb Shufflemath._ProbeK1uniform
 > reverse construction + symmetry → transport (strong lumpability) → quotient kernel → one-step + t-step stationarity.
 
 
+> **✅ (session 117, 2026-11-27) — at-point identity for the fixed-pair quotient kernel** in
+> `Shufflemath/FiniteDeck/FixedPairExchange.lean` (full build green — 9045 jobs — 37/37 tests pass, 0 sorry/admit).
+> **`fixedPairHistKernel_at`** — the quotient row at an observed state (`histObserve (A)`) is the raw kernel's
+> pushforward through the observation (`GenericQuotient.quotient_at` + strong lumpability), the M1/M2 row-mass form
+> for the fixed-pair chain. The four M1/M2-style laws are now exposed as one named fixed-pair API: kernel · commuting
+> square · one-step + t-step stationarity · all-step projection · at-point identity.
+
+
 ## Do NOT stop (the standing directive)
 Compaction is not a stopping signal.  Continue from here.

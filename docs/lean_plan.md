@@ -430,6 +430,15 @@ strategy note) — not faked; the finset-level content is the honest, landed hal
 > complete end-to-end: kernel machinery → reverse construction + symmetry → transport (strong lumpability) →
 > quotient kernel → one-step + t-step stationarity. 0 sorries; full build green (9045 jobs), 37/37 tests.
 
+> **Session 117 (2026-11-27, continuation):** the at-point identity for the fixed-pair quotient kernel —
+> **`fixedPairHistKernel_at`** — the quotient row at an observed state (`histObserve rfl` at `A`) is the
+> raw kernel's pushforward through the observation (`GenericQuotient.quotient_at` + strong lumpability):
+> the M1/M2 row-mass form for the fixed-pair chain. The four M1/M2-style laws are now exposed as one
+> named fixed-pair API: **kernel** (`fixedPairHistKernel`) · **commuting square** (`fixedPairHist_comp_square`) ·
+> **one-step + t-step stationarity** (`fixedPairHistKernel_stationary` / `fixedPairHistKernel_run_stationary`) ·
+> **all-step projection** (`fixedPairHist_run_observation`) · **at-point identity** (`fixedPairHistKernel_at`).
+> 0 sorries; full build green (9045 jobs), 37/37 tests.
+
 > **Next on the G5 thread:** the `G5capstone` multi-pile exchange kernel-equality (the B4
 > histogram lumping + stationary law + final kernel-equality headline). Precise diagnosis + steps:
 > `docs/planning/proof-strategies/2026-12-31-g5-multipile-state-and-walls.md`.
