@@ -31,6 +31,9 @@ layers build on.
 /-- A deck of `N` named cards: a bijection of the `N` positions. -/
 abbrev Deck (N : Nat) := Equiv.Perm (Fin N)
 
+/-- The deck type is always inhabited (the identity deck). -/
+noncomputable instance : Nonempty (Deck N) := ⟨Equiv.refl (Fin N)⟩
+
 /-- The set of cards in the left pile: a `Finset` of `m` of the `N` cards. -/
 abbrev Membership (N m : Nat) := {S : Finset (Fin N) // S.card = m}
 
