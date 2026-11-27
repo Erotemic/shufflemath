@@ -84,6 +84,7 @@ lake build \
   Shufflemath.FiniteDeck.GeneralSchedule \
   Shufflemath.FiniteDeck.BinaryStableSort \
   Shufflemath.FiniteDeck.FixedPairExchange
+  Shufflemath.FiniteDeck.FixedPairQuotient
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace
