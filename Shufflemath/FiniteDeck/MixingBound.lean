@@ -447,5 +447,203 @@ theorem positionSwapKernel_tv_first_step (hN : 0 < N) (u v : Fin N) (huv : u ≠
     exact le_refl _
   refine hbound.trans (by rw [hsum]; exact hFinal)
 
+
+/-! ### The run-t contraction bound (F2)
+
+The one-step contraction bound above (`positionSwapKernel_tv_first_step`) is the
+`t = 1` case of the strong t-step contraction: two adjacent decks stay at TV at
+most `(1 - 4 / N^2)^t` after `t` folds of the position-swap kernel. The induction
+matches the t = 0/1 pattern of the first-step proof: a `run` after a coupled
+first noise identifies as a shared uniform law over per-pair run laws
+(`positionSwapKernel_run_map_mixture`), the per-pair continuation TV is bounded
+by the t-step IH on the complement of the mismatch set, and the four mismatched
+pairs contribute zero. -/
+
+/-- **Adjacency under precomposition**: precomposing a transposition with a deck
+bijection is a transposition of the preimages. -/
+theorem transposition_transposition_precompose (tz : Fin N ≃ Fin N) (u v : Fin N)
+    (huv : u ≠ v) (d : Deck N) :
+    tz.trans ((transposition u v).trans d) =
+      (transposition (tz.symm u) (tz.symm v)).trans (tz.trans d) := by
+  have hvu : v ≠ u := fun h => huv h.symm
+  ext x
+  simp only [Equiv.trans_apply, transposition_apply, cardTransposition]
+  by_cases hux : x = tz.symm u
+  · subst hux
+    simp [Equiv.apply_symm_apply, cardTransposition, hvu, huv]
+  · by_cases hvx : x = tz.symm v
+    · subst hvx
+      simp [Equiv.apply_symm_apply, cardTransposition, hvu, huv]
+    · have h1 : tz x ≠ u := by
+        intro h
+        have hx : x = tz.symm u := by
+          have hh := congrArg tz.symm h
+          rw [Equiv.symm_apply_apply] at hh
+          exact hh
+        exact hux hx
+      have h2 : tz x ≠ v := by
+        intro h
+        have hx : x = tz.symm v := by
+          have hh := congrArg tz.symm h
+          rw [Equiv.symm_apply_apply] at hh
+          exact hh
+        exact hvx hx
+      simp [cardTransposition, h1, h2, hux, hvx]
+
+/-- **Run after a uniform pushforward**: running the position-swap kernel `t` times
+from a uniform-over-pairs deck is the shared uniform law over the per-pair run
+laws. The kernel-level content of the first-step coupling. -/
+theorem positionSwapKernel_run_map_mixture (hN : 0 < N) {X : Type*} [Fintype X] [Nonempty X]
+    (f : X → Deck N) (t : Nat) :
+    FiniteKernel.run (positionSwapKernel hN) t ((GSR.uniformDist X).map f) =
+      FiniteKernel.apply (GSR.uniformDist X)
+        (fun z => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass (f z))) := by
+  rw [FiniteKernel.run_compPow, GSR.apply_map_kernel]
+  have h : (fun z => (FiniteKernel.compPow (positionSwapKernel hN) t) (f z)) =
+      fun z => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass (f z)) := by
+    funext z
+    rw [FiniteKernel.run_compPow, FiniteKernel.apply_pointMass]
+  exact congrArg (fun K => FiniteKernel.apply (GSR.uniformDist X) K) h
+
+/-- **The t-step run-t contraction bound** (F2): two adjacent decks — differing by
+one position transposition — are at TV at most `(1 - 4 / N^2)^t` after `t` folds
+of the uniform position-swap kernel, with a point-mass start. -/
+theorem positionSwapKernel_run_tv_le (hN : 0 < N) :
+    ∀ (t : Nat) (d e : Deck N) (u v : Fin N) (huv : u ≠ v)
+      (he : e = (transposition u v).trans d),
+      Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))
+        (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e)) ≤
+      (1 - 4 / (N : Rat) ^ 2) ^ t := by
+  haveI : Nonempty (Fin N × Fin N) := ⟨(⟨0, hN⟩, ⟨0, hN⟩)⟩
+  intro t
+  induction t with
+  | zero =>
+    intro d e u v huv he
+    show Dist.tv (Dist.pointMass d) (Dist.pointMass e) ≤ (1 - 4 / N ^ 2) ^ 0
+    rw [pow_zero]
+    exact Dist.tv_le_one _ _
+  | succ t ih =>
+    intro d e u v huv he
+    show Dist.tv (FiniteKernel.run (positionSwapKernel hN) t
+        (FiniteKernel.apply (Dist.pointMass d) (positionSwapKernel hN)))
+        (FiniteKernel.run (positionSwapKernel hN) t
+        (FiniteKernel.apply (Dist.pointMass e) (positionSwapKernel hN))) ≤
+      (1 - 4 / (N : Rat) ^ 2) ^ (Nat.succ t)
+    rw [FiniteKernel.apply_pointMass, FiniteKernel.apply_pointMass]
+    rw [positionSwapKernel_eq hN d, positionSwapKernel_eq hN e]
+    have he2 : (GSR.uniformDist (Fin N × Fin N)).map
+        (fun ab => (transposition ab.1 ab.2).trans e) =
+        (GSR.uniformDist (Fin N × Fin N)).map
+        (fun ab => (transposition (phiSwap u v ab).1 (phiSwap u v ab).2).trans e) :=
+      (uniformDist_map_bijection_comp (phiEquiv u v huv) _).symm
+    rw [he2]
+    rw [FiniteKernel.run_compPow]
+    rw [FiniteKernel.run_compPow]
+    rw [GSR.apply_map_kernel]
+    rw [GSR.apply_map_kernel]
+    have hk1 : (fun z : Fin N × Fin N => (FiniteKernel.compPow (positionSwapKernel hN) t) ((transposition z.1 z.2).trans d)) =
+        fun z : Fin N × Fin N => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass ((transposition z.1 z.2).trans d)) := by
+      funext z
+      rw [FiniteKernel.run_compPow, FiniteKernel.apply_pointMass]
+    have hk2 : (fun z : Fin N × Fin N => (FiniteKernel.compPow (positionSwapKernel hN) t) ((transposition (phiSwap u v z).1 (phiSwap u v z).2).trans e)) =
+        fun z : Fin N × Fin N => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass ((transposition (phiSwap u v z).1 (phiSwap u v z).2).trans e)) := by
+      funext z
+      rw [FiniteKernel.run_compPow, FiniteKernel.apply_pointMass]
+    have e1 := congrArg (fun K => FiniteKernel.apply (GSR.uniformDist (Fin N × Fin N)) K) hk1
+    have e2 := congrArg (fun K => FiniteKernel.apply (GSR.uniformDist (Fin N × Fin N)) K) hk2
+    rw [e1, e2]
+    have hpm := Dist.pairedMixtureTV (GSR.uniformDist (Fin N × Fin N))
+      (fun z : Fin N × Fin N => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass ((transposition z.1 z.2).trans d)))
+      (fun z : Fin N × Fin N => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass ((transposition (phiSwap u v z).1 (phiSwap u v z).2).trans e)))
+    refine hpm.trans ?_
+    have hmass : ∀ w : Fin N × Fin N, Dist.mass (GSR.uniformDist (Fin N × Fin N)) w =
+        ((N * N : Nat) : Rat)⁻¹ := fun w => by
+      rw [GSR.mass_uniformDist]
+      congr 1
+      simp [Fintype.card_prod, Fintype.card_fin]
+    have hterm : ∀ z : Fin N × Fin N,
+        Dist.mass (GSR.uniformDist (Fin N × Fin N)) z *
+          Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass ((transposition z.1 z.2).trans d)))
+            (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass ((transposition (phiSwap u v z).1 (phiSwap u v z).2).trans e))) ≤
+        Dist.mass (GSR.uniformDist (Fin N × Fin N)) z *
+          (if z ∈ fourthSet u v then (0 : Rat) else (1 - 4 / (N : Rat) ^ 2) ^ t) := by
+      intro z
+      by_cases hz : z ∈ fourthSet u v
+      · rw [if_pos hz]
+        have heq : (transposition z.1 z.2).trans d =
+            (transposition (phiSwap u v z).1 (phiSwap u v z).2).trans e :=
+          (act_map_eq_act_phiSwap u v huv d e he z).mpr hz
+        rw [heq]
+        simp [Dist.tv_self]
+      · rw [if_neg hz]
+        have hz4set : z ≠ (u, v) ∧ z ≠ (u, u) ∧ z ≠ (v, u) ∧ z ≠ (v, v) := by
+          simp only [fourthSet, Finset.mem_insert, Finset.mem_singleton] at hz
+          push_neg at hz
+          exact hz
+        have hphi : phiSwap u v z = z := phiSwap_fixed_outside u v z
+          hz4set.1 hz4set.2.1 hz4set.2.2.1 hz4set.2.2.2
+        have hφ : (transposition (phiSwap u v z).1 (phiSwap u v z).2).trans e =
+            (transposition z.1 z.2).trans e := by
+          rw [hphi]
+        rw [hφ]
+        have hadj : (transposition z.1 z.2).trans e =
+            (transposition ((transposition z.1 z.2).symm u) ((transposition z.1 z.2).symm v)).trans
+              ((transposition z.1 z.2).trans d) := by
+          have h := transposition_transposition_precompose (transposition z.1 z.2) u v huv d
+          rw [← he] at h
+          exact h
+        have hdisj : (transposition z.1 z.2).symm u ≠ (transposition z.1 z.2).symm v := by
+          intro h
+          exact huv ((transposition z.1 z.2).symm.injective h)
+        have ihtv := ih ((transposition z.1 z.2).trans d) ((transposition z.1 z.2).trans e)
+          ((transposition z.1 z.2).symm u) ((transposition z.1 z.2).symm v) hdisj hadj
+        apply mul_le_mul_of_nonneg_left ihtv
+        exact Dist.mass_nonneg _ _
+    calc (∑ z : Fin N × Fin N, Dist.mass (GSR.uniformDist (Fin N × Fin N)) z *
+          Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass ((transposition z.1 z.2).trans d)))
+            (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass ((transposition (phiSwap u v z).1 (phiSwap u v z).2).trans e))))
+        ≤ ∑ z : Fin N × Fin N, Dist.mass (GSR.uniformDist (Fin N × Fin N)) z *
+            (if z ∈ fourthSet u v then (0 : Rat) else (1 - 4 / (N : Rat) ^ 2) ^ t) :=
+        Finset.sum_le_sum fun z _ => hterm z
+      _ = ((N * N - 4 : Nat) : Rat) * ((N * N : Nat) : Rat)⁻¹ * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+        simp only [hmass]
+        have hflipped : (Finset.univ : Finset (Fin N × Fin N)).sum
+            (fun z => ((N * N : Nat) : Rat)⁻¹ * (if z ∈ fourthSet u v then (0 : Rat)
+              else (1 - 4 / (N : Rat) ^ 2) ^ t)) =
+            (Finset.univ : Finset (Fin N × Fin N)).sum
+              (fun z => ((N * N : Nat) : Rat)⁻¹ * (if ¬ z ∈ fourthSet u v then (1 - 4 / (N : Rat) ^ 2) ^ t else (0 : Rat))) := by
+          apply Finset.sum_congr rfl
+          intro z _
+          by_cases hz : z ∈ fourthSet u v
+          · simp [hz]
+          · simp [hz]
+        rw [hflipped, ← Finset.mul_sum]
+        have hcard_set : (Finset.univ.filter (fun z : Fin N × Fin N => ¬ z ∈ fourthSet u v)) = Finset.univ \ fourthSet u v := by
+          ext z
+          simp only [Finset.mem_filter, Finset.mem_univ, Finset.mem_sdiff]
+        have hcard : ((Finset.univ : Finset (Fin N × Fin N)).filter (fun z => ¬ z ∈ fourthSet u v)).card = N * N - 4 := by
+          rw [hcard_set, Finset.card_sdiff_of_subset (Finset.subset_univ _), fourthSet_card u v huv]
+          simp [Fintype.card_prod, Fintype.card_fin]
+        rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, hcard]
+        ring
+      _ ≤ (1 - 4 / (N : Rat) ^ 2) ^ (Nat.succ t) := by
+        have hN2 : 2 ≤ N := by
+          by_contra hlt
+          push_neg at hlt
+          interval_cases N <;> first
+            | exact absurd hN (by omega)
+            | (have hu : u = v := by ext i; interval_cases i <;> rfl; exact absurd hu huv)
+        have hNN : (N * N : Rat) ≠ 0 := by positivity
+        have hpos : (N : Rat) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+        have hsub : (4 : Nat) ≤ N * N := by nlinarith [hN2]
+        have hstep : ((N * N - 4 : Nat) : Rat) * ((N * N : Nat) : Rat)⁻¹ = 1 - 4 / (N : Rat) ^ 2 := by
+          rw [Nat.cast_sub hsub, Nat.cast_mul]
+          field_simp [hNN, hpos]
+          ring
+        rw [hstep]
+        have e1 : (1 - 4 / (N : Rat) ^ 2) ^ (Nat.succ t) = (1 - 4 / (N : Rat) ^ 2) ^ t * (1 - 4 / (N : Rat) ^ 2) := pow_succ _ _
+        rw [e1]
+        exact le_of_eq (mul_comm _ _)
+
 end FiniteDeck
 end Shufflemath

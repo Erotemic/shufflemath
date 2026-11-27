@@ -542,6 +542,13 @@ theorem comp_deterministic_left {β γ δ : Type*}
   change FiniteKernel.apply (Dist.pointMass (f x)) K = K (f x)
   exact FiniteKernel.apply_pointMass (f x) K
 
+/-- A generic pushforward equality expressed as application of a deterministic
+kernel: pushing the same input through a map and then a kernel is the same as
+applying the kernel to the composed map. -/
+theorem apply_map_kernel {X Y Z : Type*} (μ : Dist X) (f : X → Y) (K : FiniteKernel Y Z) :
+    FiniteKernel.apply (μ.map f) K = FiniteKernel.apply μ (fun x => K (f x)) := by
+  rw [← apply_deterministic, FiniteKernel.apply_comp, comp_deterministic_left]
+
 /-- The uniform law assigns each point mass `1 / card`. -/
 theorem mass_uniformDist {β : Type*} [Fintype β] [Nonempty β] (x : β) :
     Dist.mass (uniformDist β) x = (Fintype.card β : Rat)⁻¹ := by
