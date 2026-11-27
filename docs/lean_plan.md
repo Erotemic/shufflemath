@@ -439,6 +439,21 @@ strategy note) — not faked; the finset-level content is the honest, landed hal
 > **all-step projection** (`fixedPairHist_run_observation`) · **at-point identity** (`fixedPairHistKernel_at`).
 > 0 sorries; full build green (9045 jobs), 37/37 tests.
 
+> **Session 118 (2026-11-27, continuation):** the M2-style exports for the fixed-pair chain —
+> (1) **`fixedPairKernel_symmetric`** — the pointwise `A ↔ B` state symmetry of the fixed-pair kernel
+> (the ∃-condition sides are equal by the fiber-symmetry iff `fixedPairAlloc_swap_iff`; the denominator
+> `choose (n i) k * choose (n j) k` is allocation-independent); (2) **`fixedPairHistKernel_reversible`** —
+> the uniform-allocation pushforward `histStationary` is reversibly balanced under `fixedPairHistKernel`
+> (`π(y) Q(y,z) = π(z) Q(z,y)`, the M2 detailed-balance law for the quotient), proved via the generic
+> `ReversibleQuotient.reversible_quotient` with the raw hQ (`GenericQuotient.quotient_at` + strong lumpability)
+> and hrev (`fixedPairKernel_symmetric` + constant uniform masses); and (3) **`fixedPairHistKernel_uniform_fiber_lift`** —
+> the uniform-fiber lift (`comp U (fixedPairKernel) = comp (fixedPairHistKernel) U`, the M2 lift), via the
+> generic `ReversibleQuotient.fiberLaw_comp_eq_quotient_fiberLaw` with the raw hQ and `fixedPairKernel_symmetric`.
+> This is the full M1+M2 story for the fixed-pair allocation-independent k-subset exchange — bit-for-bit the
+> same exports as the two-pile swap chain (`histStationary_reversible`/`histStationary_uniform_fiber_lift`),
+> generalized to arbitrary (p, c) and the fixed-pair Pick-level choice type. 0 sorries; full build green
+> (9045 jobs), 37/37 tests.
+
 > **Next on the G5 thread:** the `G5capstone` multi-pile exchange kernel-equality (the B4
 > histogram lumping + stationary law + final kernel-equality headline). Precise diagnosis + steps:
 > `docs/planning/proof-strategies/2026-12-31-g5-multipile-state-and-walls.md`.

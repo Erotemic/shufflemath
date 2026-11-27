@@ -1263,6 +1263,90 @@ theorem fixedPairHistKernel_at (i j : Fin p) (k : Nat) (hij : i ≠ j) (hki : k 
     (fun B => fixedPairKernel B i j k hij hki hkj)
     (fun A' B' h => fixedPairKernel_strong_lumpable color A' B' h i j k hij hki hkj) A
 
+
+/-- **Pointwise symmetry of the fixed-pair kernel** — the `x ↔ t` state symmetry:
+the kernel mass at `t` from `x` equals the kernel mass at `x` from `t`.  Via the
+fiber-symmetry iff (`fixedPairAlloc_swap_iff`) + the constant uniform denominator
+(`choose (n i) k * choose (n j) k` — the same capacities for both source allocations).
+The atomic input to the M2 reversible-quotient and uniform-fiber-lift laws. -/
+theorem fixedPairKernel_symmetric (A B : Allocation N p n) (i j : Fin p) (k : Nat)
+    (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j) :
+    Dist.mass (fixedPairKernel A i j k hij hki hkj) B =
+      Dist.mass (fixedPairKernel B i j k hij hki hkj) A := by
+  rw [fixedPairKernel_mass_choose A i j k hij hki hkj B,
+      fixedPairKernel_mass_choose B i j k hij hki hkj A]
+  have hcond := fixedPairAlloc_swap_iff A B i j k hij
+  by_cases h : ∃ z, fixedPairAlloc A i j k hij z = B
+  · rw [if_pos h, if_pos (hcond.mp h)]
+  · rw [if_neg h, if_neg (fun hz => h (hcond.mpr hz))]
+
+/-- **M2 export — reversible quotient for the fixed-pair chain**: the
+uniform-allocation pushforward `histStationary` is reversibly balanced under
+`fixedPairHistKernel` (the detailed-balance law `π(y) Q(y,z) = π(z) Q(z,y)`). -/
+theorem fixedPairHistKernel_reversible (hsum : (∑ i, n i) = N)
+    (i j : Fin p) (k : Nat) (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j)
+    (color : Fin N → Fin c)
+    (y z : @GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color)) :
+    Dist.mass (histStationary N p c n hsum color) y * Dist.mass (fixedPairHistKernel i j k hij hki hkj color y) z =
+      Dist.mass (histStationary N p c n hsum color) z * Dist.mass (fixedPairHistKernel i j k hij hki hkj color z) y := by
+  classical
+  letI : Nonempty (Allocation N p n) := nonemptyOfSumCapacities N p n hsum
+  letI : Fintype (@GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color)) :=
+    Fintype.ofSurjective (histObserve N p c n color) (GenericQuotient.observe_surjective (signedHist color))
+  have hQ : ∀ x, (fixedPairKernel x i j k hij hki hkj).map (histObserve N p c n color) =
+      fixedPairHistKernel i j k hij hki hkj color (histObserve N p c n color x) := by
+    intro x
+    have hq := GenericQuotient.quotient_at (signedHist color)
+      (fun A => fixedPairKernel A i j k hij hki hkj)
+      (fun A' B' h => fixedPairKernel_strong_lumpable color A' B' h i j k hij hki hkj) x
+    exact hq.symm
+  have hrev : ∀ x t, Dist.mass (uniformAlloc hsum) x * Dist.mass (fixedPairKernel x i j k hij hki hkj) t =
+      Dist.mass (uniformAlloc hsum) t * Dist.mass (fixedPairKernel t i j k hij hki hkj) x := by
+    intro x t
+    have hmx : Dist.mass (uniformAlloc hsum) x = (Fintype.card (Allocation N p n) : Rat)⁻¹ := by
+      change Dist.mass (GSR.uniformDist (Allocation N p n)) x =
+        (Fintype.card (Allocation N p n) : Rat)⁻¹
+      exact GSR.mass_uniformDist x
+    have hmy : Dist.mass (uniformAlloc hsum) t = (Fintype.card (Allocation N p n) : Rat)⁻¹ := by
+      change Dist.mass (GSR.uniformDist (Allocation N p n)) t =
+        (Fintype.card (Allocation N p n) : Rat)⁻¹
+      exact GSR.mass_uniformDist t
+    rw [hmx, hmy]
+    congr 1
+    exact fixedPairKernel_symmetric x t i j k hij hki hkj
+  exact Shufflemath.ReversibleQuotient.reversible_quotient (uniformAlloc hsum)
+    (fun A => fixedPairKernel A i j k hij hki hkj) (histObserve N p c n color)
+    (fixedPairHistKernel i j k hij hki hkj color) hQ hrev y z
+
+/-- **M2 export — the uniform-fiber lift for the fixed-pair chain**: starting
+from any macrostate, lifting to the fiber-uniform micro law and applying the raw
+fixed-pair kernel is exactly the quotient law followed by the fiber-uniform lift.
+The only hypothesis beyond strong lumpability is the pointwise symmetry of the
+raw kernel (`fixedPairKernel_symmetric`). -/
+theorem fixedPairHistKernel_uniform_fiber_lift (i j : Fin p) (k : Nat)
+    (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j) (color : Fin N → Fin c)
+    [FI : Fintype (@GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color))]
+    [DEQ : DecidableEq (@GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color))]
+    [DL : DecidableEq (Allocation N p n)]
+    [NE : Nonempty (Allocation N p n)] :
+    FiniteKernel.comp
+        (FiberDisintegration.fiberLaw (histObserve N p c n color) (GenericQuotient.observe_surjective (signedHist color)))
+        (fun A => fixedPairKernel A i j k hij hki hkj) =
+      FiniteKernel.comp
+        (fixedPairHistKernel i j k hij hki hkj color)
+        (FiberDisintegration.fiberLaw (histObserve N p c n color) (GenericQuotient.observe_surjective (signedHist color))) := by
+  have hQ : ∀ x, (fixedPairKernel x i j k hij hki hkj).map (histObserve N p c n color) =
+      fixedPairHistKernel i j k hij hki hkj color (histObserve N p c n color x) := by
+    intro x
+    have hq := GenericQuotient.quotient_at (signedHist color)
+      (fun A => fixedPairKernel A i j k hij hki hkj)
+      (fun A' B' h => fixedPairKernel_strong_lumpable color A' B' h i j k hij hki hkj) x
+    exact hq.symm
+  exact Shufflemath.ReversibleQuotient.fiberLaw_comp_eq_quotient_fiberLaw
+    (histObserve N p c n color) (GenericQuotient.observe_surjective (signedHist color))
+    (fun A => fixedPairKernel A i j k hij hki hkj) (fixedPairHistKernel i j k hij hki hkj color) hQ
+    (fun x t => fixedPairKernel_symmetric x t i j k hij hki hkj)
+
 end FiniteDeck
 
 end Shufflemath

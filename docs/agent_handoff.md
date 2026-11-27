@@ -4606,5 +4606,20 @@ lake build Shufflemath._ProbeK1comb Shufflemath._ProbeK1uniform
 > square · one-step + t-step stationarity · all-step projection · at-point identity.
 
 
+> **✅ (session 118, 2026-11-27) — the M2-style exports for the fixed-pair chain** in
+> `Shufflemath/FiniteDeck/FixedPairExchange.lean` (full build green — `lake build Shufflemath` 9045 jobs —
+> 37/37 tests pass, 0 sorry/admit). (1) **`fixedPairKernel_symmetric`** — the pointwise `A ↔ B` state symmetry
+> of the fixed-pair kernel (the ∃-condition sides are equal by `fixedPairAlloc_swap_iff`; the denominator
+> is allocation-independent); (2) **`fixedPairHistKernel_reversible`** — the uniform-allocation pushforward
+> `histStationary` is reversibly balanced under `fixedPairHistKernel` (`π(y) Q(y,z) = π(z) Q(z,y)`), via the
+> generic `ReversibleQuotient.reversible_quotient` with raw hQ (`GenericQuotient.quotient_at` + strong lumpability)
+> and hrev (`fixedPairKernel_symmetric` + constant uniform masses); and (3) **`fixedPairHistKernel_uniform_fiber_lift`** —
+> the uniform-fiber lift (`comp U (fixedPairKernel) = comp (fixedPairHistKernel) U`), via the generic
+> `ReversibleQuotient.fiberLaw_comp_eq_quotient_fiberLaw` with the raw hQ and `fixedPairKernel_symmetric`.
+> This is the full M1+M2 story for the fixed-pair allocation-independent k-subset exchange — the same exports
+> as the swap chain (`histStationary_reversible`/`histStationary_uniform_fiber_lift`), generalized to
+> arbitrary (p, c) and the fixed-pair Pick-level choice type.
+
+
 ## Do NOT stop (the standing directive)
 Compaction is not a stopping signal.  Continue from here.
