@@ -343,6 +343,14 @@ own GSR certificate and measured cost, without cross-pile overhead. Also
 allow other two-pile splits and later multi-pile partitions, provided all
 local sizes are feasible and the model for their exact actions is available.
 
+### Add randomized exchange sizes to the timing comparison (deep literature follow-up)
+
+The [finite-model implications note](related_work/2026-11-28-finite-model-implications.md) derives a new exact allocation-reset law. For a 50/49 split, choose k with probabilities `choose(50,k)*choose(49,k)/choose(99,50)`. A uniformly selected k-subset exchange then makes allocation uniform in a single step. Alternatively, uniformly randomize each pile, make a contiguous cut exchanging exactly k positions, and uniformly randomize the new piles. The latter uses a single cheap cross-pile operation with an independent integer sampler. Both are different operation classes from three fixed 25-card exchanges.
+
+Time **one randomized-size cut/repartition**, including drawing the integer, counting the cards, resplitting, and recovering from mistakes; record k and actual duration. Compare it to fixed-size cuts and subset selection. The target law of k is concentrated near 25, but has nonzero probability throughout its legal support; do not silently truncate it. If a size is infeasible, either exclude that action class or account for its omitted probability in the model. Include 99-card full-deck riffles as a separate baseline only if feasible. With exact GSR local-product TV, 17+17 riffles in both pre- and post-cut phases (68 pile riffles total) suffice for the proposed randomized-size cut bound below 0.001; the simpler collision proof gives 89. These are model-based candidates requiring operational Lean integration, not measured times. Compare all candidate families with the same quality of local bound.
+
+For optional robustness analysis, first implement Fulman's finite biased-label bound, then the derived finite fixed-composition uniform-interleaving bound. The published dealer/clumpy Markov-word model is not iid label composition; treat it as a separate scenario and distinguish computable finite comparison bounds from unknown practical guarantees. See the new literature note for the exact model, citations and limitations. This does not create a new empirical-data prerequisite.
+
 ## 7. Numerical and Lean integration tasks
 
 1. Start from `experiments/bernoulli_laplace.py`,

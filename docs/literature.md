@@ -5,6 +5,16 @@ Last empirical-literature update: 2026-11-28. Bibliographic records are in
 [`experimental_plan.md`](experimental_plan.md). The optional full-permutation
 collection and fitting protocol is in [`measurement.md`](measurement.md).
 
+## Deep review and implementation notes (2026-11-28)
+
+- [Attribution audit and formalization crosswalk](related_work/2026-11-28-attribution-and-formalization-crosswalk.md): maps existing Lean theorem families to prior mathematics; especially Diaconis--Simper double-coset enumeration, Simper's contingency-table random-transposition chain, classical lumpability, and existing mechanization.
+- [Literature-informed roadmap amendment](planning/roadmaps/2026-11-28-literature-informed-priorities.md): promotes physical deterministic/random-size cuts and exact local GSR probabilities, with exact one-cut TV identities and support lower bounds. Keeps the broader finite-deck campaign.
+
+- [Expanded source-by-source literature record](related_work/2026-11-28-deep-literature-notes.md): precise assumptions, theorem/section pointers, applicability to finite deck optimization, empirical evidence boundaries, and search log. Includes recent multi-urn and cut-distribution work, critical exchange sizes, repeated cards, and mixing-rate optimization.
+- [Finite-model implications](related_work/2026-11-28-finite-model-implications.md): worked derivations, candidate protocols, numerical comparisons, finite bounds, and step-by-step implementation priorities. In particular, independently choosing the cross-pile exchange size with hypergeometric weights makes the ideal allocation law exactly uniform in one exchange. A pre-reset, randomized-size contiguous cut, and terminal reset can implement this without manually selecting uniform card subsets. This is an additional action family, not an assumption of the fixed-k result.
+- [Timing-first experimental plan](experimental_plan.md) remains the primary plan. The optional permutation-capture study in [measurement.md](measurement.md) is deferred. Existing published finite GSR/biased bounds should be used before commissioning a personal shuffle-quality study.
+- `experiments/literature_model_checks.py` reproduces the new exact numerical and small-deck checks; it is not a Lean verification or a human experiment.
+
 ## Executive summary
 
 The broad question "how can a human shuffle a deck too large to hold?" is **not novel**. Nestoridi and White study precisely that motivation by splitting a large deck into manageable piles, perfectly randomizing each pile, recombining the piles, applying a deterministic operation such as a cut, and repeating.

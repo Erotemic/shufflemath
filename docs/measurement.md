@@ -22,6 +22,8 @@ the active experimental plan's lighter collection schedule. None of these
 sections reports measurements already made or establishes an empirical
 full-deck TV guarantee.
 
+The [deep literature record](related_work/2026-11-28-deep-literature-notes.md) and [finite model implications](related_work/2026-11-28-finite-model-implications.md) retain the expanded bibliography and provide model-specific finite bounds or explicitly identified limitations. They also derive a randomized-size cross-pile cut candidate. In the timing-first study record its random-size selection, counting/handling overhead, failures and total duration; no card-ID capture is needed. Practice and fatigue should still be recorded as described below, and the optional photography apparatus remains available only if warranted by a later modeling decision.
+
 ## 1. Optional: collect complete card orders with photographs
 
 Young (2025), sections 3.1--3.3, demonstrates a useful precedent: unique
