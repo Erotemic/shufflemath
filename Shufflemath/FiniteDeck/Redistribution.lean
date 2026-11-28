@@ -505,4 +505,133 @@ theorem postReset_mass_zero_of_card_ne (P : Fin p → Finset (Fin N)) (hP : IsPa
   rw [precutDestAllocLaw_mass_mismatch P hP Q hQ d D hsurjP _ h]
   simp
 
+
+
+
+
+/-!
+## The post-reset shell cardinality
+
+The post-reset shell — the matching-cell-size set of decks whose observed
+redistribution table equals the movement table of the pullback — has the
+cardinality of the doc's `|shell| * prod t! = prod n! prod m!`.  Every deck in
+the shell carries the same per-deck mass, the non-shell contributes zero
+mass, and the composed law has total mass 1; multiplying out gives the shell
+cardinality, which is what the Fisher–Yates `w_star` conversion
+`w_star(t) = ∏ n! ∏ m! / (N! ∏ t!)` needs.
+-/
+
+/-- The shell of the movement table of `D`: all decks whose observed redistribution
+table equals it — equivalently, decks for which the card cells of the destination
+allocation have exactly the position-cell sizes of the pullback. -/
+noncomputable def redistributionShell (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) : Finset (Deck N) :=
+  Finset.univ.filter (fun x => ∀ z : Fin p × Fin q,
+    (positionCells P hP Q hQ D z).card =
+      (cardCells P hP d Q (obsAlloc Q hQ x) z).card)
+
+/-- **The shell cardinality** (the doc's `|shell| * prod t! = prod n! prod m!`).
+Every shell deck carries the same per-deck mass, the non-shell contributes
+zero, and the composed law has total mass 1. -/
+theorem redistributionShell_card_mul (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) :
+    ((redistributionShell P hP Q hQ d D).card : Rat) *
+      ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) =
+      ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) *
+        ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) := by
+  classical
+  -- the per-deck mass is constant over the shell
+  have hshell : ∀ x ∈ redistributionShell P hP Q hQ d D,
+      Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x =
+        ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) /
+          ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) /
+          ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) := by
+    intro x hx
+    have hmem : ∀ z, (positionCells P hP Q hQ D z).card =
+        (cardCells P hP d Q (obsAlloc Q hQ x) z).card := (Finset.mem_filter.mp hx).2
+    rw [postReset_mass_card P hP Q hQ d D hsurjP hsurjQ x hmem]
+    have hnum : ∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q (obsAlloc Q hQ x) z).card) =
+        ∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) := by
+      apply Finset.prod_congr rfl
+      intro z _
+      congr 1
+      exact (hmem z).symm
+    rw [hnum]
+  -- the non-shell contributes zero mass
+  have hnull : ∀ x, x ∉ redistributionShell P hP Q hQ d D →
+      Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x = 0 := by
+    intro x hx
+    have hneg : ¬(∀ z : Fin p × Fin q, (positionCells P hP Q hQ D z).card =
+        (cardCells P hP d Q (obsAlloc Q hQ x) z).card) := by
+      intro h
+      exact hx (Finset.mem_filter.mpr ⟨Finset.mem_univ x, h⟩)
+    have hz : ∃ z, (positionCells P hP Q hQ D z).card ≠ (cardCells P hP d Q (obsAlloc Q hQ x) z).card := by
+      by_contra hcontra
+      apply hneg
+      intro z
+      by_contra hne
+      exact hcontra ⟨z, hne⟩
+    exact postReset_mass_zero_of_card_ne P hP Q hQ d D hsurjP hsurjQ x hz
+  -- sum over the shell equals the total mass
+  have hsum : (redistributionShell P hP Q hQ d D).sum
+      (fun x => Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x) = 1 := by
+    calc (redistributionShell P hP Q hQ d D).sum
+          (fun x => Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x)
+        = (Finset.univ : Finset (Deck N)).sum
+          (fun x => Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x) :=
+          Finset.sum_subset (Finset.filter_subset _ _) (fun x _ hx => hnull x hx)
+      _ = 1 := Shufflemath.Dist.sum_mass _
+  -- the shell sum is a constant times the shell size
+  have hconst : (redistributionShell P hP Q hQ d D).sum
+      (fun x => Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x) =
+      (redistributionShell P hP Q hQ d D).card •
+        (((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) /
+          ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) /
+          ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat)) := by
+    rw [Finset.sum_eq_card_nsmul hshell]
+  rw [hconst] at hsum
+  -- the shell-size times the constant mass is 1
+  have hNP_pos : (∏ i : Fin p, Nat.factorial ((P i).card) : Nat) > 0 :=
+    Finset.prod_pos (fun i _ => Nat.factorial_pos _)
+  have hMQ_pos : (∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) > 0 :=
+    Finset.prod_pos (fun j _ => Nat.factorial_pos _)
+  have hNP_ne : ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) ≠ 0 := by
+    rw [Nat.cast_ne_zero]
+    exact Nat.ne_of_gt hNP_pos
+  have hMQ_ne : ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) ≠ 0 := by
+    rw [Nat.cast_ne_zero]
+    exact Nat.ne_of_gt hMQ_pos
+  have h1 : ((redistributionShell P hP Q hQ d D).card : Rat) *
+      ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) =
+      ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) *
+        ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) := by
+    have h3 : ((redistributionShell P hP Q hQ d D).card : Rat) *
+        (((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) /
+          ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) /
+          ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat)) = 1 := by
+      have h4 : (redistributionShell P hP Q hQ d D).card •
+          (((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) /
+            ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) /
+            ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat)) = 1 := hsum
+      rw [nsmul_eq_mul] at h4
+      exact h4
+    field_simp at h3
+    exact h3
+  exact h1
+
+/-- **The shell cardinality (division-free form)** — the doc's `|shell| *
+prod t! = prod n! prod m!` in `Nat`. -/
+theorem redistributionShell_card_mul_nat (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) :
+    (redistributionShell P hP Q hQ d D).card *
+      (∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card)) =
+      (∏ i : Fin p, Nat.factorial ((P i).card)) * (∏ j : Fin q, Nat.factorial ((Q j).card)) := by
+  have h := redistributionShell_card_mul P hP Q hQ d D hsurjP hsurjQ
+  exact_mod_cast h
+
 end Shufflemath.FiniteDeck
