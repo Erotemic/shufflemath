@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.FiniteDeck.AllocationProjection
 public import Shufflemath.FiniteDeck.HistogramCounts
+public import Shufflemath.FiberDisintegration
 
 @[expose] public section
 
@@ -42,6 +43,7 @@ new math.
 -/
 
 namespace Shufflemath.FiniteDeck
+
 
 open Classical
 
@@ -252,5 +254,79 @@ theorem redistributionFiber_card_eq_zero_of_card_ne (P : Fin p → Finset (Fin N
       exact h3.symm
     exact hz hcard
   exact Fintype.card_eq_zero_iff.2 hempty
+
+
+/-!
+## D.2: the pre-reset membership mass
+"-/
+
+/-- **The pre-reset membership mass (T(A) = t)**: the total mass of the
+two-sided fiber over the fixed-start allocation is `∏ z, (|cardCells z|)! /
+∏ i, (|P i|)!` — the destination-allocation-membership fraction of the uniform
+source-fiber law, with matching cell sizes. -/
+theorem preReset_event_mass_match (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (A : Allocation N q (fun j => (Q j).card))
+    (hCard : ∀ z, (positionCells P hP Q hQ D z).card = (cardCells P hP d Q A z).card)
+    (hsurj : Function.Surjective (obsAlloc P hP)) :
+    (∑ e : Deck N, (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+        then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurj (obsAlloc P hP d)) e else 0)) =
+      ((∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q A z).card) : Nat) : Rat) /
+        ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) := by
+  classical
+  have hatom : ∀ e : Deck N,
+      (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurj (obsAlloc P hP d)) e else 0)
+        = (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+           then ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹ else 0) := by
+    intro e
+    by_cases he : (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+    · rw [ite_eq_left he, ite_eq_left he, Shufflemath.FiberDisintegration.fiberLaw_mass, ite_eq_left he.1]
+    · rw [ite_eq_right he, ite_eq_right he]
+  rw [Finset.sum_congr rfl (fun e _ => hatom e)]
+  rw [Shufflemath.FiberDisintegration.sum_if_constant (Finset.univ : Finset (Deck N))
+      (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))
+      (((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹)]
+  have hcardEvent : (Finset.univ.filter
+        (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))).card =
+      ∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q A z).card) := by
+    rw [← Fintype.card_subtype (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))]
+    exact redistributionFiber_card_eq_cells P hP Q hQ d D A hCard
+  have hcardX : (Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card =
+      ∏ i : Fin p, Nat.factorial ((P i).card) := by
+    simp only [Shufflemath.FiberDisintegration.fiberSet]
+    rw [← Fintype.card_subtype (fun d' => obsAlloc P hP d' = obsAlloc P hP d)]
+    exact card_fiber_obsAlloc P hP (obsAlloc P hP d)
+  rw [hcardEvent, hcardX]
+  rw [div_eq_mul_inv]
+
+/-- **The pre-reset membership mass (T(A) ≠ t)**: a cell-size mismatch makes
+the event empty, so the membership mass is zero. -/
+theorem preReset_event_mass_mismatch (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (A : Allocation N q (fun j => (Q j).card))
+    (h : ∃ z, (positionCells P hP Q hQ D z).card ≠ (cardCells P hP d Q A z).card)
+    (hsurj : Function.Surjective (obsAlloc P hP)) :
+    (∑ e : Deck N, (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+        then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurj (obsAlloc P hP d)) e else 0)) = 0 := by
+  classical
+  have hcardEvent := redistributionFiber_card_eq_zero_of_card_ne P hP Q hQ d D A h
+  have hatom : ∀ e : Deck N,
+      (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurj (obsAlloc P hP d)) e else 0)
+        = (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+           then ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹ else 0) := by
+    intro e
+    by_cases he : (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+    · rw [ite_eq_left he, ite_eq_left he, Shufflemath.FiberDisintegration.fiberLaw_mass, ite_eq_left he.1]
+    · rw [ite_eq_right he, ite_eq_right he]
+  rw [Finset.sum_congr rfl (fun e _ => hatom e)]
+  rw [Shufflemath.FiberDisintegration.sum_if_constant]
+  have hcardZero : (Finset.univ.filter
+        (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))).card = 0 := by
+    rw [← Fintype.card_subtype (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))]
+    exact hcardEvent
+  rw [hcardZero]
+  simp
 
 end Shufflemath.FiniteDeck
