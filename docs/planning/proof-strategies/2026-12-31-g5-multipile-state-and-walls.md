@@ -479,6 +479,26 @@ carrier — the dependent-carrier wall class the sigma-type route hits), the uni
 re-index bookkeeping (X = Y + a - b), and the Fubini/Vandermonde assembly
 (`histAllocSum_choose` is already landed) — a real multi-session item, not a tactic fix.
 
+**Carrier for the general-`c` (a,b)-pairs — bounded, Fintype-safe (session 123 plan):** the
+`Finset.antidiagonal` carrier does not exist for `c > 2`, but no such carrier is needed:
+the valid `(a,b)` pairs are exactly the filtered product set
+`((Finset.univ : Finset (Fin c → Fin (k+1))).filter (fun a => ∑ j, (a j).val = k)).product
+(same)` — all parts `≤ k`, so `Fintype`-safe via the product Fintype without any
+`letI`-on-Pi Fintype wall.  The kernel sums over this set (with `.val` extraction, mirroring
+the `validHistC`-style filter in `HistogramFiber`), and the two Vandermonde splits reuse
+`histAllocSum_choose` (list-side) like the landed 2-pile proof.  The π-mass identity
+(`validHistPi_mass` analog) is the bounded multivariate Vandermonde
+`∑_{ΣX = m} ∏_j choose(r_j, X_j) = choose(Σr, m)` — the bounds `X_j ≤ r_j` are redundant
+(terms with `X_j > r_j` vanish via `Nat.choose_eq_zero_of_lt`), so this reduces to the
+column-total sum over the `Fin c → Fin (m+1)`-valid set, then `histAllocSum_choose` +
+`List.ofFn` bridge (the same pattern as `fin_lumped_rowSum`).
+
+**Recommended next landing, in order:** (i) `validHistSetC` + `validHistPiC_mass`
+(π normalization — the first leg of the πK = π formalization design); (ii) the kernel +
+`stationary_inner` analog (one-term survivor collapse, reuse of `choose_rewrite_product`);
+(iii) Fubini + the two Vandermonde splits (same as the landed 2-pile proof, with the
+bounded-carrier (a,b)-sum); (iv) the G5capstone kernel-equality headline.
+
 ---
 
 ## 2026-11-25 session follow-up (post-F3/G5 resync): capstone state
