@@ -245,6 +245,47 @@ theorem compPow_rhoRoundFiniteCorrectedU (N m : Nat) (hm : m ≤ N)
   rw [BinaryStableSort.compPow_pak_eq_pak_powConv]
   rw [powConv_rhoRoundFiniteCorrectedU]
 
+/-- **The per-pile t-fold composition pin** — the law the A3 certificates' binary-riffle
+    reading stands on, in general `tL` / `tR` form: the `(2^tL, 2^tR)`-label
+    unequal-alphabets corrected law is exactly the product of the per-pile `t`-fold binary
+    powers, pushed through the two-pile embedding.  This is the `2^t_L`-left / `2^t_R`-right
+    reading the `powConv`-based identities cannot express (the t-fold power applies the
+    same `t` to both piles); it follows directly from `powConv_pullLaw` per factor. -/
+theorem rhoRoundFiniteCorrectedU_eq_perPilePowConv (N m : Nat) (hm : m ≤ N) (hLpos : 0 < m)
+    (hRpos : 0 < N - m) (tL tR : Nat) :
+    rhoRoundFiniteCorrectedU N m hm hLpos hRpos (2 ^ tL) (by positivity) (2 ^ tR) (by positivity) =
+      (distProduct (FiniteDeck.powConv (BinaryStableSort.pullLaw m 2 (by norm_num) hLpos) tL)
+                   (FiniteDeck.powConv (BinaryStableSort.pullLaw (N - m) 2 (by norm_num) hRpos) tR)).map
+        (roundEmbedMap N m hm) := by
+  show (distProduct (BinaryStableSort.pullLaw m (2 ^ tL) (by positivity) hLpos)
+                   (BinaryStableSort.pullLaw (N - m) (2 ^ tR) (by positivity) hRpos)).map
+        (roundEmbedMap N m hm) = _
+  rw [show BinaryStableSort.pullLaw m (2 ^ tL) (by positivity) hLpos =
+      FiniteDeck.powConv (BinaryStableSort.pullLaw m 2 (by norm_num) hLpos) tL from
+    (BinaryStableSort.powConv_pullLaw m hLpos tL).symm]
+  rw [show BinaryStableSort.pullLaw (N - m) (2 ^ tR) (by positivity) hRpos =
+      FiniteDeck.powConv (BinaryStableSort.pullLaw (N - m) 2 (by norm_num) hRpos) tR from
+    (BinaryStableSort.powConv_pullLaw (N - m) hRpos tR).symm]
+
+/-- **The 22+22 and 22+21 pins** — the concrete law the A3 certificates stand on: the
+    `(2^22, 2^22)` and `(2^22, 2^21)` corrected laws are exactly the products of the
+    22-fold (and 21-fold) per-pile binary powers, pushed through the two-pile embedding. -/
+theorem rhoRoundFiniteCorrectedU_22_22_eq_perPilePowConv :
+    rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num)
+      (2 ^ 22) (by norm_num) (2 ^ 22) (by norm_num) =
+      (distProduct (FiniteDeck.powConv (BinaryStableSort.pullLaw 50 2 (by norm_num) (by norm_num)) 22)
+                   (FiniteDeck.powConv (BinaryStableSort.pullLaw 49 2 (by norm_num) (by norm_num)) 22)).map
+        (roundEmbedMap 99 50 (by norm_num)) :=
+  rhoRoundFiniteCorrectedU_eq_perPilePowConv 99 50 (by norm_num) (by norm_num) (by norm_num) 22 22
+
+theorem rhoRoundFiniteCorrectedU_22_21_eq_perPilePowConv :
+    rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num)
+      (2 ^ 22) (by norm_num) (2 ^ 21) (by norm_num) =
+      (distProduct (FiniteDeck.powConv (BinaryStableSort.pullLaw 50 2 (by norm_num) (by norm_num)) 22)
+                   (FiniteDeck.powConv (BinaryStableSort.pullLaw 49 2 (by norm_num) (by norm_num)) 21)).map
+        (roundEmbedMap 99 50 (by norm_num)) :=
+  rhoRoundFiniteCorrectedU_eq_perPilePowConv 99 50 (by norm_num) (by norm_num) (by norm_num) 22 21
+
 /-- **The two-pile corrected kernel composition law** — the `t`-fold composition of the
     `2`-label corrected two-pile kernel is the `2^t`-label corrected kernel:
     `compPow (PAK (corrected-2)) t = PAK (corrected law at 2^t)`.  The kernel-level
