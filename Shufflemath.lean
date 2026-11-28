@@ -91,3 +91,4 @@ public import Shufflemath.FiniteDeck.MixingBound
 public import Shufflemath.FiniteDeck.ExchangeFiber
 public import Shufflemath.FiniteDeck.RiffleSchedule
 public import Shufflemath.FiniteDeck.Redistribution
+public import Shufflemath.FiniteDeck.ExactTV
