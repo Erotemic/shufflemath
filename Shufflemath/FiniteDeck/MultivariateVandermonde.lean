@@ -1,0 +1,170 @@
+module
+
+public import Mathlib.Data.Nat.Choose.Vandermonde
+public import Mathlib.Data.Finset.NatAntidiagonal
+public import Mathlib.Data.Fintype.Prod
+public import Mathlib.Data.Fin.Basic
+public import Mathlib.Tactic
+
+@[expose] public section
+
+namespace Shufflemath.FiniteDeck
+
+/-!
+# The finite-`c` multivariate Vandermonde identity
+
+Summing, over every allocation of `m` cards across `c` categories with per-category
+capacity bounds `r j`, the product of the per-category binomials, recovers the
+single-factor binomial of the total capacity:
+
+```
+∑ X with ∑ j, X j.val = m, ∏ j, (r j).choose (X j).val = (∑ j, r j).choose m
+```
+
+This is the `Fin c`-indexed form of the list-form multivariate Vandermonde
+`histAllocSum_choose` (`Shufflemath.FiniteDeck.MultiPileExchange`), stated for
+the finite-category fiber space (`Fin c → Fin (M + 1)` with total sum `m`).
+
+**Proof.** Induction on `c`. The zero case is direct (the fiber over `0` is a
+single element; the fiber over `m > 0` is empty). The succ case decomposes the
+fiber over `(c + 1)` categories by the head value `a = X 0`: the tail is an
+`m - a`-allocation of the remaining `c` categories, summed against `(r 0).choose a`.
+The tail sum is the induction hypothesis `(∑ i, r (Fin.succ i)).choose (m - a)`
+(the tail's own universal form), giving `choose (r 0) a · choose (Σ tail) (m - a)`;
+summing over `a` (`a ≤ m`) and applying the two-way `Nat.add_choose_eq` yields
+`choose (r 0 + Σ tail) m = choose (Σ r) m`.
+-/
+
+/-- **Finite-`c` multivariate Vandermonde.** The sum, over every allocation of
+`m` cards across `c` categories with capacity bounds `r j`, of the product of the
+per-category binomials, equals the binomial of the total capacity. -/
+theorem multivariate_vandermonde (c : ℕ) : ∀ M (r : Fin c → ℕ) (m : ℕ) (_hm : m ≤ M),
+    ∑ X ∈ (Finset.univ : Finset (Fin c → Fin (M + 1))).filter
+        (fun X => (∑ j, (X j).val) = m),
+        ∏ j, Nat.choose (r j) (X j).val = Nat.choose (∑ j, r j) m := by
+  induction c with
+  | zero =>
+    intro M r m _hm
+    by_cases hm0 : m = 0
+    · subst hm0
+      simp
+    · have hn : ¬(0 = m) := by intro h; exact hm0 h.symm
+      have hpos : 0 < m := by omega
+      simp [hn, Nat.choose_eq_zero_of_lt hpos]
+  | succ cc ih =>
+    intro M r m _hm
+    -- STEP 1: the fiberwise decomposition over the head value
+    have decomp : (∑ X ∈ (Finset.univ : Finset (Fin (cc + 1) → Fin (M + 1))).filter
+        (fun X => (∑ j, (X j).val) = m),
+        ∏ j, Nat.choose (r j) (X j).val) =
+      ∑ a : Fin (M + 1), ∑ rest : Fin cc → Fin (M + 1),
+        (if (a.val + (∑ i : Fin cc, (rest i).val) = m) then
+          Nat.choose (r 0) (a.val) * ∏ i : Fin cc, Nat.choose (r i.succ) (rest i).val
+        else 0) := by
+      rw [Finset.sum_filter]
+      rw [← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (cc + 1) => Fin (M + 1)))]
+      rw [Fintype.sum_prod_type]
+      simp only [Fin.consEquiv_apply, Fin.cons_zero, Fin.cons_succ, Fin.sum_univ_succ, Fin.prod_univ_succ]
+    rw [decomp]
+    -- STEP 2: the per-head-value inner sum (the tail allocation)
+    have inner : ∀ a : Fin (M + 1),
+        (∑ rest : Fin cc → Fin (M + 1),
+          (if (a.val + (∑ i : Fin cc, (rest i).val) = m) then
+            Nat.choose (r 0) (a.val) * ∏ i : Fin cc, Nat.choose (r i.succ) (rest i).val
+          else 0)) =
+        Nat.choose (r 0) (a.val) *
+          (if a.val ≤ m then Nat.choose (∑ i : Fin cc, r i.succ) (m - a.val) else 0) := by
+      intro a
+      by_cases h1 : a.val ≤ m
+      · -- factor the head choose out of the ite (per-rest)
+        have hfact2 : (∑ rest : Fin cc → Fin (M + 1),
+            (if (a.val + (∑ i : Fin cc, (rest i).val) = m) then
+              Nat.choose (r 0) (a.val) * ∏ i : Fin cc, Nat.choose (r i.succ) (rest i).val
+            else 0)) =
+          ∑ rest : Fin cc → Fin (M + 1),
+            Nat.choose (r 0) (a.val) * (if (a.val + (∑ i : Fin cc, (rest i).val) = m) then
+              ∏ i : Fin cc, Nat.choose (r i.succ) (rest i).val
+            else 0) := by
+          apply Finset.sum_congr rfl
+          intro rest hrest
+          by_cases hcond : a.val + (∑ i : Fin cc, (rest i).val) = m
+          · simp [hcond]
+          · simp [hcond]
+        rw [hfact2, ← Finset.mul_sum]
+        -- the factored ite-sum is a filtered sum over the tail
+        rw [← Finset.sum_filter]
+        -- the predicate: a.val + Σ rest = m ⟺ Σ rest = m - a.val
+        rw [show (Finset.filter (fun rest : Fin cc → Fin (M + 1) => a.val + (∑ i : Fin cc, (rest i).val) = m)
+            (Finset.univ : Finset (Fin cc → Fin (M + 1)))) =
+            (Finset.filter (fun rest : Fin cc → Fin (M + 1) => (∑ i : Fin cc, (rest i).val) = m - a.val)
+            (Finset.univ : Finset (Fin cc → Fin (M + 1)))) from
+          Finset.filter_congr (fun rest _ => by omega)]
+        -- the induction hypothesis on the tail
+        rw [ih (M) (fun i => r (Fin.succ i)) (m - a.val) (by omega)]
+        rw [ite_eq_left h1]
+      · -- a.val > m: the ite never fires
+        have hfalse : ∀ rest : Fin cc → Fin (M + 1), ¬(a.val + (∑ i : Fin cc, (rest i).val) = m) := by
+          intro rest hcond
+          have h1a : a.val > m := not_le.mp h1
+          have h2 : (∑ i : Fin cc, (rest i).val) ≥ 0 := by simp
+          omega
+        have hsum : (∑ rest : Fin cc → Fin (M + 1),
+            (if (a.val + (∑ i : Fin cc, (rest i).val) = m) then
+              Nat.choose (r 0) (a.val) * ∏ i : Fin cc, Nat.choose (r i.succ) (rest i).val
+            else 0)) = 0 := by
+          simp only [hfalse, ite_false]
+          simp
+        rw [hsum]
+        rw [ite_eq_right h1] at *
+        simp
+    -- STEP 3: rewrite the outer sum with the per-head-value identity
+    rw [show (∑ a : Fin (M + 1), ∑ rest : Fin cc → Fin (M + 1),
+        (if (a.val + (∑ i : Fin cc, (rest i).val) = m) then
+          Nat.choose (r 0) (a.val) * ∏ i : Fin cc, Nat.choose (r i.succ) (rest i).val
+        else 0)) =
+      ∑ a : Fin (M + 1), Nat.choose (r 0) (a.val) *
+        (if a.val ≤ m then Nat.choose (∑ i : Fin cc, r i.succ) (m - a.val) else 0) from
+      Finset.sum_congr rfl (fun a _ => inner a)]
+    -- STEP 4: the range form (sum over a ∈ range (m + 1))
+    have h_outer : (∑ a : Fin (M + 1), Nat.choose (r 0) (a.val) *
+        (if a.val ≤ m then Nat.choose (∑ i : Fin cc, r i.succ) (m - a.val) else 0)) =
+      ∑ i ∈ Finset.range (m + 1), Nat.choose (r 0) i * (if i ≤ m then Nat.choose (∑ i : Fin cc, r i.succ) (m - i) else 0) := by
+      rw [Finset.sum_fin_eq_sum_range]
+      have h_dite : (∑ i ∈ Finset.range (M + 1), (if h : i < M + 1 then Nat.choose (r 0) ((⟨i, h⟩ : Fin (M + 1)).val) * (if (⟨i, h⟩ : Fin (M + 1)).val ≤ m then Nat.choose (∑ i : Fin cc, r i.succ) (m - (⟨i, h⟩ : Fin (M + 1)).val) else 0) else 0)) =
+          ∑ i ∈ Finset.range (M + 1), Nat.choose (r 0) i * (if i ≤ m then Nat.choose (∑ i : Fin cc, r i.succ) (m - i) else 0) := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        rw [Finset.mem_range] at hi
+        rw [dite_eq_left hi]
+      rw [h_dite]
+      symm
+      apply Finset.sum_subset (by intro i hi; have hi' := Finset.mem_range.mp hi; exact Finset.mem_range.mpr (by omega))
+      intro i hi hi_not
+      have h2 : ¬(i ≤ m) := by
+        intro h3
+        exact hi_not (Finset.mem_range.mpr (by omega))
+      simp [h2]
+    rw [h_outer]
+    have h_ite : (∑ i ∈ Finset.range (m + 1), Nat.choose (r 0) i * (if i ≤ m then Nat.choose (∑ i : Fin cc, r i.succ) (m - i) else 0)) =
+        ∑ i ∈ Finset.range (m + 1), Nat.choose (r 0) i * Nat.choose (∑ i : Fin cc, r i.succ) (m - i) := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      have h : i ≤ m := by
+        have := Finset.mem_range.mp hi
+        omega
+      rw [ite_eq_left h]
+    rw [h_ite]
+    -- STEP 5: the two-way Vandermonde
+    have H : ∑ i ∈ Finset.range (m + 1), Nat.choose (r 0) i * Nat.choose (∑ i : Fin cc, r i.succ) (m - i) =
+        Nat.choose (r 0 + ∑ i : Fin cc, r i.succ) m := by
+      have key := Nat.add_choose_eq (r 0) (∑ i : Fin cc, r i.succ) m
+      rw [Finset.Nat.antidiagonal_eq_image] at key
+      have inj : Set.InjOn (fun i : ℕ => (i, m - i)) ((Finset.range (m + 1)) : Set ℕ) := by
+        intro i _ j _ hij
+        exact (Prod.mk.inj hij).1
+      rw [Finset.sum_image inj] at key
+      exact key.symm
+    rw [Fin.sum_univ_succ]
+    exact H
+
+end Shufflemath.FiniteDeck

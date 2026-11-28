@@ -87,6 +87,7 @@ lake build \
   Shufflemath.FiniteDeck.FixedPairQuotient \
   Shufflemath.FiniteDeck.AllocationProjection \
   Shufflemath.FiniteDeck.HistogramCounts \
+  Shufflemath.FiniteDeck.MultivariateVandermonde \
   Shufflemath.FiniteDeck.CostCertificate \
   Shufflemath.FiniteDeck.MixingBound
 
