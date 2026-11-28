@@ -199,6 +199,23 @@ allocation-level exchange count into the histogram level: summing the
 per-category numerator over all `k`-allocations of a pile recovers `choose m k`
 for that pile.
 
+**2026-11-28 follow-up 4b (general-`c` π-mass — the π-normalization leg):** the
+general-`c` π-mass identity is now landed in the same module.  `validHistSetC c m r`
+(`Fin c → Fin (m + 1)`, total sum `m`, per-category bounds `r j`) is the honest
+finite-category valid allocation carrier — values are automatically bounded by
+`m`, so no `Pi`-`Fintype` wall; `validHistPiC c m r X` is the per-category weight
+`∏_j choose (r_j) (X_j)` normalized by the universal denominator `choose (Σ r) m`
+(two-pile `validHistPi` with `r := [r0, r1]`, total deck `N = Σ r`). 
+`validHistPiC_mass` proves `∑ π(X) = 1` over the valid carrier: the bounds are
+redundant via the vanishing trick (`Finset.sum_subset` + a violated bound makes
+some `choose (r_j) (X_j) = 0`), the sum over the pure Σ = `m` fiber is the landed
+`multivariate_vandermonde` column-total `choose (Σ r) m`, and the normalization
+closes with `div_self`.  Verified by an independent numeric check (mass = 1
+across 7 general-`c` cases, including a 4-category and a vanishing-bound case) —
+the Fin-c counterpart of the numerically-verified two-pile `validHistPi_mass`.
+**Next G5 leg:** the general-`c` kernel + stationary_inner one-term survivor
+collapse + Fubini/Vandermonde assembly (the πK = π tail).
+
 **2026-11-27 follow-up 4a (Fin-indexed multivariate Vandermonde):**
 the *finite-`c`* spelling of the denominator identity is now landed in
 `Shufflemath/FiniteDeck/MultivariateVandermonde.lean`

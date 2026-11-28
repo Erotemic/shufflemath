@@ -180,4 +180,70 @@ theorem fin_lumpedNum_sum (c : ℕ) (X : Fin c → ℕ) (k : ℕ) (hX : k ≤ Fi
         ∏ j, Nat.choose (X j) (a j).val = Nat.choose (Finset.univ.sum X) k :=
   multivariate_vandermonde c (Finset.univ.sum X) X k hX
 
+
+/-! ## The general-`c` π-mass identity (the π-normalization leg of the general-`c`
+πK = π tail)
+
+Over the finite-category state space `Fin c → Fin (m + 1)` (every allocation of
+`m` cards), the per-category weight `∏_j choose (r_j) (X_j)` summed over the
+valid (per-category-bounded) carrier equals `choose (Σ r) m` — the bounds are
+redundant via the vanishing trick (a term with a violated bound has a zero
+`choose` factor).  This is the general-`c` form of the two-pile
+`validHistPi_mass`, proved from the landed `multivariate_vandermonde`. -/
+
+/-- The general-`c` valid histogram state space: the `c`-category allocations of
+`m` cards with per-category bounds `r j` — the `Fin c → Fin (m + 1)` carrier with
+total sum `m` (values are automatically bounded by `m`) and per-category bounds
+`X j ≤ r j`.  The bounds are redundant for the π-mass sum (the vanishing trick,
+below) — a distinct `def` keeps the carrier honest. -/
+def validHistSetC (c : ℕ) (m : ℕ) (r : Fin c → ℕ) : Finset (Fin c → Fin (m + 1)) :=
+  (Finset.univ : Finset (Fin c → Fin (m + 1))).filter
+    (fun X => (∑ j, (X j).val) = m ∧ (∀ j, (X j).val ≤ r j))
+
+/-- The general-`c` histogram π law: the per-category weight `∏_j choose (r_j) (X_j)`
+normalized by the universal denominator `choose (Σ r) m` (total deck size `N = Σ r`). -/
+noncomputable def validHistPiC (c : ℕ) (m : ℕ) (r : Fin c → ℕ) (X : Fin c → Fin (m + 1)) : Rat :=
+  ((∏ j, Nat.choose (r j) (X j).val : Nat) : Rat) / (Nat.choose (∑ j, r j) m : Rat)
+
+/-- **The general-`c` π-mass identity**: the general-`c` histogram π law is a
+probability distribution over the valid allocation carrier — its sum is `1`, the
+`Fin c`-indexed analogue of the two-pile `validHistPi_mass`.  The bounds are
+redundant via the vanishing trick (a bound-violating term has a zero `choose`
+factor), so the sum reduces to the `multivariate_vandermonde` column-total over
+the pure Σ = `m` carrier. -/
+theorem validHistPiC_mass (c m : ℕ) (r : Fin c → ℕ) (hm : m ≤ ∑ j, r j) :
+    ∑ X ∈ validHistSetC c m r, validHistPiC c m r X = 1 := by
+  have hvanish : ∀ X ∈ (Finset.univ : Finset (Fin c → Fin (m + 1))).filter
+        (fun X => (∑ j, (X j).val) = m),
+      ¬ (∀ j, (X j).val ≤ r j) → (∏ j, Nat.choose (r j) (X j).val) = 0 := by
+    intro X _ hneg
+    obtain ⟨j, hj⟩ := not_forall.mp hneg
+    have h0 : Nat.choose (r j) (X j).val = 0 := Nat.choose_eq_zero_of_lt (not_le.mp hj)
+    exact Finset.prod_eq_zero (Finset.mem_univ j) h0
+  have hsubset : validHistSetC c m r ⊆
+      (Finset.univ : Finset (Fin c → Fin (m + 1))).filter
+        (fun X => (∑ j, (X j).val) = m) := by
+    intro X hX
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ X, (Finset.mem_filter.mp hX).2.1⟩
+  have hsum_V_pure : ∑ X ∈ validHistSetC c m r, ∏ j, Nat.choose (r j) (X j).val =
+      ∑ X ∈ (Finset.univ : Finset (Fin c → Fin (m + 1))).filter
+        (fun X => (∑ j, (X j).val) = m), ∏ j, Nat.choose (r j) (X j).val := by
+    apply Finset.sum_subset hsubset
+    intro X hX hX_not
+    have hnot : ¬ (∀ j, (X j).val ≤ r j) := by
+      intro hb
+      have hmem : X ∈ validHistSetC c m r :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ X, ⟨Finset.mem_filter.mp hX |>.2, hb⟩⟩
+      exact hX_not hmem
+    exact hvanish X hX hnot
+  have hcast : (∑ X ∈ validHistSetC c m r, validHistPiC c m r X) =
+      ((∑ X ∈ validHistSetC c m r, ∏ j, Nat.choose (r j) (X j).val : Nat) : Rat) /
+        (Nat.choose (∑ j, r j) m : Rat) := by
+    simp only [validHistPiC]
+    rw [← Finset.sum_div, ← Nat.cast_sum]
+  rw [hcast, hsum_V_pure, multivariate_vandermonde c m r m (le_refl m)]
+  have hpos : (Nat.choose (∑ j, r j) m : Rat) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (ne_of_gt (Nat.choose_pos hm))
+  exact div_self hpos
+
 end Shufflemath.FiniteDeck
