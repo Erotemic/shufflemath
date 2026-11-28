@@ -5,6 +5,7 @@ public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Fin.Basic
 public import Mathlib.Tactic
+public import Shufflemath.FiniteDeck.Histograms
 
 @[expose] public section
 
@@ -360,6 +361,47 @@ theorem sum_sub_of_le (c : ℕ) (Y a : Fin c → ℕ) (h : ∀ j, a j ≤ Y j) :
     have hsumY : (∑ j, Y j) = Y 0 + (∑ i : Fin cc, Y i.succ) := Fin.sum_univ_succ Y
     have hsuma : (∑ j, a j) = a 0 + (∑ i : Fin cc, a i.succ) := Fin.sum_univ_succ a
     omega
+
+/-- **Bridge: the general-`c` histogram kernel is the sum of the per-`(a, b)` lumped
+    transition kernels.**  The honest general-`c` kernel (`histogramTransitionC`, the
+    `Fin c → Fin (m + 1)` Finset-carrier object used for the πK = π stationary law)
+    factors, `per (a, b)`, exactly like the two-pile `histogramTransition` bridge into
+    the lumped product form: the joint numerator over the whole carrier is the product
+    of per-pile lumped numerators, and the universal denominator is the lumped product
+    denominator (`choose (ΣX) k * choose (Σ(r − X)) k`).
+
+    This identifies the general-`c` honest kernel with the reusable `lumpedTransition`
+    API (`Histograms.lean`, the explicit product form that carries the kernel
+    derivations — row-sum, zero/positivity conditions, symmetry, well-definedness),
+    in the `Fin c → Fin (k + 1)` sum-over-`(a, b)` spelling the kernel already uses. -/
+theorem histogramTransitionC_eq_sum_lumpedTransition (c : ℕ) (m : ℕ) (r : Fin c → ℕ) (k : ℕ)
+    (X X' : Fin c → Fin (m + 1))
+    (hXm : ∑ j, (X j).val = m) (hXle : ∀ j, (X j).val ≤ r j) :
+    histogramTransitionC c m r k X X' =
+      ∑ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun a => (∑ j, (a j).val) = k),
+      ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun b => (∑ j, (b j).val) = k),
+        if (∀ j, (X' j).val = (X j).val - (a j).val + (b j).val)
+        then lumpedTransition c (fun j => (X j).val) (fun j => r j - (X j).val) k
+          (fun j => (a j).val) (fun j => (b j).val)
+        else 0 := by
+  have hRsum : (Finset.univ : Finset (Fin c)).sum (fun j => r j - (X j).val) =
+      (Finset.univ.sum r) - m := by
+    rw [sum_sub_of_le c r (fun j => (X j).val) hXle, hXm]
+  unfold histogramTransitionC lumpedTransition lumpedNum
+  apply Finset.sum_congr rfl
+  intro a _
+  apply Finset.sum_congr rfl
+  intro b _
+  by_cases hcond : (∀ j, (X' j).val = (X j).val - (a j).val + (b j).val)
+  · rw [ite_eq_left hcond, ite_eq_left hcond]
+    rw [Finset.prod_mul_distrib]
+    have hXsum : (Finset.univ : Finset (Fin c)).sum (fun j => (X j).val) = m := hXm
+    rw [hRsum, hXsum]
+    push_cast
+    ring
+  · rw [ite_eq_right hcond, ite_eq_right hcond]
 
 theorem histogramTransitionC_rowSum (c : ℕ) (m : ℕ) (r : Fin c → ℕ) (k : ℕ)
     (_hm : m ≤ ∑ j, r j) (hk1 : k ≤ m) (hk2 : k ≤ (∑ j, r j) - m)
