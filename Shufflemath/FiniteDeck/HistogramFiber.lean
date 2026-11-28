@@ -246,6 +246,129 @@ theorem card_split (N : Nat) (color : Fin N → Fin 2) (S : Finset (Fin N)) :
   rw [Finset.card_union_eq_card_add_card.mpr hdisjoint] at hcard
   exact hcard.symm
 
+/-- The two-color fiber-card identity for a subset pile: the number of `k`-subsets
+    of `pile` with exactly `a0` color-0 cards is the product of the two per-category
+    binomial counts.  Requires `a0 ≤ k` (without it the identity is mathematically
+    false — the truncated subtraction in `k - a0` breaks the union card). -/
+theorem pileSubset_fiber_card (N : Nat) (color : Fin N → Fin 2)
+    (pile : Finset (Fin N)) (k a0 : Nat) (ha : a0 ≤ k) :
+    ((Finset.powersetCard k pile).filter
+      (fun W => (W.filter (fun x : Fin N => color x = 0)).card = a0)).card =
+      Nat.choose ((pile.filter (fun x : Fin N => color x = 0)).card) a0 *
+        Nat.choose ((pile.filter (fun x : Fin N => color x = 1)).card) (k - a0) := by
+  classical
+  let cat0 : Finset (Fin N) := pile.filter (fun x : Fin N => color x = 0)
+  let cat1 : Finset (Fin N) := pile.filter (fun x : Fin N => color x = 1)
+  let Lf : Finset (Finset (Fin N)) :=
+    (Finset.powersetCard k pile).filter
+      (fun W => (W.filter (fun x : Fin N => color x = 0)).card = a0)
+  let P : Finset (Finset (Fin N) × Finset (Fin N)) :=
+    (Finset.powersetCard a0 cat0) ×ˢ (Finset.powersetCard (k - a0) cat1)
+  let i (W : Finset (Fin N)) (_hW : W ∈ Lf) : Finset (Fin N) × Finset (Fin N) :=
+    (W.filter (fun x : Fin N => color x = 0), W.filter (fun x : Fin N => color x = 1))
+  let j (p : Finset (Fin N) × Finset (Fin N)) (_hp : p ∈ P) : Finset (Fin N) := p.1 ∪ p.2
+  have hDecomp : ∀ p : Finset (Fin N) × Finset (Fin N), p ∈ P →
+      p.1 ⊆ cat0 ∧ p.1.card = a0 ∧ p.2 ⊆ cat1 ∧ p.2.card = k - a0 := by
+    intro p hp
+    rw [Finset.mem_product] at hp
+    rcases hp with ⟨hL, hR⟩
+    rw [Finset.mem_powersetCard] at hL hR
+    exact ⟨hL.1, hL.2, hR.1, hR.2⟩
+  have hInv0 : ∀ p : Finset (Fin N) × Finset (Fin N), p ∈ P →
+      (p.1 ∪ p.2).filter (fun x => color x = 0) = p.1 := by
+    intro p hp
+    rcases hDecomp p hp with ⟨hAsub, _, hBsub, _⟩
+    rw [Finset.filter_union]
+    have hleft : p.1.filter (fun x => color x = 0) = p.1 := by
+      apply Finset.filter_true_of_mem
+      intro z hz
+      exact (Finset.mem_filter.mp (hAsub hz)).2
+    have hright : p.2.filter (fun x => color x = 0) = ∅ := by
+      apply Finset.filter_false_of_mem
+      intro z hz
+      have hzc : z ∈ cat1 := hBsub hz
+      have hcol : color z = 1 := (Finset.mem_filter.mp hzc).2
+      exact fun h0 => by
+        have hcontra : (0 : Fin 2) = (1 : Fin 2) := h0.symm.trans hcol
+        exact absurd hcontra (by decide)
+    rw [hleft, hright, Finset.union_empty]
+  have hInv1 : ∀ p : Finset (Fin N) × Finset (Fin N), p ∈ P →
+      (p.1 ∪ p.2).filter (fun x => color x = 1) = p.2 := by
+    intro p hp
+    rcases hDecomp p hp with ⟨hAsub, _, hBsub, _⟩
+    rw [Finset.filter_union]
+    have hleft : p.1.filter (fun x => color x = 1) = ∅ := by
+      apply Finset.filter_false_of_mem
+      intro z hz
+      have hzc : z ∈ cat0 := hAsub hz
+      have hcol : color z = 0 := (Finset.mem_filter.mp hzc).2
+      exact fun h1 => by
+        have hcontra : (0 : Fin 2) = (1 : Fin 2) := hcol.symm.trans h1
+        exact absurd hcontra (by decide)
+    have hright : p.2.filter (fun x => color x = 1) = p.2 := by
+      apply Finset.filter_true_of_mem
+      intro z hz
+      have hzc : z ∈ cat1 := hBsub hz
+      exact (Finset.mem_filter.mp hzc).2
+    rw [hleft, hright, Finset.empty_union]
+  have hinj : Lf.card = P.card := by
+    refine Finset.card_bij' i j ?_ ?_ ?_ ?_
+    · intro W hW
+      simp only [Lf, Finset.mem_filter, Finset.mem_powersetCard] at hW
+      dsimp only [i, P] at ⊢
+      have hsub : W ⊆ pile := hW.1.1
+      have h0 : (W.filter (fun x => color x = 0)).card = a0 := hW.2
+      have h1 : (W.filter (fun x => color x = 1)).card = k - a0 := by
+        have hsplit := card_split N color W
+        have hcardW : W.card = k := hW.1.2
+        omega
+      have hsub0 : W.filter (fun x => color x = 0) ⊆ cat0 := by
+        intro z hz
+        rw [Finset.mem_filter] at hz ⊢
+        exact ⟨hsub hz.1, hz.2⟩
+      have hsub1 : W.filter (fun x => color x = 1) ⊆ cat1 := by
+        intro z hz
+        rw [Finset.mem_filter] at hz ⊢
+        exact ⟨hsub hz.1, hz.2⟩
+      rw [Finset.mem_product, Finset.mem_powersetCard, Finset.mem_powersetCard]
+      exact ⟨⟨hsub0, h0⟩, ⟨hsub1, h1⟩⟩
+    · intro p hp
+      simp only [Lf, Finset.mem_filter, Finset.mem_powersetCard] at ⊢
+      dsimp only [P, j] at hp ⊢
+      rcases hDecomp p hp with ⟨hAsub, hAcard, hBsub, hBcard⟩
+      refine ⟨⟨fun z hz => ?_, ?_⟩, ?_⟩
+      · simp only [Finset.mem_union] at hz
+        rcases hz with hz | hz
+        · exact (Finset.mem_filter.mp (hAsub hz)).1
+        · exact (Finset.mem_filter.mp (hBsub hz)).1
+      · have hdisj : Disjoint p.1 p.2 := by
+          rw [Finset.disjoint_left]
+          intro z hz1 hz2
+          have hzc1 : z ∈ cat0 := hAsub hz1
+          have hzc2 : z ∈ cat1 := hBsub hz2
+          have hcol1 : color z = 0 := (Finset.mem_filter.mp hzc1).2
+          have hcol2 : color z = 1 := (Finset.mem_filter.mp hzc2).2
+          have hcontra : (0 : Fin 2) = (1 : Fin 2) := hcol1.symm.trans hcol2
+          exact absurd hcontra (by decide)
+        rw [Finset.card_union_of_disjoint hdisj]
+        omega
+      · rw [hInv0 p hp, hAcard]
+    · intro W _hW
+      dsimp only [i, j] at ⊢
+      ext z
+      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro (hz | hz)
+        · exact hz.1
+        · exact hz.1
+      · intro hz
+        rcases finTwo_cases (color z) with h | h
+        · exact Or.inl ⟨hz, h⟩
+        · exact Or.inr ⟨hz, h⟩
+    · intro p hp
+      exact Prod.ext (hInv0 p hp) (hInv1 p hp)
+  rw [hinj, Finset.card_product, Finset.card_powersetCard, Finset.card_powersetCard]
+
 /-- **The size-`n` histogram-fiber count** (T2 at the size-`n` allocation level):
     the number of size-`n` pile-0 sets consistent with the per-category counts
     `X` is the per-category binomial product when `X 0 + X 1 = n`, and `0`
