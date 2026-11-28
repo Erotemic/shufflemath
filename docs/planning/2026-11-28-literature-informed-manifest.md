@@ -133,7 +133,16 @@ theorem. Attribution uses keys from `references.bib` (see
   multi-round certificates / two-pile block-swap realizability (D.6) remain
   open; the fixed-k ideal-TV identity is landed (`ideal_tv_pointMass_eq_
   one_sub_wStarMass` / `ideal_tv_pointMass_ge_one_sub_wStarMass` — the one-cut
-  protocol's ideal error at any reachable table `t`).
+  protocol's ideal error at any reachable table `t`); the two-pile
+  specialization of both sides is landed on the concrete equal-capacities
+  partition (`twoPilePartition` / `twoPilePartition_isPartition` /
+  `twoPilePartition_card` / `twoPilePartition_prod_n` / `twoPile_table_prod_fact`
+  — the two-pile partition, its IsPartition/card/product facts, and the
+  four-cell factorial product): `wStarLaw_twoPile_mass_closed` — mass of
+  `w_star` at any shell deck whose movement table is the two-pile table is
+  exactly the closed form `choose(m,k) · choose(N−m,k) / choose(N,m)`;
+  `ideal_tv_twoPileTable_eq_one_sub_closed` — the two-pile fixed-k ideal-TV
+  identity in closed form (the D.5 one-cut lower bound at fixed `k`).
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.

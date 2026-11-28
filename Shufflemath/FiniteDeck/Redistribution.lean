@@ -1,6 +1,7 @@
 module
 
 public import Shufflemath.FiniteDeck.AllocationProjection
+public import Shufflemath.FiniteDeck.BlockPartition
 public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiberDisintegration
 
@@ -869,6 +870,96 @@ theorem twoPile_wStarMass_closed (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (h
   rw [hchooseMk, hchooseNK, hchooseNm]
   field_simp
 
+/-! ### The two-pile corollary (D.5): the closed-form `w_star(k)` on the carrier
+
+The two-pile Fisher–Yates mass `choose(m,k) · choose(N−m,k) / choose(N,m)`
+(the `twoPile_wStarMass_closed` algebraic identity) is exactly the mass of the
+`w_star` law at a shell deck whose movement table is `twoPileTable N m k`:
+the Fisher–Yates formula evaluated at the two-pile table, with numerator
+`∏ i, n_i! · ∏ j, m_j! = (m! · (N−m)!)²` (via `blockCap_card`) and denominator
+`N! · ∏ t! = N! · ((m−k)! · k! · k! · (N−m−k)!)`. -/
+
+/-- The two-pile (equal-capacities) partition family: positions `[0, m)` in
+pile 0 and positions `[m, N)` in pile 1. -/
+def twoPilePartition (N m : Nat) : Fin 2 → Finset (Fin N) :=
+  blockCap N 2 (fun i => if i = 0 then m else N - m)
+
+/-- The two-pile capacities sum to the deck size. -/
+theorem twoPilePartition_sum (N m : Nat) (hm : m ≤ N) :
+    ∑ i : Fin 2, (fun i => if i = 0 then m else N - m) i = N := by
+  rw [Fin.sum_univ_two]
+  simp
+  omega
+
+/-- The two-pile partition is a genuine `IsPartition`. -/
+theorem twoPilePartition_isPartition (N m : Nat) (hm : m ≤ N) :
+    IsPartition (twoPilePartition N m) :=
+  blockIsPartition N 2 _ (twoPilePartition_sum N m hm)
+
+/-- The two-pile pile cardinalities. -/
+theorem twoPilePartition_card (N m : Nat) (hm : m ≤ N) (i : Fin 2) :
+    (twoPilePartition N m i).card = if i = 0 then m else N - m := by
+  rw [twoPilePartition, blockCap_card N 2 _ (twoPilePartition_sum N m hm) i]
+
+/-- The two-pile numerator: `∏ i, (P i).card!` is `m! · (N−m)!`. -/
+theorem twoPilePartition_prod_n (N m : Nat) (hm : m ≤ N) :
+    (∏ i : Fin 2, Nat.factorial ((twoPilePartition N m i).card)) =
+      Nat.factorial m * Nat.factorial (N - m) := by
+  rw [Fin.prod_univ_two]
+  simp only [twoPilePartition_card N m hm]
+  simp
+
+/-- The two-pile table factorial product: `∏ z, t!` is
+`(m−k)! · k! · k! · (N−m−k)!`. -/
+theorem twoPile_table_prod_fact (N m k : Nat) :
+    (∏ z : Fin 2 × Fin 2, Nat.factorial (twoPileTable N m k z)) =
+      Nat.factorial (m - k) * Nat.factorial k * Nat.factorial k *
+        Nat.factorial (N - m - k) := by
+  have hset : (Finset.univ : Finset (Fin 2 × Fin 2)) =
+      {(⟨0, by omega⟩, ⟨0, by omega⟩), (⟨0, by omega⟩, ⟨1, by omega⟩),
+       (⟨1, by omega⟩, ⟨0, by omega⟩), (⟨1, by omega⟩, ⟨1, by omega⟩)} := by decide
+  rw [hset]
+  simp [twoPileTable]
+  ring
+
+/-- **The two-pile Fisher–Yates mass on the reachable carrier** (D.5):
+the mass of `w_star` at any shell deck whose movement table is the two-pile
+table `[[m−k, k], [k, N−m−k]]` is exactly the closed form
+`choose(m,k) · choose(N−m,k) / choose(N,m)`. -/
+theorem wStarLaw_twoPile_mass_closed (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (d D x : Deck N)
+    (ht : (fun z => (positionCells (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) D z).card) = twoPileTable N m k)
+    (hx : x ∈ redistributionShell (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) d D) :
+    Dist.mass (wStarLaw (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) d)
+      (Shufflemath.GenericQuotient.observe (obsTable (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) d) x) =
+      (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) / (Nat.choose N m : Rat) := by
+  have hP := twoPilePartition_isPartition N m hm
+  have hnum : (∏ i : Fin 2, Nat.factorial ((twoPilePartition N m i).card)) =
+      Nat.factorial m * Nat.factorial (N - m) :=
+    twoPilePartition_prod_n N m hm
+  have hreal : (∏ z : Fin 2 × Fin 2, Nat.factorial ((positionCells
+        (twoPilePartition N m) hP (twoPilePartition N m) hP D z).card)) =
+      (∏ z : Fin 2 × Fin 2, Nat.factorial (twoPileTable N m k z)) := by
+    apply Finset.prod_congr rfl
+    intro z _
+    congr 1
+    exact congrFun ht z
+  have htable := twoPile_table_prod_fact N m k
+  rw [wStarLaw_mass_shell (twoPilePartition N m) hP (twoPilePartition N m) hP d D x hx]
+  rw [hreal]
+  rw [twoPile_table_prod_fact N m k]
+  rw [hnum]
+  push_cast
+  exact twoPile_wStarMass_closed N m k hm hk0 hk1
+
 /-! ### The ideal row and the exact ideal-TV identity (D.4)
 
 The Fisher–Yates law over reachable tables is exactly the marginal law of the
@@ -1069,5 +1160,30 @@ theorem ideal_tv_pointMass_ge_one_sub_wStarMass
       Dist.tv (FiniteKernel.apply (Dist.pointMass t)
           (idealFiberLaw P hP Q hQ d)) (GSR.uniformDist (Deck N)) :=
   le_of_eq (ideal_tv_pointMass_eq_one_sub_wStarMass P hP Q hQ d t).symm
+
+/-- **The two-pile fixed-k ideal-TV identity in closed form** (D.5):
+the ideal row of the deterministic cut with movement table
+`[[m−k, k], [k, N−m−k]]` is at TV exactly
+`1 - choose(m,k) · choose(N−m,k) / choose(N,m)` from the full uniform deck —
+the D.5 lower bound in its two-pile closed-form specialization. -/
+theorem ideal_tv_twoPileTable_eq_one_sub_closed (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (d D x : Deck N)
+    (ht : (fun z => (positionCells (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) D z).card) = twoPileTable N m k)
+    (hx : x ∈ redistributionShell (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) d D) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass
+        (Shufflemath.GenericQuotient.observe (obsTable (twoPilePartition N m)
+          (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+          (twoPilePartition_isPartition N m hm) d) x))
+        (idealFiberLaw (twoPilePartition N m)
+          (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+          (twoPilePartition_isPartition N m hm) d))
+        (GSR.uniformDist (Deck N)) =
+      1 - (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) / (Nat.choose N m : Rat) := by
+  rw [ideal_tv_pointMass_eq_one_sub_wStarMass]
+  rw [wStarLaw_twoPile_mass_closed N m k hm hk0 hk1 d D x ht hx]
 
 end Shufflemath.FiniteDeck
