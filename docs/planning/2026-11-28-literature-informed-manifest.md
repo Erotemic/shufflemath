@@ -107,8 +107,14 @@ theorem. Attribution uses keys from `references.bib` (see
   `shell_eq_filter_obsTable` — the shell is the fiber; `wStarLaw_mass_shell` —
   the mass at any shell deck is the Fisher–Yates formula; `wStarLaw_total_mass`;
   `twoPileTable` / `twoPile_wStarMass_closed` — the two-pile closed form
-  `choose(m,k) · choose(N−m,k) / choose(N,m)`); the ideal-TV identity downstream
-  remains open.
+  `choose(m,k) · choose(N−m,k) / choose(N,m)`); the exact ideal-TV identity is
+  landed (`idealFiberLaw` — the ideal shell kernel, uniform conditional over
+  the fiber of the observation; `wStarLaw_eq_marginalLaw` — w_star IS the
+  marginal law; `ideal_apply_wStarLaw` — the ideal row of w_star is the uniform
+  deck; `ideal_tv_eq_tv_wStar` — `TV(apply w idealFiberLaw, uniformDist) =
+  TV(w, w_star)` — the D.4 headline); support restriction / TV lower bounds /
+  random-size cut corollary / pre/post triangle upper bounds / projection
+  lower bounds / fixed-cut multi-round certificates remain open.
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.

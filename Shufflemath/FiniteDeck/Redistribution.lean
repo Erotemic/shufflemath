@@ -879,4 +879,74 @@ theorem twoPile_wStarMass_closed (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (h
   rw [hchooseMk, hchooseNK, hchooseNm]
   field_simp
 
+/-! ### The ideal row and the exact ideal-TV identity (D.4)
+
+The Fisher–Yates law over reachable tables is exactly the marginal law of the
+observation (`wStarLaw_eq_marginalLaw`), and the fiber-lifted law of any table
+law `w` — the "ideal row" of the redistribution schedule — is at TV exactly
+`TV(w, w_star)` from the full uniform deck (`ideal_tv_eq_tv_wStar`): the
+fiber-lift isometry against the uniform target, via
+`marginal_comp_fiber_eq_uniform`. -/
+
+/-- The uniform conditional over the fiber of the cell-size observation — the
+ideal shell kernel (the `fiberLaw T_d surj` of the D.4 target). -/
+noncomputable def idealFiberLaw (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N) :
+    FiniteKernel (ReachTable P hP Q hQ d) (Deck N) :=
+  Shufflemath.FiberDisintegration.fiberLaw
+    (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d))
+    (Shufflemath.GenericQuotient.observe_surjective (obsTable P hP Q hQ d))
+
+/-- The Fisher–Yates law is exactly the marginal law of the uniform deck:
+the law of the observed cell-size table under a uniform deck is the marginal
+law of the observation itself — the `w_star(T) = |fiber| / N!` form. -/
+theorem wStarLaw_eq_marginalLaw (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N) :
+    wStarLaw P hP Q hQ d =
+      Shufflemath.FiberDisintegration.marginalLaw
+        (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d)) := by
+  classical
+  ext y
+  show Dist.mass (wStarLaw P hP Q hQ d) y =
+    Dist.mass (Shufflemath.FiberDisintegration.marginalLaw
+      (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d))) y
+  rw [wStarLaw_mass, Shufflemath.FiberDisintegration.marginalLaw_mass]
+  have hfilter : (Finset.univ.filter (fun x : Deck N =>
+        obsTable P hP Q hQ d x = y.val)) =
+      Shufflemath.FiberDisintegration.fiberSet
+        (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d)) y := by
+    ext x
+    simp only [Shufflemath.FiberDisintegration.fiberSet, Finset.mem_filter,
+      Finset.mem_univ, true_and]
+    exact (observe_obsTable_eq P hP Q hQ d x y).symm
+  rw [hfilter]
+
+/-- **The ideal row**: lifting the Fisher–Yates law through the ideal shell
+kernel gives back the uniform deck law — the disintegration identity at the
+Fisher–Yates marginal (`marginal_comp_fiber_eq_uniform`, via
+`wStarLaw_eq_marginalLaw`). -/
+theorem ideal_apply_wStarLaw (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N) :
+    FiniteKernel.apply (wStarLaw P hP Q hQ d) (idealFiberLaw P hP Q hQ d) =
+      GSR.uniformDist (Deck N) := by
+  rw [wStarLaw_eq_marginalLaw]
+  exact Shufflemath.FiberDisintegration.marginal_comp_fiber_eq_uniform _ _
+
+/-- **The exact ideal-TV identity** (the D.4 headline): the ideal row of any
+table law `w` (the `w`-lifted shell kernel) is at TV exactly `TV(w, w_star)`
+from the full uniform deck — the fiber-lift isometry against the uniform
+target. This is the identity that the ideal error of `H_P ; D_w ; H_Q` is
+exactly the law-level TV between the cut-table law `w` and the Fisher–Yates
+law: `apply w idealFiberLaw` is the ideal row, `GSR.uniformDist` is the
+uniform target, and `wStarLaw` is the marginal. -/
+theorem ideal_tv_eq_tv_wStar (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N)
+    (w : Dist (ReachTable P hP Q hQ d)) :
+    Dist.tv (FiniteKernel.apply w (idealFiberLaw P hP Q hQ d))
+        (GSR.uniformDist (Deck N)) =
+      Dist.tv w (wStarLaw P hP Q hQ d) := by
+  rw [← ideal_apply_wStarLaw P hP Q hQ d]
+  exact Shufflemath.FiberDisintegration.tv_fiber_lift _ _ w
+    (wStarLaw P hP Q hQ d)
+
 end Shufflemath.FiniteDeck
