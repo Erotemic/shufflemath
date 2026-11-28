@@ -28,6 +28,32 @@ the sum-side fiber over the observation with the per-`a0` product biUnion, on
 top of the already-landed `exch_pile0_colorZero` (the per-category color-0
 count of the exchanged pile-0 set) and `fixedPairOwner_card` / the noise-card
 identity.
+
+## The fiber-card arc (sessions 141–143)
+
+On top of the fiber = filtered-biUnion identity, this module landed the
+fiber-card count at three strengths:
+
+- `pickFamily` / `pickFamily_card` — the per-family binomial count (the family
+  of pile-`i` `k`-subsets with exactly `a0` color-0 cards has card
+  `choose (pile-0/1 color-0 count) a0 * choose (color-1 count) (k - a0)`),
+  proved via the `mapPick` bijection onto `pileCardSet A i k`;
+  `leftPickFamily_card` / `rightPickFamily_card` are the `i = 0` / `i = 1`
+  specializations.
+- `fiberBiUnion_card` / `exchangedFiber_card` — the fiber card as the sum over
+  the filtered index set of the product of the two per-family counts (the
+  summand kept as unexpanded `.card`s).
+- `rightPickFamily_card_eq_zero` / `exchangedFiber_card_binomial` — the
+  binomial subset-count fiber card: the sum over the restricted filter
+  (`D' ≥ K ∧ b0 ≤ k`, where `b0(a0) = (X' 0).val - ((X 0).val - a0)`) of the
+  product of the two per-family binomials. The `b0 ≤ k` side condition is
+  essential — for `b0 > k` the right family is empty and the binomial formula
+  would be wrong.
+
+The remaining research-grade step (documented as parked) is the fiber-card →
+`lumpedNum` numerator bridge against the `histogramTransition` assembly — the
+raw-allocation-chain → histogram-kernel pushforward identification, which is
+the recorded Sigma-lumping wall.
 -/
 
 namespace Shufflemath
