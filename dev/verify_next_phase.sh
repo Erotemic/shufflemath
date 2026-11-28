@@ -90,7 +90,8 @@ lake build \
   Shufflemath.FiniteDeck.MultivariateVandermonde \
   Shufflemath.FiniteDeck.CostCertificate \
   Shufflemath.FiniteDeck.MixingBound \
-  Shufflemath.FiniteDeck.ExchangeFiber
+  Shufflemath.FiniteDeck.ExchangeFiber \
+  Shufflemath.FiniteDeck.RiffleSchedule
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace

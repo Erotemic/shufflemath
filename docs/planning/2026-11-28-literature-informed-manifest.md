@@ -38,7 +38,9 @@ theorem. Attribution uses keys from `references.bib` (see
 | `obsAlloc` / allocation projection | `obsAlloc`, `obsAlloc_pileCard`, `obsAlloc_eq_iff`, `obsAlloc_fiber_equiv`, `card_fiber_obsAlloc`, `uniformDeck_pushforward_eq_uniformAlloc` | `FiniteDeck/AllocationProjection.lean` | COMPILED |
 | Fixed-pair exchange (terminal-only 22+21, 22+22, 23) | `terminal_22_21_anyDeck`, `terminal_22_22_anyDeck`, `terminal23_anyDeck`, `terminal_anyDeck_of_row_bound` | `FiniteDeck/TerminalReset.lean` | COMPILED |
 | 22+22/22+21 corrected finite laws | `rhoRoundFiniteCorrectedU_eq_perPilePowConv`, `powConv_rhoRoundFiniteCorrectedU`, `rhoRoundFiniteCorrectedU_22_22_eq_perPilePowConv` | `FiniteDeck/Gate6Corrected.lean` | COMPILED |
-| Cost scheduling + terminal cost export | `terminalBinaryProtocol`, `terminalBinaryProtocol_cost`, `terminalBinaryProtocol_22_21_cost`, `terminalBudget_feasible_iff`, `terminalBudget_min_riffle_count` | `FiniteDeck/CostCertificate.lean`, `Cost.lean`, `ProtocolCertificate.lean` | COMPILED (scalar cost only — the 3 exchanges + r left + s right split is NOT yet the real kernel schedule — L1) |
+| Cost scheduling + terminal cost export | `terminalBinaryProtocol`, `terminalBinaryProtocol_cost`, `terminalBinaryProtocol_22_21_cost`, `terminalBudget_feasible_iff`, `terminalBudget_min_riffle_count` | `FiniteDeck/CostCertificate.lean`, `Cost.lean`, `ProtocolCertificate.lean` | COMPILED (scalar cost only) |
+| Operational 3-exchange + r-left + s-right schedule (L1) | `riffleSchedule`, `riffleSchedule_cost`, `kernelOfCosted_riffleSchedule`, `leftRightsComposite_eq_correctedU`, `powConv_leftNoiseLaw`, `powConv_rightNoiseLaw`, `comp_compPow_S3`, `leftRightsComposite`, `riffleSchedule_22_21_cost_and_certificate` | `FiniteDeck/RiffleSchedule.lean` | COMPILED — canonical L1 delivery; kernel of the explicit 3-exchange + 22-left + 21-right schedule equals the 3-exchange composition of the single 22+21 corrected finite kernel; cost export `3*c_exchange + (22*c_left + 21*c_right)`; TV < 1/1000 for every deterministic 99-card start (the A3 22+21 certificate) |
+
 | Gaussian/product pullback composition | `compPow_pullLaw`, `powConv_pullLaw`, `roundEmbedMap_mul`, `comp_pak_eq_pak_conv`, `compPow_pak_eq_pak_powConv` | `FiniteDeck/BinaryStableSort.lean` | COMPILED |
 | GSR rank law + stable-sort kernels | `keyNat`, `keyNat_lex`, `rank_orderPreserve`, `rank_orderReflect`, `rankVal_rankEquivSymm`, `gsrPermutationLaw` | `GSRF42.lean`, `GSRPermutationLaw.lean`, `BinaryStableSort.lean` | COMPILED |
 | 3/22/21 cost-comparison scalars | `q3`, `leftCollisionBudget`, `rightCollisionBudget`, `terminalBudget 22 21 < 1/1000`, `terminalBudget_feasible_ge_43` | `FiniteDeck/CostCertificate.lean` | COMPILED (scalar collision bounds — not actual TV) |
@@ -47,7 +49,7 @@ theorem. Attribution uses keys from `references.bib` (see
 
 | Seed | Destination | Status |
 |---|---|---|
-| `dev/inkling-hints/2026-11-28/OperationalSeeds.lean` — list append/power/cost algebra (C4) | L1 | DRAFT |
+| `dev/inkling-hints/2026-11-28/OperationalSeeds.lean` — list append/power/cost algebra (C4) | L1 | LANDED — algebra promoted to `FiniteDeck/RiffleSchedule.lean`; the canonical theorem is `riffleSchedule_22_21_cost_and_certificate` |
 | `dev/inkling-hints/2026-11-28-literature/TVLiftSeeds.lean` — TV lift isometry, `mapUniformFiberMass_seed` | L2a | DRAFT |
 | `dev/inkling-hints/2026-11-28-literature/RedistributionSeeds.lean` — `source_owner_seed`, `dest_owner_seed`, `twoAllocations_iff_cells_seed` | L2b | DRAFT |
 | `dev/inkling-hints/2026-11-28-literature/ExactGSREvalSeeds.lean` — executable Worpitzky / TV evaluation | L3a–L3c | DRAFT |
@@ -75,8 +77,11 @@ theorem. Attribution uses keys from `references.bib` (see
 
 - **ProfileCount/A1.2** (C1 transport): the pick-profile-count theorem is
   mid-implementation in `Shufflemath/FiniteDeck/ProfileCount.lean` (untracked
-  working-tree file) with a broken raw-form bijection. It is **parked** and
-  never blocks the L0–L6 campaign. Preserve the file uncommitted.
+  working-tree file). The raw-form equality proof (`pickProfileFamilyRaw` vs
+  `profileFamily`, differing decidability instances) is now fixed via a
+  `simp only` normal form, so the module compiles cleanly (only style-linter
+  warnings). It remains **parked** and never blocks the L0–L6 campaign.
+  Preserve the file uncommitted.
 - **Asymptotic cutoff/spectral theory, empirical human-shuffle fitting,
   global actual-TV optimality**: explicitly out of scope.
 - **G0/G8 and F5-adjacent debts not needed for L1–L6**: explicitly scoped,
@@ -84,8 +89,8 @@ theorem. Attribution uses keys from `references.bib` (see
 
 ## Known open items this manifest does not close
 
-- L1: `kernelOfCosted` for the 3-exchange + r/s left/right schedule as the
-  *actual* kernel schedule (not a common placeholder). Scalar cost only today.
+- L1: ~~`kernelOfCosted` for the 3-exchange + r/s left/right schedule~~
+  **landed** (see the compiled table).
 - L2: cell-partition pre-reset count / pointwise shell law / ideal TV identity
   via intersection cells (not yet landed; see `RedistributionSeeds.lean`).
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
