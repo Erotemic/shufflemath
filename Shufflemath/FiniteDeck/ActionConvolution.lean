@@ -80,6 +80,14 @@ noncomputable def conv (μ ν : Dist (Deck N)) : Dist (Deck N) :=
 noncomputable def convOf {G : Type*} [Mul G] (μ ν : Dist G) : Dist G :=
   (distProductFinsupp μ ν).map (fun z => z.1 * z.2)
 
+/-- **Generic convolution power** (the deck-free analog of the deck-level
+    `powConv`):  `convOfPow W 0` is the point mass at the group identity, and
+    `convOfPow W (t+1) = convOf (convOfPow W t) W` — a left fold of the new
+    noise `W` on the right, matching the physical order of `t` successive
+    applications.  Generic over the group; no Fintype. -/
+noncomputable def convOfPow {G : Type*} [Mul G] [One G] (W : Dist G) (t : Nat) : Dist G :=
+  Nat.rec (Dist.pointMass (1 : G)) (fun _ ih => convOf ih W) t
+
 /-- **Convolution power**:  `powConv W 0` is the point mass at the identity
     permutation, and `powConv W (t + 1) = conv (powConv W t) W` —  a left fold of
     the new noise `W` on the right, matching the physical order of `t` successive
@@ -199,6 +207,34 @@ theorem convOf_prod {α β : Type*} [Mul α] [Mul β]
   intro a_3 _
   congr 1
   ring
+
+/-- The product law of two point masses is the point mass of the product. -/
+theorem distProductFinsupp_pointMass {α β : Type*} (a : α) (b : β) :
+    distProductFinsupp (Dist.pointMass a) (Dist.pointMass b) = Dist.pointMass (a, b) := by
+  unfold distProductFinsupp
+  rw [pointMassMap]
+  rw [pointMassMap, Dist.join_pointMass]
+
+/-- **The t-fold convolution power of an independent product law is the
+    independent product of the t-fold powers** — the iteration/exponentiation
+    form of the `convOf_prod` Fubini identity.  Both sides are the law of
+    `(x₁^t, y₁^t) * (x₂^t, y₂^t)`-style products accumulated `t` times; the base
+    case is the product point-mass identity, the step is one application of
+    `convOf_prod` inside the `Nat.rec`.  Generic over the group; no Fintype. -/
+theorem convOfPow_distProductFinsupp {α β : Type*} [Mul α] [Mul β] [One α] [One β]
+    (μ : Dist α) (ν : Dist β) (t : Nat) :
+    convOfPow (distProductFinsupp μ ν) t =
+      distProductFinsupp (convOfPow μ t) (convOfPow ν t) := by
+  induction t with
+  | zero =>
+    show Dist.pointMass (1 : α × β) = distProductFinsupp (Dist.pointMass (1 : α))
+      (Dist.pointMass (1 : β))
+    rw [distProductFinsupp_pointMass]
+    rfl
+  | succ t ih =>
+    show convOf (convOfPow (distProductFinsupp μ ν) t) (distProductFinsupp μ ν) =
+      distProductFinsupp (convOf (convOfPow μ t) μ) (convOf (convOfPow ν t) ν)
+    rw [ih, convOf_prod]
 
 
 /-- The deck-level form of the point-mass convolution law, as a direct
