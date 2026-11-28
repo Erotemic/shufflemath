@@ -5,6 +5,7 @@ public import Shufflemath.FiniteDeck.PositionAction
 public import Shufflemath.GSR
 public import Shufflemath.TotalVariation
 public import Shufflemath.Finite
+public import Shufflemath.Markov
 public import Mathlib.Tactic
 
 @[expose] public section
@@ -29,9 +30,11 @@ differing by one position transposition ("adjacent decks") are at TV at most
 `z ↦ (act z d, act (φ z) e)` where `φ` swaps `(u,v)` with `(u,u)` and `(v,u)`
 with `(v,v)`, fixing every other ordered pair.
 
-The full run-t induction (`TV ≤ (1 - 4/N^2)^t`, strong induction to
-`(N-1) * rho^t` for arbitrary starts, and the mixture extension to arbitrary
-initial laws) is the documented follow-up; see `docs/lean_plan.md`.
+The full run-t induction is landed (`positionSwapKernel_run_tv_le` for adjacent
+decks, `positionSwapKernel_run_tv_le_arbitrary` for arbitrary starts). The
+mixture extension to arbitrary initial laws is landed as well
+(`positionSwapKernel_tv_run_uniform` / `positionSwapKernel_tv_run_uniform_of_law`
+— the mixing bounds toward the uniform law). See `docs/lean_plan.md`.
 -/
 
 /-- **The unrestricted uniform position-swap kernel**: from a deck `d`, pick an
@@ -645,5 +648,412 @@ theorem positionSwapKernel_run_tv_le (hN : 0 < N) :
         rw [e1]
         exact le_of_eq (mul_comm _ _)
 
+/-! ### Arbitrary-start run-t contraction bound (F2-arbitrary)
+
+The `(N - 1) * rho^t` follow-up of the M8a arc: two arbitrary decks `d` and `e` —
+not necessarily adjacent — are at TV at most `(N - 1) * rho^t` after `t` folds of the
+uniform position-swap kernel, with a point-mass start. The proof builds a
+transposition chain
+
+  `d = d₀, d₁ = τ₁.trans d₀, ..., dₘ = e`
+
+connecting the two starts (`τ₁, ..., τₘ` position transpositions with
+`prod = d.symm * e`, the permutation taking `d` to `e`), applies the per-step
+adjacency bound along the chain, and sums. The chain comes from
+`perm_is_product_of_transpositions` — any permutation of `Fin N` is a product of
+`support.card - 1` position transpositions (a nontrivial permutation moves at least
+two positions, so `support.card - 1 ≤ N - 1`) — via the chain identity
+`applyChain τs d = (τs.prod).trans d`.
+-/
+
+/-- The deck obtained from `d` by applying the chain of transpositions `τs`, one
+    transposition at a time, each act applied on top of the previous deck (the
+    leftmost transposition is applied first). -/
+def applyChain (τs : List (Deck N)) (d : Deck N) : Deck N :=
+  τs.foldl (fun acc τ => τ.trans acc) d
+
+/-- **The chain identity**: applying a chain of transpositions to a deck is the
+    same as applying the chain's product to the deck's positions. -/
+theorem applyChain_prod (τs : List (Deck N)) (d : Deck N) :
+    applyChain τs d = τs.prod.trans d := by
+  induction τs generalizing d with
+  | nil => rfl
+  | cons τ τs ih =>
+    have hid : applyChain (τ :: τs) d = applyChain τs (τ.trans d) := rfl
+    rw [hid, ih, List.prod_cons, perm_mul_eq_trans_flip, Equiv.trans_assoc]
+
+/-- The one-step support-decrease: swapping `x ↔ π x` for a nonfixed `x` removes
+    the nonfixed point `x` and can only shrink the support. -/
+theorem card_swap_mul_support_lt (π : Equiv.Perm (Fin N)) (x : Fin N) (hx : π x ≠ x) :
+    Finset.card ((Equiv.swap x (π x)) * π).support < Finset.card π.support := by
+  have hfx : (Equiv.swap x (π x) * π) x = x := by
+    rw [Equiv.Perm.mul_apply]
+    rw [Equiv.swap_apply_right]
+  have hx_mem : x ∈ π.support := Equiv.Perm.mem_support.mpr hx
+  have hsub : (Equiv.swap x (π x) * π).support ⊆ π.support.erase x := by
+    intro z hz
+    rw [Equiv.Perm.mem_support] at hz
+    rw [Finset.mem_erase]
+    have hx_ne_z : z ≠ x := by
+      intro h
+      subst h
+      rw [hfx] at hz
+      exact hz rfl
+    refine ⟨hx_ne_z, ?_⟩
+    rw [Equiv.Perm.mem_support]
+    intro hz2
+    have hz_tau : (Equiv.swap x (π x) * π) z = Equiv.swap x (π x) (π z) := rfl
+    rw [hz_tau, hz2] at hz
+    by_cases hz_eq : z = π x
+    · subst hz_eq
+      have h : π (π x) = π x := hz2
+      have := π.injective h
+      exact hx this
+    · rw [Equiv.swap_apply_of_ne_of_ne hx_ne_z hz_eq] at hz
+      exact hz rfl
+  have hcard : Finset.card ((Equiv.swap x (π x) * π).support) ≤ Finset.card (π.support.erase x) :=
+    Finset.card_le_card hsub
+  have hcard_erase : Finset.card (π.support.erase x) = Finset.card π.support - 1 :=
+    Finset.card_erase_of_mem hx_mem
+  rw [hcard_erase] at hcard
+  have hx_pos : 0 < Finset.card π.support := Finset.card_pos.mpr ⟨x, hx_mem⟩
+  omega
+
+/-- **A nontrivial permutation has support card at least 2.** A permutation moving
+    exactly one point is impossible: injectivity would force the moved point to
+    equal its image. -/
+theorem support_card_ge_two_of_nontrivial (π : Equiv.Perm (Fin N)) (hπ : π ≠ 1) :
+    2 ≤ Finset.card π.support := by
+  have hne : π.support ≠ ∅ := by
+    intro h
+    apply hπ
+    rw [← Equiv.Perm.support_eq_empty_iff]
+    exact h
+  obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+  rw [Equiv.Perm.mem_support] at hx
+  have h2 : π (π x) ≠ π x := by
+    intro h
+    have := π.injective h
+    exact hx this
+  have hx' : π x ∈ π.support := Equiv.Perm.mem_support.mpr h2
+  have hx_ne : x ≠ π x := hx.symm
+  have hsub : ({x, π x} : Finset (Fin N)) ⊆ π.support := by
+    intro z hz
+    have hz' : z = x ∨ z = π x := by
+      rcases Finset.mem_insert.mp hz with h1 | h2
+      · exact Or.inl h1
+      · exact Or.inr (Finset.mem_singleton.mp h2)
+    rcases hz' with rfl | rfl
+    · exact Equiv.Perm.mem_support.mpr hx
+    · exact hx'
+  have hcard : 2 ≤ Finset.card ({x, π x} : Finset (Fin N)) := by
+    simp [hx_ne]
+  exact hcard.trans (Finset.card_le_card hsub)
+
+/-- **Any permutation of `Fin N` is a product of at most `support.card - 1`
+position transpositions** (in particular at most `N - 1`) — the classical
+"move a nonfixed point, then repeat" induction, with the support-decrease step
+`card_swap_mul_support_lt`. -/
+theorem perm_is_product_of_transpositions (π : Equiv.Perm (Fin N)) :
+    ∃ l : List (Equiv.Perm (Fin N)),
+      (∀ g ∈ l, ∃ a b, g = Equiv.swap a b ∧ a ≠ b) ∧ l.prod = π ∧
+        l.length ≤ Finset.card π.support - 1 := by
+  induction hn : Finset.card π.support using Nat.strong_induction_on generalizing π with
+  | h n ih =>
+    by_cases hz : π.support = ∅
+    · have hπ : π = 1 := Equiv.Perm.support_eq_empty_iff.mp hz
+      refine ⟨[], ?_, ?_, ?_⟩
+      · simp
+      · rw [hπ]
+        rfl
+      · simp
+    · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hz
+      rw [Equiv.Perm.mem_support] at hx
+      have hsub_card : Finset.card ((Equiv.swap x (π x)) * π).support < Finset.card π.support :=
+        card_swap_mul_support_lt π x hx
+      have hn_lt : Finset.card ((Equiv.swap x (π x)) * π).support < n := by omega
+      obtain ⟨l', hl', prod', len⟩ := ih (Finset.card ((Equiv.swap x (π x)) * π).support) hn_lt ((Equiv.swap x (π x)) * π) (rfl)
+      refine ⟨Equiv.swap x (π x) :: l', ?_, ?_, ?_⟩
+      · intro g hg
+        rcases List.mem_cons.mp hg with rfl | hg'
+        · exact ⟨x, π x, rfl, hx.symm⟩
+        · obtain ⟨a, b, hab, hne⟩ := hl' g hg'
+          exact ⟨a, b, hab, hne⟩
+      · rw [List.prod_cons, prod']
+        have hτinv : Equiv.swap x (π x) * (Equiv.swap x (π x) * π) = π := by
+          rw [← mul_assoc, Equiv.swap_mul_self, one_mul]
+        exact hτinv
+      · rw [List.length_cons]
+        have hn2 : 2 ≤ n := by
+          have h := support_card_ge_two_of_nontrivial π (by
+            intro h
+            apply hz
+            rw [h]
+            exact Equiv.Perm.support_one)
+          rw [hn] at h
+          exact h
+        have htotal : l'.length + 1 ≤ n - 1 := by
+          have hl := len
+          have hm := hn_lt
+          have h2 := hn2
+          omega
+        exact htotal
+
+/-- `transposition` and `Equiv.swap` are the same equiv (both are the involution
+swapping `u ↔ v`). -/
+theorem transposition_eq_swap (u v : Fin N) : transposition u v = Equiv.swap u v := by
+  ext x
+  simp [transposition_apply, cardTransposition, Equiv.swap_apply_def]
+
+/-- **TV over a transposition chain**: the run-`t` TV between the point-mass laws
+    at the two ends of a transposition chain is at most the number of chain steps
+    times the per-step run-`t` contraction bound. Each chain step is a single
+    position transposition, so the per-step bound is the adjacency one
+    (`positionSwapKernel_run_tv_le`). -/
+theorem tv_chain_le (hN : 0 < N) (t : Nat) (τs : List (Deck N)) (d : Deck N)
+    (hτs : ∀ g ∈ τs, ∃ a b, g = Equiv.swap a b ∧ a ≠ b) :
+    Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))
+      (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass (applyChain τs d)))
+      ≤ (τs.length : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+  induction τs generalizing d with
+  | nil =>
+    simp only [applyChain, List.foldl_nil, List.length_nil, Nat.cast_zero, zero_mul, Dist.tv_self]
+    exact le_refl _
+  | cons τ τs ih =>
+    have hτ : ∃ a b, τ = Equiv.swap a b ∧ a ≠ b := hτs τ List.mem_cons_self
+    obtain ⟨u, v, huv, huv_ne⟩ := hτ
+    subst huv
+    have h_tail : ∀ g ∈ τs, ∃ a b, g = Equiv.swap a b ∧ a ≠ b := by
+      intro g hg
+      exact hτs g (List.mem_cons_of_mem _ hg)
+    have hswap : Equiv.swap u v = transposition u v := (transposition_eq_swap u v).symm
+    have hstep := positionSwapKernel_run_tv_le hN t d ((Equiv.swap u v).trans d) u v huv_ne
+      (by rw [hswap])
+    have hstep' : Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))
+        (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass ((Equiv.swap u v).trans d)))
+        ≤ (1 - 4 / (N : Rat) ^ 2) ^ t := hstep
+    have hid : applyChain (Equiv.swap u v :: τs) d = applyChain τs ((Equiv.swap u v).trans d) := rfl
+    rw [hid]
+    have hrem_tv := ih ((Equiv.swap u v).trans d) h_tail
+    calc Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))
+          (FiniteKernel.run (positionSwapKernel hN) t
+            (Dist.pointMass (applyChain τs ((Equiv.swap u v).trans d))))
+        ≤ Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))
+            (FiniteKernel.run (positionSwapKernel hN) t
+              (Dist.pointMass ((Equiv.swap u v).trans d)))
+          + Dist.tv (FiniteKernel.run (positionSwapKernel hN) t
+            (Dist.pointMass ((Equiv.swap u v).trans d)))
+            (FiniteKernel.run (positionSwapKernel hN) t
+              (Dist.pointMass (applyChain τs ((Equiv.swap u v).trans d)))) :=
+        Dist.tv_triangle _ _ _
+      _ ≤ (1 - 4 / (N : Rat) ^ 2) ^ t + (τs.length : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+        have h1 := hstep'
+        have h2 := hrem_tv
+        linarith
+      _ = ((Equiv.swap u v :: τs).length : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+        rw [List.length_cons]
+        push_cast
+        ring
+
+/-- **Arbitrary-start run-t contraction bound (F2-arbitrary)**: two arbitrary decks
+    `d` and `e` — not necessarily adjacent — are at TV at most `(N - 1) * rho^t`
+    after `t` folds of the uniform position-swap kernel with a point-mass start.
+    The proof is the strong-induction chain: `d.symm * e` is a product of
+    at most `support.card - 1 ≤ N - 1` position transpositions, each step of the
+    chain is one adjacency (`positionSwapKernel_run_tv_le`), and the triangle
+    inequality sums the per-step bounds. -/
+theorem positionSwapKernel_run_tv_le_arbitrary (hN : 0 < N) (t : Nat) (d e : Deck N) :
+    Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))
+      (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e))
+      ≤ ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+  by_cases hN1 : N = 1
+  · subst hN1
+    have hd : d = 1 := by
+      ext x
+      fin_cases x <;> simp
+    have he : e = 1 := by
+      ext x
+      fin_cases x <;> simp
+    rw [hd, he]
+    show Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass 1))
+      (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass 1)) ≤ _
+    rw [Dist.tv_self]
+    simp
+  · obtain ⟨τs, hT, hprod, nlen⟩ := perm_is_product_of_transpositions (d.symm * e)
+    have hFinalDeck : applyChain τs d = e := by
+      rw [applyChain_prod, hprod]
+      have he : (d.symm * e).trans d = e := by
+        ext x
+        simp [perm_mul_eq_trans_flip, Equiv.trans_apply]
+      exact he
+    have htv := tv_chain_le hN t τs d hT
+    rw [hFinalDeck] at htv
+    have nlen' : τs.length ≤ N - 1 := by
+      have hcard : Finset.card (Equiv.Perm.support (d.symm * e)) ≤ N := by
+        have hsub : Equiv.Perm.support (d.symm * e) ⊆ (Finset.univ : Finset (Fin N)) := Finset.subset_univ _
+        have h := Finset.card_le_card hsub
+        rwa [Finset.card_univ, Fintype.card_fin] at h
+      omega
+    have hbase : 0 ≤ (1 - 4 / (N : Rat) ^ 2) := by
+      have hN2 : 2 ≤ N := by omega
+      have hN2rat : (2 : Rat) ≤ (N : Rat) := by exact_mod_cast hN2
+      have hNsq : (4 : Rat) ≤ (N : Rat) ^ 2 := by nlinarith
+      have hNpos : (0 : Rat) < (N : Rat) ^ 2 := by positivity
+      have hle4 : (4 : Rat) / (N : Rat) ^ 2 ≤ 1 := by
+        rw [div_le_one hNpos]
+        exact hNsq
+      linarith
+    have hpow : 0 ≤ (1 - 4 / (N : Rat) ^ 2) ^ t := pow_nonneg hbase t
+    have hcast : (τs.length : Rat) ≤ ((N - 1 : Nat) : Rat) := by exact_mod_cast nlen'
+    exact htv.trans (mul_le_mul_of_nonneg_right hcast hpow)
+
+
+/-! ### The mixture extension to arbitrary initial laws (F4)
+
+The deterministic (point-mass-start) mixing bound and its arbitrary-initial-law
+extension. The engine is the **mixture-of-runs identity**
+(`apply_run_pointMass_eq`) — mixing the point-mass laws over a law `μ` and running
+the kernel is the same as running the kernel from `μ` — plus the uniform-deck
+stationarity over any run-`t` fold (`positionSwapKernel_stationary_run`). Mixing
+`run t` over the uniform law recovers the uniform law itself, and the one-reference
+mixture bound then yields both deterministic- and arbitrary-initial-law mixing
+bounds of shape `(N - 1) * ρ^t` (via the arbitrary-start bound of the F2-arbitrary
+arc as the per-point-mass component bound). -/
+
+/-- **Mixture-of-runs identity**: mixing the point-mass laws over `μ` and
+`run`-ing the kernel `K` is the same as running the kernel from the mixture law.
+Proved abstractly in `K`, `μ`, `t` — never specializing the deck size. -/
+theorem apply_run_pointMass_eq (K : FiniteKernel (Deck N) (Deck N)) (t : Nat) (μ : Dist (Deck N)) :
+    FiniteKernel.apply μ (fun e => FiniteKernel.run K t (Dist.pointMass e)) =
+      FiniteKernel.run K t μ := by
+  induction t with
+  | zero =>
+    show FiniteKernel.apply μ (FiniteKernel.deterministic id) = μ
+    rw [GSR.apply_deterministic]
+    simp only [Convexity.StdSimplex.map_id]
+  | succ n ih =>
+    simp only [FiniteKernel.run_succ_add]
+    rw [← ih]
+    rw [FiniteKernel.apply_comp]
+    rfl
+
+/-- Uniform decks are stationary over any run-`t` fold of the position-swap kernel. -/
+theorem positionSwapKernel_stationary_run (hN : 0 < N) (t : Nat) :
+    FiniteKernel.run (positionSwapKernel hN) t (GSR.uniformDist (Deck N)) =
+      GSR.uniformDist (Deck N) :=
+  stationary_run t _ _ (positionSwapKernel_stationary hN)
+
+/-- **Deterministic-start mixing bound** (F4): the run-`t` law from a deterministic
+    start `d` is at TV at most `(N - 1) * ρ^t` from the uniform law — the mixing
+    toward `uniformDist`. The mixture is `apply (uniformDist) (fun e => run t (pointMass e))`,
+    which equals the uniform law by the mixture-of-runs identity + stationarity; the
+    per-component TV is the arbitrary-start bound. -/
+theorem positionSwapKernel_tv_run_uniform (hN : 0 < N) (t : Nat) (d : Deck N) :
+    Dist.tv (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))
+      (GSR.uniformDist (Deck N)) ≤ ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+  have hmix : FiniteKernel.apply (GSR.uniformDist (Deck N))
+      (fun e => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e)) =
+      GSR.uniformDist (Deck N) := by
+    rw [apply_run_pointMass_eq]
+    exact positionSwapKernel_stationary_run hN t
+  have hS : (GSR.uniformDist (Deck N)).weights.support ⊆ (Finset.univ : Finset (Deck N)) :=
+    Finset.subset_univ _
+  have hbound := mixtureTV_le (GSR.uniformDist (Deck N))
+    (fun e => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e))
+    (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d)) Finset.univ hS
+  rw [hmix] at hbound
+  have hper : ∀ e : Deck N,
+      tvFinsupp (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e))
+        (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))
+        ≤ ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+    intro e
+    rw [← tv_eq_tvFinsupp]
+    exact positionSwapKernel_run_tv_le_arbitrary hN t e d
+  have hsum : (Finset.univ : Finset (Deck N)).sum
+      (fun e => Dist.mass (GSR.uniformDist (Deck N)) e *
+        tvFinsupp (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e))
+          (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d)))
+      ≤ ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+    calc (Finset.univ : Finset (Deck N)).sum
+          (fun e => Dist.mass (GSR.uniformDist (Deck N)) e *
+            tvFinsupp (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e))
+              (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d)))
+        ≤ (Finset.univ : Finset (Deck N)).sum
+            (fun e => Dist.mass (GSR.uniformDist (Deck N)) e *
+              (((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t)) := by
+          apply Finset.sum_le_sum
+          intro e _
+          exact mul_le_mul_of_nonneg_left (hper e) (Dist.mass_nonneg _ e)
+      _ = ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+        rw [← Finset.sum_mul]
+        rw [Dist.sum_mass]
+        ring
+  have hgoal : tvFinsupp (GSR.uniformDist (Deck N))
+      (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))
+      ≤ ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t :=
+    hbound.trans hsum
+  rw [← tv_eq_tvFinsupp] at hgoal
+  rw [Dist.tv_comm (GSR.uniformDist (Deck N)) (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass d))] at hgoal
+  exact hgoal
+
+/-- **Arbitrary-initial-law mixing bound** (F4): any initial law `μ` is at TV at most
+    `(N - 1) * ρ^t` from the uniform law after `t` folds — the mixture extension of the
+    deterministic-start bound: the run-`t` law is the mixture of the point-mass runs
+    over `μ`, and the per-component bound is `positionSwapKernel_tv_run_uniform`. -/
+theorem positionSwapKernel_tv_run_uniform_of_law (hN : 0 < N) (t : Nat) (μ : Dist (Deck N)) :
+    Dist.tv (FiniteKernel.run (positionSwapKernel hN) t μ)
+      (GSR.uniformDist (Deck N)) ≤ ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+  have hmix : FiniteKernel.apply μ
+      (fun e => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e)) =
+      FiniteKernel.run (positionSwapKernel hN) t μ :=
+    apply_run_pointMass_eq _ t μ
+  have hS : μ.weights.support ⊆ (Finset.univ : Finset (Deck N)) := Finset.subset_univ _
+  have hbound := mixtureTV_le μ
+    (fun e => FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e))
+    (GSR.uniformDist (Deck N)) Finset.univ hS
+  rw [hmix] at hbound
+  have hper : ∀ e : Deck N,
+      tvFinsupp (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e))
+        (GSR.uniformDist (Deck N))
+        ≤ ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+    intro e
+    have h := positionSwapKernel_tv_run_uniform hN t e
+    rw [tv_eq_tvFinsupp] at h
+    exact h
+  have hsum : (Finset.univ : Finset (Deck N)).sum
+      (fun e => Dist.mass μ e *
+        tvFinsupp (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e))
+          (GSR.uniformDist (Deck N)))
+      ≤ ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+    calc (Finset.univ : Finset (Deck N)).sum
+          (fun e => Dist.mass μ e *
+            tvFinsupp (FiniteKernel.run (positionSwapKernel hN) t (Dist.pointMass e))
+              (GSR.uniformDist (Deck N)))
+        ≤ (Finset.univ : Finset (Deck N)).sum
+            (fun e => Dist.mass μ e *
+              (((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t)) := by
+          apply Finset.sum_le_sum
+          intro e _
+          exact mul_le_mul_of_nonneg_left (hper e) (Dist.mass_nonneg _ e)
+      _ = ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t := by
+        rw [← Finset.sum_mul]
+        rw [Dist.sum_mass]
+        ring
+  have hgoal : tvFinsupp (FiniteKernel.run (positionSwapKernel hN) t μ)
+      (GSR.uniformDist (Deck N))
+      ≤ ((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t :=
+    hbound.trans hsum
+  rw [← tv_eq_tvFinsupp] at hgoal
+  exact hgoal
+
+/-- **Combined with `Dist.tv_le_one`**: the arbitrary-initial-law bound is capped at
+    `1` — the TV never separates by more than one. -/
+theorem positionSwapKernel_tv_run_uniform_le_min (hN : 0 < N) (t : Nat) (μ : Dist (Deck N)) :
+    Dist.tv (FiniteKernel.run (positionSwapKernel hN) t μ)
+      (GSR.uniformDist (Deck N)) ≤
+        min 1 (((N - 1 : Nat) : Rat) * (1 - 4 / (N : Rat) ^ 2) ^ t) :=
+  le_min (Dist.tv_le_one _ _) (positionSwapKernel_tv_run_uniform_of_law hN t μ)
+
 end FiniteDeck
 end Shufflemath
+
