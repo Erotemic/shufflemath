@@ -949,4 +949,98 @@ theorem ideal_tv_eq_tv_wStar (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
   exact Shufflemath.FiberDisintegration.tv_fiber_lift _ _ w
     (wStarLaw P hP Q hQ d)
 
+/-! ### Support restriction — the minimum ideal TV over an allowed support (D.4 lower bound)
+
+Any law supported on a nonempty allowed support `B` is at TV at least
+`1 - R(B)` from the reference law `R` (the overlap mass is at most the
+reference mass of `B`), and the bound is attained by conditioning `R` on `B`. -/
+
+/-- A normalized conditional law of `R` supported on `B` (weights scaled by the
+reference mass of `B`). -/
+noncomputable def conditionedLaw {α : Type*} [Fintype α] [DecidableEq α]
+    (R : Dist α) (B : Finset α) (hs : 0 < ∑ x ∈ B, Dist.mass R x) : Dist α :=
+  Dist.ofFun
+    (fun x => if x ∈ B then Dist.mass R x / (∑ y ∈ B, Dist.mass R y) else 0)
+    (fun x => by
+      split_ifs
+      · exact div_nonneg (Dist.mass_nonneg R x) (le_of_lt hs)
+      · exact le_rfl)
+    (by
+      classical
+      have hdecomp : (∑ x : α, if x ∈ B then Dist.mass R x / (∑ y ∈ B, Dist.mass R y) else 0) =
+          ∑ x ∈ B, Dist.mass R x / (∑ y ∈ B, Dist.mass R y) := by
+        rw [Finset.sum_ite_mem, Finset.univ_inter]
+      rw [hdecomp, ← Finset.sum_div]
+      exact div_self (ne_of_gt hs))
+
+/-- The mass of the conditioned law at `x`. -/
+theorem conditionedLaw_mass {α : Type*} [Fintype α] [DecidableEq α]
+    (R : Dist α) (B : Finset α) (hs : 0 < ∑ x ∈ B, Dist.mass R x) (x : α) :
+    Dist.mass (conditionedLaw R B hs) x =
+      if x ∈ B then Dist.mass R x / (∑ y ∈ B, Dist.mass R y) else 0 := by
+  rfl
+
+/-- **Support-restricted TV lower bound**: a law whose support fits inside the
+allowed support `B` is at TV at least `1 - R(B)` from the reference law `R`. -/
+theorem tv_ge_one_sub_support_mass {α : Type*} [Fintype α] [DecidableEq α]
+    (B : Finset α) (w R : Dist α) (hw : ∀ x, x ∉ B → Dist.mass w x = 0) :
+    1 - (∑ x ∈ B, Dist.mass R x) ≤ Dist.tv w R := by
+  rw [Dist.tv_eq_one_sub_overlap]
+  have hoff : (∑ x : α, min (Dist.mass w x) (Dist.mass R x)) ≤ ∑ x ∈ B, Dist.mass R x := by
+    have hsplit : (∑ x : α, min (Dist.mass w x) (Dist.mass R x)) =
+        ∑ x ∈ B, min (Dist.mass w x) (Dist.mass R x) := by
+      have h := Finset.sum_ite_mem (Finset.univ : Finset α) B
+        (fun x => min (Dist.mass w x) (Dist.mass R x))
+      rw [Finset.univ_inter] at h
+      have heq : (∑ x : α, min (Dist.mass w x) (Dist.mass R x)) =
+          ∑ x ∈ (Finset.univ : Finset α), if x ∈ B then min (Dist.mass w x) (Dist.mass R x) else 0 := by
+        apply Finset.sum_congr rfl
+        intro x hx
+        by_cases hxB : x ∈ B
+        · rw [ite_eq_left hxB]
+        · rw [ite_eq_right hxB]
+          have hwx : Dist.mass w x = 0 := hw x hxB
+          rw [hwx]
+          exact min_eq_left (Dist.mass_nonneg R x)
+      rw [heq, h]
+    rw [hsplit]
+    apply Finset.sum_le_sum
+    intro x hxB
+    exact min_le_right (Dist.mass w x) (Dist.mass R x)
+  linarith
+
+/-- **Support-restricted TV upper bound (tight)**: conditioning the reference
+law on `B` attains the bound — `TV(conditionedLaw R B hs, R) = 1 - R(B)`. -/
+theorem tv_conditionedLaw_eq_one_sub_support_mass {α : Type*} [Fintype α] [DecidableEq α]
+    (R : Dist α) (B : Finset α) (hs : 0 < ∑ x ∈ B, Dist.mass R x) :
+    Dist.tv (conditionedLaw R B hs) R = 1 - ∑ x ∈ B, Dist.mass R x := by
+  rw [Dist.tv_eq_one_sub_overlap]
+  have hle : (∑ x ∈ B, Dist.mass R x) ≤ 1 :=
+    (Finset.sum_le_univ_sum_of_nonneg (fun x => Dist.mass_nonneg R x)).trans
+      (le_of_eq (Dist.sum_mass R))
+  have hmin : ∀ x : α, min (Dist.mass (conditionedLaw R B hs) x) (Dist.mass R x) =
+      if x ∈ B then Dist.mass R x else 0 := by
+    intro x
+    rw [conditionedLaw_mass]
+    by_cases hxB : x ∈ B
+    · rw [ite_eq_left hxB, ite_eq_left hxB]
+      have hdiv : Dist.mass R x ≤ Dist.mass R x / (∑ y ∈ B, Dist.mass R y) := by
+        rw [le_div_iff₀ hs]
+        calc Dist.mass R x * (∑ y ∈ B, Dist.mass R y)
+            ≤ Dist.mass R x * 1 := mul_le_mul_of_nonneg_left hle (Dist.mass_nonneg R x)
+          _ = Dist.mass R x := mul_one _
+      exact min_eq_right hdiv
+    · rw [ite_eq_right hxB, ite_eq_right hxB]
+      exact min_eq_left (Dist.mass_nonneg R x)
+  have hsum : (∑ x : α, min (Dist.mass (conditionedLaw R B hs) x) (Dist.mass R x)) =
+      ∑ x ∈ B, Dist.mass R x := by
+    calc (∑ x : α, min (Dist.mass (conditionedLaw R B hs) x) (Dist.mass R x))
+        = ∑ x : α, (if x ∈ B then Dist.mass R x else 0) := by
+          apply Finset.sum_congr rfl
+          intro x hx
+          exact hmin x
+      _ = ∑ x ∈ B, Dist.mass R x := by
+          rw [Finset.sum_ite_mem, Finset.univ_inter]
+  rw [hsum]
+
 end Shufflemath.FiniteDeck

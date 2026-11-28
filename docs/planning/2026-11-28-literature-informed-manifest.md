@@ -112,9 +112,13 @@ theorem. Attribution uses keys from `references.bib` (see
   the fiber of the observation; `wStarLaw_eq_marginalLaw` — w_star IS the
   marginal law; `ideal_apply_wStarLaw` — the ideal row of w_star is the uniform
   deck; `ideal_tv_eq_tv_wStar` — `TV(apply w idealFiberLaw, uniformDist) =
-  TV(w, w_star)` — the D.4 headline); support restriction / TV lower bounds /
-  random-size cut corollary / pre/post triangle upper bounds / projection
-  lower bounds / fixed-cut multi-round certificates remain open.
+  TV(w, w_star)` — the D.4 headline); the support restriction is landed
+  (`conditionedLaw` / `conditionedLaw_mass`; `tv_ge_one_sub_support_mass` —
+  any law supported on `B` is at TV ≥ `1 - R(B)`; `tv_conditionedLaw_eq_
+  one_sub_support_mass` — the bound is attained by the conditioned law);
+  TV lower bounds beyond the support restriction / random-size cut corollary /
+  pre/post triangle upper bounds / projection lower bounds / fixed-cut
+  multi-round certificates remain open.
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.
