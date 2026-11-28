@@ -51,7 +51,7 @@ theorem. Attribution uses keys from `references.bib` (see
 |---|---|---|
 | `dev/inkling-hints/2026-11-28/OperationalSeeds.lean` — list append/power/cost algebra (C4) | L1 | LANDED — algebra promoted to `FiniteDeck/RiffleSchedule.lean`; the canonical theorem is `riffleSchedule_22_21_cost_and_certificate` |
 | `dev/inkling-hints/2026-11-28-literature/TVLiftSeeds.lean` — TV lift isometry, `mapUniformFiberMass_seed`, `constant_fiber_mass_seed`, `tv_fiber_uniform_seed` | L2a | LANDED — promoted to `Shufflemath/FiberDisintegration.lean` as `tv_lift_isometry`, `tv_fiber_lift`, `tv_fiber_uniform`, `mapUniformFiberMass`, `constant_fiber_mass` |
-| `dev/inkling-hints/2026-11-28-literature/RedistributionSeeds.lean` — `source_owner_seed`, `dest_owner_seed`, `twoAllocations_iff_cells_seed` | L2b (first milestone) | LANDED — promoted to `Shufflemath/FiniteDeck/Redistribution.lean` as `source_owner`, `dest_owner`, `twoAllocations_iff_cells_owner`, `twoAllocations_iff_cell_images`; the nested-subtype packaging + `multiPile_card` reindex step remains open |
+| `dev/inkling-hints/2026-11-28-literature/RedistributionSeeds.lean` — `source_owner_seed`, `dest_owner_seed`, `twoAllocations_iff_cells_seed` | L2b | LANDED — promoted to `Shufflemath/FiniteDeck/Redistribution.lean`: `source_owner`, `dest_owner`, `twoAllocations_iff_cells_owner`, `twoAllocations_iff_cell_images` (cell-owner equivalence), plus the full D.2 pre-reset count: `positionCells`/`cardCells` (filter-form cells) + their `IsPartition` proofs + `reindexedPartition`, `redistributionFiberEquiv` (nested-subtype ↔ reindexed multiPile fiber), `redistributionFiber_card_eq_cells` (match case: `∏ z, (|E z|)!`), `redistributionFiber_card_eq_zero_of_card_ne` (mismatch case: empty) |
 | `dev/inkling-hints/2026-11-28-literature/ExactGSREvalSeeds.lean` — executable Worpitzky / TV evaluation | L3a–L3c | CORE LANDED — executable core promoted to `Shufflemath/FiniteDeck/ExactTV.lean` (`eulerianPrefix`, `eulerianCounts`, `eulerianPrefix_length`, `eulerianCounts_zero`, `countDesc`, `labelFiberNum`, `absDiff`, `localTVNum/Den`, `productTVNum/Den`), bit-for-bit verified against `check_new_math.py`; the E.1–E.4 semantic bridge (sorted-key characterization, shifted-subset label-fiber count, triangular inversion, exact-TV/product-TV identity with `Dist.tv`) remains open |
 | `dev/inkling-hints/2026-11-28/ScheduleAlgebraSeeds.lean` — C3 mixed exchange/local square | C3 | DRAFT |
 | `dev/inkling-hints/2026-11-28/ProfileCountSeeds.lean` — C1 profile count | parked (ProfileCount/A1.2) | DRAFT (parked) |
@@ -92,8 +92,9 @@ theorem. Attribution uses keys from `references.bib` (see
 - L1: ~~`kernelOfCosted` for the 3-exchange + r/s left/right schedule~~
   **landed** (see the compiled table).
 - L2: cell-partition pre-reset count / pointwise shell law / ideal TV identity
-  via intersection cells. First milestone (the cell-owner equivalence) landed;
-  the nested-subtype packaging + reindex + pre-reset-count assembly remains.
+  via intersection cells. The pre-reset count is landed (the nested-subtype ↔
+  reindexed multi-pile fiber equivalence + both card cases); the pointwise
+  shell law / ideal TV identity downstream of it remains open.
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.

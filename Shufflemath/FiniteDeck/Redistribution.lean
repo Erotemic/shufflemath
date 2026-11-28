@@ -8,17 +8,30 @@ public import Shufflemath.FiniteDeck.HistogramCounts
 /-!
 # Redistribution: the source/destination cell-owner equivalence
 
-This module lands the first milestone of the D.2 pre-reset-count arc
+This module lands the D.2 pre-reset-count arc
 (`docs/planning/proof-strategies/2026-11-28-D-redistribution-by-cell-fibers.md`):
-the pointwise owner-pair equivalence between the two side conditions
-(source allocation equals the fixed start, and the destination allocation
-after the pullback equals the target) and the simultaneous cell-image
-condition, plus the named owner equations that witness it.
 
-The full D.2 counting step (nested-subtype packaging, reindex to `Fin (p*q)`,
-and `multiPile_card`) is intentionally NOT in this module yet — see the
-handoff entry for what remains (L2b, "cell-partition image equivalence"
-beyond this pointwise bridge).
+* the pointwise owner-pair equivalence between the two side conditions
+  (source allocation equals the fixed start, and the destination allocation
+  after the pullback equals the target) and the simultaneous cell-image
+  condition (`source_owner`, `dest_owner`, `twoAllocations_iff_cells_owner`,
+  `twoAllocations_iff_cell_images`);
+* the D.2 cell partitions (`positionCells` / `cardCells` and their
+  `IsPartition` proofs, via the source-position × destination-card cell
+  indexing);
+* the nested-subtype packaging: decks satisfying both side conditions are,
+  cell-by-cell, the multi-pile fiber over the cell partitions
+  (`redistributionFiberEquiv`);
+* the pre-reset count: when the cell sizes match, the subtype has exactly
+  `∏ z, (|cardCells z|)!` decks (`redistributionFiber_card_eq_cells`); when
+  they do not, the subtype is empty (`redistributionFiber_card_eq_zero_of_card_ne`).
+
+Owner equations read the post-cut destination through the pullback `D.trans x`
+(the deck obtained by applying the pullback `D` to the deck `x`); the source
+side is the unchanged `obsAlloc P x`.  All formulas are at the fully general
+level (arbitrary source/destination partitions, deterministic D, any start
+deck) so they specialize to the fixed-pair / two-pile references without
+new math.
 
 Owner equations read the post-cut destination through the pullback `D.trans x`
 (the deck obtained by applying the pullback `D` to the deck `x`); the source
@@ -103,5 +116,141 @@ theorem twoAllocations_iff_cell_images (P : Fin p → Finset (Fin N))
     cell_image_iff
       (fun v => (pileOwner P hP v, pileOwner Q hQ (D.symm v)))
       (fun v => ((obsAlloc P hP d).val v, A.val v)) x]
+
+
+
+/-!
+## D.2: the cell partitions and the nested-subtype packaging
+"-/
+
+/-- The source-position cell family `C_ij`, indexed by `Fin p × Fin q`.  A
+position `v` lies in cell `(i, j)` iff its source pile is `i` and its
+post-pullback destination pile (the pile owning the position `D.symm v`) is
+`j`.  Equivalently — by extensionality — `C_ij = P i ∩ (Q j).image D`. -/
+noncomputable def positionCells (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (D : Deck N) :
+    (Fin p × Fin q) → Finset (Fin N) :=
+  fun z => Finset.univ.filter (fun v => (pileOwner P hP v, pileOwner Q hQ (D.symm v)) = z)
+
+/-- The card cell family `E_ij`, indexed by `Fin p × Fin q`: a card `v` lies in
+cell `(i, j)` iff its source pile (under the fixed start deck `d`) is `i` and
+its target-allocation pile is `j`. -/
+noncomputable def cardCells (P : Fin p → Finset (Fin N)) (hP : IsPartition P) (d : Deck N)
+    (Q : Fin q → Finset (Fin N)) (A : Allocation N q (fun j => (Q j).card)) :
+    (Fin p × Fin q) → Finset (Fin N) :=
+  fun z => Finset.univ.filter (fun v => ((obsAlloc P hP d).val v, A.val v) = z)
+
+/-- The position cells form a genuine partition: a position lies in exactly the
+cell of its own `(source pile, destination pile)` pair. -/
+theorem positionCells_isPartition (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (D : Deck N) :
+    IsPartition (positionCells P hP Q hQ D) := by
+  constructor
+  · intro v
+    exact ⟨(pileOwner P hP v, pileOwner Q hQ (D.symm v)), by simp [positionCells]⟩
+  · intro i j v hv hi
+    simp only [positionCells, Finset.mem_filter, Finset.mem_univ, true_and] at hv hi
+    exact hv.symm.trans hi
+
+/-- The card cells form a genuine partition. -/
+theorem cardCells_isPartition (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (d : Deck N) (Q : Fin q → Finset (Fin N))
+    (A : Allocation N q (fun j => (Q j).card)) :
+    IsPartition (cardCells P hP d Q A) := by
+  constructor
+  · intro v
+    exact ⟨((obsAlloc P hP d).val v, A.val v), by simp [cardCells]⟩
+  · intro i j v hv hi
+    simp only [cardCells, Finset.mem_filter, Finset.mem_univ, true_and] at hv hi
+    exact hv.symm.trans hi
+
+/-- The reindexing of a `IsPartition` along an index equivalence is again a
+`IsPartition`. -/
+theorem reindexedPartition {I J : Type*} [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]
+    (e : I ≃ J) (family : I → Finset (Fin N)) (h : IsPartition family) :
+    IsPartition (fun j : J => family (e.symm j)) := by
+  classical
+  constructor
+  · intro x
+    obtain ⟨i, hx⟩ := h.1 x
+    refine ⟨e i, ?_⟩
+    simp only [Equiv.symm_apply_apply]
+    exact hx
+  · intro i j x hi hj
+    have hij : e.symm i = e.symm j := h.2 (e.symm i) (e.symm j) x hi hj
+    exact e.symm.injective hij
+
+/-- **The D.2 nested-subtype packaging**: the decks satisfying both
+side conditions (source allocation equals the fixed start, and the
+destination allocation after the pullback equals the target) are,
+cell-by-cell, exactly the multi-pile fiber over the reindexed position/card
+cell partitions. -/
+noncomputable def redistributionFiberEquiv (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (A : Allocation N q (fun j => (Q j).card)) :
+    {x : Deck N // (obsAlloc P hP x = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans x) = A)}
+      ≃ MultiFiber N (Fintype.card (Fin p × Fin q))
+          (fun l => positionCells P hP Q hQ D ((Fintype.equivFin (Fin p × Fin q)).symm l))
+          (fun l => cardCells P hP d Q A ((Fintype.equivFin (Fin p × Fin q)).symm l)) := by
+  classical
+  refine {
+    toFun := fun ⟨x, hx⟩ => ⟨x, fun l => by
+      have hiff := (twoAllocations_iff_cell_images P hP Q hQ d D x A).mp hx
+      exact hiff ((Fintype.equivFin (Fin p × Fin q)).symm l)⟩
+    invFun := fun ⟨x, hx⟩ => ⟨x, (twoAllocations_iff_cell_images P hP Q hQ d D x A).mpr (fun z => by
+      have h := hx ((Fintype.equivFin (Fin p × Fin q)) z)
+      dsimp only at h
+      rw [Equiv.symm_apply_apply (Fintype.equivFin (Fin p × Fin q)) z] at h
+      exact h)⟩
+    left_inv := fun ⟨x, hx⟩ => rfl
+    right_inv := fun ⟨x, hx⟩ => rfl }
+
+/-- **The pre-reset count (T(A) = t case)**: matching cell sizes give exactly
+`∏ z, (|cardCells z|)!` decks in the two-sided fiber. -/
+theorem redistributionFiber_card_eq_cells (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (A : Allocation N q (fun j => (Q j).card))
+    (hCard : ∀ z, (positionCells P hP Q hQ D z).card = (cardCells P hP d Q A z).card) :
+    Fintype.card {x : Deck N // (obsAlloc P hP x = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans x) = A)} =
+      ∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q A z).card) := by
+  classical
+  have heq := redistributionFiberEquiv P hP Q hQ d D A
+  rw [Fintype.card_congr heq]
+  let e := Fintype.equivFin (Fin p × Fin q)
+  have hP' : IsPartition (fun l : Fin (Fintype.card (Fin p × Fin q)) =>
+      positionCells P hP Q hQ D (e.symm l)) :=
+    reindexedPartition e (positionCells P hP Q hQ D) (positionCells_isPartition P hP Q hQ D)
+  have hE' : IsPartition (fun l : Fin (Fintype.card (Fin p × Fin q)) =>
+      cardCells P hP d Q A (e.symm l)) :=
+    reindexedPartition e (cardCells P hP d Q A) (cardCells_isPartition P hP d Q A)
+  have hCardEq : ∀ l, (positionCells P hP Q hQ D (e.symm l)).card =
+      (cardCells P hP d Q A (e.symm l)).card := fun l => hCard (e.symm l)
+  rw [multiPile_card N (Fintype.card (Fin p × Fin q)) _ _ hP' hE' hCardEq]
+  have hfinal : (∏ l : Fin (Fintype.card (Fin p × Fin q)),
+        Nat.factorial ((cardCells P hP d Q A (e.symm l)).card)) =
+      ∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q A z).card) :=
+    Equiv.prod_comp e.symm (fun z => Nat.factorial ((cardCells P hP d Q A z).card))
+  exact hfinal
+
+/-- **The pre-reset count (T(A) ≠ t case)**: a cell-size mismatch makes the
+two-sided fiber empty — a bijective deck cannot map a cell to one of a
+different cardinality. -/
+theorem redistributionFiber_card_eq_zero_of_card_ne (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (A : Allocation N q (fun j => (Q j).card))
+    (h : ∃ z, (positionCells P hP Q hQ D z).card ≠ (cardCells P hP d Q A z).card) :
+    Fintype.card {x : Deck N // (obsAlloc P hP x = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans x) = A)} = 0 := by
+  obtain ⟨z, hz⟩ := h
+  have hempty : IsEmpty {x : Deck N // (obsAlloc P hP x = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans x) = A)} := by
+    refine ⟨fun x => ?_⟩
+    obtain ⟨x, hx⟩ := x
+    have hiff := (twoAllocations_iff_cell_images P hP Q hQ d D x A).mp hx
+    have himg : (positionCells P hP Q hQ D z).image (fun y => x y) = cardCells P hP d Q A z := hiff z
+    have hcard : (positionCells P hP Q hQ D z).card = (cardCells P hP d Q A z).card := by
+      have h3 := Finset.card_image_of_injective (positionCells P hP Q hQ D z) x.injective
+      rw [himg] at h3
+      exact h3.symm
+    exact hz hcard
+  exact Fintype.card_eq_zero_iff.2 hempty
 
 end Shufflemath.FiniteDeck
