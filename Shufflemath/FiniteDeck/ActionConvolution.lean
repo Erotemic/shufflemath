@@ -161,6 +161,47 @@ theorem convOf_pointMass {G : Type*} [Mul G] (x : G) (ν : Dist G) :
   simp only [Convexity.StdSimplex.map_map]
   rw [pointMassMap, Dist.join_pointMass]
 
+/-- **The product-convolution identity** (Fubini over the product law): the
+    convolution of the independent product laws is the independent product of
+    the convolutions.
+    `convOf (distProductFinsupp μ₁ μ₂) (distProductFinsupp ν₁ ν₂) =
+       distProductFinsupp (convOf μ₁ ν₁) (convOf μ₂ ν₂)`.
+    Both sides are the law on `α × β` of `(x₁ * x₂, y₁ * y₂)` for independent
+    draws from `μ₁ μ₂` and `ν₁ ν₂` — the product law factors over the two
+    components, and the identity is the Fubini swap of the four sum blocks.
+    Proved by `ext1` + the `mapDomain`/`join` simp chain (the same set the
+    deck-level `convMapEqApplyMap` and `distProductFinsupp_mass` use), landing the
+    two sides as nested sums over `μ₁ μ₂ ν₁ ν₂`; the Fubini swap is a single
+    `Finsupp.sum_comm` (swapping the `μ₂` and `ν₁` blocks) applied inside the
+    outer sums, and the residual pointwise equality is a ring rearrangement of
+    the four-weight product.  `Fintype`-free, generic over the group. -/
+theorem convOf_prod {α β : Type*} [Mul α] [Mul β]
+    (μ₁ : Dist α) (μ₂ : Dist β) (ν₁ : Dist α) (ν₂ : Dist β) :
+    convOf (distProductFinsupp μ₁ μ₂) (distProductFinsupp ν₁ ν₂) =
+      distProductFinsupp (convOf μ₁ ν₁) (convOf μ₂ ν₂) := by
+  ext1
+  simp [convOf, distProductFinsupp, Convexity.StdSimplex.map, Convexity.StdSimplex.join,
+    Finsupp.mapDomain, Finsupp.sum_sum_index, Finsupp.smul_sum, add_smul]
+  have hL : (μ₁.weights.sum fun a b => μ₂.weights.sum fun a_1 b_1 => ν₁.weights.sum fun a_2 b_2 =>
+      ν₂.weights.sum fun a_3 b_3 => Finsupp.single (a * a_2, a_1 * a_3) (b * b_1 * (b_2 * b_3)))
+      = (μ₁.weights.sum fun a b => ν₁.weights.sum fun a_2 b_2 => μ₂.weights.sum fun a_1 b_1 =>
+      ν₂.weights.sum fun a_3 b_3 => Finsupp.single (a * a_2, a_1 * a_3) (b * b_1 * (b_2 * b_3))) := by
+    apply Finsupp.sum_congr
+    intro a _
+    exact Finsupp.sum_comm _ _ _
+  rw [hL]
+  apply Finsupp.sum_congr
+  intro a _
+  apply Finsupp.sum_congr
+  intro b _
+  apply Finsupp.sum_congr
+  intro a_1 _
+  apply Finsupp.sum_congr
+  intro a_3 _
+  congr 1
+  ring
+
+
 /-- The deck-level form of the point-mass convolution law, as a direct
     corollary of the generic `convOf_pointMass` (the deck `conv` is the same
     `map`/`join` shape, specialized to `Deck N`).  Useful for read-back laws
