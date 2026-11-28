@@ -329,4 +329,164 @@ theorem preReset_event_mass_mismatch (P : Fin p → Finset (Fin N)) (hP : IsPart
   rw [hcardZero]
   simp
 
+
+
+/-!
+## D.3: the post-reset law (exact pointwise shell law)
+
+`H_P ; D ; H_Q` from `d`: the pre-cut fiber law (uniform over the source
+allocation fiber of the fixed start) pushed through the deterministic pullback
+`D` (the post-pullback deck law), followed by the destination fiber law — the
+post-reset uniform law over the destination fiber.  Only the destination
+allocation `A = obsAlloc Q hQ x` contributes to the mass at a deck `x`, and
+`fiberLaw_mass` contributes the factor `1 / (∏ j, (|Q j|)!)`.  The
+destination-allocation marginal is the L2b pre-reset count divided by
+`∏ i, (|P i|)!`, so the per-deck mass is
+`∏ z, (|cardCells z|)! / (∏ i, (|P i|)! × ∏ j, (|Q j|)!)` — the doc's
+`∏ ij t_ij! / (∏ i n_i! × ∏ j m_j!)` — in the matching case and zero
+otherwise.  All general: arbitrary partitions, deterministic pullback, any
+start deck; no `native_decide`, no new axioms.
+-/
+
+/-- The pre-cut destination-allocation law: the pushforward of the pre-cut
+fiber law (uniform over the source-allocation fiber of `d`) through the
+pullback and the destination observation. -/
+noncomputable def precutDestAllocLaw (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP)) :
+    Dist (Allocation N q (fun j => (Q j).card)) :=
+  (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurjP
+    (obsAlloc P hP d)).map
+    (fun e => obsAlloc Q hQ (D.trans e))
+
+/-- The post-reset law `H_P ; D ; H_Q` — the pre-cut allocation law followed
+by the destination fiber law (uniform over the destination fiber). -/
+noncomputable def postResetLaw (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) :
+    Dist (Deck N) :=
+  FiniteKernel.apply
+    (precutDestAllocLaw P hP Q hQ d D hsurjP)
+    (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc Q hQ) hsurjQ)
+
+/-- **The marginal mass at a target allocation** (matching cell sizes): the
+total mass pushed through the destination observation equals the L2b
+pre-reset count `∏ z, (|cardCells z|)!` divided by `∏ i, (|P i|)!`. -/
+theorem precutDestAllocLaw_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (A : Allocation N q (fun j => (Q j).card))
+    (hCard : ∀ z, (positionCells P hP Q hQ D z).card = (cardCells P hP d Q A z).card) :
+    Dist.mass (precutDestAllocLaw P hP Q hQ d D hsurjP) A =
+      ((∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q A z).card) : Nat) : Rat) /
+        ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) := by
+  classical
+  unfold precutDestAllocLaw
+  rw [Shufflemath.Dist.map_mass_eq_univ_fiber]
+  have hatom : ∀ e : Deck N,
+      (if obsAlloc Q hQ (D.trans e) = A
+          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurjP (obsAlloc P hP d)) e
+        else 0)
+        = (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+           then ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹ else 0) := by
+    intro e
+    rw [Shufflemath.FiberDisintegration.fiberLaw_mass]
+    split_ifs with hpq <;> simp_all
+  rw [Finset.sum_congr rfl (fun e _ => hatom e)]
+  rw [Shufflemath.FiberDisintegration.sum_if_constant (Finset.univ : Finset (Deck N))
+      (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))
+      (((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹)]
+  have hcardEvent : (Finset.univ.filter
+        (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))).card =
+      ∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q A z).card) := by
+    rw [← Fintype.card_subtype (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))]
+    exact redistributionFiber_card_eq_cells P hP Q hQ d D A hCard
+  have hcardX : (Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card =
+      ∏ i : Fin p, Nat.factorial ((P i).card) := by
+    simp only [Shufflemath.FiberDisintegration.fiberSet]
+    rw [← Fintype.card_subtype (fun d' => obsAlloc P hP d' = obsAlloc P hP d)]
+    exact card_fiber_obsAlloc P hP (obsAlloc P hP d)
+  rw [hcardEvent, hcardX]
+  rw [div_eq_mul_inv]
+
+/-- **The marginal mass at a target allocation** (mismatch): a cell-size
+mismatch makes the two-sided fiber empty, so the marginal mass is zero. -/
+theorem precutDestAllocLaw_mass_mismatch (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (A : Allocation N q (fun j => (Q j).card))
+    (h : ∃ z, (positionCells P hP Q hQ D z).card ≠ (cardCells P hP d Q A z).card) :
+    Dist.mass (precutDestAllocLaw P hP Q hQ d D hsurjP) A = 0 := by
+  classical
+  unfold precutDestAllocLaw
+  rw [Shufflemath.Dist.map_mass_eq_univ_fiber]
+  have hatom : ∀ e : Deck N,
+      (if obsAlloc Q hQ (D.trans e) = A
+          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurjP (obsAlloc P hP d)) e
+        else 0)
+        = (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
+           then ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹ else 0) := by
+    intro e
+    rw [Shufflemath.FiberDisintegration.fiberLaw_mass]
+    split_ifs with hpq <;> simp_all
+  rw [Finset.sum_congr rfl (fun e _ => hatom e)]
+  rw [Shufflemath.FiberDisintegration.sum_if_constant]
+  have hcardZero : (Finset.univ.filter
+        (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))).card = 0 := by
+    rw [← Fintype.card_subtype (fun e => (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A))]
+    exact redistributionFiber_card_eq_zero_of_card_ne P hP Q hQ d D A h
+  rw [hcardZero]
+  simp
+
+/-- **The post-reset composition mass**: the composed law's mass at a deck is
+the destination-allocation marginal mass times the destination fiber factor —
+only the destination allocation of the output deck contributes. -/
+theorem postResetLaw_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (hsurjQ : Function.Surjective (obsAlloc Q hQ))
+    (x : Deck N) :
+    Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x =
+      Dist.mass (precutDestAllocLaw P hP Q hQ d D hsurjP) (obsAlloc Q hQ x) *
+        ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc Q hQ) (obsAlloc Q hQ x)).card : Rat)⁻¹ := by
+  classical
+  unfold postResetLaw
+  rw [FiniteKernel.apply_mass]
+  rw [Finset.sum_eq_single (obsAlloc Q hQ x)]
+  · simp only [Shufflemath.FiberDisintegration.fiberLaw_mass]
+    simp
+  · intro A' _ hA'
+    simp only [Shufflemath.FiberDisintegration.fiberLaw_mass]
+    rw [ite_eq_right (fun h => hA' h.symm)]
+    simp
+  · intro hTA
+    exact (hTA (Finset.mem_univ _)).elim
+
+/-- **The post-reset per-deck mass** (matching cells): the mass over the
+deterministic redistribution is
+`∏ z, (|cardCells z|)! / (∏ i, (|P i|)! × ∏ j, (|Q j|)!)` with `cardCells`
+computed at the destination allocation of the output deck. -/
+theorem postReset_mass_card (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (hsurjQ : Function.Surjective (obsAlloc Q hQ))
+    (x : Deck N)
+    (hCard : ∀ z, (positionCells P hP Q hQ D z).card =
+      (cardCells P hP d Q (obsAlloc Q hQ x) z).card) :
+    Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x =
+      ((∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q (obsAlloc Q hQ x) z).card) : Nat) : Rat) /
+        ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) /
+        ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) := by
+  classical
+  rw [postResetLaw_mass]
+  rw [precutDestAllocLaw_mass P hP Q hQ d D hsurjP _ hCard]
+  have hcardQ : (Shufflemath.FiberDisintegration.fiberSet (obsAlloc Q hQ) (obsAlloc Q hQ x)).card =
+      ∏ j : Fin q, Nat.factorial ((Q j).card) := by
+    simp only [Shufflemath.FiberDisintegration.fiberSet]
+    rw [← Fintype.card_subtype (fun e => obsAlloc Q hQ e = obsAlloc Q hQ x)]
+    exact card_fiber_obsAlloc Q hQ (obsAlloc Q hQ x)
+  rw [hcardQ]
+  rw [div_eq_mul_inv, div_eq_mul_inv]
+
 end Shufflemath.FiniteDeck
