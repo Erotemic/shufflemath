@@ -1,5 +1,10 @@
 # Literature review and novelty boundary
 
+Last empirical-literature update: 2026-11-28. Bibliographic records are in
+[`references.bib`](../references.bib); the primary timing-based experimental plan is in
+[`experimental_plan.md`](experimental_plan.md). The optional full-permutation
+collection and fitting protocol is in [`measurement.md`](measurement.md).
+
 ## Executive summary
 
 The broad question "how can a human shuffle a deck too large to hold?" is **not novel**. Nestoridi and White study precisely that motivation by splitting a large deck into manageable piles, perfectly randomizing each pile, recombining the piles, applying a deterministic operation such as a cut, and repeating.
@@ -9,6 +14,8 @@ Several other ingredients are also established research topics:
 - ideal Gilbert--Shannon--Reeds (GSR) riffles and exact finite mixing;
 - biased riffles and unequal cuts;
 - clumpy/dealer riffles intended to better approximate human shuffling;
+- empirical human-shuffle studies, source-word data, and automated
+  photograph-based extraction of full card orders;
 - Bernoulli--Laplace exchange processes;
 - shuffle block dynamics where only a subdeck is randomized;
 - optimization and scan-order questions for heterogeneous Markov kernels in general MCMC.
@@ -18,6 +25,17 @@ The apparent gap is the **combined finite control problem**:
 > A deck is larger than the player's comfortable working set. A local shuffle is itself imperfect and takes finite time. Recombining/repartitioning the deck also has a distinct cost. Choose the finite sequence of local shuffles and cross-working-set operations that minimizes physical cost subject to a quantitative distance-to-uniform target.
 
 A novelty claim should remain narrow until a broader bibliographic search (including theses and casino-industry literature) is complete.
+
+**Research priority (2026-11-28):** the primary new empirical data should be
+personal operation durations and working-set feasibility. Use prior GSR,
+biased-riffle, and geometric/dealer models as the mixing assumptions;
+compare model-specific optimum protocols and robustness where finite bounds
+permit. Retrieve existing human-shuffle data before contemplating a new
+permutation study. Do not assume that a published model or parameter value
+is an independently validated description of a particular person's sleeved
+mash shuffles. Missing useful finite guarantees for clumpy models are a
+mathematical limitation, not a reason to require a new empirical dataset
+before solving the time optimization under the ideal model.
 
 ## Closest prior work
 
@@ -30,7 +48,35 @@ Canonical source for the GSR model, exact formulas after repeated riffles, and t
 - Stanford record: https://statistics.stanford.edu/technical-reports/trailing-dovetail-shuffle-its-lair
 - DOI: https://doi.org/10.1214/aoap/1177005705
 
-Relevance: this should be our first local-shuffle kernel because it is exact, finite, and compositional. It is not yet a realistic human model.
+Relevance: this is our first local-shuffle kernel because it is exact, finite,
+and compositional. It is not yet a realistic human model. The cutoff is an
+asymptotic mixing phenomenon, not a finite threshold for exact uniformity;
+"seven shuffles" is not an optimality theorem without a specified tolerance
+and cost. Use exact finite probabilities or a rigorous upper bound for a
+chosen TV target rather than treating seven as a universal rule.
+
+### Aldous and Diaconis: collision bounds and human neatness
+
+David Aldous and Persi Diaconis, *Shuffling Cards and Stopping Times*,
+American Mathematical Monthly 93(5), 1986, 333--348. BibTeX:
+`aldous1986stopping`.
+
+- DOI: https://doi.org/10.1080/00029890.1986.11971821
+- Author-hosted copy: https://www.stat.berkeley.edu/~aldous/Papers/shuffling.pdf
+
+Section 4, Theorem 5 establishes the binary-label collision bound by a
+strong uniform time. For `n` cards and `a = 2^t` labels, the bound is
+`1 - product_{i=0}^{n-1}(1-i/a)` when `a >= n`, and 1 when `a < n`.
+The simpler `min(1, choose(n,2)/a)` bound in Shufflemath follows by a
+union bound. This is established mathematics, not a novel probabilistic
+bound of this repository.
+
+Remark (e), p. 345, reports single-card release proportions of about 80%
+for professional dealers and 60% for less experienced handlers, versus
+50% for the ideal model (away from finite endpoint effects). It also raises
+the question whether finer interleaving actually improves mixing. These
+are historical observations, not a modern controlled study of training or
+sleeved cards, and not direct estimates for our experiments.
 
 ### Nestoridi and White: large decks / Bernoulli--Laplace
 
@@ -47,7 +93,7 @@ This is the nearest ancestor of the project. Their motivating procedure is to:
 4. apply a simple deterministic operation such as a cut;
 5. repeat.
 
-The decisive difference is that the local piles are treated as **perfectly shuffled**. That collapses the state to pile membership and makes a second local shuffle immediately redundant. Therefore their model cannot express our central tradeoff: "perform another cheap local shuffle or pay for an expensive repartition now?"
+The decisive difference is that the local piles are treated as **perfectly shuffled**. That collapses the state to pile membership and makes consecutive perfect local resets with no intervening exchange redundant. Therefore their model cannot express our central tradeoff: "perform another cheap local shuffle or pay for an expensive repartition now?"
 
 ### Jonasson and Morris: clumpy/dealer human riffles
 
@@ -56,7 +102,20 @@ Johan Jonasson and Benjamin Morris, *Rapid mixing of dealer shuffles and clumpy 
 - DOI: https://doi.org/10.1214/ECP.v20-3682
 - Chalmers record: https://research.chalmers.se/en/publication/215159
 
-They study variants designed to model human shuffling more realistically. In an inverse description, successive binary labels are correlated, so cards tend to remain with the same hand (clumpy) or alternate hands more strongly (dealer). They prove an `O(log^4 n)` mixing upper bound for fixed parameters.
+- Open full text: https://publications.lib.chalmers.se/records/fulltext/215159/local_215159.pdf
+
+They generate a **forward interleaving source word** from a stationary
+symmetric two-state Markov chain, cut at the number of zeros in that word,
+and interleave the packets in the indicated order. Their parameter `p` is
+the probability of staying with the same source: `p > 1/2` is clumpy,
+`p < 1/2` is dealer-like, and `p = 1/2` is GSR. For fixed `0 < p < 1` they
+establish an `O(log^4 n)` mixing upper bound. The result does not itself
+supply a sharp finite-99-card TV certificate or a guarantee uniform over
+arbitrarily extreme `p`.
+
+The source-word convention matters: the inverse operation is stable sorting
+by that word. Do not generate dependent per-card histories using the
+independent-label GSR composition law without a new justification.
 
 Relevance: a strong candidate for the second local-shuffle model after GSR. It directly represents clumping instead of compressing "shuffle quality" into one ad hoc efficiency number.
 
@@ -106,6 +165,184 @@ Persi Diaconis and Jason Fulman, *The Mathematics of Shuffling Cards*, AMS, 2023
 
 This should be treated as a general map of established shuffle models and terminology.
 
+## Empirical studies and measurement precedents
+
+### Cope (2011); Drouillard (2013); Lee, Lewandoski and Refior (2014)
+
+Jieun Lee, Janine Lewandoski, and Kevin Refior, *Exploring the Geometric
+Model of Riffle Shuffling*, University of Michigan REU report, August 8,
+2014. BibTeX: `lee2014geometric`.
+
+- Full report: https://lsa.umich.edu/content/dam/math-assets/math-document/reu-documents/Lee_Lewandoski_Refior%20REU%202014.pdf
+- Earlier reports cited there: Alex Cope (2011), *Collecting data on how a
+  riffle shuffle permutes a deck of cards*; Christopher Drouillard (2013),
+  *An alternative model for card shuffling*.
+
+The 2014 report, section 3.1, describes Cope's collection of approximately
+50 binary interleaving words per person for 45 participants. It fits a
+switch-probability parameter `alpha` and reports that the switch-count
+goodness-of-fit test did not reject the fitted geometric model for 16/45
+participants, compared with 5/45 for GSR. These are the report's outcomes,
+not independently validated estimates of the fraction of people who follow
+those models.
+
+Relevance: substantial prior human source-word data exist. Before recruiting
+participants, try to obtain the original 2011 data, acquisition instructions,
+and reuse terms through the authors or Michigan REU archive. The primary
+2011/2013 reports and raw data were not located in this search; their entries
+in `references.bib` are secondary bibliographic leads.
+
+Methodological caution: the 2014 fit uses the number of switches, not the
+full word. With about 50 observations and many possible switch counts, a
+naive chi-square reference distribution can be unreliable; the parameter is
+also estimated from the data. Reanalyze with a simulation-calibrated or
+parametric-bootstrap test that refits the model, and with additional
+held-out sequence diagnostics. Do not interpret a non-rejection as a
+full-permutation TV guarantee.
+
+### Silverman (2019): repeated human and mechanical riffles
+
+M. P. Silverman, *Progressive Randomization of a Deck of Playing Cards:
+Experimental Tests and Statistical Analysis of the Riffle Shuffle*,
+Open Journal of Statistics 9(2), 2019, 268--298. BibTeX:
+`silverman2019progressive`.
+
+- DOI: https://doi.org/10.4236/ojs.2019.92020
+- Full text: https://www.scirp.org/journal/paperinformation?paperid=92119
+
+Section 2 describes 12 sequences of 19 successive shuffles of 52-card decks
+and records intermediate card orders for manual and machine experiments.
+The analysis compares several tests (runs, ranks, correlations, and rising
+sequences); the apparent randomization threshold depends on the test. The
+manual rising-sequence mean was closer to the GSR prediction than the
+machine result in these experiments.
+
+Relevance: a useful precedent for repeated-shuffle trajectories rather than
+only terminal snapshots. The results concern specific apparatus, card
+stock, and diagnostics. A test ceasing to reject a null is not a proof
+that the permutation law is uniform. Do not transplant the observed
+shuffle-count thresholds to other techniques or deck sizes.
+
+### Young (2025): overhead photograph capture using ArUco markers
+
+Elijah Young, *From Order to Chaos: Measuring Randomness Across Card
+Shuffling Methodologies*, MIT 2.671 Measurement and Instrumentation course
+report, December 7, 2025. BibTeX: `young2025order`.
+
+- Project: https://elijahhyoung.github.io/projects/card-shuffling-randomness.html
+- Report: https://elijahhyoung.github.io/assets/projects/card-shuffling/young-final-paper.pdf
+
+Sections 3.1--3.3 describe printed 4x4 ArUco markers on the faces of 52
+cards, a 13-column by 4-row photograph layout, OpenCV detection, and
+ordered ID export. Ten seven-shuffle trajectories per method (manual
+riffle, overhand, machine) yield 210 post-shuffle snapshots, not 210
+independent trajectories. Missed detections prompted a new photo.
+
+Relevance: directly supports a cheap, reproducible shuffle--spread--photo
+measurement station. A sleeved-deck adaptation with exposed edge markers
+and overlap is our proposed engineering variation; it was not validated by
+this report. Compare full-grid and overlapping layouts in a pilot.
+
+Metric caution: section 4.3 normalizes empirical per-card position TV by
+subtracting a finite-sample lower floor. That diagnostic is not the TV of
+permutations. Even perfect positional marginals can coexist with almost
+maximal full-deck TV, and attaining the empirical support-size floor does
+not establish a uniform population distribution. We should borrow the
+apparatus, not interpret its fitted decay rate as a full-deck mixing
+certificate. See the precise distinction in [measurement.md](measurement.md).
+
+### Palomares (2025): does finer shuffling improve mixing?
+
+Mateo Palomares, *Comparing the Mixing Rates of Neat Riffle Shuffles*,
+University of Michigan REU report, August 2025, mentor Mark Conger.
+BibTeX: `palomares2025neat`.
+
+- Report: https://lsa.umich.edu/content/dam/math-assets/reu-su22/2025/REU_Report_Final_Mateo_Palomares.pdf
+
+The report develops techniques for studying the geometric/neatness model.
+Small-deck evidence motivates the possibility that a moderate tendency to
+alternate can improve mixing relative to GSR; perfect alternation with a
+fixed cut and starting hand is deterministic. It does not establish the
+best neatness parameter for arbitrary deck sizes.
+
+Relevance: practice may change both the physical cost and the shuffle law.
+More dexterity or shorter clumps is not automatically better. We should
+compare several fitted model regimes, and collect longitudinal data without
+assuming that a trend toward greater neatness is a trend toward lower
+full-deck TV.
+
+### Conger: low-tech collection of interleaving words
+
+Mark Conger, *Experiments in Riffle Shuffling*, University of Michigan
+experiment instructions (undated). BibTeX: `congerShuffleExperiment`.
+
+- https://websites.umich.edu/~mconger/ShuffleExperiment/
+
+The protocol turns one cut packet face-up and uses the resulting card
+orientations to recover source words. It asks for fresh cuts and includes
+failed shuffles. It is an alternative when camera capture is impractical.
+It changes physical handling and does not preserve full card identities,
+so use it as a separate measurement condition, not an interchangeable
+replacement for natural sleeved mash shuffles.
+
+### 52Shuffled (2026): prospective crowdsourced dataset
+
+52Shuffled Project, *Scientific Research Protocol*, version 1.0, February
+13, 2026, principal investigator S Singh. BibTeX: `shuffled52protocol2026`.
+
+- https://www.52shuffled.com/legal/research-protocol.html
+
+The published plan describes timed human shuffles, video capture and
+computer-vision recognition with participant confirmation, and analysis of
+repeated participation. This is a **research protocol**, not evidence of
+completed results. The page was available in the indexed copy, but direct
+retrieval failed; no released dataset was verified. Recheck its availability
+and terms before using it as comparison data. Do not repeat its priority
+claims without independent evidence.
+
+### Implementation reference: OpenCV marker detection
+
+- OpenCV ArUco dictionaries: https://docs.opencv.org/4.2.0/d9/d6a/group__aruco.html
+- Marker generation reference: https://docs.opencv.org/doc/doxygen/html/d5/d0b/classcv_1_1aruco_1_1Dictionary.html
+
+The dictionaries include 100- and 250-ID families, enough for the initial
+Commander example or larger working sets. Pin and test a specific OpenCV
+version rather than assuming an API from a different release is available.
+
+## Model and evidence distinctions
+
+Write `w` for the **forward** source word of length `n`, and `s(w)` for
+its number of adjacent switches. The symmetric geometric model has
+
+```
+P_alpha(w) = (1/2) alpha^s(w) (1-alpha)^(n-1-s(w))
+p_Jonasson_Morris = 1-alpha
+```
+
+with a fair first source, and with cut size derived from the word. The
+same model may also be described as inverse stable sorting; a forward
+shuffle and its inverse must not be confused in data or code. See
+Jonasson--Morris and Lee et al. for the parameter conventions. Conditional
+on a fixed observed cut size, the word law must be normalized over words
+with that many occurrences of the first source. It is not the same as the
+unconditional symmetric Markov model. A separate cut distribution plus a
+conditional interleaving model is a useful alternative.
+
+Keep four kinds of statements separate:
+
+- **Mathematical:** finite TV bounds under an explicit shuffle kernel.
+- **Empirical:** distributions of observed summaries and fitted model
+  parameters with sampling uncertainty.
+- **Model validation:** held-out predictive checks; evidence for or against
+  the chosen family, not a guarantee that it describes every human shuffle.
+- **Optimization:** certified costs relative to a stated operation model;
+  practical cost comparisons require measured durations and feasible actions.
+
+In particular, a deterministic cut/resplit is not an independent uniform
+subset exchange. It can be compared through an appropriate preceding
+local-randomization model, but the terminal-only shuffle guarantee for
+uniform subset exchanges cannot be directly assigned to deterministic cuts.
+
 ## What appears to remain open / at least not directly treated
 
 The project should avoid a broad "first cost-aware shuffle" claim. Cost-aware kernel selection and scan-order optimization exist in general Markov-chain / MCMC literature.
@@ -133,7 +370,18 @@ min_sigma cost(sigma)
 subject to distance(delta_start K_sigma, Uniform) <= epsilon.
 ```
 
-The GSR working-set version is the clean first target. The clumpy-human version is the more realistic follow-on.
+The GSR working-set version is the clean first target. The clumpy-human
+version is the more realistic follow-on.
+
+On the empirical side, the November 2026 search found substantial prior
+work on ordinary 52-card riffles and permutation capture. We did not
+identify a directly comparable study of **sleeved mash shuffles across
+working-pile sizes, longitudinal practice, and operation-specific timing for
+multi-pile protocols**. This is a provisional search gap, not a claim that
+such research does not exist. A useful first contribution is to connect **measured physical operation
+costs** to explicit finite-kernel bounds, with model uncertainty and
+approximation assumptions reported separately. New permutation data are
+optional; see the [timing-first plan](experimental_plan.md).
 
 ## Novelty language to use carefully
 
@@ -145,6 +393,9 @@ Do **not** currently claim:
 
 - first mathematics of shuffling large decks;
 - first imperfect-riffle model;
+- first empirical study of human riffles or automatic card-order recognition;
+- first discovery that the best interleaving neatness may differ from GSR;
+- first collision-based bound for repeated ideal riffles;
 - first biased-cut model;
 - first partial/block-deck shuffle;
 - first cost-aware Markov-chain optimization;
@@ -156,4 +407,13 @@ Do **not** currently claim:
 - casino shuffle-procedure optimization (riffle/strip/riffle and automatic shufflers);
 - patents or operations-research work on large-deck manual shuffling;
 - control of finite Markov chains with action-dependent costs under a terminal mixing constraint;
-- exact finite rather than asymptotic work for block-update permutations.
+- exact finite rather than asymptotic work for block-update permutations;
+- the Cope and Drouillard REU reports and raw shuffle-word data; obtain
+  permissions and data provenance before attempting a pooled reanalysis;
+- references and empirical protocols cited by Aldous--Diaconis and Diaconis's
+  1988 monograph;
+- sleeved trading-card mash shuffles, practice/fatigue, varying working sizes,
+  and measured times for realistic multi-pile operations;
+- subsequent work citing Jonasson--Morris and Palomares on neatness and
+  quantitative finite mixing, as well as public datasets with complete
+  pre/post card orders.
