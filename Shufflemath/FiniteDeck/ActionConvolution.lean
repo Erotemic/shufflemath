@@ -208,6 +208,127 @@ theorem convOf_prod {α β : Type*} [Mul α] [Mul β]
   congr 1
   ring
 
+/-- **Convolution through a homomorphism (the conv-map identity).**  Pushing
+    a convolution through a group homomorphism is the convolution of the
+    pushed-forward laws:
+    `(convOf μ ν).map f = convOf (μ.map f) (ν.map f)`.
+
+    Both sides are the law on `H` of the product of two independent draws; the
+    pushforward of the product sum is computed by the fiber decomposition of the
+    pushforward mass (`Dist.map_mass_eq_univ_fiber`), and the two sides are
+    reconciled by the fiber-sum collapse — the H-fiber-sum product form of the
+    tensor-fiber sum rewrites to the G-pair sum, using the homomorphism
+    identity `f (a * b) = f a * f b`.  `Fintype`-based, generic over the
+    source and target groups; `DecidableEq` needed for the product-sum
+    bookkeeping. -/
+theorem convOf_map_comp {G H : Type*} [Fintype G] [Fintype H] [Mul G] [Mul H]
+    [DecidableEq G] [DecidableEq H]
+    (f : G → H) (hf : ∀ a b : G, f (a * b) = f a * f b) (μ ν : Dist G) :
+    convOf (μ.map f) (ν.map f) = (convOf μ ν).map f := by
+  classical
+  ext z
+  change Dist.mass (Convexity.StdSimplex.map (fun w => w.1 * w.2)
+      (distProductFinsupp (μ.map f) (ν.map f))) z =
+    Dist.mass ((Convexity.StdSimplex.map (fun w => w.1 * w.2) (distProductFinsupp μ ν)).map f) z
+  rw [Convexity.StdSimplex.map_map]
+  simp only [Dist.map_mass_eq_univ_fiber]
+  rw [← Finset.univ_product_univ, Finset.sum_product]
+  simp
+  have hmassH : ∀ (p q : Dist H) (a b : H),
+      Dist.mass (distProductFinsupp p q) (a, b) = Dist.mass p a * Dist.mass q b := by
+    intro p q a b
+    exact distProductFinsupp_mass p q a b
+  have hmassG : ∀ (p q : Dist G) (a b : G),
+      Dist.mass (distProductFinsupp p q) (a, b) = Dist.mass p a * Dist.mass q b := by
+    intro p q a b
+    exact distProductFinsupp_mass p q a b
+  simp only [hmassH, hmassG, Dist.map_mass_eq_univ_fiber]
+  have hfact : ∀ x x_1 : H,
+      (if x * x_1 = z then (∑ x_2 : G, if f x_2 = x then μ.mass x_2 else 0) * (∑ x_3 : G, if f x_3 = x_1 then ν.mass x_3 else 0) else 0)
+      = (∑ x_2 : G, if f x_2 = x then μ.mass x_2 else 0) * (if x * x_1 = z then (∑ x_3 : G, if f x_3 = x_1 then ν.mass x_3 else 0) else 0) := by
+    intro x x_1
+    by_cases hc : x * x_1 = z
+    · rw [ite_eq_left hc, ite_eq_left hc]
+    · rw [ite_eq_right hc, ite_eq_right hc, mul_zero]
+  simp only [hfact]
+  have hfactor : ∀ x : H, (∑ x_1 : H, (∑ x_2 : G, if f x_2 = x then μ.mass x_2 else 0) * (if x * x_1 = z then (∑ x_3 : G, if f x_3 = x_1 then ν.mass x_3 else 0) else 0))
+      = (∑ x_2 : G, if f x_2 = x then μ.mass x_2 else 0) * ∑ x_1 : H, (if x * x_1 = z then (∑ x_3 : G, if f x_3 = x_1 then ν.mass x_3 else 0) else 0) := by
+    intro x
+    rw [← Finset.mul_sum]
+  simp only [hfactor]
+  have hcoll : ∀ x : H, (∑ x_1 : H, if x * x_1 = z then (∑ x_3 : G, if f x_3 = x_1 then ν.mass x_3 else 0) else 0)
+      = ∑ x_3 : G, if x * (f x_3) = z then ν.mass x_3 else 0 := by
+    intro x
+    have hinner : ∀ x_1 : H,
+        (if x * x_1 = z then (∑ x_3 : G, if f x_3 = x_1 then ν.mass x_3 else 0) else 0)
+        = ∑ x_3 : G, if x * x_1 = z then (if f x_3 = x_1 then ν.mass x_3 else 0) else 0 := by
+      intro x_1
+      by_cases hc : x * x_1 = z
+      · rw [ite_eq_left hc]; simp [hc]
+      · rw [ite_eq_right hc]; simp [hc]
+    simp only [hinner]
+    rw [Finset.sum_comm]
+    have hper1 : ∀ x_3 : G,
+        (∑ x_1 : H, if x * x_1 = z then (if f x_3 = x_1 then ν.mass x_3 else 0) else 0)
+        = if x * (f x_3) = z then ν.mass x_3 else 0 := by
+      intro x_3
+      rw [Finset.sum_eq_single (f x_3)]
+      · simp
+      · intro b _ hne
+        by_cases h1 : x * b = z
+        · by_cases h2 : f x_3 = b
+          · exact (hne h2.symm).elim
+          · simp [h1, h2]
+        · simp [h1]
+      · intro hneg
+        exact absurd (Finset.mem_univ (f x_3)) hneg
+    rw [Finset.sum_congr rfl (fun x_3 _ => hper1 x_3)]
+  simp only [hcoll]
+  simp only [Finset.sum_mul_sum]
+  rw [Finset.sum_comm]
+  have hper3 : ∀ x_2 : G, (∑ x : H, ∑ j : G, (if f x_2 = x then μ.mass x_2 else 0) * (if x * f j = z then ν.mass j else 0))
+      = μ.mass x_2 * ∑ j : G, if (f x_2) * f j = z then ν.mass j else 0 := by
+    intro x_2
+    have hfact : ∀ x : H, (∑ j : G, (if f x_2 = x then μ.mass x_2 else 0) * (if x * f j = z then ν.mass j else 0))
+        = (if f x_2 = x then μ.mass x_2 else 0) * ∑ j : G, if x * f j = z then ν.mass j else 0 := by
+      intro x
+      rw [← Finset.mul_sum]
+    rw [show (∑ x : H, ∑ j : G, (if f x_2 = x then μ.mass x_2 else 0) * (if x * f j = z then ν.mass j else 0))
+        = ∑ x : H, (if f x_2 = x then μ.mass x_2 else 0) * ∑ j : G, if x * f j = z then ν.mass j else 0 from Finset.sum_congr rfl (fun x _ => hfact x)]
+    rw [Finset.sum_eq_single (f x_2)]
+    · rw [ite_eq_left rfl]
+    · intro b _ hne
+      by_cases h1 : f x_2 = b
+      · exact (hne h1.symm).elim
+      · simp [h1]
+    · intro hneg
+      exact absurd (Finset.mem_univ (f x_2)) hneg
+  rw [Finset.sum_congr rfl (fun x_2 _ => hper3 x_2)]
+  have hper4 : ∀ x_2 : G, (μ.mass x_2 * ∑ j : G, if (f x_2) * f j = z then ν.mass j else 0)
+      = ∑ j : G, if f (x_2 * j) = z then μ.mass x_2 * ν.mass j else 0 := by
+    intro x_2
+    rw [Finset.mul_sum]
+    have hper4_aux : ∀ j : G, (μ.mass x_2 * if (f x_2) * f j = z then ν.mass j else 0)
+        = if f (x_2 * j) = z then μ.mass x_2 * ν.mass j else 0 := by
+      intro j
+      rw [hf x_2 j]
+      simp [mul_ite]
+    rw [Finset.sum_congr rfl (fun j _ => hper4_aux j)]
+  rw [Finset.sum_congr rfl (fun x_2 _ => hper4 x_2)]
+  rw [show (Finset.univ : Finset (G × G)) = (Finset.univ : Finset (G)) ×ˢ (Finset.univ : Finset (G)) from by
+    ext q
+    simp [Finset.mem_univ]]
+  rw [Finset.sum_product]
+
+/-- **Deck-level form** of the conv-map identity: pushing a deck-level
+    convolution through a deck homomorphism is the convolution of the pushed
+    laws.  Direct corollary of `convOf_map_comp` (the deck-level `conv` is the
+    `Deck N` specialization of `convOf`). -/
+theorem conv_map_comp {N : Nat} (μ ν : Dist (Deck N)) (f : Deck N → Deck N)
+    (hf_mul : ∀ a b : Deck N, f (a * b) = f a * f b) :
+    conv (μ.map f) (ν.map f) = (conv μ ν).map f :=
+  convOf_map_comp f hf_mul μ ν
+
 /-- The product law of two point masses is the point mass of the product. -/
 theorem distProductFinsupp_pointMass {α β : Type*} (a : α) (b : β) :
     distProductFinsupp (Dist.pointMass a) (Dist.pointMass b) = Dist.pointMass (a, b) := by
