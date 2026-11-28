@@ -489,4 +489,20 @@ theorem postReset_mass_card (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
   rw [hcardQ]
   rw [div_eq_mul_inv, div_eq_mul_inv]
 
+
+/-- **The post-reset per-deck mass (mismatch)**: a cell-size mismatch makes
+the destination allocation unreachable, so the composed law assigns zero
+mass to the deck. -/
+theorem postReset_mass_zero_of_card_ne (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (hsurjQ : Function.Surjective (obsAlloc Q hQ))
+    (x : Deck N)
+    (h : ∃ z, (positionCells P hP Q hQ D z).card ≠ (cardCells P hP d Q (obsAlloc Q hQ x) z).card) :
+    Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x = 0 := by
+  classical
+  rw [postResetLaw_mass]
+  rw [precutDestAllocLaw_mass_mismatch P hP Q hQ d D hsurjP _ h]
+  simp
+
 end Shufflemath.FiniteDeck
