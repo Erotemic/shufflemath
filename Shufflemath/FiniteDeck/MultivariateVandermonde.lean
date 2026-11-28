@@ -630,4 +630,446 @@ theorem histogramTransitionC_rowSum (c : ℕ) (m : ℕ) (r : Fin c → ℕ) (k :
   have hD' : ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat) ≠ 0 := Nat.cast_ne_zero.mpr hD
   exact div_self hD'
 
+
+/-! ## The general-`c` stationary-law identity (πK = π), per-category reweighting
+
+The finite-`c` analogue of the two-pile per-category reweighting step: if
+`a ≤ X` and `b ≤ r - X`, then
+`choose r X * choose X a * choose (r - X) b =
+  choose r (X - a + b) * choose (X - a + b) b * choose (r - (X - a + b)) a`.
+Proof: multiply both sides by the common denominator
+`a! * (X - a)! * b! * (r - X - b)!`; both reach `r!` by the factorial-cancellation
+`choose n k * k! * (n - k)! = n!`; cancel by `mul_right_cancel₀`. -/
+
+theorem choose_rewrite_cat (r X a b : Nat)
+    (ha : a ≤ X) (hb : b ≤ r - X) (hXr0 : X ≤ r) :
+    Nat.choose r X * Nat.choose X a * Nat.choose (r - X) b =
+    Nat.choose r (X - a + b) * Nat.choose (X - a + b) b * Nat.choose (r - (X - a + b)) a := by
+  have hYle : X - a + b ≤ r := by omega
+  have hYA : b ≤ X - a + b := by omega
+  have hRYa : a ≤ r - (X - a + b) := by omega
+  have hDpos : a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial ≠ 0 := by
+    exact Nat.mul_ne_zero (Nat.mul_ne_zero (Nat.mul_ne_zero
+      (Nat.factorial_ne_zero a) (Nat.factorial_ne_zero (X - a)))
+      (Nat.factorial_ne_zero b)) (Nat.factorial_ne_zero (r - X - b))
+  have hL : (Nat.choose r X * Nat.choose X a * Nat.choose (r - X) b) *
+      (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) = r.factorial := by
+    have hassoc : (Nat.choose r X * Nat.choose X a * Nat.choose (r - X) b) *
+        (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) =
+        Nat.choose r X * (Nat.choose X a * a.factorial * (X - a).factorial) *
+          (Nat.choose (r - X) b * b.factorial * (r - X - b).factorial) := by ring
+    rw [hassoc, Nat.choose_mul_factorial_mul_factorial ha, Nat.choose_mul_factorial_mul_factorial hb]
+    exact Nat.choose_mul_factorial_mul_factorial hXr0
+  have hR : (Nat.choose r (X - a + b) * Nat.choose (X - a + b) b *
+        Nat.choose (r - (X - a + b)) a) *
+      (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) = r.factorial := by
+    have h4 : Nat.choose (X - a + b) b * b.factorial * ((X - a + b) - b).factorial = (X - a + b).factorial :=
+      Nat.choose_mul_factorial_mul_factorial hYA
+    have h5 : Nat.choose (r - (X - a + b)) a * a.factorial * ((r - (X - a + b)) - a).factorial = (r - (X - a + b)).factorial :=
+      Nat.choose_mul_factorial_mul_factorial hRYa
+    have h6 : Nat.choose r (X - a + b) * (X - a + b).factorial * (r - (X - a + b)).factorial = r.factorial :=
+      Nat.choose_mul_factorial_mul_factorial hYle
+    have e1' : X - a = (X - a + b) - b := by omega
+    have e2' : r - X - b = r - (X - a + b) - a := by omega
+    have hassoc : (Nat.choose r (X - a + b) * Nat.choose (X - a + b) b *
+        Nat.choose (r - (X - a + b)) a) *
+        (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) =
+        Nat.choose r (X - a + b) * (Nat.choose (X - a + b) b * b.factorial * ((X - a + b) - b).factorial) *
+          (Nat.choose (r - (X - a + b)) a * a.factorial * ((r - (X - a + b)) - a).factorial) := by
+      rw [show (X - a).factorial = ((X - a + b) - b).factorial from congrArg Nat.factorial e1',
+          show (r - X - b).factorial = (r - (X - a + b) - a).factorial from congrArg Nat.factorial e2']
+      ring
+    rw [hassoc, h4, h5]
+    exact h6
+  have hstep : (Nat.choose r X * Nat.choose X a * Nat.choose (r - X) b) *
+      (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) =
+      (Nat.choose r (X - a + b) * Nat.choose (X - a + b) b * Nat.choose (r - (X - a + b)) a) *
+      (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) := by
+    rw [hL, hR]
+  exact mul_right_cancel₀ hDpos hstep
+
+
+
+
+
+
+/-! ## The general-`c` stationary-law inner collapse
+
+For fixed `(a, b)` (total `k`), the only valid histogram satisfying the shift
+`Y j = X j - a_j + b_j` is the candidate `H j = (Y_j - b_j) + a_j`; when `H` is
+valid (bounds respected), the per-category reweighting identity (`choose_rewrite_cat`)
+collapses `π(H)·W(H, a, b)` to `π(Y)·sw(Y)`; when `H` is not valid, every term of
+the sum vanishes and `sw(Y) = 0`. -/
+
+/-! ## Bad-case contradiction helper
+
+For the shift equation `Y i = X i - a i + b i` summed over a `Fin c` index set,
+if the shift has a component `X' j < a j` (bad), then a total-excess argument
+yields `a j ≤ X' j` — contradiction. Work in `ℤ` to avoid truncated
+subtraction. -/
+
+theorem shift_badcase_contra (c : ℕ) (m k : ℕ)
+    (Y X' : Fin c → Fin (m + 1)) (a b : Fin c → Fin (k + 1))
+    (hYsum : ∑ i, (Y i).val = m)
+    (hXsum : ∑ i, (X' i).val = m)
+    (ha : ∑ i, (a i).val = k)
+    (hb : ∑ i, (b i).val = k)
+    (hmatch : ∀ i, (Y i).val = (X' i).val - (a i).val + (b i).val)
+    (j : Fin c) (hlt : (X' j).val < (a j).val)
+    (hk1 : k ≤ m) :
+    False := by
+  -- per-i max identity
+  have hY_shift_max : ∀ i, (Y i).val = max ((X' i).val - (a i).val) 0 + (b i).val := by
+    intro i
+    have h := hmatch i
+    omega
+  -- total identity: ∑ max(X' i - a i) 0 = ∑ Y - ∑ b = m - k
+  have hsum_max_eq : ∑ i, max ((X' i).val - (a i).val) 0 = m - k := by
+    have h1 : ∑ i, (Y i).val = ∑ i, (max ((X' i).val - (a i).val) 0 + (b i).val) :=
+      Finset.sum_congr rfl (fun i _ => hY_shift_max i)
+    rw [Finset.sum_add_distrib, hYsum, hb] at h1
+    omega
+  -- erased-max identity: ∑ erase max = m - k (max(X' j - a j) = 0)
+  have hmax_j : max ((X' j).val - (a j).val) 0 = 0 := by omega
+  have htotal_erase : ∑ i ∈ Finset.univ.erase j, max ((X' i).val - (a i).val) 0 = m - k := by
+    have h1 : ∑ i, max ((X' i).val - (a i).val) 0 =
+        ∑ i ∈ Finset.univ.erase j, max ((X' i).val - (a i).val) 0 +
+          max ((X' j).val - (a j).val) 0 := by
+      rw [← Finset.sum_erase_add Finset.univ
+        (fun i => max ((X' i).val - (a i).val) 0) (Finset.mem_univ j)]
+    rw [hmax_j] at h1
+    rw [hsum_max_eq] at h1
+    omega
+  -- erased sums in ℤ
+  have hX_erase : ∑ i ∈ Finset.univ.erase j, ((X' i).val : ℤ) =
+      (m : ℤ) - ((X' j).val : ℤ) := by
+    have h1 : ∑ i ∈ Finset.univ.erase j, (X' i).val + (X' j).val = ∑ i, (X' i).val := by
+      rw [← Finset.sum_erase_add Finset.univ (fun i => (X' i).val) (Finset.mem_univ j)]
+    rw [hXsum] at h1
+    have h2 : ∑ i ∈ Finset.univ.erase j, (X' i).val = m - (X' j).val := by omega
+    have h3 : (↑(∑ i ∈ Finset.univ.erase j, (X' i).val) : ℤ) =
+        ∑ i ∈ Finset.univ.erase j, ((X' i).val : ℤ) := by
+      rw [Nat.cast_sum]
+    rw [← h3, h2]
+    apply Int.natCast_sub (by omega)
+  have ha_erase : ∑ i ∈ Finset.univ.erase j, ((a i).val : ℤ) =
+      (k : ℤ) - ((a j).val : ℤ) := by
+    have h1 : ∑ i ∈ Finset.univ.erase j, (a i).val + (a j).val = ∑ i, (a i).val := by
+      rw [← Finset.sum_erase_add Finset.univ (fun i => (a i).val) (Finset.mem_univ j)]
+    rw [ha] at h1
+    have h2 : ∑ i ∈ Finset.univ.erase j, (a i).val = k - (a j).val := by omega
+    have h3 : (↑(∑ i ∈ Finset.univ.erase j, (a i).val) : ℤ) =
+        ∑ i ∈ Finset.univ.erase j, ((a i).val : ℤ) := by
+      rw [Nat.cast_sum]
+    rw [← h3, h2]
+    apply Int.natCast_sub (by omega)
+  -- per-i cast
+  have hmax_cast : ∀ i, ((max ((X' i).val - (a i).val) 0 : ℕ) : ℤ) =
+      max (((X' i).val : ℤ) - ((a i).val : ℤ)) 0 := by
+    intro i
+    by_cases hge : (X' i).val ≥ (a i).val
+    · have h2 : max ((X' i).val - (a i).val) 0 = (X' i).val - (a i).val := by omega
+      rw [h2]
+      have h3 : (↑((X' i).val - (a i).val) : ℤ) = ((X' i).val : ℤ) - ((a i).val : ℤ) := by
+        apply Int.natCast_sub (by omega)
+      rw [h3]
+      have h4 : ((X' i).val : ℤ) - ((a i).val : ℤ) ≥ 0 := by omega
+      rw [max_eq_left h4]
+    · have h2 : max ((X' i).val - (a i).val) 0 = 0 := by omega
+      rw [h2]
+      show (0 : ℤ) = max (((X' i).val : ℤ) - ((a i).val : ℤ)) 0
+      have h4 : ((X' i).val : ℤ) - ((a i).val : ℤ) ≤ 0 := by omega
+      rw [max_eq_right h4]
+  have hmax_erase_int : ∑ i ∈ Finset.univ.erase j, ((max ((X' i).val - (a i).val) 0 : ℕ) : ℤ) =
+      (m : ℤ) - (k : ℤ) := by
+    have hcast : (↑(∑ i ∈ Finset.univ.erase j, max ((X' i).val - (a i).val) 0) : ℤ) =
+        (m : ℤ) - (k : ℤ) := by
+      rw [htotal_erase]
+      apply Int.natCast_sub (hk1)
+    rw [Nat.cast_sum] at hcast
+    exact hcast
+  have hmax_erase_int2 : ∑ i ∈ Finset.univ.erase j, max (((X' i).val : ℤ) - ((a i).val : ℤ)) 0 =
+      (m : ℤ) - (k : ℤ) := by
+    have h2 : ∑ i ∈ Finset.univ.erase j, max (((X' i).val : ℤ) - ((a i).val : ℤ)) 0 =
+        ∑ i ∈ Finset.univ.erase j, ((max ((X' i).val - (a i).val) 0 : ℕ) : ℤ) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      exact (hmax_cast i).symm
+    rw [← h2] at hmax_erase_int
+    exact hmax_erase_int
+  -- universal inequality
+  have hle_erase : (∑ i ∈ Finset.univ.erase j, max (((X' i).val : ℤ) - ((a i).val : ℤ)) 0) ≥
+      ∑ i ∈ Finset.univ.erase j, (((X' i).val : ℤ) - ((a i).val : ℤ)) := by
+    apply Finset.sum_le_sum
+    intro i _
+    exact le_max_left _ _
+  -- chain
+  have hchain : (m : ℤ) - (k : ℤ) ≥ (m : ℤ) - ((X' j).val : ℤ) -
+      ((k : ℤ) - ((a j).val : ℤ)) := by
+    have h1 : (m : ℤ) - (k : ℤ) ≥ ∑ i ∈ Finset.univ.erase j, (((X' i).val : ℤ) - ((a i).val : ℤ)) := by
+      rw [hmax_erase_int2] at hle_erase
+      exact hle_erase
+    have h2 : ∑ i ∈ Finset.univ.erase j, (((X' i).val : ℤ) - ((a i).val : ℤ)) =
+        (∑ i ∈ Finset.univ.erase j, ((X' i).val : ℤ)) - (∑ i ∈ Finset.univ.erase j, ((a i).val : ℤ)) := by
+      rw [Finset.sum_sub_distrib]
+    rw [h2, hX_erase, ha_erase] at h1
+    exact h1
+  -- contradiction: a j ≤ X' j vs X' j < a j
+  have hfinal : ((a j).val : ℤ) ≤ ((X' j).val : ℤ) := by omega
+  omega
+
+theorem stationary_inner_C (m : ℕ) (r : Fin c → ℕ) (k : ℕ)
+    (hm : m ≤ ∑ j, r j) (hk1 : k ≤ m) (hk2 : k ≤ (∑ j, r j) - m) :
+    ∀ (Y : Fin c → Fin (m + 1)) (hY : Y ∈ validHistSetC c m r)
+    (a b : Fin c → Fin (k + 1))
+    (ha : ∑ j, (a j).val = k)
+    (hb : ∑ j, (b j).val = k),
+    (∑ X ∈ validHistSetC c m r,
+      if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+      then validHistPiC c m r X *
+        ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+          ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+      else 0) =
+    validHistPiC c m r Y *
+      ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) /
+        ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat) := by
+  intro Y hY a b ha hb
+  rcases Finset.mem_filter.mp hY with ⟨_, hmem⟩
+  have hYsum : ∑ j, (Y j).val = m := hmem.1
+  have hYle : ∀ j, (Y j).val ≤ r j := hmem.2
+  by_cases hbY : ∀ j, (b j).val ≤ (Y j).val
+  · -- ===== main case: b ≤ Y componentwise =====
+    have hHsum : ∑ j, ((Y j).val + (a j).val - (b j).val) = m := by
+      have h1 : ∀ j, (Y j).val + (a j).val - (b j).val = ((Y j).val - (b j).val) + (a j).val := by
+        intro j
+        have hb1 := hbY j
+        omega
+      have h2 : ∑ j, (((Y j).val - (b j).val) + (a j).val) = m := by
+        rw [Finset.sum_add_distrib]
+        have h3 : ∑ j, ((Y j).val - (b j).val) = m - k := by
+          rw [sum_sub_of_le c (fun j => (Y j).val) (fun j => (b j).val) hbY]
+          rw [hYsum, hb]
+        rw [h3, ha]
+        omega
+      have h4 : ∑ j, ((Y j).val + (a j).val - (b j).val) = ∑ j, (((Y j).val - (b j).val) + (a j).val) :=
+        Finset.sum_congr rfl (fun j _ => h1 j)
+      rw [h4]
+      exact h2
+    have hHle : ∀ j, (Y j).val + (a j).val - (b j).val ≤ m := by
+      intro j
+      have hHnonneg : ∀ j', 0 ≤ (Y j').val + (a j').val - (b j').val := by
+        intro j'
+        have hb1 := hbY j'
+        omega
+      have hsingle := Finset.single_le_sum (fun j' _ => hHnonneg j') (Finset.mem_univ j)
+      rw [hHsum] at hsingle
+      exact hsingle
+    let H : Fin c → Fin (m + 1) := fun j => ⟨(Y j).val + (a j).val - (b j).val, by
+      have h := hHle j
+      omega⟩
+    have hH_tot : ∑ j, (H j).val = m := by
+      have h3 : ∀ j, (H j).val = (Y j).val + (a j).val - (b j).val := fun j => rfl
+      have h4 : ∑ j, (H j).val = ∑ j, ((Y j).val + (a j).val - (b j).val) :=
+        Finset.sum_congr rfl (fun j _ => h3 j)
+      rw [h4]
+      exact hHsum
+    have hone : ∀ X' ∈ validHistSetC c m r,
+        (∀ j, (Y j).val = (X' j).val - (a j).val + (b j).val) → X' = H := by
+      intro X' hX' hmatch
+      have hsumX' : ∑ i, (X' i).val = m := by
+        rcases Finset.mem_filter.mp hX' with ⟨_, hm⟩
+        exact hm.1
+      funext j
+      have hb1 := hbY j
+      have h : (Y j).val = (X' j).val - (a j).val + (b j).val := hmatch j
+      -- the per-j identity from the shift, given hbY
+      have hXj : (X' j).val = (Y j).val + (a j).val - (b j).val := by
+        -- cases on X' j ≥ a j
+        by_cases hXge : (a j).val ≤ (X' j).val
+        · omega
+        · -- bad case: X' j < a j → contradiction via total-excess
+          have hlt : (X' j).val < (a j).val := by omega
+          have hfalse := shift_badcase_contra c m k Y X' a b hYsum hsumX' ha hb hmatch j hlt hk1
+          exact False.elim hfalse
+      exact Fin.ext hXj
+
+    by_cases hHv : ∀ j, (H j).val ≤ r j
+    · -- ===== H valid: the one-term collapse =====
+      have hHvalid : H ∈ validHistSetC c m r := by
+        simp only [validHistSetC, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨hH_tot, hHv⟩
+      have hh : ∀ j, (Y j).val = (H j).val - (a j).val + (b j).val := by
+        intro j
+        have hb1 := hbY j
+        show (Y j).val = ((Y j).val + (a j).val - (b j).val) - (a j).val + (b j).val
+        omega
+      rw [Finset.sum_eq_single H (fun X' hX' hdiff => by
+            rw [ite_eq_right (fun hmatch => by
+              have h := hone X' hX' hmatch
+              exact hdiff h)])
+          (fun h => absurd hHvalid h)]
+      rw [ite_eq_left hh]
+      by_cases hw : (∏ j, Nat.choose (H j).val (a j).val * Nat.choose (r j - (H j).val) (b j).val) = 0
+      · -- hw = 0: every term is 0; sw(Y) = 0
+        have h0ge : ∀ j, (a j).val ≤ (H j).val := by
+          intro j
+          have hb1 := hbY j
+          show (a j).val ≤ (Y j).val + (a j).val - (b j).val
+          omega
+        obtain ⟨j₀, _, hj₀⟩ := Finset.prod_eq_zero_iff.mp hw
+        have hz1 : Nat.choose (H j₀).val (a j₀).val = 0 ∨ Nat.choose (r j₀ - (H j₀).val) (b j₀).val = 0 :=
+          (Nat.mul_eq_zero).mp hj₀
+        have hmode_imp : ¬ Nat.choose (H j₀).val (a j₀).val = 0 := by
+          intro hzero
+          have hge := h0ge j₀
+          have := Nat.choose_eq_zero_iff.mp hzero
+          omega
+        have hsecond : Nat.choose (r j₀ - (H j₀).val) (b j₀).val = 0 := by
+          rcases hz1 with hz1 | hz1
+          · exact absurd hz1 hmode_imp
+          · exact hz1
+        have hvanish : Nat.choose (r j₀ - (Y j₀).val) (a j₀).val = 0 := by
+          have hlt : r j₀ - (H j₀).val < (b j₀).val := Nat.choose_eq_zero_iff.mp hsecond
+          have hb1 := hbY j₀
+          have hjj : (H j₀).val = (Y j₀).val + (a j₀).val - (b j₀).val := rfl
+          have hlt2 : r j₀ - (Y j₀).val < (a j₀).val := by
+            have hHv2 := hHv j₀
+            have hb1 := hbY j₀
+            have hjj : (H j₀).val = (Y j₀).val + (a j₀).val - (b j₀).val := rfl
+            have hlt : r j₀ - (H j₀).val < (b j₀).val := Nat.choose_eq_zero_iff.mp hsecond
+            have hYle2 : (Y j₀).val ≤ r j₀ := hYle j₀
+            have hZZ : (r j₀ : ℤ) - ((Y j₀).val : ℤ) < (a j₀ : ℤ) := by omega
+            have h_nz : (↑(r j₀ - (Y j₀).val) : ℤ) = (r j₀ : ℤ) - ((Y j₀).val : ℤ) := by
+              apply Int.natCast_sub hYle2
+            omega
+          exact Nat.choose_eq_zero_iff.mpr hlt2
+        have hswap : ∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val = 0 := by
+          apply Finset.prod_eq_zero (Finset.mem_univ j₀)
+          rw [hvanish]
+          ring
+        rw [hw, hswap]
+        simp
+      · -- hw ≠ 0: nondegenerate
+        have hBb : ∀ j, (b j).val ≤ r j - (H j).val := by
+          intro j
+          by_contra hne
+          have hgt : r j - (H j).val < (b j).val := by omega
+          have hz := Nat.choose_eq_zero_iff.mpr hgt
+          have hfactor0 : Nat.choose (H j).val (a j).val * Nat.choose (r j - (H j).val) (b j).val = 0 := by
+            rw [hz]; simp
+          have hprod0 : (∏ j', Nat.choose (H j').val (a j').val * Nat.choose (r j' - (H j').val) (b j').val) = 0 :=
+            Finset.prod_eq_zero (Finset.mem_univ j) hfactor0
+          exact hw hprod0
+        have ha : ∀ j, (a j).val ≤ (H j).val := by
+          intro j
+          have hb1 := hbY j
+          show (a j).val ≤ (Y j).val + (a j).val - (b j).val
+          omega
+        have hnum_eq : (∏ j, Nat.choose (r j) (H j).val * Nat.choose (H j).val (a j).val * Nat.choose (r j - (H j).val) (b j).val : Nat) =
+            ∏ j, Nat.choose (r j) (Y j).val * Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val := by
+          apply Finset.prod_congr rfl
+          intro j _
+          have hb1 := hbY j
+          have hshift : (H j).val - (a j).val + (b j).val = (Y j).val := by
+            show ((Y j).val + (a j).val - (b j).val) - (a j).val + (b j).val = (Y j).val
+            omega
+          have hij := choose_rewrite_cat (r j) (H j).val (a j).val (b j).val (ha j) (hBb j) (hHv j)
+          rw [hshift] at hij
+          exact hij
+        -- assemble the LHS product
+        have hL : (∏ j, Nat.choose (r j) (H j).val) *
+            (∏ j, Nat.choose (H j).val (a j).val * Nat.choose (r j - (H j).val) (b j).val) =
+            ∏ j, Nat.choose (r j) (H j).val * Nat.choose (H j).val (a j).val * Nat.choose (r j - (H j).val) (b j).val := by
+          rw [← Finset.prod_mul_distrib]
+          apply Finset.prod_congr rfl
+          intro j _
+          ring
+        have hR : (∏ j, Nat.choose (r j) (Y j).val) *
+            (∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val) =
+            ∏ j, Nat.choose (r j) (Y j).val * Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val := by
+          rw [← Finset.prod_mul_distrib]
+          apply Finset.prod_congr rfl
+          intro j _
+          ring
+        have hnum : (∏ j, Nat.choose (r j) (H j).val) *
+            (∏ j, Nat.choose (H j).val (a j).val * Nat.choose (r j - (H j).val) (b j).val) =
+            (∏ j, Nat.choose (r j) (Y j).val) *
+            (∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val) := by
+          rw [hL, hR, hnum_eq]
+        -- the arithmetic
+        simp only [validHistPiC]
+        have hNpos : (Nat.choose (∑ j, r j) m : Rat) ≠ 0 :=
+          Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.choose_pos (show m ≤ ∑ j, r j from hm)))
+        have hDpos : ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat) ≠ 0 :=
+          Nat.cast_ne_zero.mpr (Nat.mul_ne_zero (Nat.ne_of_gt (Nat.choose_pos hk1))
+            (Nat.ne_of_gt (Nat.choose_pos hk2)))
+        field_simp
+        exact_mod_cast hnum
+    · -- H not valid: sum = 0, sw(Y) = 0
+      push_neg at hHv
+      obtain ⟨j₀, hHv0⟩ := hHv
+      have hH_violation : (H j₀).val ≥ r j₀ + 1 := by omega
+      have hY_zero_factor : Nat.choose (r j₀ - (Y j₀).val) (a j₀).val = 0 := by
+        have hlt : r j₀ - (Y j₀).val < (a j₀).val := by
+          have hH : (H j₀).val = (Y j₀).val + (a j₀).val - (b j₀).val := rfl
+          have hb1 := hbY j₀
+          have hYle2 := hYle j₀
+          omega
+        exact Nat.choose_eq_zero_iff.mpr hlt
+      have hswap_zero : (∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) = 0 := by
+        apply Finset.prod_eq_zero (Finset.mem_univ j₀)
+        rw [hY_zero_factor]
+        ring
+      have hsum_zero : (∑ X ∈ validHistSetC c m r,
+          if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+          then validHistPiC c m r X *
+            ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+              ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+          else 0) = 0 := by
+        apply Finset.sum_eq_zero
+        intro X hX
+        by_cases hshift : ∀ j, (Y j).val = (X j).val - (a j).val + (b j).val
+        · have hX_eq_H : X = H := hone X hX hshift
+          have hH_valid : H ∈ validHistSetC c m r := hX_eq_H ▸ hX
+          have hH_ge : (H j₀).val ≤ r j₀ := by
+            rcases Finset.mem_filter.mp hH_valid with ⟨_, hmem_H⟩
+            exact hmem_H.2 j₀
+          omega
+        · simp [hshift]
+      rw [hsum_zero, hswap_zero]
+      simp
+  · -- ¬(b ≤ Y): sum = 0, sw(Y) = 0
+    push_neg at hbY
+    obtain ⟨j₀, hj₀⟩ := hbY
+    -- sw(Y) = 0: choose (Y j₀).val (b j₀).val = 0 since b j₀ > Y j₀
+    have hchoose0 : Nat.choose (Y j₀).val (b j₀).val = 0 := by
+      apply Nat.choose_eq_zero_iff.mpr
+      omega
+    have hswap_zero : (∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) = 0 := by
+      apply Finset.prod_eq_zero (Finset.mem_univ j₀)
+      rw [hchoose0]
+      ring
+    -- sum = 0: no valid X satisfies the shift
+    have hsum_zero : (∑ X ∈ validHistSetC c m r,
+        if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+        then validHistPiC c m r X *
+          ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+            ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+        else 0) = 0 := by
+      apply Finset.sum_eq_zero
+      intro X hX
+      by_cases hshift : ∀ j, (Y j).val = (X j).val - (a j).val + (b j).val
+      · have hXsum : ∑ i, (X i).val = m := by
+          rcases Finset.mem_filter.mp hX with ⟨_, hm⟩
+          exact hm.1
+        have hlt : (X j₀).val < (a j₀).val := by
+          have h := hshift j₀
+          have hb1 := hj₀
+          omega
+        have hfalse := shift_badcase_contra c m k Y X a b hYsum hXsum ha hb hshift j₀ hlt hk1
+        exact False.elim hfalse
+      · simp [hshift]
+    rw [hsum_zero, hswap_zero]
+    simp
+
 end Shufflemath.FiniteDeck
