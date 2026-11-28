@@ -634,4 +634,39 @@ theorem redistributionShell_card_mul_nat (P : Fin p → Finset (Fin N)) (hP : Is
   have h := redistributionShell_card_mul P hP Q hQ d D hsurjP hsurjQ
   exact_mod_cast h
 
+
+/-- **The Fisher–Yates shell mass** (the doc's "divide by N!" step): the
+probability that a uniform deck lands in the shell of the movement table is
+`∏ n! ∏ m! / (N! ∏ t!)`. -/
+theorem redistributionShell_stationary_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) :
+    ((redistributionShell P hP Q hQ d D).card : Rat) / (Fintype.card (Deck N) : Rat) =
+      ((∏ i : Fin p, Nat.factorial ((P i).card)) * (∏ j : Fin q, Nat.factorial ((Q j).card)) : Nat) /
+        ((Nat.factorial N : Nat) * (∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card))) := by
+  have hNcard : Fintype.card (Deck N) = Nat.factorial N := by
+    rw [Fintype.card_perm]
+    simp
+  rw [hNcard]
+  have hT_ne : ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) ≠ 0 := by
+    exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Finset.prod_pos (fun z _ => Nat.factorial_pos _)))
+  have h2 : (redistributionShell P hP Q hQ d D).card *
+      (∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card)) =
+      (∏ i : Fin p, Nat.factorial ((P i).card)) * (∏ j : Fin q, Nat.factorial ((Q j).card)) :=
+    redistributionShell_card_mul_nat P hP Q hQ d D hsurjP hsurjQ
+  have h3 : ((redistributionShell P hP Q hQ d D).card : Rat) *
+      ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) =
+      ((∏ i : Fin p, Nat.factorial ((P i).card)) * (∏ j : Fin q, Nat.factorial ((Q j).card)) : Nat) := by
+    exact_mod_cast h2
+  have h4 : ((redistributionShell P hP Q hQ d D).card : Rat) =
+      ((∏ i : Fin p, Nat.factorial ((P i).card)) * (∏ j : Fin q, Nat.factorial ((Q j).card)) : Nat) /
+        ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) := by
+    rw [eq_div_iff hT_ne]
+    exact h3
+  rw [h4]
+  rw [div_div]
+  rw [mul_comm ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat)
+      (Nat.factorial N : Rat)]
+
 end Shufflemath.FiniteDeck
