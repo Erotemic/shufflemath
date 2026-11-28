@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.FiniteDeck.FixedPairExchange
 public import Shufflemath.FiniteDeck.HistogramFiber
+public import Shufflemath.FiniteDeck.HistogramKernel
 
 @[expose] public section
 
@@ -64,6 +65,48 @@ theorem exch_pile0_colorZero (N : Nat) (color : Fin N → Fin 2) {m : Nat} (hm :
       Finset.card ((pileCard A ⟨0, by omega⟩).filter (fun x : Fin N => color x = 0)) := rfl
   rw [hvelL, hvelR, hpile, hfilter, Finset.card_union_of_disjoint hdisj,
     Finset.card_sdiff_of_subset hsubU]
+
+/-- The two-pile/two-color colored histogram observation on the allocation carrier:
+    the pile-0 histogram over the fixed-pair allocation. -/
+noncomputable def fixedPairHistObs (N : Nat) (color : Fin N → Fin 2) {n : Fin 2 → Nat}
+    (A : Allocation N 2 n) : Hist2 N :=
+  histObs N color (pileCard A ⟨0, by omega⟩)
+
+/-- The total category-0 count over the full deck. -/
+noncomputable def dCZero (N : Nat) (color : Fin N → Fin 2) : Nat :=
+  (Finset.univ.filter (fun x : Fin N => color x = 0)).card
+
+/-- The total category-1 count over the full deck. -/
+noncomputable def dCOne (N : Nat) (color : Fin N → Fin 2) : Nat :=
+  (Finset.univ.filter (fun x : Fin N => color x = 1)).card
+
+/-- **LHS reduction.** The two-pile/two-color map pushes the kernel's uniform law
+    through the observation, giving mass = card(fiber of the exchanged-allocation map) /
+    card(Noise).  The honest first step of the G5capstone capstone — the distribution-level
+    bridge from `fixedPairKernel` to the histogram observation. -/
+theorem fixedPairKernel_histObs_mass_reduction {N m : Nat} (_hm : m ≤ N)
+    (color : Fin N → Fin 2)
+    (hij : (⟨0, by omega⟩ : Fin 2) ≠ ⟨1, by omega⟩)
+    (A : Allocation N 2 (twoPileCap N m)) (k : Nat)
+    (hki : k ≤ twoPileCap N m ⟨0, by omega⟩) (hkj : k ≤ twoPileCap N m ⟨1, by omega⟩)
+    (X' : Hist2 N) :
+    Dist.mass ((fixedPairKernel A ⟨0, by omega⟩ ⟨1, by omega⟩ k hij hki hkj).map
+      (fixedPairHistObs N color)) X' =
+      ((Finset.univ.filter (fun z : Pick (twoPileCap N m ⟨0, by omega⟩) k × Pick (twoPileCap N m ⟨1, by omega⟩) k =>
+        fixedPairHistObs N color (fixedPairAlloc A ⟨0, by omega⟩ ⟨1, by omega⟩ k hij z) = X')).card : Rat) /
+        (Fintype.card (Pick (twoPileCap N m ⟨0, by omega⟩) k × Pick (twoPileCap N m ⟨1, by omega⟩) k) : Rat) := by
+  classical
+  haveI : Nonempty (Pick (twoPileCap N m ⟨0, by omega⟩) k × Pick (twoPileCap N m ⟨1, by omega⟩) k) :=
+    fixedPair_nonempty A ⟨0, by omega⟩ ⟨1, by omega⟩ k hij hki hkj
+  rw [fixedPairKernel, Convexity.StdSimplex.map_map, Shufflemath.GenericPairObservation.uniformMap_mass_card]
+
+/-- The noise card: the number of per-pair picks is the product of the two per-pile
+    binomials — the `fixedPairKernel_mass_choose` denominator. -/
+theorem noise_card_choose (N m : Nat) :
+    Fintype.card (Pick (twoPileCap N m ⟨0, by omega⟩) k × Pick (twoPileCap N m ⟨1, by omega⟩) k) =
+      Nat.choose m k * Nat.choose (N - m) k := by
+  rw [Fintype.card_prod, Pick.card, Pick.card]
+  simp [twoPileCap]
 
 end FiniteDeck
 end Shufflemath
