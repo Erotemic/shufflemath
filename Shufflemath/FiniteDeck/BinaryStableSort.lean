@@ -396,6 +396,14 @@ theorem embed_m_pow (N m : Nat) (hm : m ≤ N)
     simp only [pow_succ]
     rw [embed_m_mul, ih]
 
+/-- **The two-pile embedding is identity-preserving** — the point-mass base
+    case of the `t`-fold pushforward identity `convOfPow_map_comp`: the
+    embedding of the identity within-pile pair is the identity deck. -/
+theorem embed_m_refl (N m : Nat) (hm : m ≤ N) :
+    embed_m N m hm (Equiv.refl (Fin m)) (Equiv.refl (Fin (N - m))) =
+      Equiv.refl (Fin N) := by
+  rw [embed_m, Equiv.sumCongr_refl, Equiv.trans_refl, Equiv.self_trans_symm]
+
 /-! ## The law-level bridge at a fixed deck -/
 
 /-- **The per-deck binary-riffle bridge.**  Starting from a deterministic deck
@@ -527,6 +535,25 @@ theorem powConv_pullLaw (n : Nat) (hn : 0 < n) (t : Nat) :
       rw [show FiniteDeck.powConv (pullLaw n 2 (by norm_num) hn) (t + 1) =
             FiniteDeck.conv (FiniteDeck.powConv (pullLaw n 2 (by norm_num) hn) t)
                               (pullLaw n 2 (by norm_num) hn) from rfl,
+          ih, conv_pullLaw]
+      congr 1
+
+/-- **The generic `a`-label t-fold pullback bridge**: the `t`-fold convolution
+    power of the `a`-label pullback law is the `a^t`-label pullback law.  The
+    law-level form of the `a`-label binary-riffle reading: the step is the
+    law-level composition `conv_pullLaw` with `a^(t+1)` defeq to `a^t * a`.
+    The `2`-label special case is `powConv_pullLaw`. -/
+theorem powConv_pullLaw_generic (n a : Nat) (ha : 0 < a) (hn : 0 < n) (t : Nat) :
+    FiniteDeck.powConv (pullLaw n a ha hn) t = pullLaw n (a ^ t) (pow_pos ha t) hn := by
+  induction t with
+  | zero =>
+      show FiniteDeck.powConv (pullLaw n a ha hn) 0 = pullLaw n 1 (by positivity) hn
+      rw [pullLaw_a1]
+      rfl
+  | succ t ih =>
+      rw [show FiniteDeck.powConv (pullLaw n a ha hn) (t + 1) =
+            FiniteDeck.conv (FiniteDeck.powConv (pullLaw n a ha hn) t)
+                              (pullLaw n a ha hn) from rfl,
           ih, conv_pullLaw]
       congr 1
 

@@ -157,6 +157,73 @@ theorem rhoRoundFiniteCorrected_eq_productPullLaw (N m : Nat) (hm : m ≤ N)
   rw [Convexity.StdSimplex.map_map, hprod, Convexity.StdSimplex.map_map]
   simp only [hmap]
 
+/-- **The `t`-fold corrected-law composition** — the deck-level t-fold
+    composition law the A2 follow-up stands on.  The `t`-fold convolution power
+    of the orientation-corrected two-pile round law is the orientation-corrected
+    round law at the product alphabet `a^t`: the t-fold power pushed through an
+    identity-preserving homomorphism is the pushforward of the t-fold power of the
+    source (`convOfPow_map_comp`), the product law factors over the two piles
+    (`powConv_distProduct`), the per-pile factor powers identify with the
+    `a^t`-label pullback laws (`powConv_pullLaw_generic`), and the
+    orientation-corrected law is the product-pullback law pushed through the
+    embedding (`rhoRoundFiniteCorrected_eq_productPullLaw`). -/
+theorem powConv_rhoRoundFiniteCorrected (N m : Nat) (hm : m ≤ N)
+    (hLpos : 0 < m) (hRpos : 0 < N - m) (a : Nat) (ha : 0 < a) (t : Nat) :
+    FiniteDeck.powConv (rhoRoundFiniteCorrected N m hm hLpos hRpos a ha) t =
+      rhoRoundFiniteCorrected N m hm hLpos hRpos (a ^ t) (pow_pos ha t) := by
+  have hf : ∀ p q : Equiv.Perm (Fin m) × Equiv.Perm (Fin (N - m)),
+      roundEmbedMap N m hm (p * q) = roundEmbedMap N m hm p * roundEmbedMap N m hm q := by
+    rintro ⟨pl, pr⟩ ⟨pl', pr'⟩
+    exact BinaryStableSort.roundEmbedMap_mul N m hm pl pl' pr pr'
+  have hf1 : roundEmbedMap N m hm (1 : Equiv.Perm (Fin m) × Equiv.Perm (Fin (N - m))) = 1 := by
+    show FiniteDeck.embed_m N m hm (Equiv.refl (Fin m)) (Equiv.refl (Fin (N - m))) =
+      Equiv.refl (Fin N)
+    exact BinaryStableSort.embed_m_refl N m hm
+  calc FiniteDeck.powConv (rhoRoundFiniteCorrected N m hm hLpos hRpos a ha) t
+      = (FiniteDeck.convOfPow (distProduct (BinaryStableSort.pullLaw m a ha hLpos)
+                                             (BinaryStableSort.pullLaw (N - m) a ha hRpos)) t).map
+          (roundEmbedMap N m hm) := by
+        rw [rhoRoundFiniteCorrected_eq_productPullLaw]
+        exact FiniteDeck.convOfPow_map_comp (roundEmbedMap N m hm) hf hf1 _ t
+    _ = (distProduct (BinaryStableSort.pullLaw m (a ^ t) (pow_pos ha t) hLpos)
+                     (BinaryStableSort.pullLaw (N - m) (a ^ t) (pow_pos ha t) hRpos)).map
+          (roundEmbedMap N m hm) := by
+        rw [FiniteDeck.powConv_distProduct]
+        have hL : FiniteDeck.convOfPow (BinaryStableSort.pullLaw m a ha hLpos) t =
+            BinaryStableSort.pullLaw m (a ^ t) (pow_pos ha t) hLpos := by
+          show FiniteDeck.powConv (BinaryStableSort.pullLaw m a ha hLpos) t = _
+          exact BinaryStableSort.powConv_pullLaw_generic m a ha hLpos t
+        have hR : FiniteDeck.convOfPow (BinaryStableSort.pullLaw (N - m) a ha hRpos) t =
+            BinaryStableSort.pullLaw (N - m) (a ^ t) (pow_pos ha t) hRpos := by
+          show FiniteDeck.powConv (BinaryStableSort.pullLaw (N - m) a ha hRpos) t = _
+          exact BinaryStableSort.powConv_pullLaw_generic (N - m) a ha hRpos t
+        rw [hL, hR]
+    _ = rhoRoundFiniteCorrected N m hm hLpos hRpos (a ^ t) (pow_pos ha t) :=
+        (rhoRoundFiniteCorrected_eq_productPullLaw N m hm hLpos hRpos (a ^ t) (pow_pos ha t)).symm
+
+/-- **The two-pile corrected kernel composition law** — the `t`-fold composition of the
+    `2`-label corrected two-pile kernel is the `2^t`-label corrected kernel:
+    `compPow (PAK (corrected-2)) t = PAK (corrected law at 2^t)`.  The kernel-level
+    form of `powConv_rhoRoundFiniteCorrected` via the one-step composition
+    `compPow_pak_eq_pak_powConv` — the corrected analog of `compPow_rhoRoundFinite`. -/
+theorem compPow_rhoRoundFiniteCorrected (N m : Nat) (hm : m ≤ N)
+    (hLpos : 0 < m) (hRpos : 0 < N - m) (t : Nat) :
+    FiniteKernel.compPow (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos 2 (by norm_num))) t =
+      FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos (2 ^ t) (by positivity)) := by
+  rw [BinaryStableSort.compPow_pak_eq_pak_powConv]
+  rw [powConv_rhoRoundFiniteCorrected]
+
+/-- **The 23-riffle specialization of the corrected two-pile kernel bridge** — the `t = 23`
+    instance: the 23-fold composition of the `2`-label corrected two-pile kernel is the
+    `2^23`-label corrected two-pile kernel — the concrete kernel-level binary-riffle
+    identity the A2 assembly stands on.  The corrected analog of
+    `binary23_eq_compPow_pullLaw_23`. -/
+theorem binary23_eq_compPow_rhoRoundFiniteCorrected_23 (N m : Nat) (hm : m ≤ N)
+    (hLpos : 0 < m) (hRpos : 0 < N - m) :
+    FiniteKernel.compPow (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos 2 (by norm_num))) 23 =
+      FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos (2 ^ 23) (by norm_num)) :=
+  compPow_rhoRoundFiniteCorrected N m hm hLpos hRpos 23
+
 section CorrectedFiniteLaw
 
 /-- The concrete orientation-corrected 99-card finite law: the inversion of the

@@ -329,6 +329,25 @@ theorem conv_map_comp {N : Nat} (μ ν : Dist (Deck N)) (f : Deck N → Deck N)
     conv (μ.map f) (ν.map f) = (conv μ ν).map f :=
   convOf_map_comp f hf_mul μ ν
 
+/-- **The t-fold convolution power of a pushed law is the pushforward of the
+    t-fold convolution power** — the iteration/exponentiation form of
+    `convOf_map_comp`.  Both sides are the law on `H` of `t` independent
+    pushed draws composed left-to-right; the base case is the point mass at
+    `f 1` (the identity of `H`) and the step is one application of
+    `convOf_map_comp` inside the `Nat.rec`.  Generic over the groups. -/
+theorem convOfPow_map_comp {G H : Type*} [Mul G] [One G] [Mul H] [One H]
+    [Fintype G] [Fintype H] [DecidableEq G] [DecidableEq H]
+    (f : G → H) (hf : ∀ a b : G, f (a * b) = f a * f b) (hf1 : f 1 = 1)
+    (μ : Dist G) (t : Nat) :
+    convOfPow (μ.map f) t = (convOfPow μ t).map f := by
+  induction t with
+  | zero =>
+    show Dist.pointMass (1 : H) = (Dist.pointMass (1 : G)).map f
+    rw [pointMassMap, hf1]
+  | succ t ih =>
+    show convOf (convOfPow (μ.map f) t) (μ.map f) = (convOf (convOfPow μ t) μ).map f
+    rw [ih, convOf_map_comp f hf]
+
 /-- The product law of two point masses is the point mass of the product. -/
 theorem distProductFinsupp_pointMass {α β : Type*} (a : α) (b : β) :
     distProductFinsupp (Dist.pointMass a) (Dist.pointMass b) = Dist.pointMass (a, b) := by
