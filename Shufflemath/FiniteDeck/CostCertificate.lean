@@ -26,13 +26,18 @@ The three exported facts are:
    `s` right riffles.  The shape is `1225 / 2^r + 1176 / 2^s` where
    `1225 = C(50,2)` and `1176 = C(49,2)`;
 2. the **feasibility and exact scalar optimality under that bound** —
-   `terminalBudget 22 21 < 1/1000`, and no schedule with fewer than 43 binary
-   riffles can pass the sufficient bound (`terminalBudget r s < 1/1000 → 43 ≤ r + s`);
+   `terminalBudget 22 21 < 1/1000` (and the 21+22 / 22+22 witnesses), no
+   schedule with fewer than 43 binary riffles can pass the bound
+   (`terminalBudget r s < 1/1000 → 43 ≤ r + s`), the **full feasible set**
+   characterisation (`terminalBudget r s < 1/1000 ↔ 21 ≤ r ∧ 21 ≤ s ∧ 43 ≤ r + s`),
+   the exact feasible set at the 43-total optimum (`{(22,21),(21,22)}`) and
+   the minimum-total export (`43` necessary and sufficient, achieved at the
+   two optimal pairs);
 3. the **cost export** — the explicit costed list for the schedule, whose
    `protocolCost` is `3 * c_exchange + (r + s) * c_riffle` (`3 * c_exchange +
    43 * c_riffle` at 22+21), together with its nonnegativity.
 
-The scalar lower bound is a bound on the *sufficient-bound* certificate — a
+The scalar bounds are bounds on the *sufficient-bound* certificate — a
 certificate optimality, not a proof that 43 binary riffles is the physical
 minimum (that is documented as an open follow-up; see the 2026-11-27
 finish-line handoff, section C1).
@@ -70,10 +75,9 @@ theorem collisionBudget_nonneg (r s : Nat) : 0 ≤ collisionBudget r s :=
 theorem terminalBudget_nonneg (r s : Nat) : 0 ≤ terminalBudget r s :=
   add_nonneg q3_nonneg (collisionBudget_nonneg r s)
 
-/-- The three decisive numeric inequalities (each pure rational arithmetic). -/
+/-- The two per-pile numeric thresholds (each pure rational arithmetic). -/
 theorem leftCollisionBudget_20_gt : (1 / 1000 : Rat) < 1225 / 2 ^ 20 := by norm_num
 theorem rightCollisionBudget_20_gt : (1 / 1000 : Rat) < 1176 / 2 ^ 20 := by norm_num
-theorem riffles21_gt : (1 / 1000 : Rat) < 2401 / 2 ^ 21 := by norm_num
 
 /-- **Feasibility at 22+21.**  The 22+21 binary-riffle terminal budget is
     strictly below `1/1000` — the concrete scalar content of
@@ -81,66 +85,157 @@ theorem riffles21_gt : (1 / 1000 : Rat) < 2401 / 2 ^ 21 := by norm_num
 theorem terminalBudget_22_21_feasible : terminalBudget 22 21 < 1 / 1000 := by
   norm_num [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget, q3]
 
+/-- **The feasible left count is at least 21.**  If a terminal-only schedule with
+    `r` left and `s` right binary riffles passes the sufficient bound, then
+    `21 ≤ r` — else the left collision budget alone already exceeds `1/1000`
+    (`1225 / 2^20 > 1/1000`), contradicting feasibility. -/
+theorem terminalBudget_feasible_left {r s : Nat}
+    (h : terminalBudget r s < 1 / 1000) : 21 ≤ r := by
+  have hq3 : (0 : Rat) ≤ q3 := q3_nonneg
+  by_contra hlt
+  have hle : r ≤ 20 := by omega
+  have hpow : (2 : Rat) ^ r ≤ (2 : Rat) ^ 20 := pow_le_pow_right₀ (by norm_num) hle
+  have h1 : (1 : Rat) / (2 : Rat) ^ 20 ≤ (1 : Rat) / (2 : Rat) ^ r :=
+    one_div_le_one_div_of_le (by positivity) hpow
+  have h2 : (1225 : Rat) / (2 : Rat) ^ 20 ≤ (1225 : Rat) / (2 : Rat) ^ r := by
+    have e1 : (1225 : Rat) / (2 : Rat) ^ 20 = 1225 * ((1 : Rat) / (2 : Rat) ^ 20) := by ring
+    have e2 : (1225 : Rat) / (2 : Rat) ^ r = 1225 * ((1 : Rat) / (2 : Rat) ^ r) := by ring
+    rw [e1, e2]
+    exact mul_le_mul_of_nonneg_left h1 (by norm_num : (0 : Rat) ≤ 1225)
+  have hright : (0 : Rat) ≤ 1176 / 2 ^ s := rightCollisionBudget_nonneg s
+  have hterm : (1225 : Rat) / 2 ^ 20 ≤ terminalBudget r s := by
+    simp only [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget]
+    linarith
+  have hcontra : (1225 : Rat) / 2 ^ 20 < 1 / 1000 := lt_of_le_of_lt hterm h
+  linarith [hcontra, leftCollisionBudget_20_gt]
+
+/-- **The feasible right count is at least 21.**  Mirror of `terminalBudget_feasible_left`:
+    else the right collision budget alone exceeds `1/1000`
+    (`1176 / 2^20 > 1/1000`). -/
+theorem terminalBudget_feasible_right {r s : Nat}
+    (h : terminalBudget r s < 1 / 1000) : 21 ≤ s := by
+  have hq3 : (0 : Rat) ≤ q3 := q3_nonneg
+  by_contra hlt
+  have hle : s ≤ 20 := by omega
+  have hpow : (2 : Rat) ^ s ≤ (2 : Rat) ^ 20 := pow_le_pow_right₀ (by norm_num) hle
+  have h1 : (1 : Rat) / (2 : Rat) ^ 20 ≤ (1 : Rat) / (2 : Rat) ^ s :=
+    one_div_le_one_div_of_le (by positivity) hpow
+  have h2 : (1176 : Rat) / (2 : Rat) ^ 20 ≤ (1176 : Rat) / (2 : Rat) ^ s := by
+    have e1 : (1176 : Rat) / (2 : Rat) ^ 20 = 1176 * ((1 : Rat) / (2 : Rat) ^ 20) := by ring
+    have e2 : (1176 : Rat) / (2 : Rat) ^ s = 1176 * ((1 : Rat) / (2 : Rat) ^ s) := by ring
+    rw [e1, e2]
+    exact mul_le_mul_of_nonneg_left h1 (by norm_num : (0 : Rat) ≤ 1176)
+  have hleft : (0 : Rat) ≤ 1225 / 2 ^ r := leftCollisionBudget_nonneg r
+  have hterm : (1176 : Rat) / 2 ^ 20 ≤ terminalBudget r s := by
+    simp only [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget]
+    linarith
+  have hcontra : (1176 : Rat) / 2 ^ 20 < 1 / 1000 := lt_of_le_of_lt hterm h
+  linarith [hcontra, rightCollisionBudget_20_gt]
+
+/-- **The 21+21 schedule cannot pass the bound.**  `(1225 + 1176)/2^21 = 2401/2^21`
+    already exceeds `1/1000` (over and above the universal `q3`). -/
+theorem terminalBudget_21_21_not_feasible : ¬ terminalBudget 21 21 < 1 / 1000 := by
+  norm_num [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget, q3]
+
 /-- **Exact scalar optimality under the sufficient bound.**  Any `(r, s)` of
     left/right binary riffles whose terminal-only sufficient budget is strictly
     below `1/1000` needs at least 43 total binary riffles (`r + s ≥ 43`).
 
-    Proof: the budget is ≥ `q3 + 1225/2^r` and ≥ `q3 + 1176/2^s`, so each left
-    and right count must clear 20 — else `q3 + C(50,2)/2^k > 1/1000` already.
-    With `r, s ≥ 21` and `r + s ≤ 42`, both equal 21, where the collision
-    budget is `(1225 + 1176)/2^21 = 2401/2^21 > 1/1000`, again impossible. -/
+    Proof: with `r, s ≥ 21` and `r + s ≤ 42`, both equal 21, where the
+    collision budget is `(1225 + 1176)/2^21 = 2401/2^21 > 1/1000`, again impossible. -/
 theorem terminalBudget_feasible_ge_43 {r s : Nat}
     (h : terminalBudget r s < 1 / 1000) : 43 ≤ r + s := by
-  have hq3 : (0 : Rat) ≤ q3 := q3_nonneg
-  -- r ≥ 21
-  have hr : 21 ≤ r := by
-    by_contra hlt
-    have hle : r ≤ 20 := by omega
-    have hpow : (2 : Rat) ^ r ≤ (2 : Rat) ^ 20 := pow_le_pow_right₀ (by norm_num) hle
-    have h1 : (1 : Rat) / (2 : Rat) ^ 20 ≤ (1 : Rat) / (2 : Rat) ^ r :=
-      one_div_le_one_div_of_le (by positivity) hpow
-    have h2 : (1225 : Rat) / (2 : Rat) ^ 20 ≤ (1225 : Rat) / (2 : Rat) ^ r := by
-      have e1 : (1225 : Rat) / (2 : Rat) ^ 20 = 1225 * ((1 : Rat) / (2 : Rat) ^ 20) := by ring
-      have e2 : (1225 : Rat) / (2 : Rat) ^ r = 1225 * ((1 : Rat) / (2 : Rat) ^ r) := by ring
-      rw [e1, e2]
-      exact mul_le_mul_of_nonneg_left h1 (by norm_num : (0 : Rat) ≤ 1225)
-    have hright : (0 : Rat) ≤ 1176 / 2 ^ s := rightCollisionBudget_nonneg s
-    have hterm : (1225 : Rat) / 2 ^ 20 ≤ terminalBudget r s := by
-      simp only [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget]
-      linarith
-    have hcontra : (1225 : Rat) / 2 ^ 20 < 1 / 1000 := lt_of_le_of_lt hterm h
-    linarith [hcontra, leftCollisionBudget_20_gt]
-  -- s ≥ 21
-  have hs : 21 ≤ s := by
-    by_contra hlt
-    have hle : s ≤ 20 := by omega
-    have hpow : (2 : Rat) ^ s ≤ (2 : Rat) ^ 20 := pow_le_pow_right₀ (by norm_num) hle
-    have h1 : (1 : Rat) / (2 : Rat) ^ 20 ≤ (1 : Rat) / (2 : Rat) ^ s :=
-      one_div_le_one_div_of_le (by positivity) hpow
-    have h2 : (1176 : Rat) / (2 : Rat) ^ 20 ≤ (1176 : Rat) / (2 : Rat) ^ s := by
-      have e1 : (1176 : Rat) / (2 : Rat) ^ 20 = 1176 * ((1 : Rat) / (2 : Rat) ^ 20) := by ring
-      have e2 : (1176 : Rat) / (2 : Rat) ^ s = 1176 * ((1 : Rat) / (2 : Rat) ^ s) := by ring
-      rw [e1, e2]
-      exact mul_le_mul_of_nonneg_left h1 (by norm_num : (0 : Rat) ≤ 1176)
-    have hleft : (0 : Rat) ≤ 1225 / 2 ^ r := leftCollisionBudget_nonneg r
-    have hterm : (1176 : Rat) / 2 ^ 20 ≤ terminalBudget r s := by
-      simp only [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget]
-      linarith
-    have hcontra : (1176 : Rat) / 2 ^ 20 < 1 / 1000 := lt_of_le_of_lt hterm h
-    linarith [hcontra, rightCollisionBudget_20_gt]
-  -- r + s = 42 would force r = s = 21, which cannot pass the bound
+  have hr : 21 ≤ r := terminalBudget_feasible_left h
+  have hs : 21 ≤ s := terminalBudget_feasible_right h
   by_contra hbad
   have hpair : r = 21 ∧ s = 21 := by omega
   rcases hpair with ⟨hrq, hsq⟩
   subst hrq; subst hsq
-  have hterm : (2401 : Rat) / 2 ^ 21 ≤ terminalBudget 21 21 := by
-    have h6 : (1225 : Rat) / 2 ^ 21 + 1176 / 2 ^ 21 = 2401 / 2 ^ 21 := by
-      rw [← add_div]
-      norm_num
-    simp only [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget]
-    linarith [h6, hq3]
-  have hcontra : (2401 : Rat) / 2 ^ 21 < 1 / 1000 := lt_of_le_of_lt hterm h
-  linarith [hcontra, riffles21_gt]
+  exact terminalBudget_21_21_not_feasible h
+
+/-- **Feasibility at 21+22.**  `q3 + 1225/2^21 + 1176/2^22 ≈ 0.000890 < 1/1000`. -/
+theorem terminalBudget_21_22_feasible : terminalBudget 21 22 < 1 / 1000 := by
+  norm_num [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget, q3]
+
+/-- **Feasibility at 22+22.**  `q3 + 1225/2^22 + 1176/2^22 = q3 + 2401/2^22 ≈ 0.000598 < 1/1000`. -/
+theorem terminalBudget_22_22_feasible : terminalBudget 22 22 < 1 / 1000 := by
+  norm_num [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget, q3]
+
+/-- **The sufficient budget is decreasing in each pile count** — more riffles
+    on a pile (fewer collisions) can only shrink the bound. -/
+private theorem terminalBudget_antitone {r r' s s' : Nat}
+    (hr : r' ≤ r) (hs : s' ≤ s) :
+    terminalBudget r s ≤ terminalBudget r' s' := by
+  have hpow_r : (2 : Rat) ^ r' ≤ (2 : Rat) ^ r := pow_le_pow_right₀ (by norm_num) hr
+  have hpow_s : (2 : Rat) ^ s' ≤ (2 : Rat) ^ s := pow_le_pow_right₀ (by norm_num) hs
+  have h1 : (1 : Rat) / (2 : Rat) ^ r ≤ (1 : Rat) / (2 : Rat) ^ r' :=
+    one_div_le_one_div_of_le (by positivity) hpow_r
+  have h2 : (1 : Rat) / (2 : Rat) ^ s ≤ (1 : Rat) / (2 : Rat) ^ s' :=
+    one_div_le_one_div_of_le (by positivity) hpow_s
+  simp only [terminalBudget, collisionBudget, leftCollisionBudget, rightCollisionBudget]
+  have e1 : (1225 : Rat) / (2 : Rat) ^ r = 1225 * ((1 : Rat) / (2 : Rat) ^ r) := by ring
+  have e2 : (1225 : Rat) / (2 : Rat) ^ r' = 1225 * ((1 : Rat) / (2 : Rat) ^ r') := by ring
+  have e3 : (1176 : Rat) / (2 : Rat) ^ s = 1176 * ((1 : Rat) / (2 : Rat) ^ s) := by ring
+  have e4 : (1176 : Rat) / (2 : Rat) ^ s' = 1176 * ((1 : Rat) / (2 : Rat) ^ s') := by ring
+  rw [e1, e2, e3, e4]
+  have h5 : 1225 * ((1 : Rat) / (2 : Rat) ^ r) ≤ 1225 * ((1 : Rat) / (2 : Rat) ^ r') :=
+    mul_le_mul_of_nonneg_left h1 (by norm_num : (0 : Rat) ≤ 1225)
+  have h6 : 1176 * ((1 : Rat) / (2 : Rat) ^ s) ≤ 1176 * ((1 : Rat) / (2 : Rat) ^ s') :=
+    mul_le_mul_of_nonneg_left h2 (by norm_num : (0 : Rat) ≤ 1176)
+  linarith
+
+/-- **Full feasible-set characterization.**  A terminal-only schedule passes the
+    sufficient bound iff it uses `21 ≤ r`, `21 ≤ s` and `r + s ≥ 43` binary riffles
+    (split across the two 50/49 piles).
+
+    - `→`: the two per-pile counts must each be at least 21 (else one collision
+      budget alone already exceeds `1/1000`) and the total at least 43
+      (`terminalBudget_feasible_ge_43`).
+    - `←`: the budget is decreasing in each pile count
+      (`terminalBudget_antitone`), so over `{r ≥ 21, s ≥ 21, r + s ≥ 43}` it is
+      maximal on `{(21, 22), (22, 21), (22, 22)}`, each of which is feasible. -/
+theorem terminalBudget_feasible_iff {r s : Nat} :
+    terminalBudget r s < 1 / 1000 ↔ 21 ≤ r ∧ 21 ≤ s ∧ 43 ≤ r + s := by
+  constructor
+  · intro h
+    exact ⟨terminalBudget_feasible_left h, terminalBudget_feasible_right h,
+      terminalBudget_feasible_ge_43 h⟩
+  · rintro ⟨hr, hs, h43⟩
+    by_cases hr21 : r = 21
+    · subst hr21
+      have hs22 : 22 ≤ s := by omega
+      calc terminalBudget 21 s ≤ terminalBudget 21 22 :=
+            terminalBudget_antitone (le_refl 21) hs22
+        _ < 1 / 1000 := terminalBudget_21_22_feasible
+    · have hr22 : 22 ≤ r := by omega
+      by_cases hs21 : s = 21
+      · subst hs21
+        calc terminalBudget r 21 ≤ terminalBudget 22 21 :=
+              terminalBudget_antitone hr22 (le_refl 21)
+          _ < 1 / 1000 := terminalBudget_22_21_feasible
+      · have hs22 : 22 ≤ s := by omega
+        calc terminalBudget r s ≤ terminalBudget 22 22 :=
+              terminalBudget_antitone hr22 hs22
+          _ < 1 / 1000 := terminalBudget_22_22_feasible
+
+/-- **The exact feasible set at the 43-total optimum.**  Any schedule with budget
+    below `1/1000` and exactly 43 total binary riffles is either `(22, 21)` or
+    `(21, 22)` — the two optimal pairs. -/
+theorem terminalBudget_feasible_at_43 {r s : Nat}
+    (h : terminalBudget r s < 1 / 1000) (h43 : r + s = 43) :
+    (r = 22 ∧ s = 21) ∨ (r = 21 ∧ s = 22) := by
+  have hr : 21 ≤ r := terminalBudget_feasible_left h
+  have hs : 21 ≤ s := terminalBudget_feasible_right h
+  omega
+
+/-- **The exact scalar optimum under the sufficient bound.**  43 binary riffles
+    are necessary (`terminalBudget_feasible_ge_43`) and sufficient (the 22+21
+    witness); the total-riffle minimum is 43. -/
+theorem terminalBudget_min_riffle_count :
+    (∀ r s, terminalBudget r s < 1 / 1000 → 43 ≤ r + s) ∧
+    (∃ r s, terminalBudget r s < 1 / 1000 ∧ r + s = 43) :=
+  ⟨fun r s h => terminalBudget_feasible_ge_43 h,
+    ⟨22, 21, terminalBudget_22_21_feasible, by norm_num⟩⟩
 
 /-! ## The cost export
 
