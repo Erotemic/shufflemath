@@ -70,6 +70,16 @@ noncomputable def act (p d : Deck N) : Deck N := p.trans d
 noncomputable def conv (μ ν : Dist (Deck N)) : Dist (Deck N) :=
   (distProductFinsupp μ ν).map (fun (z : Deck N × Deck N) => z.1 * z.2)
 
+/-- The **group-level convolution** of two laws on an arbitrary group `G`, at
+    the `*` level — the law on `G` of the product `z.1 * z.2` where `z` is drawn
+    from the independent product law `distProductFinsupp μ ν`.  This is the
+    law of "draw `x ∼ μ`, draw `y ∼ ν` (independent), return `x * y`".  Same
+    `map`/`join` shape as the deck-level `conv`, but generic over the group —
+    no `Deck N`, no `Fintype`.  `Fintype`-free, defined directly from the
+    `StdSimplex` machinery. -/
+noncomputable def convOf {G : Type*} [Mul G] (μ ν : Dist G) : Dist G :=
+  (distProductFinsupp μ ν).map (fun z => z.1 * z.2)
+
 /-- **Convolution power**:  `powConv W 0` is the point mass at the identity
     permutation, and `powConv W (t + 1) = conv (powConv W t) W` —  a left fold of
     the new noise `W` on the right, matching the physical order of `t` successive
@@ -133,6 +143,32 @@ theorem pointMassMap {X Y : Type*} (x : X) (f : X → Y) :
     (Dist.pointMass x).map f = Dist.pointMass (f x) := by
   ext1
   simp [Dist.pointMass]
+
+/-- **Point-mass convolution law** (the Fubini special case):  convolving a
+    point mass at `x` with any law `ν` on the group `G` gives the translate-by-`x`
+    of `ν` — the law `ν.map (fun y => x * y)`.  This is the `x`-point-mass case of
+    the general *product-convolution identity*
+    `convOf (distProductFinsupp μ₁ μ₂) (distProductFinsupp ν₁ ν₂) =
+       distProductFinsupp (convOf μ₁ ν₁) (convOf μ₂ ν₂)` (the Fubini/product law,
+    parked as a reusable follow-up — it needs the same double-count/Fubini
+    bookkeeping as `distProductFinsupp_mass`).  Proved here with the same
+    Fintype-free chain the deck-level `convMapEqApplyMap` uses:  `joinMapComm`,
+    then `map_map` (fusing the outer maps), then `pointMassMap` and
+    `join_pointMass`. -/
+theorem convOf_pointMass {G : Type*} [Mul G] (x : G) (ν : Dist G) :
+    convOf (Dist.pointMass x) ν = ν.map (fun y => x * y) := by
+  rw [convOf, distProductFinsupp, ← joinMapComm]
+  simp only [Convexity.StdSimplex.map_map]
+  rw [pointMassMap, Dist.join_pointMass]
+
+/-- The deck-level form of the point-mass convolution law, as a direct
+    corollary of the generic `convOf_pointMass` (the deck `conv` is the same
+    `map`/`join` shape, specialized to `Deck N`).  Useful for read-back laws
+    like "the first-step kernel applied to a point mass is the translate of the
+    second law by the point". -/
+theorem conv_pointMass {N : Nat} (x : Deck N) (W : Dist (Deck N)) :
+    conv (Dist.pointMass x) W = W.map (fun y => x * y) :=
+  convOf_pointMass x W
 
 /-- The identity permutation acts trivially on any deck. -/
 theorem reflAct (d : Deck N) : act (Equiv.refl (Fin N)) d = d := by
