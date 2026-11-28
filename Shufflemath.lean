@@ -88,3 +88,4 @@ public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiniteDeck.MultivariateVandermonde
 public import Shufflemath.FiniteDeck.CostCertificate
 public import Shufflemath.FiniteDeck.MixingBound
+public import Shufflemath.FiniteDeck.ExchangeFiber

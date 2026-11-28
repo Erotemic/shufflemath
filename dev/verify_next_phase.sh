@@ -89,7 +89,8 @@ lake build \
   Shufflemath.FiniteDeck.HistogramCounts \
   Shufflemath.FiniteDeck.MultivariateVandermonde \
   Shufflemath.FiniteDeck.CostCertificate \
-  Shufflemath.FiniteDeck.MixingBound
+  Shufflemath.FiniteDeck.MixingBound \
+  Shufflemath.FiniteDeck.ExchangeFiber
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace
