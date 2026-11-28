@@ -150,11 +150,10 @@ theorem pointMassMap {X Y : Type*} (x : X) (f : X → Y) :
     the general *product-convolution identity*
     `convOf (distProductFinsupp μ₁ μ₂) (distProductFinsupp ν₁ ν₂) =
        distProductFinsupp (convOf μ₁ ν₁) (convOf μ₂ ν₂)` (the Fubini/product law,
-    parked as a reusable follow-up — it needs the same double-count/Fubini
-    bookkeeping as `distProductFinsupp_mass`).  Proved here with the same
-    Fintype-free chain the deck-level `convMapEqApplyMap` uses:  `joinMapComm`,
-    then `map_map` (fusing the outer maps), then `pointMassMap` and
-    `join_pointMass`. -/
+    landed as `convOf_prod` below — this `x`-point-mass special case is its
+    degenerate `μ₁ = pointMass x` instance, proved here by the same Fintype-free
+    chain the deck-level `convMapEqApplyMap` uses:  `joinMapComm`, then `map_map`
+    (fusing the outer maps), then `pointMassMap` and `join_pointMass`). -/
 theorem convOf_pointMass {G : Type*} [Mul G] (x : G) (ν : Dist G) :
     convOf (Dist.pointMass x) ν = ν.map (fun y => x * y) := by
   rw [convOf, distProductFinsupp, ← joinMapComm]
