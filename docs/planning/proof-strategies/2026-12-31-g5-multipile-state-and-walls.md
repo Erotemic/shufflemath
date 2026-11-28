@@ -457,18 +457,27 @@ in `g5-multipile-twoPile-reduction.md`.  The clean route is the `List`-based
 `histAllocSum_choose` Vandermonde (already landed), which this increment uses
 directly — same identity, no Fintype friction.
 
-**Remaining T5 (the genuine, non-Fintype wall):** the *column-sum / symmetry*
+**Remaining T5 (the genuine, non-Fintype wall) — updated 2026-11-27 (session 123):** the *column-sum / symmetry*
 (`#exchanges(X→X') = #exchanges(X'→X)` via the allocation-level swap involution
-→ the kernel is symmetric/doubly-stochastic) and the *multivariate-hypergeometric
-stationary law* (`π K = π`).  The column-sum needs the allocation-level fiber
-sets (`Fib(X)`, the exchange map), which are the `∀`-subtype Fintype wall; the
-stationary law then needs the lumped detailed balance, which does **not** reduce
-to the trivial swap (the lumped measure `π` is not uniform, and `#e(X→X') =
-#e(X'→X)` alone gives symmetry of `K`, not `π`-stationarity — the latter is a
-genuine combinatorial identity, see roadmap line 176 caveat).  Next increment:
-either crack the allocation-level symmetry (transport the Fintype through the
-explicit `Equiv`, per `g5-multipile-twoPile-reduction.md` option 1) or state and
-probe the detailed balance directly.
+→ the kernel is symmetric/doubly-stochastic) is **LANDED** — `exchangeTargets_symmetric`
+(the allocation-level fiber-count symmetry, `MultiPileExchange.lean`) plus the kernel-side
+mirror `lumpedTransition_swap` (the two-pile lumped kernel is symmetric under swapping the
+two piles).  The remaining genuinely-open T5 item is the *multivariate-hypergeometric
+stationary law* (`π K = π`) and the `G5capstone` kernel-equality headline.  The stationary
+law needs the lumped detailed balance, which does **not** reduce to the trivial swap
+(the lumped measure `π` is not uniform, and `#e(X→X') = #e(X'→X)` alone gives symmetry
+of `K`, not `π`-stationarity — the latter is a genuine combinatorial identity, see
+roadmap line 176 caveat).  **Landed session 123 (the detailed-balance core):** the
+per-category factorial rewrite (`choose_rewrite_zero_cat_all`) and its `Fin c → ℕ`
+product lift (`choose_rewrite_product`) are in `Shufflemath/FiniteDeck/Histograms.lean`
+— the algebraic step the general-`c` stationary proof needs: the joint two-pile
+per-category numerator factorizes through the exchanged histogram
+`Y_j = X_j - a_j + b_j` as
+`∏_j choose (r_j) (Y_j) * choose (Y_j) (b_j) * choose (r_j - Y_j) (a_j)`.  The
+remaining proof needs the general-`c` sum over valid `(a,b)` pairs (the antidiagonal-for-`c`
+carrier — the dependent-carrier wall class the sigma-type route hits), the unique-survivor
+re-index bookkeeping (X = Y + a - b), and the Fubini/Vandermonde assembly
+(`histAllocSum_choose` is already landed) — a real multi-session item, not a tactic fix.
 
 ---
 
