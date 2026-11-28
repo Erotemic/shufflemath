@@ -197,7 +197,29 @@ induction on `xs` reusing `Nat.add_choose_eq` at each cons-step, entirely in the
 antidiagonal form so no range↔antidiagonal transport is needed.  This lumps the
 allocation-level exchange count into the histogram level: summing the
 per-category numerator over all `k`-allocations of a pile recovers `choose m k`
-for that pile.  **Next B4:** the per-allocation *numerator* (multivariate
+for that pile.
+
+**2026-11-27 follow-up 4a (Fin-indexed multivariate Vandermonde):**
+the *finite-`c`* spelling of the denominator identity is now landed in
+`Shufflemath/FiniteDeck/MultivariateVandermonde.lean`
+(`multivariate_vandermonde`): over the finite-category fiber space
+`Fin c → Fin (M + 1)` with total sum `m`, the sum of the product of
+per-category binomials equals `choose (∑ r) m`:
+
+```
+∑ X with ∑ j, (X j).val = m, ∏ j, (r j).choose (X j).val = (∑ j, r j).choose m
+```
+
+This is the direct `Fin c`-indexed form the `Fin c → ℕ` lumped kernels need
+for the general (c-category) π-mass identity — it is the direct
+finite-category analogue of the list-form `histAllocSum_choose` (which the
+`fin_lumped_rowSum` bridge connects to the Fin-c spellings).  Proved by
+induction on `c` (the zero case is a single-element or empty fiber; the
+succ case re-indexes the tail through `Fin.consEquiv`/`Fintype.sum_prod_type`,
+applies the IH at `m - a.val`, and closes the outer sum via the two-way
+`Nat.add_choose_eq`).  Self-contained (Mathlib only); zero warnings; wired
+into the aggregator and verify script.  **Next B4:** the per-allocation
+*numerator* (multivariate
 hypergeometric mass for a fixed `(a,b)`) and the stationary law.
 
 **2026-12-31 follow-up 5 (B4 histogram numerator — per-category binomial atom):**
