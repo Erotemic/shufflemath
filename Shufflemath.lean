@@ -90,3 +90,4 @@ public import Shufflemath.FiniteDeck.CostCertificate
 public import Shufflemath.FiniteDeck.MixingBound
 public import Shufflemath.FiniteDeck.ExchangeFiber
 public import Shufflemath.FiniteDeck.RiffleSchedule
+public import Shufflemath.FiniteDeck.Redistribution
