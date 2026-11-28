@@ -234,8 +234,25 @@ some `choose (r_j) (X_j) = 0`), the sum over the pure Σ = `m` fiber is the land
 closes with `div_self`.  Verified by an independent numeric check (mass = 1
 across 7 general-`c` cases, including a 4-category and a vanishing-bound case) —
 the Fin-c counterpart of the numerically-verified two-pile `validHistPi_mass`.
-**Next G5 leg:** the general-`c` kernel + stationary_inner one-term survivor
-collapse + Fubini/Vandermonde assembly (the πK = π tail).
+**2026-11-28 follow-up 4d (general-`c` kernel — the row-sum leg):** the general-`c`
+histogram-level kernel is now proven **stochastic**: `histogramTransitionC_rowSum`
+(in `MultivariateVandermonde.lean`) proves `∑_{X' ∈ validHistSetC c m r}
+histogramTransitionC c m r k X X' = 1` over every valid valid-carrier X (k ≤ m,
+`k ≤ Σ r - m`).  Route (the Fin-c analogue of the two-pile `histogramTransition_rowSum`):
+(i) reindex each shift-consistent `(a, b)` by its unique valid target `X' = X - a + b`
+(`Finset.sum_bij` over the doubled `Fin c → Fin (k+1)` carrier — `Finset.univ` of the
+bounded-product carrier, `sum_bij` over the `X'`-fiber); (ii) Fubini over `(a, b)`;
+(iii) the product numerator factors per category (`fin_lumped_num_sum` = `choose
+(Σ X_j) k` by the landed Vandermonde — `∑_a ∏_j choose (X_j) (a_j) = choose m k`, and
+`∑_b ∏_j choose (r_j - X_j) (b_j) = choose (Σ r - m) k`) by the two-way split
+`∑ a, ∑ b, f a * g b = (∑ a, f a) * (∑ b, g b) / D`; (iv) the `(a, b)`-sums collapses
+to `choose m k * choose (Σ r - m) k` and, divided by the same universal denominator
+`D`, equals `1`.  Build green (9051 jobs, 37 tests OK).  Numerically verified
+independently (Python brute-force) across c=2 (r=[3,3], [4,4], [2,2], [2,2] with k=1) and
+c=3 (r=[3,3,2] k=1, r=[2,2,2] k=1, r=[3,3,3] k=2) — row-sum = exactly 1.0000000000 for
+every valid X (28 cases).  **Still open (the identified next leg):** the general-`c`
+π-stationarity (`∑_X π(X) K(X→Y) = π(Y)`) — needs the π-weighted `stationary_inner`
+one-term survivor collapse + Fubini/Vandermonde assembly.
 
 **2026-11-27 follow-up 4a (Fin-indexed multivariate Vandermonde):**
 the *finite-`c`* spelling of the denominator identity is now landed in
