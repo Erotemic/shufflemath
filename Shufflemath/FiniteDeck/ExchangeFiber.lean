@@ -304,5 +304,55 @@ theorem exchangedFiber_card (N m : Nat) (hm : m ≤ N) (color : Fin N → Fin 2)
   rw [exchangedFiber_eq_biUnion N m hm color hij A k X' hsum]
   exact fiberBiUnion_card N m color A k X'
 
+/-- **Empty right family**: when `b0 > k` the right pick family is empty (a `k`-subset
+cannot have more than `k` color-0 cards), so its card is `0`. -/
+theorem rightPickFamily_card_eq_zero (N m : Nat) (color : Fin N → Fin 2)
+    (A : Allocation N 2 (twoPileCap N m)) (k b0 : Nat) (hb0 : k < b0) :
+    (rightPickFamily N m color A k b0).card = 0 := by
+  rw [Finset.card_eq_zero]
+  apply Finset.filter_eq_empty_iff.mpr
+  intro v _ hcard
+  have hle : (Finset.card (mapPick A ⟨1, by omega⟩ v |>.filter (fun x : Fin N => color x = 0))) ≤ k := by
+    have hsub : (mapPick A ⟨1, by omega⟩ v |>.filter (fun x : Fin N => color x = 0)) ⊆ mapPick A ⟨1, by omega⟩ v :=
+      Finset.filter_subset _ _
+    have hcard : (mapPick A ⟨1, by omega⟩ v).card = k := mapPick_card A ⟨1, by omega⟩ v
+    exact (Finset.card_le_card hsub).trans_eq hcard
+  omega
+
+/-- **Binomial fiber card**: the fiber card as the sum over the if-split
+index set of the product of the two per-family binomials. The `b0 ≤ k` side
+condition is kept explicit: when `b0 > k` the right family is empty (its card is
+`0`), so the honest binomial expression is only exact for the restricted filter. -/
+theorem exchangedFiber_card_binomial (N m : Nat) (hm : m ≤ N) (color : Fin N → Fin 2)
+    (hij : (⟨0, by omega⟩ : Fin 2) ≠ ⟨1, by omega⟩)
+    (A : Allocation N 2 (twoPileCap N m)) (k : Nat) (X' : Hist2 N)
+    (hsum : (X' 0).val + (X' 1).val = m) :
+    (exchangedFiber N m color A k hij X').card =
+      ∑ a0 ∈ Finset.filter (fun a0 => (X' 0).val ≥ (histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0 ∧
+          ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)) ≤ k)
+          (Finset.range (k + 1)),
+        (Nat.choose ((pileCard A ⟨0, by omega⟩).filter (fun x : Fin N => color x = 0)).card a0 *
+          Nat.choose ((pileCard A ⟨0, by omega⟩).filter (fun x : Fin N => color x = 1)).card (k - a0)) *
+        (Nat.choose ((pileCard A ⟨1, by omega⟩).filter (fun x : Fin N => color x = 0)).card
+            ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)) *
+          Nat.choose ((pileCard A ⟨1, by omega⟩).filter (fun x : Fin N => color x = 1)).card
+            (k - ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)))) := by
+  classical
+  rw [exchangedFiber_card N m hm color hij A k X' hsum]
+  rw [Finset.sum_filter, Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro a0 ha0
+  rw [Finset.mem_range] at ha0
+  by_cases hK : (X' 0).val ≥ (histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0
+  · by_cases hb : ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)) ≤ k
+    · rw [ite_eq_left (by exact hK), ite_eq_left (by exact ⟨hK, hb⟩)]
+      have ha0_le : a0 ≤ k := by omega
+      rw [leftPickFamily_card N m color A k a0 ha0_le]
+      rw [rightPickFamily_card N m color A k ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)) hb]
+    · rw [ite_eq_left (by exact hK), ite_eq_right (by rintro ⟨_, h2⟩; exact hb h2)]
+      rw [rightPickFamily_card_eq_zero N m color A k ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)) (not_le.mp hb)]
+      exact mul_zero _
+  · rw [ite_eq_right (by exact hK), ite_eq_right (by rintro ⟨h1, _⟩; exact hK h1)]
+
 end FiniteDeck
 end Shufflemath
