@@ -1043,4 +1043,41 @@ theorem tv_conditionedLaw_eq_one_sub_support_mass {α : Type*} [Fintype α] [Dec
           rw [Finset.sum_ite_mem, Finset.univ_inter]
   rw [hsum]
 
+/-! ### The fixed-k (fixed-cut) ideal-TV identity
+
+For a deterministic cut with movement table `t` (reachable), the cut-table law
+is the point mass `pointMass t`, and the ideal row is `apply (pointMass t)
+(idealFiberLaw …)` — at TV exactly `1 - w_star(t)` from the uniform deck
+(`ideal_tv_eq_tv_wStar` + `tv_pointMass`). This is the exact error of the
+one-cut protocol at fixed table: the full count for any fixed `k` gives
+`TV = 1 - w_star(k)`, the "fixed k" lower bound for one-cut protocols
+(D.5). -/
+
+/-- **The fixed-k ideal-TV identity**: the ideal row of the deterministic cut
+with movement table `t` is at TV exactly `1 - w_star(t)` from the full uniform
+deck — the exact error of the one-cut protocol at fixed table. -/
+theorem ideal_tv_pointMass_eq_one_sub_wStarMass
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N)
+    (t : ReachTable P hP Q hQ d) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass t)
+        (idealFiberLaw P hP Q hQ d))
+        (GSR.uniformDist (Deck N)) =
+      1 - Dist.mass (wStarLaw P hP Q hQ d) t := by
+  rw [ideal_tv_eq_tv_wStar P hP Q hQ d]
+  exact Dist.tv_pointMass t (wStarLaw P hP Q hQ d)
+
+/-- The fixed-k ideal-TV lower bound in inequality form (the one-cut
+protocol framing of the identity above): any deterministic cut at table `t`
+lands its ideal row at distance at least `1 - w_star(t)` from the uniform
+deck. -/
+theorem ideal_tv_pointMass_ge_one_sub_wStarMass
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N)
+    (t : ReachTable P hP Q hQ d) :
+    1 - Dist.mass (wStarLaw P hP Q hQ d) t ≤
+      Dist.tv (FiniteKernel.apply (Dist.pointMass t)
+          (idealFiberLaw P hP Q hQ d)) (GSR.uniformDist (Deck N)) :=
+  le_of_eq (ideal_tv_pointMass_eq_one_sub_wStarMass P hP Q hQ d t).symm
+
 end Shufflemath.FiniteDeck

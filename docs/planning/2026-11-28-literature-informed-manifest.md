@@ -118,7 +118,10 @@ theorem. Attribution uses keys from `references.bib` (see
   one_sub_support_mass` — the bound is attained by the conditioned law);
   TV lower bounds beyond the support restriction / random-size cut corollary /
   pre/post triangle upper bounds / projection lower bounds / fixed-cut
-  multi-round certificates remain open.
+  multi-round certificates / two-pile block-swap realizability (D.6) remain
+  open; the fixed-k ideal-TV identity is landed (`ideal_tv_pointMass_eq_
+  one_sub_wStarMass` / `ideal_tv_pointMass_ge_one_sub_wStarMass` — the one-cut
+  protocol's ideal error at any reachable table `t`).
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.
