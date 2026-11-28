@@ -1283,4 +1283,21 @@ theorem histogramTransitionC_stationary (c : ℕ) (m : ℕ) (r : Fin c → ℕ) 
   have h3 : (Nat.choose (∑ j, r j) m : Rat) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.choose_pos hm))
   field_simp
 
+/-- **General-`c` capstone: the histogram-level exchange kernel is a stochastic,
+π-preserving kernel over the valid histogram carrier.**  The three landed pillars —
+the row-sum-1 over the valid carrier, the πK = π stationarity over the same carrier,
+and the π law's total mass — assembled as one named `And.intro`, the general-`c`
+analogue of the two-pile `histogramExchange_stochastic_stationary`. -/
+theorem histogramTransitionC_stochastic_stationary (c m : ℕ) (r : Fin c → ℕ) (k : ℕ)
+    (hm : m ≤ ∑ j, r j) (hk1 : k ≤ m) (hk2 : k ≤ (∑ j, r j) - m)
+    (X Y : Fin c → Fin (m + 1))
+    (hX : X ∈ validHistSetC c m r) (hY : Y ∈ validHistSetC c m r) :
+    (∑ X' ∈ validHistSetC c m r, histogramTransitionC c m r k X X') = 1 ∧
+    (∑ X ∈ validHistSetC c m r, validHistPiC c m r X * histogramTransitionC c m r k X Y) =
+      validHistPiC c m r Y ∧
+    (∑ X ∈ validHistSetC c m r, validHistPiC c m r X) = 1 :=
+  ⟨histogramTransitionC_rowSum c m r k hm hk1 hk2 X hX,
+    histogramTransitionC_stationary c m r k hm hk1 hk2 Y hY,
+    validHistPiC_mass c m r hm⟩
+
 end Shufflemath.FiniteDeck
