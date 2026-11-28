@@ -157,20 +157,41 @@ theorem rhoRoundFiniteCorrected_eq_productPullLaw (N m : Nat) (hm : m ≤ N)
   rw [Convexity.StdSimplex.map_map, hprod, Convexity.StdSimplex.map_map]
   simp only [hmap]
 
-/-- **The `t`-fold corrected-law composition** — the deck-level t-fold
-    composition law the A2 follow-up stands on.  The `t`-fold convolution power
-    of the orientation-corrected two-pile round law is the orientation-corrected
-    round law at the product alphabet `a^t`: the t-fold power pushed through an
+/-- **The unequal-alphabets orientation-corrected finite law.**  The product of the two
+    within-pile pullback laws pushed through the two-pile deck embedding:
+    `a_L` labels on the left pile, `a_R` labels on the right pile.  For
+    `a_L = a_R = a` this is exactly `rhoRoundFiniteCorrected` (see
+    `rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected`).  This is the definition the
+    A3 cheaper certificates (22+22 / 22+21 binary riffles) stand on. -/
+noncomputable def rhoRoundFiniteCorrectedU (N m : Nat) (hm : m ≤ N) (hLpos : 0 < m)
+    (hRpos : 0 < N - m) (aL : Nat) (haL : 0 < aL) (aR : Nat) (haR : 0 < aR) :
+    Dist (Equiv.Perm (Fin N)) :=
+  (distProduct (BinaryStableSort.pullLaw m aL haL hLpos)
+               (BinaryStableSort.pullLaw (N - m) aR haR hRpos)).map (roundEmbedMap N m hm)
+
+/-- Equal alphabets: the unequal-alphabets law specializes to the corrected law. -/
+theorem rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected (N m : Nat) (hm : m ≤ N)
+    (hLpos : 0 < m) (hRpos : 0 < N - m) (a : Nat) (ha : 0 < a) :
+    rhoRoundFiniteCorrectedU N m hm hLpos hRpos a ha a ha =
+      rhoRoundFiniteCorrected N m hm hLpos hRpos a ha :=
+  (rhoRoundFiniteCorrected_eq_productPullLaw N m hm hLpos hRpos a ha).symm
+
+/-- **The unequal-alphabets `t`-fold corrected composition** — the deck-level t-fold
+    composition law the A2 follow-up stands on, generalized to distinct left/right
+    alphabets `aL` / `aR`.  The `t`-fold convolution power of the orientation-corrected
+    two-pile round law at `(aL, aR)` is the corrected unequal-alphabets law at the
+    product alphabets `aL^t` / `aR^t`: the t-fold power pushed through an
     identity-preserving homomorphism is the pushforward of the t-fold power of the
     source (`convOfPow_map_comp`), the product law factors over the two piles
-    (`powConv_distProduct`), the per-pile factor powers identify with the
-    `a^t`-label pullback laws (`powConv_pullLaw_generic`), and the
-    orientation-corrected law is the product-pullback law pushed through the
-    embedding (`rhoRoundFiniteCorrected_eq_productPullLaw`). -/
-theorem powConv_rhoRoundFiniteCorrected (N m : Nat) (hm : m ≤ N)
-    (hLpos : 0 < m) (hRpos : 0 < N - m) (a : Nat) (ha : 0 < a) (t : Nat) :
-    FiniteDeck.powConv (rhoRoundFiniteCorrected N m hm hLpos hRpos a ha) t =
-      rhoRoundFiniteCorrected N m hm hLpos hRpos (a ^ t) (pow_pos ha t) := by
+    (`powConv_distProduct`), the per-pile factor powers identify with the `a^t`-label
+    pullback laws (`powConv_pullLaw_generic`), and the corrected law is the
+    product-pullback law pushed through the embedding (the definition). -/
+theorem powConv_rhoRoundFiniteCorrectedU (N m : Nat) (hm : m ≤ N)
+    (hLpos : 0 < m) (hRpos : 0 < N - m)
+    (aL aR : Nat) (haL : 0 < aL) (haR : 0 < aR) (t : Nat) :
+    FiniteDeck.powConv (rhoRoundFiniteCorrectedU N m hm hLpos hRpos aL haL aR haR) t =
+      rhoRoundFiniteCorrectedU N m hm hLpos hRpos (aL ^ t) (pow_pos haL t)
+        (aR ^ t) (pow_pos haR t) := by
   have hf : ∀ p q : Equiv.Perm (Fin m) × Equiv.Perm (Fin (N - m)),
       roundEmbedMap N m hm (p * q) = roundEmbedMap N m hm p * roundEmbedMap N m hm q := by
     rintro ⟨pl, pr⟩ ⟨pl', pr'⟩
@@ -179,27 +200,50 @@ theorem powConv_rhoRoundFiniteCorrected (N m : Nat) (hm : m ≤ N)
     show FiniteDeck.embed_m N m hm (Equiv.refl (Fin m)) (Equiv.refl (Fin (N - m))) =
       Equiv.refl (Fin N)
     exact BinaryStableSort.embed_m_refl N m hm
-  calc FiniteDeck.powConv (rhoRoundFiniteCorrected N m hm hLpos hRpos a ha) t
-      = (FiniteDeck.convOfPow (distProduct (BinaryStableSort.pullLaw m a ha hLpos)
-                                             (BinaryStableSort.pullLaw (N - m) a ha hRpos)) t).map
+  calc FiniteDeck.powConv (rhoRoundFiniteCorrectedU N m hm hLpos hRpos aL haL aR haR) t
+      = (FiniteDeck.convOfPow (distProduct (BinaryStableSort.pullLaw m aL haL hLpos)
+                                             (BinaryStableSort.pullLaw (N - m) aR haR hRpos)) t).map
           (roundEmbedMap N m hm) := by
-        rw [rhoRoundFiniteCorrected_eq_productPullLaw]
         exact FiniteDeck.convOfPow_map_comp (roundEmbedMap N m hm) hf hf1 _ t
-    _ = (distProduct (BinaryStableSort.pullLaw m (a ^ t) (pow_pos ha t) hLpos)
-                     (BinaryStableSort.pullLaw (N - m) (a ^ t) (pow_pos ha t) hRpos)).map
+    _ = (distProduct (BinaryStableSort.pullLaw m (aL ^ t) (pow_pos haL t) hLpos)
+                     (BinaryStableSort.pullLaw (N - m) (aR ^ t) (pow_pos haR t) hRpos)).map
           (roundEmbedMap N m hm) := by
         rw [FiniteDeck.powConv_distProduct]
-        have hL : FiniteDeck.convOfPow (BinaryStableSort.pullLaw m a ha hLpos) t =
-            BinaryStableSort.pullLaw m (a ^ t) (pow_pos ha t) hLpos := by
-          show FiniteDeck.powConv (BinaryStableSort.pullLaw m a ha hLpos) t = _
-          exact BinaryStableSort.powConv_pullLaw_generic m a ha hLpos t
-        have hR : FiniteDeck.convOfPow (BinaryStableSort.pullLaw (N - m) a ha hRpos) t =
-            BinaryStableSort.pullLaw (N - m) (a ^ t) (pow_pos ha t) hRpos := by
-          show FiniteDeck.powConv (BinaryStableSort.pullLaw (N - m) a ha hRpos) t = _
-          exact BinaryStableSort.powConv_pullLaw_generic (N - m) a ha hRpos t
+        have hL : FiniteDeck.convOfPow (BinaryStableSort.pullLaw m aL haL hLpos) t =
+            BinaryStableSort.pullLaw m (aL ^ t) (pow_pos haL t) hLpos := by
+          show FiniteDeck.powConv (BinaryStableSort.pullLaw m aL haL hLpos) t = _
+          exact BinaryStableSort.powConv_pullLaw_generic m aL haL hLpos t
+        have hR : FiniteDeck.convOfPow (BinaryStableSort.pullLaw (N - m) aR haR hRpos) t =
+            BinaryStableSort.pullLaw (N - m) (aR ^ t) (pow_pos haR t) hRpos := by
+          show FiniteDeck.powConv (BinaryStableSort.pullLaw (N - m) aR haR hRpos) t = _
+          exact BinaryStableSort.powConv_pullLaw_generic (N - m) aR haR hRpos t
         rw [hL, hR]
-    _ = rhoRoundFiniteCorrected N m hm hLpos hRpos (a ^ t) (pow_pos ha t) :=
-        (rhoRoundFiniteCorrected_eq_productPullLaw N m hm hLpos hRpos (a ^ t) (pow_pos ha t)).symm
+    _ = rhoRoundFiniteCorrectedU N m hm hLpos hRpos (aL ^ t) (pow_pos haL t)
+          (aR ^ t) (pow_pos haR t) := rfl
+
+/-- **The `t`-fold corrected-law composition** (equal alphabets) — the deck-level t-fold
+    composition law the A2 follow-up stands on.  The `t`-fold convolution power of the
+    orientation-corrected two-pile round law is the orientation-corrected round law at the
+    product alphabet `a^t` — the equal-alphabets instance of `powConv_rhoRoundFiniteCorrectedU`. -/
+theorem powConv_rhoRoundFiniteCorrected (N m : Nat) (hm : m ≤ N)
+    (hLpos : 0 < m) (hRpos : 0 < N - m) (a : Nat) (ha : 0 < a) (t : Nat) :
+    FiniteDeck.powConv (rhoRoundFiniteCorrected N m hm hLpos hRpos a ha) t =
+      rhoRoundFiniteCorrected N m hm hLpos hRpos (a ^ t) (pow_pos ha t) := by
+  rw [← rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected N m hm hLpos hRpos a ha]
+  exact (powConv_rhoRoundFiniteCorrectedU N m hm hLpos hRpos a a ha ha t).trans
+    (rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected N m hm hLpos hRpos (a ^ t) (pow_pos ha t))
+
+/-- **The unequal-alphabets corrected kernel composition law** — the `t`-fold composition of
+    the `(aL, aR)`-label corrected two-pile kernel is the `(aL^t, aR^t)`-label corrected kernel:
+    `compPow (PAK (correctedU aL aR)) t = PAK (corrected law at aL^t, aR^t)`.
+    The kernel-level form of `powConv_rhoRoundFiniteCorrectedU` via the one-step composition
+    `compPow_pak_eq_pak_powConv`. -/
+theorem compPow_rhoRoundFiniteCorrectedU (N m : Nat) (hm : m ≤ N)
+    (hLpos : 0 < m) (hRpos : 0 < N - m) (aL aR : Nat) (haL : 0 < aL) (haR : 0 < aR) (t : Nat) :
+    FiniteKernel.compPow (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrectedU N m hm hLpos hRpos aL haL aR haR)) t =
+      FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrectedU N m hm hLpos hRpos (aL ^ t) (pow_pos haL t) (aR ^ t) (pow_pos haR t)) := by
+  rw [BinaryStableSort.compPow_pak_eq_pak_powConv]
+  rw [powConv_rhoRoundFiniteCorrectedU]
 
 /-- **The two-pile corrected kernel composition law** — the `t`-fold composition of the
     `2`-label corrected two-pile kernel is the `2^t`-label corrected kernel:
@@ -210,8 +254,9 @@ theorem compPow_rhoRoundFiniteCorrected (N m : Nat) (hm : m ≤ N)
     (hLpos : 0 < m) (hRpos : 0 < N - m) (t : Nat) :
     FiniteKernel.compPow (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos 2 (by norm_num))) t =
       FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos (2 ^ t) (by positivity)) := by
-  rw [BinaryStableSort.compPow_pak_eq_pak_powConv]
-  rw [powConv_rhoRoundFiniteCorrected]
+  rw [← rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected N m hm hLpos hRpos 2 (by norm_num)]
+  rw [compPow_rhoRoundFiniteCorrectedU N m hm hLpos hRpos 2 2 (by norm_num) (by norm_num) t]
+  rw [rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected N m hm hLpos hRpos (2 ^ t) (by positivity)]
 
 /-- **The 23-riffle specialization of the corrected two-pile kernel bridge** — the `t = 23`
     instance: the 23-fold composition of the `2`-label corrected two-pile kernel is the
@@ -300,25 +345,6 @@ theorem rhoRoundFiniteCorrected_tv_eq_rhoRoundFiniteIdeal (N m : Nat) (hm : m �
   have h := rhoRoundFiniteCorrected_tv_eq_rhoRoundFinite N m hm hLpos hRpos a ha
   rw [rhoRoundIdealCorrected_eq_rhoRoundIdeal] at h
   exact h
-
-/-- **The unequal-alphabets orientation-corrected finite law.**  The product of the two
-    within-pile pullback laws pushed through the two-pile deck embedding:
-    `a_L` labels on the left pile, `a_R` labels on the right pile.  For
-    `a_L = a_R = a` this is exactly `rhoRoundFiniteCorrected` (see
-    `rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected`).  This is the definition the
-    A3 cheaper certificates (22+22 / 22+21 binary riffles) stand on. -/
-noncomputable def rhoRoundFiniteCorrectedU (N m : Nat) (hm : m ≤ N) (hLpos : 0 < m)
-    (hRpos : 0 < N - m) (aL : Nat) (haL : 0 < aL) (aR : Nat) (haR : 0 < aR) :
-    Dist (Equiv.Perm (Fin N)) :=
-  (distProduct (BinaryStableSort.pullLaw m aL haL hLpos)
-               (BinaryStableSort.pullLaw (N - m) aR haR hRpos)).map (roundEmbedMap N m hm)
-
-/-- Equal alphabets: the unequal-alphabets law specializes to the corrected law. -/
-theorem rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected (N m : Nat) (hm : m ≤ N)
-    (hLpos : 0 < m) (hRpos : 0 < N - m) (a : Nat) (ha : 0 < a) :
-    rhoRoundFiniteCorrectedU N m hm hLpos hRpos a ha a ha =
-      rhoRoundFiniteCorrected N m hm hLpos hRpos a ha :=
-  (rhoRoundFiniteCorrected_eq_productPullLaw N m hm hLpos hRpos a ha).symm
 
 /-- **The unequal-alphabets transport bound:** the corrected unequal-alphabet law is within
     `choose(m,2)/aL + choose(N-m,2)/aR` of the ideal round law.  The chain:
