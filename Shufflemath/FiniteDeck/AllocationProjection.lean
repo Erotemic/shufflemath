@@ -248,4 +248,21 @@ theorem uniformDeck_pushforward_eq_uniformAlloc (n : Fin p → Nat) (hsum : (∑
   push_cast
   ring
 
+/-- **Surjectivity of `obsAlloc`**: every allocation of the target capacities
+is realized by some deck — the fiber over any allocation has constant
+positive cardinality `∏ i, (|P i|)!` (`card_fiber_obsAlloc`), so it cannot be
+empty. This discharges the `Surjective (obsAlloc P hP)` hypothesis throughout
+the redistribution theory (`redistributionShell_card_mul`,
+`redistributionShell_stationary_mass`, `wStarLaw_mass_shell`, and the pre/post
+reset mass lemmas), so the ideal shell law and the Fisher–Yates law are
+unconditional. -/
+theorem obsAlloc_surj (P : Fin p → Finset (Fin N)) (hP : IsPartition P) :
+    Function.Surjective (obsAlloc P hP) := by
+  intro A
+  have hpos : 0 < Fintype.card {d : Deck N // obsAlloc P hP d = A} := by
+    rw [card_fiber_obsAlloc P hP A]
+    exact Finset.prod_pos (fun i _ => Nat.factorial_pos _)
+  obtain ⟨d, hd⟩ := Fintype.card_pos_iff.mp hpos
+  exact ⟨d, hd⟩
+
 end Shufflemath.FiniteDeck

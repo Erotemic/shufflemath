@@ -267,16 +267,15 @@ source-fiber law, with matching cell sizes. -/
 theorem preReset_event_mass_match (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
     (d D : Deck N) (A : Allocation N q (fun j => (Q j).card))
-    (hCard : ∀ z, (positionCells P hP Q hQ D z).card = (cardCells P hP d Q A z).card)
-    (hsurj : Function.Surjective (obsAlloc P hP)) :
+    (hCard : ∀ z, (positionCells P hP Q hQ D z).card = (cardCells P hP d Q A z).card) :
     (∑ e : Deck N, (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
-        then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurj (obsAlloc P hP d)) e else 0)) =
+        then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP) (obsAlloc P hP d)) e else 0)) =
       ((∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q A z).card) : Nat) : Rat) /
         ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) := by
   classical
   have hatom : ∀ e : Deck N,
       (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
-          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurj (obsAlloc P hP d)) e else 0)
+          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP) (obsAlloc P hP d)) e else 0)
         = (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
            then ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹ else 0) := by
     intro e
@@ -305,15 +304,14 @@ the event empty, so the membership mass is zero. -/
 theorem preReset_event_mass_mismatch (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
     (d D : Deck N) (A : Allocation N q (fun j => (Q j).card))
-    (h : ∃ z, (positionCells P hP Q hQ D z).card ≠ (cardCells P hP d Q A z).card)
-    (hsurj : Function.Surjective (obsAlloc P hP)) :
+    (h : ∃ z, (positionCells P hP Q hQ D z).card ≠ (cardCells P hP d Q A z).card) :
     (∑ e : Deck N, (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
-        then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurj (obsAlloc P hP d)) e else 0)) = 0 := by
+        then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP) (obsAlloc P hP d)) e else 0)) = 0 := by
   classical
   have hcardEvent := redistributionFiber_card_eq_zero_of_card_ne P hP Q hQ d D A h
   have hatom : ∀ e : Deck N,
       (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
-          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurj (obsAlloc P hP d)) e else 0)
+          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP) (obsAlloc P hP d)) e else 0)
         = (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
            then ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹ else 0) := by
     intro e
@@ -353,9 +351,9 @@ fiber law (uniform over the source-allocation fiber of `d`) through the
 pullback and the destination observation. -/
 noncomputable def precutDestAllocLaw (P : Fin p → Finset (Fin N))
     (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP)) :
+    (d D : Deck N) :
     Dist (Allocation N q (fun j => (Q j).card)) :=
-  (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurjP
+  (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP)
     (obsAlloc P hP d)).map
     (fun e => obsAlloc Q hQ (D.trans e))
 
@@ -363,22 +361,21 @@ noncomputable def precutDestAllocLaw (P : Fin p → Finset (Fin N))
 by the destination fiber law (uniform over the destination fiber). -/
 noncomputable def postResetLaw (P : Fin p → Finset (Fin N))
     (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
-    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) :
+    (d D : Deck N) :
     Dist (Deck N) :=
   FiniteKernel.apply
-    (precutDestAllocLaw P hP Q hQ d D hsurjP)
-    (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc Q hQ) hsurjQ)
+    (precutDestAllocLaw P hP Q hQ d D)
+    (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc Q hQ) (obsAlloc_surj Q hQ))
 
 /-- **The marginal mass at a target allocation** (matching cell sizes): the
 total mass pushed through the destination observation equals the L2b
 pre-reset count `∏ z, (|cardCells z|)!` divided by `∏ i, (|P i|)!`. -/
 theorem precutDestAllocLaw_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (d D : Deck N)
     (A : Allocation N q (fun j => (Q j).card))
     (hCard : ∀ z, (positionCells P hP Q hQ D z).card = (cardCells P hP d Q A z).card) :
-    Dist.mass (precutDestAllocLaw P hP Q hQ d D hsurjP) A =
+    Dist.mass (precutDestAllocLaw P hP Q hQ d D) A =
       ((∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q A z).card) : Nat) : Rat) /
         ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) := by
   classical
@@ -386,7 +383,7 @@ theorem precutDestAllocLaw_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition
   rw [Shufflemath.Dist.map_mass_eq_univ_fiber]
   have hatom : ∀ e : Deck N,
       (if obsAlloc Q hQ (D.trans e) = A
-          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurjP (obsAlloc P hP d)) e
+          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP) (obsAlloc P hP d)) e
         else 0)
         = (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
            then ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹ else 0) := by
@@ -414,16 +411,16 @@ theorem precutDestAllocLaw_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition
 mismatch makes the two-sided fiber empty, so the marginal mass is zero. -/
 theorem precutDestAllocLaw_mass_mismatch (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (d D : Deck N)
     (A : Allocation N q (fun j => (Q j).card))
     (h : ∃ z, (positionCells P hP Q hQ D z).card ≠ (cardCells P hP d Q A z).card) :
-    Dist.mass (precutDestAllocLaw P hP Q hQ d D hsurjP) A = 0 := by
+    Dist.mass (precutDestAllocLaw P hP Q hQ d D) A = 0 := by
   classical
   unfold precutDestAllocLaw
   rw [Shufflemath.Dist.map_mass_eq_univ_fiber]
   have hatom : ∀ e : Deck N,
       (if obsAlloc Q hQ (D.trans e) = A
-          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) hsurjP (obsAlloc P hP d)) e
+          then Dist.mass (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP) (obsAlloc P hP d)) e
         else 0)
         = (if (obsAlloc P hP e = obsAlloc P hP d) ∧ (obsAlloc Q hQ (D.trans e) = A)
            then ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP d)).card : Rat)⁻¹ else 0) := by
@@ -444,11 +441,10 @@ the destination-allocation marginal mass times the destination fiber factor —
 only the destination allocation of the output deck contributes. -/
 theorem postResetLaw_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
-    (hsurjQ : Function.Surjective (obsAlloc Q hQ))
+    (d D : Deck N)
     (x : Deck N) :
-    Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x =
-      Dist.mass (precutDestAllocLaw P hP Q hQ d D hsurjP) (obsAlloc Q hQ x) *
+    Dist.mass (postResetLaw P hP Q hQ d D) x =
+      Dist.mass (precutDestAllocLaw P hP Q hQ d D) (obsAlloc Q hQ x) *
         ((Shufflemath.FiberDisintegration.fiberSet (obsAlloc Q hQ) (obsAlloc Q hQ x)).card : Rat)⁻¹ := by
   classical
   unfold postResetLaw
@@ -469,18 +465,17 @@ deterministic redistribution is
 computed at the destination allocation of the output deck. -/
 theorem postReset_mass_card (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
-    (hsurjQ : Function.Surjective (obsAlloc Q hQ))
+    (d D : Deck N)
     (x : Deck N)
     (hCard : ∀ z, (positionCells P hP Q hQ D z).card =
       (cardCells P hP d Q (obsAlloc Q hQ x) z).card) :
-    Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x =
+    Dist.mass (postResetLaw P hP Q hQ d D) x =
       ((∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q (obsAlloc Q hQ x) z).card) : Nat) : Rat) /
         ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) /
         ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) := by
   classical
   rw [postResetLaw_mass]
-  rw [precutDestAllocLaw_mass P hP Q hQ d D hsurjP _ hCard]
+  rw [precutDestAllocLaw_mass P hP Q hQ d D _ hCard]
   have hcardQ : (Shufflemath.FiberDisintegration.fiberSet (obsAlloc Q hQ) (obsAlloc Q hQ x)).card =
       ∏ j : Fin q, Nat.factorial ((Q j).card) := by
     simp only [Shufflemath.FiberDisintegration.fiberSet]
@@ -495,14 +490,13 @@ the destination allocation unreachable, so the composed law assigns zero
 mass to the deck. -/
 theorem postReset_mass_zero_of_card_ne (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
-    (hsurjQ : Function.Surjective (obsAlloc Q hQ))
+    (d D : Deck N)
     (x : Deck N)
     (h : ∃ z, (positionCells P hP Q hQ D z).card ≠ (cardCells P hP d Q (obsAlloc Q hQ x) z).card) :
-    Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x = 0 := by
+    Dist.mass (postResetLaw P hP Q hQ d D) x = 0 := by
   classical
   rw [postResetLaw_mass]
-  rw [precutDestAllocLaw_mass_mismatch P hP Q hQ d D hsurjP _ h]
+  rw [precutDestAllocLaw_mass_mismatch P hP Q hQ d D _ h]
   simp
 
 
@@ -536,8 +530,7 @@ Every shell deck carries the same per-deck mass, the non-shell contributes
 zero, and the composed law has total mass 1. -/
 theorem redistributionShell_card_mul (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
-    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) :
+    (d D : Deck N) :
     ((redistributionShell P hP Q hQ d D).card : Rat) *
       ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) =
       ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) *
@@ -545,14 +538,14 @@ theorem redistributionShell_card_mul (P : Fin p → Finset (Fin N)) (hP : IsPart
   classical
   -- the per-deck mass is constant over the shell
   have hshell : ∀ x ∈ redistributionShell P hP Q hQ d D,
-      Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x =
+      Dist.mass (postResetLaw P hP Q hQ d D) x =
         ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) /
           ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) /
           ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) := by
     intro x hx
     have hmem : ∀ z, (positionCells P hP Q hQ D z).card =
         (cardCells P hP d Q (obsAlloc Q hQ x) z).card := (Finset.mem_filter.mp hx).2
-    rw [postReset_mass_card P hP Q hQ d D hsurjP hsurjQ x hmem]
+    rw [postReset_mass_card P hP Q hQ d D x hmem]
     have hnum : ∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP d Q (obsAlloc Q hQ x) z).card) =
         ∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) := by
       apply Finset.prod_congr rfl
@@ -562,7 +555,7 @@ theorem redistributionShell_card_mul (P : Fin p → Finset (Fin N)) (hP : IsPart
     rw [hnum]
   -- the non-shell contributes zero mass
   have hnull : ∀ x, x ∉ redistributionShell P hP Q hQ d D →
-      Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x = 0 := by
+      Dist.mass (postResetLaw P hP Q hQ d D) x = 0 := by
     intro x hx
     have hneg : ¬(∀ z : Fin p × Fin q, (positionCells P hP Q hQ D z).card =
         (cardCells P hP d Q (obsAlloc Q hQ x) z).card) := by
@@ -574,19 +567,19 @@ theorem redistributionShell_card_mul (P : Fin p → Finset (Fin N)) (hP : IsPart
       intro z
       by_contra hne
       exact hcontra ⟨z, hne⟩
-    exact postReset_mass_zero_of_card_ne P hP Q hQ d D hsurjP hsurjQ x hz
+    exact postReset_mass_zero_of_card_ne P hP Q hQ d D x hz
   -- sum over the shell equals the total mass
   have hsum : (redistributionShell P hP Q hQ d D).sum
-      (fun x => Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x) = 1 := by
+      (fun x => Dist.mass (postResetLaw P hP Q hQ d D) x) = 1 := by
     calc (redistributionShell P hP Q hQ d D).sum
-          (fun x => Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x)
+          (fun x => Dist.mass (postResetLaw P hP Q hQ d D) x)
         = (Finset.univ : Finset (Deck N)).sum
-          (fun x => Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x) :=
+          (fun x => Dist.mass (postResetLaw P hP Q hQ d D) x) :=
           Finset.sum_subset (Finset.filter_subset _ _) (fun x _ hx => hnull x hx)
       _ = 1 := Shufflemath.Dist.sum_mass _
   -- the shell sum is a constant times the shell size
   have hconst : (redistributionShell P hP Q hQ d D).sum
-      (fun x => Dist.mass (postResetLaw P hP Q hQ d D hsurjP hsurjQ) x) =
+      (fun x => Dist.mass (postResetLaw P hP Q hQ d D) x) =
       (redistributionShell P hP Q hQ d D).card •
         (((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) /
           ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) /
@@ -626,12 +619,11 @@ theorem redistributionShell_card_mul (P : Fin p → Finset (Fin N)) (hP : IsPart
 prod t! = prod n! prod m!` in `Nat`. -/
 theorem redistributionShell_card_mul_nat (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
-    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) :
+    (d D : Deck N) :
     (redistributionShell P hP Q hQ d D).card *
       (∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card)) =
       (∏ i : Fin p, Nat.factorial ((P i).card)) * (∏ j : Fin q, Nat.factorial ((Q j).card)) := by
-  have h := redistributionShell_card_mul P hP Q hQ d D hsurjP hsurjQ
+  have h := redistributionShell_card_mul P hP Q hQ d D
   exact_mod_cast h
 
 
@@ -640,8 +632,7 @@ probability that a uniform deck lands in the shell of the movement table is
 `∏ n! ∏ m! / (N! ∏ t!)`. -/
 theorem redistributionShell_stationary_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
-    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) :
+    (d D : Deck N) :
     ((redistributionShell P hP Q hQ d D).card : Rat) / (Fintype.card (Deck N) : Rat) =
       ((∏ i : Fin p, Nat.factorial ((P i).card)) * (∏ j : Fin q, Nat.factorial ((Q j).card)) : Nat) /
         ((Nat.factorial N : Nat) * (∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card))) := by
@@ -654,7 +645,7 @@ theorem redistributionShell_stationary_mass (P : Fin p → Finset (Fin N)) (hP :
   have h2 : (redistributionShell P hP Q hQ d D).card *
       (∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card)) =
       (∏ i : Fin p, Nat.factorial ((P i).card)) * (∏ j : Fin q, Nat.factorial ((Q j).card)) :=
-    redistributionShell_card_mul_nat P hP Q hQ d D hsurjP hsurjQ
+    redistributionShell_card_mul_nat P hP Q hQ d D
   have h3 : ((redistributionShell P hP Q hQ d D).card : Rat) *
       ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) =
       ((∏ i : Fin p, Nat.factorial ((P i).card)) * (∏ j : Fin q, Nat.factorial ((Q j).card)) : Nat) := by
@@ -772,8 +763,7 @@ Fisher–Yates law at any shell deck is the landed
 `∏ n! ∏ m! / (N! ∏ t!)` — the uniform-deck fraction of the shell. -/
 theorem wStarLaw_mass_shell (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
-    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
-    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) (x : Deck N)
+    (d D : Deck N) (x : Deck N)
     (hx : x ∈ redistributionShell P hP Q hQ d D) :
     Dist.mass (wStarLaw P hP Q hQ d)
       (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d) x) =
@@ -814,7 +804,7 @@ theorem wStarLaw_mass_shell (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     rw [Fintype.card_perm]
     simp
   rw [hNcard]
-  have hexact := redistributionShell_stationary_mass P hP Q hQ d D hsurjP hsurjQ
+  have hexact := redistributionShell_stationary_mass P hP Q hQ d D
   rw [hNcard] at hexact
   rw [Nat.cast_mul] at hexact
   exact hexact

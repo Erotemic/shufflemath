@@ -116,6 +116,18 @@ theorem. Attribution uses keys from `references.bib` (see
   (`conditionedLaw` / `conditionedLaw_mass`; `tv_ge_one_sub_support_mass` —
   any law supported on `B` is at TV ≥ `1 - R(B)`; `tv_conditionedLaw_eq_
   one_sub_support_mass` — the bound is attained by the conditioned law);
+  every shell/fiber theorem is now unconditional — the `hsurjP`/`hsurjQ`
+  surjectivity hypotheses are discharged by the new `obsAlloc_surj`
+  (`Shufflemath/FiniteDeck/AllocationProjection.lean`: the fiber over any
+  allocation is nonempty since `card_fiber_obsAlloc` is a positive product of
+  factorials, so `Fintype.card_pos_iff` is applicable) and no theorem carries
+  the hypothesis anymore (`precutDestAllocLaw` / `postResetLaw` /
+  `redistributionShell_card_mul` / `redistributionShell_card_mul_nat` /
+  `redistributionShell_stationary_mass` / `wStarLaw_mass_shell` /
+  `preReset_event_mass_match` / `preReset_event_mass_mismatch` /
+  `precutDestAllocLaw_mass` / `precutDestAllocLaw_mass_mismatch` /
+  `postResetLaw_mass` / `postReset_mass_card` / `postReset_mass_zero_of_card_ne`
+  all take no surjectivity argument);
   TV lower bounds beyond the support restriction / random-size cut corollary /
   pre/post triangle upper bounds / projection lower bounds / fixed-cut
   multi-round certificates / two-pile block-swap realizability (D.6) remain
