@@ -623,6 +623,26 @@ theorem distProductFinsupp_mass [DecidableEq α] [DecidableEq β] (p : Dist α) 
     exact Finsupp.sum_ite_self_eq' _ a
   rw [hsumL]
 
+/-- **The bridge between the two product laws.**  The `Fintype`-based
+    `distProduct` and the `Fintype`-free `distProductFinsupp` describe the *same*
+    law: both carry mass `μ(a)·ν(b)` at `(a, b)`.  Land this so the `Fintype`-free
+    `distProductFinsupp` machinery — the `convOf`/`convOfPow` Fubini product
+    and t-fold-power factorizations, and `distProductFinsupp_mass` — is available
+    for the deck-level product law `distProduct` (the form the two-pile corrected-law
+    bridge `rhoRoundFiniteCorrected_eq_productPullLaw` builds on).  Proved by `ext`
+    on the point, then rewriting both sides to the shared `μ(a)·ν(b)` mass. -/
+theorem distProduct_eq_distProductFinsupp {α β : Type*} [Fintype α] [Fintype β]
+    [DecidableEq α] [DecidableEq β] [Nonempty α] [Nonempty β]
+    (μ : Dist α) (ν : Dist β) :
+    distProduct μ ν = distProductFinsupp μ ν := by
+  ext p
+  obtain ⟨a, b⟩ := p
+  have hL : (distProduct μ ν).weights (a, b) = μ.weights a * ν.weights b := by
+    show Dist.mass (distProduct μ ν) (a, b) = μ.weights a * ν.weights b
+    rw [distProduct_mass]
+    rfl
+  rw [hL, distProductFinsupp_mass]
+
 end Shufflemath
 
 end

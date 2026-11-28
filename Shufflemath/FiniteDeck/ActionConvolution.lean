@@ -237,6 +237,22 @@ theorem convOfPow_distProductFinsupp {α β : Type*} [Mul α] [Mul β] [One α] 
     rw [ih, convOf_prod]
 
 
+/-- **The t-fold convolution power of the deck-level product law, in `distProduct` form.**  The
+    deck-level consumer of `convOfPow_distProductFinsupp`: the t-fold convolution power of the
+    `Fintype`-based `distProduct` law on the product group is the `distProduct` of the t-fold
+    powers.  Stated over both product forms (bridged by `distProduct_eq_distProductFinsupp`) so
+    the `Fintype`-based `distProduct` — the form the two-pile corrected-law bridge
+    `rhoRoundFiniteCorrected_eq_productPullLaw` builds on — is available for the t-fold
+    factorization directly. -/
+theorem powConv_distProduct {α β : Type*} [Fintype α] [Fintype β] [Mul α] [Mul β] [One α] [One β]
+    [DecidableEq α] [DecidableEq β] [Nonempty α] [Nonempty β]
+    (μ : Dist α) (ν : Dist β) (t : Nat) :
+    convOfPow (distProduct μ ν) t = distProduct (convOfPow μ t) (convOfPow ν t) := by
+  rw [distProduct_eq_distProductFinsupp μ ν,
+    distProduct_eq_distProductFinsupp (convOfPow μ t) (convOfPow ν t)]
+  exact convOfPow_distProductFinsupp μ ν t
+
+
 /-- The deck-level form of the point-mass convolution law, as a direct
     corollary of the generic `convOf_pointMass` (the deck `conv` is the same
     `map`/`join` shape, specialized to `Deck N`).  Useful for read-back laws
