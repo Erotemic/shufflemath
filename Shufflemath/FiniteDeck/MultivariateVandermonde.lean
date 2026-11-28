@@ -246,4 +246,29 @@ theorem validHistPiC_mass (c m : ℕ) (r : Fin c → ℕ) (hm : m ≤ ∑ j, r j
     Nat.cast_ne_zero.mpr (ne_of_gt (Nat.choose_pos hm))
   exact div_self hpos
 
+
+/-! ## The general-`c` histogram-level kernel
+
+The general-`c` histogram-level exchange kernel — the Fin-c analogue of the
+two-pile `histogramTransition` in `HistogramFiber.lean`: for a valid `X` (Σ = `m`,
+bounds `r j`), the transition mass `X → X'` via a `k`-swap, summed over every
+per-category removed/added pair `(a, b)` with total `k` — each `(a, b)` contributing
+the two-pile-exchange numerator `∏ j, choose (X j) (a j) * choose (r j - X j) (b j)`,
+normalized by the universal denominator `choose m k * choose (Σ r - m) k`. -/
+
+/-- The general-`c` histogram-level exchange kernel: the `Σ` over per-category
+removed/added pairs `(a, b)` with total `k` of the two-pile-exchange numerator
+(the two-pile `histogramTransition` summed over the preimages, in the Fin-c
+spelling).  -/
+noncomputable def histogramTransitionC (c : ℕ) (m : ℕ) (r : Fin c → ℕ) (k : ℕ)
+    (X X' : Fin c → Fin (m + 1)) : Rat :=
+  ∑ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+      (fun a => (∑ j, (a j).val) = k),
+  ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+      (fun b => (∑ j, (b j).val) = k),
+    if (∀ j, (X' j).val = (X j).val - (a j).val + (b j).val)
+    then ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+          ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+    else 0
+
 end Shufflemath.FiniteDeck

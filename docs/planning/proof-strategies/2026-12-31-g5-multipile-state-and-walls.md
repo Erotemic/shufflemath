@@ -199,6 +199,27 @@ allocation-level exchange count into the histogram level: summing the
 per-category numerator over all `k`-allocations of a pile recovers `choose m k`
 for that pile.
 
+**2026-11-28 follow-up 4c (general-`c` kernel — the Fin-c lumped kernel):** the
+general-`c` histogram-level kernel is now defined in the same module.
+`histogramTransitionC c m r k X X'` — the `Fin c`-indexed analogue of the two-pile
+`histogramTransition`: sums over every per-category removed/added pair `(a, b)`
+with total `k` (the `Fin c → Fin (k+1)` bounded cartesian carrier), each
+contributing the two-pile-exchange numerator
+`∏ j, choose (X j) (a j) * choose (r j - X j) (b j)`, normalized by the universal
+denominator `choose m k * choose (Σ r - m) k`, gated by the shift constraint
+`(X' j).val = (X j).val - (a j).val + (b j).val` for all `j`.  The denominator
+uses `(Σ r) - m` (the left pile of size `m`, total deck `N = Σ r`) — `∑ j, r j`,
+not `∑ j, (r j - m)`.  Not yet proved: the row-sum and the π-stationarity — the
+recorded Fubini/Vandermonde assembly — which is the next leg.  Numeric check
+(independent brute force over the carrier) confirms the definition is a faithful
+generalization of the two-pile kernel: row-sum = 1 and π-stationarity hold in
+every **legal** case — c=2 m=2 r=[2,2] k=1, c=3 m=2 r=[2,1,1] k=1 and k=2,
+c=4 m=3 r=[2,1,1,1] k=2, c=3 m=2 r=[1,2,0] k=1.  The one failing case is the
+degenerate right-pile regime `k > Σ r - m` (c=3 m=3 r=[2,1,1] k=2: the right
+pile has 1 card, no `k = 2` exchange exists, the kernel is genuinely 0) — the
+same semantics as the two-pile `histogramTransition`, which requires
+`k ≤ min (m, N - m)`.
+
 **2026-11-28 follow-up 4b (general-`c` π-mass — the π-normalization leg):** the
 general-`c` π-mass identity is now landed in the same module.  `validHistSetC c m r`
 (`Fin c → Fin (m + 1)`, total sum `m`, per-category bounds `r j`) is the honest
