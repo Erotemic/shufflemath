@@ -1,0 +1,95 @@
+# Literature-informed manifest (2026-11-28, L0)
+
+Reconciliation baseline: `05ddae6140b9` (prior handoff) plus current HEAD
+(`c163d6d`, 2026-11-28). Status of every major theorem family behind the
+literature-informed priorities (`docs/planning/roadmaps/2026-11-28-literature-informed-priorities.md`).
+This is an honest map — it is not a claim that every listed declaration has
+been independently recompiled in this session. Where a seed is uncompiled, or
+an exact Python check is used instead of a Lean theorem, the status says so.
+
+Status legend: **COMPILED** — verified in the pinned `lake build` with no
+sorry; **DRAFT** — uncompiled candidate seed; **EXACT-COMPUTATION** — exact
+Python check, not a Lean theorem; **EMPIRICAL** — model assumption, never a
+theorem. Attribution uses keys from `references.bib` (see
+`docs/related_work/2026-11-28-attribution-and-formalization-crosswalk.md`).
+
+## Forward vs inverse convention (settled)
+
+- Physical forward riffle: output position `i` reads old card
+  `rankEquiv ell i` (`GSRF42.lean: keyNat, rankEquiv`) — the **rank law**.
+- Stable-sort / exchange-composition certificates currently use
+  `BinaryStableSort.pullLaw` — the **inverted rank law**, `gsrPermutationLaw`
+  pushed through `.symm`.
+- Both have equal distance to uniform (inversion bijection); their actions in
+  a mixed schedule differ. No existing certificate silently relabels one for
+  the other. This orientation is the required explicit decision for every
+  new certificate; check it before applying a kernel identity.
+
+## Compiled theorem families (with representative declarations)
+
+| Family | Representatives | Source | Status |
+|---|---|---|---|
+| Rational laws, map/apply, TV triangle, data processing, mixture, telescoping | `FiniteKernel.apply_comp`, `Dist.tv_triangle`, `Dist.kernel_contraction`, `apply_tv_of_row_bound`, `tv_eq_tvFinsupp`, `mixtureTV_le` | `Shufflemath/Finite.lean`, `TotalVariation.lean`, `Perturbation.lean` | COMPILED (pre-2026-11-28) |
+| Dobrushin contraction coefficients | `Dobrushin.*`, `FiniteDeck/DobrushinDecay*` | `Shufflemath/Dobrushin.lean` | COMPILED |
+| Reversible quotient / lumping, fiber laws | `GenericQuotient.quotient`, `reversible_quotient`, `fiberLaw_comp_eq_quotient_fiberLaw`, `fiberLaw_mass`, `marginal_comp_fiber_eq_uniform`, `uniformFiberMapEqFiberLaw` | `Shufflemath/FiberDisintegration.lean`, `UniformFiber.lean`, `ReversibleQuotient.lean` | COMPILED |
+| Two-pile Bernoulli–Laplace (exact, balanced) | `countFiber_card`, `countFiber_blStationary`, neighbor/self-loop kernels, three-physical-perfect-exchange uniform law | `FiniteDeck/BLRefinement.lean`, `CommanderFullDeckDisintegration.lean`, `A3KernelLaw.lean` | COMPILED |
+| A3 kernel law + three-oracle-exchanges uniform | `two_oracle_exchanges_uniform{,_unconditional}`, `three_oracle_exchanges_uniform{,_unconditional}`, `two_physical_perfect_exchanges_uniform{,_unconditional}` | `FiniteDeck/A3KernelLaw.lean`, `CommanderFullDeckDisintegration.lean` | COMPILED |
+| Multi-pile partition / fiber gluing | `multiPile_equivFiber`, `multiPile_card`, `cell_image_iff`, `histogram_fiber_card`, `histogram_stationary_mass` | `FiniteDeck/MultiPileFiber.lean`, `Partition.lean`, `PileEquiv.lean`, `PileFiber.lean`, `HistogramCounts.lean` | COMPILED |
+| `obsAlloc` / allocation projection | `obsAlloc`, `obsAlloc_pileCard`, `obsAlloc_eq_iff`, `obsAlloc_fiber_equiv`, `card_fiber_obsAlloc`, `uniformDeck_pushforward_eq_uniformAlloc` | `FiniteDeck/AllocationProjection.lean` | COMPILED |
+| Fixed-pair exchange (terminal-only 22+21, 22+22, 23) | `terminal_22_21_anyDeck`, `terminal_22_22_anyDeck`, `terminal23_anyDeck`, `terminal_anyDeck_of_row_bound` | `FiniteDeck/TerminalReset.lean` | COMPILED |
+| 22+22/22+21 corrected finite laws | `rhoRoundFiniteCorrectedU_eq_perPilePowConv`, `powConv_rhoRoundFiniteCorrectedU`, `rhoRoundFiniteCorrectedU_22_22_eq_perPilePowConv` | `FiniteDeck/Gate6Corrected.lean` | COMPILED |
+| Cost scheduling + terminal cost export | `terminalBinaryProtocol`, `terminalBinaryProtocol_cost`, `terminalBinaryProtocol_22_21_cost`, `terminalBudget_feasible_iff`, `terminalBudget_min_riffle_count` | `FiniteDeck/CostCertificate.lean`, `Cost.lean`, `ProtocolCertificate.lean` | COMPILED (scalar cost only — the 3 exchanges + r left + s right split is NOT yet the real kernel schedule — L1) |
+| Gaussian/product pullback composition | `compPow_pullLaw`, `powConv_pullLaw`, `roundEmbedMap_mul`, `comp_pak_eq_pak_conv`, `compPow_pak_eq_pak_powConv` | `FiniteDeck/BinaryStableSort.lean` | COMPILED |
+| GSR rank law + stable-sort kernels | `keyNat`, `keyNat_lex`, `rank_orderPreserve`, `rank_orderReflect`, `rankVal_rankEquivSymm`, `gsrPermutationLaw` | `GSRF42.lean`, `GSRPermutationLaw.lean`, `BinaryStableSort.lean` | COMPILED |
+| 3/22/21 cost-comparison scalars | `q3`, `leftCollisionBudget`, `rightCollisionBudget`, `terminalBudget 22 21 < 1/1000`, `terminalBudget_feasible_ge_43` | `FiniteDeck/CostCertificate.lean` | COMPILED (scalar collision bounds — not actual TV) |
+
+## Drafts / uncompiled candidates (NOT theorems until the local toolchain checks them)
+
+| Seed | Destination | Status |
+|---|---|---|
+| `dev/inkling-hints/2026-11-28/OperationalSeeds.lean` — list append/power/cost algebra (C4) | L1 | DRAFT |
+| `dev/inkling-hints/2026-11-28-literature/TVLiftSeeds.lean` — TV lift isometry, `mapUniformFiberMass_seed` | L2a | DRAFT |
+| `dev/inkling-hints/2026-11-28-literature/RedistributionSeeds.lean` — `source_owner_seed`, `dest_owner_seed`, `twoAllocations_iff_cells_seed` | L2b | DRAFT |
+| `dev/inkling-hints/2026-11-28-literature/ExactGSREvalSeeds.lean` — executable Worpitzky / TV evaluation | L3a–L3c | DRAFT |
+| `dev/inkling-hints/2026-11-28/ScheduleAlgebraSeeds.lean` — C3 mixed exchange/local square | C3 | DRAFT |
+| `dev/inkling-hints/2026-11-28/ProfileCountSeeds.lean` — C1 profile count | parked (ProfileCount/A1.2) | DRAFT (parked) |
+| `dev/inkling-hints/2026-11-28/IndexedObservationSeeds.lean` — C6 ordered draw | C6 | DRAFT |
+
+## Exact computations (Python, not Lean theorems)
+
+| Check | Source | Status |
+|---|---|---|
+| Fisher–Yates/pre-cut cell-count arithmetic | `experiments/check_new_math.py` | EXACT-COMPUTATION (Python) |
+| Bayer–Diaconis/Worpitzky agreement and shifted-subset round trips | `experiments/check_new_math.py` | EXACT-COMPUTATION (Python) |
+| 43 vs 32-riffle certificate split and 67/68 total one-cut | `experiments/check_new_math.py` | EXACT-COMPUTATION (Python) |
+| 43-riffle / A3 scalar collision optimum | `experiments/commander_pair_search.py`, `CostCertificate` (kernel-independent) | COMPILED (scalar) / EXACT-COMPUTATION |
+| Direct 99-card GSR TV baseline | `experiments/check_new_math.py` (`test_optimizer`) | EXACT-COMPUTATION (Python) |
+
+## Empirical / assumption-based (never a theorem)
+
+- Any estimate of human-shuffle quality, cutoff behavior, or mixing-time
+  beyond the exact finite certificates. Documented as assumption, never
+  asserted as a compiled result.
+
+## Parked / explicitly scoped
+
+- **ProfileCount/A1.2** (C1 transport): the pick-profile-count theorem is
+  mid-implementation in `Shufflemath/FiniteDeck/ProfileCount.lean` (untracked
+  working-tree file) with a broken raw-form bijection. It is **parked** and
+  never blocks the L0–L6 campaign. Preserve the file uncommitted.
+- **Asymptotic cutoff/spectral theory, empirical human-shuffle fitting,
+  global actual-TV optimality**: explicitly out of scope.
+- **G0/G8 and F5-adjacent debts not needed for L1–L6**: explicitly scoped,
+  not silently classified as done.
+
+## Known open items this manifest does not close
+
+- L1: `kernelOfCosted` for the 3-exchange + r/s left/right schedule as the
+  *actual* kernel schedule (not a common placeholder). Scalar cost only today.
+- L2: cell-partition pre-reset count / pointwise shell law / ideal TV identity
+  via intersection cells (not yet landed; see `RedistributionSeeds.lean`).
+- L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
+  exact product TV — uncompiled.
+- L4: bounded optimizer — not yet landed.
+- L5: projected pre-cut bound — not yet landed.
+- Full transitive axiom-dependency audit is reserved for campaign closure.
