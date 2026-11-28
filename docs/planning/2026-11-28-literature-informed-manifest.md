@@ -99,7 +99,9 @@ theorem. Attribution uses keys from `references.bib` (see
   composition, with matching-case mass `∏ z, (|cardCells z|)! / (∏ n! × ∏ m!)`
   and zero on the mismatch); the shell cardinality `|shell| * ∏ t! = ∏ n! ∏ m!`
   is landed (`redistributionShell` / `redistributionShell_card_mul` /
-  `redistributionShell_card_mul_nat`); the ideal-TV identity downstream remains open.
+  `redistributionShell_card_mul_nat`); the Fisher–Yates shell mass is landed
+  (`redistributionShell_stationary_mass`: |shell| / N! = ∏ n! ∏ m! / (N! ∏ t!));
+  the ideal-TV identity downstream remains open.
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.
