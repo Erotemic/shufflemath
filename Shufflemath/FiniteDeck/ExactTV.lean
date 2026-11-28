@@ -97,4 +97,26 @@ def productTVNum (m n a b : Nat) : Nat :=
 /-- The exact-TV denominator of a two-pile independent product law (E.4). -/
 def productTVDen (m n a b : Nat) : Nat := 2 * m.factorial * n.factorial * a^m * b^n
 
+
+/-!
+## Regression checks (closed scalar arithmetic)
+
+These are *regression* identities, not the E.1–E.4 semantic bridge: they
+witness that the executable recursion reproduces the classical Eulerian rows
+for small decks and that the TV scalars agree with independent Python
+computations (`dev/inkling-hints/2026-11-28-literature/check_new_math.py`).
+-/
+
+/-- The executable recursion reproduces the classical Eulerian rows. -/
+theorem eulerianCounts_one : eulerianCounts 1 = [1] := by decide
+theorem eulerianCounts_two : eulerianCounts 2 = [1, 1] := by decide
+theorem eulerianCounts_three : eulerianCounts 3 = [1, 4, 1] := by decide
+theorem eulerianCounts_four : eulerianCounts 4 = [1, 11, 11, 1] := by decide
+theorem eulerianCounts_five : eulerianCounts 5 = [1, 26, 66, 26, 1] := by decide
+theorem eulerianCounts_six : eulerianCounts 6 = [1, 57, 302, 302, 57, 1] := by decide
+
+theorem localTVNum_two_one : localTVNum 2 1 = 2 := by decide
+theorem productTVNum_2_3 : productTVNum 2 3 2 3 = 816 := by decide
+theorem productTVDen_2_3 : productTVDen 2 3 2 3 = 2592 := by decide
+
 end Shufflemath.FiniteDeck
