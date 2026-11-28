@@ -1072,4 +1072,215 @@ theorem stationary_inner_C (m : ℕ) (r : Fin c → ℕ) (k : ℕ)
     rw [hsum_zero, hswap_zero]
     simp
 
+/-- **The general-`c` π-stationarity identity**: the general-`c` histogram-level
+exchange kernel preserves the lumped π law — `∑_X π(X) · K(X, Y) = π(Y)` for every
+valid target `Y`.  Outer assembly from the landed inner collapse `stationary_inner_C`:
+Fubini over the `(X, a, b)` triple, the one-term collapse, then the two Vandermonde-type
+factorizations over the `b`-sum (`choose m k`) and the `a`-sum (`choose (Σ r − m) k`),
+which cancel with the division by the universal denominator `D`. -/
+theorem histogramTransitionC_stationary (c : ℕ) (m : ℕ) (r : Fin c → ℕ) (k : ℕ)
+    (hm : m ≤ ∑ j, r j) (hk1 : k ≤ m) (hk2 : k ≤ (∑ j, r j) - m)
+    (Y : Fin c → Fin (m + 1)) (hY : Y ∈ validHistSetC c m r) :
+    ∑ X ∈ validHistSetC c m r,
+      validHistPiC c m r X * histogramTransitionC c m r k X Y = validHistPiC c m r Y := by
+  have hsum : ∑ j, (Y j).val = m := (Finset.mem_filter.mp hY).2.1
+  have hYle : ∀ j, (Y j).val ≤ r j := (Finset.mem_filter.mp hY).2.2
+  -- the a-carrier Vandermonde identity (for the b-sum factor)
+  have hc_nat : ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+      (fun b => (∑ j, (b j).val) = k),
+      ∏ j, Nat.choose (Y j).val (b j).val = Nat.choose m k := by
+    have hX : k ≤ ∑ j, (Y j).val := by rw [hsum]; exact hk1
+    have h := fin_lumpedNum_sum_k c (fun j => (Y j).val) k hX
+    simpa [hsum] using h
+  -- the a-carrier Vandermonde identity (for the a-sum factor)
+  have hd_nat : ∑ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+      (fun a => (∑ j, (a j).val) = k),
+      ∏ j, Nat.choose (r j - (Y j).val) (a j).val = Nat.choose ((∑ j, r j) - m) k := by
+    have hsub : ∑ j, (r j - (Y j).val) = (∑ j, r j) - m := by
+      have h'' := sum_sub_of_le c (fun j => r j) (fun j => (Y j).val) hYle
+      simpa [hsum] using h''
+    have hX : k ≤ ∑ j, (r j - (Y j).val) := by rw [hsub]; exact hk2
+    have h := fin_lumpedNum_sum_k c (fun j => r j - (Y j).val) k hX
+    simpa [hsub] using h
+  have hc_rat : (∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+      (fun b => (∑ j, (b j).val) = k),
+      ((∏ j, Nat.choose (Y j).val (b j).val : Nat) : Rat)) = (Nat.choose m k : Rat) := by
+    rw [← Nat.cast_sum, hc_nat]
+  have hd_rat : (∑ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+      (fun a => (∑ j, (a j).val) = k),
+      ((∏ j, Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat)) =
+      (Nat.choose ((∑ j, r j) - m) k : Rat) := by
+    rw [← Nat.cast_sum, hd_nat]
+  have hD : (Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) ≠ 0 :=
+    Nat.mul_ne_zero (Nat.ne_of_gt (Nat.choose_pos hk1)) (Nat.ne_of_gt (Nat.choose_pos hk2))
+  have hD_rat : ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat) ≠ 0 :=
+    Nat.cast_ne_zero.mpr hD
+  -- ===== Fubini: swap the X sum with the (a, b) sums =====
+  simp only [histogramTransitionC]
+  have hFubini : (∑ X ∈ validHistSetC c m r, validHistPiC c m r X *
+        ∑ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun a => (∑ j, (a j).val) = k),
+        ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun b => (∑ j, (b j).val) = k),
+          if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+          then ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+                ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+          else 0) =
+      ∑ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun a => (∑ j, (a j).val) = k),
+      ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun b => (∑ j, (b j).val) = k),
+        ∑ X ∈ validHistSetC c m r, validHistPiC c m r X *
+          (if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+           then ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+                ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+           else 0) := by
+    simp only [Finset.mul_sum]
+    rw [Finset.sum_comm (s := validHistSetC c m r)
+        (t := (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun a => (∑ j, (a j).val) = k))
+        (f := fun X a => ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun b => (∑ j, (b j).val) = k), validHistPiC c m r X *
+            (if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+             then ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+                ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+             else 0))]
+    apply Finset.sum_congr rfl
+    intro a _
+    rw [Finset.sum_comm (s := validHistSetC c m r)
+        (t := (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun b => (∑ j, (b j).val) = k))
+        (f := fun X b => validHistPiC c m r X *
+          (if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+           then ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+                ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+           else 0))]
+  rw [hFubini]
+  -- ===== inner collapse: ∑ X over the ite, per (a, b) =====
+  have hinner : ∀ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun a => (∑ j, (a j).val) = k),
+      ∀ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun b => (∑ j, (b j).val) = k),
+      (∑ X ∈ validHistSetC c m r, validHistPiC c m r X *
+        (if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+         then ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+                ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+         else 0)) =
+      validHistPiC c m r Y *
+        ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) /
+          ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat) := by
+    intro a ha b hb
+    have ha_k : ∑ j, (a j).val = k := (Finset.mem_filter.mp ha).2
+    have hb_k : ∑ j, (b j).val = k := (Finset.mem_filter.mp hb).2
+    have hstep : ∀ X ∈ validHistSetC c m r, validHistPiC c m r X *
+        (if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+         then ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+                ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+         else 0) =
+        (if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+         then validHistPiC c m r X *
+                ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+                  ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+         else 0) := by
+      intro X _
+      by_cases hcond : ∀ j, (Y j).val = (X j).val - (a j).val + (b j).val
+      · rw [ite_eq_left hcond, ite_eq_left hcond]
+        ring
+      · rw [ite_eq_right hcond, ite_eq_right hcond]
+        ring
+    have step2 : (∑ X ∈ validHistSetC c m r, validHistPiC c m r X *
+        (if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+         then ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+                ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+         else 0)) =
+        ∑ X ∈ validHistSetC c m r,
+          (if (∀ j, (Y j).val = (X j).val - (a j).val + (b j).val)
+           then validHistPiC c m r X *
+                ((∏ j, Nat.choose (X j).val (a j).val * Nat.choose (r j - (X j).val) (b j).val : Nat) : Rat) /
+                  ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)
+           else 0) :=
+      Finset.sum_congr rfl hstep
+    rw [step2]
+    exact stationary_inner_C m r k hm hk1 hk2 Y hY a b ha_k hb_k
+  rw [Finset.sum_congr rfl (fun a ha => Finset.sum_congr rfl (fun b hb => hinner a ha b hb))]
+  -- ===== re-factor: π(Y)/D * ∑ a, ∑ b, sw(a, b) =====
+  have hstep_a : ∀ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun a => (∑ j, (a j).val) = k),
+      (∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun b => (∑ j, (b j).val) = k),
+        validHistPiC c m r Y *
+          ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) /
+            ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)) =
+      validHistPiC c m r Y / ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat) *
+        ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun b => (∑ j, (b j).val) = k),
+            ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) := by
+    intro a _
+    have h2 : ∀ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun b => (∑ j, (b j).val) = k),
+        validHistPiC c m r Y *
+          ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) /
+            ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat) =
+        (validHistPiC c m r Y / ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)) *
+          ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) := by
+      intro b _
+      field_simp
+    have h3 : (∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun b => (∑ j, (b j).val) = k),
+        validHistPiC c m r Y *
+          ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) /
+            ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)) =
+        ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun b => (∑ j, (b j).val) = k),
+          (validHistPiC c m r Y / ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat)) *
+            ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) :=
+      Finset.sum_congr rfl h2
+    rw [h3, ← Finset.mul_sum]
+  rw [Finset.sum_congr rfl (fun a ha => hstep_a a ha)]
+  rw [← Finset.mul_sum]
+  -- ===== factor the b-sum and the a-sum =====
+  have hb_factor : ∀ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun a => (∑ j, (a j).val) = k),
+      (∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun b => (∑ j, (b j).val) = k),
+        ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat)) =
+      ((∏ j, Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) *
+        ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun b => (∑ j, (b j).val) = k),
+            ((∏ j, Nat.choose (Y j).val (b j).val : Nat) : Rat) := by
+    intro a _
+    have hfactored : ∀ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun b => (∑ j, (b j).val) = k),
+        ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) =
+          ((∏ j, Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat) * ((∏ j, Nat.choose (Y j).val (b j).val : Nat) : Rat) := by
+      intro b _
+      push_cast
+      rw [Finset.prod_mul_distrib]
+      ring
+    rw [Finset.sum_congr rfl hfactored, ← Finset.mul_sum]
+  have hsw_factor : (∑ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun a => (∑ j, (a j).val) = k),
+        ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+          (fun b => (∑ j, (b j).val) = k),
+          ((∏ j, Nat.choose (Y j).val (b j).val * Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat)) =
+      (∑ a ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun a => (∑ j, (a j).val) = k),
+        ((∏ j, Nat.choose (r j - (Y j).val) (a j).val : Nat) : Rat)) *
+      ∑ b ∈ (Finset.univ : Finset (Fin c → Fin (k + 1))).filter
+        (fun b => (∑ j, (b j).val) = k),
+          ((∏ j, Nat.choose (Y j).val (b j).val : Nat) : Rat) := by
+    rw [Finset.sum_congr rfl (fun a ha => hb_factor a ha), Finset.sum_mul]
+  rw [hsw_factor, hd_rat, hc_rat]
+  -- ===== final assembly =====
+  have hD' : ((Nat.choose m k * Nat.choose ((∑ j, r j) - m) k : Nat) : Rat) =
+      (Nat.choose m k : Rat) * (Nat.choose ((∑ j, r j) - m) k : Rat) := by
+    push_cast
+    ring
+  simp only [validHistPiC]
+  rw [hD']
+  have h1 : (Nat.choose m k : Rat) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.choose_pos hk1))
+  have h2 : (Nat.choose ((∑ j, r j) - m) k : Rat) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.choose_pos hk2))
+  have h3 : (Nat.choose (∑ j, r j) m : Rat) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.choose_pos hm))
+  field_simp
+
 end Shufflemath.FiniteDeck
