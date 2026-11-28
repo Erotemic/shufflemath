@@ -310,6 +310,17 @@ theorem binary23_eq_compPow_rhoRoundFiniteCorrected_23 (N m : Nat) (hm : m ≤ N
       FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos (2 ^ 23) (by norm_num)) :=
   compPow_rhoRoundFiniteCorrected N m hm hLpos hRpos 23
 
+/-- **The per-deck corrected composition pin** — the corrected analog of
+    `compPow_rhoRoundFinite_apply_pointMass`: the `t`-fold corrected kernel applied to a
+    deterministic start `d` is exactly the `2^t`-label corrected kernel at `d`. -/
+theorem compPow_rhoRoundFiniteCorrected_apply_pointMass (N m : Nat) (hm : m ≤ N)
+    (hLpos : 0 < m) (hRpos : 0 < N - m) (t : Nat) (d : FiniteDeck.Deck N) :
+    FiniteKernel.apply (Dist.pointMass d)
+        (FiniteKernel.compPow (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos 2 (by norm_num))) t) =
+      FiniteKernel.apply (Dist.pointMass d)
+        (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos (2 ^ t) (by positivity))) := by
+  rw [compPow_rhoRoundFiniteCorrected]
+
 section CorrectedFiniteLaw
 
 /-- The concrete orientation-corrected 99-card finite law: the inversion of the
