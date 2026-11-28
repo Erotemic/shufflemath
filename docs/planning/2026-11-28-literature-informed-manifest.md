@@ -97,7 +97,9 @@ theorem. Attribution uses keys from `references.bib` (see
   cases, and the sum-over-event mass in both cases); the post-reset pointwise
   shell law is landed (`precutDestAllocLaw` / `postResetLaw` — the real
   composition, with matching-case mass `∏ z, (|cardCells z|)! / (∏ n! × ∏ m!)`
-  and zero on the mismatch); the ideal-TV identity downstream remains open.
+  and zero on the mismatch); the shell cardinality `|shell| * ∏ t! = ∏ n! ∏ m!`
+  is landed (`redistributionShell` / `redistributionShell_card_mul` /
+  `redistributionShell_card_mul_nat`); the ideal-TV identity downstream remains open.
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.
