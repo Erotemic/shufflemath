@@ -49,11 +49,18 @@ fiber-card count at three strengths:
   product of the two per-family binomials. The `b0 ≤ k` side condition is
   essential — for `b0 > k` the right family is empty and the binomial formula
   would be wrong.
+- `fixedPairKernel_histObs_mass` (session 143 update) — the **G5capstone
+  numerator identification**: the pushforward of the fixed-pair kernel through
+  the two-pile colored-histogram observation at `X'` equals the fiber card (the
+  landed biUnion-sum) divided by the noise card `choose m k * choose (N - m) k`.
+  This is the honest distribution-level bridge the G5capstone numerator needs:
+  the fiber-card arc feeds the honest pushforward formula directly.
 
-The remaining research-grade step (documented as parked) is the fiber-card →
-`lumpedNum` numerator bridge against the `histogramTransition` assembly — the
-raw-allocation-chain → histogram-kernel pushforward identification, which is
-the recorded Sigma-lumping wall.
+The remaining research-grade step (documented as parked) is the raw-allocation-chain
+→ histogram-kernel pushforward identification across the general-`c` / multi-pile
+scope (the recorded Sigma-lumping wall). The two-pile specialization at the
+two-color / two-pile scope is now landed on top of the landed
+`fixedPairKernel_histObs_mass_reduction`.
 -/
 
 namespace Shufflemath
@@ -379,6 +386,33 @@ theorem exchangedFiber_card_binomial (N m : Nat) (hm : m ≤ N) (color : Fin N �
       rw [rightPickFamily_card_eq_zero N m color A k ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)) (not_le.mp hb)]
       exact mul_zero _
   · rw [ite_eq_right (by exact hK), ite_eq_right (by rintro ⟨h1, _⟩; exact hK h1)]
+
+/-- **G5capstone numerator identification (two-pile / two-color scope):** the
+histogram-level law — the pushforward of the fixed-pair kernel through the
+two-pile colored-histogram observation — at `X'` equals the fiber card (the
+landed sum of the per-`a0` product binomials) divided by the noise card. This is
+the honest distribution-level bridge the G5capstone capstone stands on: the
+fiber-card arc (`exchangedFiber_card`) feeds the honest pushforward formula. -/
+theorem fixedPairKernel_histObs_mass (N m : Nat) (hm : m ≤ N) (color : Fin N → Fin 2)
+    (hij : (⟨0, by omega⟩ : Fin 2) ≠ ⟨1, by omega⟩)
+    (A : Allocation N 2 (twoPileCap N m)) (k : Nat)
+    (hki : k ≤ twoPileCap N m ⟨0, by omega⟩) (hkj : k ≤ twoPileCap N m ⟨1, by omega⟩)
+    (X' : Hist2 N) (hsum : (X' 0).val + (X' 1).val = m) :
+    Dist.mass ((fixedPairKernel A ⟨0, by omega⟩ ⟨1, by omega⟩ k hij hki hkj).map
+      (fixedPairHistObs N color)) X' =
+      (↑(∑ a0 ∈ Finset.filter (fun a0 => (X' 0).val ≥ (histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)
+          (Finset.range (k + 1)),
+        (leftPickFamily N m color A k a0).card *
+          (rightPickFamily N m color A k ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0))).card) : Rat) /
+        (↑(Nat.choose m k * Nat.choose (N - m) k) : Rat) := by
+  classical
+  rw [fixedPairKernel_histObs_mass_reduction hm color hij A k hki hkj X']
+  show (↑((Finset.univ.filter (fun z : Pick (twoPileCap N m ⟨0, by omega⟩) k × Pick (twoPileCap N m ⟨1, by omega⟩) k =>
+      fixedPairHistObs N color (fixedPairAlloc A ⟨0, by omega⟩ ⟨1, by omega⟩ k hij z) = X')).card : Rat) /
+    (Fintype.card (Pick (twoPileCap N m ⟨0, by omega⟩) k × Pick (twoPileCap N m ⟨1, by omega⟩) k) : Rat)) = _
+  rw [← exchangedFiber_card N m hm color hij A k X' hsum]
+  rw [noise_card_choose N m]
+  rfl
 
 end FiniteDeck
 end Shufflemath
