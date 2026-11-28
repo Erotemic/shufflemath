@@ -669,4 +669,214 @@ theorem redistributionShell_stationary_mass (P : Fin p → Finset (Fin N)) (hP :
   rw [mul_comm ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat)
       (Nat.factorial N : Rat)]
 
+
+/-!
+## The Fisher–Yates law `w_star` — the observed-table marginal
+
+`w_star` is the law of the redistribution table under a uniform deck: the
+marginal law of the cell-size-table observation.  Every reachable table is the
+movement table of the pullback realizing it, the shell of the table is the
+fiber of the observation, and the landed shell-cardinality identity gives the
+mass of the law at that table — the classical Fisher–Yates formula
+`w_star(t) = ∏ n! ∏ m! / (N! ∏ t!)`.
+-/
+
+/-- The cell-size table of a deck `x`: the redistribution table's cell
+cardinalities, indexed by source pile × destination pile. -/
+noncomputable def obsTable (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N)
+    (x : Deck N) : (Fin p × Fin q) → Nat :=
+  fun z => (cardCells P hP d Q (obsAlloc Q hQ x) z).card
+
+/-- The reachable-table carrier: the cell-size tables realized by some deck. -/
+abbrev ReachTable (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N) : Type :=
+  @Shufflemath.GenericQuotient.ReachObs (Deck N) ((Fin p × Fin q) → Nat)
+    (obsTable P hP Q hQ d)
+
+/-- The reachable-table carrier is finite (a subtype of the image of a finite
+domain), so the `Dist` over it is a genuine finite distribution. -/
+noncomputable instance reachTableFintype (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N) :
+    Fintype (ReachTable P hP Q hQ d) :=
+  Fintype.ofSurjective
+    (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d))
+    (Shufflemath.GenericQuotient.observe_surjective (obsTable P hP Q hQ d))
+
+/-- The Fisher–Yates law `w_star`: the marginal law of the observed cell-size
+table under the uniform deck, as a genuine `Dist` over the reachable-table
+carrier. -/
+noncomputable def wStarLaw (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N) :
+    Dist (ReachTable P hP Q hQ d) :=
+  (GSR.uniformDist (Deck N)).map
+    (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d))
+
+theorem observe_obsTable_eq (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N)
+    (x : Deck N) (y : ReachTable P hP Q hQ d) :
+    Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d) x = y ↔
+      obsTable P hP Q hQ d x = y.val := by
+  constructor
+  · intro h
+    have h1 := congrArg Subtype.val h
+    simpa [Shufflemath.GenericQuotient.observe] using h1
+  · intro h
+    exact Subtype.ext h
+
+/-- The mass of the Fisher–Yates law at a table: the constant fraction of the
+fiber of the observation (the shell at that table) over the total deck count. -/
+theorem wStarLaw_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N)
+    (y : ReachTable P hP Q hQ d) :
+    Dist.mass (wStarLaw P hP Q hQ d) y =
+      ((Finset.univ.filter (fun x : Deck N =>
+        obsTable P hP Q hQ d x = y.val)).card : Rat) /
+        (Fintype.card (Deck N) : Rat) := by
+  classical
+  show Dist.mass ((GSR.uniformDist (Deck N)).map
+      (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d))) y = _
+  rw [Shufflemath.GenericPairObservation.uniformMap_mass_card]
+  have hfilter : (Finset.univ.filter (fun x : Deck N =>
+        Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d) x = y)) =
+      Finset.univ.filter (fun x : Deck N =>
+        obsTable P hP Q hQ d x = y.val) := by
+    apply Finset.filter_congr
+    intro x _
+    exact observe_obsTable_eq P hP Q hQ d x y
+  rw [hfilter]
+
+/-- The shell of the movement table of `D` is exactly the fiber of the
+observed-table observation at the movement table (equivalently, at any shell
+deck). -/
+theorem shell_eq_filter_obsTable (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d D : Deck N) :
+    redistributionShell P hP Q hQ d D =
+      Finset.univ.filter (fun x => obsTable P hP Q hQ d x =
+        (fun z => (positionCells P hP Q hQ D z).card)) := by
+  classical
+  ext x
+  simp only [redistributionShell, Finset.mem_filter, Finset.mem_univ, true_and]
+  constructor
+  · intro h
+    funext z
+    simp only [obsTable]
+    exact (h z).symm
+  · intro h z
+    have hz := congrFun h z
+    simp only [obsTable] at hz
+    exact hz.symm
+
+/-- **The Fisher–Yates shell mass on the `w_star` carrier**: the mass of the
+Fisher–Yates law at any shell deck is the landed
+`∏ n! ∏ m! / (N! ∏ t!)` — the uniform-deck fraction of the shell. -/
+theorem wStarLaw_mass_shell (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) (hsurjP : Function.Surjective (obsAlloc P hP))
+    (hsurjQ : Function.Surjective (obsAlloc Q hQ)) (x : Deck N)
+    (hx : x ∈ redistributionShell P hP Q hQ d D) :
+    Dist.mass (wStarLaw P hP Q hQ d)
+      (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d) x) =
+      ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) *
+        ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) /
+        ((Nat.factorial N : Rat) *
+          ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat)) := by
+  classical
+  simp only [redistributionShell, Finset.mem_filter, Finset.mem_univ, true_and] at hx
+  have hxmove : obsTable P hP Q hQ d x =
+      (fun z => (positionCells P hP Q hQ D z).card) := by
+    funext z
+    simp only [obsTable]
+    exact (hx z).symm
+  rw [wStarLaw_mass P hP Q hQ d
+    (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d) x)]
+  have hval : (Shufflemath.GenericQuotient.observe (obsTable P hP Q hQ d) x).val =
+      obsTable P hP Q hQ d x := rfl
+  rw [hval]
+  have hfilter : (Finset.univ.filter (fun y : Deck N =>
+        obsTable P hP Q hQ d y = obsTable P hP Q hQ d x)) =
+      redistributionShell P hP Q hQ d D := by
+    ext y
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, redistributionShell]
+    constructor
+    · intro hy z
+      have h1 := congrFun hy z
+      have h2 := congrFun hxmove z
+      rw [h2] at h1
+      exact h1.symm
+    · intro hy
+      funext z
+      have hz := hy z
+      have h1 := congrFun hxmove z
+      exact hz.symm.trans h1.symm
+  rw [hfilter]
+  have hNcard : Fintype.card (Deck N) = Nat.factorial N := by
+    rw [Fintype.card_perm]
+    simp
+  rw [hNcard]
+  have hexact := redistributionShell_stationary_mass P hP Q hQ d D hsurjP hsurjQ
+  rw [hNcard] at hexact
+  rw [Nat.cast_mul] at hexact
+  exact hexact
+
+/-- The total mass of the Fisher–Yates law is one (it is the pushforward of a
+normalized law). -/
+theorem wStarLaw_total_mass (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d : Deck N) :
+    (∑ y : ReachTable P hP Q hQ d, Dist.mass (wStarLaw P hP Q hQ d) y) = 1 :=
+  Dist.sum_mass _
+
+/-- The two-pile equal-capacities cell-size table, parametrized by the
+off-diagonal cell size `k`: `[[m−k, k], [k, N−m−k]]`. -/
+def twoPileTable (N m k : Nat) : (Fin 2 × Fin 2) → Nat := fun z =>
+  if z.1 = 0 ∧ z.2 = 0 then m - k
+  else if z.1 = 0 ∧ z.2 = 1 then k
+  else if z.1 = 1 ∧ z.2 = 0 then k
+  else (N - m) - k
+
+/-- The two-pile Fisher–Yates mass in closed form:
+`w_star(k) = choose(m,k) · choose(N−m,k) / choose(N,m)` — the
+`∏ i n_i! · ∏ j m_j! / (N! ∏ t!)` numerator/denominator in the two-pile
+parametrization `[[m−k, k], [k, N−m−k]]`. -/
+theorem twoPile_wStarMass_closed (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    ((Nat.factorial m : Rat) * (Nat.factorial (N - m) : Rat)) *
+      ((Nat.factorial m : Rat) * (Nat.factorial (N - m) : Rat)) /
+      ((Nat.factorial N : Rat) *
+        ((Nat.factorial (m - k) : Rat) * (Nat.factorial k : Rat) *
+          (Nat.factorial k : Rat) * (Nat.factorial (N - m - k) : Rat))) =
+    (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) / (Nat.choose N m : Rat) := by
+  have h1 : (Nat.choose m k : Rat) * (Nat.factorial k : Rat) *
+      (Nat.factorial (m - k) : Rat) = Nat.factorial m := by
+    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hk0
+  have h2 : (Nat.choose (N - m) k : Rat) * (Nat.factorial k : Rat) *
+      (Nat.factorial (N - m - k) : Rat) = Nat.factorial (N - m) := by
+    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hk1
+  have h3 : (Nat.choose N m : Rat) * (Nat.factorial m : Rat) *
+      (Nat.factorial (N - m) : Rat) = Nat.factorial N := by
+    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hm
+  have hposA : (Nat.factorial m : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos m)
+  have hposB : (Nat.factorial (N - m) : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos (N - m))
+  have hposN : (Nat.factorial N : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos N)
+  have hposF : (Nat.factorial k : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos k)
+  have hposM : (Nat.factorial (m - k) : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos (m - k))
+  have hposK : (Nat.factorial (N - m - k) : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos (N - m - k))
+  have hAB : (Nat.factorial m : Rat) * (Nat.factorial (N - m) : Rat) ≠ 0 := mul_ne_zero hposA hposB
+  -- choose(m,k) = mfac / (kfac * (m-k)fac)
+  have hchooseMk : (Nat.choose m k : Rat) =
+      (Nat.factorial m : Rat) / ((Nat.factorial k : Rat) * (Nat.factorial (m - k) : Rat)) := by
+    rw [eq_div_iff (mul_ne_zero hposF hposM)]
+    linear_combination h1
+  -- choose(N-m,k) = (N-m)fac / (kfac * (N-m-k)fac)
+  have hchooseNK : (Nat.choose (N - m) k : Rat) =
+      (Nat.factorial (N - m) : Rat) / ((Nat.factorial k : Rat) * (Nat.factorial (N - m - k) : Rat)) := by
+    rw [eq_div_iff (mul_ne_zero hposF hposK)]
+    linear_combination h2
+  -- choose(N,m) = Nfac / (mfac * (N-m)fac)
+  have hchooseNm : (Nat.choose N m : Rat) =
+      (Nat.factorial N : Rat) / ((Nat.factorial m : Rat) * (Nat.factorial (N - m) : Rat)) := by
+    rw [eq_div_iff hAB]
+    linear_combination h3
+  rw [hchooseMk, hchooseNK, hchooseNm]
+  field_simp
+
 end Shufflemath.FiniteDeck

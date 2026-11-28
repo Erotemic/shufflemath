@@ -101,7 +101,14 @@ theorem. Attribution uses keys from `references.bib` (see
   is landed (`redistributionShell` / `redistributionShell_card_mul` /
   `redistributionShell_card_mul_nat`); the Fisher–Yates shell mass is landed
   (`redistributionShell_stationary_mass`: |shell| / N! = ∏ n! ∏ m! / (N! ∏ t!));
-  the ideal-TV identity downstream remains open.
+  the w_star law over reachable tables is landed (`obsTable` / `ReachTable` /
+  `reachTableFintype` / `wStarLaw` — the Fisher–Yates law as a genuine Dist
+  over reachable tables; `wStarLaw_mass` — mass at a table = the fiber fraction;
+  `shell_eq_filter_obsTable` — the shell is the fiber; `wStarLaw_mass_shell` —
+  the mass at any shell deck is the Fisher–Yates formula; `wStarLaw_total_mass`;
+  `twoPileTable` / `twoPile_wStarMass_closed` — the two-pile closed form
+  `choose(m,k) · choose(N−m,k) / choose(N,m)`); the ideal-TV identity downstream
+  remains open.
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.
