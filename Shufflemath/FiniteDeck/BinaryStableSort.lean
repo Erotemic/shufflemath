@@ -531,5 +531,34 @@ theorem powConv_pullLaw (n : Nat) (hn : 0 < n) (t : Nat) :
       congr 1
 
 
+/-- **The two-pile t-fold composition law** — the two-pile analog of the
+    single-pile binary-riffle bridge `powConv_pullLaw`.  The t-fold convolution
+    power of the independent product of the two within-pile pullback laws is the
+    independent product of the t-fold per-pile powers.  This is the composition
+    form of the `convOf_prod`/`convOfPow_distProductFinsupp` Fubini factorization
+    (in `Shufflemath/FiniteDeck/ActionConvolution.lean`): the generic
+    `powConv_distProduct` factors the product law, then the per-pile
+    `powConv_pullLaw` identifies each factor with the `2^t`-label pullback law.
+    Both per-pile powers live on `Equiv.Perm (Fin m)` and `Equiv.Perm (Fin n)`,
+    so the product law lives on the product group. -/
+theorem powConv_distProduct_pullLaw (m n : Nat) (hm : 0 < m) (hn : 0 < n) (t : Nat) :
+    FiniteDeck.convOfPow (distProduct (pullLaw m 2 (by norm_num) hm)
+                                    (pullLaw n 2 (by norm_num) hn)) t =
+      distProduct (pullLaw m (2 ^ t) (by positivity) hm)
+                  (pullLaw n (2 ^ t) (by positivity) hn) := by
+  rw [FiniteDeck.powConv_distProduct]
+  have hm2 : FiniteDeck.convOfPow (pullLaw m 2 (by norm_num) hm) t =
+      pullLaw m (2 ^ t) (by positivity) hm := by
+    show FiniteDeck.powConv (pullLaw m 2 (by norm_num) hm) t =
+      pullLaw m (2 ^ t) (by positivity) hm
+    exact powConv_pullLaw m hm t
+  have hn2 : FiniteDeck.convOfPow (pullLaw n 2 (by norm_num) hn) t =
+      pullLaw n (2 ^ t) (by positivity) hn := by
+    show FiniteDeck.powConv (pullLaw n 2 (by norm_num) hn) t =
+      pullLaw n (2 ^ t) (by positivity) hn
+    exact powConv_pullLaw n hn t
+  rw [hm2, hn2]
+
+
 end BinaryStableSort
 end Shufflemath
