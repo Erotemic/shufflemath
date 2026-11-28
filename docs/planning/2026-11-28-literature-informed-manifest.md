@@ -130,8 +130,15 @@ theorem. Attribution uses keys from `references.bib` (see
   all take no surjectivity argument);
   TV lower bounds beyond the support restriction / random-size cut corollary /
   pre/post triangle upper bounds / projection lower bounds / fixed-cut
-  multi-round certificates / two-pile block-swap realizability (D.6) remain
-  open; the fixed-k ideal-TV identity is landed (`ideal_tv_pointMass_eq_
+  multi-round certificates remain open; the two-pile block-swap realizability
+  (D.6) core is landed: the canonical `D_k` `twoPileSwap N m k hm hk0 hk1`
+  (`tpSwapCore` — swaps `[m−k, m)` ↔ `[m, m+k)`, fixes everything else —
+  packaged via `Equiv.ofBijective`; involutive/symm-eq/injective; the four
+  cell cards `m−k, k, k, N−m−k` as explicit val-interval filters counted via
+  `card_univ_filter_val_lt`/`_interval`/`_ge`; **`twoPileSwap_movement_table`**
+  — its movement table over the equal-capacities partition is exactly
+  `twoPileTable N m k`), which is the `ht` hypothesis of `wStarLaw_twoPile_mass_closed`
+  and `ideal_tv_twoPileTable_eq_one_sub_closed`; the fixed-k ideal-TV identity is landed (`ideal_tv_pointMass_eq_
   one_sub_wStarMass` / `ideal_tv_pointMass_ge_one_sub_wStarMass` — the one-cut
   protocol's ideal error at any reachable table `t`); the two-pile
   specialization of both sides is landed on the concrete equal-capacities

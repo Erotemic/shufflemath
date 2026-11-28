@@ -4,6 +4,7 @@ public import Shufflemath.FiniteDeck.AllocationProjection
 public import Shufflemath.FiniteDeck.BlockPartition
 public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiberDisintegration
+public import Mathlib.Order.Interval.Finset.Nat
 
 @[expose] public section
 
@@ -1185,5 +1186,410 @@ theorem ideal_tv_twoPileTable_eq_one_sub_closed (N m k : Nat) (hm : m ≤ N) (hk
       1 - (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) / (Nat.choose N m : Rat) := by
   rw [ideal_tv_pointMass_eq_one_sub_wStarMass]
   rw [wStarLaw_twoPile_mass_closed N m k hm hk0 hk1 d D x ht hx]
+
+
+/-! ### Canonical two-pile swap (D.5): `D_k` and its movement table
+
+The D.5 two-pile arc (`docs/planning/proof-strategies/2026-11-28-D-redistribution-by-cell-fibers.md`)
+asks for the deterministic cut `D_k`: it **swaps the fixed contiguous k-position
+block** `[m − k, m)` with `[m, m + k)` (leaving everything else fixed), so its
+movement table is `twoPileTable N m k`.  This section defines
+
+* `tpSwapCore N m k hm hk0 hk1` — the core involution (shift the lower block up
+  by `k`, the upper block down by `k`, fix everything else);
+* `twoPileSwap` — that involution packaged as a `Equiv.Perm (Fin N)`;
+* the cardinalities of the four source-position cells
+  `positionCells (twoPilePartition N m) ... (D_k)`: `m − k, k, k, N − m − k`
+  (`twoPileSwap_cell_card_table`), i.e. `twoPileSwap_movement_table`:
+  the movement table of `D_k` **is** `twoPileTable N m k`.
+
+This is precisely the `ht` hypothesis of `wStarLaw_twoPile_mass_closed` /
+`ideal_tv_twoPileTable_eq_one_sub_closed` for the canonical `D_k`, so the
+Fisher–Yates closed forms apply to the canonical two-pile swap directly
+(given a shell deck, see the D.3 representative for the reachable table).
+-/
+
+/-- The core `k`-position swap of the two-pile block pair `[m − k, m)` ↔
+`[m, m + k)`: shifts the lower block up by `k`, the upper block down by `k`,
+and fixes every other position. -/
+noncomputable def tpSwapCore (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (i : Fin N) : Fin N :=
+  if h : m - k ≤ i.val ∧ i.val < m then
+    ⟨i.val + k, by omega⟩
+  else if h : m ≤ i.val ∧ i.val < m + k then
+    ⟨i.val - k, by omega⟩
+  else i
+
+/-- The swap on the lower block `[m − k, m)` shifts the value up by `k`. -/
+theorem tpSwapCore_of_blockA (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    {i : Fin N} (hiA : m - k ≤ i.val ∧ i.val < m) :
+    tpSwapCore N m k hm hk0 hk1 i = ⟨i.val + k, by omega⟩ := by
+  simp [tpSwapCore, hiA]
+
+/-- The swap on the upper block `[m, m + k)` shifts the value down by `k`. -/
+theorem tpSwapCore_of_blockB (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    {i : Fin N} (hiB : m ≤ i.val ∧ i.val < m + k) :
+    tpSwapCore N m k hm hk0 hk1 i = ⟨i.val - k, by omega⟩ := by
+  simp [tpSwapCore, hiB]
+
+/-- The swap fixes every other position. -/
+theorem tpSwapCore_of_else (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    {i : Fin N} (hi : ¬(m - k ≤ i.val ∧ i.val < m) ∧ ¬(m ≤ i.val ∧ i.val < m + k)) :
+    tpSwapCore N m k hm hk0 hk1 i = i := by
+  unfold tpSwapCore
+  rw [dite_eq_right hi.1]
+  rw [dite_eq_right hi.2]
+
+/-- The swap is an involution: applying it twice returns the original position. -/
+theorem tpSwapCore_involutive (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (i : Fin N) :
+    tpSwapCore N m k hm hk0 hk1 (tpSwapCore N m k hm hk0 hk1 i) = i := by
+  by_cases hiA : m - k ≤ i.val ∧ i.val < m
+  · rw [tpSwapCore_of_blockA N m k hm hk0 hk1 hiA]
+    have hB : m ≤ i.val + k ∧ i.val + k < m + k := ⟨by omega, by omega⟩
+    rw [tpSwapCore_of_blockB N m k hm hk0 hk1 (by exact hB)]
+    apply Fin.ext
+    simp only [Fin.val_mk]
+    omega
+  · by_cases hiB : m ≤ i.val ∧ i.val < m + k
+    · rw [tpSwapCore_of_blockB N m k hm hk0 hk1 hiB]
+      have hA' : m - k ≤ i.val - k ∧ i.val - k < m := ⟨by omega, by omega⟩
+      rw [tpSwapCore_of_blockA N m k hm hk0 hk1 (by exact hA')]
+      apply Fin.ext
+      simp only [Fin.val_mk]
+      omega
+    · rw [tpSwapCore_of_else N m k hm hk0 hk1 ⟨hiA, hiB⟩]
+      rw [tpSwapCore_of_else N m k hm hk0 hk1 ⟨hiA, hiB⟩]
+
+/-- An involution is injective. -/
+theorem tpSwapCore_injective (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    Function.Injective (tpSwapCore N m k hm hk0 hk1) := by
+  intro i j h
+  have h2 := congrArg (tpSwapCore N m k hm hk0 hk1) h
+  rw [tpSwapCore_involutive N m k hm hk0 hk1, tpSwapCore_involutive N m k hm hk0 hk1] at h2
+  exact h2
+
+/-- The canonical two-pile swap `D_k`: the involution `tpSwapCore` packaged as an
+`Equiv.Perm (Fin N)`.  It swaps the fixed contiguous k-position blocks
+`[m − k, m)` ↔ `[m, m + k)` and fixes everything else. -/
+noncomputable def twoPileSwap (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    Equiv.Perm (Fin N) :=
+  Equiv.ofBijective (tpSwapCore N m k hm hk0 hk1)
+    ⟨tpSwapCore_injective N m k hm hk0 hk1,
+      Finite.surjective_of_injective (tpSwapCore_injective N m k hm hk0 hk1)⟩
+
+/-- `twoPileSwap` is an involution. -/
+theorem twoPileSwap_involutive (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (i : Fin N) :
+    twoPileSwap N m k hm hk0 hk1 (twoPileSwap N m k hm hk0 hk1 i) = i := by
+  simp only [twoPileSwap, Equiv.ofBijective]
+  exact tpSwapCore_involutive N m k hm hk0 hk1 i
+
+/-- The symm of an involution is the involution itself. -/
+theorem twoPileSwap_symm_eq (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (v : Fin N) :
+    (twoPileSwap N m k hm hk0 hk1).symm v = twoPileSwap N m k hm hk0 hk1 v := by
+  have h1 : twoPileSwap N m k hm hk0 hk1 ((twoPileSwap N m k hm hk0 hk1).symm v) = v :=
+    Equiv.apply_symm_apply _ v
+  have h2 : twoPileSwap N m k hm hk0 hk1 (twoPileSwap N m k hm hk0 hk1 v) = v :=
+    twoPileSwap_involutive N m k hm hk0 hk1 v
+  apply (Equiv.injective _)
+  rw [h1, h2]
+
+/-- The swap applied on the lower block increases the value by `k`. -/
+theorem twoPileSwap_of_blockA (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    {v : Fin N} (hv : m - k ≤ v.val ∧ v.val < m) :
+    twoPileSwap N m k hm hk0 hk1 v = ⟨v.val + k, by omega⟩ := by
+  dsimp only [twoPileSwap, Equiv.ofBijective]
+  simp [tpSwapCore, hv]
+
+/-- The swap applied on the upper block decreases the value by `k`. -/
+theorem twoPileSwap_of_blockB (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    {v : Fin N} (hv : m ≤ v.val ∧ v.val < m + k) :
+    twoPileSwap N m k hm hk0 hk1 v = ⟨v.val - k, by omega⟩ := by
+  dsimp only [twoPileSwap, Equiv.ofBijective]
+  simp [tpSwapCore, hv]
+
+/-- The swap fixes every other position. -/
+theorem twoPileSwap_of_else (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    {v : Fin N} (hv : ¬(m - k ≤ v.val ∧ v.val < m) ∧ ¬(m ≤ v.val ∧ v.val < m + k)) :
+    twoPileSwap N m k hm hk0 hk1 v = v := by
+  show tpSwapCore N m k hm hk0 hk1 v = v
+  unfold tpSwapCore
+  rw [dite_eq_right hv.1]
+  rw [dite_eq_right hv.2]
+
+/-- `(D_k v).val = v.val + k` on the lower block. -/
+theorem twoPileSwap_blockA_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    {v : Fin N} (hv : m - k ≤ v.val ∧ v.val < m) :
+    (twoPileSwap N m k hm hk0 hk1 v).val = v.val + k := by
+  have h := twoPileSwap_of_blockA N m k hm hk0 hk1 hv
+  rw [h]
+
+/-- `(D_k v).val = v.val − k` on the upper block. -/
+theorem twoPileSwap_blockB_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    {v : Fin N} (hv : m ≤ v.val ∧ v.val < m + k) :
+    (twoPileSwap N m k hm hk0 hk1 v).val = v.val - k := by
+  have h := twoPileSwap_of_blockB N m k hm hk0 hk1 hv
+  rw [h]
+
+/-- `(D_k v).val = v.val` elsewhere. -/
+theorem twoPileSwap_else_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    {v : Fin N} (hv : ¬(m - k ≤ v.val ∧ v.val < m) ∧ ¬(m ≤ v.val ∧ v.val < m + k)) :
+    (twoPileSwap N m k hm hk0 hk1 v).val = v.val := by
+  have h := twoPileSwap_of_else N m k hm hk0 hk1 hv
+  rw [h]
+
+/-- The number of cards with value `< L` (for `L ≤ N`). -/
+theorem card_univ_filter_val_lt (N L : Nat) (hL : L ≤ N) :
+    ((Finset.univ : Finset (Fin N)).filter (fun v => v.val < L)).card = L := by
+  have hval_inj : Function.Injective (Fin.val : Fin N → ℕ) := fun x y h => Fin.ext h
+  let S := (Finset.univ : Finset (Fin N)).filter (fun v => v.val < L)
+  have himg : S.image Fin.val = Finset.range L := by
+    dsimp only [S]
+    apply Finset.ext
+    intro k
+    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, Finset.mem_range]
+    constructor
+    · rintro ⟨v, hv, rfl⟩
+      exact hv.2
+    · intro hk
+      refine ⟨Fin.mk k (Nat.lt_of_lt_of_le hk hL), ⟨True.intro, hk⟩, rfl⟩
+  calc S.card = (S.image Fin.val).card := (Finset.card_image_of_injective S hval_inj).symm
+      _ = (Finset.range L).card := by rw [himg]
+      _ = L := Finset.card_range L
+
+/-- The number of cards with value in `[a, b)` (for `a ≤ b ∧ b ≤ N`). -/
+theorem card_univ_filter_val_interval (N a b : Nat) (h : a ≤ b ∧ b ≤ N) :
+    ((Finset.univ : Finset (Fin N)).filter (fun v => a ≤ v.val ∧ v.val < b)).card = b - a := by
+  have hval_inj : Function.Injective (Fin.val : Fin N → ℕ) := fun x y h => Fin.ext h
+  let S := (Finset.univ : Finset (Fin N)).filter (fun v => a ≤ v.val ∧ v.val < b)
+  have himg : S.image Fin.val = Finset.Ico a b := by
+    dsimp only [S]
+    apply Finset.ext
+    intro k
+    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, Finset.mem_Ico]
+    constructor
+    · rintro ⟨v, hv, rfl⟩
+      exact ⟨hv.2.1, hv.2.2⟩
+    · intro hk
+      refine ⟨Fin.mk k (Nat.lt_of_lt_of_le hk.2 h.2), ⟨True.intro, hk.1, hk.2⟩, rfl⟩
+  calc S.card = (S.image Fin.val).card := (Finset.card_image_of_injective S hval_inj).symm
+      _ = (Finset.Ico a b).card := by rw [himg]
+      _ = b - a := Nat.card_Ico a b
+
+/-- The number of cards with value `≥ a` (for `a ≤ N`). -/
+theorem card_univ_filter_val_ge (N a : Nat) (_h : a ≤ N) :
+    ((Finset.univ : Finset (Fin N)).filter (fun v => a ≤ v.val)).card = N - a := by
+  have hval_inj : Function.Injective (Fin.val : Fin N → ℕ) := fun x y h => Fin.ext h
+  let S := (Finset.univ : Finset (Fin N)).filter (fun v => a ≤ v.val)
+  have himg : S.image Fin.val = Finset.Ico a N := by
+    dsimp only [S]
+    apply Finset.ext
+    intro k
+    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, Finset.mem_Ico]
+    constructor
+    · rintro ⟨v, hv, rfl⟩
+      exact ⟨hv.2, v.isLt⟩
+    · intro hk
+      refine ⟨Fin.mk k hk.2, ⟨True.intro, hk.1⟩, rfl⟩
+  calc S.card = (S.image Fin.val).card := (Finset.card_image_of_injective S hval_inj).symm
+      _ = (Finset.Ico a N).card := by rw [himg]
+      _ = N - a := Nat.card_Ico a N
+
+/-- Pile 0 of the two-pile partition is positions `[0, m)`. -/
+theorem twoPilePartition_mem_zero (N m : Nat) (_hm : m ≤ N) (v : Fin N) :
+    v ∈ twoPilePartition N m ⟨0, by decide⟩ ↔ v.val < m := by
+  rw [twoPilePartition, memBlockCap_iff]
+  simp [prefixCap]
+
+/-- Pile 1 of the two-pile partition is positions `[m, N)`. -/
+theorem twoPilePartition_mem_one (N m : Nat) (hm : m ≤ N) (v : Fin N) :
+    v ∈ twoPilePartition N m ⟨1, by decide⟩ ↔ m ≤ v.val := by
+  rw [twoPilePartition, memBlockCap_iff]
+  simp [prefixCap]
+  have hv := v.isLt
+  omega
+
+/-- `(0,0)` cell pointwise law: position `v` lies in cell `(0,0)` iff `v.val < m − k`. -/
+theorem twoPileSwap_cell_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (v : Fin N) :
+    (v.val < m ∧ (twoPileSwap N m k hm hk0 hk1 v).val < m) ↔ v.val < m - k := by
+  by_cases haz : m - k ≤ v.val ∧ v.val < m
+  · rw [twoPileSwap_blockA_val N m k hm hk0 hk1 haz]
+    omega
+  · by_cases hbz : m ≤ v.val ∧ v.val < m + k
+    · rw [twoPileSwap_blockB_val N m k hm hk0 hk1 hbz]
+      omega
+    · rw [twoPileSwap_else_val N m k hm hk0 hk1 ⟨haz, hbz⟩]
+      omega
+
+/-- `(0,1)` cell pointwise law. -/
+theorem twoPileSwap_cell_zero_one_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (v : Fin N) :
+    (v.val < m ∧ (twoPileSwap N m k hm hk0 hk1 v).val ≥ m) ↔ (m - k ≤ v.val ∧ v.val < m) := by
+  by_cases haz : m - k ≤ v.val ∧ v.val < m
+  · rw [twoPileSwap_blockA_val N m k hm hk0 hk1 haz]
+    omega
+  · by_cases hbz : m ≤ v.val ∧ v.val < m + k
+    · rw [twoPileSwap_blockB_val N m k hm hk0 hk1 hbz]
+      omega
+    · rw [twoPileSwap_else_val N m k hm hk0 hk1 ⟨haz, hbz⟩]
+      omega
+
+/-- `(1,0)` cell pointwise law. -/
+theorem twoPileSwap_cell_one_zero_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (v : Fin N) :
+    (m ≤ v.val ∧ (twoPileSwap N m k hm hk0 hk1 v).val < m) ↔ (m ≤ v.val ∧ v.val < m + k) := by
+  by_cases haz : m - k ≤ v.val ∧ v.val < m
+  · rw [twoPileSwap_blockA_val N m k hm hk0 hk1 haz]
+    omega
+  · by_cases hbz : m ≤ v.val ∧ v.val < m + k
+    · rw [twoPileSwap_blockB_val N m k hm hk0 hk1 hbz]
+      omega
+    · rw [twoPileSwap_else_val N m k hm hk0 hk1 ⟨haz, hbz⟩]
+      omega
+
+/-- `(1,1)` cell pointwise law. -/
+theorem twoPileSwap_cell_one_one_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (v : Fin N) :
+    (m ≤ v.val ∧ (twoPileSwap N m k hm hk0 hk1 v).val ≥ m) ↔ m + k ≤ v.val := by
+  by_cases haz : m - k ≤ v.val ∧ v.val < m
+  · rw [twoPileSwap_blockA_val N m k hm hk0 hk1 haz]
+    omega
+  · by_cases hbz : m ≤ v.val ∧ v.val < m + k
+    · rw [twoPileSwap_blockB_val N m k hm hk0 hk1 hbz]
+      omega
+    · rw [twoPileSwap_else_val N m k hm hk0 hk1 ⟨haz, hbz⟩]
+      omega
+
+/-- The `(0,0)` cell of the canonical two-pile swap has size `m − k`. -/
+theorem twoPileSwap_cell_zero_zero (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨0, by decide⟩, ⟨0, by decide⟩⟩).card = m - k := by
+  have hset : ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨0, by decide⟩, ⟨0, by decide⟩⟩) =
+      (Finset.univ : Finset (Fin N)).filter (fun v => v.val < m - k) := by
+    ext v
+    simp only [positionCells, Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq]
+    simp only [pileOwner_iff]
+    conv_lhs => rw [twoPilePartition_mem_zero N m hm v]
+    conv_lhs => rw [twoPilePartition_mem_zero N m hm ((Equiv.symm (twoPileSwap N m k hm hk0 hk1)) v)]
+    rw [twoPileSwap_symm_eq N m k hm hk0 hk1 v]
+    exact twoPileSwap_cell_val N m k hm hk0 hk1 v
+  have hcard : ((Finset.univ : Finset (Fin N)).filter (fun v => v.val < m - k)).card = m - k :=
+    card_univ_filter_val_lt N (m - k) (by omega)
+  rw [hset, hcard]
+
+/-- The `(0,1)` cell has size `k`. -/
+theorem twoPileSwap_cell_zero_one (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨0, by decide⟩, ⟨1, by decide⟩⟩).card = k := by
+  have hset : ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨0, by decide⟩, ⟨1, by decide⟩⟩) =
+      (Finset.univ : Finset (Fin N)).filter (fun v => m - k ≤ v.val ∧ v.val < m) := by
+    ext v
+    simp only [positionCells, Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq]
+    simp only [pileOwner_iff]
+    conv_lhs => rw [twoPilePartition_mem_zero N m hm v]
+    conv_lhs => rw [twoPilePartition_mem_one N m hm ((Equiv.symm (twoPileSwap N m k hm hk0 hk1)) v)]
+    rw [twoPileSwap_symm_eq N m k hm hk0 hk1 v]
+    exact twoPileSwap_cell_zero_one_val N m k hm hk0 hk1 v
+  have hcard : ((Finset.univ : Finset (Fin N)).filter (fun v => m - k ≤ v.val ∧ v.val < m)).card = k := by
+    rw [card_univ_filter_val_interval N (m - k) m (by omega)]
+    omega
+  rw [hset, hcard]
+
+/-- The `(1,0)` cell has size `k`. -/
+theorem twoPileSwap_cell_one_zero (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨1, by decide⟩, ⟨0, by decide⟩⟩).card = k := by
+  have hset : ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨1, by decide⟩, ⟨0, by decide⟩⟩) =
+      (Finset.univ : Finset (Fin N)).filter (fun v => m ≤ v.val ∧ v.val < m + k) := by
+    ext v
+    simp only [positionCells, Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq]
+    simp only [pileOwner_iff]
+    conv_lhs => rw [twoPilePartition_mem_one N m hm v]
+    conv_lhs => rw [twoPilePartition_mem_zero N m hm ((Equiv.symm (twoPileSwap N m k hm hk0 hk1)) v)]
+    rw [twoPileSwap_symm_eq N m k hm hk0 hk1 v]
+    exact twoPileSwap_cell_one_zero_val N m k hm hk0 hk1 v
+  have hcard : ((Finset.univ : Finset (Fin N)).filter (fun v => m ≤ v.val ∧ v.val < m + k)).card = k := by
+    rw [card_univ_filter_val_interval N m (m + k) (by omega)]
+    omega
+  rw [hset, hcard]
+
+/-- The `(1,1)` cell has size `N − m − k`. -/
+theorem twoPileSwap_cell_one_one (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨1, by decide⟩, ⟨1, by decide⟩⟩).card = N - m - k := by
+  have hset : ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨1, by decide⟩, ⟨1, by decide⟩⟩) =
+      (Finset.univ : Finset (Fin N)).filter (fun v => m + k ≤ v.val) := by
+    ext v
+    simp only [positionCells, Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq]
+    simp only [pileOwner_iff]
+    conv_lhs => rw [twoPilePartition_mem_one N m hm v]
+    conv_lhs => rw [twoPilePartition_mem_one N m hm ((Equiv.symm (twoPileSwap N m k hm hk0 hk1)) v)]
+    rw [twoPileSwap_symm_eq N m k hm hk0 hk1 v]
+    exact twoPileSwap_cell_one_one_val N m k hm hk0 hk1 v
+  have hcard : ((Finset.univ : Finset (Fin N)).filter (fun v => m + k ≤ v.val)).card = N - m - k := by
+    rw [card_univ_filter_val_ge N (m + k) (by omega)]
+    omega
+  rw [hset, hcard]
+
+/-- The full four-cell table of the canonical two-pile swap:
+`[[m − k, k], [k, N − m − k]]`. -/
+theorem twoPileSwap_cell_card_table (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨0, by decide⟩, ⟨0, by decide⟩⟩).card = m - k ∧
+    ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨0, by decide⟩, ⟨1, by decide⟩⟩).card = k ∧
+    ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨1, by decide⟩, ⟨0, by decide⟩⟩).card = k ∧
+    ((positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1)) ⟨⟨1, by decide⟩, ⟨1, by decide⟩⟩).card = N - m - k :=
+  ⟨twoPileSwap_cell_zero_zero N m k hm hk0 hk1, twoPileSwap_cell_zero_one N m k hm hk0 hk1,
+    twoPileSwap_cell_one_zero N m k hm hk0 hk1, twoPileSwap_cell_one_one N m k hm hk0 hk1⟩
+
+/-- The movement table of the canonical two-pile swap **is** `twoPileTable N m k`.
+
+This is the D.5 "canonical D_k" content: `D_k` realizes the two-pile table
+`[[m − k, k], [k, N − m − k]]` while swapping the fixed contiguous
+`k`-position blocks `[m − k, m)` ↔ `[m, m + k)`. -/
+theorem twoPileSwap_movement_table (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    (fun z => (positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPileSwap N m k hm hk0 hk1) z).card) = twoPileTable N m k := by
+  funext z
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := z
+  have ha2 : a = 0 ∨ a = 1 := by
+    have h : a ≤ 1 := by omega
+    exact Nat.le_one_iff_eq_zero_or_eq_one.mp h
+  have hb2 : b = 0 ∨ b = 1 := by
+    have h : b ≤ 1 := by omega
+    exact Nat.le_one_iff_eq_zero_or_eq_one.mp h
+  rcases ha2 with rfl | rfl
+  · rcases hb2 with rfl | rfl
+    · simp [twoPileTable]
+      exact twoPileSwap_cell_zero_zero N m k hm hk0 hk1
+    · simp [twoPileTable]
+      exact twoPileSwap_cell_zero_one N m k hm hk0 hk1
+  · rcases hb2 with rfl | rfl
+    · simp [twoPileTable]
+      exact twoPileSwap_cell_one_zero N m k hm hk0 hk1
+    · simp [twoPileTable]
+      exact twoPileSwap_cell_one_one N m k hm hk0 hk1
 
 end Shufflemath.FiniteDeck
