@@ -94,8 +94,10 @@ theorem. Attribution uses keys from `references.bib` (see
 - L2: cell-partition pre-reset count / pointwise shell law / ideal TV identity
   via intersection cells. The pre-reset count and membership mass are landed
   (the nested-subtype ↔ reindexed multi-pile fiber equivalence, both card
-  cases, and the sum-over-event mass in both cases); the pointwise shell law
-  and ideal TV identity downstream remain open.
+  cases, and the sum-over-event mass in both cases); the post-reset pointwise
+  shell law is landed (`precutDestAllocLaw` / `postResetLaw` — the real
+  composition, with matching-case mass `∏ z, (|cardCells z|)! / (∏ n! × ∏ m!)`
+  and zero on the mismatch); the ideal-TV identity downstream remains open.
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.
