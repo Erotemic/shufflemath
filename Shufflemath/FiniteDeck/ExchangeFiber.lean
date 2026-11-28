@@ -78,6 +78,76 @@ noncomputable def rightColor0 (N m : Nat) (color : Fin N → Fin 2) (A : Allocat
     (k : Nat) (v : Pick (twoPileCap N m ⟨1, by omega⟩) k) : Nat :=
   (Finset.card (mapPick A ⟨1, by omega⟩ v |>.filter (fun x : Fin N => color x = 0)))
 
+/-- The generic pick family: picks of pile `i` with exactly `a0` color-0 cards.
+This is the parameterized form of `leftPickFamily` (`i = 0`) and `rightPickFamily`
+(`i = 1`) — the same def, so the two specializations are defeq. -/
+noncomputable def pickFamily (N m : Nat) (color : Fin N → Fin 2)
+    (A : Allocation N 2 (twoPileCap N m)) (i : Fin 2) (k a0 : Nat) :
+    Finset (Pick (twoPileCap N m i) k) :=
+  (Finset.univ : Finset (Pick (twoPileCap N m i) k)).filter
+    (fun u => (mapPick A i u |>.filter (fun x : Fin N => color x = 0)).card = a0)
+
+/-- **Per-family count**: the family of pile-`i` `k`-subsets with exactly `a0`
+color-0 cards has card `choose (color-0 count of pile i) a0 * choose (color-1 count of pile i) (k - a0)`.
+Proved via the `mapPick` bijection onto `pileCardSet A i k` (`card_bij'` with the
+`pickOfCardSet'` inverse — the landed round trips), then the landed
+`pileSubset_fiber_card`. -/
+theorem pickFamily_card (N m : Nat) (color : Fin N → Fin 2)
+    (A : Allocation N 2 (twoPileCap N m)) (i : Fin 2) (k a0 : Nat) (ha0 : a0 ≤ k) :
+    (pickFamily N m color A i k a0).card =
+      Nat.choose ((pileCard A i).filter (fun x : Fin N => color x = 0)).card a0 *
+        Nat.choose ((pileCard A i).filter (fun x : Fin N => color x = 1)).card (k - a0) := by
+  classical
+  have hbij : (pickFamily N m color A i k a0).card =
+      ((Finset.powersetCard k (pileCard A i)).filter
+        (fun W => (W.filter (fun x : Fin N => color x = 0)).card = a0)).card := by
+    refine Finset.card_bij'
+      (fun u _hu => mapPick A i u)
+      (fun W hW => by
+        rw [Finset.mem_filter] at hW
+        exact pickOfCardSet' A i W (fun x hx => (Finset.mem_powersetCard.mp hW.1).1 hx)
+          (Finset.mem_powersetCard.mp hW.1).2)
+      ?_ ?_ ?_ ?_
+    · intro u hu
+      simp only [pickFamily, Finset.mem_filter, Finset.mem_univ, true_and,
+        Finset.mem_powersetCard] at hu ⊢
+      exact ⟨⟨mapPick_subset A i u, mapPick_card A i u⟩, hu⟩
+    · intro W hW
+      simp only [pickFamily, Finset.mem_filter, Finset.mem_univ, true_and,
+        Finset.mem_powersetCard] at hW ⊢
+      have hsub := hW.1.1
+      have hcard := hW.1.2
+      have hval : mapPick A i (pickOfCardSet' A i W (fun x hx => hsub hx) hcard) = W :=
+        mapPick_pickOfCardSet' A i W (fun x hx => hsub hx) hcard
+      rw [hval]
+      exact hW.2
+    · intro u hu
+      simp only [pickFamily, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
+      show pickOfCardSet' A i (mapPick A i u) (fun x hx => mapPick_subset A i u hx)
+          (mapPick_card A i u) = u
+      exact pickOfCardSet'_mapPick A i k u
+    · intro W hW
+      simp only [Finset.mem_filter, Finset.mem_powersetCard] at hW ⊢
+      exact mapPick_pickOfCardSet' A i W (fun x hx => hW.1.1 hx) hW.1.2
+  rw [hbij]
+  exact pileSubset_fiber_card N color (pileCard A i) k a0 ha0
+
+/-- The left-pick family count (the `i = 0` specialization). -/
+theorem leftPickFamily_card (N m : Nat) (color : Fin N → Fin 2)
+    (A : Allocation N 2 (twoPileCap N m)) (k a0 : Nat) (ha0 : a0 ≤ k) :
+    (leftPickFamily N m color A k a0).card =
+      Nat.choose ((pileCard A ⟨0, by omega⟩).filter (fun x : Fin N => color x = 0)).card a0 *
+        Nat.choose ((pileCard A ⟨0, by omega⟩).filter (fun x : Fin N => color x = 1)).card (k - a0) :=
+  pickFamily_card N m color A ⟨0, by omega⟩ k a0 ha0
+
+/-- The right-pick family count (the `i = 1` specialization). -/
+theorem rightPickFamily_card (N m : Nat) (color : Fin N → Fin 2)
+    (A : Allocation N 2 (twoPileCap N m)) (k b0 : Nat) (hb0 : b0 ≤ k) :
+    (rightPickFamily N m color A k b0).card =
+      Nat.choose ((pileCard A ⟨1, by omega⟩).filter (fun x : Fin N => color x = 0)).card b0 *
+        Nat.choose ((pileCard A ⟨1, by omega⟩).filter (fun x : Fin N => color x = 1)).card (k - b0) :=
+  pickFamily_card N m color A ⟨1, by omega⟩ k b0 hb0
+
 /-- **Main case: the fiber is the biUnion** — when the exchanged histogram
     has total mass `m`, the fiber equals the biUnion of the per-`a0` product
     sets (filtered by `(X' 0).val ≥ (X 0).val - a0`). The honest key math step of
@@ -191,6 +261,48 @@ theorem exchangedFiber_eq_biUnion (N m : Nat) (hm : m ≤ N)
         match c with
         | ⟨0, _⟩ => exact h0'
         | ⟨1, _⟩ => exact h1')
+
+/-- **BiUnion card**: the card of the filtered biUnion (the fiber, by the landed
+equation) is the sum over the filtered index set of the product of the two
+per-family counts. -/
+theorem fiberBiUnion_card (N m : Nat) (color : Fin N → Fin 2)
+    (A : Allocation N 2 (twoPileCap N m)) (k : Nat) (X' : Hist2 N) :
+    (fiberBiUnion N m color A k X').card =
+      ∑ a0 ∈ Finset.filter (fun a0 => (X' 0).val ≥ (histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)
+          (Finset.range (k + 1)),
+        (leftPickFamily N m color A k a0).card *
+          (rightPickFamily N m color A k ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0))).card := by
+  classical
+  have hdisj : (↑(Finset.filter (fun a0 => (X' 0).val ≥ (histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0) (Finset.range (k + 1))) : Set Nat).PairwiseDisjoint
+      (fun a0 => leftPickFamily N m color A k a0 ×ˢ
+        rightPickFamily N m color A k ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0))) := by
+    intros a _ b _ hne
+    change Disjoint (leftPickFamily N m color A k a ×ˢ rightPickFamily N m color A k ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a))) _
+    rw [Finset.disjoint_iff_ne]
+    intro x hx y hy heq
+    simp only [leftPickFamily, rightPickFamily, Finset.mem_product, Finset.mem_filter,
+      Finset.mem_univ, true_and] at hx hy
+    subst heq
+    exact hne (hx.1.symm.trans hy.1)
+  rw [fiberBiUnion, Finset.card_biUnion hdisj]
+  apply Finset.sum_congr rfl
+  intro a0 _
+  rw [Finset.card_product]
+
+/-- **Fiber card**: the card of the exchanged-allocation fiber (which equals the
+filtered biUnion by the landed `exchangedFiber_eq_biUnion`) is the sum over the
+filtered index set of the product of the two per-family counts. -/
+theorem exchangedFiber_card (N m : Nat) (hm : m ≤ N) (color : Fin N → Fin 2)
+    (hij : (⟨0, by omega⟩ : Fin 2) ≠ ⟨1, by omega⟩)
+    (A : Allocation N 2 (twoPileCap N m)) (k : Nat) (X' : Hist2 N)
+    (hsum : (X' 0).val + (X' 1).val = m) :
+    (exchangedFiber N m color A k hij X').card =
+      ∑ a0 ∈ Finset.filter (fun a0 => (X' 0).val ≥ (histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0)
+          (Finset.range (k + 1)),
+        (leftPickFamily N m color A k a0).card *
+          (rightPickFamily N m color A k ((X' 0).val - ((histObs N color (pileCard A ⟨0, by omega⟩) ⟨0, by omega⟩).val - a0))).card := by
+  rw [exchangedFiber_eq_biUnion N m hm color hij A k X' hsum]
+  exact fiberBiUnion_card N m color A k X'
 
 end FiniteDeck
 end Shufflemath
