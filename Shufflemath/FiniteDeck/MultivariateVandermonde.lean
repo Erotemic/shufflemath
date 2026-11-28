@@ -167,4 +167,17 @@ theorem multivariate_vandermonde (c : ℕ) : ∀ M (r : Fin c → ℕ) (m : ℕ)
     rw [Fin.sum_univ_succ]
     exact H
 
+/-- **The per-pile numerator total (finite-`c` lumped kernels).** Summing the
+product of per-category binomials over every allocation of `k` cards across the
+categories with capacities `X j` — with the components bounded by the total
+capacity `ΣX` — recovers the universal per-pile denominator `choose (ΣX) k`.
+This is the direct `Fin c → ℕ`/`Fin c → Fin (ΣX+1)`-indexed form of the
+per-pile T5 denominator — the Fin-c counterpart of the list-form
+`histAllocSum_choose`, used for the Fin-c-indexed lumped kernels. -/
+theorem fin_lumpedNum_sum (c : ℕ) (X : Fin c → ℕ) (k : ℕ) (hX : k ≤ Finset.univ.sum X) :
+    ∑ a ∈ (Finset.univ : Finset (Fin c → Fin (Finset.univ.sum X + 1))).filter
+        (fun a => (∑ j, (a j).val) = k),
+        ∏ j, Nat.choose (X j) (a j).val = Nat.choose (Finset.univ.sum X) k :=
+  multivariate_vandermonde c (Finset.univ.sum X) X k hX
+
 end Shufflemath.FiniteDeck

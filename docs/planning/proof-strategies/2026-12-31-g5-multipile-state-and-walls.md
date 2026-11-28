@@ -218,7 +218,12 @@ induction on `c` (the zero case is a single-element or empty fiber; the
 succ case re-indexes the tail through `Fin.consEquiv`/`Fintype.sum_prod_type`,
 applies the IH at `m - a.val`, and closes the outer sum via the two-way
 `Nat.add_choose_eq`).  Self-contained (Mathlib only); zero warnings; wired
-into the aggregator and verify script.  **Next B4:** the per-allocation
+into the aggregator and verify script.  As a thin corollary, the same module
+now also proves `fin_lumpedNum_sum` — the per-pile numerator total: the sum of
+the product of per-category binomials over every allocation of `k` cards across
+the categories (components bounded by `ΣX`) equals `choose (ΣX) k`, the direct
+Fin-c-indexed per-pile denominator for the `Fin c → ℕ` lumped kernels — with the
+same `m ≤ M` hypothesis as the base identity.  **Next B4:** the per-allocation
 *numerator* (multivariate
 hypergeometric mass for a fixed `(a,b)`) and the stationary law.
 
