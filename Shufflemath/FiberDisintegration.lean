@@ -234,6 +234,78 @@ theorem stationary_disintegrates_of_mass
   rw [hstationary]
   exact marginal_comp_fiber_eq_uniform observe hsurj
 
+/-! ### Abstract TV lift isometry (L2a) -/
+
+/-- The named observation-form stochastic-lift TV isometry: for a stochastic
+lift `L` with an exact deterministic readout `obs` (`comp L (deterministic obs)
+= identity`), applying the same lift to two coarse distributions preserves
+their total variation exactly.
+
+This is the observation-style corollary of `FiberLifting.tv_apply_eq_of_leftInverse`
+(the general left-inverse form, already in the library).  Originally the
+`dev/inkling-hints/2026-11-28-literature/TVLiftSeeds.lean` `tv_lift_isometry_seed`. -/
+theorem tv_lift_isometry (L : FiniteKernel α β) (obs : β → α)
+    (hrec : FiniteKernel.comp L (FiniteKernel.deterministic obs) =
+      FiniteKernel.identity) (μ ν : Dist α) :
+    Dist.tv (FiniteKernel.apply μ L) (FiniteKernel.apply ν L) = Dist.tv μ ν :=
+  FiberLifting.tv_apply_eq_of_leftInverse L
+    (FiniteKernel.deterministic obs) hrec μ ν
+
+/-- **Fiber-lift TV isometry** (L2a): the uniform-fiber lift preserves the
+TV of coarse distributions exactly.  The deterministic readout is the
+observation itself; its exactness is `fiberLaw_recovers`. -/
+theorem tv_fiber_lift (obs : β → α)
+    (hs : Function.Surjective obs) (μ ν : Dist α) :
+    Dist.tv (FiniteKernel.apply μ (fiberLaw obs hs))
+      (FiniteKernel.apply ν (fiberLaw obs hs)) = Dist.tv μ ν :=
+  tv_lift_isometry (fiberLaw obs hs) obs (fiberLaw_recovers obs hs) μ ν
+
+/-- **Fiber-lift vs the uniform target**: the TV of the lifted coarse law
+to the full uniform target is exactly the TV of the coarse law to the
+marginal.  Via `marginal_comp_fiber_eq_uniform` (the lifted marginal is the
+full uniform law) and the fiber-lift isometry. -/
+theorem tv_fiber_uniform (obs : β → α)
+    (hs : Function.Surjective obs) (μ : Dist α) :
+    Dist.tv (FiniteKernel.apply μ (fiberLaw obs hs)) (GSR.uniformDist β) =
+      Dist.tv μ (marginalLaw obs) := by
+  rw [← marginal_comp_fiber_eq_uniform obs hs]
+  exact tv_fiber_lift obs hs μ (marginalLaw obs)
+
+/-- **Generic uniform pushforward count**: the mass at `y` of the pushforward
+of the uniform law under `f` is the `y`-fiber card fraction.  Reused for
+label and cut fibers. -/
+theorem mapUniformFiberMass [Nonempty α] (f : α → β) (y : β) :
+    Dist.mass ((GSR.uniformDist α).map f) y =
+      (Fintype.card {x : α // f x = y} : Rat) / (Fintype.card α : Rat) := by
+  classical
+  rw [Dist.map_mass_eq_univ_fiber]
+  simp only [GSR.mass_uniformDist]
+  rw [sum_if_constant]
+  simp only [Fintype.card_subtype, div_eq_mul_inv]
+
+/-- **A normalized mass constant on one fiber is the uniform conditional.**
+If `dist.mass μ y` is `c` when `obs y = x` and `0` otherwise, then `μ` is the
+uniform fiber law over `x`. -/
+theorem constant_fiber_mass (obs : β → α)
+    (hs : Function.Surjective obs) (x : α) (μ : Dist β) (c : Rat)
+    (hm : ∀ y, Dist.mass μ y = if obs y = x then c else 0) :
+    μ = fiberLaw obs hs x := by
+  classical
+  have hsum := Dist.sum_mass μ
+  rw [Finset.sum_congr rfl (fun y _ => hm y), sum_if_constant] at hsum
+  have hmul : ((fiberSet obs x).card : Rat) * c = 1 := by
+    simpa only [fiberSet] using hsum
+  have hne : ((fiberSet obs x).card : Rat) ≠ 0 := by
+    exact_mod_cast Nat.ne_of_gt (fiber_card_pos obs hs x)
+  have hc : c = ((fiberSet obs x).card : Rat)⁻¹ := by
+    calc
+      c = ((fiberSet obs x).card : Rat)⁻¹ * (((fiberSet obs x).card : Rat) * c) := by
+        rw [← mul_assoc, inv_mul_cancel₀ hne, one_mul]
+      _ = ((fiberSet obs x).card : Rat)⁻¹ := by rw [hmul, mul_one]
+  ext y
+  change Dist.mass μ y = Dist.mass (fiberLaw obs hs x) y
+  rw [hm, hc, fiberLaw_mass]
+
 end FiberDisintegration
 end Shufflemath
 end

@@ -50,7 +50,7 @@ theorem. Attribution uses keys from `references.bib` (see
 | Seed | Destination | Status |
 |---|---|---|
 | `dev/inkling-hints/2026-11-28/OperationalSeeds.lean` — list append/power/cost algebra (C4) | L1 | LANDED — algebra promoted to `FiniteDeck/RiffleSchedule.lean`; the canonical theorem is `riffleSchedule_22_21_cost_and_certificate` |
-| `dev/inkling-hints/2026-11-28-literature/TVLiftSeeds.lean` — TV lift isometry, `mapUniformFiberMass_seed` | L2a | DRAFT |
+| `dev/inkling-hints/2026-11-28-literature/TVLiftSeeds.lean` — TV lift isometry, `mapUniformFiberMass_seed`, `constant_fiber_mass_seed`, `tv_fiber_uniform_seed` | L2a | LANDED — promoted to `Shufflemath/FiberDisintegration.lean` as `tv_lift_isometry`, `tv_fiber_lift`, `tv_fiber_uniform`, `mapUniformFiberMass`, `constant_fiber_mass` |
 | `dev/inkling-hints/2026-11-28-literature/RedistributionSeeds.lean` — `source_owner_seed`, `dest_owner_seed`, `twoAllocations_iff_cells_seed` | L2b | DRAFT |
 | `dev/inkling-hints/2026-11-28-literature/ExactGSREvalSeeds.lean` — executable Worpitzky / TV evaluation | L3a–L3c | DRAFT |
 | `dev/inkling-hints/2026-11-28/ScheduleAlgebraSeeds.lean` — C3 mixed exchange/local square | C3 | DRAFT |
