@@ -250,9 +250,19 @@ to `choose m k * choose (Σ r - m) k` and, divided by the same universal denomin
 `D`, equals `1`.  Build green (9051 jobs, 37 tests OK).  Numerically verified
 independently (Python brute-force) across c=2 (r=[3,3], [4,4], [2,2], [2,2] with k=1) and
 c=3 (r=[3,3,2] k=1, r=[2,2,2] k=1, r=[3,3,3] k=2) — row-sum = exactly 1.0000000000 for
-every valid X (28 cases).  **Still open (the identified next leg):** the general-`c`
-π-stationarity (`∑_X π(X) K(X→Y) = π(Y)`) — needs the π-weighted `stationary_inner`
-one-term survivor collapse + Fubini/Vandermonde assembly.
+every valid X (28 cases).  **LANDED (session 126, 2026-11-28):** the general-`c` π-stationarity is now proven —
+`stationary_inner_C` (the π-weighted one-term survivor collapse, session 125) and the outer
+Fubini/Vandermonde assembly `histogramTransitionC_stationary` (session 126: the `(X, a, b)` Fubini,
+the per-`(a,b)` one-term collapse, the `pi(Y)*sw(Y)/D` re-factorization over the `b`-sum, and the two
+`fin_lumpedNum_sum_k` factorizations canceling with the universal denominator). Assembled as the
+headline `histogramTransitionC_stochastic_stationary` (row-sum 1 ∧ πK = π ∧ total mass = 1, general-`c`
+analogue of the two-pile `histogramExchange_stochastic_stationary`). The general-`c` histogram-level
+exchange kernel is now a **stochastic π-preserving kernel** over the valid histogram carrier —
+follow-ups 4b/4c/4d are all landed. What remains (the recorded next leg): the full G5capstone
+kernel-equality headline tying the fiber structure to the exchange dynamics (the histogram-level
+lumped kernel identified with the raw allocation-level exchange kernel pushed forward through
+the histogram observation — the `Sigma`-lumping route remains Fintype-walled, and the honest
+not-yet-landed form is the raw `histogramTransitionC_stochastic_stationary` headline itself).
 
 **2026-11-27 follow-up 4a (Fin-indexed multivariate Vandermonde):**
 the *finite-`c`* spelling of the denominator identity is now landed in
@@ -689,9 +699,9 @@ states `histAllocSum (List.ofFn X) k = choose (Finset.univ.sum X) k`, so the `Fi
 the antidiagonal-route total with no new machinery. Verified (lake build + full 37-test gate green).
 
 **What remains (the G5capstone), honestly:**
-1. The *histogram-level* lumped kernel — derive `Pr(a,b|X) = [∏_c C(X_{i,c},a_c)·C(X_{j,c},b_c)] / [C(n_i,k)·C(n_j,k)]` from the allocation chain (the list-based `histAllocSum` Vandermonde is the clean route; the `Sigma`-lumping route is Fintype-walled) and prove its row-sum/stochastic + column-sum/symmetry.
-2. The *multivariate-hypergeometric stationary law* `π K = π` (the T2 `π` from `docs/planning/roadmaps/2026-11-15-arbitrary-finite-deck-generalization.md` line ~107, not landed anywhere in the repo).
-3. The full `G5capstone` kernel-equality headline tying the fiber structure to the exchange dynamics.
+1. The *histogram-level* lumped kernel — derive `Pr(a,b|X) = [∏_c C(X_{i,c},a_c)·C(X_{j,c},b_c)] / [C(n_i,k)·C(n_j,k)]` from the allocation chain (the list-based `histAllocSum` Vandermonde is the clean route; the `Sigma`-lumping route is Fintype-walled) and prove its row-sum/stochastic + column-sum/symmetry. — **PARTIALLY LANDED (session 126, 2026-11-28):** the general-`c` histogram-level kernel is now a *stochastic π-preserving* kernel over the valid histogram carrier (`histogramTransitionC_stochastic_stationary`); the remaining gap is deriving it *from the allocation chain* (the pushforward identification), not the algebraic identities.
+2. The *multivariate-hypergeometric stationary law* `π K = π` (the T2 `π` from `docs/planning/roadmaps/2026-11-15-arbitrary-finite-deck-generalization.md` line ~107, not landed anywhere in the repo). — **LANDED (session 126):** the general-`c` π-stationarity is now proved over the valid histogram carrier (`histogramTransitionC_stationary`); the T2 `π` over the allocation chain remains the fiber-level open leg.
+3. The full `G5capstone` kernel-equality headline tying the fiber structure to the exchange dynamics. — **REMAINING:** the kernel-equality between the raw allocation-level exchange kernel and the histogram-level lumped kernel (the pushforward identification).
 
 The numeric machinery is fully proven; the remaining items are genuinely-open
 combinatorial identities (the lumped detailed balance), not improvable tactics or
