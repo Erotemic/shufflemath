@@ -251,5 +251,91 @@ theorem lumpedTransition_factors (c : ℕ) (X Y : Fin c → ℕ) (k : ℕ) (a b 
   push_cast
   ring
 
+
+/-! ## The per-category factorial rewrite at arbitrary `c` (the detailed-balance core)
+
+The algebraic core of the general-`c` stationary law (`πK = π` for the lumped
+two-pile kernel): the factorization of the per-category joint numerator —
+`choose (r_j) (X_j) * choose (X_j) (a_j) * choose (r_j - X_j) (b_j)` — equal to
+the post-exchange per-category weight — `choose (r_j) (X_j - a_j + b_j) * choose (X_j - a_j + b_j) (b_j) * choose (r_j - (X_j - a_j + b_j)) (a_j)` — is the
+"0-cat" rewrite that the two-pile/two-color stationary proof uses in
+`HistogramFiber.lean` (`choose_rewrite_zero_cat`).  This module lifts the
+identity to the **product over categories** (`∏_c`), so the general-`c`
+detailed balance can be reduced to a per-category application instead of a
+fresh global argument.  The proof is the same factorial-cancellation argument
+— both sides multiply by the same denominator to `r_j.factorial` — and it is
+self-contained here (identical to the two-pile lemma's proof) rather than an
+import from `HistogramFiber.lean`, which would drag the whole BL surface into
+this leaf module. -/
+
+/-- The per-category rewrite identity (the two-pile form, here reusable as a
+    self-contained private fact for the product lift below): for a single
+    category with total `r`, left-pile per-category count `X`, removed
+    `a`, added `b`, and a fully-valid exchange (`a ≤ X`, `b ≤ r - X`,
+    `X ≤ r`), the per-category joint numerator `choose r X * choose X a *
+    choose (r - X) b` equals the post-exchange per-category weight
+    `choose r (X - a + b) * choose (X - a + b) b * choose (r - (X - a + b)) a`. -/
+private theorem choose_rewrite_zero_cat_all (r X a b : ℕ)
+    (ha : a ≤ X) (hb : b ≤ r - X) (hXr0 : X ≤ r) :
+    Nat.choose r X * Nat.choose X a * Nat.choose (r - X) b =
+      Nat.choose r (X - a + b) * Nat.choose (X - a + b) b * Nat.choose (r - (X - a + b)) a := by
+  have hYle : X - a + b ≤ r := by omega
+  have hYA : b ≤ X - a + b := by omega
+  have hRYa : a ≤ r - (X - a + b) := by omega
+  have hDpos : a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial ≠ 0 := by
+    exact Nat.mul_ne_zero (Nat.mul_ne_zero (Nat.mul_ne_zero
+      (Nat.factorial_ne_zero a) (Nat.factorial_ne_zero (X - a)))
+      (Nat.factorial_ne_zero b)) (Nat.factorial_ne_zero (r - X - b))
+  have hL : (Nat.choose r X * Nat.choose X a * Nat.choose (r - X) b) *
+      (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) = r.factorial := by
+    have hassoc : (Nat.choose r X * Nat.choose X a * Nat.choose (r - X) b) *
+        (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) =
+        Nat.choose r X * (Nat.choose X a * a.factorial * (X - a).factorial) *
+          (Nat.choose (r - X) b * b.factorial * (r - X - b).factorial) := by ring
+    rw [hassoc, Nat.choose_mul_factorial_mul_factorial ha, Nat.choose_mul_factorial_mul_factorial hb]
+    exact Nat.choose_mul_factorial_mul_factorial hXr0
+  have hR : (Nat.choose r (X - a + b) * Nat.choose (X - a + b) b *
+        Nat.choose (r - (X - a + b)) a) *
+      (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) = r.factorial := by
+    have h4 : Nat.choose (X - a + b) b * b.factorial * ((X - a + b) - b).factorial = (X - a + b).factorial :=
+      Nat.choose_mul_factorial_mul_factorial hYA
+    have h5 : Nat.choose (r - (X - a + b)) a * a.factorial * ((r - (X - a + b)) - a).factorial = (r - (X - a + b)).factorial :=
+      Nat.choose_mul_factorial_mul_factorial hRYa
+    have h6 : Nat.choose r (X - a + b) * (X - a + b).factorial * (r - (X - a + b)).factorial = r.factorial :=
+      Nat.choose_mul_factorial_mul_factorial hYle
+    have e1' : X - a = (X - a + b) - b := by omega
+    have e2' : r - X - b = r - (X - a + b) - a := by omega
+    have hassoc : (Nat.choose r (X - a + b) * Nat.choose (X - a + b) b *
+        Nat.choose (r - (X - a + b)) a) *
+        (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) =
+        Nat.choose r (X - a + b) * (Nat.choose (X - a + b) b * b.factorial * ((X - a + b) - b).factorial) *
+          (Nat.choose (r - (X - a + b)) a * a.factorial * ((r - (X - a + b)) - a).factorial) := by
+      rw [show (X - a).factorial = ((X - a + b) - b).factorial from congrArg Nat.factorial e1',
+          show (r - X - b).factorial = (r - (X - a + b) - a).factorial from congrArg Nat.factorial e2']
+      ring
+    rw [hassoc, h4, h5]
+    exact h6
+  have hstep : (Nat.choose r X * Nat.choose X a * Nat.choose (r - X) b) *
+      (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) =
+      (Nat.choose r (X - a + b) * Nat.choose (X - a + b) b * Nat.choose (r - (X - a + b)) a) *
+      (a.factorial * (X - a).factorial * b.factorial * (r - X - b).factorial) := by
+    rw [hL, hR]
+  exact mul_right_cancel₀ hDpos hstep
+
+/-- **The per-category rewrite, lifted to the product over the `c` categories.**
+    For a valid exchange (per-category `a_j ≤ X_j`, `b_j ≤ r_j - X_j`,
+    `X_j ≤ r_j`), the joint two-pile per-category numerator factorizes through
+    the exchanged histogram `Y_j = X_j - a_j + b_j` as `∏_j choose (r_j) (Y_j) * choose (Y_j) (b_j) * choose (r_j - Y_j) (a_j)`.
+    This is the detailed-balance identity the general-`c` `πK = π` proof
+    needs — the one algebraic step in the `∑_{a,b}` re-indexing that
+    rewrites the pre-exchange numerator into the post-exchange one. -/
+theorem choose_rewrite_product (c : ℕ) (r X a b : Fin c → ℕ)
+    (ha : ∀ j, a j ≤ X j) (hb : ∀ j, b j ≤ r j - X j) (hXr0 : ∀ j, X j ≤ r j) :
+    (Finset.univ : Finset (Fin c)).prod (fun j => (Nat.choose (r j) (X j) * Nat.choose (X j) (a j) * Nat.choose (r j - X j) (b j))) =
+      (Finset.univ : Finset (Fin c)).prod (fun j => (Nat.choose (r j) (X j - a j + b j) * Nat.choose (X j - a j + b j) (b j) * Nat.choose (r j - (X j - a j + b j)) (a j))) := by
+  apply Finset.prod_congr rfl
+  intro j _
+  exact choose_rewrite_zero_cat_all (r j) (X j) (a j) (b j) (ha j) (hb j) (hXr0 j)
+
 end FiniteDeck
 end Shufflemath
