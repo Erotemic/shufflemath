@@ -321,6 +321,19 @@ theorem compPow_rhoRoundFiniteCorrected_apply_pointMass (N m : Nat) (hm : m ≤ 
         (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected N m hm hLpos hRpos (2 ^ t) (by positivity))) := by
   rw [compPow_rhoRoundFiniteCorrected]
 
+/-- **The per-deck unequal-alphabets corrected composition pin** — the per-deck law-level
+    form of the unequal-alphabets composition `compPow_rhoRoundFiniteCorrectedU`: the
+    `t`-fold `(aL, aR)`-label corrected kernel applied to a deterministic start `d` is
+    exactly the `(aL^t, aR^t)`-label corrected kernel at `d`. -/
+theorem compPow_rhoRoundFiniteCorrectedU_apply_pointMass (N m : Nat) (hm : m ≤ N)
+    (hLpos : 0 < m) (hRpos : 0 < N - m) (aL aR : Nat) (haL : 0 < aL) (haR : 0 < aR)
+    (t : Nat) (d : FiniteDeck.Deck N) :
+    FiniteKernel.apply (Dist.pointMass d)
+        (FiniteKernel.compPow (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrectedU N m hm hLpos hRpos aL haL aR haR)) t) =
+      FiniteKernel.apply (Dist.pointMass d)
+        (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrectedU N m hm hLpos hRpos (aL ^ t) (pow_pos haL t) (aR ^ t) (pow_pos haR t))) := by
+  rw [compPow_rhoRoundFiniteCorrectedU]
+
 section CorrectedFiniteLaw
 
 /-- The concrete orientation-corrected 99-card finite law: the inversion of the
