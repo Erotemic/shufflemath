@@ -119,4 +119,65 @@ theorem localTVNum_two_one : localTVNum 2 1 = 2 := by decide
 theorem productTVNum_2_3 : productTVNum 2 3 2 3 = 816 := by decide
 theorem productTVDen_2_3 : productTVDen 2 3 2 3 = 2592 := by decide
 
+/-!
+## E.2 planning primitives: cumulative required-increase masks
+
+The shift-bijection in E.2 needs a small cumulative-count function `c(i)`
+counting the required-increase mask over the first `i` positions, with
+`c(i) ≤ i`, `i ≤ j → c(i) ≤ c(j)`, and `c(n - 1) = |{i | mask i}|` (the total
+mask count — the shape of the descent mask). No semantic claim is made here;
+the shifted-subset enumeration and the Eulerian-count bridge remain open.
+-/
+
+/-- The cumulative required-increase mask over the first `i` positions:
+the number of positions `j : Fin (n - 1)` with `j.val < i` and `mask j = true`. -/
+def maskCum (mask : Fin (n - 1) → Bool) (i : Nat) : Nat :=
+  ((Finset.univ : Finset (Fin (n - 1))).filter (fun j : Fin (n - 1) => (j : Nat) < i)).sum
+    (fun j => if mask j then 1 else 0)
+
+/-- `c(i) ≤ i`: at most one unit per position in the first `i` slots. -/
+theorem maskCum_le_self (mask : Fin (n - 1) → Bool) (i : Nat) :
+    maskCum mask i ≤ i := by
+  unfold maskCum
+  calc ((Finset.univ : Finset (Fin (n - 1))).filter (fun j : Fin (n - 1) => (j : Nat) < i)).sum
+        (fun j => if mask j then 1 else 0)
+      ≤ ((Finset.univ : Finset (Fin (n - 1))).filter (fun j : Fin (n - 1) => (j : Nat) < i)).sum
+        (fun _ => 1) :=
+        Finset.sum_le_sum (fun j _ => by split <;> simp)
+    _ = ((Finset.univ : Finset (Fin (n - 1))).filter (fun j : Fin (n - 1) => (j : Nat) < i)).card := by
+        rw [Finset.sum_const_nat (fun _ _ => rfl), mul_one]
+    _ ≤ i := by
+        rw [← Fintype.card_subtype (fun j : Fin (n - 1) => (j : Nat) < i)]
+        have hb : Fintype.card {j : Fin (n - 1) // (j : Nat) < i} ≤ Fintype.card (Fin i) :=
+          Fintype.card_le_of_injective (fun j : {j : Fin (n - 1) // (j : Nat) < i} =>
+            (⟨j.1.val, by exact j.2⟩ : Fin i)) (fun a b hab => by
+            have hv : a.1.val = b.1.val := by
+              have := congrArg Fin.val hab
+              simpa using this
+            exact Subtype.ext (Fin.ext hv))
+        exact hb.trans (by simp)
+
+/-- `c(i) ≤ c(j)` for `i ≤ j`: the prefix sums are monotone. -/
+theorem maskCum_mono (mask : Fin (n - 1) → Bool) {i j : Nat} (h : i ≤ j) :
+    maskCum mask i ≤ maskCum mask j := by
+  unfold maskCum
+  have hs : (Finset.univ : Finset (Fin (n - 1))).filter (fun x : Fin (n - 1) => (x : Nat) < i) ⊆
+      (Finset.univ : Finset (Fin (n - 1))).filter (fun x : Fin (n - 1) => (x : Nat) < j) := by
+    intro x hx
+    have hx2 := Finset.mem_filter.mp hx
+    exact Finset.mem_filter.mpr ⟨hx2.1, lt_of_lt_of_le hx2.2 h⟩
+  apply Finset.sum_le_sum_of_subset_of_nonneg hs (fun x hx hxj => Nat.zero_le _)
+
+/-- `c(n - 1) = |{i | mask i}|`: the full cumulative count over the whole mask. -/
+theorem maskCum_full (mask : Fin (n - 1) → Bool) :
+    maskCum mask (n - 1) =
+      ((Finset.univ : Finset (Fin (n - 1))).filter (fun j => mask j = true)).card := by
+  classical
+  unfold maskCum
+  rw [show (Finset.univ : Finset (Fin (n - 1))).filter (fun j : Fin (n - 1) => (j : Nat) < n - 1) = Finset.univ from by
+      ext x
+      simp]
+  rw [Finset.sum_boole (fun j => mask j = true) Finset.univ]
+  rfl
+
 end Shufflemath.FiniteDeck
