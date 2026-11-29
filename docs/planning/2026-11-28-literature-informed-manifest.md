@@ -148,7 +148,8 @@ theorem. Attribution uses keys from `references.bib` (see
   at TV exactly `1 − choose(m,k) · choose(N−m,k) / choose(N,m)` from the uniform deck — D.5's one-cut
   lower bound, closed form, at the canonical swap); the fixed-k ideal-TV identity is landed (`ideal_tv_pointMass_eq_
   one_sub_wStarMass` / `ideal_tv_pointMass_ge_one_sub_wStarMass` — the one-cut
-  protocol's ideal error at any reachable table `t`); the two-pile
+  protocol's ideal error at any reachable table `t`); the two-pile characterization is landed
+  (`twoPile_obsTable_row_sum` / `twoPile_obsTable_col_sum` — the two cells of a fixed source row / destination column partition the corresponding source-`i`/destination-`j` card set, via `Finset.card_biUnion` over a pairwise-disjoint `cardCells` family; and `twoPile_obsTable_eq` — the observed two-pile table is exactly the canonical `twoPileTable N m k` with `k = t_{1,0}`, the four-cell values `t_{00} = m−k` / `t_{01} = k` / `t_{11} = N−m−k` falling out by `omega` after the row/col sum facts are rewritten to the card-`m`/`N−m` values and decomposed via `Fin.sum_univ_two`); the two-pile
   specialization of both sides is landed on the concrete equal-capacities
   partition (`twoPilePartition` / `twoPilePartition_isPartition` /
   `twoPilePartition_card` / `twoPilePartition_prod_n` / `twoPile_table_prod_fact`
