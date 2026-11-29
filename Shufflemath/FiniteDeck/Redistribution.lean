@@ -2604,6 +2604,38 @@ theorem tv_finiteActual_le_ideal_add_budgets_capped
     hP_bound hQ_bound (Dist.tv_le_one _ _)
 
 
+/-- **The pre/post triangle upper bound at a general start**: the ideal leg
+is the exact membership-TV identity (fiber-lift invariance — `TV` of the
+composed ideal law to the uniform deck equals `TV` of the pre-cut
+destination-allocation law to the marginal of the uniform deck), not the
+trivial cap-1 bound.  For any deterministic start, the actual composed law
+is at TV at most `δP + δQ + TV(membership law, marginal)` from the uniform
+deck — the general-start sharpening of `tv_finiteActual_le_ideal_add_budgets_capped`. -/
+theorem tv_finiteActual_le_ideal_add_budgets_membership
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N)
+    (F_P : FiniteKernel (Allocation N p (fun i => (P i).card)) (Deck N))
+    (F_Q : FiniteKernel (Allocation N q (fun j => (Q j).card)) (Deck N))
+    (δP δQ : Rat)
+    (hP_bound : ∀ a, Dist.tv (F_P a)
+      (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+        (obsAlloc_surj P hP) a) ≤ δP)
+    (hQ_bound : ∀ a, Dist.tv (F_Q a)
+      (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc Q hQ)
+        (obsAlloc_surj Q hQ) a) ≤ δQ) :
+    Dist.tv (finiteActualLaw P hP Q hQ d D F_P F_Q)
+        (GSR.uniformDist (Deck N)) ≤
+      δP + δQ +
+        Dist.tv (precutDestAllocLaw P hP Q hQ d D)
+          (Shufflemath.FiberDisintegration.marginalLaw (obsAlloc Q hQ)) := by
+  apply tv_finiteActual_le_ideal_add_budgets P hP Q hQ d D F_P F_Q δP δQ
+    (Dist.tv (precutDestAllocLaw P hP Q hQ d D)
+      (Shufflemath.FiberDisintegration.marginalLaw (obsAlloc Q hQ)))
+  · exact hP_bound
+  · exact hQ_bound
+  · exact le_of_eq (postResetLaw_tv_eq_precutDestAllocLaw_tv P hP Q hQ d D)
+
 /-- **The projection lower bound (D.4)**: for any deterministic observation,
 the actual composed law's TV to the uniform deck is at least the TV of its
 projection (data processing — pushing two laws through the same deterministic

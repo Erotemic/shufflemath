@@ -193,7 +193,12 @@ theorem. Attribution uses keys from `references.bib` (see
   composed ideal schedule with final reset is at TV exactly the TV of its
   destination-allocation projection (the pre-cut membership law) to the
   marginal of the uniform deck: membership TV equals full ideal TV for
-  deterministic cuts with a final reset; and the two-pile k-indexed
+  deterministic cuts with a final reset; the general-start pre/post
+  triangle upper bound is landed (`tv_finiteActual_le_ideal_add_budgets_membership` —
+  the ideal leg carried as the exact membership-TV identity rather than the
+  trivial cap-1 bound, so for any deterministic start the actual composed
+  law is at TV at most `δP + δQ + TV(membership law, marginal)` from the
+  uniform deck); and the two-pile k-indexed
   carrier normalization is landed:
   `twoPile_choose_carrier_sum_nat` (the sum over the valid `k ≤ min m (N−m)`
   values of `choose(m,k) · choose(N−m,k)` is exactly `choose(N,m)` — the two-pile
