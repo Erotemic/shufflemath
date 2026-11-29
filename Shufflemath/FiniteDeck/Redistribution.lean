@@ -2694,5 +2694,164 @@ theorem ideal_tv_twoPile_N4_m2_k2 :
     1 - (Nat.choose 2 2 : Rat) * (Nat.choose 2 2 : Rat) / (Nat.choose 4 2 : Rat) = 5 / 6 := by
   norm_num [Nat.choose]
 
-end Shufflemath.FiniteDeck
+/-! ### The literal k-indexed two-pile random-size cut (§3.1 — L2c)
 
+The **actual** hypergeometric-size mixture of concrete `twoPileSwap` kernels:
+the k-carrier `Fin (min m (N - m) + 1)` with the Fisher–Yates masses
+`wK(k) = choose(m,k) · choose(N−m,k) / choose(N,m)`, and the per-`k` kernel
+being the fixed-`k` positional block swap.  The mixture law (join over the
+carrier) of the pre-cut destination-allocation laws has at every destination
+allocation `A` the uniform mass `1/choose(N,m)` — the actual pre-cut +
+sampled-cut membership law, independent of the start deck `d`.  Only the `k`
+matching the observed table contributes, collapsing `wK`'s denominator against
+the per-`k` closed-form mass.  This is the literal mixture the matrix row L2c
+asks for; the D.5 headline (`twoPile_randomSizeCut_ideal_apply`) is the
+shell-level specialization over the `w_star` carrier, a different (coarser)
+statement. -/
+
+/-- The k-carrier for the two-pile random-size cut: the valid `k` values
+`0 ≤ k ≤ min m (N - m)`. -/
+abbrev TwoPileK (N m : Nat) : Type := Fin (min m (N - m) + 1)
+
+/-- The two-pile fixed-`k` positional block swap as a `Deck N` — the
+deterministic positional cut at valid `k`. -/
+noncomputable def twoPileCut (N m : Nat) (hm : m ≤ N) (k : TwoPileK N m) : Deck N :=
+  twoPileSwap N m k.val hm
+    (by have h := k.isLt; have hmin := min_le_left m (N - m); omega)
+    (by have h := k.isLt; have hmin := min_le_right m (N - m); omega)
+
+/-- The two-pile Fisher–Yates law over the k-carrier — the literal k-indexed
+`wK`: `wK(k) = choose(m,k) · choose(N−m,k) / choose(N,m)`. -/
+noncomputable def twoPileWK (N m : Nat) (hm : m ≤ N) : Dist (TwoPileK N m) :=
+  Dist.ofFun
+    (fun k => (Nat.choose m k.val : Rat) * (Nat.choose (N - m) k.val : Rat) / (Nat.choose N m : Rat))
+    (fun k => by positivity)
+    (by
+      have hsum : (∑ k : TwoPileK N m, (Nat.choose m k.val : Rat) * (Nat.choose (N - m) k.val : Rat) / (Nat.choose N m : Rat)) =
+          ∑ i ∈ Finset.range (min m (N - m) + 1), (Nat.choose m i : Rat) * (Nat.choose (N - m) i : Rat) / (Nat.choose N m : Rat) := by
+        rw [Fin.sum_univ_eq_sum_range (fun i => (Nat.choose m i : Rat) * (Nat.choose (N - m) i : Rat) / (Nat.choose N m : Rat)) (min m (N - m) + 1)]
+      rw [hsum]
+      exact twoPile_choose_carrier_sum N m hm)
+
+/-- The mass of the k-carrier law — the closed form of `wK`. -/
+theorem twoPileWK_mass (N m : Nat) (hm : m ≤ N) (k : TwoPileK N m) :
+    Dist.mass (twoPileWK N m hm) k =
+      (Nat.choose m k.val : Rat) * (Nat.choose (N - m) k.val : Rat) / (Nat.choose N m : Rat) :=
+  Dist.mass_ofFun _ _ _ k
+
+/-- The literal k-indexed two-pile random-size cut mixture: the k-sampled law
+of the fixed-`k` positional block swap, as a pre-cut destination allocation
+law — the join (mixture) over `wK` of the per-`k` `precutDestAllocLaw`. -/
+noncomputable def twoPilePrecutMixture (N m : Nat) (hm : m ≤ N) (d : Deck N) :
+    Dist (Allocation N 2 (fun j => (twoPilePartition N m j).card)) :=
+  FiniteKernel.apply (twoPileWK N m hm)
+    (fun k => precutDestAllocLaw (twoPilePartition N m)
+      (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      d (twoPileCut N m hm k))
+
+/-- **The actual hypergeometric-size mixture membership law** (§3.1): for every
+start deck `d` and destination allocation `A`, the literal k-indexed
+random-size cut mixture has uniform mass `1/choose(N,m)` at `A` — the
+whole-mixture identity (only the `k` matching the observed table contributes,
+collapsing `wK`'s denominator against the per-`k` closed-form mass). -/
+theorem twoPile_randomCut_mixture_mass (N m : Nat) (hm : m ≤ N)
+    (d : Deck N) (A : Allocation N 2 (fun j => (twoPilePartition N m j).card)) :
+    Dist.mass (twoPilePrecutMixture N m hm d) A = 1 / (Nat.choose N m : Rat) := by
+  classical
+  have hP := twoPilePartition_isPartition N m hm
+  -- A deck x realizing the destination allocation A (obsAlloc_surj).
+  obtain ⟨x, hx⟩ := obsAlloc_surj (twoPilePartition N m) hP A
+  -- k0 := (1, 0) cell of the observed table at x
+  set k0 : Nat := obsTable (twoPilePartition N m) hP (twoPilePartition N m) hP d x
+      ((1 : Fin 2), (0 : Fin 2)) with hk0def
+  -- The whole-table identification: cardCells (d, A) = twoPileTable N m k0.
+  have htab : ∀ z, (cardCells (twoPilePartition N m) hP d (twoPilePartition N m) A z).card =
+      twoPileTable N m k0 z := by
+    intro z
+    have h1 : (cardCells (twoPilePartition N m) hP d (twoPilePartition N m) A z).card =
+        obsTable (twoPilePartition N m) hP (twoPilePartition N m) hP d x z := by
+      rw [← hx]
+      rfl
+    rw [h1]
+    exact congrFun (twoPile_obsTable_eq N m hm d x) z
+  -- k0 bounds via the observed table's row/column sums.
+  have hcol0 := twoPile_obsTable_col_sum N m hm d x (0 : Fin 2)
+  have hrow1 := twoPile_obsTable_row_sum N m hm d x (1 : Fin 2)
+  rw [twoPilePartition_card N m hm] at hcol0 hrow1
+  rw [Fin.sum_univ_two] at hcol0 hrow1
+  simp at hcol0 hrow1
+  have hk0le : k0 ≤ m := by omega
+  have hk0gt : k0 ≤ N - m := by omega
+  have hkProof : k0 < min m (N - m) + 1 := by omega
+  -- per-k piecewise mass
+  have hcase : ∀ k : TwoPileK N m,
+      Dist.mass (precutDestAllocLaw (twoPilePartition N m) hP (twoPilePartition N m) hP
+        d (twoPileCut N m hm k)) A =
+        if k.val = k0 then 1 / ((Nat.choose m k0 : Rat) * (Nat.choose (N - m) k0 : Rat)) else 0 := by
+    intro k
+    have hk0le' : k.val ≤ m := by
+      have h := k.isLt
+      have hmin := min_le_left m (N - m)
+      omega
+    have hk1le' : k.val ≤ N - m := by
+      have h := k.isLt
+      have hmin := min_le_right m (N - m)
+      omega
+    by_cases hkeq : k.val = k0
+    · -- matching case
+      rw [ite_eq_left hkeq]
+      have hmove := congrFun (twoPileSwap_movement_table N m k.val hm hk0le' hk1le')
+      have hCard : ∀ z, (positionCells (twoPilePartition N m) hP (twoPilePartition N m) hP
+          (twoPileSwap N m k.val hm hk0le' hk1le') z).card =
+          (cardCells (twoPilePartition N m) hP d (twoPilePartition N m) A z).card := by
+        intro z
+        rw [hmove z, hkeq]
+        exact (htab z).symm
+      have hmass := twoPile_preReset_mass_closed N m k.val hm hk0le' hk1le'
+        d (twoPileSwap N m k.val hm hk0le' hk1le') A hCard
+        (twoPileSwap_movement_table N m k.val hm hk0le' hk1le')
+      unfold twoPileCut
+      rw [hmass, hkeq]
+    · -- mismatch case: zero mass
+      rw [ite_eq_right hkeq]
+      unfold twoPileCut
+      apply precutDestAllocLaw_mass_mismatch (twoPilePartition N m) hP (twoPilePartition N m) hP d
+        (twoPileSwap N m k.val hm _ _) A
+      refine ⟨((1 : Fin 2), (0 : Fin 2)), ?_⟩
+      show (positionCells (twoPilePartition N m) hP (twoPilePartition N m) hP
+          (twoPileSwap N m k.val hm _ _) ((1 : Fin 2), (0 : Fin 2))).card ≠
+          (cardCells (twoPilePartition N m) hP d (twoPilePartition N m) A ((1 : Fin 2), (0 : Fin 2))).card
+      rw [congrFun (twoPileSwap_movement_table N m k.val hm _ _) ((1 : Fin 2), (0 : Fin 2)), htab]
+      show twoPileTable N m k.val ((1 : Fin 2), (0 : Fin 2)) ≠ twoPileTable N m k0 ((1 : Fin 2), (0 : Fin 2))
+      rw [show twoPileTable N m k.val ((1 : Fin 2), (0 : Fin 2)) = k.val by simp [twoPileTable],
+        show twoPileTable N m k0 ((1 : Fin 2), (0 : Fin 2)) = k0 by simp [twoPileTable]]
+      exact hkeq
+  -- the mixture sum
+  unfold twoPilePrecutMixture
+  rw [FiniteKernel.apply_mass]
+  have hsum : (∑ k : TwoPileK N m, Dist.mass (twoPileWK N m hm) k * Dist.mass
+        (precutDestAllocLaw (twoPilePartition N m) hP (twoPilePartition N m) hP
+          d (twoPileCut N m hm k)) A) =
+      ∑ k : TwoPileK N m, Dist.mass (twoPileWK N m hm) k *
+        (if k.val = k0 then 1 / ((Nat.choose m k0 : Rat) * (Nat.choose (N - m) k0 : Rat)) else 0) := by
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [hcase k]
+  rw [hsum]
+  -- collapse to the single contributing k
+  have hsumCollapse : (∑ k : TwoPileK N m, Dist.mass (twoPileWK N m hm) k *
+        (if k.val = k0 then 1 / ((Nat.choose m k0 : Rat) * (Nat.choose (N - m) k0 : Rat)) else 0)) =
+      Dist.mass (twoPileWK N m hm) ⟨k0, hkProof⟩ / ((Nat.choose m k0 : Rat) * (Nat.choose (N - m) k0 : Rat)) := by
+    rw [Finset.sum_eq_single ⟨k0, hkProof⟩
+      (fun k _ hk => by rw [ite_eq_right (fun h => hk (Fin.ext h)), mul_zero])
+      (by intro h; exact absurd (Finset.mem_univ _) h)]
+    rw [Fin.val_mk, ite_eq_left rfl]
+    ring
+  rw [hsumCollapse, twoPileWK_mass]
+  have hA : (Nat.choose m k0 : Rat) ≠ 0 := by exact_mod_cast (Nat.choose_pos hk0le).ne'
+  have hB : (Nat.choose (N - m) k0 : Rat) ≠ 0 := by exact_mod_cast (Nat.choose_pos hk0gt).ne'
+  have hD : (Nat.choose N m : Rat) ≠ 0 := by exact_mod_cast (Nat.choose_pos hm).ne'
+  field_simp
+
+end Shufflemath.FiniteDeck
