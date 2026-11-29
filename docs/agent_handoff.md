@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `ba5fad7`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.8 s).
+- HEAD: `6e1db3d`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.7 s).
 - Landed this session (guide §2.1): the **weighted-cost fold** (`candBetterCost` /
   `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
   `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`) and the **compiled Pareto
