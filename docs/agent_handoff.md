@@ -120,9 +120,29 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   same cut+fiber-law structure, which is the ideal-reset path — landed there as
   `protocol_tv_le_telescopeBound`. The coarse full-order bound is the honest guide-fallback.
 - Acceptance this checkpoint: not complete. L2d/L5/L6-audit remain open (see matrix).
-- Next pick: L5 quantitative projection, **§4.3 tie-rank coupling + TV bound** (the
-  §4.2 expectation now landed, both fair and biased). Then §4.4 two-pile random-size
-  + 66-riffle witness; §4.3 must be Lean-compiled, not Python-only. L2d multi-round is closed as far as the no-fiber-law actual schedule
+- Landed (new module `Shufflemath/FiniteDeck/TieRankCoupling.lean`, HEAD 1832d5a):
+  **§4.3 tie-rank coupling — deterministic boundary-localized disagreement**. Both
+  `selectedPrefix` and `tieRankSelected σ` are `k`-subsets (the landed §4.3b facts),
+  so their symmetric difference agrees outside the boundary block:
+  `selectedPrefix_tieRankSelected_agree_outside_boundary` (agree on every position
+  whose label is not the boundary label — both contain the below-boundary positions
+  and exclude the above-boundary positions), `tieRankSelected_eq_below_union_boundary`
+  (the tie-broken prefix is the below-boundary positions joined with its
+  boundary-label positions), `tieRankSelected_sdiff_subset_boundary` (every
+  disagreement position has the boundary label), `tieRankSelected_symdiff_card`
+  (exact identity `|P △ Q| = 2 * (k − |P ∩ Q|)`), `tieRankSelected_symdiff_card_le`
+  (deterministic coupling bound `|P △ Q| ≤ 2t`, `t = k − L(j)`), and
+  `tieRank_tv_coupling` (the same-source coupling inequality — the TV between the
+  plain-prefix law and the tie-broken-prefix law, pushforwards of a common
+  tie-breaker source, is at most the source mass of the disagreement event).
+  Standard axioms only. The conditional disagreement expectation is **not yet
+  formalized**: E_σ[|P △ Q|] = 2t(b−t)/b (`b = E(j)`) is verified by independent
+  brute-force enumeration (small `n`), not yet a Lean theorem — see next-pick.
+- Next pick: L5 quantitative projection, **§4.3 tie-rank conditional disagreement
+  expectation** (the uniform-`σ` expectation `2t(b−t)/b`, verified by Python enumeration,
+  to be formalized over the uniform-σ source with the same-source coupling as the
+  hook; the deterministic companions above are landed). Then §4.4 two-pile
+  random-size + 66-riffle witness. L2d multi-round is closed as far as the no-fiber-law actual schedule
   admits (sharper projection-only telescope not applicable — see matrix).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
