@@ -4,6 +4,7 @@ public import Shufflemath.FiniteDeck.AllocationProjection
 public import Shufflemath.FiniteDeck.BlockPartition
 public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiberDisintegration
+public import Shufflemath.KernelReset
 public import Mathlib.Order.Interval.Finset.Nat
 
 @[expose] public section
@@ -1898,6 +1899,322 @@ theorem twoPile_randomSizeCut_ideal_apply_refl (N m : Nat) (hm : m ≤ N) :
   ideal_apply_wStarLaw (twoPilePartition N m)
     (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
     (twoPilePartition_isPartition N m hm) (Equiv.refl (Fin N) : Deck N)
+
+/-! ### The finite pre/post triangle upper bound (D.4)
+
+The finite schedule `F_P ; D ; F_Q` — a finite pre-reset kernel, the
+deterministic cut, a finite post-reset kernel — started at a deterministic
+start, compared to the ideal composed law (source/destination fiber laws,
+the same cut) and then to the uniform deck.  The triangle inequality gives
+`TV(actual, U) ≤ δ_P + δ_Q + TV(ideal, U)`, with `TV(ideal, U) = 1 -
+w_star(T)` for the identity start (`postResetLaw_eq_idealFiberLaw_refl` +
+`ideal_tv_pointMass_eq_one_sub_wStarMass`), capped at 1. -/
+
+/-- The finite actual composed law (the allocation-level `F_P ; D ; F_Q`):
+the pre-cut source allocation is mapped through the finite pre-reset kernel,
+the deterministic cut is applied, the destination observation classifies the
+output, and the finite post-reset kernel is applied to the result. -/
+noncomputable def finiteActualLaw (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N)
+    (F_P : FiniteKernel (Allocation N p (fun i => (P i).card)) (Deck N))
+    (F_Q : FiniteKernel (Allocation N q (fun j => (Q j).card)) (Deck N)) :
+    Dist (Deck N) :=
+  FiniteKernel.apply
+    ((F_P (obsAlloc P hP d)).map
+      (fun e => obsAlloc Q hQ (D.trans e)))
+    F_Q
+
+/-- **The pre/post triangle upper bound (D.4)**: for any finite pre-reset
+kernel `F_P` within row error `δP` of the source fiber law and any finite
+post-reset kernel `F_Q` within row error `δQ` of the destination fiber law,
+the actual composed law started at `d` is at TV at most `δP + δQ +
+TV(ideal, U)` from the uniform deck.  The ideal leg is carried as a
+hypothesis — the identity-start corollary instantiates it with
+`1 - w_star(T)`. -/
+theorem tv_finiteActual_le_ideal_add_budgets
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N)
+    (F_P : FiniteKernel (Allocation N p (fun i => (P i).card)) (Deck N))
+    (F_Q : FiniteKernel (Allocation N q (fun j => (Q j).card)) (Deck N))
+    (δP δQ : Rat) (H : Rat)
+    (hP_bound : ∀ a, Dist.tv (F_P a)
+      (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+        (obsAlloc_surj P hP) a) ≤ δP)
+    (hQ_bound : ∀ a, Dist.tv (F_Q a)
+      (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc Q hQ)
+        (obsAlloc_surj Q hQ) a) ≤ δQ)
+    (hIdeal : Dist.tv (postResetLaw P hP Q hQ d D) (GSR.uniformDist (Deck N)) ≤ H) :
+    Dist.tv (finiteActualLaw P hP Q hQ d D F_P F_Q) (GSR.uniformDist (Deck N)) ≤
+      δP + δQ + H := by
+  have hstep : Dist.tv (finiteActualLaw P hP Q hQ d D F_P F_Q)
+      (postResetLaw P hP Q hQ d D) ≤ δP + δQ := by
+    haveI : Nonempty (Allocation N q fun j => (Q j).card) :=
+      ⟨obsAlloc Q hQ (Equiv.refl (Fin N))⟩
+    have hleg1 : Dist.tv ((F_P (obsAlloc P hP d)).map (fun e => obsAlloc Q hQ (D.trans e)))
+          ((Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+            (obsAlloc_surj P hP) (obsAlloc P hP d)).map
+          (fun e => obsAlloc Q hQ (D.trans e))) ≤ δP :=
+      le_trans (Dist.tv_map_contraction _ _ (fun e => obsAlloc Q hQ (D.trans e)))
+        (hP_bound (obsAlloc P hP d))
+    have hleg2 : Dist.tv (FiniteKernel.apply ((F_P (obsAlloc P hP d)).map
+          (fun e => obsAlloc Q hQ (D.trans e))) F_Q)
+          (FiniteKernel.apply ((Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+            (obsAlloc_surj P hP) (obsAlloc P hP d)).map
+          (fun e => obsAlloc Q hQ (D.trans e))) F_Q) ≤ δP :=
+      le_trans (Dist.kernel_contraction F_Q _ _) hleg1
+    have hleg3 : Dist.tv (FiniteKernel.apply ((Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+          (obsAlloc_surj P hP) (obsAlloc P hP d)).map
+          (fun e => obsAlloc Q hQ (D.trans e))) F_Q)
+          (postResetLaw P hP Q hQ d D) ≤ δQ :=
+      apply_tv_of_row_bound F_Q
+        (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc Q hQ) (obsAlloc_surj Q hQ))
+        ((Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+          (obsAlloc_surj P hP) (obsAlloc P hP d)).map
+          (fun e => obsAlloc Q hQ (D.trans e)))
+        δQ (fun a => hQ_bound a)
+    calc Dist.tv (finiteActualLaw P hP Q hQ d D F_P F_Q)
+            (postResetLaw P hP Q hQ d D)
+        ≤ Dist.tv (FiniteKernel.apply ((F_P (obsAlloc P hP d)).map
+              (fun e => obsAlloc Q hQ (D.trans e))) F_Q)
+            (FiniteKernel.apply ((Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+              (obsAlloc_surj P hP) (obsAlloc P hP d)).map
+              (fun e => obsAlloc Q hQ (D.trans e))) F_Q)
+            + Dist.tv (FiniteKernel.apply ((Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+              (obsAlloc_surj P hP) (obsAlloc P hP d)).map
+              (fun e => obsAlloc Q hQ (D.trans e))) F_Q)
+              (postResetLaw P hP Q hQ d D) :=
+          Dist.tv_triangle _ _ _
+      _ ≤ δP + δQ := add_le_add hleg2 hleg3
+  exact le_trans (Dist.tv_triangle _ _ _) (add_le_add hstep hIdeal)
+
+/-! ### The ideal-row identity at the identity start (D.4 bridge)
+
+At the identity start, the post-reset law — the composed ideal schedule
+`H_P ; D ; H_Q` (source fiber law, deterministic cut, destination fiber law)
+— is exactly the ideal shell kernel's row at the cut's observed table.  The
+identity start is what makes card cells equal position cells pointwise, so
+the fiber of the observation at the cut equals the shell of the movement
+table. -/
+
+/-- **The identity-start simplification**: at the identity start, the card
+cells of a destination allocation are exactly the position cells of the
+destination deck. -/
+theorem cardCells_refl (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (x : Deck N)
+    (z : Fin p × Fin q) :
+    cardCells P hP (Equiv.refl (Fin N)) Q (obsAlloc Q hQ x) z =
+      positionCells P hP Q hQ x z := by
+  ext v
+  simp only [cardCells, positionCells, obsAlloc, Equiv.refl_symm, Equiv.refl_apply]
+  rfl
+
+/-- **The identity-start `obsTable` is the position-cell table**: at the
+identity start, the observed table of a deck is exactly the position-cell
+cardinalities of the deck. -/
+theorem obsTable_refl (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (x : Deck N) :
+    obsTable P hP Q hQ (Equiv.refl (Fin N)) x =
+      (fun z => (positionCells P hP Q hQ x z).card) := by
+  funext z
+  show (cardCells P hP (Equiv.refl (Fin N)) Q (obsAlloc Q hQ x) z).card =
+    (positionCells P hP Q hQ x z).card
+  rw [cardCells_refl]
+
+/-- **The shell membership iff (identity start)**: at the identity start, the
+deck `y` is in the shell of the movement table of `D` iff the observed table
+of `y` equals the observed table of `D`. -/
+theorem shell_iff_obsTable_refl (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (D : Deck N) (y : Deck N) :
+    y ∈ redistributionShell P hP Q hQ (Equiv.refl (Fin N)) D ↔
+      obsTable P hP Q hQ (Equiv.refl (Fin N)) y =
+        obsTable P hP Q hQ (Equiv.refl (Fin N)) D := by
+  constructor
+  · intro hy
+    simp only [redistributionShell, Finset.mem_filter, Finset.mem_univ, true_and] at hy
+    funext z
+    rw [obsTable_refl P hP Q hQ y, obsTable_refl P hP Q hQ D]
+    have hz := hy z
+    rw [cardCells_refl P hP Q hQ y z] at hz
+    exact hz.symm
+  · intro hy
+    simp only [redistributionShell, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [obsTable_refl P hP Q hQ y, obsTable_refl P hP Q hQ D] at hy
+    intro z
+    have hz := congrFun hy z
+    rw [cardCells_refl P hP Q hQ y z]
+    exact hz.symm
+
+/-- **The fiberSet of the observation at the cut equals the shell** (identity
+start): the decks whose observed table equals the movement table of the cut
+are exactly the shell. -/
+theorem fiberSet_observed_refl (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (D : Deck N) :
+    Shufflemath.FiberDisintegration.fiberSet
+        (fun y => Shufflemath.GenericQuotient.observe
+          (obsTable P hP Q hQ (Equiv.refl (Fin N))) y)
+        (Shufflemath.GenericQuotient.observe
+          (obsTable P hP Q hQ (Equiv.refl (Fin N))) D) =
+      redistributionShell P hP Q hQ (Equiv.refl (Fin N)) D := by
+  ext y
+  simp only [Shufflemath.FiberDisintegration.fiberSet, Finset.mem_filter,
+    redistributionShell, Finset.mem_filter, Finset.mem_univ, true_and]
+  constructor
+  · intro hy
+    have hee : obsTable P hP Q hQ (Equiv.refl (Fin N)) y =
+        obsTable P hP Q hQ (Equiv.refl (Fin N)) D := by
+      have h1 := congrArg Subtype.val hy
+      show obsTable P hP Q hQ (Equiv.refl (Fin N)) y =
+        obsTable P hP Q hQ (Equiv.refl (Fin N)) D
+      exact h1
+    intro z
+    have hz := congrFun hee z
+    exact hz.symm
+  · intro hy
+    have hee : obsTable P hP Q hQ (Equiv.refl (Fin N)) y =
+        obsTable P hP Q hQ (Equiv.refl (Fin N)) D := by
+      rw [obsTable_refl P hP Q hQ y, obsTable_refl P hP Q hQ D]
+      funext z
+      have hz := hy z
+      rw [cardCells_refl P hP Q hQ y z] at hz
+      exact hz.symm
+    apply Subtype.ext
+    exact hee
+
+/-- **The ideal-row identity (identity start)**: at the identity start, the
+post-reset law — the composed ideal schedule `H_P ; D ; H_Q` — is exactly the
+fiber-law row of the cut's observed table,
+`apply (pointMass (observe D)) (idealFiberLaw ...)`.  The identity start is
+what makes card cells equal position cells pointwise, so the fiber of the
+observation at the cut equals the shell of the movement table. -/
+theorem postResetLaw_eq_idealFiberLaw_refl (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (D : Deck N) :
+    postResetLaw P hP Q hQ (Equiv.refl (Fin N)) D =
+      FiniteKernel.apply (Dist.pointMass
+        (Shufflemath.GenericQuotient.observe
+          (obsTable P hP Q hQ (Equiv.refl (Fin N))) D))
+        (idealFiberLaw P hP Q hQ (Equiv.refl (Fin N))) := by
+  classical
+  ext x
+  rw [FiniteKernel.apply_pointMass]
+  show Dist.mass (postResetLaw P hP Q hQ (Equiv.refl (Fin N)) D) x =
+    Dist.mass (Shufflemath.FiberDisintegration.fiberLaw
+      (Shufflemath.GenericQuotient.observe
+        (obsTable P hP Q hQ (Equiv.refl (Fin N))))
+      (Shufflemath.GenericQuotient.observe_surjective
+        (obsTable P hP Q hQ (Equiv.refl (Fin N))))
+      (Shufflemath.GenericQuotient.observe
+        (obsTable P hP Q hQ (Equiv.refl (Fin N))) D)) x
+  rw [Shufflemath.FiberDisintegration.fiberLaw_mass]
+  by_cases hcell : ∀ z, (positionCells P hP Q hQ D z).card =
+      (cardCells P hP (Equiv.refl (Fin N)) Q (obsAlloc Q hQ x) z).card
+  · -- the shell case: both sides are the constant shell mass
+    have hx : x ∈ redistributionShell P hP Q hQ (Equiv.refl (Fin N)) D := by
+      simp only [redistributionShell, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact hcell
+    have hcells : (∏ z : Fin p × Fin q, Nat.factorial ((cardCells P hP
+          (Equiv.refl (Fin N)) Q (obsAlloc Q hQ x) z).card)) =
+        ∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) := by
+      apply Finset.prod_congr rfl
+      intro z _
+      congr 1
+      exact (hcell z).symm
+    have htop : Dist.mass (postResetLaw P hP Q hQ (Equiv.refl (Fin N)) D) x =
+        ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) /
+          ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) /
+          ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) := by
+      rw [postReset_mass_card P hP Q hQ (Equiv.refl (Fin N)) D x hcell]
+      rw [hcells]
+    have hee : obsTable P hP Q hQ (Equiv.refl (Fin N)) x =
+        obsTable P hP Q hQ (Equiv.refl (Fin N)) D :=
+      (shell_iff_obsTable_refl P hP Q hQ D x).mp hx
+    have hdef : Shufflemath.GenericQuotient.observe
+        (obsTable P hP Q hQ (Equiv.refl (Fin N))) x =
+      Shufflemath.GenericQuotient.observe
+        (obsTable P hP Q hQ (Equiv.refl (Fin N))) D := by
+      apply Subtype.ext
+      exact hee
+    have hcard_eq : ((redistributionShell P hP Q hQ (Equiv.refl (Fin N)) D).card : Rat) *
+        ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) =
+        ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) *
+          ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) :=
+      redistributionShell_card_mul P hP Q hQ (Equiv.refl (Fin N)) D
+    have hXn : ((∏ z : Fin p × Fin q, Nat.factorial ((positionCells P hP Q hQ D z).card) : Nat) : Rat) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Finset.prod_pos (fun z _ => Nat.factorial_pos _)))
+    have hN : ((∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Finset.prod_pos (fun i _ => Nat.factorial_pos _)))
+    have hM : ((∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Finset.prod_pos (fun j _ => Nat.factorial_pos _)))
+    have hcard_ne : ((redistributionShell P hP Q hQ (Equiv.refl (Fin N)) D).card : Rat) ≠ 0 := by
+      by_contra h
+      rw [h, zero_mul] at hcard_eq
+      have hsl : (↑(∏ i : Fin p, Nat.factorial ((P i).card) : Nat) : Rat) *
+          (↑(∏ j : Fin q, Nat.factorial ((Q j).card) : Nat) : Rat) ≠ 0 := mul_ne_zero hN hM
+      rw [hcard_eq] at hsl
+      exact hsl rfl
+    rw [htop, ite_eq_left hdef, fiberSet_observed_refl P hP Q hQ D]
+    field_simp [hcard_ne, hXn, hN, hM]
+    exact (mul_comm _ _).trans hcard_eq
+  · -- the non-shell case: both sides are zero
+    obtain ⟨z, hz⟩ := not_forall.mp hcell
+    have htop : Dist.mass (postResetLaw P hP Q hQ (Equiv.refl (Fin N)) D) x = 0 :=
+      postReset_mass_zero_of_card_ne P hP Q hQ (Equiv.refl (Fin N)) D x ⟨z, hz⟩
+    have hxout : ¬(Shufflemath.GenericQuotient.observe
+          (obsTable P hP Q hQ (Equiv.refl (Fin N))) x =
+        Shufflemath.GenericQuotient.observe
+          (obsTable P hP Q hQ (Equiv.refl (Fin N))) D) := by
+      intro h
+      have hee : obsTable P hP Q hQ (Equiv.refl (Fin N)) x =
+          obsTable P hP Q hQ (Equiv.refl (Fin N)) D := by
+        have h1 := congrArg Subtype.val h
+        show obsTable P hP Q hQ (Equiv.refl (Fin N)) x =
+          obsTable P hP Q hQ (Equiv.refl (Fin N)) D
+        exact h1
+      rw [obsTable_refl P hP Q hQ x, obsTable_refl P hP Q hQ D] at hee
+      have hz2 := congrFun hee z
+      have hz4 : (positionCells P hP Q hQ D z).card =
+          (cardCells P hP (Equiv.refl (Fin N)) Q (obsAlloc Q hQ x) z).card := by
+        rw [cardCells_refl P hP Q hQ x z]
+        exact hz2.symm
+      exact (hz hz4).elim
+    rw [htop, ite_eq_right hxout]
+
+/-! ### The finite pre/post triangle upper bound corollary (identity start)
+
+Instantiate the triangle bound's ideal leg with the ideal-row identity:
+`TV(postResetLaw refl D, U) = 1 - w_star(observe D)`. -/
+
+theorem tv_finiteActual_le_one_sub_wStar_add_budgets_refl
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (D : Deck N)
+    (F_P : FiniteKernel (Allocation N p (fun i => (P i).card)) (Deck N))
+    (F_Q : FiniteKernel (Allocation N q (fun j => (Q j).card)) (Deck N))
+    (δP δQ : Rat)
+    (hP_bound : ∀ a, Dist.tv (F_P a)
+      (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+        (obsAlloc_surj P hP) a) ≤ δP)
+    (hQ_bound : ∀ a, Dist.tv (F_Q a)
+      (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc Q hQ)
+        (obsAlloc_surj Q hQ) a) ≤ δQ) :
+    Dist.tv (finiteActualLaw P hP Q hQ (Equiv.refl (Fin N)) D F_P F_Q)
+        (GSR.uniformDist (Deck N)) ≤
+      δP + δQ + (1 - Dist.mass (wStarLaw P hP Q hQ (Equiv.refl (Fin N)))
+        (Shufflemath.GenericQuotient.observe
+          (obsTable P hP Q hQ (Equiv.refl (Fin N))) D)) := by
+  apply tv_finiteActual_le_ideal_add_budgets P hP Q hQ (Equiv.refl (Fin N)) D F_P F_Q δP δQ
+    (1 - Dist.mass (wStarLaw P hP Q hQ (Equiv.refl (Fin N)))
+      (Shufflemath.GenericQuotient.observe
+        (obsTable P hP Q hQ (Equiv.refl (Fin N))) D))
+  · exact hP_bound
+  · exact hQ_bound
+  · rw [postResetLaw_eq_idealFiberLaw_refl P hP Q hQ D,
+      ideal_tv_pointMass_eq_one_sub_wStarMass]
+
 
 /-! ### Two-pile regression pins (D.7 regression checklist)
 

@@ -158,7 +158,15 @@ theorem. Attribution uses keys from `references.bib` (see
   `w_star` at any shell deck whose movement table is the two-pile table is
   exactly the closed form `choose(m,k) · choose(N−m,k) / choose(N,m)`;
   `ideal_tv_twoPileTable_eq_one_sub_closed` — the two-pile fixed-k ideal-TV
-  identity in closed form (the D.5 one-cut lower bound at fixed `k`).
+  identity in closed form (the D.5 one-cut lower bound at fixed `k`); and the
+  D.4 identity-start bridge is landed (`cardCells_refl` / `obsTable_refl` /
+  `shell_iff_obsTable_refl` / `fiberSet_observed_refl` /
+  `postResetLaw_eq_idealFiberLaw_refl` — the post-reset law at the identity
+  start is exactly the ideal-row law `apply (pointMass (observe D))
+  (idealFiberLaw ...)`; `tv_finiteActual_le_one_sub_wStar_add_budgets_refl` —
+  the finite pre/post triangle corollary, `TV(finiteActualLaw) ≤ δP + δQ +
+  (1 - w_star(observe D))`, instantiating `tv_finiteActual_le_ideal_add_budgets`
+  with the identity-start ideal leg, closing the previously-parked `sorry`).
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.
