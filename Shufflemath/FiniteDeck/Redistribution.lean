@@ -2216,6 +2216,31 @@ theorem tv_finiteActual_le_one_sub_wStar_add_budgets_refl
       ideal_tv_pointMass_eq_one_sub_wStarMass]
 
 
+/-- **The finite pre/post triangle upper bound, capped at 1**: the generic
+(non-identity-start) instantiation of the triangle bound — the ideal leg is
+carried trivially by `Dist.tv_le_one` — gives
+`TV(finiteActualLaw …) ≤ δP + δQ + 1` for any deterministic start.  The
+identity-start corollary above sharpens the cap to `1 - w_star(observe D)`. -/
+theorem tv_finiteActual_le_ideal_add_budgets_capped
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N)
+    (F_P : FiniteKernel (Allocation N p (fun i => (P i).card)) (Deck N))
+    (F_Q : FiniteKernel (Allocation N q (fun j => (Q j).card)) (Deck N))
+    (δP δQ : Rat)
+    (hP_bound : ∀ a, Dist.tv (F_P a)
+      (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+        (obsAlloc_surj P hP) a) ≤ δP)
+    (hQ_bound : ∀ a, Dist.tv (F_Q a)
+      (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc Q hQ)
+        (obsAlloc_surj Q hQ) a) ≤ δQ) :
+    Dist.tv (finiteActualLaw P hP Q hQ d D F_P F_Q)
+        (GSR.uniformDist (Deck N)) ≤
+      δP + δQ + 1 :=
+  tv_finiteActual_le_ideal_add_budgets P hP Q hQ d D F_P F_Q δP δQ 1
+    hP_bound hQ_bound (Dist.tv_le_one _ _)
+
+
 /-! ### Two-pile regression pins (D.7 regression checklist)
 
 For `N = 4, m = 2`, the two-pile closed form evaluates to

@@ -166,7 +166,9 @@ theorem. Attribution uses keys from `references.bib` (see
   (idealFiberLaw ...)`; `tv_finiteActual_le_one_sub_wStar_add_budgets_refl` —
   the finite pre/post triangle corollary, `TV(finiteActualLaw) ≤ δP + δQ +
   (1 - w_star(observe D))`, instantiating `tv_finiteActual_le_ideal_add_budgets`
-  with the identity-start ideal leg, closing the previously-parked `sorry`).
+  with the identity-start ideal leg, closing the previously-parked `sorry`;
+  and `tv_finiteActual_le_ideal_add_budgets_capped` — the trivial cap-1
+  general-start instantiation (`H = 1` via `Dist.tv_le_one`).)
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.
