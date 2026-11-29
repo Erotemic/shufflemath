@@ -65,6 +65,14 @@ The main results:
 * `bestCandidateCost_16_16` — over `boundedFamily T`, the weighted fold
   returns a feasible candidate whose weighted cost is
   `16*cL + 16*cR` (the (16,16) witness's).
+* `paretoDominates` / `paretoFrontierCond` / `paretoFrontier` — the compiled
+  Pareto frontier over the bounded family (guide §2.1): candidates not strictly
+  dominated on the scalar keys `(optCost, exactCertifiedBudget)`; membership
+  via `List.mem_filter`/`List.any`.  `paretoFrontier_mem`/`mem_paretoFrontier`/
+  `paretoFrontier_sublist`/`paretoFrontier_iff` certify the frontier exactly
+  the non-dominated part of the family.  Full evaluation at production sizes
+  is impractical in-Lean (each comparison costs a product-TV evaluation); the
+  executable exhaustive frontier remains the Python evaluator.
 
 The 43-riffle (22+21) certificate remains certified under the *collision*
 sufficient bound (`terminal_22_21_anyDeck`, `CostCertificate.terminalBudget_feasible_ge_43`)
@@ -1197,6 +1205,96 @@ theorem bestCandidateCost_16_16 {T cL cR : Nat} (hT : 32 ≤ T) :
   constructor
   · exact hf
   · exact le_antisymm hle hge
+
+/-! ## The Pareto frontier (guide §2.1)
+
+The bounded family is compared on the **scalar keys** `(optCost,
+exactCertifiedBudget)` — never the kernels.  A budget is an **upper bound** on
+the actual exact TV of the schedule (via
+`riffleSchedule_direct_execution_tv_le_exactBudget`), not an exact TV value of
+a mixed protocol; no `1/1000` threshold is imposed here.  A candidate `y`
+**dominates** `x` when `y` costs no more and carries no larger budget, with at
+least one strict.  The frontier is the set of family candidates not strictly
+dominated by another family candidate.
+
+The dominance condition is computed with `List.any` over the family's actual
+elements, so the filter is computable without demanding decidability of the
+universal statement over an infinite type.  Note: **full** evaluation of
+`paretoFrontier T` at production sizes (T = 32/45) is impractical in-Lean —
+every candidate comparison costs an exact `productTV` evaluation.  The
+frontier theorems below are the **structural** certification (membership and
+non-domination); the executable exhaustive frontier remains the Python
+evaluator `experiments/optimizer_report.py` at the same budgets. -/
+
+/-- **Strict dominance** on the scalar keys of a candidate in the bounded
+family. -/
+def paretoDominates (y x : Nat × Nat) : Prop :=
+  optCost y ≤ optCost x ∧
+  exactCertifiedBudget y.1 y.2 ≤ exactCertifiedBudget x.1 x.2 ∧
+  (optCost y < optCost x ∨
+    exactCertifiedBudget y.1 y.2 < exactCertifiedBudget x.1 x.2)
+
+instance (y x : Nat × Nat) : Decidable (paretoDominates y x) :=
+  inferInstanceAs (Decidable (optCost y ≤ optCost x ∧
+    exactCertifiedBudget y.1 y.2 ≤ exactCertifiedBudget x.1 x.2 ∧
+      (optCost y < optCost x ∨
+        exactCertifiedBudget y.1 y.2 < exactCertifiedBudget x.1 x.2)))
+
+/-- The frontier condition for a candidate `x`: no other family candidate
+strictly dominates `x`. -/
+def paretoFrontierCond (T : Nat) (x : Nat × Nat) : Bool :=
+  decide ((boundedFamily T).any (fun y => decide (paretoDominates y x)) = false)
+
+/-- The **Pareto frontier** of the bounded family: candidates `x` in the family
+with no other family candidate strictly dominating `x`. -/
+def paretoFrontier (T : Nat) : List (Nat × Nat) :=
+  (boundedFamily T).filter (paretoFrontierCond T)
+
+/-- **Frontier membership, forward.**  `x` is on the frontier iff it is in the
+family and no other family candidate strictly dominates it. -/
+theorem paretoFrontier_mem {T : Nat} {x : Nat × Nat} (h : x ∈ paretoFrontier T) :
+    x ∈ boundedFamily T ∧ ¬ ∃ y ∈ boundedFamily T, paretoDominates y x := by
+  unfold paretoFrontier at h
+  rw [List.mem_filter] at h
+  have hcond : paretoFrontierCond T x = true := h.2
+  unfold paretoFrontierCond at hcond
+  rw [decide_eq_true_iff] at hcond
+  refine ⟨h.1, ?_⟩
+  intro ⟨y, hy_mem, hy_dom⟩
+  have hall : (boundedFamily T).any (fun y => decide (paretoDominates y x)) = true :=
+    (List.any_iff_exists_prop.mpr ⟨y, hy_mem, hy_dom⟩)
+  rw [hcond] at hall
+  exact Bool.false_ne_true hall
+
+/-- **Frontier membership, converse.**  Any family candidate with no dominating
+candidate is on the frontier. -/
+theorem mem_paretoFrontier {T : Nat} {x : Nat × Nat} (hx : x ∈ boundedFamily T)
+    (hnd : ¬ ∃ y ∈ boundedFamily T, paretoDominates y x) :
+    x ∈ paretoFrontier T := by
+  unfold paretoFrontier
+  rw [List.mem_filter]
+  refine ⟨hx, ?_⟩
+  unfold paretoFrontierCond
+  rw [decide_eq_true_iff]
+  rw [Bool.eq_false_iff]
+  intro hall
+  rw [List.any_iff_exists_prop] at hall
+  obtain ⟨a, hamem, hadom⟩ := hall
+  exact hnd ⟨a, hamem, hadom⟩
+
+/-- **The frontier is a subset of the family** — every frontier candidate is a
+family candidate. -/
+theorem paretoFrontier_sublist (T : Nat) :
+    ∀ x ∈ paretoFrontier T, x ∈ boundedFamily T := by
+  intro x hx
+  exact (paretoFrontier_mem hx).1
+
+/-- **Frontier iff** — the frontier is exactly the non-dominated part of the
+family. -/
+theorem paretoFrontier_iff {T : Nat} {x : Nat × Nat} :
+    x ∈ paretoFrontier T ↔
+      x ∈ boundedFamily T ∧ ¬ ∃ y ∈ boundedFamily T, paretoDominates y x :=
+  ⟨paretoFrontier_mem, fun ⟨h1, h2⟩ => mem_paretoFrontier h1 h2⟩
 
 end Optimizer
 end FiniteDeck
