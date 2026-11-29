@@ -1807,5 +1807,54 @@ theorem twoPile_obsTable_eq (N m : Nat) (hm : m ≤ N) (d x : Deck N) :
     · simp only [twoPileTable]
       exact ht11
 
+
+
+/-- **The deck-level two-pile closed form** (D.5): the mass of `w_star` at the
+observed table of *any* deck `x` is the closed form at `k = t_{1,0}(x)` — the
+observed table is `twoPileTable N m k` by the characterization, so the mass is
+the Fisher–Yates formula at that table. Uses the canonical `D_k` shell as the
+carrier of the shell-membership argument. -/
+theorem twoPile_wStarMass_obs (N m : Nat) (hm : m ≤ N) (d x : Deck N) (k : Nat)
+    (hk : (obsTable (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d x)
+        ((1 : Fin 2), (0 : Fin 2)) = k) :
+    Dist.mass (wStarLaw (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d)
+      (Shufflemath.GenericQuotient.observe (obsTable (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) d) x) =
+    (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) / (Nat.choose N m : Rat) := by
+  classical
+  have hP := twoPilePartition_isPartition N m hm
+  have ht := twoPile_obsTable_eq N m hm d x
+  have hcol0 := twoPile_obsTable_col_sum N m hm d x (0 : Fin 2)
+  have hrow1 := twoPile_obsTable_row_sum N m hm d x (1 : Fin 2)
+  rw [twoPilePartition_card N m hm] at hcol0 hrow1
+  rw [Fin.sum_univ_two] at hcol0 hrow1
+  simp at hcol0 hrow1
+  have hk0 : k ≤ m := by omega
+  have hk1 : k ≤ N - m := by omega
+  have hshell : x ∈ redistributionShell (twoPilePartition N m) hP
+      (twoPilePartition N m) hP d (twoPileSwap N m k hm hk0 hk1) := by
+    rw [shell_eq_filter_obsTable]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [twoPileSwap_movement_table N m k hm hk0 hk1]
+    rw [hk] at ht
+    exact ht
+  have hPcard : (∏ i : Fin 2, Nat.factorial ((twoPilePartition N m i).card)) =
+      Nat.factorial m * Nat.factorial (N - m) := twoPilePartition_prod_n N m hm
+  have hreal : (∏ z : Fin 2 × Fin 2, Nat.factorial ((positionCells
+        (twoPilePartition N m) hP (twoPilePartition N m) hP (twoPileSwap N m k hm hk0 hk1) z).card)) =
+      (∏ z : Fin 2 × Fin 2, Nat.factorial (twoPileTable N m k z)) := by
+    apply Finset.prod_congr rfl
+    intro z _
+    congr 1
+    exact congrFun (twoPileSwap_movement_table N m k hm hk0 hk1) z
+  rw [wStarLaw_mass_shell (twoPilePartition N m) hP (twoPilePartition N m) hP d
+    (twoPileSwap N m k hm hk0 hk1) x hshell]
+  rw [hreal, twoPile_table_prod_fact N m k, hPcard]
+  push_cast
+  exact twoPile_wStarMass_closed N m k hm hk0 hk1
+
 end Shufflemath.FiniteDeck
 
