@@ -357,6 +357,92 @@ theorem riffleSchedule_22_21_cost_and_certificate (d : Deck 99)
   rw [leftRightsComposite_eq_correctedU] at hkernel
   exact ⟨hcost, hkernel, TerminalReset.terminal_22_21_anyDeck d⟩
 
+/-! ## Direct execution (the apply-pointMass form)
+
+The certificates state the TV of the *run then corrected kernel* form
+(`FiniteKernel.apply (FiniteKernel.run S 3 μ) (PAK correctedU)`).  The schedule
+itself is an *operational* object: three `S` kernel steps then the costed
+16+16 / 22+21 composite.  These corollaries close the same bounds in the
+direct-execution form — `FiniteKernel.apply (pointMass d) (kernelOfCosted schedule)` —
+by the `apply`/`comp` chain (`apply (pointMass d) (comp S (comp S (comp S X)))` =
+`apply (run S 3 (pointMass d)) X`) and `kernelOfCosted_riffleSchedule`. -/
+
+/-- **The 3-exchange execution identity.** Applying the 3-`S`-then-final-kernel
+composition to a deterministic start is the same as running `S` for 3 steps and
+applying the final kernel once. -/
+private theorem apply_comp_S3_eq_apply_run_S3 (d : Deck 99) (X : FiniteKernel (Deck 99) (Deck 99)) :
+    FiniteKernel.apply (Dist.pointMass d)
+        (FiniteKernel.comp TerminalReset.S (FiniteKernel.comp TerminalReset.S
+          (FiniteKernel.comp TerminalReset.S X))) =
+      FiniteKernel.apply (FiniteKernel.run TerminalReset.S 3 (Dist.pointMass d)) X := by
+  rw [← FiniteKernel.apply_comp, ← FiniteKernel.apply_comp, ← FiniteKernel.apply_comp]
+  rw [FiniteKernel.run_succ, FiniteKernel.run_succ, FiniteKernel.run_succ]
+  rfl
+
+/-- **Direct execution — 16+16.** Applying the costed 16+16 (32-riffle) composite
+kernel to a deterministic 99-card start lands within total variation `< 1/1000`
+of the uniform deck — the direct-execution form of the 16+16 exact-TV
+certificate (`TerminalReset.terminal_16_16_anyDeck`). -/
+theorem riffleSchedule_16_16_direct_apply_tv_lt (d : Deck 99)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+        (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr 16 16)))
+      (GSR.uniformDist (Deck 99)) < (1 : Rat) / 1000 := by
+  rw [kernelOfCosted_riffleSchedule, leftRightsComposite_eq_correctedU,
+    rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected]
+  rw [apply_comp_S3_eq_apply_run_S3]
+  exact TerminalReset.terminal_16_16_anyDeck d
+
+/-- **Direct execution — 22+21 (43-riffle).** The same direct-execution form for
+the 22+21 schedule — the 43-riffle specialization of the A3 certificate, closed
+by the same `apply`/`comp` chain. -/
+theorem riffleSchedule_22_21_direct_apply_tv_lt (d : Deck 99)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+        (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr 22 21)))
+      (GSR.uniformDist (Deck 99)) < (1 : Rat) / 1000 := by
+  rw [kernelOfCosted_riffleSchedule, leftRightsComposite_eq_correctedU]
+  rw [apply_comp_S3_eq_apply_run_S3]
+  exact TerminalReset.terminal_22_21_anyDeck d
+
+/-- **L1 — the explicit 16+16 (32-riffle) operational schedule.** Three literal
+exchanges (`TerminalReset.S`), then 16 left riffles (left pile of size 50,
+`2^16` labels) then 16 right riffles (right pile of size 49, `2^16` labels).
+The schedule's kernel is the 3-exchange composition of the single 16+16 corrected
+finite kernel (the A4 orientation-corrected law), its cost export is
+`3 * c_exchange + (16 * c_left + 16 * c_right)`, and the terminal TV — in the
+direct-execution form — is `< 1/1000` for **every deterministic 99-card start**. -/
+theorem riffleSchedule_16_16_cost_and_certificate (d : Deck 99)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    CostedKernel.protocolCost
+        (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr 16 16) =
+      3 * c_exchange + (16 * c_left + 16 * c_right) ∧
+    kernelOfCosted
+        (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr 16 16) =
+      FiniteKernel.comp TerminalReset.S
+        (FiniteKernel.comp TerminalReset.S (FiniteKernel.comp TerminalReset.S
+          (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected 99 50
+            (by norm_num) (by norm_num) (by norm_num) (2 ^ 16)
+            (by norm_num))))) ∧
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+        (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr 16 16)))
+      (GSR.uniformDist (Deck 99)) < (1 : Rat) / 1000 := by
+  have hcost := riffleSchedule_cost 99 50 (by norm_num) (by norm_num) (by norm_num)
+    TerminalReset.S c_exchange c_left c_right hc hl hr 16 16
+  have hkernel := kernelOfCosted_riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+    TerminalReset.S c_exchange c_left c_right hc hl hr 16 16
+  rw [leftRightsComposite_eq_correctedU,
+    rhoRoundFiniteCorrectedU_eq_rhoRoundFiniteCorrected] at hkernel
+  exact ⟨hcost, hkernel, riffleSchedule_16_16_direct_apply_tv_lt d c_exchange c_left c_right hc hl hr⟩
+
 end RiffleSchedule
 end FiniteDeck
 end Shufflemath

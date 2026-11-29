@@ -5,6 +5,8 @@ public import Shufflemath.FiniteDeck.ExactTV
 public import Shufflemath.GSRF42
 public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiniteDeck.BinaryStableSort
+public import Shufflemath.FiniteDeck.RelabelInvariance
+public import Shufflemath.GSRSegHeadline
 public import Mathlib.Data.List.GetD
 
 @[expose] public section
@@ -812,6 +814,76 @@ theorem productTV_eq_tv_product_pullLaw (m n a b : Nat) (ha : 0 < a) (hb : 0 < b
     ring
   rw [hden]
   norm_cast
+
+/-! ## The rank-law product exact-TV bridge (the E.5 rank-oriented form)
+
+The E.5 bridge `productTV_eq_tv_product_pullLaw` identifies the executable
+product TV scalar with the law-level `Dist.tv` of the **pullback** (stable-sort)
+product law.  The deck-level round laws (`rhoRoundFinite` /
+`rhoRoundIdeal`, and the corrected/unequal-alphabet variants) are built from the
+**rank** permutations (`PermutationLaw.gsrPermutationLaw`), not the pullback
+laws.  This section lands the rank-law version of the same identity: the rank
+product TV equals the executable scalar, via the per-pile inversion bijection
+`z ↦ (z.1.symm, z.2.symm)` that pushes the rank law to the pullback law (and
+preserves the product uniform law). -/
+
+/-- **The rank-law product exact-TV bridge.**  The independent product of the
+two within-pile rank-law (`gsrPermutationLaw`) laws is at the executable scalar
+`productTVNum m n a b / productTVDen m n a b` total variation from the product
+uniform law.
+
+Proof: the rank product is the pushforward of the pullback product through the
+product-inversion bijection `z ↦ (z.1.symm, z.2.symm)` (per-pile `pullLaw` is the
+inversion of the rank law); the product uniform law is fixed by that bijection
+(`GSR.map_bijective_uniformDist` + `distProduct_uniform_is_uniformProd`); TV is
+invariant under the common bijective pushforward (`tv_bijective_invariance`);
+compose with the E.5 bridge `productTV_eq_tv_product_pullLaw`. -/
+theorem tv_gsrPermutationLawProduct_eq_scalar (m n a b : Nat) (ha : 0 < a) (hb : 0 < b)
+    (hm : 0 < m) (hn : 0 < n) :
+    Dist.tv (distProduct (PermutationLaw.gsrPermutationLaw m a ha hm)
+                        (PermutationLaw.gsrPermutationLaw n b hb hn))
+            (distProduct (GSR.uniformDist (Equiv.Perm (Fin m)))
+                        (GSR.uniformDist (Equiv.Perm (Fin n)))) =
+      (productTVNum m n a b : Rat) / productTVDen m n a b := by
+  classical
+  have : Nonempty (Equiv.Perm (Fin m)) := ⟨Equiv.refl _⟩
+  have : Nonempty (Equiv.Perm (Fin n)) := ⟨Equiv.refl _⟩
+  -- the product-inversion bijection on the two-pile permutation space
+  have hfun : (fun z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n) => (z.1.symm, z.2.symm)) =
+      ⇑(Equiv.prodCongr
+        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩
+        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩) := by
+    funext z
+    rfl
+  -- the rank product is the pushforward of the pullback product (the two laws
+  -- are related by per-pile inversion, and distProduct pushes componentwise)
+  have hpull : twoPilePullLaw m n a b ha hb hm hn =
+      (distProduct (PermutationLaw.gsrPermutationLaw m a ha hm)
+                   (PermutationLaw.gsrPermutationLaw n b hb hn)).map ⇑(Equiv.prodCongr
+        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩
+        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩) := by
+    show distProduct (BinaryStableSort.pullLaw m a ha hm) (BinaryStableSort.pullLaw n b hb hn) = _
+    unfold BinaryStableSort.pullLaw
+    rw [← distProduct_map_comp]
+    rw [hfun]
+  -- the product uniform law is fixed by the product-inversion bijection
+  have huniform : (distProduct (GSR.uniformDist (Equiv.Perm (Fin m)))
+        (GSR.uniformDist (Equiv.Perm (Fin n)))).map ⇑(Equiv.prodCongr
+        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩
+        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩) =
+      GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n)) := by
+    rw [distProduct_uniform_is_uniformProd]
+    exact GSR.map_bijective_uniformDist _
+  -- TV is invariant under the common bijective pushforward
+  have hinv : Dist.tv (twoPilePullLaw m n a b ha hb hm hn)
+        (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) =
+      Dist.tv (distProduct (PermutationLaw.gsrPermutationLaw m a ha hm)
+                          (PermutationLaw.gsrPermutationLaw n b hb hn))
+            (distProduct (GSR.uniformDist (Equiv.Perm (Fin m)))
+                        (GSR.uniformDist (Equiv.Perm (Fin n)))) := by
+    rw [hpull, ← huniform]
+    exact tv_bijective_invariance _ _ _
+  rw [← hinv, productTV_eq_tv_product_pullLaw]
 
 end FiniteDeck
 end Shufflemath

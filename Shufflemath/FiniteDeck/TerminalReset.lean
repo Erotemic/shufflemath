@@ -2,7 +2,11 @@ module
 
 public import Shufflemath.FiniteDeck.Gate6Corrected
 public import Shufflemath.FiniteDeck.Gate6Row
+public import Shufflemath.FiniteDeck.EulerianBridge
 public import Shufflemath.KernelReset
+
+public meta import Shufflemath.FiniteDeck.Gate6FiniteGSR
+public meta import Shufflemath.FiniteDeck.ExactTV
 
 @[expose] public section
 
@@ -271,6 +275,84 @@ theorem terminal_22_21_anyDeck (d : Deck) :
     (fun x => rowTV_22_21 x)
   have hbudget : q3 + (1225 / 2 ^ 22 + 1176 / 2 ^ 21) < (1 : Rat) / 1000 := by
     norm_num [q3]
+  exact hbudget
+
+/-! ## The 16+16 exact-TV certificate (A4)
+
+The E.4 layer (`docs/planning/proof-strategies/2026-11-28-E-exact-GSR-without-permutation-enumeration.md`)
+lands the **exact** product TV scalar `productTVNum m n a b / productTVDen m n a b`
+(via `tv_gsrPermutationLawProduct_eq_scalar` in `EulerianBridge.lean`, the rank-law
+bridge from the E.5 pullback identity).  The cheapest certificate that meets the
+1/1000 goal is the **16+16 endpoint**: `2^16` labels on each side (16 binary
+riffles per pile, 32 total), driven from any deterministic deck.  The exact scalar
+`q3 + productTVNum 50 49 2^16 2^16 / productTVDen 50 49 2^16 2^16 ≈ 9.048×10⁻⁴`
+sits under 1/1000; every smaller alphabet fails (15+15 ≈ 1.78×10⁻³). -/
+
+/-- **The exact-TV row bound, generic in the alphabet.**  Every row of the
+    `a`-label corrected finite kernel is within the exact product TV scalar
+    `productTVNum 50 49 a a / productTVDen 50 49 a a` of the same row of the ideal
+    reset.  The transport leg is the E.5/E.4 exact identity
+    (`tv_gsrPermutationLawProduct_eq_scalar`), not the collision bound: the
+    16+16 endpoint is the cheapest certificate that meets the 1/1000 budget with
+    the exact scalar.  Left generic in `a : Nat` so L4 (the bounded optimizer)
+    can specialize it. -/
+theorem rowTV_corrected_exactProductTV (a : Nat) (ha : 0 < a) (x : Deck) :
+    Dist.tv (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected 99 50 (by norm_num) (by norm_num) (by norm_num) a ha) x)
+      (FiniteDeck.permutationActionKernel Gate6Crux.rho99Ideal x) ≤
+      (productTVNum 50 49 a a : Rat) / productTVDen 50 49 a a := by
+  have hideal : Gate6Crux.rho99Ideal =
+      rhoRoundIdeal 99 50 (by norm_num) (by norm_num) (by norm_num) a ha := rfl
+  have h1 : Dist.tv (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected 99 50 (by norm_num) (by norm_num) (by norm_num) a ha) x)
+      (FiniteDeck.permutationActionKernel Gate6Crux.rho99Ideal x) ≤
+      Dist.tv (rhoRoundFiniteCorrected 99 50 (by norm_num) (by norm_num) (by norm_num) a ha)
+        Gate6Crux.rho99Ideal := by
+    simpa only [FiniteDeck.permutationActionKernel_eq_map] using
+      Dist.tv_map_contraction (rhoRoundFiniteCorrected 99 50 (by norm_num) (by norm_num) (by norm_num) a ha) Gate6Crux.rho99Ideal (·.trans x)
+  rw [hideal] at h1
+  have h2 := rhoRoundFiniteCorrected_tv_eq_rhoRoundFiniteIdeal 99 50 (by norm_num) (by norm_num) (by norm_num) a ha
+  rw [h2] at h1
+  have h3 : Dist.tv (rhoRoundFinite 99 50 (by norm_num) (by norm_num) (by norm_num) a ha)
+        (rhoRoundIdeal 99 50 (by norm_num) (by norm_num) (by norm_num) a ha) ≤
+      (productTVNum 50 49 a a : Rat) / productTVDen 50 49 a a := by
+    have hcomp : Dist.tv (rhoRoundFinite 99 50 (by norm_num) (by norm_num) (by norm_num) a ha)
+        (rhoRoundIdeal 99 50 (by norm_num) (by norm_num) (by norm_num) a ha) ≤
+      Dist.tv (distProduct (PermutationLaw.gsrPermutationLaw 50 a ha (by norm_num))
+                          (PermutationLaw.gsrPermutationLaw 49 a ha (by norm_num)))
+            (distProduct (GSR.uniformDist (Equiv.Perm (Fin 50)))
+                        (GSR.uniformDist (Equiv.Perm (Fin 49)))) := by
+      simpa only [rhoRoundFinite, rhoRoundIdeal] using
+        Dist.tv_map_contraction _ _ (roundEmbedMap 99 50 (by norm_num))
+    rw [tv_gsrPermutationLawProduct_eq_scalar 50 49 a a ha ha (by norm_num) (by norm_num)] at hcomp
+    exact hcomp
+  exact h1.trans h3
+
+/-- **The row bound for the exact 16-per-pile corrected law.**  Every row of the
+    `2^16`-label corrected finite kernel is within the exact product TV scalar
+    from the same row of the ideal reset — the `2^16` specialization of
+    `rowTV_corrected_exactProductTV`. -/
+theorem rowTV_16_16 (x : Deck) :
+    Dist.tv (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected 99 50 (by norm_num) (by norm_num) (by norm_num) (2 ^ 16) (by norm_num)) x)
+      (FiniteDeck.permutationActionKernel Gate6Crux.rho99Ideal x) ≤
+      (productTVNum 50 49 (2 ^ 16) (2 ^ 16) : Rat) / productTVDen 50 49 (2 ^ 16) (2 ^ 16) :=
+  rowTV_corrected_exactProductTV (2 ^ 16) (by norm_num) x
+
+/-- **A4 certificate — 16+16 exact-TV binary riffles.** Three literal exchanges
+    and one final corrected finite kernel with `2^16` labels on each side (16
+    binary riffles per pile, 32 total), driven from **any** deterministic deck,
+    land within total variation `< 1/1000` of the uniform 99! deck — using the
+    exact product TV scalar (E.5/E.4) instead of the collision bound.  This is
+    `terminal_anyDeck_of_row_bound` with the row bound `rowTV_16_16` and the
+    budget `q3 + TV < 1/1000`. -/
+theorem terminal_16_16_anyDeck (d : Deck) :
+    Dist.tv (FiniteKernel.apply (FiniteKernel.run S 3 (Dist.pointMass d))
+        (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected 99 50 (by norm_num) (by norm_num) (by norm_num) (2 ^ 16) (by norm_num))))
+      (GSR.uniformDist Deck) < (1 : Rat) / 1000 := by
+  apply terminal_anyDeck_of_row_bound
+    (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrected 99 50 (by norm_num) (by norm_num) (by norm_num) (2 ^ 16) (by norm_num)))
+    ((productTVNum 50 49 (2 ^ 16) (2 ^ 16) : Rat) / productTVDen 50 49 (2 ^ 16) (2 ^ 16))
+    (fun x => rowTV_16_16 x)
+  have hbudget : q3 + ((productTVNum 50 49 (2 ^ 16) (2 ^ 16) : Rat) / productTVDen 50 49 (2 ^ 16) (2 ^ 16)) < (1 : Rat) / 1000 := by
+    native_decide
   exact hbudget
 
 /-- **A2 headline — the terminal-only 99-card protocol.** Three literal
