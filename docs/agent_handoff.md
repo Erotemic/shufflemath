@@ -181,7 +181,11 @@ theorem. Attribution uses keys from `references.bib` (see
   of the allocation (`conditionedLaw` over `Finset.univ.filter`, proved via the
   per-element mass + the stratum total mass `card/M` + `div_div_div_cancel_right₀`;
   the `hs` hypothesis is the stratum's positive mass, exactly the realized-table
-  condition). The fixed-pair kernel is uniform over its range with the same
+  condition). The `Dist`-level form of the same identity is landed:
+  `twoPile_preReset_stratum_conditioned_eq_uniformOverStratum` — the pre-reset
+  law restricted to the stratum is a genuine `Dist` equality with the uniform
+  law over the stratum (`conditionedLaw` of `GSR.uniformDist`), the membership
+  kernel of the fixed-k repeated-cut construction. The fixed-pair kernel is uniform over its range with the same
   denominator (`fixedPairKernel_mass_choose`); the two laws agree on the stratum's
   support.); and the two-pile k-indexed carrier normalization is landed:
   `twoPile_choose_carrier_sum_nat` (the sum over the valid `k ≤ min m (N−m)`

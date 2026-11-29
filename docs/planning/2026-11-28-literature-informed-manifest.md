@@ -180,7 +180,11 @@ theorem. Attribution uses keys from `references.bib` (see
   stratum — its mass at every stratum allocation is `1 / |stratum|`, independent
   of the allocation (via `conditionedLaw` + the per-element mass + the stratum
   total mass card/M + `div_div_div_cancel_right₀`; the `hs` hypothesis is the
-  stratum's positive mass, exactly the realized-table condition); and the
+  stratum's positive mass, exactly the realized-table condition); the
+  `Dist`-level form of the same identity is landed:
+  `twoPile_preReset_stratum_conditioned_eq_uniformOverStratum` — the
+  stratum-conditioned pre-reset law `=` `conditionedLaw (GSR.uniformDist …)`,
+  the membership kernel of the fixed-k repeated-cut construction; and the
   two-pile k-indexed carrier normalization is landed:
   `twoPile_choose_carrier_sum_nat` (the sum over the valid `k ≤ min m (N−m)`
   values of `choose(m,k) · choose(N−m,k)` is exactly `choose(N,m)` — the two-pile
