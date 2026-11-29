@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `36903e4`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s).
+- HEAD: `10b27b9`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s).
 - Landed (committed `36903e4`): **L2c actual hypergeometric-size mixture** — the literal k-carrier `Fin (min m (N-m) + 1)` law `twoPileWK` (Fisher–Yates masses `choose(m,k) * choose(N-m,k) / choose(N,m)`), the fixed-`k` positional block swap `twoPileCut`, the k-sampled pre-cut destination-allocation law `twoPilePrecutMixture`, and the whole-mixture identity `twoPile_randomCut_mixture_mass`: for every start deck `d` and destination allocation `A`, the mixture has uniform mass `1 / choose(N,m)` — only the `k` matching the observed table contributes (`Finset.sum_eq_single` collapse), the `wK` denominator cancels against the per-`k` closed-form mass, and the final field identity closes by `field_simp`. This replaces the `w_star`-carrier ideal-shell reading for row L2c; the D.5 headline (`twoPile_randomSizeCut_ideal_apply`) is unchanged. Standard axioms only (propext / Classical.choice / Quot.sound).
 - Landed this session (guide §2.1): the **weighted-cost fold** (`candBetterCost` /
   `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
