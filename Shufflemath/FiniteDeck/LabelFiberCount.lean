@@ -22,27 +22,27 @@ via `Nat.choose_eq_zero_of_lt`.
 
 The proof is the "z-shift" bijection with the `n`-element subsets of
 `Fin (a + n - 1 - d)`.  The forward map uses `z(i) = b(i).val + (i - c(i))`
-where `c(i) = maskCum e i`; the complementary prefix `h(i) = i - c(i)` satisfies
+where `c(i) = prefixIncreases e i`; the complementary prefix `h(i) = i - c(i)` satisfies
 `h(i+1) = h(i) + 1 - e(i)`, so `z(i+1) >= z(i) + 1` for free.  The inverse
 reads `b(i).val = z(i).val - i.val + c(i)`.
 -/
 
 /-- The cumulative required-increase count up to position `i`. -/
-def maskCum (e : Nat → Nat) (i : Nat) : Nat := ∑ j ∈ Finset.range i, e j
+def prefixIncreases (e : Nat → Nat) (i : Nat) : Nat := ∑ j ∈ Finset.range i, e j
 
-theorem maskCum_zero (e : Nat → Nat) : maskCum e 0 = 0 := by simp [maskCum]
+theorem prefixIncreases_zero (e : Nat → Nat) : prefixIncreases e 0 = 0 := by simp [prefixIncreases]
 
-theorem maskCum_succ (e : Nat → Nat) (i : Nat) : maskCum e (i + 1) = maskCum e i + e i := by
-  simp [maskCum, Finset.sum_range_succ]
+theorem prefixIncreases_succ (e : Nat → Nat) (i : Nat) : prefixIncreases e (i + 1) = prefixIncreases e i + e i := by
+  simp [prefixIncreases, Finset.sum_range_succ]
 
-theorem maskCum_mono (e : Nat → Nat) {i j : Nat} (h : i ≤ j) : maskCum e i ≤ maskCum e j := by
+theorem prefixIncreases_mono (e : Nat → Nat) {i j : Nat} (h : i ≤ j) : prefixIncreases e i ≤ prefixIncreases e j := by
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h) (fun x _ _ => Nat.zero_le _)
 
-theorem maskCum_le (e : Nat → Nat) (he : ∀ j, e j ≤ 1) (i : Nat) : maskCum e i ≤ i := by
+theorem prefixIncreases_le (e : Nat → Nat) (he : ∀ j, e j ≤ 1) (i : Nat) : prefixIncreases e i ≤ i := by
   induction i with
-  | zero => simp [maskCum]
+  | zero => simp [prefixIncreases]
   | succ k ih =>
-    rw [maskCum_succ]
+    rw [prefixIncreases_succ]
     exact Nat.add_le_add ih (he k)
 
 /-- The admissible label sequences: weakly increasing labels with the required
@@ -61,31 +61,31 @@ instance (n a : Nat) (e : Nat → Nat) : Fintype (AdmissibleSeq n a e) := by
     (fun _ => by simp)
 
 /-- The total required increases (the `d` in the Bayer-Diaconis formula). -/
-def totalIncreases (n : Nat) (e : Nat → Nat) : Nat := maskCum e (n - 1)
+def totalIncreases (n : Nat) (e : Nat → Nat) : Nat := prefixIncreases e (n - 1)
 
 theorem totalIncreases_le (n : Nat) (e : Nat → Nat) (he : ∀ j, e j ≤ 1) :
     totalIncreases n e ≤ n - 1 := by
   rw [totalIncreases]
-  have h : maskCum e (n - 1) ≤ n - 1 := maskCum_le e he (n - 1)
+  have h : prefixIncreases e (n - 1) ≤ n - 1 := prefixIncreases_le e he (n - 1)
   omega
 
 /-- Admissible label sequences are bounded below by the prefix mask. -/
 theorem admissible_ge_maskCum_aux (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e) (k : Nat) :
-    ∀ hk : k < n, (b.val ⟨k, hk⟩).val ≥ maskCum e k := by
+    ∀ hk : k < n, (b.val ⟨k, hk⟩).val ≥ prefixIncreases e k := by
   induction k with
   | zero =>
     intro _
-    simp [maskCum]
+    simp [prefixIncreases]
   | succ m ih =>
     intro hk
     have hstep : (b.val ⟨m + 1, by omega⟩).val ≥ (b.val ⟨m, by omega⟩).val + e m :=
       b.2.2 m (by omega) (by omega)
-    rw [maskCum_succ]
-    have hm : (b.val ⟨m, by omega⟩).val ≥ maskCum e m := ih (by omega)
+    rw [prefixIncreases_succ]
+    have hm : (b.val ⟨m, by omega⟩).val ≥ prefixIncreases e m := ih (by omega)
     omega
 
 theorem admissible_ge_maskCum (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e) (i : Fin n) :
-    (b.val i).val ≥ maskCum e i.val :=
+    (b.val i).val ≥ prefixIncreases e i.val :=
   admissible_ge_maskCum_aux n a e b i.val i.2
 
 /-- The label value at the last position is at most `a - 1`. -/
@@ -96,14 +96,14 @@ theorem admissible_last_bound (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n
 /-- The forward z-value on a Nat index: `z(i) = b(i).val + (i - c(i))`. -/
 noncomputable def zValueNat (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e) (i : Nat) (hi : i < n) :
     Nat :=
-  (b.val ⟨i, hi⟩).val + (i - maskCum e i)
+  (b.val ⟨i, hi⟩).val + (i - prefixIncreases e i)
 
 /-- `z(i) >= i`. -/
 theorem zValueNat_ge_self (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e)
     (i : Nat) (hi : i < n) :
     i ≤ zValueNat n a e b i hi := by
   have hge := admissible_ge_maskCum_aux n a e b i hi
-  show i ≤ (b.val ⟨i, hi⟩).val + (i - maskCum e i)
+  show i ≤ (b.val ⟨i, hi⟩).val + (i - prefixIncreases e i)
   omega
 
 /-- `z(i+1) >= z(i) + 1` for `i + 1 < n`. -/
@@ -111,10 +111,10 @@ theorem zValueNat_succ_ge (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e
     (he : ∀ j, e j ≤ 1) (i : Nat) (hi : i < n) (hi1 : i + 1 < n) :
     zValueNat n a e b (i + 1) hi1 ≥ zValueNat n a e b i hi + 1 := by
   have hb : (b.val ⟨i + 1, hi1⟩).val ≥ (b.val ⟨i, hi⟩).val + e i := b.2.2 i hi hi1
-  have hcum : maskCum e i ≤ i := maskCum_le e he i
-  show (b.val ⟨i + 1, hi1⟩).val + ((i + 1) - maskCum e (i + 1)) ≥
-    (b.val ⟨i, hi⟩).val + (i - maskCum e i) + 1
-  rw [maskCum_succ]
+  have hcum : prefixIncreases e i ≤ i := prefixIncreases_le e he i
+  show (b.val ⟨i + 1, hi1⟩).val + ((i + 1) - prefixIncreases e (i + 1)) ≥
+    (b.val ⟨i, hi⟩).val + (i - prefixIncreases e i) + 1
+  rw [prefixIncreases_succ]
   omega
 
 /-- The step-sum form: `z(j) >= z(i) + (j - i)` for `i ≤ j`. -/
@@ -134,10 +134,10 @@ theorem zValueNat_step_sum (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a 
 theorem zValueNat_last_bound (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e)
     (he : ∀ j, e j ≤ 1) (hn : 0 < n) :
     zValueNat n a e b (n - 1) (by omega) ≤ a + n - 1 - totalIncreases n e - 1 := by
-  show (b.val ⟨n - 1, by omega⟩).val + ((n - 1) - maskCum e (n - 1)) ≤
+  show (b.val ⟨n - 1, by omega⟩).val + ((n - 1) - prefixIncreases e (n - 1)) ≤
     a + n - 1 - totalIncreases n e - 1
   have hb := admissible_last_bound n a e b hn
-  have hmask := maskCum_le e he (n - 1)
+  have hmask := prefixIncreases_le e he (n - 1)
   rw [totalIncreases]
   omega
 
@@ -217,28 +217,28 @@ noncomputable def strictMonoToAdmissible (n a : Nat) (e : Nat → Nat)
     (z : Fin n → Fin (a + n - 1 - totalIncreases n e)) (hz : StrictMono z) (hn : 0 < n)
     (hd : totalIncreases n e < a) :
     AdmissibleSeq n a e :=
-  { val := fun i => ⟨(z i).val - i.val + maskCum e i.val, by
+  { val := fun i => ⟨(z i).val - i.val + prefixIncreases e i.val, by
       have hstep := strictMono_step_sum_fin hz i ⟨n - 1, by omega⟩ (Nat.le_pred_of_lt i.2)
       have hlast := strictMono_last_bound (z := z) hn
-      have hcum := maskCum_mono e (Nat.le_pred_of_lt i.2)
-      rw [show maskCum e n.pred = totalIncreases n e from rfl] at hcum
+      have hcum := prefixIncreases_mono e (Nat.le_pred_of_lt i.2)
+      rw [show prefixIncreases e n.pred = totalIncreases n e from rfl] at hcum
       have hA : (z ⟨i.val, i.2⟩).val ≤ (z ⟨n - 1, by omega⟩).val - ((n - 1) - i.val) :=
         Nat.le_sub_of_add_le (show (z ⟨i.val, i.2⟩).val + ((n - 1) - i.val) ≤ (z ⟨n - 1, by omega⟩).val from hstep)
-      show (z ⟨i.val, i.2⟩).val - i.val + maskCum e i.val < a
+      show (z ⟨i.val, i.2⟩).val - i.val + prefixIncreases e i.val < a
       omega⟩
     property := by
       constructor
       · intro i j hij
-        show (z i).val - i.val + maskCum e i.val ≤ (z j).val - j.val + maskCum e j.val
+        show (z i).val - i.val + prefixIncreases e i.val ≤ (z j).val - j.val + prefixIncreases e j.val
         have hstep := strictMono_step_sum_fin hz i j hij.le
-        have hcum := maskCum_mono e hij.le
+        have hcum := prefixIncreases_mono e hij.le
         have h2 : (z i).val ≤ (z j).val := by omega
         omega
       · intro i hi hi1
-        show (z ⟨i + 1, hi1⟩).val - (i + 1) + maskCum e (i + 1) ≥
-          (z ⟨i, hi⟩).val - i + maskCum e i + e i
+        show (z ⟨i + 1, hi1⟩).val - (i + 1) + prefixIncreases e (i + 1) ≥
+          (z ⟨i, hi⟩).val - i + prefixIncreases e i + e i
         have hstep := strictMono_step_sum_nat hz i hi (i + 1) hi1 (Nat.le_succ _)
-        rw [maskCum_succ]
+        rw [prefixIncreases_succ]
         omega }
 
 /-! ## The equivalence -/
@@ -257,12 +257,12 @@ theorem strictMonoToAdmissible_of_admissible (n a : Nat) (e : Nat → Nat) (hn :
   apply Subtype.ext
   funext i
   apply Fin.ext
-  show zValueNat n a e b i.val i.2 - i.val + maskCum e i.val = (b.val ⟨i.val, i.2⟩).val
+  show zValueNat n a e b i.val i.2 - i.val + prefixIncreases e i.val = (b.val ⟨i.val, i.2⟩).val
   rw [zValueNat]
   have hge := admissible_ge_maskCum n a e b ⟨i.val, i.2⟩
-  have hcum := maskCum_le e he i.val
-  have hge2 : (b.val ⟨i.val, i.2⟩).val ≥ maskCum e i.val := hge
-  show (b.val ⟨i.val, i.2⟩).val + (i.val - maskCum e i.val) - i.val + maskCum e i.val =
+  have hcum := prefixIncreases_le e he i.val
+  have hge2 : (b.val ⟨i.val, i.2⟩).val ≥ prefixIncreases e i.val := hge
+  show (b.val ⟨i.val, i.2⟩).val + (i.val - prefixIncreases e i.val) - i.val + prefixIncreases e i.val =
     (b.val ⟨i.val, i.2⟩).val
   omega
 
@@ -274,10 +274,10 @@ theorem admissibleToStrictMono_of_strictMono (n a : Nat) (e : Nat → Nat) (hn :
   funext i
   exact Fin.ext (by
     show zValueNat n a e (strictMonoToAdmissible n a e z hz hn hd) i.val i.2 = (z i).val
-    show ((strictMonoToAdmissible n a e z hz hn hd).1 ⟨i.val, i.2⟩).val + (i.val - maskCum e i.val) = (z i).val
-    show (z ⟨i.val, i.2⟩).val - i.val + maskCum e i.val + (i.val - maskCum e i.val) = (z ⟨i.val, i.2⟩).val
+    show ((strictMonoToAdmissible n a e z hz hn hd).1 ⟨i.val, i.2⟩).val + (i.val - prefixIncreases e i.val) = (z i).val
+    show (z ⟨i.val, i.2⟩).val - i.val + prefixIncreases e i.val + (i.val - prefixIncreases e i.val) = (z ⟨i.val, i.2⟩).val
     have hge := strictMono_ge_self hz i.val i.2
-    have hcum := maskCum_le e he i.val
+    have hcum := prefixIncreases_le e he i.val
     omega)
 
 /-- The equivalence AdmissibleSeq ≃ strict-monotone maps. -/
@@ -342,7 +342,7 @@ theorem card_admissible_seq (n a : Nat) (hn : 0 < n) (ha : 0 < a) (e : Nat → N
       have hbound := admissible_ge_maskCum n a e b ⟨n - 1, by omega⟩
       have hlt : (b.val ⟨n - 1, by omega⟩).val < a := (b.val ⟨n - 1, by omega⟩).isLt
       push Not at hd
-      have hM : maskCum e (n - 1) = totalIncreases n e := rfl
+      have hM : prefixIncreases e (n - 1) = totalIncreases n e := rfl
       have hbound2 : (b.val ⟨n - 1, by omega⟩).val ≥ totalIncreases n e := hM ▸ hbound
       omega
     have hcard : Fintype.card (AdmissibleSeq n a e) = 0 := Fintype.card_eq_zero_iff.mpr hempty
