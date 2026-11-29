@@ -101,3 +101,35 @@ closed-scalar uses of `native_decide`:
   by the trio-only L5 theorems, which are the transitive closures of the
   chain). A full re-audit at campaign end-of-line would re-run this probe
   against the final HEAD.
+
+## Addendum (2026-11-29, L4 F.4 fold certificate + L5 per-pile biased rank law)
+
+Method: same `lake env lean` probe with `#print axioms`, run at HEAD `c2e33ed`
+(the biased-rank-law landing). These are the declarations added to the L4 and L5
+headline layer after the closure audit above.
+
+### New declarations and recorded axiom sets
+
+The new per-pile biased rank law (`Shufflemath/FiniteDeck/BiasedRankLaw.lean`):
+| Theorem | Axioms |
+|---|---|
+| `biasedLabels` / `biasedRankLaw` (definitions) | trio only |
+| `biasedLabels_mass` | trio only |
+| `biasedLabels_total` | trio only |
+| `biasedRankLaw_mass` | trio only |
+| `biasedRankLaw_total` | trio only |
+| `biasedRankLaw_uniform` | trio only |
+
+The F.4 fold-based certificate for the bounded family (`Shufflemath/FiniteDeck/Optimizer.lean`):
+| Theorem | Axioms |
+|---|---|
+| `foldBest_spec` | trio only |
+| `exactCertifiedBudget_min_riffle_count` | trio + 1 `exactCertifiedBudget_16_16_lt.native_decide.ax_1_1✝` + 32 localTV-failures families (`localTV50_le_15_fails.native_decide.ax_1_1✝`–`ax_1_16✝` and `localTV49_le_15_fails.native_decide.ax_1_1✝`–`ax_1_16✝`) |
+| `boundedFamily_16_16_optimal` | same set |
+| `bestCandidate_boundedFamily_eq_16_16` | same set |
+
+No new axiom family was introduced: the biased model is trio-only (its normalization goes
+through `Dist.ofFun` + the `sum_prod_piFinset` pi-product/sum interchange and the
+pushforward of a normalized law); the F.4 fold theorems either enter the trio only or
+inherit the same documented closed-scalar `native_decide` axioms already in the L4 baseline
+(the 16+16 feasibility scalar and the 32 localTV-failures families).
