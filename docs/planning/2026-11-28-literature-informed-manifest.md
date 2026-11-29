@@ -184,8 +184,17 @@ theorem. Attribution uses keys from `references.bib` (see
   `Dist`-level form of the same identity is landed:
   `twoPile_preReset_stratum_conditioned_eq_uniformOverStratum` — the
   stratum-conditioned pre-reset law `=` `conditionedLaw (GSR.uniformDist …)`,
-  the membership kernel of the fixed-k repeated-cut construction; and the
-  two-pile k-indexed carrier normalization is landed:
+  the membership kernel of the fixed-k repeated-cut construction; the
+  membership-TV identity is landed: the general fiber-uniform-lift invariance
+  `fiberLaw_apply_tv_eq_marginal_tv` (pushing any observation-space law
+  through the fiber-uniform law gives a state law at TV exactly the marginal
+  TV from the uniform state law — the fiber factor cancels in the overlap sum)
+  and its D.5 corollary `postResetLaw_tv_eq_precutDestAllocLaw_tv` — the
+  composed ideal schedule with final reset is at TV exactly the TV of its
+  destination-allocation projection (the pre-cut membership law) to the
+  marginal of the uniform deck: membership TV equals full ideal TV for
+  deterministic cuts with a final reset; and the two-pile k-indexed
+  carrier normalization is landed:
   `twoPile_choose_carrier_sum_nat` (the sum over the valid `k ≤ min m (N−m)`
   values of `choose(m,k) · choose(N−m,k)` is exactly `choose(N,m)` — the two-pile
   Vandermonde identity at the equal-capacities configuration, via
