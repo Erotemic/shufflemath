@@ -315,6 +315,385 @@ theorem exactCertifiedBudget_min_riffle_count :
   ⟨fun r s h => exactCertifiedBudget_feasible_ge_32 h,
     ⟨16, 16, exactCertifiedBudget_16_16_lt, by norm_num, rfl, rfl⟩⟩
 
+/-! ### Bounded-family fold selection + soundness (F.4)
+
+The F.4 certificate: the bounded candidate family `boundedFamily T` is the
+explicit executable list of `(r, s)` splits with `r + s ≤ T` (numeric params
+only, no dependence on deck types); `pick`/`foldBest` is the deterministic
+fold-based selection that keeps the cost-minimal certified candidate (the
+deterministic tie-break: at equal cost, the lexicographically smaller pair).
+`foldBest_spec` proves the fold's soundness — the result of the fold is (if
+`some`) a certified candidate in the accumulated list, whose cost is at most
+that of every certified candidate in that list. The selected-candidate fact —
+the bounded family's fold-selected candidate is the 16+16 split — is proved
+analytically from the feasibility bounds (r, s ≥ 16) + the fold soundness +
+the certified-16+16 witness (cost 35). -/
+
+/-- Estimated cost units of a candidate in the equal-cost scalar model:
+3 exchanges + `(r + s)` binary riffles. -/
+def optCost (c : Nat × Nat) : Nat := 3 + c.1 + c.2
+
+/-- The certified-budget predicate on a candidate. -/
+def optCertified (c : Nat × Nat) : Prop :=
+  exactCertifiedBudget c.1 c.2 < 1 / 1000
+
+instance (c : Nat × Nat) : Decidable (optCertified c) :=
+  inferInstanceAs (Decidable (exactCertifiedBudget c.1 c.2 < 1 / 1000))
+
+/-- The bounded candidate family: every `(r, s)` with `r + s ≤ T` — the
+executable enumeration (numeric params only, no dependence on deck types). -/
+def boundedFamily (T : Nat) : List (Nat × Nat) :=
+  (List.range (T + 1)).flatMap fun r =>
+    (List.range (T + 1 - r)).map fun s => (r, s)
+
+/-- A better-candidate order: cheaper wins; at equal cost the
+lexicographically smaller pair wins (deterministic). -/
+def candBetter (c b : Nat × Nat) : Prop :=
+  optCost c < optCost b ∨ (optCost c = optCost b ∧ (c.1 < b.1 ∨ (c.1 = b.1 ∧ c.2 < b.2)))
+
+instance (c b : Nat × Nat) : Decidable (candBetter c b) :=
+  inferInstanceAs (Decidable (optCost c < optCost b ∨
+    (optCost c = optCost b ∧ (c.1 < b.1 ∨ (c.1 = b.1 ∧ c.2 < b.2)))))
+
+/-- The fold accumulator. -/
+def pick (acc : Option (Nat × Nat)) (c : Nat × Nat) : Option (Nat × Nat) :=
+  match acc with
+  | none => if optCertified c then some c else none
+  | some b => if optCertified c ∧ candBetter c b then some c else some b
+
+/-- The explicit fold-based selection over a candidate list, carrying an
+initial accumulator. -/
+def foldBest : List (Nat × Nat) → Option (Nat × Nat) → Option (Nat × Nat)
+  | [], acc => acc
+  | c :: rest, acc => foldBest rest (pick acc c)
+
+/-- The explicit fold-based selection over a candidate list. -/
+def bestCandidate (cs : List (Nat × Nat)) : Option (Nat × Nat) :=
+  foldBest cs none
+
+private theorem candBetter_le (c b : Nat × Nat) (h : candBetter c b) :
+    optCost c ≤ optCost b := by
+  rcases h with h1 | ⟨h2, _⟩
+  · exact Nat.le_of_lt h1
+  · exact Nat.le_of_eq h2
+
+private theorem candBetter_not_le (c b : Nat × Nat) (h : ¬ candBetter c b) :
+    optCost b ≤ optCost c := by
+  by_contra hlt
+  push_neg at hlt
+  exact absurd (Or.inl hlt) h
+
+/-- A candidate of the bounded family is in it. -/
+theorem boundedFamily_mem {T r s : Nat} (h : r + s ≤ T) : (r, s) ∈ boundedFamily T := by
+  unfold boundedFamily
+  have hr : r < T + 1 := by omega
+  have hsr : s < T + 1 - r := by omega
+  apply List.mem_flatMap.mpr
+  exact ⟨r, List.mem_range.mpr hr, by
+    apply List.mem_map.mpr
+    exact ⟨s, List.mem_range.mpr hsr, by rfl⟩⟩
+
+/-- Every candidate in the bounded family is within the bound. -/
+theorem boundedFamily_mem_iff {T r s : Nat} :
+    (r, s) ∈ boundedFamily T ↔ r + s ≤ T := by
+  constructor
+  · intro h
+    simp only [boundedFamily, List.mem_flatMap] at h
+    obtain ⟨r', hr', h'⟩ := h
+    simp only [List.mem_map] at h'
+    obtain ⟨s', hs', h''⟩ := h'
+    have h_r : r' = r := by
+      have := congrArg Prod.fst h''
+      simpa using this
+    have h_s : s' = s := by
+      have := congrArg Prod.snd h''
+      simpa using this
+    have hrs : s < T + 1 - r := by
+      have hrs' : s' < T + 1 - r' := List.mem_range.mp hs'
+      rw [h_s, h_r] at hrs'
+      exact hrs'
+    omega
+  · exact boundedFamily_mem
+
+/-- **Fold soundness.**  Starting from a certified accumulator (vacuous when
+it is `none`), the result of folding `pick` over `cs` is (if `some`) a
+certified candidate in `acc.toList ++ cs` whose cost is at most that of every
+certified candidate in `acc.toList ++ cs`. -/
+theorem foldBest_spec (cs : List (Nat × Nat)) (acc : Option (Nat × Nat))
+    (hacc_feas : ∀ a, acc = some a → optCertified a) :
+    ∀ x, foldBest cs acc = some x →
+      x ∈ acc.toList ++ cs ∧ optCertified x ∧
+      ∀ b, b ∈ acc.toList ++ cs → optCertified b → optCost x ≤ optCost b := by
+  induction cs generalizing acc hacc_feas with
+  | nil =>
+    intro x h
+    cases acc with
+    | none =>
+      simp only [foldBest] at h
+      cases h
+    | some a =>
+      simp only [foldBest] at h
+      injection h with h'
+      subst h'
+      have hf : optCertified a := hacc_feas a rfl
+      refine ⟨by simp, hf, ?_⟩
+      intro b hb _
+      simp only [Option.toList_some, List.append_nil, List.mem_singleton] at hb
+      subst hb
+      exact le_refl _
+  | cons c rest ih =>
+    intro x h
+    simp only [foldBest] at h
+    cases acc with
+    | none =>
+      by_cases hcert : optCertified c
+      · simp only [pick, hcert, ite_true] at h
+        have hh := ih (some c)
+          (fun a' h' => by cases h'; exact hcert)
+          x h
+        refine ⟨by
+          have hh1 : x ∈ (some c).toList ++ rest := hh.1
+          rw [Option.toList_some] at hh1
+          have hh2 : x ∈ c :: rest := by rwa [List.singleton_append] at hh1
+          simp only [Option.toList_none, List.nil_append]
+          exact hh2, hh.2.1, ?_⟩
+        intro b hb hb_cert
+        simp only [Option.toList_none, List.nil_append] at hb
+        rw [List.mem_cons] at hb
+        rcases hb with (hbc | hr)
+        · have hb_mem : c ∈ (some c).toList ++ rest := by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inl rfl
+          have hle : optCost x ≤ optCost c := hh.2.2 c hb_mem hcert
+          rwa [← hbc] at hle
+        · exact hh.2.2 b (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inr hr) hb_cert
+      · simp only [pick, hcert, ite_false] at h
+        have hh := ih none (by simp) x h
+        refine ⟨by
+          have hh1 : x ∈ none.toList ++ rest := hh.1
+          simp only [Option.toList_none, List.nil_append] at hh1
+          simp only [Option.toList_none, List.nil_append]
+          exact List.mem_cons_of_mem _ hh1, hh.2.1, ?_⟩
+        intro b hb hb_cert
+        simp only [Option.toList_none, List.nil_append] at hb
+        rw [List.mem_cons] at hb
+        rcases hb with (hbc | hr)
+        · rw [hbc] at hb_cert
+          exact absurd hb_cert hcert
+        · exact hh.2.2 b hr hb_cert
+    | some a =>
+      by_cases hcond : optCertified c ∧ candBetter c a
+      · simp only [pick, hcond, and_true, ite_true] at h
+        have hf : optCertified c := hcond.1
+        have hh := ih (some c)
+          (fun a' h' => by cases h'; exact hf)
+          x h
+        refine ⟨by
+          have hh1 : x ∈ (some c).toList ++ rest := hh.1
+          rw [Option.toList_some] at hh1
+          have hh2 : x ∈ c :: rest := by rwa [List.singleton_append] at hh1
+          rw [Option.toList_some, List.mem_append]
+          exact Or.inr hh2, hh.2.1, ?_⟩
+        intro b hb hb_cert
+        rw [Option.toList_some, List.mem_append, List.mem_singleton, List.mem_cons] at hb
+        rcases hb with (hxa | (hxc | hr))
+        · -- b = a: rewrite goal optCost x ≤ optCost b  ->  optCost x ≤ optCost a
+          rw [hxa]
+          have hle1 : optCost x ≤ optCost c := hh.2.2 c (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inl rfl) hf
+          exact hle1.trans (candBetter_le c a hcond.2)
+        · -- b = c: rewrite goal optCost x ≤ optCost b  ->  optCost x ≤ optCost c
+          rw [hxc]
+          exact hh.2.2 c (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inl rfl) hf
+        · exact hh.2.2 b (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inr hr) hb_cert
+      · simp only [pick, hcond, ite_false] at h
+        have hh := ih (some a) hacc_feas x h
+        refine ⟨by
+          have hh1 : x ∈ (some a).toList ++ rest := hh.1
+          simp only [Option.toList_some, List.mem_append, List.mem_singleton] at hh1
+          rw [Option.toList_some, List.mem_append, List.mem_singleton]
+          rw [List.mem_cons]
+          rcases hh1 with (hxa | hr)
+          · exact Or.inl hxa
+          · exact Or.inr (Or.inr hr), hh.2.1, ?_⟩
+        intro b hb hb_cert
+        rw [Option.toList_some, List.mem_append, List.mem_singleton, List.mem_cons] at hb
+        rcases hb with (hxa | (hxc | hr))
+        · -- b = a: rewrite goal optCost x ≤ optCost b  ->  optCost x ≤ optCost a
+          rw [hxa]
+          exact hh.2.2 a (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inl rfl) (hacc_feas a rfl)
+        · by_cases hc : optCertified c
+          · have hnot : ¬ candBetter c a := by
+              intro h
+              exact hcond ⟨hc, h⟩
+            have hle : optCost a ≤ optCost c := candBetter_not_le c a hnot
+            have hle_a : optCost x ≤ optCost a := hh.2.2 a (by
+              rw [Option.toList_some, List.singleton_append, List.mem_cons]
+              exact Or.inl rfl) (hacc_feas a rfl)
+            have hle_c : optCost x ≤ optCost c := hle_a.trans hle
+            rwa [← hxc] at hle_c
+          · rw [hxc] at hb_cert
+            exact absurd hb_cert hc
+        · exact hh.2.2 b (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inr hr) hb_cert
+/-- **Coverage + cert.**  The result of `bestCandidate` is a certified candidate
+in the list it was picked from. -/
+theorem bestCandidate_feas (cs : List (Nat × Nat)) (x : Nat × Nat)
+    (h : bestCandidate cs = some x) : optCertified x ∧ x ∈ cs := by
+  have hh := foldBest_spec cs none (by simp) x h
+  rw [Option.toList_none, List.nil_append] at hh
+  exact ⟨hh.2.1, hh.1⟩
+
+/-- **Minimality.**  The result of `bestCandidate` is at most as cheap as every
+certified candidate in the list. -/
+theorem bestCandidate_cost_le (cs : List (Nat × Nat)) (x : Nat × Nat)
+    (h : bestCandidate cs = some x) (b : Nat × Nat)
+    (hb : b ∈ cs) (hb_cert : optCertified b) :
+    optCost x ≤ optCost b := by
+  have hh := foldBest_spec cs none (by simp) x h
+  rw [Option.toList_none, List.nil_append] at hh
+  exact hh.2.2 b hb hb_cert
+
+/-- The 16+16 split is certified. -/
+theorem exactCertifiedBudget_16_16_certified : optCertified (16, 16) :=
+  exactCertifiedBudget_16_16_lt
+
+/-- **Existence.**  With `T ≥ 32`, the bounded family contains a certified
+candidate (the 16+16 split). -/
+theorem boundedFamily_has_feasible {T : Nat} (hT : 32 ≤ T) :
+    ∃ b, b ∈ boundedFamily T ∧ optCertified b :=
+  ⟨(16, 16), boundedFamily_mem (by omega), exactCertifiedBudget_16_16_certified⟩
+
+/-- **No-empty-fold.**  The fold with a `some` accumulator never yields `none`. -/
+theorem foldBest_some_of_acc (cs : List (Nat × Nat)) (acc : Option (Nat × Nat))
+    (h : ∃ a, acc = some a) : ∃ y, foldBest cs acc = some y := by
+  classical
+  induction cs generalizing acc with
+  | nil =>
+    cases acc with
+    | none =>
+      obtain ⟨a, h_eq⟩ := h
+      injection h_eq
+    | some a =>
+      exact ⟨a, rfl⟩
+  | cons c rest ih =>
+    cases acc with
+    | none =>
+      obtain ⟨a, h_eq⟩ := h
+      injection h_eq
+    | some a =>
+      simp only [foldBest]
+      by_cases hcond : optCertified c ∧ candBetter c a
+      · simp only [pick, hcond, and_true, ite_true]
+        exact ih (some c) ⟨c, rfl⟩
+      · simp only [pick, hcond, ite_false]
+        exact ih (some a) ⟨a, rfl⟩
+
+/-- **Exists-some for the empty initial accumulator.**  With a certified
+candidate in the list, the fold with `none` initial accumulator yields `some`. -/
+theorem foldBest_some_of_certified (cs : List (Nat × Nat))
+    (h : ∃ b, b ∈ cs ∧ optCertified b) :
+    ∃ y, foldBest cs none = some y := by
+  classical
+  induction cs with
+  | nil => exact absurd h (by simp)
+  | cons c rest ih =>
+    rcases h with ⟨b, hb_mem, hb_cert⟩
+    rw [List.mem_cons] at hb_mem
+    by_cases hcert : optCertified c
+    · have hh := foldBest_some_of_acc rest (some c) ⟨c, rfl⟩
+      obtain ⟨y, hy⟩ := hh
+      refine ⟨y, ?_⟩
+      simp only [foldBest, pick, hcert, ite_true]
+      exact hy
+    · rcases hb_mem with hbc | hrest
+      · rw [hbc] at hb_cert
+        exact absurd hb_cert hcert
+      · have hh := ih ⟨b, hrest, hb_cert⟩
+        obtain ⟨y, hy⟩ := hh
+        refine ⟨y, ?_⟩
+        simp only [foldBest, pick, hcert, ite_false]
+        exact hy
+
+/-- **Selected candidate.**  The bounded family's fold-selected candidate is
+(16, 16): its cost is 35, at most that of every certified candidate in the
+family, and feasibility bounds (r, s ≥ 16) force uniqueness. -/
+theorem bestCandidate_boundedFamily_eq_16_16 {T : Nat} (hT : 32 ≤ T) :
+    bestCandidate (boundedFamily T) = some (16, 16) := by
+  classical
+  have h := foldBest_some_of_certified (boundedFamily T) (boundedFamily_has_feasible hT)
+  obtain ⟨y, hy⟩ := h
+  have hf := bestCandidate_feas (boundedFamily T) y hy
+  have hr : 16 ≤ y.1 := exactCertifiedBudget_feasible_left hf.1
+  have hs : 16 ≤ y.2 := exactCertifiedBudget_feasible_right hf.1
+  have h16 : (16, 16) ∈ boundedFamily T := boundedFamily_mem (by omega)
+  have h16_cert : optCertified (16, 16) := exactCertifiedBudget_16_16_certified
+  have hmin := bestCandidate_cost_le (boundedFamily T) y hy (16, 16) h16 h16_cert
+  have h35 : optCost y ≤ 35 := by rwa [optCost] at hmin
+  have hge : 35 ≤ optCost y := by
+    unfold optCost
+    omega
+  have hcost : optCost y = 35 := le_antisymm hmin hge
+  have hy32 : y.1 + y.2 = 32 := by
+    have : 3 + y.1 + y.2 = 35 := hcost
+    omega
+  have hy16 : y = (16, 16) := by
+    have hy16' : y.1 = 16 ∧ y.2 = 16 := by omega
+    exact Prod.ext hy16'.1 hy16'.2
+  rw [hy16] at hy
+  exact hy
+
+/-- The fold-selected candidate of the bounded family is the unique
+minimum-cost certified candidate in it. -/
+theorem bestCandidate_boundedFamily_optimal {T : Nat} (hT : 32 ≤ T)
+    (h : bestCandidate (boundedFamily T) = some x) :
+    x = (16, 16) := by
+  classical
+  have h16 : (16, 16) ∈ boundedFamily T := boundedFamily_mem (by omega)
+  have h16_cert : optCertified (16, 16) := exactCertifiedBudget_16_16_certified
+  have hr : 16 ≤ x.1 := exactCertifiedBudget_feasible_left (bestCandidate_feas _ _ h).1
+  have hs : 16 ≤ x.2 := exactCertifiedBudget_feasible_right (bestCandidate_feas _ _ h).1
+  have hmin := bestCandidate_cost_le (boundedFamily T) x h (16, 16) h16 h16_cert
+  have hcost : optCost x = 35 := by
+    have h35 : optCost x ≤ 35 := by rwa [optCost] at hmin
+    have hge : 35 ≤ optCost x := by unfold optCost; omega
+    exact le_antisymm hmin hge
+  have : x.1 + x.2 = 32 := by
+    have : 3 + x.1 + x.2 = 35 := hcost
+    omega
+  have : x.1 = 16 ∧ x.2 = 16 := by omega
+  exact Prod.ext this.1 this.2
+
+/-- The 16+16 split is the unique minimum-cost certified candidate of the
+bounded family: its cost is 35 units and at most that of every other certified
+candidate in the family. -/
+theorem boundedFamily_bestCandidate_optimal {T : Nat} (hT : 32 ≤ T) :
+    ∀ b ∈ boundedFamily T, optCertified b → optCost (16, 16) ≤ optCost b := by
+  intro b hb hb_cert
+  have hsel : bestCandidate (boundedFamily T) = some (16, 16) :=
+    bestCandidate_boundedFamily_eq_16_16 hT
+  exact bestCandidate_cost_le (boundedFamily T) (16, 16) hsel b hb hb_cert
+
+/-- **The 32-riffle minimum, as a fold-verified bounded-family statement.**
+The 16+16 split is certified and is the minimum-cost certified candidate of
+the bounded family (its cost is 35 units). -/
+theorem boundedFamily_16_16_optimal {T : Nat} (hT : 32 ≤ T) :
+    optCertified (16, 16) ∧
+      (∀ b ∈ boundedFamily T, optCertified b → optCost (16, 16) ≤ optCost b) ∧
+      optCost (16, 16) = 35 := by
+  exact ⟨exactCertifiedBudget_16_16_certified, boundedFamily_bestCandidate_optimal hT,
+    by norm_num [optCost]⟩
+
 end Optimizer
 end FiniteDeck
 end Shufflemath
