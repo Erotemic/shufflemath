@@ -173,7 +173,17 @@ theorem. Attribution uses keys from `references.bib` (see
   per-allocation pre-reset membership mass at any allocation `A` whose movement
   cells are the two-pile table `twoPileTable N m k` is exactly
   `1 / (choose(m,k) · choose(N−m,k))` (the D.5 `prod_z t_z! / prod_i n_i!` form
-  specialized to the two-pile table).)
+  specialized to the two-pile table); and the fixed-k repeated-cut membership
+  kernel is landed: `twoPile_preReset_stratum_conditioned_mass` — the pre-reset
+  destination-allocation law, restricted to the k-stratum (allocations whose
+  movement cells are the two-pile table), is exactly the uniform law over that
+  stratum — its mass at every stratum allocation is `1 / |stratum|`, independent
+  of the allocation (`conditionedLaw` over `Finset.univ.filter`, proved via the
+  per-element mass + the stratum total mass `card/M` + `div_div_div_cancel_right₀`;
+  the `hs` hypothesis is the stratum's positive mass, exactly the realized-table
+  condition). The fixed-pair kernel is uniform over its range with the same
+  denominator (`fixedPairKernel_mass_choose`); the two laws agree on the stratum's
+  support.)
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.

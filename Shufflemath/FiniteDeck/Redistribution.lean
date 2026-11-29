@@ -1739,6 +1739,109 @@ theorem twoPile_preReset_mass_closed (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m
   field_simp
 
 
+
+
+/-- **The fixed-k repeated-cut membership kernel** (D.5): the pre-reset
+destination-allocation law, restricted to the k-stratum (the allocations whose
+movement cells are the two-pile table `twoPileTable N m k`), is exactly the
+uniform law over that stratum — its mass at every stratum allocation is
+`1 / |stratum|`, independent of the allocation.  Each stratum allocation
+carries pre-reset mass `1 / (choose(m,k) · choose(N−m,k))`
+(`twoPile_preReset_mass_closed`); normalizing by the stratum's total mass
+leaves the uniform law.  This is the membership kernel that pre-reset induces
+in the fixed-k repeated-cut construction; the uniform-subset exchange kernel
+(`fixedPairKernel`) is uniform over its range with the same denominator
+`choose(m,k) · choose(N−m,k)` (`fixedPairKernel_mass_choose`). -/
+theorem twoPile_preReset_stratum_conditioned_mass (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (d D : Deck N)
+    (htk : (fun z => (positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) D z).card) = twoPileTable N m k)
+    (hs : 0 < ∑ x ∈ Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k),
+      Dist.mass (precutDestAllocLaw (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d D) x)
+    (A : Allocation N 2 (fun j => (twoPilePartition N m j).card))
+    (hA : A ∈ Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k)) :
+    Dist.mass (conditionedLaw (precutDestAllocLaw (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) d D)
+        (Finset.univ.filter (fun B =>
+          (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+            (twoPilePartition N m) B z).card) = twoPileTable N m k)) hs) A =
+      1 / (((Finset.univ.filter (fun B =>
+          (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+            (twoPilePartition N m) B z).card) = twoPileTable N m k)).card) : Rat) := by
+  classical
+  have hMpos : (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) ≠ 0 := by
+    have h1 : (Nat.choose m k : Rat) ≠ 0 := by
+      exact_mod_cast Nat.ne_of_gt (Nat.choose_pos hk0)
+    have h2 : (Nat.choose (N - m) k : Rat) ≠ 0 := by
+      exact_mod_cast Nat.ne_of_gt (Nat.choose_pos hk1)
+    exact mul_ne_zero h1 h2
+  -- the mass of every stratum allocation
+  have hmass : ∀ x ∈ Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k),
+      Dist.mass (precutDestAllocLaw (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d D) x =
+        1 / ((Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat)) := by
+    intro x hx
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    have hCard : ∀ z, (positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) D z).card =
+        (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) x z).card := by
+      intro z
+      have hz1 : (positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+          (twoPilePartition N m) (twoPilePartition_isPartition N m hm) D z).card =
+          twoPileTable N m k z := congrFun htk z
+      have hz2 : (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) x z).card = twoPileTable N m k z := congrFun hx z
+      exact hz1.trans hz2.symm
+    exact twoPile_preReset_mass_closed N m k hm hk0 hk1 d D x hCard htk
+  -- the stratum total mass
+  have hsum : (∑ x ∈ Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k),
+      Dist.mass (precutDestAllocLaw (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d D) x) =
+      (((Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k)).card) : Rat) /
+        ((Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat)) := by
+    have hfun : (∑ x ∈ Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k),
+        Dist.mass (precutDestAllocLaw (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+          (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d D) x) =
+        ∑ x ∈ Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k),
+        (1 / ((Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat)) : Rat) :=
+      Finset.sum_congr rfl (fun x hx => hmass x hx)
+    rw [hfun, Finset.sum_const, nsmul_eq_mul]
+    norm_cast
+    -- RHS: (card : Rat) / M
+    field_simp
+  -- the stratum is nonempty in mass (from `hs`)
+  have hcard_pos : (((Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k)).card) : Rat) ≠ 0 := by
+    by_contra hc
+    rw [hsum, hc] at hs
+    simp at hs
+  -- the rest
+  rw [conditionedLaw_mass]
+  rw [ite_eq_left hA]
+  rw [hmass A hA, hsum]
+  exact div_div_div_cancel_right₀ hMpos _ _
+
+
+
+
 /-! ### The two-pile characterization (D.5)
 
 With source and destination both equal-capacity piles (`m` and `N−m`), the four
