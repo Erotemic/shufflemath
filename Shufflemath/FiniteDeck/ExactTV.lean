@@ -14,17 +14,17 @@ This module lands the executable core of the E layer: the executable Eulerian
 prefix recursion and the one-pile / two-pile exact-TV numerators and
 denominators.
 
-**Honest scope (not yet landed).**  This module proves only arithmetic
-invariants of the executable definitions — no semantic bridge to
-`BinaryStableSort.pullLaw`, no shifted-subset label-fiber count, no Monotone
-comparison theorems.  The E.1 sorted-key characterization, E.2 shifted-subset
-label-fiber count, E.3 triangular Worpitzky inversion (which connects
-`eulerianCounts` to the semantic descent counts), and E.4 exact-TV / product-TV
-identity with `Dist.tv` are NOT landed here and are explicitly scoped as open
-work.  `absDiff` by `max - min`; `Nat.choose` saturation behaviour for the
-`d ≥ a` branch is benign (choose 0 n = 0) but unproven — the semantic E.3/E.4
-bridge must establish that no feasible label is dropped before the formulas are
-used for certificates.
+**Honest scope (landed / open).**  This module proves only arithmetic
+invariants of the executable definitions.  The E.1 sorted-key characterization
+(`GSRF42.lean`), the E.2 shifted-subset label-fiber count
+(`LabelFiberCount.lean`), and the E.3 semantic bridge (triangular inversion
+`total_labels_eq_sum_fiber` and the executable-count agreement
+`countDesc_eq_semanticDescentCount` in `EulerianBridge.lean`) are now landed
+there.  Only the E.4 exact-TV / product-TV identity with `Dist.tv` — the
+bridge from this executable `localTVNum`/`productTVNum` to the Law-level
+`Dist.tv` over the actual pull/stable-sort laws — remains open here.  `absDiff`
+by `max - min`; `Nat.choose` saturation behaviour for the `d ≥ a` branch is
+handled via `Nat.choose_eq_zero_of_lt` (proven in `LabelFiberCount.lean`).
 
 No `native_decide` over the permutation space: only closed scalar arithmetic.
 -/

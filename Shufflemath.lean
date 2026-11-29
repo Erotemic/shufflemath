@@ -93,3 +93,4 @@ public import Shufflemath.FiniteDeck.RiffleSchedule
 public import Shufflemath.FiniteDeck.Redistribution
 public import Shufflemath.FiniteDeck.ExactTV
 public import Shufflemath.FiniteDeck.LabelFiberCount
+public import Shufflemath.FiniteDeck.EulerianBridge
