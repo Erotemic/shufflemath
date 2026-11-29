@@ -168,7 +168,13 @@ theorem. Attribution uses keys from `references.bib` (see
   (1 - w_star(observe D))`, instantiating `tv_finiteActual_le_ideal_add_budgets`
   with the identity-start ideal leg, closing the previously-parked `sorry`;
   and `tv_finiteActual_le_ideal_add_budgets_capped` — the trivial cap-1
-  general-start instantiation (`H = 1` via `Dist.tv_le_one`); and the D.5
+  general-start instantiation (`H = 1` via `Dist.tv_le_one`); and
+  `tv_finiteActual_le_ideal_add_budgets_membership` — the general-start
+  triangle bound with the exact ideal leg (the fiber-lift membership-TV
+  identity, the composed ideal law's TV to the uniform deck equals the
+  pre-cut membership law's TV to the marginal): `TV(finiteActualLaw) ≤ δP +
+  δQ + TV(membership law, marginal)` for any deterministic start, strictly
+  sharper than the cap-1 corollary; and the D.5
   repeated-cut foundation is landed: `twoPile_preReset_mass_closed` — the
   per-allocation pre-reset membership mass at any allocation `A` whose movement
   cells are the two-pile table `twoPileTable N m k` is exactly
