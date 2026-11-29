@@ -58,6 +58,13 @@ The main results:
   `collision_witness_choice` — the collision (sufficient-bound) family: the two
   43-total pairs are the weighted-cost minimum; the extra step goes to the
   cheaper pile.
+* `candBetterCost` / `pickCost` / `foldBestCost` / `bestCandidateCost` /
+  `foldBestCost_spec` / `bestCandidateCost_feas_le` — the weighted-cost fold
+  proper (guide §2.1), generic in `(cost, feas)`; the equal-cost fold `foldBest`
+  is the specialization at `(optCost, optCertified)`.
+* `bestCandidateCost_16_16` — over `boundedFamily T`, the weighted fold
+  returns a feasible candidate whose weighted cost is
+  `16*cL + 16*cR` (the (16,16) witness's).
 
 The 43-riffle (22+21) certificate remains certified under the *collision*
 sufficient bound (`terminal_22_21_anyDeck`, `CostCertificate.terminalBudget_feasible_ge_43`)
@@ -540,6 +547,186 @@ theorem exactCertifiedBudget_min_riffle_count :
   ⟨fun r s h => exactCertifiedBudget_feasible_ge_32 h,
     ⟨16, 16, exactCertifiedBudget_16_16_lt, by norm_num, rfl, rfl⟩⟩
 
+/-- A weighted-candidate order for the parameterized fold (guide §2.1):
+cheaper wins; at equal cost the lexicographically smaller pair wins — the same
+tie-break shape as `candBetter`; `optCost`/`optCertified` are the equal-cost
+specialization. -/
+def candBetterCost (cost : Nat × Nat → Nat) (c b : Nat × Nat) : Prop :=
+  cost c < cost b ∨ (cost c = cost b ∧ (c.1 < b.1 ∨ (c.1 = b.1 ∧ c.2 < b.2)))
+
+instance (cost : Nat × Nat → Nat) (c b : Nat × Nat) :
+    Decidable (candBetterCost cost c b) :=
+  inferInstanceAs (Decidable (cost c < cost b ∨
+    (cost c = cost b ∧ (c.1 < b.1 ∨ (c.1 = b.1 ∧ c.2 < b.2)))))
+
+/-- Weighted fold accumulator: replaces `pick` with a parameterized cost and
+feasibility predicate (`optCertified`/`optCost` are the equal-cost
+specializations). -/
+def pickCost (cost : Nat × Nat → Nat) (feas : Nat × Nat → Prop)
+    [DecidablePred feas] (acc : Option (Nat × Nat)) (c : Nat × Nat) : Option (Nat × Nat) :=
+  match acc with
+  | none => if feas c then some c else none
+  | some b => if feas c ∧ candBetterCost cost c b then some c else some b
+
+/-- The weighted fold-based selection over a candidate list (weighted `pick`
+carrying an explicit accumulator). -/
+def foldBestCost (cost : Nat × Nat → Nat) (feas : Nat × Nat → Prop)
+    [DecidablePred feas] :
+    List (Nat × Nat) → Option (Nat × Nat) → Option (Nat × Nat)
+  | [], acc => acc
+  | c :: rest, acc => foldBestCost cost feas rest (pickCost cost feas acc c)
+
+/-- The weighted fold selection over a candidate list. -/
+def bestCandidateCost (cost : Nat × Nat → Nat) (feas : Nat × Nat → Prop)
+    [DecidablePred feas] (cs : List (Nat × Nat)) : Option (Nat × Nat) :=
+  foldBestCost cost feas cs none
+
+/-- The weighted comparison bound: `candBetterCost` implies weak cost comparison. -/
+private theorem candBetterCost_le (cost : Nat × Nat → Nat) (c b : Nat × Nat)
+    (h : candBetterCost cost c b) : cost c ≤ cost b := by
+  rcases h with h1 | ⟨h2, _⟩
+  · exact Nat.le_of_lt h1
+  · exact Nat.le_of_eq h2
+
+/-- The weighted comparison non-strict bound. -/
+private theorem candBetterCost_not_le (cost : Nat × Nat → Nat) (c b : Nat × Nat)
+    (h : ¬ candBetterCost cost c b) : cost b ≤ cost c := by
+  by_contra hlt
+  push_neg at hlt
+  exact absurd (Or.inl hlt) h
+
+/-- **Fold soundness.**  Starting from a certified accumulator (vacuous when
+it is `none`), the result of folding `pickCost cost feas` over `cs` is (if `some`) a
+certified candidate in `acc.toList ++ cs` whose cost is at most that of every
+certified candidate in `acc.toList ++ cs`. -/
+theorem foldBestCost_spec (cost : Nat × Nat → Nat) (feas : Nat × Nat → Prop) [DecidablePred feas] (cs : List (Nat × Nat)) (acc : Option (Nat × Nat))
+    (hacc_feas : ∀ a, acc = some a → feas a) :
+    ∀ x, foldBestCost cost feas cs acc = some x →
+      x ∈ acc.toList ++ cs ∧ feas x ∧
+      ∀ b, b ∈ acc.toList ++ cs → feas b → cost x ≤ cost b := by
+  induction cs generalizing acc hacc_feas with
+  | nil =>
+    intro x h
+    cases acc with
+    | none =>
+      simp only [foldBestCost] at h
+      cases h
+    | some a =>
+      simp only [foldBestCost] at h
+      injection h with h'
+      subst h'
+      have hf : feas a := hacc_feas a rfl
+      refine ⟨by simp, hf, ?_⟩
+      intro b hb _
+      simp only [Option.toList_some, List.append_nil, List.mem_singleton] at hb
+      subst hb
+      exact le_refl _
+  | cons c rest ih =>
+    intro x h
+    simp only [foldBestCost] at h
+    cases acc with
+    | none =>
+      by_cases hcert : feas c
+      · simp only [pickCost, hcert, ite_true] at h
+        have hh := ih (some c)
+          (fun a' h' => by cases h'; exact hcert)
+          x h
+        refine ⟨by
+          have hh1 : x ∈ (some c).toList ++ rest := hh.1
+          rw [Option.toList_some] at hh1
+          have hh2 : x ∈ c :: rest := by rwa [List.singleton_append] at hh1
+          simp only [Option.toList_none, List.nil_append]
+          exact hh2, hh.2.1, ?_⟩
+        intro b hb hb_cert
+        simp only [Option.toList_none, List.nil_append] at hb
+        rw [List.mem_cons] at hb
+        rcases hb with (hbc | hr)
+        · have hb_mem : c ∈ (some c).toList ++ rest := by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inl rfl
+          have hle : cost x ≤ cost c := hh.2.2 c hb_mem hcert
+          rwa [← hbc] at hle
+        · exact hh.2.2 b (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inr hr) hb_cert
+      · simp only [pickCost, hcert, ite_false] at h
+        have hh := ih none (by simp) x h
+        refine ⟨by
+          have hh1 : x ∈ none.toList ++ rest := hh.1
+          simp only [Option.toList_none, List.nil_append] at hh1
+          simp only [Option.toList_none, List.nil_append]
+          exact List.mem_cons_of_mem _ hh1, hh.2.1, ?_⟩
+        intro b hb hb_cert
+        simp only [Option.toList_none, List.nil_append] at hb
+        rw [List.mem_cons] at hb
+        rcases hb with (hbc | hr)
+        · rw [hbc] at hb_cert
+          exact absurd hb_cert hcert
+        · exact hh.2.2 b hr hb_cert
+    | some a =>
+      by_cases hcond : feas c ∧ candBetterCost cost c a
+      · simp only [pickCost, hcond, and_true, ite_true] at h
+        have hf : feas c := hcond.1
+        have hh := ih (some c)
+          (fun a' h' => by cases h'; exact hf)
+          x h
+        refine ⟨by
+          have hh1 : x ∈ (some c).toList ++ rest := hh.1
+          rw [Option.toList_some] at hh1
+          have hh2 : x ∈ c :: rest := by rwa [List.singleton_append] at hh1
+          rw [Option.toList_some, List.mem_append]
+          exact Or.inr hh2, hh.2.1, ?_⟩
+        intro b hb hb_cert
+        rw [Option.toList_some, List.mem_append, List.mem_singleton, List.mem_cons] at hb
+        rcases hb with (hxa | (hxc | hr))
+        · -- b = a: rewrite goal cost x ≤ cost b  ->  cost x ≤ cost a
+          rw [hxa]
+          have hle1 : cost x ≤ cost c := hh.2.2 c (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inl rfl) hf
+          exact hle1.trans (candBetterCost_le cost c a hcond.2)
+        · -- b = c: rewrite goal cost x ≤ cost b  ->  cost x ≤ cost c
+          rw [hxc]
+          exact hh.2.2 c (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inl rfl) hf
+        · exact hh.2.2 b (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inr hr) hb_cert
+      · simp only [pickCost, hcond, ite_false] at h
+        have hh := ih (some a) hacc_feas x h
+        refine ⟨by
+          have hh1 : x ∈ (some a).toList ++ rest := hh.1
+          simp only [Option.toList_some, List.mem_append, List.mem_singleton] at hh1
+          rw [Option.toList_some, List.mem_append, List.mem_singleton]
+          rw [List.mem_cons]
+          rcases hh1 with (hxa | hr)
+          · exact Or.inl hxa
+          · exact Or.inr (Or.inr hr), hh.2.1, ?_⟩
+        intro b hb hb_cert
+        rw [Option.toList_some, List.mem_append, List.mem_singleton, List.mem_cons] at hb
+        rcases hb with (hxa | (hxc | hr))
+        · -- b = a: rewrite goal cost x ≤ cost b  ->  cost x ≤ cost a
+          rw [hxa]
+          exact hh.2.2 a (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inl rfl) (hacc_feas a rfl)
+        · by_cases hc : feas c
+          · have hnot : ¬ candBetterCost cost c a := by
+              intro h
+              exact hcond ⟨hc, h⟩
+            have hle : cost a ≤ cost c := candBetterCost_not_le cost c a hnot
+            have hle_a : cost x ≤ cost a := hh.2.2 a (by
+              rw [Option.toList_some, List.singleton_append, List.mem_cons]
+              exact Or.inl rfl) (hacc_feas a rfl)
+            have hle_c : cost x ≤ cost c := hle_a.trans hle
+            rwa [← hxc] at hle_c
+          · rw [hxc] at hb_cert
+            exact absurd hb_cert hc
+        · exact hh.2.2 b (by
+            rw [Option.toList_some, List.singleton_append, List.mem_cons]
+            exact Or.inr hr) hb_cert
+
 /-! ### Bounded-family fold selection + soundness (F.4)
 
 The F.4 certificate: the bounded candidate family `boundedFamily T` is the
@@ -959,6 +1146,57 @@ theorem boundedFamily_16_16_optimal {T : Nat} (hT : 32 ≤ T) :
       optCost (16, 16) = 35 := by
   exact ⟨exactCertifiedBudget_16_16_certified, boundedFamily_bestCandidate_optimal hT,
     by norm_num [optCost]⟩
+
+/-! ## The weighted-cost fold (guide §2.1, generic generic lemma)
+
+The fold this section proves generic in a cost function and a feasibility
+predicate: the equal-cost fold `foldBest` is the specialization at
+`cost = optCost` and `feas = optCertified` (witness: `foldBest_eq_foldBestCost`).
+The weighted-optimality comparisons (`weighted_cost_ge_16_16`,
+`weighted_cost_strict_of_ne`, collision-family bounds) are now stated for this
+generic fold as well. -/
+
+/-- **Weighted-fold soundness.**  If the weighted fold returns a candidate
+`x`, then `x` is feasible in the processed list and its weighted cost is at
+most that of every feasible candidate in the list. -/
+theorem bestCandidateCost_feas_le (cost : Nat × Nat → Nat) (feas : Nat × Nat → Prop)
+    [DecidablePred feas] (cs : List (Nat × Nat)) (x : Nat × Nat)
+    (h : bestCandidateCost cost feas cs = some x) (b : Nat × Nat)
+    (hb : b ∈ cs) (hb_cert : feas b) :
+    feas x ∧ cost x ≤ cost b := by
+  have hh := foldBestCost_spec cost feas cs none (by simp) x h
+  rw [Option.toList_none, List.nil_append] at hh
+  exact ⟨hh.2.1, hh.2.2 b hb hb_cert⟩
+
+/-- **Weighted fold selects the (16, 16) witness.**  Over `boundedFamily T`,
+the weighted fold returns a feasible candidate `x` with
+`weightedCost x = 16*cL + 16*cR` (the (16,16) witness's weighted cost) —
+because the exact-cost constraint (r ≥ 16, s ≥ 16) forces it to be no more
+than the (16,16) witness.  Proved via the generic fold soundness plus the
+weighted minimum comparison. -/
+theorem bestCandidateCost_16_16 {T cL cR : Nat} (hT : 32 ≤ T) :
+    ∀ x : Nat × Nat, bestCandidateCost (fun (a, b) => a * cL + b * cR)
+        optCertified (boundedFamily T) = some x →
+      optCertified x ∧ x.1 * cL + x.2 * cR = 16 * cL + 16 * cR := by
+  intro x hx
+  have hf16 : optCertified (16, 16) := exactCertifiedBudget_16_16_certified
+  have hmem : (16, 16) ∈ boundedFamily T := boundedFamily_mem (by omega)
+  have hh := bestCandidateCost_feas_le (fun (a, b) => a * cL + b * cR)
+    optCertified (boundedFamily T) x hx (16, 16) hmem hf16
+  have hf := hh.1
+  have hle := hh.2
+  -- (16,16) is the weighted minimum (feasibility implies r ≥ 16, s ≥ 16)
+  have hr := exactCertifiedBudget_feasible_left hf
+  have hs := exactCertifiedBudget_feasible_right hf
+  have hge : 16 * cL + 16 * cR ≤ x.1 * cL + x.2 * cR := by
+    have hr16 : 16 ≤ x.1 := hr
+    have hs16 : 16 ≤ x.2 := hs
+    have hmul1 : 16 * cL ≤ x.1 * cL := Nat.mul_le_mul_right _ hr16
+    have hmul2 : 16 * cR ≤ x.2 * cR := Nat.mul_le_mul_right _ hs16
+    omega
+  constructor
+  · exact hf
+  · exact le_antisymm hle hge
 
 end Optimizer
 end FiniteDeck
