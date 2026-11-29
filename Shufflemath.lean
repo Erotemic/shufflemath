@@ -97,3 +97,4 @@ public import Shufflemath.FiniteDeck.EulerianBridge
 public import Shufflemath.FiniteDeck.Optimizer
 public import Shufflemath.FiniteDeck.PreResetProjection
 public import Shufflemath.FiniteDeck.MultiPhaseTelescope
+public import Shufflemath.FiniteDeck.MultiRoundCertificate

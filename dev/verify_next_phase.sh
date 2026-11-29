@@ -98,7 +98,8 @@ lake build \
   Shufflemath.FiniteDeck.EulerianBridge \
   Shufflemath.FiniteDeck.Optimizer \
   Shufflemath.FiniteDeck.PreResetProjection \
-  Shufflemath.FiniteDeck.MultiPhaseTelescope
+  Shufflemath.FiniteDeck.MultiPhaseTelescope \
+  Shufflemath.FiniteDeck.MultiRoundCertificate
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace

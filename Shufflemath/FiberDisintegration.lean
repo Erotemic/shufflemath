@@ -372,6 +372,69 @@ theorem fiberLaw_apply_tv_eq_marginal_tv (observe : β → α)
   congr 1
   rw [div_eq_mul_inv, mul_comm ((Fintype.card β : Rat)⁻¹)]
 
+/-- **State-dependent fiber-lift TV invariance**: the same identity as
+`fiberLaw_apply_tv_eq_marginal_tv`, but for the kernel that applies the
+destination-fiber law at the *current state's* observation — `fun z =>
+fiberLaw observe hsurj (observe z)`.  This is the lift used by multi-round
+protocols (the final reset reads the fiber of the state at each round, not a
+fixed allocation), so the marginal/membership TV is exactly preserved. -/
+theorem stateFiberLaw_tv_eq_marginal_tv (observe : β → α)
+    (hsurj : Function.Surjective observe) (ν : Dist β) :
+    Dist.tv (FiniteKernel.apply ν (fun z => fiberLaw observe hsurj (observe z)))
+        (GSR.uniformDist β) =
+      Dist.tv (ν.map observe) (marginalLaw observe) := by
+  classical
+  have hfiberpos : ∀ A : α, 0 < (fiberSet observe A).card :=
+    fun A => fiber_card_pos observe hsurj A
+  have hmass : ∀ b : β, Dist.mass (FiniteKernel.apply ν (fun z => fiberLaw observe hsurj (observe z))) b =
+      (∑ j : β, (if observe j = observe b then Dist.mass ν j else 0)) * ((fiberSet observe (observe b)).card : Rat)⁻¹ := by
+    intro b
+    rw [FiniteKernel.apply_mass]
+    have keyj : ∀ j : β, Dist.mass ν j * Dist.mass (fiberLaw observe hsurj (observe j)) b =
+        (if observe j = observe b then Dist.mass ν j else 0) * ((fiberSet observe (observe b)).card : Rat)⁻¹ := by
+      intro j
+      rw [fiberLaw_mass]
+      by_cases h : observe j = observe b
+      · rw [ite_eq_left h.symm, ite_eq_left h, ← h]
+      · rw [ite_eq_right (fun hb => h hb.symm), ite_eq_right h]
+        simp
+    rw [show (∑ j : β, Dist.mass ν j * Dist.mass (fiberLaw observe hsurj (observe j)) b) =
+        ∑ j : β, (if observe j = observe b then Dist.mass ν j else 0) * ((fiberSet observe (observe b)).card : Rat)⁻¹ from
+      Finset.sum_congr rfl (fun j _ => keyj j)]
+    rw [Finset.sum_mul]
+  have hmap : ∀ A : α, Dist.mass (ν.map observe) A = ∑ j : β, (if observe j = A then Dist.mass ν j else 0) := by
+    intro A
+    exact Dist.map_mass_eq_univ_fiber ν observe A
+  rw [Dist.tv_eq_one_sub_overlap, Dist.tv_eq_one_sub_overlap]
+  have hset : (∑ b : β, min (Dist.mass (FiniteKernel.apply ν (fun z => fiberLaw observe hsurj (observe z))) b)
+      (Dist.mass (GSR.uniformDist β) b)) =
+      ∑ A : α, min (Dist.mass (ν.map observe) A) (Dist.mass (marginalLaw observe) A) := by
+    rw [← Finset.sum_fiberwise (Finset.univ : Finset β) observe]
+    apply Finset.sum_congr rfl
+    intro A _
+    have hfiberSum : (∑ b ∈ fiberSet observe A,
+          min (Dist.mass (FiniteKernel.apply ν (fun z => fiberLaw observe hsurj (observe z))) b)
+            (Dist.mass (GSR.uniformDist β) b)) =
+        min (Dist.mass (ν.map observe) A) (Dist.mass (marginalLaw observe) A) := by
+      have hcard : ∀ b ∈ fiberSet observe A,
+          min (Dist.mass (FiniteKernel.apply ν (fun z => fiberLaw observe hsurj (observe z))) b)
+            (Dist.mass (GSR.uniformDist β) b) =
+          min (Dist.mass (ν.map observe) A * ((fiberSet observe A).card : Rat)⁻¹) (Fintype.card β : Rat)⁻¹ := by
+        intro b hb
+        have hbA : observe b = A := (Finset.mem_filter.mp hb).2
+        rw [hmass b, hbA, ← hmap, uniform_mass]
+      rw [Finset.sum_congr rfl (fun b hb => hcard b hb), Finset.sum_const, nsmul_eq_mul]
+      have hfcA : (0 : Rat) ≤ ((fiberSet observe A).card : Rat) := by exact_mod_cast Nat.cast_nonneg _
+      rw [mul_comm ((fiberSet observe A).card : Rat) _, min_mul_of_nonneg _ _ hfcA]
+      have hneA : ((fiberSet observe A).card : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (hfiberpos A)
+      have key : (Dist.mass (ν.map observe) A * ((fiberSet observe A).card : Rat)⁻¹) *
+          ((fiberSet observe A).card : Rat) = Dist.mass (ν.map observe) A := by
+        rw [mul_assoc, inv_mul_cancel₀ hneA, mul_one]
+      rw [key, marginalLaw_mass, div_eq_mul_inv]
+      rw [mul_comm ((Fintype.card β : Rat)⁻¹)]
+    exact hfiberSum
+  rw [hset]
+
 end FiberDisintegration
 end Shufflemath
 end
