@@ -19,10 +19,13 @@ invariants of the executable definitions.  The E.1 sorted-key characterization
 (`GSRF42.lean`), the E.2 shifted-subset label-fiber count
 (`LabelFiberCount.lean`), and the E.3 semantic bridge (triangular inversion
 `total_labels_eq_sum_fiber` and the executable-count agreement
-`countDesc_eq_semanticDescentCount` in `EulerianBridge.lean`) are now landed
-there.  Only the E.4 exact-TV / product-TV identity with `Dist.tv` — the
-bridge from this executable `localTVNum`/`productTVNum` to the Law-level
-`Dist.tv` over the actual pull/stable-sort laws — remains open here.  `absDiff`
+`countDesc_eq_semanticDescentCount` in `EulerianBridge.lean`) are landed
+there.  The E.4 single-row exact-TV bridge is landed in `EulerianBridge.lean`
+(`localTV_eq_tv_pullLaw`: this executable `localTVNum`/`localTVDen` equals
+the law-level `Dist.tv` of the pullback law to the uniform law, via the exact
+mass form `pullLaw_mass`).  The E.4 product two-pile TV bridge
+(`productTVNum`/`productTVDen` vs `Dist.tv` of the product law) remains open.
+`absDiff`
 by `max - min`; `Nat.choose` saturation behaviour for the `d ≥ a` branch is
 handled via `Nat.choose_eq_zero_of_lt` (proven in `LabelFiberCount.lean`).
 

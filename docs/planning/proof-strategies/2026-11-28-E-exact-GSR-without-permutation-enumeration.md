@@ -95,6 +95,13 @@ This step yields a certified evaluator without ever reducing the Fintype instanc
 
 ## E.4 Exact TV on one or several independent piles
 
+**Status (2026-11-28): the single-pile row is LANDED** in `Shufflemath/FiniteDeck/EulerianBridge.lean`
+(`gsrPermutationLaw_mass` — the exact rank-law mass `choose (a + n - 1 - d) n / a^n`;
+`pullLaw_mass` — the same mass in the pullback orientation; `tv_pullLaw_uniform` /
+`tv_pullLaw_uniform_range` — the closed exact-TV identity; `localTV_eq_tv_pullLaw` — the
+bridge `localTVNum`/`localTVDen` (executable) = `Dist.tv (pullLaw n a ha hn) (uniformDist (Equiv.Perm (Fin n)))`).
+Only the product two-pile TV identity (`productTVNum`/`productTVDen` vs `Dist.tv`) remains open.
+
 For each d, C_n,a(d)=choose(a+n-1-d,n), F=n!, A=a^n. Use an integer numerator to avoid huge intermediate Rat gcd computations:
 
 ```
