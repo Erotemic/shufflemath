@@ -241,6 +241,35 @@ theorem terminal_anyDeck_of_row_bound (F : FiniteKernel Deck Deck) (δ : Rat)
     exact hbudget
   exact lt_of_le_of_lt hle hclose
 
+/-- **Threshold-free execution bound.** The same assembly as
+    `terminal_anyDeck_of_row_bound` but without the budget hypothesis: the
+    terminal protocol lands within `δ + q3` of the uniform 99! deck for **any**
+    final kernel `F` whose rows are within `δ` of the ideal reset, from **any**
+    deterministic start.  This is the reusable quantitative interface behind
+    the 22+21 / 16+16 / 22+22 certificates and the L4 bounded-optimizer's
+    per-candidate soundness — arbitrary budget reporting, not just the
+    `1/1000` threshold. -/
+theorem terminal_anyDeck_eval_eval_le_row_bound (F : FiniteKernel Deck Deck) (δ : Rat)
+    (hrows : ∀ x : Deck, Dist.tv (F x) (FiniteDeck.permutationActionKernel Gate6Crux.rho99Ideal x) ≤ δ) (d : Deck) :
+    Dist.tv (FiniteKernel.apply (FiniteKernel.run S 3 (Dist.pointMass d)) F)
+      (GSR.uniformDist Deck) ≤ δ + q3 := by
+  have hrun3 : FiniteKernel.apply (FiniteKernel.run S 3 (Dist.pointMass d)) H =
+      FiniteKernel.run L 3 (Dist.pointMass d) :=
+    apply_run_S_succ_H_eq_run_L (Dist.pointMass d) 2
+  have hfirst : Dist.tv (FiniteKernel.apply (FiniteKernel.run S 3 (Dist.pointMass d)) F)
+      (FiniteKernel.apply (FiniteKernel.run S 3 (Dist.pointMass d)) H) ≤ δ :=
+    apply_tv_of_row_bound F H _ δ hrows
+  rw [hrun3] at hfirst
+  have hq3 : Dist.tv (FiniteKernel.run L 3 (Dist.pointMass d)) (GSR.uniformDist Deck) ≤ q3 :=
+    ideal3_anyDeck_tv_le_q3 d
+  have htotal : Dist.tv (FiniteKernel.apply (FiniteKernel.run S 3 (Dist.pointMass d)) F)
+      (GSR.uniformDist Deck) ≤
+      Dist.tv (FiniteKernel.apply (FiniteKernel.run S 3 (Dist.pointMass d)) F)
+        (FiniteKernel.run L 3 (Dist.pointMass d)) +
+      Dist.tv (FiniteKernel.run L 3 (Dist.pointMass d)) (GSR.uniformDist Deck) :=
+    Dist.tv_triangle _ _ _
+  exact le_trans htotal (add_le_add hfirst hq3)
+
 /-- **A3 certificate — 22+22 binary riffles.** Three literal exchanges and one final
     corrected finite kernel at the `2^22`-label alphabet (22 binary riffles per pile,
     44 total), driven from **any** deterministic deck, land within total variation
@@ -324,6 +353,100 @@ theorem rowTV_corrected_exactProductTV (a : Nat) (ha : 0 < a) (x : Deck) :
         Dist.tv_map_contraction _ _ (roundEmbedMap 99 50 (by norm_num))
     rw [tv_gsrPermutationLawProduct_eq_scalar 50 49 a a ha ha (by norm_num) (by norm_num)] at hcomp
     exact hcomp
+  exact h1.trans h3
+
+/-- **The exact-TV row bound, generic in both alphabets.**  Every row of the
+    `(aL, aR)`-label corrected unequal-alphabets finite kernel is within the exact
+    product TV scalar `productTVNum 50 49 aL aR / productTVDen 50 49 aL aR` of the
+    same row of the ideal reset.  This is the unequal-alphabets extension of
+    `rowTV_corrected_exactProductTV` — the generic per-candidate row bound the L4
+    bounded-optimizer soundness certificate stands on.  The proof is the same three
+    legs as `rowTV_corrected_exactProductTV` (kernel-to-law map contraction, then
+    the product map contraction through `roundEmbedMap`, then the E.5/E.4
+    exact-TV identity) with a per-pile inversion bijection to pass from the
+    pullback product law to the rank product law. -/
+theorem rowTV_correctedU_exactProductTV (x : Deck) (aL aR : Nat) (haL : 0 < aL) (haR : 0 < aR) :
+    Dist.tv (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR) x)
+      (FiniteDeck.permutationActionKernel Gate6Crux.rho99Ideal x) ≤
+      (productTVNum 50 49 aL aR : Rat) / productTVDen 50 49 aL aR := by
+  have hideal : Gate6Crux.rho99Ideal =
+      rhoRoundIdeal 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL := rfl
+  have h1 : Dist.tv (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR) x)
+      (FiniteDeck.permutationActionKernel Gate6Crux.rho99Ideal x) ≤
+      Dist.tv (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR)
+        Gate6Crux.rho99Ideal := by
+    simpa only [FiniteDeck.permutationActionKernel_eq_map] using
+      Dist.tv_map_contraction (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR) Gate6Crux.rho99Ideal (·.trans x)
+  rw [hideal] at h1
+  -- per-pile inversion: the pullback product law is the rank product law pushed
+  -- through the inversion bijection, and the product uniform law is fixed by it.
+  have h2map : distProduct (BinaryStableSort.pullLaw 50 aL haL (by norm_num))
+                    (BinaryStableSort.pullLaw 49 aR haR (by norm_num)) =
+      (distProduct (PermutationLaw.gsrPermutationLaw 50 aL haL (by norm_num))
+                   (PermutationLaw.gsrPermutationLaw 49 aR haR (by norm_num))).map
+        (fun z : Equiv.Perm (Fin 50) × Equiv.Perm (Fin 49) => (z.1.symm, z.2.symm)) :=
+    (distProduct_map_comp _ _ _ _).symm
+  have h3map : distProduct (GSR.uniformDist (Equiv.Perm (Fin 50)))
+                    (GSR.uniformDist (Equiv.Perm (Fin 49))) =
+      (distProduct (GSR.uniformDist (Equiv.Perm (Fin 50)))
+                    (GSR.uniformDist (Equiv.Perm (Fin 49)))).map
+        (fun z : Equiv.Perm (Fin 50) × Equiv.Perm (Fin 49) => (z.1.symm, z.2.symm)) := by
+    rw [distProduct_map_comp, perm_inverse_uniform, perm_inverse_uniform]
+  have hmap : (fun z : Equiv.Perm (Fin 50) × Equiv.Perm (Fin 49) => (z.1.symm, z.2.symm)) =
+      ⇑(Equiv.prodCongr (permInverseEquiv (Fin 50)) (permInverseEquiv (Fin 49))) := by
+    funext z
+    rfl
+  have h4 : Dist.tv (distProduct (BinaryStableSort.pullLaw 50 aL haL (by norm_num))
+                          (BinaryStableSort.pullLaw 49 aR haR (by norm_num)))
+        (distProduct (GSR.uniformDist (Equiv.Perm (Fin 50)))
+                    (GSR.uniformDist (Equiv.Perm (Fin 49)))) =
+      Dist.tv (distProduct (PermutationLaw.gsrPermutationLaw 50 aL haL (by norm_num))
+                          (PermutationLaw.gsrPermutationLaw 49 aR haR (by norm_num)))
+            (distProduct (GSR.uniformDist (Equiv.Perm (Fin 50)))
+                        (GSR.uniformDist (Equiv.Perm (Fin 49)))) := by
+    rw [h2map]
+    conv_lhs => rw [h3map]
+    rw [hmap]
+    exact tv_bijective_invariance (Equiv.prodCongr (permInverseEquiv (Fin 50))
+                                                (permInverseEquiv (Fin 49))) _ _
+  have hcomp : Dist.tv (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR)
+        (rhoRoundIdeal 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL) ≤
+      (productTVNum 50 49 aL aR : Rat) / productTVDen 50 49 aL aR := by
+    calc Dist.tv (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR)
+            (rhoRoundIdeal 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL)
+        ≤ Dist.tv (distProduct (BinaryStableSort.pullLaw 50 aL haL (by norm_num))
+                          (BinaryStableSort.pullLaw 49 aR haR (by norm_num)))
+                  (distProduct (GSR.uniformDist (Equiv.Perm (Fin 50)))
+                              (GSR.uniformDist (Equiv.Perm (Fin 49)))) :=
+          Dist.tv_map_contraction _ _ (roundEmbedMap 99 50 (by norm_num))
+      _ = Dist.tv (distProduct (PermutationLaw.gsrPermutationLaw 50 aL haL (by norm_num))
+                          (PermutationLaw.gsrPermutationLaw 49 aR haR (by norm_num)))
+                  (distProduct (GSR.uniformDist (Equiv.Perm (Fin 50)))
+                              (GSR.uniformDist (Equiv.Perm (Fin 49)))) := h4
+      _ = (productTVNum 50 49 aL aR : Rat) / productTVDen 50 49 aL aR :=
+          tv_gsrPermutationLawProduct_eq_scalar 50 49 aL aR haL haR (by norm_num) (by norm_num)
+  exact h1.trans hcomp
+
+/-- **The collision row bound, generic in both alphabets.**  Every row of the
+    `(aL, aR)`-label corrected unequal-alphabets finite kernel is within the
+    collision scalar `choose(50,2)/aL + choose(49,2)/aR` of the same row of the
+    ideal reset — the unequal-alphabets extension of `rowTV_22_21`.  Same
+    one-step assembly: kernel-to-law map contraction, then the generic
+    unequal-alphabets transport bound `rhoRoundFiniteCorrectedU_tv_le`. -/
+theorem rowTV_correctedU_collision (x : Deck) (aL aR : Nat) (haL : 0 < aL) (haR : 0 < aR) :
+    Dist.tv (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR) x)
+      (FiniteDeck.permutationActionKernel Gate6Crux.rho99Ideal x) ≤
+      (Nat.choose 50 2 : Rat) / aL + (Nat.choose 49 2 : Rat) / aR := by
+  have hideal : Gate6Crux.rho99Ideal =
+      rhoRoundIdeal 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL := rfl
+  have h1 : Dist.tv (FiniteDeck.permutationActionKernel (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR) x)
+      (FiniteDeck.permutationActionKernel Gate6Crux.rho99Ideal x) ≤
+      Dist.tv (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR)
+        Gate6Crux.rho99Ideal := by
+    simpa only [FiniteDeck.permutationActionKernel_eq_map] using
+      Dist.tv_map_contraction (rhoRoundFiniteCorrectedU 99 50 (by norm_num) (by norm_num) (by norm_num) aL haL aR haR) Gate6Crux.rho99Ideal (·.trans x)
+  rw [hideal] at h1
+  have h3 := rhoRoundFiniteCorrectedU_tv_le 99 50 (by norm_num) (by norm_num) (by norm_num) aL aR haL haR
   exact h1.trans h3
 
 /-- **The row bound for the exact 16-per-pile corrected law.**  Every row of the

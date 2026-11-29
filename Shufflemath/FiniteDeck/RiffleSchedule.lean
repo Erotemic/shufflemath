@@ -370,7 +370,7 @@ by the `apply`/`comp` chain (`apply (pointMass d) (comp S (comp S (comp S X)))` 
 /-- **The 3-exchange execution identity.** Applying the 3-`S`-then-final-kernel
 composition to a deterministic start is the same as running `S` for 3 steps and
 applying the final kernel once. -/
-private theorem apply_comp_S3_eq_apply_run_S3 (d : Deck 99) (X : FiniteKernel (Deck 99) (Deck 99)) :
+theorem apply_comp_S3_eq_apply_run_S3 (d : Deck 99) (X : FiniteKernel (Deck 99) (Deck 99)) :
     FiniteKernel.apply (Dist.pointMass d)
         (FiniteKernel.comp TerminalReset.S (FiniteKernel.comp TerminalReset.S
           (FiniteKernel.comp TerminalReset.S X))) =

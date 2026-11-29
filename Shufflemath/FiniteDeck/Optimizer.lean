@@ -11,6 +11,8 @@ namespace Shufflemath
 namespace FiniteDeck
 namespace Optimizer
 
+open FiniteDeck ProtocolCertificate RiffleSchedule
+
 /-!
 # L4 — the bounded exact-TV optimizer for the 3-exchange + binary-riffle family
 
@@ -38,6 +40,17 @@ The main results:
 * `riffleSchedule_16_16_dominates_22_21` — the improved 32-riffle schedule is
   strictly cheaper than the original 43-riffle certificate (same certified
   class, `< 1/1000`).
+* `exactCertifiedBudget`/`collisionCertifiedBudget`/`riffleSchedule_direct_execution_tv_le_minBudget`/
+  `riffleSchedule_direct_execution_tv_le_min_clipped`/`riffleSchedule_direct_execution_cost` —
+  the per-candidate soundness surface: for **every** `(r, s)` split and **every**
+  deterministic start, the costed `riffleSchedule 99 50 … r s` schedule lands within
+  the exact-TV certified budget (and, as a coarser sufficient criterion, the
+  collision certified budget) of the uniform deck, with the operational cost
+  `3 * c_exchange + (r * c_left + s * c_right)`. The min of the two exact budgets
+  (and the `≤ 1` clip) is the honest per-candidate certified budget.
+* `bestCandidate_schedule_tv_cost` / `boundedFamily_16_16_operational_certificate` —
+  the fold-selected candidate's operational certificate: cost + TV bound for
+  every deterministic start, not just the reference start.
 
 The 43-riffle (22+21) certificate remains certified under the *collision*
 sufficient bound (`terminal_22_21_anyDeck`, `CostCertificate.terminalBudget_feasible_ge_43`)
@@ -53,6 +66,14 @@ Neither is a physical minimum claim.
     form behind it. -/
 def exactCertifiedBudget (r s : Nat) : Rat :=
   q3 + (productTVNum 50 49 (2 ^ r) (2 ^ s) : Rat) / productTVDen 50 49 (2 ^ r) (2 ^ s)
+
+/-- The collision-sufficient certified budget of the `(r, s)` two-pile
+    binary-riffle schedule: the exact three-round ideal TV constant `q3` plus
+    the collision sufficient bound `choose(50,2)/2^r + choose(49,2)/2^s`,
+    the coarse union bound carried by `rowTV_correctedU_collision` /
+    `terminal_22_21_anyDeck`-style certificates. -/
+def collisionCertifiedBudget (r s : Nat) : Rat :=
+  q3 + ((Nat.choose 50 2 : Rat) / (2 ^ r : Nat) + (Nat.choose 49 2 : Rat) / (2 ^ s : Nat))
 
 /-- The first-marginal pushforward of a product law is the first marginal
     law: `(distProduct μ ν).map Prod.fst = μ`.  Fubini over the product
@@ -291,6 +312,105 @@ theorem exactCertifiedBudget_feasible_at_32 {r s : Nat} (h : exactCertifiedBudge
     This is exactly the budget `terminal_16_16_anyDeck` closes. -/
 theorem exactCertifiedBudget_16_16_lt : exactCertifiedBudget 16 16 < 1 / 1000 := by
   native_decide
+
+/-- **Per-candidate execution bound — exact TV.**  For **every** `(r, s)` split,
+    applying the costed operational schedule to a deterministic 99-card start
+    lands within `exactCertifiedBudget r s` of the uniform deck — the
+    threshold-free per-candidate soundness the bounded optimizer relies on.
+    This is the operational (direct-execution) form of the kernel row bound
+    `rowTV_correctedU_exactProductTV` in `TerminalReset`, instantiated through
+    the L1 `apply`→`run` collapse: `kernelOfCosted` + `leftRightsComposite_eq_correctedU`
+    + `apply_comp_S3_eq_apply_run_S3`. -/
+theorem riffleSchedule_direct_execution_tv_le_exactBudget (d : Deck 99) (r s : Nat)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+        (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr r s)))
+      (GSR.uniformDist (Deck 99)) ≤ exactCertifiedBudget r s := by
+  rw [kernelOfCosted_riffleSchedule, leftRightsComposite_eq_correctedU]
+  rw [apply_comp_S3_eq_apply_run_S3]
+  simp only [exactCertifiedBudget]
+  rw [add_comm]
+  apply TerminalReset.terminal_anyDeck_eval_eval_le_row_bound
+  exact fun (x : Deck 99) =>
+    TerminalReset.rowTV_correctedU_exactProductTV x (2 ^ r) (2 ^ s) (by positivity) (by positivity)
+
+/-- **Per-candidate execution bound — collision budget.**  The same direct-execution
+    form under the collision sufficient bound.  The 16+16 and 22+21 certified
+    certificates are both instances of this bound; the exact-TV budget
+    (`riffleSchedule_direct_execution_tv_le_exactBudget`) is the tighter
+    criterion and is what the bounded-family fold optimizes. -/
+theorem riffleSchedule_direct_execution_tv_le_collisionBudget (d : Deck 99) (r s : Nat)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+        (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr r s)))
+      (GSR.uniformDist (Deck 99)) ≤ collisionCertifiedBudget r s := by
+  rw [kernelOfCosted_riffleSchedule, leftRightsComposite_eq_correctedU]
+  rw [apply_comp_S3_eq_apply_run_S3]
+  simp only [collisionCertifiedBudget]
+  rw [add_comm]
+  apply TerminalReset.terminal_anyDeck_eval_eval_le_row_bound
+  exact fun (x : Deck 99) =>
+    TerminalReset.rowTV_correctedU_collision x (2 ^ r) (2 ^ s) (by positivity) (by positivity)
+
+/-- **Per-candidate cost equality.**  The costed operational schedule — the one
+    whose direct-execution TV is bounded by the per-candidate budgets above —
+    costs exactly `3 * c_exchange + r * c_left + s * c_right`.  This is the
+    `riffleSchedule_cost` export attached to the L4 candidate soundness pair
+    (cost + TV), kept explicit so the bounded optimizer can consume the
+    per-candidate cost without unfolding `riffleSchedule` itself. -/
+theorem riffleSchedule_direct_execution_cost (r s : Nat)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    CostedKernel.protocolCost (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+      TerminalReset.S c_exchange c_left c_right hc hl hr r s) =
+      3 * c_exchange + (r * c_left + s * c_right) :=
+  riffleSchedule_cost 99 50 (by norm_num) (by norm_num) (by norm_num) TerminalReset.S
+    c_exchange c_left c_right hc hl hr r s
+
+/-- **Both criteria hold at once — the per-candidate TV is bounded by the budget
+    min.** The exact-TV and collision budgets are both certified sound upper
+    bounds for the same operational schedule; `min` is the sharper of the two
+    and is the certified-budget form the bounded optimizer can consume. -/
+theorem riffleSchedule_direct_execution_tv_le_minBudget (d : Deck 99) (r s : Nat)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+        (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr r s)))
+      (GSR.uniformDist (Deck 99)) ≤
+      min (exactCertifiedBudget r s) (collisionCertifiedBudget r s) := by
+  exact le_min (riffleSchedule_direct_execution_tv_le_exactBudget d r s c_exchange c_left c_right hc hl hr)
+    (riffleSchedule_direct_execution_tv_le_collisionBudget d r s c_exchange c_left c_right hc hl hr)
+
+/-- **Clipped min-budget — the certified soundness bound whenever either criterion
+    exceeds 1.**  TV is always `≤ 1`, so the honest per-candidate certified budget
+    is `min 1 (min exactBudget collisionBudget)`: the sharper of the two stated
+    sound bounds, clipped to the TV cap. -/
+theorem riffleSchedule_direct_execution_tv_le_min_clipped (d : Deck 99) (r s : Nat)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+        (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr r s)))
+      (GSR.uniformDist (Deck 99)) ≤
+      min 1 (min (exactCertifiedBudget r s) (collisionCertifiedBudget r s)) := by
+  exact le_min (Dist.tv_le_one _ _)
+    (riffleSchedule_direct_execution_tv_le_minBudget d r s c_exchange c_left c_right hc hl hr)
+
+/-- **The exact-TV per-candidate certificate reproduces the 16+16 direct-execution
+    certificate.** -/
+theorem riffleSchedule_16_16_direct_execution_tv_le_exactBudget (d : Deck 99)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+        (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+          TerminalReset.S c_exchange c_left c_right hc hl hr 16 16)))
+      (GSR.uniformDist (Deck 99)) ≤ exactCertifiedBudget 16 16 :=
+  riffleSchedule_direct_execution_tv_le_exactBudget d 16 16 c_exchange c_left c_right hc hl hr
 
 /-- **The 16+16 (32-riffle) schedule dominates the 43-riffle certificate**
     whenever a riffle costs more than zero: it is strictly cheaper at the same
@@ -683,6 +803,47 @@ theorem boundedFamily_bestCandidate_optimal {T : Nat} (hT : 32 ≤ T) :
   have hsel : bestCandidate (boundedFamily T) = some (16, 16) :=
     bestCandidate_boundedFamily_eq_16_16 hT
   exact bestCandidate_cost_le (boundedFamily T) (16, 16) hsel b hb hb_cert
+
+/-- **Fold-selected candidate: cost + TV for every deterministic start.**  Composing
+    the fold's coverage/feasibility fact (`bestCandidate_feas`) with the
+    per-candidate execution bounds (`riffleSchedule_direct_execution_tv_le_exactBudget`)
+    and the cost equality (`riffleSchedule_direct_execution_cost`), the
+    fold-selected candidate of any candidate list carries an explicit operational
+    certificate: its costed schedule is certified sound — within
+    `exactCertifiedBudget r s` of the uniform deck — for **every** deterministic
+    99-card start, not just the identity/segregated start. -/
+theorem bestCandidate_schedule_tv_cost (cs : List (Nat × Nat)) (x : Nat × Nat) (d : Deck 99)
+    (h : bestCandidate cs = some x)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    CostedKernel.protocolCost (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+      TerminalReset.S c_exchange c_left c_right hc hl hr x.1 x.2) =
+      3 * c_exchange + (x.1 * c_left + x.2 * c_right) ∧
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+      (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+        TerminalReset.S c_exchange c_left c_right hc hl hr x.1 x.2)))
+      (GSR.uniformDist (Deck 99)) ≤ exactCertifiedBudget x.1 x.2 := by
+  have hf := bestCandidate_feas cs x h
+  exact ⟨riffleSchedule_direct_execution_cost x.1 x.2 c_exchange c_left c_right hc hl hr,
+    riffleSchedule_direct_execution_tv_le_exactBudget d x.1 x.2 c_exchange c_left c_right hc hl hr⟩
+
+/-- **The (16, 16) fold selection is operational.**  The bounded family's selected
+    candidate (16, 16) has its costed schedule certifiable for every deterministic
+    99-card start under the exact-TV budget — its TV is within
+    `exactCertifiedBudget 16 16` of the uniform deck, at cost `35` in the equal-cost
+    scalar model. -/
+theorem boundedFamily_16_16_operational_certificate {T : Nat} (hT : 32 ≤ T) (d : Deck 99)
+    (c_exchange c_left c_right : Rat)
+    (hc : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    CostedKernel.protocolCost (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+      TerminalReset.S c_exchange c_left c_right hc hl hr 16 16) =
+      3 * c_exchange + (16 * c_left + 16 * c_right) ∧
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d)
+      (kernelOfCosted (riffleSchedule 99 50 (by norm_num) (by norm_num) (by norm_num)
+        TerminalReset.S c_exchange c_left c_right hc hl hr 16 16)))
+      (GSR.uniformDist (Deck 99)) ≤ exactCertifiedBudget 16 16 :=
+  bestCandidate_schedule_tv_cost (boundedFamily T) (16, 16) d
+    (bestCandidate_boundedFamily_eq_16_16 hT) c_exchange c_left c_right hc hl hr
 
 /-- **The 32-riffle minimum, as a fold-verified bounded-family statement.**
 The 16+16 split is certified and is the minimum-cost certified candidate of
