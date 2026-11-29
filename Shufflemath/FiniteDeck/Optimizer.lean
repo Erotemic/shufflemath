@@ -304,6 +304,17 @@ theorem riffleSchedule_16_16_dominates_22_21
     terminalBudget 22 21 < 1 / 1000 := by
   exact ⟨by linarith, exactCertifiedBudget_16_16_lt, terminalBudget_22_21_feasible⟩
 
+/-- **The exact scalar optimum under the exact-TV-sufficient criterion.**
+32 binary riffles are necessary (`exactCertifiedBudget_feasible_ge_32`) and
+sufficient (the 16+16 witness); the total-riffle minimum is 32, attained
+uniquely at the `(16, 16)` split — a certificate-optimality statement over the
+exact-TV sufficient criterion, not an actual-minimum claim. -/
+theorem exactCertifiedBudget_min_riffle_count :
+    (∀ r s, exactCertifiedBudget r s < 1 / 1000 → 32 ≤ r + s) ∧
+    (∃ r s, exactCertifiedBudget r s < 1 / 1000 ∧ r + s = 32 ∧ r = 16 ∧ s = 16) :=
+  ⟨fun r s h => exactCertifiedBudget_feasible_ge_32 h,
+    ⟨16, 16, exactCertifiedBudget_16_16_lt, by norm_num, rfl, rfl⟩⟩
+
 end Optimizer
 end FiniteDeck
 end Shufflemath

@@ -28,10 +28,25 @@ class TestOptimizerSearch(unittest.TestCase):
         self.assertLess(oa.exact_budget(16, 16), EPS)
 
     def test_exact_budget_near_boundary_infeasible(self):
-        # (16,16) is the unique min-cost feasible split (32 riffle units);
-        # the immediate 31-riffle neighbors are infeasible.
+        # (16,16) is the unique min-cost feasible split (32 riffles);
+        # the immediate 31-riffle and asymmetric-min-cost neighbors are
+        # infeasible: feasible ⇒ r ≥ 16 ∧ s ≥ 16 (Optimizer
+        # exactCertifiedBudget_feasible_left/right), so r+s ≤ 31 is infeasible
+        # at the 32-total boundary, and the (17,14)/(20,11) asymmetric holes
+        # are rejected by the same two-pile bounds (a missing one is what the
+        # exported exactCertifiedBudget_min_riffle_count theorem pins).
         self.assertGreaterEqual(oa.exact_budget(15, 16), EPS)
         self.assertGreaterEqual(oa.exact_budget(16, 15), EPS)
+        self.assertGreaterEqual(oa.exact_budget(17, 14), EPS)
+        self.assertGreaterEqual(oa.exact_budget(20, 11), EPS)
+
+    def test_min_total_riffles_is_32(self):
+        # The exported exact-TV minimum: 32 binary riffles are necessary and
+        # sufficient, attained uniquely at (16, 16) — the scalar export
+        # exactCertifiedBudget_min_riffle_count (the F.4 selected/minimum
+        # certified-candidate certificate).
+        self.assertLess(oa.exact_budget(16, 16), EPS)
+        self.assertEqual(oa.cost(16, 16), 3 + 32)
 
     def test_collision_budget_at_selected_split_feasible(self):
         self.assertLess(oa.collision_budget(22, 21), EPS)
