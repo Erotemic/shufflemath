@@ -132,10 +132,13 @@ theorem. Attribution uses keys from `references.bib` (see
   all take no surjectivity argument);
   remaining open (beyond the support restriction): the TV lower bounds for
   general deterministic multi-cut schedules (beyond the fixed-k repeated-cut
-  membership layer) and fixed-cut multi-round certificates — the random-size
-  cut corollary (k-indexed carrier), the pre/post triangle upper bounds and
-  the projection lower bounds are all landed (see the kernel/lower-bound
-  landings later in this entry); the two-pile block-swap realizability
+  membership layer) — the random-size cut corollary (k-indexed carrier), the
+  pre/post triangle upper bounds, the projection lower bounds and the
+  fixed-cut multi-round certificates are all landed (see the kernel/lower-bound
+  landings later in this entry); the fixed-cut multi-round certificate is
+  `Shufflemath/FiniteDeck/MultiRoundCertificate.lean` (two-round and arbitrary
+  n-round: composition bridge, membership-TV identity, projection lower bound
+  and triangle bound, via the state-dependent fiber-lift identity); the two-pile block-swap realizability
   (D.6) core is landed: the canonical `D_k` `twoPileSwap N m k hm hk0 hk1`
   (`tpSwapCore` — swaps `[m−k, m)` ↔ `[m, m+k)`, fixes everything else —
   packaged via `Equiv.ofBijective`; involutive/symm-eq/injective; the four
