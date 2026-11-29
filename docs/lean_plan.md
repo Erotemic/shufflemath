@@ -1353,6 +1353,15 @@ is possible but not needed for the `< 1/1000` objective.
 
 *Landed (2026-11-29, L4 per-candidate soundness):* `rowTV_correctedU_exactProductTV` and `rowTV_correctedU_collision` give the generic unequal-alphabet row bound for **arbitrary** `(aL, aR)` and both criteria; `terminal_anyDeck_eval_eval_le_row_bound` is the threshold-free operational assembly (`TV ≤ δ + q3`, any deterministic start, no `1/1000` hypothesis); `RiffleSchedule.apply_comp_S3_eq_apply_run_S3` is exported. In `Optimizer.lean`: `exactCertifiedBudget` (exact-TV) and the new `collisionCertifiedBudget` (collision), `riffleSchedule_direct_execution_tv_le_exactBudget` / `_collisionBudget` / `_minBudget` / `_min_clipped` (any `(r, s)`, any deterministic start), `riffleSchedule_direct_execution_cost` (cost = `3*c_exchange + r*c_left + s*c_right`), `bestCandidate_schedule_tv_cost` (fold-selected candidate: operational cost + TV soundness for **every** start), and `boundedFamily_16_16_operational_certificate` (the 16+16 selection, operational). `L4 every candidate`, `L4 selection`, L4 weighted-optimality (`weighted_cost_ge_16_16`, `weighted_cost_strict_of_ne`, `collisionCertifiedBudget_eq_terminalBudget`, `collision_weighted_cost_ge_min`, `collision_witness_choice`), the weighted-cost fold itself (`foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` / `bestCandidateCost_feas_le` / `bestCandidateCost_16_16` — generic in `(cost, feas)`, equal-cost fold is its specialization), and the compiled Pareto frontier over the bounded family (`paretoDominates` / `paretoFrontierCond` / `paretoFrontier` with `paretoFrontier_mem` / `mem_paretoFrontier` / `paretoFrontier_sublist` / `paretoFrontier_iff` — membership/non-domination certified, full evaluation at production sizes stays with the Python evaluator) are now landed; the direct baseline (`DirectBaseline.fullDeckBinaryRiffleKernel`, `directBaseline_execution_tv`, `directBaseline_99_17_certified`, `directBaseline_99_16_fails`, `directBaseline_17_cost_lt_terminal` — 17 riffles strict `< 1/1000`, t=16 fails, cost `17*c_full`, exact TV from any start) is landed; `L4 cost/frontier` (Pareto/report) remains partial.
 
+*Landed (2026-11-29, L2d actual finite schedule):* `MultiPhaseTelescope.actualPhaseKernel` /
+`actualProtocolKernel` / `actualProtocol_tv_ge_projection` — the actual finite schedule, each
+phase a finite kernel followed by the deterministic cut (**no ideal destination fiber law**),
+and its projection lower bound (TV from the uniform deck ≥ the final destination-allocation
+projection; data processing through the last phase's observation, arbitrary start laws). The
+ideal-reset telescope (`protocol_tv_le_telescopeBound`, `finiteProtocol_tv_ge_projection`) is
+unchanged. The actual-schedule **upper bound** (§3.3 backward telescope, no fictitious ideal
+resets; triangle `TV ≤ δ_final + Σ projected_i`) is not yet landed.
+
 **Acceptance:** theorem with model, action class, initial state, target,
 terminal bound, and cost all explicit; separately state any optimization
 quantifiers and their proof source.
