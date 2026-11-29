@@ -26,6 +26,16 @@ interpretation of the F.1 identity as a *physical* pre-cut phase, not for the
 identity itself). It also does not assume adaptively-chosen suffixes: later
 actions must not read within-pile order, which the bound respects because the
 shared suffix is kernel-applied to a common law and contracts.
+
+The **actual finite schedule** (`actualPhaseKernel` / `actualProtocolKernel` —
+finite kernel followed by the deterministic cut, no ideal fiber law inserted)
+and its projection lower bound (`actualProtocol_tv_ge_projection`) live in the
+same file as the physical-direction anchor for guide §3.2/§3.3: the telescope
+bounds above compare the ideal-reset path to its counterpart, while the actual
+path carries the same projection lower bound with the supplied kernels.  The
+actual-schedule upper bound (triangle `TV ≤ δ_post + Σ_k wK(k)·δ_pre(k)` over
+the actual finite pre/post phases) is not yet landed — that is the remaining
+L2d piece.
 -/
 
 namespace Shufflemath.FiniteDeck
@@ -263,6 +273,59 @@ theorem protocol_tv_le_telescopeBound
               (FiniteKernel.apply μ K_ideal) := by
             apply add_le_add h_contract h_bound
         _ = telescopeBound (ph :: rest) (K :: restK) μ := rfl
+
+/-! ### The actual finite schedule (guide §3.2)
+
+The **actual** finite schedule: each phase composes the supplied finite kernel
+with the deterministic cut — **no ideal destination fiber law is inserted** at
+any phase boundary.  This is the physical schedule `F₁;D₁;F₂;D₂;…`, distinct
+from the ideal-reset path (`protocolKernel … true`) used by the telescope
+bounds above.  The projection lower bound for the actual schedule is the
+data-processing bound through the final phase's destination-allocation
+observation, the same argument as `finiteProtocol_tv_ge_projection` with
+the actual kernel in place of the ideal-reset kernel. -/
+
+/-- The actual phase kernel: the finite kernel, then the deterministic cut —
+**no** ideal fiber law. -/
+noncomputable def actualPhaseKernel (ph : LocalPhase N)
+    (K : FiniteKernel (Deck N) (Deck N)) : FiniteKernel (Deck N) (Deck N) :=
+  FiniteKernel.comp K
+    (FiniteKernel.deterministic (fun e => ph.D.trans e))
+
+/-- The actual finite protocol over a list of phases: each phase applies its
+supplied finite kernel followed by the deterministic cut, with no ideal
+destination fiber law — the composition is in order, first phase first.
+Length mismatches fall back to the identity (never used in theorems). -/
+noncomputable def actualProtocolKernel (phis : List (LocalPhase N))
+    (Fs : List (FiniteKernel (Deck N) (Deck N))) : FiniteKernel (Deck N) (Deck N) :=
+  match phis, Fs with
+  | [], [] => FiniteKernel.identity
+  | ph :: rest, K :: restK =>
+      FiniteKernel.comp (actualPhaseKernel ph K)
+        (actualProtocolKernel rest restK)
+  | _, _ => FiniteKernel.identity
+
+/-- **Actual-schedule projection lower bound.**  For any nonempty phase list,
+the actual finite protocol's TV from the uniform deck is at least the TV of
+its final destination-allocation projection: data processing through the final
+phase's destination-allocation observation.  This holds for arbitrary start
+laws — the projection comparison is kernel-agnostic, only the final phase's
+cut and partitions matter. -/
+theorem actualProtocol_tv_ge_projection
+    (phis : List (LocalPhase N)) (Fs : List (FiniteKernel (Deck N) (Deck N)))
+    (μ : Dist (Deck N)) (hne : phis ≠ []) :
+    Dist.tv ((FiniteKernel.apply μ (actualProtocolKernel phis Fs)).map
+        (obsAlloc (phis.getLast hne).Q (phis.getLast hne).hQ))
+      (uniformAlloc (sum_card_isPartition (phis.getLast hne).Q (phis.getLast hne).hQ))
+      ≤ Dist.tv (FiniteKernel.apply μ (actualProtocolKernel phis Fs))
+        (GSR.uniformDist (Deck N)) := by
+  set ph := phis.getLast hne with hph
+  have h1 := Dist.tv_map_contraction
+    (FiniteKernel.apply μ (actualProtocolKernel phis Fs))
+    (GSR.uniformDist (Deck N))
+    (obsAlloc ph.Q ph.hQ)
+  rw [uniformDeck_pushforward_eq_uniformAlloc_isPartition ph.Q ph.hQ] at h1
+  exact h1
 
 /-! ### The general deterministic multi-cut schedule — projection lower bound (D.4)
 
