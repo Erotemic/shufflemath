@@ -47,7 +47,9 @@ The tie-break (`tieRank`) variant (this slice):
   the same counting bounds under the tie-broken order (the reindexed lower sets
   have the same cardinality as the plain ones, via the bijection `σ`);
 * `tieRankSelected_of_label_lt` / `tieRankSelected_of_label_gt` — the
-  boundary-block facts hold under the tie-broken order for every tie-breaker `σ`.
+  boundary-block facts hold under the tie-broken order for every tie-breaker `σ`;
+* `tieRankSelected_card` — the tie-broken selected set has exactly `min k n`
+  elements (the tie-broken prefix is also a `k`-subset).
 
 The conditional disagreement expectation is deliberately left to the next slice.
 -/
@@ -480,4 +482,40 @@ theorem tieRankSelected_of_label_gt (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fi
     rankVal_tieRank_ge_labelLeCount n a hn ell σ hi
   have h2 : labelBelowCount ell j + labelEqCount ell j ≤ rankVal n a (fun x => ell (σ.symm x)) (σ i) := h1
   omega
+
+/-- The tie-broken selected set has exactly `min k n` elements (same as the plain
+    prefix). -/
+theorem tieRankSelected_card (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n → Fin a)
+    (σ : Equiv.Perm (Fin n)) :
+    (tieRankSelected n a hn k ell σ).card = min k n := by
+  have hinj : Function.Injective (fun i => (tieRank n a hn ell σ i).val) := by
+    intro i j h
+    have hij : tieRank n a hn ell σ i = tieRank n a hn ell σ j := Fin.ext h
+    exact Equiv.injective (tieRank n a hn ell σ) hij
+  have himg : (Finset.image (fun i => (tieRank n a hn ell σ i).val)
+      (tieRankSelected n a hn k ell σ)) = Finset.range (min k n) := by
+    apply Finset.ext
+    intro r
+    constructor
+    · intro h
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 h
+      simp only [tieRankSelected, Finset.mem_filter, Finset.mem_univ, true_and] at hi
+      rw [Finset.mem_range]
+      exact Nat.lt_min.mpr ⟨hi, (tieRank n a hn ell σ i).isLt⟩
+    · intro hr
+      rw [Finset.mem_range] at hr
+      obtain ⟨hk, hn2⟩ := Nat.lt_min.mp hr
+      obtain ⟨i, hi⟩ := (tieRank n a hn ell σ).surjective ⟨r, hn2⟩
+      have hval : (tieRank n a hn ell σ i).val = r := by
+        have hv := congrArg Fin.val hi
+        simpa using hv
+      have hi' : i ∈ tieRankSelected n a hn k ell σ := by
+        simp only [tieRankSelected, Finset.mem_filter, Finset.mem_univ, true_and]
+        rw [hval]
+        exact hk
+      exact Finset.mem_image.mpr ⟨i, hi', hval⟩
+  have hcard := Finset.card_image_of_injective (tieRankSelected n a hn k ell σ) hinj
+  rw [himg, Finset.card_range] at hcard
+  exact hcard.symm
+
 end Shufflemath
