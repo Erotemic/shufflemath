@@ -138,7 +138,15 @@ theorem. Attribution uses keys from `references.bib` (see
   `card_univ_filter_val_lt`/`_interval`/`_ge`; **`twoPileSwap_movement_table`**
   — its movement table over the equal-capacities partition is exactly
   `twoPileTable N m k`), which is the `ht` hypothesis of `wStarLaw_twoPile_mass_closed`
-  and `ideal_tv_twoPileTable_eq_one_sub_closed`; the fixed-k ideal-TV identity is landed (`ideal_tv_pointMass_eq_
+  and `ideal_tv_twoPileTable_eq_one_sub_closed`; the concrete instantiation is landed too: with the identity start
+  `d = Equiv.refl`, the canonical swap `D_k` is a shell element
+  (`twoPileSwap_cardCells_eq_positionCells` — the card cells of the swap equal its position cells pointwise;
+  `twoPileSwap_mem_shell` — shell membership), discharging the `x`/`hx` arguments of the two two-pile
+  closed-form corollaries: `twoPile_wStarMass_closed_refl` (mass of `w_star` at the observed table of
+  the canonical `D_k` over the identity start is exactly `choose(m,k) · choose(N−m,k) / choose(N,m)`)
+  and `ideal_tv_twoPile_refl` (the ideal row of the deterministic `D_k` cut over the identity start is
+  at TV exactly `1 − choose(m,k) · choose(N−m,k) / choose(N,m)` from the uniform deck — D.5's one-cut
+  lower bound, closed form, at the canonical swap); the fixed-k ideal-TV identity is landed (`ideal_tv_pointMass_eq_
   one_sub_wStarMass` / `ideal_tv_pointMass_ge_one_sub_wStarMass` — the one-cut
   protocol's ideal error at any reachable table `t`); the two-pile
   specialization of both sides is landed on the concrete equal-capacities

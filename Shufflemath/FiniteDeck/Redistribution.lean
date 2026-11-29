@@ -1592,4 +1592,81 @@ theorem twoPileSwap_movement_table (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) 
     · simp [twoPileTable]
       exact twoPileSwap_cell_one_one N m k hm hk0 hk1
 
+/-! ### D.5 — the canonical swap `D_k` as a shell element (concrete instantiations)
+
+The shell is the set of decks whose destination-allocation card cells have the
+same sizes as the pullback's position cells.  For the identity start
+`d = Equiv.refl` the canonical swap `D_k` is itself a shell element: its card
+cells equal its position cells pointwise (`obsAlloc` at `refl` is the
+partition's own pile ownership, so only `D.symm` appears in the destination
+pile).  This discharges the `x`/`hx` arguments of the two two-pile closed-form
+corollaries for the canonical `D_k`.
+-/
+
+/-- For the identity start, the card cells of the canonical swap `D_k` equal
+its position cells pointwise: `obsAlloc Q _ refl` is the partition's pile
+ownership and `D` is symmetric. -/
+theorem twoPileSwap_cardCells_eq_positionCells (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (z : Fin 2 × Fin 2) :
+    cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (Equiv.refl (Fin N) : Deck N) (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+          (twoPileSwap N m k hm hk0 hk1)) z =
+      positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPileSwap N m k hm hk0 hk1) z := by
+  simp only [cardCells, positionCells, obsAlloc, Equiv.refl_symm, Equiv.refl_apply]
+  rfl
+
+/-- The canonical swap `D_k` is a shell element for the two-pile partition
+with the identity start: its destination card cells have the same sizes as
+its position cells. -/
+theorem twoPileSwap_mem_shell (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    twoPileSwap N m k hm hk0 hk1 ∈ redistributionShell
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (Equiv.refl (Fin N) : Deck N) (twoPileSwap N m k hm hk0 hk1) := by
+  simp only [redistributionShell, Finset.mem_filter, Finset.mem_univ, true_and]
+  intro z
+  rw [twoPileSwap_cardCells_eq_positionCells N m k hm hk0 hk1 z]
+
+/-- **The two-pile Fisher–Yates mass of the canonical swap `D_k`** (D.5):
+the mass of `w_star` at the observed table of the canonical `D_k` over the
+identity start is exactly `choose(m,k) · choose(N−m,k) / choose(N,m)` — the
+closed form of the w_star law at the two-pile table. -/
+theorem twoPile_wStarMass_closed_refl (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    Dist.mass (wStarLaw (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (Equiv.refl (Fin N) : Deck N))
+      (Shufflemath.GenericQuotient.observe (obsTable (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (Equiv.refl (Fin N) : Deck N))
+        (twoPileSwap N m k hm hk0 hk1)) =
+      (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) / (Nat.choose N m : Rat) := by
+  exact wStarLaw_twoPile_mass_closed N m k hm hk0 hk1
+    (Equiv.refl (Fin N) : Deck N) (twoPileSwap N m k hm hk0 hk1) (twoPileSwap N m k hm hk0 hk1)
+    (twoPileSwap_movement_table N m k hm hk0 hk1)
+    (twoPileSwap_mem_shell N m k hm hk0 hk1)
+
+/-- **The two-pile fixed-k ideal-TV identity for the canonical swap `D_k`**
+(D.5): the ideal row of the deterministic cut `D_k` over the identity start
+is at TV exactly `1 - choose(m,k) · choose(N−m,k) / choose(N,m)` from the
+full uniform deck — the D.5 one-cut lower bound at fixed `k`, specialized to
+the canonical swap. -/
+theorem ideal_tv_twoPile_refl (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass
+        (Shufflemath.GenericQuotient.observe (obsTable (twoPilePartition N m)
+          (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+          (twoPilePartition_isPartition N m hm) (Equiv.refl (Fin N) : Deck N))
+          (twoPileSwap N m k hm hk0 hk1)))
+        (idealFiberLaw (twoPilePartition N m)
+          (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+          (twoPilePartition_isPartition N m hm) (Equiv.refl (Fin N) : Deck N)))
+        (GSR.uniformDist (Deck N)) =
+      1 - (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) / (Nat.choose N m : Rat) := by
+  exact ideal_tv_twoPileTable_eq_one_sub_closed N m k hm hk0 hk1
+    (Equiv.refl (Fin N) : Deck N) (twoPileSwap N m k hm hk0 hk1) (twoPileSwap N m k hm hk0 hk1)
+    (twoPileSwap_movement_table N m k hm hk0 hk1)
+    (twoPileSwap_mem_shell N m k hm hk0 hk1)
+
 end Shufflemath.FiniteDeck
