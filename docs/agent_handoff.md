@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `bc7868c`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
+- HEAD: `81bb215`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
 - Landed (committed `bc7868c`): **L2d actual Deck→Deck finite pre/post** (§3.2) —
   the honest Deck→Deck analogue of the allocation-conditioned `finiteActualLaw`
   surrogate. New `sourceIdealResetKernel` / `destIdealResetKernel` (the uniform
