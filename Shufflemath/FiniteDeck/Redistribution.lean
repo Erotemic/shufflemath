@@ -2352,6 +2352,154 @@ theorem tv_finiteActual_le_ideal_add_budgets
       _ ≤ δP + δQ := add_le_add hleg2 hleg3
   exact le_trans (Dist.tv_triangle _ _ _) (add_le_add hstep hIdeal)
 
+
+/-! ### The actual Deck→Deck finite pre/post law (§3.2 — L2d finite pre/post)
+
+The allocation-conditioned `finiteActualLaw` above is a **surrogate**: its
+pre/post kernels act on the discrete allocation space, not the deck.  The
+actual finite pre/post protocol — the one the operational certificate is
+about — acts on the full deck: an actual pre-reset kernel `F_P` (e.g. an
+ordered local riffle), the deterministic cut `D`, and an actual post-reset
+kernel `F_Q`.  This is an honest Deck→Deck composition — no fiber law is
+applied — with its own triangle bound against the uniform deck.  The ideal
+side is `H_P ; D ; H_Q` — the source fiber law, the cut, and the destination
+fiber law. -/
+
+/-- The source ideal reset kernel for an arbitrary partition: from any deck,
+apply the uniform source-fiber law at that deck's source allocation.  This is
+the Deck→Deck analogue of the allocation-level `fiberLaw (obsAlloc P hP)`. -/
+noncomputable def sourceIdealResetKernel (P : Fin p → Finset (Fin N)) (hP : IsPartition P) :
+    FiniteKernel (Deck N) (Deck N) :=
+  fun e => Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+    (obsAlloc_surj P hP) (obsAlloc P hP e)
+
+/-- The destination ideal reset kernel for an arbitrary partition: from any
+deck, apply the uniform destination-fiber law at that deck's destination
+allocation. -/
+noncomputable def destIdealResetKernel (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) :
+    FiniteKernel (Deck N) (Deck N) :=
+  fun e => Shufflemath.FiberDisintegration.fiberLaw (obsAlloc Q hQ)
+    (obsAlloc_surj Q hQ) (obsAlloc Q hQ e)
+
+/-- The actual Deck→Deck finite pre/post law (§3.2): the finite pre-reset
+kernel `F_P`, the deterministic cut `D`, and the finite post-reset kernel
+`F_Q`, starting from a deterministic deck `d`.  No ideal fiber law is applied. -/
+noncomputable def actualFinitePrePostLaw (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N)
+    (F_P : FiniteKernel (Deck N) (Deck N))
+    (F_Q : FiniteKernel (Deck N) (Deck N)) :
+    Dist (Deck N) :=
+  FiniteKernel.apply
+    ((FiniteKernel.apply (Dist.pointMass d) F_P).map
+      (fun e => D.trans e))
+    F_Q
+
+/-- The actual ideal composed law `H_P ; D ; H_Q` — the source fiber law at
+the start deck, the deterministic cut, and the destination fiber law — the
+Deck→Deck analogue of the allocation-level `postResetLaw`. -/
+noncomputable def actualFiniteIdealLaw (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) :
+    Dist (Deck N) :=
+  FiniteKernel.apply
+    ((FiniteKernel.apply (Dist.pointMass d) (sourceIdealResetKernel P hP)).map
+      (fun e => D.trans e))
+    (destIdealResetKernel Q hQ)
+
+/-- **The actual Deck→Deck finite pre/post triangle bound** (§3.2): for any
+finite pre-reset kernel `F_P` within row error `δP` of the source ideal fiber
+law and any finite post-reset kernel `F_Q` within row error `δQ` of the
+destination ideal fiber law, the actual composed law started at `d` is at TV
+at most `δP + δQ + TV(ideal, U)` from the uniform deck.  The ideal leg is
+carried as a hypothesis — the same discipline as the allocation-level
+`tv_finiteActual_le_ideal_add_budgets`. -/
+theorem tv_actualFinitePrePost_le_ideal_add_budgets
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N)
+    (F_P : FiniteKernel (Deck N) (Deck N))
+    (F_Q : FiniteKernel (Deck N) (Deck N))
+    (δP δQ : Rat) (H : Rat)
+    (hP_bound : ∀ e, Dist.tv (F_P e) (sourceIdealResetKernel P hP e) ≤ δP)
+    (hQ_bound : ∀ e, Dist.tv (F_Q e) (destIdealResetKernel Q hQ e) ≤ δQ)
+    (hIdeal : Dist.tv (actualFiniteIdealLaw P hP Q hQ d D)
+      (GSR.uniformDist (Deck N)) ≤ H) :
+    Dist.tv (actualFinitePrePostLaw P hP Q hQ d D F_P F_Q)
+      (GSR.uniformDist (Deck N)) ≤ δP + δQ + H := by
+  have hstep : Dist.tv (actualFinitePrePostLaw P hP Q hQ d D F_P F_Q)
+      (actualFiniteIdealLaw P hP Q hQ d D) ≤ δP + δQ := by
+    have hleg1 : Dist.tv (FiniteKernel.apply (Dist.pointMass d) F_P)
+        (FiniteKernel.apply (Dist.pointMass d) (sourceIdealResetKernel P hP)) ≤ δP :=
+      apply_tv_of_row_bound F_P (sourceIdealResetKernel P hP) (Dist.pointMass d) δP hP_bound
+    have hleg2 : Dist.tv
+        ((FiniteKernel.apply (Dist.pointMass d) F_P).map (fun e => D.trans e))
+        ((FiniteKernel.apply (Dist.pointMass d) (sourceIdealResetKernel P hP)).map
+          (fun e => D.trans e)) ≤ δP :=
+      le_trans (Dist.tv_map_contraction _ _ _) hleg1
+    have hleg3 : Dist.tv
+        (FiniteKernel.apply
+          ((FiniteKernel.apply (Dist.pointMass d) F_P).map (fun e => D.trans e))
+          F_Q)
+        (FiniteKernel.apply
+          ((FiniteKernel.apply (Dist.pointMass d) (sourceIdealResetKernel P hP)).map
+            (fun e => D.trans e))
+          F_Q) ≤ δP :=
+      le_trans (Dist.kernel_contraction F_Q _ _) hleg2
+    have hleg4 : Dist.tv
+        (FiniteKernel.apply
+          ((FiniteKernel.apply (Dist.pointMass d) (sourceIdealResetKernel P hP)).map
+            (fun e => D.trans e))
+          F_Q)
+        (actualFiniteIdealLaw P hP Q hQ d D) ≤ δQ :=
+      apply_tv_of_row_bound F_Q (destIdealResetKernel Q hQ) _ δQ hQ_bound
+    calc Dist.tv (actualFinitePrePostLaw P hP Q hQ d D F_P F_Q)
+            (actualFiniteIdealLaw P hP Q hQ d D)
+        ≤ Dist.tv
+            (FiniteKernel.apply
+              ((FiniteKernel.apply (Dist.pointMass d) F_P).map (fun e => D.trans e))
+              F_Q)
+            (FiniteKernel.apply
+              ((FiniteKernel.apply (Dist.pointMass d) (sourceIdealResetKernel P hP)).map
+                (fun e => D.trans e))
+              F_Q)
+          + Dist.tv
+            (FiniteKernel.apply
+              ((FiniteKernel.apply (Dist.pointMass d) (sourceIdealResetKernel P hP)).map
+                (fun e => D.trans e))
+              F_Q)
+            (actualFiniteIdealLaw P hP Q hQ d D) :=
+          Dist.tv_triangle _ _ _
+      _ ≤ δP + δQ := add_le_add hleg3 hleg4
+  exact le_trans (Dist.tv_triangle _ _ _) (add_le_add hstep hIdeal)
+
+/-! ### The projection lower bound for the actual Deck→Deck law (§3.2, D.4)
+
+Data processing through the destination observation: the actual composed law's
+TV from the uniform deck is at least the allocation-level TV it presents at
+the destination partition. -/
+
+/-- **Actual-schedule projection lower bound** (§3.2 / D.4): the TV of the
+destination-allocation law of the actual Deck→Deck pre/post law, compared to
+the uniform allocation law, lower-bounds the deck-level TV from the uniform
+deck. -/
+theorem actualFinitePrePostLaw_tv_ge_projection
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N)
+    (F_P : FiniteKernel (Deck N) (Deck N))
+    (F_Q : FiniteKernel (Deck N) (Deck N)) :
+    Dist.tv ((actualFinitePrePostLaw P hP Q hQ d D F_P F_Q).map (obsAlloc Q hQ))
+      (uniformAlloc (sum_card_isPartition Q hQ))
+      ≤ Dist.tv (actualFinitePrePostLaw P hP Q hQ d D F_P F_Q) (GSR.uniformDist (Deck N)) := by
+  have h1 := Dist.tv_map_contraction
+    (actualFinitePrePostLaw P hP Q hQ d D F_P F_Q)
+    (GSR.uniformDist (Deck N))
+    (obsAlloc Q hQ)
+  rw [uniformDeck_pushforward_eq_uniformAlloc_isPartition Q hQ] at h1
+  exact h1
+
+
 /-! ### The ideal-row identity at the identity start (D.4 bridge)
 
 At the identity start, the post-reset law — the composed ideal schedule
