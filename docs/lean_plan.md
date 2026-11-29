@@ -1358,8 +1358,13 @@ is possible but not needed for the `< 1/1000` objective.
 phase a finite kernel followed by the deterministic cut (**no ideal destination fiber law**),
 and its projection lower bound (TV from the uniform deck ≥ the final destination-allocation
 projection; data processing through the last phase's observation, arbitrary start laws). The
-ideal-reset telescope (`protocol_tv_le_telescopeBound`, `finiteProtocol_tv_ge_projection`) is
-unchanged. The actual-schedule **upper bound** (§3.3 backward telescope, no fictitious ideal
+physical composition laws are also landed: `actualPhaseKernel_map` (mapping the actual phase's
+output through an observation equals mapping the kernel law through the composed `cut; observe`)
+and `actualProtocol_apply_cons` (the law of the actual protocol on a nonempty phase list is the
+prefix phase law composed with the remaining actual protocol) — the per-phase composition the
+§3.2/§3.3 physical telescope peels off. The ideal-reset telescope
+(`protocol_tv_le_telescopeBound`, `finiteProtocol_tv_ge_projection`) is unchanged. The
+actual-schedule **upper bound** (§3.3 backward telescope, no fictitious ideal
 resets; triangle `TV ≤ δ_final + Σ projected_i`) is not yet landed.
 
 **Acceptance:** theorem with model, action class, initial state, target,
