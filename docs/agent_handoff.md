@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `57d2db2`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s).
+- HEAD: `3437cc1`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
 - Landed this session (guide §2.1): the **weighted-cost fold** (`candBetterCost` /
   `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
   `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`) and the **compiled Pareto
@@ -33,8 +33,14 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   `actualProtocol_apply_cons` (the law of the actual protocol on a nonempty phase list
   is the prefix phase law composed with the remaining actual protocol). These are the
   per-phase physical composition the §3.2/§3.3 telescope peels off.
-- Still open: the actual-schedule upper bound (§3.3 backward telescope — triangle
-  `TV ≤ δ_final + Σ projected_i` over the actual finite pre/post phases). Not started.
+- Landed (committed `9c8766a`/`19b8bd4` + telescope commit): the actual-schedule
+  **coarse full-order telescope** (§3.3 guide-fallback) — `actualPhaseTV` /
+  `actualTelescopeBound` / `actualProtocol_tv_le_telescopeBound`: the actual protocol's
+  TV from the ideal reference is at most the sum of per-phase full TV charges, each evaluated
+  with the ideal prefix law. Same triangle + Dobrushin-contraction structure as the
+  ideal-reset telescope, with the actual phase kernel in place. The **sharper
+  projection-only** bound (earlier phases charged the allocation-level `projectedError`,
+  via `tv_fiber_lift`/`phaseKernel_tv_eq_projectedError`-style identity) is not yet landed.
 - Acceptance this checkpoint: not complete. L2d/L5/G7 remain open (see matrix).
 - Next pick: L2d actual-schedule upper bound (§3.3 telescope), then L5
   quantitative Lean theorem (inverse prefix/suffix `n/(4a)` + 66-riffle witness).
