@@ -181,6 +181,15 @@ theorem. Attribution uses keys from `references.bib` (see
   of the allocation (via `conditionedLaw` + the per-element mass + the stratum
   total mass card/M + `div_div_div_cancel_right₀`; the `hs` hypothesis is the
   stratum's positive mass, exactly the realized-table condition); and the
+  two-pile k-indexed carrier normalization is landed:
+  `twoPile_choose_carrier_sum_nat` (the sum over the valid `k ≤ min m (N−m)`
+  values of `choose(m,k) · choose(N−m,k)` is exactly `choose(N,m)` — the two-pile
+  Vandermonde identity at the equal-capacities configuration, via
+  `Nat.add_choose_eq` + the mk-free `Finset.Nat.sum_antidiagonal_eq_sum_range_succ`
+  + a `Finset.sum_bij` reflection substitution `k ↔ m − k`) and
+  `twoPile_choose_carrier_sum` (the mass-level identity — the sum over the
+  carrier of `choose(m,k) · choose(N−m,k) / choose(N,m)` is exactly `1` — the
+  weighted-mixture normalization of the k-indexed random-size cut); and the
   general projection lower bound is landed: `sum_card_isPartition` (a partition's
   block cards sum to `N`), `uniformDeck_pushforward_eq_uniformAlloc_isPartition`
   (the uniform deck pushed through `obsAlloc P hP` for ANY partition is the uniform

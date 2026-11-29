@@ -183,7 +183,16 @@ theorem. Attribution uses keys from `references.bib` (see
   the `hs` hypothesis is the stratum's positive mass, exactly the realized-table
   condition). The fixed-pair kernel is uniform over its range with the same
   denominator (`fixedPairKernel_mass_choose`); the two laws agree on the stratum's
-  support.); and the projection lower bound is landed: `sum_card_isPartition`
+  support.); and the two-pile k-indexed carrier normalization is landed:
+  `twoPile_choose_carrier_sum_nat` (the sum over the valid `k ≤ min m (N−m)`
+  values of `choose(m,k) · choose(N−m,k)` is exactly `choose(N,m)` — the two-pile
+  Vandermonde identity at the equal-capacities configuration, proved via
+  `Nat.add_choose_eq` + the mk-free `Finset.Nat.sum_antidiagonal_eq_sum_range_succ`
+  + a `Finset.sum_bij` reflection substitution `k ↔ m − k`) and
+  `twoPile_choose_carrier_sum` (the mass-level identity: the sum over the
+  carrier of `choose(m,k) · choose(N−m,k) / choose(N,m)` is exactly `1` — the
+  weighted-mixture normalization of the k-indexed random-size cut over the
+  two-pile equal-capacities configuration); and the projection lower bound is landed: `sum_card_isPartition`
   (the sum of a partition's block cards is `N`), `uniformDeck_pushforward_eq_uniformAlloc_isPartition`
   (the uniform deck pushed through `obsAlloc P hP` for ANY partition is the uniform law
   over the allocation carrier — the general analogue of the blockCap-specialized
