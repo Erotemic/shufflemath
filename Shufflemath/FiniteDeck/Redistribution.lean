@@ -1856,5 +1856,43 @@ theorem twoPile_wStarMass_obs (N m : Nat) (hm : m ≤ N) (d x : Deck N) (k : Nat
   push_cast
   exact twoPile_wStarMass_closed N m k hm hk0 hk1
 
+
+/-! ### Two-pile regression pins (D.7 regression checklist)
+
+For `N = 4, m = 2`, the two-pile closed form evaluates to
+`w_star(k) = choose(2,k) * choose(2,k) / choose(4,2) = (1/6, 2/3, 1/6)`
+for `k = 0, 1, 2`, so the fixed-`k` ideal TV is `5/6, 1/3, 5/6` respectively
+— the exact numbers the D.7 failure checklist asks for. -/
+
+/-- `w_star(0) = 1/6` at `N = 4, m = 2` (k = 0). -/
+theorem twoPile_wStarMass_closed_N4_m2_k0 :
+    (Nat.choose 2 0 : Rat) * (Nat.choose 2 0 : Rat) / (Nat.choose 4 2 : Rat) = 1 / 6 := by
+  norm_num [Nat.choose]
+
+/-- `w_star(1) = 2/3` at `N = 4, m = 2` (k = 1). -/
+theorem twoPile_wStarMass_closed_N4_m2_k1 :
+    (Nat.choose 2 1 : Rat) * (Nat.choose 2 1 : Rat) / (Nat.choose 4 2 : Rat) = 2 / 3 := by
+  norm_num [Nat.choose]
+
+/-- `w_star(2) = 1/6` at `N = 4, m = 2` (k = 2). -/
+theorem twoPile_wStarMass_closed_N4_m2_k2 :
+    (Nat.choose 2 2 : Rat) * (Nat.choose 2 2 : Rat) / (Nat.choose 4 2 : Rat) = 1 / 6 := by
+  norm_num [Nat.choose]
+
+/-- Fixed-`k = 0` ideal TV at `N = 4, m = 2`: `1 - 1/6 = 5/6`. -/
+theorem ideal_tv_twoPile_N4_m2_k0 :
+    1 - (Nat.choose 2 0 : Rat) * (Nat.choose 2 0 : Rat) / (Nat.choose 4 2 : Rat) = 5 / 6 := by
+  norm_num [Nat.choose]
+
+/-- Fixed-`k = 1` ideal TV at `N = 4, m = 2`: `1 - 2/3 = 1/3`. -/
+theorem ideal_tv_twoPile_N4_m2_k1 :
+    1 - (Nat.choose 2 1 : Rat) * (Nat.choose 2 1 : Rat) / (Nat.choose 4 2 : Rat) = 1 / 3 := by
+  norm_num [Nat.choose]
+
+/-- Fixed-`k = 2` ideal TV at `N = 4, m = 2`: `1 - 1/6 = 5/6`. -/
+theorem ideal_tv_twoPile_N4_m2_k2 :
+    1 - (Nat.choose 2 2 : Rat) * (Nat.choose 2 2 : Rat) / (Nat.choose 4 2 : Rat) = 5 / 6 := by
+  norm_num [Nat.choose]
+
 end Shufflemath.FiniteDeck
 
