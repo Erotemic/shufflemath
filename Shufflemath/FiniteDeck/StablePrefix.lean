@@ -30,7 +30,14 @@ Facts:
 * `selectedPrefix_card` — the selected set has exactly `min k n` elements;
 * `rankVal_eq_labelBelow_add_sameBelow` — the exact counting identity
   `rankVal i = L(ell i) + sameLabelBelowCount i`;
-* `selectedPrefix_mem_iff` — the exact membership characterization.
+* `selectedPrefix_mem_iff` — the exact membership characterization;
+* `selectedPrefix_boundary_mem_iff` — a boundary-label position is selected iff
+  its same-label predecessor count is below `t = k - L(j)`;
+* `selectedPrefix_eq_union_boundary_fiber` — the selected set is exactly the
+  below-boundary positions joined with the `t` selected boundary-label positions;
+* `selectedPrefix_boundary_card` — exactly `t = k - L(j)` boundary-label
+  positions are selected;
+* `boundary_t_pos_lt_fiber_card` — `0 < t < E(j)` (the boundary-block size).
 
 The tie-break (`tieRank`) variant and the conditional disagreement expectation
 are deliberately left to the next slice.
@@ -189,4 +196,147 @@ theorem selectedPrefix_mem_iff (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n �
   simp only [selectedPrefix, Finset.mem_filter, Finset.mem_univ, true_and]
   rw [rankVal_eq_labelBelow_add_sameBelow]
 
+/-! ## The boundary-label t-subset characterization -/
+
+/-- A boundary-label position is selected iff its same-label predecessor count is
+    below `t = k - L(j)`. -/
+theorem selectedPrefix_boundary_mem_iff (n a : Nat) (hn : 0 < n) (k : Nat)
+    (ell : Fin n → Fin a) {j : Fin a}
+    (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j)
+    {i : Fin n} (hi : ell i = j) :
+    i ∈ selectedPrefix n a hn k ell ↔
+      sameLabelBelowCount ell i < k - labelBelowCount ell j := by
+  rw [selectedPrefix_mem_iff]
+  rw [hi]
+  have hle : labelBelowCount ell j ≤ k := hj.1.le
+  omega
+
+/-- The selected set is exactly the below-boundary positions joined with the
+    boundary-label positions whose same-label predecessor count is below
+    `t = k - L(j)`. -/
+theorem selectedPrefix_eq_union_boundary_fiber (n a : Nat) (hn : 0 < n) (k : Nat)
+    (ell : Fin n → Fin a) {j : Fin a}
+    (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j) :
+    selectedPrefix n a hn k ell =
+      (Finset.univ : Finset (Fin n)).filter (fun i => (ell i).val < (j).val) ∪
+        (Finset.univ : Finset (Fin n)).filter
+          (fun i => ell i = j ∧ sameLabelBelowCount ell i < k - labelBelowCount ell j) := by
+  ext i
+  rw [selectedPrefix_mem_iff]
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
+  have hB1 : labelBelowCount ell j < k := hj.1
+  have hB2 : k < labelBelowCount ell j + labelEqCount ell j := hj.2
+  by_cases hji : (ell i).val < (j).val
+  · -- below boundary label: the bound holds; RHS case 1
+    have hbound : labelBelowCount ell (ell i) + sameLabelBelowCount ell i < k := by
+      have hsub : sameLabelBelowCount ell i ≤ labelEqCount ell (ell i) := by
+        have hsub2 : (Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val < i.val) ⊆
+            (Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i) := by
+          intro x hx
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+          exact hx.1
+        exact Finset.card_le_card hsub2
+      have h1 : labelBelowCount ell (ell i) + labelEqCount ell (ell i) ≤ labelBelowCount ell j := by
+        have h1' := le_labelBelowCount_of_lt ell hji
+        exact h1'
+      omega
+    constructor
+    · intro _
+      exact Or.inl hji
+    · rintro (h | ⟨_, _⟩)
+      · exact hbound
+      · exact hbound
+  · by_cases hej : ell i = j
+    · -- at boundary label: iff via the arithmetic
+      have hLHS : labelBelowCount ell (ell i) + sameLabelBelowCount ell i < k ↔
+          sameLabelBelowCount ell i < k - labelBelowCount ell j := by
+        rw [hej]
+        have hle : labelBelowCount ell j ≤ k := hB1.le
+        omega
+      have hRHS : (ell i).val < (j).val ∨ (ell i = j ∧ sameLabelBelowCount ell i < k - labelBelowCount ell j) ↔
+          sameLabelBelowCount ell i < k - labelBelowCount ell j := by
+        rw [hej]
+        constructor
+        · rintro (h | ⟨_, h2⟩)
+          · exact absurd h (lt_irrefl _)
+          · exact h2
+        · intro h2
+          exact Or.inr ⟨rfl, h2⟩
+      rw [hLHS, hRHS]
+    · -- strictly above the boundary label: LHS false, RHS false
+      have hlt : (j).val < (ell i).val := by
+        have hle : (j).val ≤ (ell i).val := not_lt.mp hji
+        have hne : (j).val ≠ (ell i).val := fun h => hej (Fin.ext h.symm)
+        exact Nat.lt_of_le_of_ne hle hne
+      have hrank : labelLeCount ell j ≤ rankVal n a ell i := rankVal_ge_labelLeCount ell hlt
+      rw [rankVal_eq_labelBelow_add_sameBelow] at hrank
+      constructor
+      · intro hLHS
+        exfalso
+        have hLe : labelBelowCount ell j + labelEqCount ell j ≤ labelBelowCount ell (ell i) + sameLabelBelowCount ell i := hrank
+        omega
+      · rintro (h1 | ⟨heq, _⟩)
+        · exact absurd h1 hji
+        · exact absurd heq hej
+
+/-- The number of boundary-label positions in the selected set is exactly
+    `t = k - L(j)`. -/
+theorem selectedPrefix_boundary_card (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n → Fin a)
+    {j : Fin a}
+    (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j)
+    (hk : k ≤ n) :
+    ((selectedPrefix n a hn k ell).filter fun i => ell i = j).card = k - labelBelowCount ell j := by
+  have hUnion := selectedPrefix_eq_union_boundary_fiber n a hn k ell hj
+  have hBelowEmpty : ((Finset.univ : Finset (Fin n)).filter fun i => (ell i).val < (j).val).filter
+      (fun i => ell i = j) = ∅ := by
+    classical
+    rw [Finset.filter_eq_empty_iff]
+    intro x hx
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    intro heq
+    have heq2 : (ell x).val = (j).val := congrArg Fin.val heq
+    omega
+  classical
+  have hfilter : ((selectedPrefix n a hn k ell).filter fun i => ell i = j) =
+      (Finset.univ : Finset (Fin n)).filter
+        (fun i => ell i = j ∧ sameLabelBelowCount ell i < k - labelBelowCount ell j) := by
+    rw [hUnion]
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
+    constructor
+    · intro h
+      have hEq : ell i = j := h.2
+      rcases h.1 with hB | hF
+      · exfalso
+        have heq : (ell i).val = (j).val := congrArg Fin.val hEq
+        omega
+      · exact ⟨hEq, hF.2⟩
+    · intro h
+      exact ⟨Or.inr ⟨h.1, h.2⟩, h.1⟩
+  have hBelow : ((Finset.univ : Finset (Fin n)).filter fun i => (ell i).val < (j).val).card =
+      labelBelowCount ell j := rfl
+  have hdisjoint : Disjoint
+      ((Finset.univ : Finset (Fin n)).filter fun i => (ell i).val < (j).val)
+      ((Finset.univ : Finset (Fin n)).filter (fun i => ell i = j ∧ sameLabelBelowCount ell i < k - labelBelowCount ell j)) := by
+    rw [Finset.disjoint_left]
+    intro x hx hy
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+    have heq : (ell x).val = (j).val := congrArg Fin.val hy.1
+    omega
+  have hcard : (selectedPrefix n a hn k ell).card = min k n := selectedPrefix_card n a hn k ell
+  rw [hUnion] at hcard
+  rw [Finset.card_union_of_disjoint hdisjoint] at hcard
+  rw [hBelow, min_eq_left hk] at hcard
+  -- hcard : labelBelowCount ell j + fiber.card = k
+  rw [hfilter]
+  have hle : labelBelowCount ell j ≤ k := hj.1.le
+  omega
+
+/-- `t = k - L(j)` is strictly positive and strictly below the boundary-block
+    fiber size `E(j)`. -/
+theorem boundary_t_pos_lt_fiber_card (n a : Nat) (_hn : 0 < n) (k : Nat)
+    (ell : Fin n → Fin a) {j : Fin a}
+    (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j) :
+    0 < k - labelBelowCount ell j ∧ k - labelBelowCount ell j < labelEqCount ell j := by
+  omega
 end Shufflemath
