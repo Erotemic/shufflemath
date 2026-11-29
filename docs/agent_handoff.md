@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `87412d1`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.6 s;
+- HEAD: `105b593`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.6 s;
   the boundary block and expectation modules are now in the targeted list and the
   aggregator).
 - Landed: **L5 quantitative §4.2 expectation** — `BoundaryExpectation.lean`: the
@@ -49,7 +49,14 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   (the reindexed lower sets have the same cardinality as the plain ones, by the
   bijection σ) and the boundary facts `tieRankSelected_of_label_lt` (below-boundary
   positions selected) / `tieRankSelected_of_label_gt` (above-boundary positions
-  excluded), for every tie-breaker σ. Standard axioms only. Remaining: the
+  excluded), for every tie-breaker σ. Standard axioms only.
+- Landed (committed `353af14` / `105b593`): **§4.3 tie-rank card facts** —
+  `tieRankSelected_card` (the tie-broken selected set has exactly `min k n`
+  elements, a `k`-subset like the plain prefix) and `tieRankSelected_boundary_card`
+  (exactly `t = k - L(j)` boundary-label positions are selected — the same `t` as
+  the plain order). The tie-broken prefix is a `min-k-n` subset containing all
+  below-boundary positions and none of the above-boundary positions, so the
+  boundary-restricted card is forced. Standard axioms only. Remaining: the
   conditional disagreement expectation/TV bound (the injective case collapses to
   the plain rank via `tieRank_eq_rankEquiv_inj`), then §4.4.
 - Landed (committed `e0cea73`): **L5 quantitative §4.1** — `BoundaryBlock.lean`: the
