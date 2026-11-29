@@ -49,7 +49,10 @@ The tie-break (`tieRank`) variant (this slice):
 * `tieRankSelected_of_label_lt` / `tieRankSelected_of_label_gt` — the
   boundary-block facts hold under the tie-broken order for every tie-breaker `σ`;
 * `tieRankSelected_card` — the tie-broken selected set has exactly `min k n`
-  elements (the tie-broken prefix is also a `k`-subset).
+  elements (the tie-broken prefix is also a `k`-subset);
+* `tieRankSelected_boundary_card` — exactly `t = k - L(j)` boundary-label
+  positions are selected in the tie-broken order (the same `t` as the plain
+  order).
 
 The conditional disagreement expectation is deliberately left to the next slice.
 -/
@@ -517,5 +520,61 @@ theorem tieRankSelected_card (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n →
   have hcard := Finset.card_image_of_injective (tieRankSelected n a hn k ell σ) hinj
   rw [himg, Finset.card_range] at hcard
   exact hcard.symm
+
+/-- The number of boundary-label positions in the tie-broken selected set is
+    exactly `t = k - L(j)` — the same `t` as the plain order. The tie-broken
+    prefix is a `min-k-n` subset containing all below-boundary positions and none
+    of the above-boundary positions, so the boundary-restricted card is forced. -/
+theorem tieRankSelected_boundary_card (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n → Fin a)
+    {j : Fin a}
+    (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j)
+    (hk : k ≤ n) (σ : Equiv.Perm (Fin n)) :
+    ((tieRankSelected n a hn k ell σ).filter (fun i => ell i = j)).card =
+      k - labelBelowCount ell j := by
+  classical
+  have hcard : (tieRankSelected n a hn k ell σ).card = k := by
+    rw [tieRankSelected_card, min_eq_left hk]
+  have hbelow : ∀ i : Fin n, (ell i).val < (j).val →
+      i ∈ tieRankSelected n a hn k ell σ :=
+    fun i hi => tieRankSelected_of_label_lt n a hn k ell hj hi σ
+  have hS_eq : tieRankSelected n a hn k ell σ =
+      ((Finset.univ : Finset (Fin n)).filter fun i => (ell i).val < (j).val) ∪
+        ((tieRankSelected n a hn k ell σ).filter fun i => ell i = j) := by
+    ext i
+    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · intro hi
+      by_cases hval : (ell i).val < (j).val
+      · exact Or.inl hval
+      · by_cases heq : ell i = j
+        · exact Or.inr ⟨hi, heq⟩
+        · exfalso
+          have hlt : (j).val < (ell i).val := by
+            have hle : (j).val ≤ (ell i).val := not_lt.mp hval
+            have hne : (j).val ≠ (ell i).val := fun h => heq (Fin.ext h.symm)
+            exact Nat.lt_of_le_of_ne hle hne
+          exact (tieRankSelected_of_label_gt n a hn k ell hj hlt σ) hi
+    · intro h
+      rcases h with h | ⟨hS, _⟩
+      · exact hbelow i h
+      · exact hS
+  have hdisjoint : Disjoint
+      ((Finset.univ : Finset (Fin n)).filter fun i => (ell i).val < (j).val)
+      ((tieRankSelected n a hn k ell σ).filter fun i => ell i = j) := by
+    rw [Finset.disjoint_left]
+    intro i h1 h2
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1
+    simp only [Finset.mem_filter] at h2
+    have heq : (ell i).val = (j).val := congrArg Fin.val h2.2
+    omega
+  have hunion : ((Finset.univ : Finset (Fin n)).filter (fun i => (ell i).val < (j).val) ∪
+        ((tieRankSelected n a hn k ell σ).filter (fun i => ell i = j))).card =
+      labelBelowCount ell j + ((tieRankSelected n a hn k ell σ).filter (fun i => ell i = j)).card := by
+    rw [Finset.card_union_of_disjoint hdisjoint]
+    rfl
+  rw [hS_eq] at hcard
+  rw [hunion] at hcard
+  omega
+
 
 end Shufflemath
