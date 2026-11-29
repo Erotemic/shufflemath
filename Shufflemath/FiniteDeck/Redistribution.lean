@@ -1857,6 +1857,48 @@ theorem twoPile_wStarMass_obs (N m : Nat) (hm : m ≤ N) (d x : Deck N) (k : Nat
   exact twoPile_wStarMass_closed N m k hm hk0 hk1
 
 
+/-! ### The two-pile random-size cut (D.5 headline)
+
+Sampling `k` according to the Fisher–Yates law
+`w_star(k) = choose(m,k) · choose(N−m,k) / choose(N,m)` makes the ideal row of
+the one-cut redistribution schedule exactly the uniform deck law — the
+two-pile specialization of `ideal_apply_wStarLaw`, i.e. the random-size cut
+of the D.5 target. -/
+
+/-- **The two-pile random-size cut** (D.5): the ideal row of the
+redistribution schedule with `k ~ w_star` (the `k`-sampled-according-to-
+`w_star` cut) is exactly the uniform deck law — the ideal error of the one-cut
+protocol vanishes when `k ~ w_star`. Two-pile specialization of
+`ideal_apply_wStarLaw`. -/
+theorem twoPile_randomSizeCut_ideal_apply (N m : Nat) (hm : m ≤ N) (d : Deck N) :
+    FiniteKernel.apply (wStarLaw (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) d)
+      (idealFiberLaw (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) d) =
+    GSR.uniformDist (Deck N) :=
+  ideal_apply_wStarLaw (twoPilePartition N m)
+    (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+    (twoPilePartition_isPartition N m hm) d
+
+/-- **The two-pile random-size cut — the identity start** (D.5): the specialization
+to the canonical `refl` start, the concrete form used by the D.6 constructive
+representatives. -/
+theorem twoPile_randomSizeCut_ideal_apply_refl (N m : Nat) (hm : m ≤ N) :
+    FiniteKernel.apply (wStarLaw (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm)
+        (Equiv.refl (Fin N) : Deck N))
+      (idealFiberLaw (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+        (twoPilePartition_isPartition N m hm)
+        (Equiv.refl (Fin N) : Deck N)) =
+    GSR.uniformDist (Deck N) :=
+  ideal_apply_wStarLaw (twoPilePartition N m)
+    (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+    (twoPilePartition_isPartition N m hm) (Equiv.refl (Fin N) : Deck N)
+
 /-! ### Two-pile regression pins (D.7 regression checklist)
 
 For `N = 4, m = 2`, the two-pile closed form evaluates to
