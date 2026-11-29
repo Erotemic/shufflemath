@@ -551,5 +551,267 @@ theorem localTV_eq_tv_pullLaw (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
     norm_cast
   rw [hden]
   rfl
+
+/-! ## E.5 product two-pile bridge — the exact TV of the independent product law
+
+The E.5 layer: the product (tensor) exact-TV / exact-mass identity with
+`Dist.tv` over the independent product law `distProduct` of two pullback
+(stable-sort) laws, `twoPilePullLaw`.
+
+* `twoPilePullLaw` — the independent product law of the two one-pile `pullLaw`s.
+* `twoPilePullLaw_mass` — the mass at a pair, the product of the marginal
+  fiber masses.
+* `uniformDist_prod_mass` — the product uniform mass.
+* `tv_product_pullLaw_uniform` / `tv_product_pullLaw_uniform_range` — the
+  semantic exact-TV identity, in `Fin` and `Finset.range` forms.
+* `productTVNum_range` / `productTVDen_range` — the executable scalar range
+  forms (`productTVNum`/`productTVDen` in `ExactTV.lean`).
+* `productTV_eq_tv_product_pullLaw` — the E.5 bridge: the executable scalar
+  TV equals the law-level TV.
+
+No `native_decide` over the permutation space: only scalar exact arithmetic.
+-/
+
+/-- The product pullback law: the independent (tensor) product of two
+single-pile pullback (stable-sort) laws, one per pile. -/
+noncomputable def twoPilePullLaw (m n a b : Nat) (ha : 0 < a) (hb : 0 < b)
+    (hm : 0 < m) (hn : 0 < n) : Dist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n)) :=
+  distProduct (BinaryStableSort.pullLaw m a ha hm) (BinaryStableSort.pullLaw n b hb hn)
+
+/-- The mass of the product pullback law at a pair: the product of the marginal
+fiber masses. -/
+theorem twoPilePullLaw_mass (m n a b : Nat) (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hn : 0 < n)
+    (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) :
+    Dist.mass (twoPilePullLaw m n a b ha hb hm hn) (σ, τ) =
+      (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) / (a ^ m) *
+        (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) / (b ^ n) := by
+  unfold twoPilePullLaw
+  rw [distProduct_mass]
+  rw [pullLaw_mass m a ha hm σ, pullLaw_mass n b hb hn τ]
+  ring
+
+/-- The uniform mass of the product law is the product of the marginal uniform
+masses. -/
+theorem uniformDist_prod_mass (m n : Nat) (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) :
+    Dist.mass (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) (σ, τ) =
+      (m.factorial : Rat)⁻¹ * (n.factorial : Rat)⁻¹ := by
+  rw [GSR.mass_uniformDist]
+  have hcard : Fintype.card (Equiv.Perm (Fin m) × Equiv.Perm (Fin n)) = m.factorial * n.factorial := by
+    simp [Fintype.card_prod, Fintype.card_perm, Fintype.card_fin]
+  rw [hcard]
+  norm_num
+  ring
+
+/-- The semantic product exact-TV identity. -/
+theorem tv_product_pullLaw_uniform (m n a b : Nat) (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hn : 0 < n) :
+    Dist.tv (twoPilePullLaw m n a b ha hb hm hn) (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) =
+      (∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) /
+        (2 * ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat))) := by
+  have hmtp : ∀ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n), Dist.mass (twoPilePullLaw m n a b ha hb hm hn) z =
+      (Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) / ((a ^ m * b ^ n : Nat) : Rat) := by
+    intro z
+    rw [twoPilePullLaw_mass m n a b ha hb hm hn z.1 z.2]
+    simp only [Nat.cast_mul, Nat.cast_pow]
+    field_simp
+  have hmup : ∀ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n), Dist.mass (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) z = 1 / ((m.factorial * n.factorial : Rat)) := by
+    intro z
+    have h := uniformDist_prod_mass m n z.1 z.2
+    rw [h]
+    field_simp
+  have hfiab : ∀ j : Nat, ∀ i : Nat, |(Nat.choose (a + m - 1 - j) m : Rat) * (Nat.choose (b + n - 1 - i) n : Rat) / ((a ^ m * b ^ n : Nat) : Rat) - 1 / ((m.factorial * n.factorial : Rat))| =
+      |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j) m : Rat) * (Nat.choose (b + n - 1 - i) n : Rat) - (a^m * b^n : Rat)| / ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat)) := by
+    intro j i
+    have hnum : (Nat.choose (a + m - 1 - j) m : Rat) * (Nat.choose (b + n - 1 - i) n : Rat) / ((a ^ m * b ^ n : Nat) : Rat) - 1 / ((m.factorial * n.factorial : Rat)) =
+        ((m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j) m : Rat) * (Nat.choose (b + n - 1 - i) n : Rat) - (a^m * b^n : Rat)) / ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat)) := by
+      simp only [Nat.cast_mul, Nat.cast_pow]
+      field_simp
+    rw [hnum, abs_div]
+    rw [abs_of_pos (by positivity : (0 : Rat) < ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat)))]
+  have hgroup : ∑ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n),
+      |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) - (a^m * b^n : Rat)| =
+      ∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| := by
+    classical
+    have hexpand : ∑ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n),
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) - (a^m * b^n : Rat)| =
+      ∑ σ : Equiv.Perm (Fin m), ∑ τ : Equiv.Perm (Fin n),
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) - (a^m * b^n : Rat)| := by
+      rw [show (Finset.univ : Finset (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) =
+          (Finset.univ : Finset (Equiv.Perm (Fin m))) ×ˢ (Finset.univ : Finset (Equiv.Perm (Fin n))) from by
+        ext z
+        simp [Finset.mem_univ]]
+      rw [Finset.sum_product]
+    rw [hexpand]
+    have hτ : ∀ σ : Equiv.Perm (Fin m), ∑ τ : Equiv.Perm (Fin n),
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) - (a^m * b^n : Rat)| =
+      ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| := by
+      intro σ
+      classical
+      have key := sum_fiber_constant_rat (descentCountF n hn)
+        (fun i : Fin n => |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|)
+      rw [show (fun x : Equiv.Perm (Fin n) => |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - ↑(descentCountF n hn x)) n : Rat) - (a^m * b^n : Rat)|) =
+          (fun τ : Equiv.Perm (Fin n) => |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) - (a^m * b^n : Rat)|) from rfl] at key
+      rw [key]
+      apply Finset.sum_congr rfl
+      intro i _
+      symm
+      have hsub : {τ : Equiv.Perm (Fin n) // descentCountF n hn τ = i} ≃
+          {τ : Equiv.Perm (Fin n) // descentCount n τ = i.val} :=
+        { toFun := fun x => ⟨x.val, Fin.ext_iff.mp x.2⟩
+          invFun := fun x => ⟨x.val, Fin.ext_iff.mpr x.2⟩
+          left_inv := fun x => Subtype.ext rfl
+          right_inv := fun x => Subtype.ext rfl }
+      rw [Fintype.card_congr hsub]
+      simp [semanticDescentCount]
+    have step1 : ∑ σ : Equiv.Perm (Fin m), ∑ τ : Equiv.Perm (Fin n),
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) - (a^m * b^n : Rat)| =
+        ∑ σ : Equiv.Perm (Fin m), ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
+          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| := by
+      apply Finset.sum_congr rfl
+      intro σ _
+      rw [hτ σ]
+    rw [step1]
+    have step2 : ∑ σ : Equiv.Perm (Fin m), ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| =
+        ∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
+          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| := by
+      have key := sum_fiber_constant_rat (descentCountF m hm)
+        (fun j => ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
+          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|)
+      rw [show (fun x : Equiv.Perm (Fin m) => ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
+          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - ↑(descentCountF m hm x)) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) =
+          (fun σ : Equiv.Perm (Fin m) => ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
+          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) from rfl] at key
+      rw [key]
+      apply Finset.sum_congr rfl
+      intro j _
+      have hsub2 : {σ : Equiv.Perm (Fin m) // descentCountF m hm σ = j} ≃
+          {σ : Equiv.Perm (Fin m) // descentCount m σ = j.val} :=
+        { toFun := fun x => ⟨x.val, Fin.ext_iff.mp x.2⟩
+          invFun := fun x => ⟨x.val, Fin.ext_iff.mpr x.2⟩
+          left_inv := fun x => Subtype.ext rfl
+          right_inv := fun x => Subtype.ext rfl }
+      rw [Fintype.card_congr hsub2, Finset.mul_sum]
+      simp [semanticDescentCount]
+      apply Finset.sum_congr rfl
+      intro i _
+      ring
+    rw [step2]
+  unfold Dist.tv vectorTV
+  simp only [hmtp, hmup]
+  -- step 1: rewrite each abs
+  have hsimp : ∑ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n),
+      |(Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) / ((a ^ m * b ^ n : Nat) : Rat) - 1 / ((m.factorial * n.factorial : Rat))| =
+      ∑ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n),
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) - (a^m * b^n : Rat)| / ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat)) := by
+    apply Finset.sum_congr rfl
+    intro z _
+    exact hfiab (descentCount m z.1) (descentCount n z.2)
+  rw [hsimp]
+  -- step 2: pull the constant 1/(F*A) out of the sum
+  rw [← Finset.sum_div]
+  -- step 3: group the inner sum
+  rw [hgroup]
+  -- step 4: assemble
+  field_simp
+
+/-- Along a fixed pile, `productTVNum` runs over `Finset.range`. -/
+theorem productTVNum_range (m n a b : Nat) (hm : 0 < m) (hn : 0 < n) :
+    productTVNum m n a b = ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
+      (eulerianCounts m).getD d 0 * (eulerianCounts n).getD e 0 *
+        absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) := by
+  unfold productTVNum
+  rw [show (max 1 m : Nat) = m from Nat.max_eq_right hm]
+  rw [show (max 1 n : Nat) = n from Nat.max_eq_right hn]
+
+/-- The denominator of the executable product TV scalar is closed. -/
+theorem productTVDen_range (m n a b : Nat) :
+    productTVDen m n a b = 2 * m.factorial * n.factorial * a^m * b^n := by
+  unfold productTVDen
+  rfl
+
+/-- The nested range-form semantic exact-TV identity. -/
+theorem tv_product_pullLaw_uniform_range (m n a b : Nat) (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hn : 0 < n) :
+    Dist.tv (twoPilePullLaw m n a b ha hb hm hn) (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) =
+      (∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
+        (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - e) n : Rat) - (a^m * b^n : Rat)|) /
+        (2 * ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat))) := by
+  have h := tv_product_pullLaw_uniform m n a b ha hb hm hn
+  have hA : (∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) =
+      ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n, (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - e) n : Rat) - (a^m * b^n : Rat)| := by
+    rw [show (∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) =
+        ∑ d ∈ Finset.range m, ∑ i : Fin n, (semanticDescentCount m d : Rat) * (semanticDescentCount n i.val : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| from
+        (Finset.sum_range (fun d => ∑ i : Fin n, (semanticDescentCount m d : Rat) * (semanticDescentCount n i.val : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|)).symm]
+    apply Finset.sum_congr rfl
+    intro d _
+    rw [show (∑ i : Fin n, (semanticDescentCount m d : Rat) * (semanticDescentCount n i.val : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) =
+        ∑ e ∈ Finset.range n, (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - e) n : Rat) - (a^m * b^n : Rat)| from
+        (Finset.sum_range (fun e => (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) *
+        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - e) n : Rat) - (a^m * b^n : Rat)|)).symm]
+  rw [hA] at h
+  exact h
+
+/-- The E.5 bridge: the executable product TV scalar equals the law-level TV. -/
+theorem productTV_eq_tv_product_pullLaw (m n a b : Nat) (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hn : 0 < n) :
+    (productTVNum m n a b : Rat) / productTVDen m n a b =
+      Dist.tv (twoPilePullLaw m n a b ha hb hm hn) (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) := by
+  rw [tv_product_pullLaw_uniform_range m n a b ha hb hm hn, productTVNum_range m n a b hm hn]
+  -- recast the numerator
+  have hcastSum : (↑(∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
+        (eulerianCounts m).getD d 0 * (eulerianCounts n).getD e 0 *
+        absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n)) : Rat) =
+      ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
+        ((eulerianCounts m).getD d 0 : Rat) * ((eulerianCounts n).getD e 0 : Rat) * (absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) : Rat) := by
+    rw [Nat.cast_sum]
+    apply Finset.sum_congr rfl
+    intro d hd
+    rw [Nat.cast_sum]
+    apply Finset.sum_congr rfl
+    intro e he
+    rw [Nat.cast_mul, Nat.cast_mul]
+  rw [hcastSum]
+  -- rewrite the counts
+  have hcounts : (∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
+        ((eulerianCounts m).getD d 0 : Rat) * ((eulerianCounts n).getD e 0 : Rat) * (absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) : Rat)) =
+      ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
+        (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) * (absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) : Rat) := by
+    apply Finset.sum_congr rfl
+    intro d hd
+    apply Finset.sum_congr rfl
+    intro e he
+    rw [show (eulerianCounts m).getD d 0 = countDesc m d from rfl, show (eulerianCounts n).getD e 0 = countDesc n e from rfl]
+    rw [countDesc_eq_semanticDescentCount m hm d, countDesc_eq_semanticDescentCount n hn e]
+  rw [hcounts]
+  -- recast the absDiff and rewrite labelFiberNum to choose
+  have hchoose : (∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
+        (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) * (absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) : Rat)) =
+      ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
+        (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) * |((m.factorial * n.factorial * (a + m - 1 - d).choose m * (b + n - 1 - e).choose n : Rat)) - (a^m * b^n : Rat)| := by
+    apply Finset.sum_congr rfl
+    intro d hd
+    apply Finset.sum_congr rfl
+    intro e he
+    simp only [absDiff_eq_abs_cast, Nat.cast_mul, Nat.cast_pow]
+    rfl
+  rw [hchoose]
+  -- denominator cast
+  have hden : (↑(productTVDen m n a b) : Rat) = 2 * (↑m.factorial * ↑n.factorial * ↑(a^m * b^n)) := by
+    have h1 : productTVDen m n a b = 2 * m.factorial * n.factorial * a^m * b^n := productTVDen_range m n a b
+    rw [h1]
+    norm_cast
+    ring
+  rw [hden]
+  norm_cast
+
 end FiniteDeck
 end Shufflemath

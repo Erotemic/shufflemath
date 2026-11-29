@@ -23,8 +23,10 @@ invariants of the executable definitions.  The E.1 sorted-key characterization
 there.  The E.4 single-row exact-TV bridge is landed in `EulerianBridge.lean`
 (`localTV_eq_tv_pullLaw`: this executable `localTVNum`/`localTVDen` equals
 the law-level `Dist.tv` of the pullback law to the uniform law, via the exact
-mass form `pullLaw_mass`).  The E.4 product two-pile TV bridge
-(`productTVNum`/`productTVDen` vs `Dist.tv` of the product law) remains open.
+mass form `pullLaw_mass`).  The E.5 product two-pile TV bridge
+(`productTVNum`/`productTVDen` vs `Dist.tv` of the product law) is LANDED in
+`EulerianBridge.lean` (`tv_product_pullLaw_uniform` /
+`tv_product_pullLaw_uniform_range` / `productTV_eq_tv_product_pullLaw`).
 `absDiff`
 by `max - min`; `Nat.choose` saturation behaviour for the `d ≥ a` branch is
 handled via `Nat.choose_eq_zero_of_lt` (proven in `LabelFiberCount.lean`).
