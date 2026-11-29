@@ -353,4 +353,41 @@ theorem finiteProtocol_tv_ge_projection
   rw [uniformDeck_pushforward_eq_uniformAlloc_isPartition ph.Q ph.hQ] at h1
   exact h1
 
+
+/-! ### Actual-schedule composition laws (§3.2 physical composition)
+
+The actual phase kernel is a composition `comp K (deterministic cut)`, so
+mapping its output through an observation `g` equals mapping the kernel law
+through the composed `cut; observe` — the physical composition that lets the
+actual schedule be reasoned about phase-by-phase. -/
+
+/-- **Actual phase, output composition** (§3.2 physical step): mapping the
+output of the actual phase kernel `comp K (deterministic cut)` through an
+observation `g` equals mapping the finite kernel law through the composed
+`cut; observe`. -/
+theorem actualPhaseKernel_map
+    {β : Type*} (ph : LocalPhase N) (K : FiniteKernel (Deck N) (Deck N))
+    (μ : Dist (Deck N)) (g : Deck N → β) :
+    (FiniteKernel.apply μ (actualPhaseKernel ph K)).map g =
+      (FiniteKernel.apply μ K).map (fun e => g (ph.D.trans e)) := by
+  unfold actualPhaseKernel
+  rw [(FiniteKernel.apply_comp _ _ _).symm,
+      FiniteKernel.apply_deterministic_eq_map,
+      Convexity.StdSimplex.map_map]
+
+/-- **Actual protocol, cons composition** (§3.2): the law of the actual
+protocol on a nonempty phase list is the prefix phase law composed with the
+remaining actual protocol — the physical composition law. -/
+theorem actualProtocol_apply_cons
+    (ph : LocalPhase N) (K : FiniteKernel (Deck N) (Deck N))
+    (rest : List (LocalPhase N)) (restK : List (FiniteKernel (Deck N) (Deck N)))
+    (μ : Dist (Deck N)) :
+    FiniteKernel.apply μ (actualProtocolKernel (ph :: rest) (K :: restK)) =
+      FiniteKernel.apply
+        (FiniteKernel.apply μ (actualPhaseKernel ph K))
+        (actualProtocolKernel rest restK) := by
+  show FiniteKernel.apply μ
+      ((actualPhaseKernel ph K).comp (actualProtocolKernel rest restK)) = _
+  rw [(FiniteKernel.apply_comp _ _ _).symm]
+
 end Shufflemath.FiniteDeck
