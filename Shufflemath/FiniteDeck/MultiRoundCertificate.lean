@@ -44,6 +44,15 @@ identity is preserved exactly (`stateFiberLaw_tv_eq_marginal_tv` in
   from the round-1 law by the round-2 leg; realized when the round-2 kernel
   is δ-close to the identity, via `apply_tv_of_row_bound`).
 
+The same composition is then lifted to the **general n-round certificate**
+(`nRoundLaw` / `nRoundPreResetLaw`, `nRoundLaw_eq_destReset_apply`,
+`nRoundLaw_tv_eq_preReset_membership_tv`, `nRoundLaw_tv_ge_projection`,
+`nRoundLaw_tv_le_one_add_nround`) — round 1 is the single-round composed
+law; each further round re-applies the round-2 kernel.  The n-round TV
+identity, projection lower bound and triangle bound hold for arbitrary
+starters and deterministic pullbacks by the same state-dependent lift and
+data-processing arguments.
+
 All statements are at the fully general level (arbitrary source/destination
 partitions, deterministic pullback, any start deck) — the fixed-k two-pile
 case is the instantiation `twoRoundLaw` with `twoPilePartition` and
@@ -173,6 +182,101 @@ theorem twoRoundLaw_tv_le_one_add_round2 (P : Fin p → Finset (Fin N)) (hP : Is
   have htri := Dist.tv_triangle (twoRoundLaw P hP Q hQ d D)
     (postResetLaw P hP Q hQ d D) (GSR.uniformDist (Deck N))
   exact le_trans htri (add_le_add_left hstep _)
+
+/-! ## The general n-round fixed-cut certificate -/
+
+/-- The n-round fixed-cut protocol law — round 1 is the single-round composed
+law (`postResetLaw`); each additional `k` rounds re-apply the round-2 kernel
+(source pre-reset, deterministic cut, destination final reset). -/
+noncomputable def nRoundLaw (n : Nat) (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d D : Deck N) :
+    Dist (Deck N) :=
+  match n with
+  | 0 => postResetLaw P hP Q hQ d D
+  | k + 1 => FiniteKernel.apply (nRoundLaw k P hP Q hQ d D) (round2Kernel P hP Q hQ D)
+
+/-- The pre-final-reset law of the n-round protocol — the law after the
+round-`n+1` source pre-reset and the deterministic cut, but before the
+round-`n+1` destination final reset. -/
+noncomputable def nRoundPreResetLaw (n : Nat) (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d D : Deck N) :
+    Dist (Deck N) :=
+  match n with
+  | 0 => postResetLaw P hP Q hQ d D
+  | k + 1 => FiniteKernel.apply (nRoundLaw k P hP Q hQ d D) (round2PreResetKernel P hP Q hQ D)
+
+/-- **The general n-round composition bridge**: for every `n`, the `(n+1)`-round
+protocol law is the destination final-reset pushforward of its pre-final-reset law. -/
+theorem nRoundLaw_eq_destReset_apply (n : Nat) (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d D : Deck N) :
+    nRoundLaw (n + 1) P hP Q hQ d D =
+      FiniteKernel.apply (nRoundPreResetLaw (n + 1) P hP Q hQ d D) (destResetKernel Q hQ) := by
+  classical
+  unfold nRoundLaw nRoundPreResetLaw round2Kernel round2PreResetKernel
+  rw [← FiniteKernel.comp_assoc, FiniteKernel.apply_comp]
+
+/-- **The general n-round membership TV identity**: the composed `n`-round protocol's
+TV to the uniform deck equals the membership TV of its pre-final-reset law. -/
+theorem nRoundLaw_tv_eq_preReset_membership_tv (n : Nat) (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d D : Deck N) :
+    Dist.tv (nRoundLaw (n + 1) P hP Q hQ d D) (GSR.uniformDist (Deck N)) =
+      Dist.tv ((nRoundPreResetLaw (n + 1) P hP Q hQ d D).map (obsAlloc Q hQ))
+        (marginalLaw (obsAlloc Q hQ)) := by
+  classical
+  rw [nRoundLaw_eq_destReset_apply]
+  exact stateFiberLaw_tv_eq_marginal_tv (obsAlloc Q hQ) (obsAlloc_surj Q hQ)
+    (nRoundPreResetLaw (n + 1) P hP Q hQ d D)
+
+/-- **The general n-round projection lower bound**: the composed n-round law's TV from
+the uniform deck is at least its destination-allocation projection's TV to the
+uniform allocation law. -/
+theorem nRoundLaw_tv_ge_projection (n : Nat) (P : Fin p → Finset (Fin N))
+    (hP : IsPartition P) (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d D : Deck N) :
+    Dist.tv ((nRoundLaw n P hP Q hQ d D).map (obsAlloc Q hQ))
+        (uniformAlloc (sum_card_isPartition Q hQ)) ≤
+      Dist.tv (nRoundLaw n P hP Q hQ d D) (GSR.uniformDist (Deck N)) := by
+  classical
+  have h1 := Dist.tv_map_contraction (nRoundLaw n P hP Q hQ d D)
+    (GSR.uniformDist (Deck N)) (obsAlloc Q hQ)
+  rw [uniformDeck_pushforward_eq_uniformAlloc_isPartition Q hQ] at h1
+  exact h1
+
+/-- **The general n-round triangle bound**: the `n`-round composed law's TV to the
+uniform deck is at most the single-round ideal error plus the `n` round-2 perturbation
+budgets (the composed law differs from the round-1 law across the `n` round-2 legs).
+For row-bound round-2 kernels, each round contributes at most `δ`. -/
+theorem nRoundLaw_tv_le_one_add_nround (n : Nat) (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d D : Deck N)
+    (δ : Rat) (hδ : ∀ x : Deck N,
+      Dist.tv (round2Kernel P hP Q hQ D x) (Dist.pointMass x) ≤ δ) :
+    Dist.tv (nRoundLaw n P hP Q hQ d D) (GSR.uniformDist (Deck N)) ≤
+      (n : Rat) * δ + Dist.tv (postResetLaw P hP Q hQ d D) (GSR.uniformDist (Deck N)) := by
+  induction n with
+  | zero =>
+    have hgoal : Dist.tv (nRoundLaw 0 P hP Q hQ d D) (GSR.uniformDist (Deck N)) =
+        Dist.tv (postResetLaw P hP Q hQ d D) (GSR.uniformDist (Deck N)) := rfl
+    rw [hgoal]
+    simp
+  | succ k ih =>
+    have hstep : Dist.tv (nRoundLaw (k + 1) P hP Q hQ d D) (nRoundLaw k P hP Q hQ d D) ≤ δ := by
+      have h1 := apply_tv_of_row_bound
+          (round2Kernel P hP Q hQ D)
+          (FiniteKernel.identity)
+          (nRoundLaw k P hP Q hQ d D)
+          δ
+          (fun x => hδ x)
+      rwa [FiniteKernel.apply_id_left] at h1
+    have htri := Dist.tv_triangle (nRoundLaw (k + 1) P hP Q hQ d D)
+      (nRoundLaw k P hP Q hQ d D) (GSR.uniformDist (Deck N))
+    have h2 := le_trans htri (add_le_add_left hstep _)
+    have h3 := add_le_add_right ih (δ)
+    have hgoal : Dist.tv (nRoundLaw (k + 1) P hP Q hQ d D) (GSR.uniformDist (Deck N)) ≤
+        δ + ((k : Rat) * δ + Dist.tv (postResetLaw P hP Q hQ d D) (GSR.uniformDist (Deck N))) :=
+      le_trans h2 (add_le_add_right ih _)
+    have hring : (δ + ((k : Rat) * δ + Dist.tv (postResetLaw P hP Q hQ d D) (GSR.uniformDist (Deck N)))) =
+        ((k + 1 : Nat) : Rat) * δ + Dist.tv (postResetLaw P hP Q hQ d D) (GSR.uniformDist (Deck N)) := by
+      push_cast; ring
+    rwa [hring] at hgoal
 
 end MultiRound
 end FiniteDeck
