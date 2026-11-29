@@ -134,6 +134,8 @@ The deck-level two-pile law and kernel (2026-11-29 continue): `twoPilePosEquiv`,
 
 The orientation-connection bridges (2026-11-29 continue): `pullLaw_eq_map_symm_uniform_biasedRankLaw` (the uniform biased rank law, pushed through `p ↦ p.symm`, is the inverse-rank pullback law) and `twoPilePullLaw_eq_map_symm_uniform_biasedTwoPileRankLaw` (the two-pile product pullback law of the E.5 bridge is the per-pile-inversion pushforward of the uniform two-pile biased rank law — the E.5 certificate is the uniform specialization of the biased model) — both **trio only**.
 
+The toy-model certificates (2026-11-29 continue): `toy_twoPilePullLaw_tv_eq_half` (the toy sensitivity model, `N=6`, both piles 3, `a=2` — E.5 two-pile TV is exactly `1/2`, matching the Python toy full pre-cut error) and `toy_pullLaw_tv_eq_third` (the one-pile toy model, `n=3`, `a=2` — E.4 exact TV is exactly `1/3`) — both **trio + one `native_decide` closed-scalar axiom each** (the same documented closed-scalar pattern as the Gate-6/L4 feasibility scalars; not a new axiom family).
+
 No new axiom family was introduced: the biased model is trio-only (its normalization goes
 through `Dist.ofFun` + the `sum_prod_piFinset` pi-product/sum interchange and the
 pushforward of a normalized law); the F.4 fold theorems either enter the trio only or

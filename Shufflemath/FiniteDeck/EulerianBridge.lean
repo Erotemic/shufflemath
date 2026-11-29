@@ -7,6 +7,7 @@ public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiniteDeck.BinaryStableSort
 public import Shufflemath.FiniteDeck.RelabelInvariance
 public import Shufflemath.FiniteDeck.BiasedRankLaw
+public meta import Shufflemath.FiniteDeck.ExactTV
 public import Shufflemath.GSRSegHeadline
 public import Mathlib.Data.List.GetD
 
@@ -932,6 +933,31 @@ theorem twoPilePullLaw_eq_map_symm_uniform_biasedTwoPileRankLaw (m n a : Nat) (h
   rw [← distProduct_map_comp]
   unfold biasedTwoPileRankLaw
   rw [biasedRankLaw_uniform, biasedRankLaw_uniform]
+
+/-! ## The toy-model certificate
+
+The exact toy certificate of the L5 sensitivity layer: at the toy sensitivity model
+(`N = 6`, `m = 3`, `a = 2` both piles — the 36-deck fiber of `projected_precut_check.py`),
+the E.5 two-pile product-TV scalar evaluates to exactly `1/2`, matching the exact Python
+toy-model full pre-cut error (`product_tv(3, 3, 1, 1) = 1/2`). -/
+
+/-- **The toy two-pile full-error certificate**: at the toy sensitivity model
+(`N = 6`, both piles `3`, `a = 2`), the E.5 product-TV law is exactly `1/2` from uniform —
+the compiled witness for the Python toy-model full pre-cut error. -/
+theorem toy_twoPilePullLaw_tv_eq_half :
+    Dist.tv (twoPilePullLaw 3 3 2 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
+      (GSR.uniformDist (Equiv.Perm (Fin 3) × Equiv.Perm (Fin 3))) = 1 / 2 := by
+  rw [← productTV_eq_tv_product_pullLaw]
+  native_decide
+
+/-- **The one-pile toy certificate**: at the toy sensitivity model (`n = 3`, `a = 2`), the
+exact E.4 single-pile TV evaluates to exactly `1/3` — the compiled witness for the
+exact-computation checks of the toy model. -/
+theorem toy_pullLaw_tv_eq_third :
+    Dist.tv (BinaryStableSort.pullLaw 3 2 (by norm_num) (by norm_num))
+      (GSR.uniformDist (Equiv.Perm (Fin 3))) = 1 / 3 := by
+  rw [← localTV_eq_tv_pullLaw]
+  native_decide
 
 end FiniteDeck
 end Shufflemath
