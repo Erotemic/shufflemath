@@ -2072,6 +2072,120 @@ theorem twoPile_randomSizeCut_ideal_apply_refl (N m : Nat) (hm : m ≤ N) :
     (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
     (twoPilePartition_isPartition N m hm) (Equiv.refl (Fin N) : Deck N)
 
+/-! ### The two-pile k-indexed carrier normalization (D.5, k-indexed carrier)
+
+The two-pile Fisher–Yates law over the `k`-indexed carrier
+(`range (min m (N - m) + 1)`, i.e. the `k ≤ min m (N - m)` values) has the
+closed-form masses `choose(m,k) · choose(N−m,k) / choose(N,m)` (landed as
+`twoPile_wStarMass_closed` / `wStarLaw_twoPile_mass_closed`).  Its
+normalization — the sum over the carrier of those masses is `1` — is the
+Vandermonde identity over the two-pile equal-capacities configuration, and is
+the weighted-mixture leg of the k-indexed random-size cut: the mixture
+`Σ_k w_star(k) · (fixed-k cut kernel)` is a genuine law whose ideal row is the
+uniform deck (`twoPile_randomSizeCut_ideal_apply`). -/
+
+/-- **The two-pile carrier normalization, Nat level** (D.5, k-indexed carrier):
+the sum over the valid `k` values of `choose(m,k) · choose(N−m,k)` is exactly
+`choose(N,m)` — the Vandermonde identity at the two-pile equal-capacities
+configuration. -/
+theorem twoPile_choose_carrier_sum_nat (N m : Nat) (hm : m ≤ N) :
+    ∑ k ∈ Finset.range (min m (N - m) + 1),
+      Nat.choose m k * Nat.choose (N - m) k = Nat.choose N m := by
+  have hsubset : Finset.range (min m (N - m) + 1) ⊆ Finset.range (m + 1) :=
+    (Finset.range_subset_range).mpr (by omega)
+  have hvanish : ∀ i ∈ Finset.range (m + 1), i ∉ Finset.range (min m (N - m) + 1) →
+      Nat.choose m i * Nat.choose (N - m) i = 0 := by
+    intro i hi1 hi2
+    have hle : i ≤ m := by
+      have := Finset.mem_range.mp hi1
+      omega
+    have hmin : min m (N - m) < i := by
+      by_contra hc
+      exact hi2 (by simp only [Finset.mem_range]; omega)
+    by_cases hcase : N - m < m
+    · have hmin' : min m (N - m) = N - m := min_eq_right (by omega)
+      have hzero : Nat.choose (N - m) i = 0 :=
+        Nat.choose_eq_zero_of_lt (hmin' ▸ hmin)
+      rw [hzero, mul_zero]
+    · have hmin' : min m (N - m) = m := min_eq_left (by omega)
+      have hzero : Nat.choose m i = 0 :=
+        Nat.choose_eq_zero_of_lt (hmin' ▸ hmin)
+      rw [hzero, zero_mul]
+  have htrim : (∑ k ∈ Finset.range (min m (N - m) + 1),
+      Nat.choose m k * Nat.choose (N - m) k) =
+      ∑ i ∈ Finset.range (m + 1),
+        Nat.choose m i * Nat.choose (N - m) i :=
+    Finset.sum_subset hsubset (fun i hmem hn => hvanish i hmem hn)
+  have hvandermonde : ∑ i ∈ Finset.range (m + 1),
+        Nat.choose m i * Nat.choose (N - m) i = Nat.choose N m := by
+    have hN : N = m + (N - m) := by omega
+    have hv := Nat.add_choose_eq m (N - m) m
+    rw [← hN] at hv
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun a b => Nat.choose m a * Nat.choose (N - m) b) m] at hv
+    -- hv : N.choose m = ∑ k ∈ range (m+1), choose m k * choose (N - m) (m - k)
+    have hsub : (∑ i ∈ Finset.range (m + 1),
+        Nat.choose m i * Nat.choose (N - m) i) =
+        ∑ k ∈ Finset.range (m + 1),
+          Nat.choose m k * Nat.choose (N - m) (m - k) := by
+      apply Finset.sum_bij (fun i _ => m - i)
+      · intro i hi
+        have h1 : i < m + 1 := Finset.mem_range.mp hi
+        simp only [Finset.mem_range]
+        omega
+      · intro i hi j hj hij
+        have h1 : i < m + 1 := Finset.mem_range.mp hi
+        have h2 : j < m + 1 := Finset.mem_range.mp hj
+        omega
+      · intro j hj
+        have h2 : j < m + 1 := Finset.mem_range.mp hj
+        have h2' : j ≤ m := by omega
+        refine ⟨m - j, ?_, ?_⟩
+        · simp only [Finset.mem_range]
+          omega
+        · rw [Nat.sub_sub_self h2']
+      · intro i hi
+        have h1 : i < m + 1 := Finset.mem_range.mp hi
+        have h2 : i ≤ m := by omega
+        rw [Nat.choose_symm (n := m) (k := i) h2, Nat.sub_sub_self h2]
+    rw [← hsub] at hv
+    exact hv.symm
+  rw [htrim, hvandermonde]
+
+/-- **The two-pile carrier normalization** (D.5, k-indexed carrier): the sum
+over the valid `k` values of the closed-form Fisher–Yates masses
+`choose(m,k) · choose(N−m,k) / choose(N,m)` is exactly `1` — the weighted-mixture
+normalization of the k-indexed random-size cut over the two-pile
+equal-capacities configuration. -/
+theorem twoPile_choose_carrier_sum (N m : Nat) (hm : m ≤ N) :
+    (∑ k ∈ Finset.range (min m (N - m) + 1),
+      (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) / (Nat.choose N m : Rat)) = 1 := by
+  have hchoose : (Nat.choose N m : Rat) ≠ 0 := by
+    exact_mod_cast Nat.ne_of_gt (Nat.choose_pos hm)
+  have hsumNat : ∑ k ∈ Finset.range (min m (N - m) + 1),
+        (Nat.choose m k * Nat.choose (N - m) k : Nat) = Nat.choose N m :=
+    twoPile_choose_carrier_sum_nat N m hm
+  have hcast : (∑ k ∈ Finset.range (min m (N - m) + 1),
+        (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat)) =
+        ↑(∑ k ∈ Finset.range (min m (N - m) + 1),
+          (Nat.choose m k * Nat.choose (N - m) k : Nat)) := by
+    rw [Nat.cast_sum]
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [Nat.cast_mul]
+  have hsumRat : (∑ k ∈ Finset.range (min m (N - m) + 1),
+        (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat)) = (Nat.choose N m : Rat) := by
+    have h1 := congrArg (fun x : Nat => (x : Rat)) hsumNat
+    rw [hcast]
+    exact h1
+  have hdiv : (∑ k ∈ Finset.range (min m (N - m) + 1),
+        (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) / (Nat.choose N m : Rat)) =
+      (∑ k ∈ Finset.range (min m (N - m) + 1),
+        (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat)) / (Nat.choose N m : Rat) := by
+    simp only [div_eq_mul_inv]
+    rw [Finset.sum_mul]
+  rw [hdiv, hsumRat, div_self hchoose]
+
 /-! ### The finite pre/post triangle upper bound (D.4)
 
 The finite schedule `F_P ; D ; F_Q` — a finite pre-reset kernel, the
