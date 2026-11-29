@@ -6,8 +6,24 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `95968b9`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
-- (BoundaryBlock landing recorded at `e0cea73`; the L5 §4.2/§4.3/§4.4 work remains open.)
+- HEAD: `05955bf`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s;
+  the boundary block and expectation modules are now in the targeted list and the
+  aggregator).
+- Landed: **L5 quantitative §4.2 expectation** — `BoundaryExpectation.lean`: the
+  inverse-from-restriction construction (`fullFromRest` / `dummyFromRest` /
+  `statOfRest`), the count identities (`restBelowCount_fullFromRest` /
+  `restLeCount_fullFromRest`), the key statistic identity
+  (`statOfRest_restriction_eq_val`), the explicit fiber bijection
+  (`boundaryFiberEquiv`), the fiber cardinality `a ^ (n - 1)` (`card_fiber_eq`),
+  the fair event probability `P(i ∈ B) = 1 / a` (`uniform_prob_fiber_block`),
+  the fair expectation `E|B| = n / a` (`expectedBlockCard_fair`), and — the biased
+  companion — the restriction-factorizing mass identity (`biasedMass_fullFromRest`),
+  the restriction total mass 1 (`restrictionTotal`), the biased event sum
+  (`biasedEvent_eq_restriction_sum`), the per-coordinate biased bound
+  `P(i ∈ B) ≤ pmax` (`biasedEvent_le_pmax`) and the expectation bound
+  `E|B| ≤ n * pmax` (`expectedBlockCard_biased`). Standard axioms only.
+- (§4.1 boundary-block characterization recorded at `e0cea73`; §4.3 tie-rank coupling
+  and §4.4 two-pile random-size remain open.)
 - Landed (committed `e0cea73`): **L5 quantitative §4.1** — `BoundaryBlock.lean`: the
   deterministic boundary-block characterization (definition, membership, uniqueness,
   empty-or-fiber-full, cardinality, empty iff) plus the key equivalence
@@ -69,10 +85,9 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   same cut+fiber-law structure, which is the ideal-reset path — landed there as
   `protocol_tv_le_telescopeBound`. The coarse full-order bound is the honest guide-fallback.
 - Acceptance this checkpoint: not complete. L2d/L5/L6-audit remain open (see matrix).
-- Next pick: L5 quantitative projection, **§4.2 expectation + §4.3 coupling** (the
-  boundary-block characterization landed; arithmetic is now on the cards). Then §4.4
-  two-pile random-size + 66-riffle witness; §4.2/§4.3 must be Lean-compiled, not
-  Python-only. L2d multi-round is closed as far as the no-fiber-law actual schedule
+- Next pick: L5 quantitative projection, **§4.3 tie-rank coupling + TV bound** (the
+  §4.2 expectation now landed, both fair and biased). Then §4.4 two-pile random-size
+  + 66-riffle witness; §4.3 must be Lean-compiled, not Python-only. L2d multi-round is closed as far as the no-fiber-law actual schedule
   admits (sharper projection-only telescope not applicable — see matrix).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
