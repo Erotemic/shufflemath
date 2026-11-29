@@ -128,6 +128,8 @@ The F.4 fold-based certificate for the bounded family (`Shufflemath/FiniteDeck/O
 | `boundedFamily_16_16_optimal` | same set |
 | `bestCandidate_boundedFamily_eq_16_16` | same set |
 
+The two-pile biased rank law additions (2026-11-29 follow-up): `biasedTwoPileRankLaw_mass` and `biasedTwoPileRankLaw_total` — **trio only**.
+
 No new axiom family was introduced: the biased model is trio-only (its normalization goes
 through `Dist.ofFun` + the `sum_prod_piFinset` pi-product/sum interchange and the
 pushforward of a normalized law); the F.4 fold theorems either enter the trio only or

@@ -110,4 +110,44 @@ theorem biasedRankLaw_uniform (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
     GSR.uniformDist, Fintype.card_pi_const, Fintype.card_fin]
   simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, inv_pow, Nat.cast_pow]
 
+/-! ## The two-pile biased rank law
+
+The L5 sensitivity scenario is a two-pile model: an independent biased rank law on each
+pile, product across the piles — the independent product of the two per-pile laws. This
+is the law-side certificate of the biased-vs-uniform sensitivity comparison (the
+sensitivity numbers themselves remain the Python exact-computation layer). -/
+
+/-- The **two-pile biased rank law**: the independent product of the two per-pile biased
+rank laws. -/
+noncomputable def biasedTwoPileRankLaw (pL pR : Fin a → Rat) (ha : 0 < a) (m n : Nat)
+    (hm : 0 < m) (hn : 0 < n)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1) :
+    Dist ((Equiv.Perm (Fin m)) × (Equiv.Perm (Fin n))) :=
+  distProduct (biasedRankLaw pL ha hm hpL_nonneg hpL_total)
+    (biasedRankLaw pR ha hn hpR_nonneg hpR_total)
+
+/-- The mass of the two-pile biased rank law at a pair is the product of the marginal
+masses — the tensor-product defining property. -/
+theorem biasedTwoPileRankLaw_mass (pL pR : Fin a → Rat) (ha : 0 < a) (m n : Nat)
+    (hm : 0 < m) (hn : 0 < n)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1)
+    (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) :
+    Dist.mass (biasedTwoPileRankLaw pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total) (σ, τ) =
+      Dist.mass (biasedRankLaw pL ha hm hpL_nonneg hpL_total) σ *
+        Dist.mass (biasedRankLaw pR ha hn hpR_nonneg hpR_total) τ := by
+  rw [biasedTwoPileRankLaw, distProduct_mass]
+
+/-- The total mass of the two-pile biased rank law is exactly one (the product of the
+two normalized marginal laws). -/
+theorem biasedTwoPileRankLaw_total (pL pR : Fin a → Rat) (ha : 0 < a) (m n : Nat)
+    (hm : 0 < m) (hn : 0 < n)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1) :
+    Finset.sum Finset.univ
+      (fun z : (Equiv.Perm (Fin m)) × (Equiv.Perm (Fin n)) =>
+        Dist.mass (biasedTwoPileRankLaw pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total) z) = 1 := by
+  exact Dist.sum_mass _
+
 end Shufflemath
