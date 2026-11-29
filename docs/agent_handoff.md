@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `1d44cb8`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.6 s;
+- HEAD: `87412d1`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.6 s;
   the boundary block and expectation modules are now in the targeted list and the
   aggregator).
 - Landed: **L5 quantitative §4.2 expectation** — `BoundaryExpectation.lean`: the
@@ -22,8 +22,9 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   (`biasedEvent_eq_restriction_sum`), the per-coordinate biased bound
   `P(i ∈ B) ≤ pmax` (`biasedEvent_le_pmax`) and the expectation bound
   `E|B| ≤ n * pmax` (`expectedBlockCard_biased`). Standard axioms only.
-- (§4.1 boundary-block characterization recorded at `e0cea73`; §4.3 tie-rank coupling
-  and §4.4 two-pile random-size remain open.)
+- (§4.1 boundary-block characterization recorded at `e0cea73`; the §4.3 tie-rank
+  *deterministic* variant is now landed (`87412d1`); the §4.3 tie-rank coupling /
+  disagreement-expectation half and §4.4 two-pile random-size remain open.)
 - Landed (committed `1d44cb8`): **L5 quantitative §4.3 deterministic prefix facts** —
   `StablePrefix.lean` (new module, imported from `Shufflemath.lean`): the
   stable-sort prefix definition `selectedPrefix` (positions with `rankVal` < k;
@@ -34,10 +35,23 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   positions above are excluded), the exact counting identity
   `rankVal_eq_labelBelow_add_sameBelow`
   (`rankVal i = L(ell i) + sameLabelBelowCount i`) and the exact membership
-  characterization `selectedPrefix_mem_iff`. Standard axioms only. Remaining:
-  the tie-rank (`tieRank`) variant of these facts and the conditional
-  disagreement expectation/TV bound (the injective case collapses to the plain
-  rank via `tieRank_eq_rankEquiv_inj`), then §4.4.
+  characterization `selectedPrefix_mem_iff`. Standard axioms only. The §4.3a
+  t-subset characterization (select boundary-label positions by same-label
+  predecessor count `< t = k - L(j)`, `selectedPrefix_eq_union_boundary_fiber`,
+  `selectedPrefix_boundary_card`, `boundary_t_pos_lt_fiber_card`,
+  committed `2ff9cc8`) landed on top of it.
+- Landed (committed `87412d1`): **L5 quantitative §4.3 tie-rank variant** — the
+  same boundary-block facts under the tie-broken `tieRank` order (the plain-rank
+  variant is above). New `tieRankSelected` (the positions whose tie-broken rank
+  is below `k`) and, via the reindexed-rank identity
+  `tieRank_apply_eq_reindex_rankVal`, the reindexed counting bounds
+  `rankVal_tieRank_le_labelBelowCount` / `rankVal_tieRank_ge_labelLeCount`
+  (the reindexed lower sets have the same cardinality as the plain ones, by the
+  bijection σ) and the boundary facts `tieRankSelected_of_label_lt` (below-boundary
+  positions selected) / `tieRankSelected_of_label_gt` (above-boundary positions
+  excluded), for every tie-breaker σ. Standard axioms only. Remaining: the
+  conditional disagreement expectation/TV bound (the injective case collapses to
+  the plain rank via `tieRank_eq_rankEquiv_inj`), then §4.4.
 - Landed (committed `e0cea73`): **L5 quantitative §4.1** — `BoundaryBlock.lean`: the
   deterministic boundary-block characterization (definition, membership, uniqueness,
   empty-or-fiber-full, cardinality, empty iff) plus the key equivalence
