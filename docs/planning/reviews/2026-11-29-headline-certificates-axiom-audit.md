@@ -132,6 +132,8 @@ The two-pile biased rank law additions (2026-11-29 follow-up): `biasedTwoPileRan
 
 The deck-level two-pile law and kernel (2026-11-29 continue): `twoPilePosEquiv`, `twoPileDeck`, `biasedTwoPileDeckLaw`, `biasedTwoPileDeckLaw_mass`, `biasedTwoPileDeckLaw_total`, `biasedTwoPileKernel`, and the projected-bound certificate `biasedTwoPileKernel_projected_bound` — all **trio only** (the projected bound is the F.1 structural theorem instantiated at the biased kernel).
 
+The orientation-connection bridges (2026-11-29 continue): `pullLaw_eq_map_symm_uniform_biasedRankLaw` (the uniform biased rank law, pushed through `p ↦ p.symm`, is the inverse-rank pullback law) and `twoPilePullLaw_eq_map_symm_uniform_biasedTwoPileRankLaw` (the two-pile product pullback law of the E.5 bridge is the per-pile-inversion pushforward of the uniform two-pile biased rank law — the E.5 certificate is the uniform specialization of the biased model) — both **trio only**.
+
 No new axiom family was introduced: the biased model is trio-only (its normalization goes
 through `Dist.ofFun` + the `sum_prod_piFinset` pi-product/sum interchange and the
 pushforward of a normalized law); the F.4 fold theorems either enter the trio only or

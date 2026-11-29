@@ -6,6 +6,7 @@ public import Shufflemath.GSRF42
 public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiniteDeck.BinaryStableSort
 public import Shufflemath.FiniteDeck.RelabelInvariance
+public import Shufflemath.FiniteDeck.BiasedRankLaw
 public import Shufflemath.GSRSegHeadline
 public import Mathlib.Data.List.GetD
 
@@ -884,6 +885,53 @@ theorem tv_gsrPermutationLawProduct_eq_scalar (m n a b : Nat) (ha : 0 < a) (hb :
     rw [hpull, ← huniform]
     exact tv_bijective_invariance _ _ _
   rw [← hinv, productTV_eq_tv_product_pullLaw]
+
+/-! ## The biased model is the uniform specialization of the E.5 bridge
+
+The semantic connection between the rank-orientation biased model and the
+stable-sort (inverse-rank) orientation of the E.5 product-TV bridge: at the uniform
+probability, the rank law is `gsrPermutationLaw`, and the two-pile product pullback
+law is the per-pile-inversion pushforward of the uniformly-biased two-pile rank law.
+The exact-TV certificate of the E.5 bridge is the uniform specialization of the
+biased model — the toy-model law of the biased sensitivity analysis sits on the
+same machinery. -/
+
+/-- The uniform biased rank law, pushed through `p ↦ p.symm`, is the inverse-rank
+pullback law — the one-pile orientation connection. -/
+theorem pullLaw_eq_map_symm_uniform_biasedRankLaw (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
+    BinaryStableSort.pullLaw n a ha hn =
+      (biasedRankLaw (fun _ => (a : Rat)⁻¹) ha hn
+        (fun _ => inv_nonneg.mpr (Nat.cast_nonneg a))
+        (by
+          have hcard : (a : Rat) ≠ 0 := by exact_mod_cast ha.ne'
+          simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hcard])).map
+        (fun p => p.symm) := by
+  rw [biasedRankLaw_uniform]
+  rfl
+
+/-- The two-pile product pullback law is the per-pile-inversion pushforward of the
+uniform two-pile biased rank law — the exact E.5 product-TV certificate is the
+uniform specialization of the biased model. -/
+theorem twoPilePullLaw_eq_map_symm_uniform_biasedTwoPileRankLaw (m n a : Nat) (ha : 0 < a)
+    (hm : 0 < m) (hn : 0 < n) :
+    twoPilePullLaw m n a a ha ha hm hn =
+      (biasedTwoPileRankLaw (fun _ => (a : Rat)⁻¹) (fun _ => (a : Rat)⁻¹) ha m n hm hn
+        (fun _ => inv_nonneg.mpr (Nat.cast_nonneg a))
+        (by
+          have hcard : (a : Rat) ≠ 0 := by exact_mod_cast ha.ne'
+          simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hcard])
+        (fun _ => inv_nonneg.mpr (Nat.cast_nonneg a))
+        (by
+          have hcard : (a : Rat) ≠ 0 := by exact_mod_cast ha.ne'
+          simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hcard])).map
+        (fun z => (z.1.symm, z.2.symm)) := by
+  unfold twoPilePullLaw
+  show distProduct
+      ((PermutationLaw.gsrPermutationLaw m a ha hm).map fun p => p.symm)
+      ((PermutationLaw.gsrPermutationLaw n a ha hn).map fun p => p.symm) = _
+  rw [← distProduct_map_comp]
+  unfold biasedTwoPileRankLaw
+  rw [biasedRankLaw_uniform, biasedRankLaw_uniform]
 
 end FiniteDeck
 end Shufflemath
