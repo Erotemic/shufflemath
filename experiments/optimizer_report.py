@@ -155,7 +155,10 @@ def main() -> None:
     print(f"  feasible at {r_direct} riffles: {v_direct < EPS}")
     print("  protocol: no exchanges; full-deck binary riffles only")
     print(f"  cost:     {r_direct} * c_riffle")
-    print("  Lean:     exact-computation only (check_new_math.py::test_optimizer)")
+    print("  Lean:     DirectBaseline.directBaseline_99_17_certified +")
+    print("           directBaseline_99_16_fails + directBaseline_execution_tv")
+    print("           (any deterministic start) — plus the exact-TV evidence in")
+    print("           check_new_math.py::test_optimizer")
     print()
 
     # --- feasible splits summary ---
