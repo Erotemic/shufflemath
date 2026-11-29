@@ -21,9 +21,16 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   selection/L4 Pareto-structural/L5 structural landed. Open/partial: L2c, L2d (finite
   pre/post + multi-round actual telescope), L5 quantitative Lean theorem, L5 bias
   (partial), L6 core (G5/G6 partial; G7 open/not excluded), L6 audit (partial).
-- Next pick: L2d actual finite pre/post (§3.2: `Fpre ; C_w ; Fpost`, no fictitious
-  ideal resets; triangle bound `TV ≤ δ_post + Σ_k wK(k)·δ_pre(k)`) — the §3 piece
-  that unblocks the physical certificate. Not started; not claimable in this pass.
+- Landed (§3.2 anchor, committed `59355d3`): `actualPhaseKernel` /
+  `actualProtocolKernel` (finite kernel + deterministic cut, **no ideal fiber law**)
+  and `actualProtocol_tv_ge_projection` — the actual schedule's TV from the
+  uniform deck is at least its final destination-allocation projection. The
+  ideal-reset path (`protocolKernel … true`) and the existing telescope bounds
+  are untouched. Still open: the actual-schedule upper bound (§3.3 backward
+  telescope — triangle `TV ≤ δ_post + Σ_k wK(k)·δ_pre(k)` over the actual finite
+  pre/post phases). Not started.
+- Next pick: L2d actual-schedule upper bound (§3.3 telescope), then L5
+  quantitative Lean theorem (inverse prefix/suffix `n/(4a)` + 66-riffle witness).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
 
