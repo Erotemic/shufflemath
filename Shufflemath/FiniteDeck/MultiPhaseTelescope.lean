@@ -36,6 +36,13 @@ path carries the same projection lower bound with the supplied kernels.  The
 actual-schedule upper bound (triangle `TV ≤ δ_post + Σ_k wK(k)·δ_pre(k)` over
 the actual finite pre/post phases) is not yet landed — that is the remaining
 L2d piece.
+
+The physical phase composition laws are also landed: `actualPhaseKernel_map`
+(mapping the actual phase's output through an observation equals mapping the
+kernel law through the composed `cut; observe`) and `actualProtocol_apply_cons`
+(the law of the actual protocol on a nonempty phase list is the prefix phase
+law composed with the remaining actual protocol) — the per-phase composition
+the §3.2/§3.3 physical telescope will peel off phase-by-phase.
 -/
 
 namespace Shufflemath.FiniteDeck
