@@ -506,6 +506,22 @@ theorem postReset_mass_zero_of_card_ne (P : Fin p → Finset (Fin N)) (hP : IsPa
 
 
 
+/-- **The membership TV = full ideal TV identity (D.5)**: with the final
+destination reset, the TV of the composed ideal schedule
+`H_P ; D ; H_Q` to the uniform deck equals the TV of its
+destination-allocation projection — the pre-cut membership law — to the
+marginal of the uniform deck.  This is the fixed-`k` repeated-cut kernel
+identity (write `postResetLaw` for the "with final reset" protocol):
+membership TV equals full ideal TV for deterministic cuts with a final reset.
+Proved once for arbitrary partitions via fiber-uniform-lift invariance. -/
+theorem postResetLaw_tv_eq_precutDestAllocLaw_tv (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q) (d D : Deck N) :
+    Dist.tv (postResetLaw P hP Q hQ d D) (GSR.uniformDist (Deck N)) =
+      Dist.tv (precutDestAllocLaw P hP Q hQ d D)
+        (Shufflemath.FiberDisintegration.marginalLaw (obsAlloc Q hQ)) :=
+  Shufflemath.FiberDisintegration.fiberLaw_apply_tv_eq_marginal_tv
+    (obsAlloc Q hQ) (obsAlloc_surj Q hQ) (precutDestAllocLaw P hP Q hQ d D)
+
 /-!
 ## The post-reset shell cardinality
 
