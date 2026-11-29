@@ -6,7 +6,8 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `6213744`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
+- HEAD: `36903e4`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s).
+- Landed (committed `36903e4`): **L2c actual hypergeometric-size mixture** — the literal k-carrier `Fin (min m (N-m) + 1)` law `twoPileWK` (Fisher–Yates masses `choose(m,k) * choose(N-m,k) / choose(N,m)`), the fixed-`k` positional block swap `twoPileCut`, the k-sampled pre-cut destination-allocation law `twoPilePrecutMixture`, and the whole-mixture identity `twoPile_randomCut_mixture_mass`: for every start deck `d` and destination allocation `A`, the mixture has uniform mass `1 / choose(N,m)` — only the `k` matching the observed table contributes (`Finset.sum_eq_single` collapse), the `wK` denominator cancels against the per-`k` closed-form mass, and the final field identity closes by `field_simp`. This replaces the `w_star`-carrier ideal-shell reading for row L2c; the D.5 headline (`twoPile_randomSizeCut_ideal_apply`) is unchanged. Standard axioms only (propext / Classical.choice / Quot.sound).
 - Landed this session (guide §2.1): the **weighted-cost fold** (`candBetterCost` /
   `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
   `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`) and the **compiled Pareto
@@ -17,8 +18,8 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   of the frontier at production sizes is impractical in Lean; the executable frontier
   stays with `experiments/optimizer_report.py` (exact Python, 70 tests OK, 66-riffle
   witness 0.000817157911249, beats the 43-riffle certificate).
-- Matrix standing: L0/L1/L2a/L2b/L3a/L3b/L3c/L3c-direct/L4 every-candidate/L4
-  selection/L4 Pareto-structural/L5 structural landed. Open/partial: L2c, L2d (finite
+- Matrix standing: L0/L1/L2a/L2b/L2c/L3a/L3b/L3c/L3c-direct/L4 every-candidate/L4
+  selection/L4 Pareto-structural/L5 structural landed. Open/partial: L2d (finite
   pre/post + multi-round actual telescope), L5 quantitative Lean theorem, L5 bias
   (partial), L6 core (G5/G6 partial; G7 open/not excluded), L6 audit (partial).
 - Landed (§3.2 anchor, committed `59355d3`): `actualPhaseKernel` /
@@ -45,9 +46,10 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   ideal-reset telescope, with the actual phase kernel in place. The **sharper
   projection-only** bound (earlier phases charged the allocation-level `projectedError`,
   via `tv_fiber_lift`/`phaseKernel_tv_eq_projectedError`-style identity) is not yet landed.
-- Acceptance this checkpoint: not complete. L2d/L5/G7 remain open (see matrix).
-- Next pick: L2d actual-schedule upper bound (§3.3 telescope), then L5
-  quantitative Lean theorem (inverse prefix/suffix `n/(4a)` + 66-riffle witness).
+- Acceptance this checkpoint: not complete. L2d/L5/L6-audit remain open (see matrix).
+- Next pick: L2d finite pre/post actual-kernel soundness (§3.2) and the sharper
+  projection-only telescope (§3.3), then L5 quantitative Lean theorem (inverse
+  prefix/suffix `n/(4a)` + 66-riffle witness).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
 
