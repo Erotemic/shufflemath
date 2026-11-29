@@ -19,16 +19,16 @@
     "non_committing_work": "requires_reconcile",
     "compaction_usage": "measured_signals_only_when_runtime_omits_usage"
   },
-  "through": "2026-11-29T15:28:07.048053+00:00",
-  "ledger_rows": 1000,
-  "commits_accounted": 996,
-  "turns": 48007,
+  "through": "2026-11-29T15:28:21.733633+00:00",
+  "ledger_rows": 1001,
+  "commits_accounted": 997,
+  "turns": 48008,
   "tokens": {
-    "input": 142568527,
+    "input": 142568665,
     "cache_write": 0,
-    "cache_read": 5395071197,
-    "output": 58435721,
-    "billable_input": 5537639724
+    "cache_read": 5395227478,
+    "output": 58435823,
+    "billable_input": 5537796143
   },
   "by_model": {
     "litellm/qwen3.8-27b-dbirks-hyperqwen-long": {
@@ -50,26 +50,26 @@
       "output": 28947667
     },
     "litellm-namek/inkling-2-mini-maya-long": {
-      "input": 43069046,
+      "input": 43069184,
       "cache_write": 0,
-      "cache_read": 2872313245,
-      "output": 20716051
+      "cache_read": 2872469526,
+      "output": 20716153
     }
   },
   "by_activity": {
     "unlabeled": {
-      "input": 142568527,
+      "input": 142568665,
       "cache_write": 0,
-      "cache_read": 5395071197,
-      "output": 58435721
+      "cache_read": 5395227478,
+      "output": 58435823
     }
   },
   "by_agent": {
     "pi": {
-      "input": 142568527,
+      "input": 142568665,
       "cache_write": 0,
-      "cache_read": 5395071197,
-      "output": 58435721
+      "cache_read": 5395227478,
+      "output": 58435823
     }
   },
   "server_tool_calls": {

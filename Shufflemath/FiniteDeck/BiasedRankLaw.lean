@@ -2,10 +2,16 @@ module
 
 public import Shufflemath.GSRPermutationLaw
 public import Shufflemath.Finite
+public import Shufflemath.FiniteDeck.TwoPile
+public import Shufflemath.FiniteDeck.PositionAction
+public import Shufflemath.FiniteDeck.PreResetProjection
+public import Mathlib.Logic.Equiv.Fin.Basic
 
 @[expose] public section
 
 namespace Shufflemath
+
+open FiniteDeck
 
 /-!
 # Independent biased-label law and the biased rank law (L5)
@@ -149,5 +155,102 @@ theorem biasedTwoPileRankLaw_total (pL pR : Fin a → Rat) (ha : 0 < a) (m n : N
       (fun z : (Equiv.Perm (Fin m)) × (Equiv.Perm (Fin n)) =>
         Dist.mass (biasedTwoPileRankLaw pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total) z) = 1 := by
   exact Dist.sum_mass _
+/-! ## The two-pile deck map and the deck-level biased rank law
+
+The L5 sensitivity scenario is a deck-level law: the `N = m + (N - m)` deck built from
+a left-pile permutation and a right-pile permutation. The deck is the position-split
+bijection with the sum of the two sub-permutations (a `finSumFinEquiv`-based composition,
+so no manual bijectivity proof); `biasedTwoPileDeckLaw` pushes the two-pile biased rank
+law through it, giving a law over `Deck N` with the fiber-sum mass formula inherited from
+the pushforward. -/
+
+/-- The position-split bijection: left positions `[0, m)` and right positions `[m, N)`
+correspond to `Fin m ⊕ Fin (N - m)`, via `Equiv.finSumFinEquiv` specialized to `N = m + (N - m)`. -/
+noncomputable def twoPilePosEquiv (N m : Nat) (hm : m ≤ N) :
+    Fin m ⊕ Fin (N - m) ≃ Fin N :=
+  finSumFinEquiv.trans
+    (Equiv.cast (congrArg Fin (Nat.add_sub_cancel' hm)))
+
+/-- **The two-pile deck map**: the deck over `N = m + (N - m)` positions built from the two
+per-pile permutations — the left positions carry the left cards via `pl`, the right positions
+carry the right cards (shifted by `m`) via `pr`. Built as a bijection composition, so it is
+correct by construction. -/
+noncomputable def twoPileDeck (N m : Nat) (hm : m ≤ N)
+    (pl : Equiv.Perm (Fin m)) (pr : Equiv.Perm (Fin (N - m))) : Deck N :=
+  (twoPilePosEquiv N m hm).symm.trans
+    ((Equiv.sumCongr pl pr).trans (twoPilePosEquiv N m hm))
+
+/-- **The two-pile biased rank law over the full deck**: the independent product of the two
+per-pile biased rank laws (over the left pile of `m` cards and the right pile of `N - m`
+cards) pushed through the deck map. -/
+noncomputable def biasedTwoPileDeckLaw (pL pR : Fin a → Rat) (ha : 0 < a) (m N : Nat)
+    (hm : m ≤ N) (hnm : 0 < m) (hnr : 0 < N - m)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1) :
+    Dist (Deck N) :=
+  (biasedTwoPileRankLaw pL pR ha m (N - m) hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+    (fun z => twoPileDeck N m hm z.1 z.2)
+
+/-- The mass of the deck-level law at a deck is the fiber sum of the two-pile masses
+over the fiber of the deck map. -/
+theorem biasedTwoPileDeckLaw_mass (pL pR : Fin a → Rat) (ha : 0 < a) (m N : Nat)
+    (hm : m ≤ N) (hnm : 0 < m) (hnr : 0 < N - m)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1)
+    (d : Deck N) :
+    Dist.mass (biasedTwoPileDeckLaw pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total) d =
+      (Finset.univ : Finset ((Equiv.Perm (Fin m)) × (Equiv.Perm (Fin (N - m))))).sum
+        (fun z => if twoPileDeck N m hm z.1 z.2 = d then
+          Dist.mass (biasedTwoPileRankLaw pL pR ha m (N - m) hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total) z else 0) := by
+  unfold biasedTwoPileDeckLaw
+  rw [Dist.map_mass_eq_univ_fiber]
+
+/-- The total mass of the deck-level law is exactly one (inherited from the pushforward
+of the normalized two-pile law). -/
+theorem biasedTwoPileDeckLaw_total (pL pR : Fin a → Rat) (ha : 0 < a) (m N : Nat)
+    (hm : m ≤ N) (hnm : 0 < m) (hnr : 0 < N - m)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1) :
+    Finset.sum Finset.univ
+      (fun d : Deck N => Dist.mass (biasedTwoPileDeckLaw pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total) d) = 1 := by
+  exact Dist.sum_mass _
+
+/-! ## The two-pile biased kernel
+
+The deck-level biased law as a `FiniteKernel` — the faithful action kernel of the two-pile
+sensitivity scenario — plus the F.1 structural bound instantiated at that kernel: the
+projected pre-cut error is at most the full pre-cut error, for the two-pile biased model. -/
+
+/-- The **two-pile biased kernel**: apply the two-pile biased rank law (a state-independent
+deck law) to the current deck — the faithful action kernel of the L5 biased sensitivity
+scenario. -/
+noncomputable def biasedTwoPileKernel (pL pR : Fin a → Rat) (ha : 0 < a) (m N : Nat)
+    (hm : m ≤ N) (hnm : 0 < m) (hnr : 0 < N - m)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1) :
+    FiniteKernel (Deck N) (Deck N) :=
+  permutationActionKernel
+    (biasedTwoPileDeckLaw pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total)
+
+/-- **The projected pre-cut bound applies to the two-pile biased kernel**: the deck-level
+post-reset TV of the biased kernel against the ideal protocol is at most the full pre-cut
+TV — the F.1 structural bound, instantiated at the two-pile biased kernel. -/
+theorem biasedTwoPileKernel_projected_bound (pL pR : Fin a → Rat) (ha : 0 < a) (m N : Nat)
+    (hm : m ≤ N) (hnm : 0 < m) (hnr : 0 < N - m)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1)
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N) :
+    Dist.tv
+      (postResetWithLaw P hP Q hQ
+        (biasedTwoPileKernel pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total)
+        d D)
+      (postResetLaw P hP Q hQ d D) ≤
+      Dist.tv
+        (FiniteKernel.apply (Dist.pointMass d)
+          (biasedTwoPileKernel pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total))
+        (FiniteKernel.apply (Dist.pointMass d) (idealPreResetKernel P hP)) :=
+  tv_postResetWithLaw_le_fullPreReset_tv P hP Q hQ _ d D
 
 end Shufflemath
