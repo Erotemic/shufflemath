@@ -6,47 +6,26 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `f3ea033` (LLM resource tally; 3-file weighted-fold commit `1dde7e0`).
-- Fresh `./dev/verify_next_phase.sh`: **green** (70 tests OK, ~11.5 s).
-- This batch landed guide §2.1 (weighted-cost fold + Pareto frontier):
-  `candBetterCost` / `pickCost` / `foldBestCost` / `bestCandidateCost` /
-  `foldBestCost_spec` / `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`
-  and `paretoDominates` / `paretoFrontierCond` / `paretoFrontier` with
+- HEAD: `1392b68`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
+- Landed this session (guide §2.1): the **weighted-cost fold** (`candBetterCost` /
+  `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
+  `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`) and the **compiled Pareto
+  frontier** (`paretoDominates` / `paretoFrontierCond` / `paretoFrontier` with
   `paretoFrontier_mem` / `mem_paretoFrontier` / `paretoFrontier_sublist` /
-  `paretoFrontier_iff` in `Shufflemath/FiniteDeck/Optimizer.lean`. Weighted-cost
-  comparison (exact + collision), (16,16) selection over `boundedFamily T`, and
-  the compiled non-domination frontier are proven; old equal-cost selection
-  theorems unchanged. No new axioms; no sorries. Full evaluation of the
-  frontier at production sizes stays with the Python evaluator (impractical in
-  Lean: each comparison costs an exact product-TV evaluation).
-- Matrix/status: L4 selection, L4 cost/frontier, L3c/D direct baseline, L2a/L2b/L3a/L3b/L4 every-candidate/L5 structural landed. Still open/partial: L2c, L2d (finite pre/post + multi-round), L4 Pareto/report, L5 quantitative (66-riffle witness), L5 bias (partial), L6 core (G5/G6 partial; G7 open/not excluded), L6 audit (partial).
-- Next pick (per guide §2.1 and §0): Pareto frontier + compiled report — filter candidates not strictly dominated via `List.mem_filter`/`List.any`, prove membership; wire the direct-baseline candidate in (`DirectBaseline`) and emit the 99-card report over the explicit finite family. Do not claim completion; open rows remain.
-- Ignore: ProfileCount/A1.2 (operator-excluded), G9, spectral theory, empirical fitting.
-
-## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh, second pass)
-
-- HEAD: `e55e7a4`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
-- This pass landed guide §2.1 (compiled Pareto frontier): `paretoDominates` /
-  `paretoFrontierCond` / `paretoFrontier` with `paretoFrontier_mem` /
-  `mem_paretoFrontier` / `paretoFrontier_sublist` / `paretoFrontier_iff` in
-  `Shufflemath/FiniteDeck/Optimizer.lean`. The frontier is exactly the
-  non-dominated part of `boundedFamily T`; membership via `List.mem_filter` +
-  `List.any_iff_exists_prop`; budgets are upper bounds (not exact TV). Full
-  evaluation at T=32/45 is impractical in Lean (each comparison costs an exact
-  product-TV evaluation) — executable frontier stays with
-  `experiments/optimizer_report.py` (exact Python, 70 tests OK).
-- L5 follow-up exact checks (Python): projection bound `min(1, n/4a)` holds
-  (175 fair/biased laws, 88555 weighted words, 505570 deletion-event identities);
-  66-riffle witness (pre 16+16, post 17+17) beats the 43-riffle certificate:
-  0.000817157911249 vs the simple-sum 0.000817193563441.
-- Matrix standing: L0/L1/L2a/L2b/L3a/L3b/L3c/L3c direct/L4 every-candidate/L4
-  selection/L4 Pareto-structural/L5 structural landed. Open: L2c, L2d (finite
-  pre/post + multi-round actual telescope), L5 quantitative Lean theorem,
-  L5 bias (partial), L6 core (G5/G6 partial; G7 open), L6 audit (partial).
-- Next pick: L2d actual finite pre/post (and backward telescope §3.3) for the
-  actual schedule — the §3 "no fictitious ideal resets" piece. Not started.
+  `paretoFrontier_iff`) in `Shufflemath/FiniteDeck/Optimizer.lean`. The equal-cost
+  fold is the specialization; budgets are upper bounds, not exact TV. Full evaluation
+  of the frontier at production sizes is impractical in Lean; the executable frontier
+  stays with `experiments/optimizer_report.py` (exact Python, 70 tests OK, 66-riffle
+  witness 0.000817157911249, beats the 43-riffle certificate).
+- Matrix standing: L0/L1/L2a/L2b/L3a/L3b/L3c/L3c-direct/L4 every-candidate/L4
+  selection/L4 Pareto-structural/L5 structural landed. Open/partial: L2c, L2d (finite
+  pre/post + multi-round actual telescope), L5 quantitative Lean theorem, L5 bias
+  (partial), L6 core (G5/G6 partial; G7 open/not excluded), L6 audit (partial).
+- Next pick: L2d actual finite pre/post (§3.2: `Fpre ; C_w ; Fpost`, no fictitious
+  ideal resets; triangle bound `TV ≤ δ_post + Σ_k wK(k)·δ_pre(k)`) — the §3 piece
+  that unblocks the physical certificate. Not started; not claimable in this pass.
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
-  fitting, global actual-TV optimality.
+  fitting, global actual-TV optimality, deck-99 enumeration.
 
 ## Standing execution rules
 
