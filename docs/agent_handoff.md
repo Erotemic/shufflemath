@@ -120,10 +120,11 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   same cut+fiber-law structure, which is the ideal-reset path — landed there as
   `protocol_tv_le_telescopeBound`. The coarse full-order bound is the honest guide-fallback.
 - Acceptance this checkpoint: not complete. L2d/L5/L6-audit remain open (see matrix).
-- Landed (new module `Shufflemath/FiniteDeck/TieRankCoupling.lean`, HEAD 1832d5a):
-  **§4.3 tie-rank coupling — deterministic boundary-localized disagreement**. Both
-  `selectedPrefix` and `tieRankSelected σ` are `k`-subsets (the landed §4.3b facts),
-  so their symmetric difference agrees outside the boundary block:
+- Landed (new module `Shufflemath/FiniteDeck/TieRankCoupling.lean`, HEAD 1832d5a + 7ff6c0e):
+  **§4.3 tie-rank coupling — deterministic boundary-localized disagreement and
+  the uniform-source expectation layer**. Both `selectedPrefix` and
+  `tieRankSelected σ` are `k`-subsets (the landed §4.3b facts), so their symmetric
+  difference agrees outside the boundary block:
   `selectedPrefix_tieRankSelected_agree_outside_boundary` (agree on every position
   whose label is not the boundary label — both contain the below-boundary positions
   and exclude the above-boundary positions), `tieRankSelected_eq_below_union_boundary`
@@ -135,13 +136,25 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   `tieRank_tv_coupling` (the same-source coupling inequality — the TV between the
   plain-prefix law and the tie-broken-prefix law, pushforwards of a common
   tie-breaker source, is at most the source mass of the disagreement event).
-  Standard axioms only. The conditional disagreement expectation is **not yet
-  formalized**: E_σ[|P △ Q|] = 2t(b−t)/b (`b = E(j)`) is verified by independent
-  brute-force enumeration (small `n`), not yet a Lean theorem — see next-pick.
-- Next pick: L5 quantitative projection, **§4.3 tie-rank conditional disagreement
-  expectation** (the uniform-`σ` expectation `2t(b−t)/b`, verified by Python enumeration,
-  to be formalized over the uniform-σ source with the same-source coupling as the
-  hook; the deterministic companions above are landed). Then §4.4 two-pile
+  Plus the **uniform-source expectation layer** (7ff6c0e): `symdiffCard` (the
+  disagreement cardinality), `symdiffExpectation` (its uniform expectation, as a
+  card-fraction), `disagreementProbability` (the source mass of the disagreement
+  event, as a card-fraction), `symdiffCard_pos_of_ne` (Q ≠ P → D > 0),
+  `symdiffCard_le_two_t` (card ≤ 2t, restated),
+  `disagreementProbability_le_symdiffExpectation` (P(disagree) ≤ E[D]),
+  `symdiffExpectation_le_two_t` (E[D] ≤ 2t — pointwise bound + total mass 1),
+  `mismatchSum_uniform` (the coupling RHS = disagreement probability under the
+  uniform source), `tv_le_disagreementProbability_uniform` (tv ≤ P(disagree)), and
+  `tv_le_expectation_le_two_t` (the honest chain `tv ≤ P(disagree) ≤ E[D] ≤ 2t`).
+  Standard axioms only. **Not yet formalized:** the exact conditional expectation
+  E_σ[D] = 2t(b−t)/b (`b = labelEqCount ℓ j`, `t = k − L(j)`) — verified by
+  independent brute-force enumeration (small `n`), not yet a Lean theorem; it
+  requires the joint `(R, J)` counting over `Equiv.Perm (Fin n)`. See next-pick.
+- Next pick: L5 quantitative projection, **§4.3 exact conditional expectation**
+  (the uniform-`σ` expectation `2t(b−t)/b`, verified by Python enumeration, to be
+  formalized over the uniform-σ source using the uniform-source expectation layer and
+  the deterministic coupling companions now landed; this needs the joint `(R, J)`
+  counting over `Equiv.Perm (Fin n)`). Then §4.4 two-pile
   random-size + 66-riffle witness. L2d multi-round is closed as far as the no-fiber-law actual schedule
   admits (sharper projection-only telescope not applicable — see matrix).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
