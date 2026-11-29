@@ -1,5 +1,8 @@
 # Literature-informed proof handoff: from known mathematics to operational optimization
 
+> Reconciled at ba7ae4a: this is the original mathematical/acceptance reference, not the active queue. Read [current closure handoff](2026-11-29-current-closure-after-ba7ae4a.md) and [acceptance matrix](../2026-11-29-closure-acceptance-matrix.md). Landed L0–L3 results and fold work should not be repeated; the current matrix identifies their remaining operational bridges. ProfileCount/A1.2 is explicitly parked, while all other nondeferred core G0–G8 obligations remain required. The current goal takes precedence over obsolete execution order and optional research.
+
+
 Baseline: pushed `fcee5c5171914cfd6b7ccd501039aeffc356ceb6`. GitHub compare against `05ddae6140b9` shows only documentation/hints/experiment changes, not changes to the `Shufflemath/` Lean library. Local source inspection is of the latter uploaded snapshot. Your live checkout can be ahead. Reconcile declarations before coding. These instructions supplement, not replace, the November 28 master completion plan and `docs/planning/roadmaps/2026-11-28-literature-informed-priorities.md`. The full arbitrary-finite-deck goal remains. The current critical path is minimum **certified** physical operation cost within an explicit model/search family.
 
 ## Read this first

@@ -1,11 +1,5 @@
-# Follow-up to the November 28 literature-informed goal
+# November 28 follow-up (retired execution guide)
 
-Read `docs/planning/proof-strategies/2026-11-28-followup-after-2a0b4d5.md` for the main handoff. It is an additive strategy document based on snapshot `2a0b4d53843e`; it does not replace the active goal or modify canonical code.
+The boundary-pair/triple projection argument is superseded by the sharper boundary-block bound; preserve this regression for comparison. Run `python dev/inkling-hints/2026-11-28-followup/check_inverse_projection.py`. It independently checks finite prefix/suffix projection and the earlier 66-riffle arithmetic, not a compiled operational theorem.
 
-Run from the repository root:
-
-```sh
-python dev/inkling-hints/2026-11-28-followup/check_inverse_projection.py
-```
-
-The script depends only on Python's standard library and the existing sibling `2026-11-28-literature/check_new_math.py`. It verifies a finite inverse stable-sort prefix/suffix projection bound using small-deck exhaustive exact checks, and the bounded 99-card one-random-size-cut sufficient-bound optimization using compact exact scalar arithmetic. It does not enumerate `Deck 99`. The resulting 66-riffle witness is a proposed certificate pending the Lean operational and projection bridges; not a compiled theorem or a claim of actual-TV optimality.
+Current queue: `docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md`. Original instructions remain in Git at `ba7ae4a2f2f5`.

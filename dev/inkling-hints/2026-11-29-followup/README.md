@@ -1,11 +1,5 @@
-# Proof assistance after 0fd514bf637d
+# November 29 follow-up (retired execution guide)
 
-Read `docs/planning/proof-strategies/2026-11-29-followup-after-0fd514b.md`.
+The boundary-block and weighted optimizer regressions remain applicable. The equal-cost fold has landed; remaining generic execution, weighted cost and quantitative projection proofs are in the closure guide. Run `python dev/inkling-hints/2026-11-29-followup/check_boundary_and_optimizer.py`. This exact check is not a Lean proof.
 
-Run from repo root:
-
-```sh
-python dev/inkling-hints/2026-11-29-followup/check_boundary_and_optimizer.py
-```
-
-Uses the existing `dev/inkling-hints/2026-11-28-literature/check_new_math.py` scalar evaluator. All other dependencies are Python standard library. Independent exact checks, not Lean proofs. The new boundary-block bound improves the previous certificate's budget but the minimum riffle count remains 66 in the stated bounded one-cut family. The guide also gives concrete proof paths for the general operational exact-TV bound, verified optimizer, literal random-size cut mixture, forward GSR, biased labels, and remaining nondeferred G0–G8 gates. Does not modify production Lean files or harness state.
+Current queue: `docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md`. Original instructions remain in Git at `ba7ae4a2f2f5`.

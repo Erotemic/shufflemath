@@ -1,5 +1,8 @@
 # Master completion plan: finish the finite-deck campaign and the repository
 
+> Reconciled at ba7ae4a: this is the original mathematical/acceptance reference, not the active queue. Read [current closure handoff](2026-11-29-current-closure-after-ba7ae4a.md) and [acceptance matrix](../2026-11-29-closure-acceptance-matrix.md). Landed L0–L3 results and fold work should not be repeated; the current matrix identifies their remaining operational bridges. ProfileCount/A1.2 is explicitly parked, while all other nondeferred core G0–G8 obligations remain required. The current goal takes precedence over obsolete execution order and optional research.
+
+
 Target source `05ddae6140b9`, November 28, 2026. Supersedes execution ordering in earlier hints, not historical facts. Read the review once. This is intentionally broader than G8: `docs/problem.md` and the README's research objective include physical cost, more realistic shuffles, and communication/experiments. No requirement to solve all open research in probability. Use three companion guides, one active section at a time. Suggested names in guides are targets, not existing compiled declarations, unless explicitly identified. Source-grounded mathematical proofs are supplied; seed Lean files have not been compiled by the reviewer.
 
 ## 0. Operating rule: close interfaces, not lemma counts

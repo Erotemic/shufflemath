@@ -1,9 +1,6 @@
-# Lean formalization roadmap (current)
+# Lean formalization roadmap (historical gate and proof record)
 
-Status date: **2026-11-17**. This is the **single active mathematical task list**.
-For a new agent, begin with [agent_handoff.md](agent_handoff.md). Historical
-phase notes are linked at the end; they do not override this plan. Read
-`AGENTS.md` before modifying code.
+Historical status date: **2026-11-17**, with later session notes below. This is a reference for original theorem gates and previous proof attempts, not the active execution queue. Use [agent_handoff.md](agent_handoff.md) and the [current closure acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md) for remaining work. Do not resume a completed old task based on this record. Read `AGENTS.md` before modifying code.
 
 > **Gate 6 status (this session):** batch 1 (`Gate6BadLabels`: bad-label union
 > bound + `badLabels_uniform_bound`), batch 2 (a)-(e) (`Gate6TieRank`: `tieRank`

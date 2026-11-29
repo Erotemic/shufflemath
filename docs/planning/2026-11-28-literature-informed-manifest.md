@@ -13,6 +13,8 @@ Python check, not a Lean theorem; **EMPIRICAL** — model assumption, never a
 theorem. Attribution uses keys from `references.bib` (see
 `docs/related_work/2026-11-28-attribution-and-formalization-crosswalk.md`).
 
+**Closure correction (review at ba7ae4a):** This is a record of earlier theorem-family evidence, not final acceptance. The [current matrix](2026-11-29-closure-acceptance-matrix.md) and [closure guide](proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md) identify missing operational bridges, quantitative L5, and remaining nondeferred core gates. The operator rejected the completion assessment. A previously reported compile or audit is not a final verification of the full goal.
+
 ## Forward vs inverse convention (settled)
 
 - Physical forward riffle: output position `i` reads old card
@@ -86,8 +88,9 @@ theorem. Attribution uses keys from `references.bib` (see
   Preserve the file uncommitted.
 - **Asymptotic cutoff/spectral theory, empirical human-shuffle fitting,
   global actual-TV optimality**: explicitly out of scope.
-- **G0/G8 and F5-adjacent debts not needed for L1–L6**: explicitly scoped,
-  not silently classified as done.
+- **Remaining nondeferred G0–G8/F5-adjacent core obligations**: not excluded.
+  The current goal includes core closure; use the acceptance matrix. Global
+  actual-TV optimality and explicitly parked research remain excluded.
 
 ## Known open items this manifest does not close
 

@@ -15,30 +15,24 @@ Every agent-authored commit must carry a `Co-authored-by:` trailer naming the ex
 
 ## Active roadmap and next task
 
-- **Active status and work queue:** `docs/lean_plan.md`.
-- **Current single next action and proof acceptance criteria:**
-  `docs/agent_handoff.md` (the active build is the **G1–G4 arbitrary-finite-
-  deck generalization**, per the 2026-11-15 pivot; its resume point is
-  `card_biUnion_pd`). F1 and F2 are complete.
-- **Active do-not-stop rule:** `docs/agent_handoff.md` contains a
-  **Standing rules** section (the revived October autonomous-build protocol)
-  that is **active until Sat Dec 25 23:59:59 EST 2026** (extended from the
-  original Thu Nov 12 22:27:06 EST, then to Wed Nov 18, then to Wed Nov 24, and
-  now to Sat Dec 25, each at the user's request): do not stop, ask,
-  or
-  end the session before then; compaction is not a stopping signal; its
-  compaction-resume protocol, small-batch commit gates, and stuck protocol are
-  binding. It has been re-pointed at the current work queue
-  (`docs/lean_plan.md`) and the current verification path
-  (`./dev/verify_next_phase.sh`).
-- `docs/autonomous_lean_build.md` is an **archived October 4-12 session**;
-  its expired deadline, old agent instructions, and model-specific commit
-  attribution do not apply. `docs/formalization_next_phase.md` and the
-  dependency audit are historical design notes, not the next-work queue.
-- The user has confirmed the completed October 21 disintegration tranche
-  compiles by moving on to the documentation handoff. Do not reopen its
-  compilation status without concrete contrary evidence. **F1 is complete;
-  resume at the F2c-iv-b capstone.**
+- **Current queue:** `docs/agent_handoff.md` →
+  `docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md`.
+  Use the `docs/planning/2026-11-29-closure-acceptance-matrix.md` to track
+  the existing operator-confirmed L0–L6 goal, including the remaining
+  nondeferred G0–G8 obligations. Reconcile with live HEAD before work.
+- The completion checkpoint at ba7ae4a was rejected. A milestone, clean
+  working tree, passing tests or audit of a subset is not goal completion.
+  Do not re-prove the landed 43/32-riffle, exact TV or selection-fold results.
+  Do not park G7 or narrow other core gates without operator authorization.
+- The existing run-to-done goal governs continuation and recovery; its
+  explicit holds and hard stops remain authoritative. On compaction recover
+  the next open matrix row, continue independent work when a proof stalls,
+  and preserve completed artifacts. Do not alter `.pi-glla` from these docs.
+- `docs/lean_plan.md`, `docs/autonomous_lean_build.md`, `docs/formalization_next_phase.md`
+  and earlier dated handoffs contain historical mathematical context, not
+  alternative active task queues or inherited session deadlines. Read only
+  the referenced relevant sections. The earlier follow-up guides have been
+  retired; their full text remains in Git and their regression checks remain.
 
 ## Build and verify
 
@@ -97,7 +91,7 @@ file (no `module`).
 
 ### Proof-development discipline
 
-- Work on one clearly named task from `docs/lean_plan.md` per patch, with
+- Work on one clearly named open task from the current acceptance matrix per patch, with
   the prerequisites, proposed theorem, and target build command stated.
 - Distinguish canonical project/count/resample oracles, physical perfect-
   local shuffles, and finite-GSR shuffles; they are not pointwise equal.
