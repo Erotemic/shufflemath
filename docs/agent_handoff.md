@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `1392b68`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
+- HEAD: `ba5fad7`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.8 s).
 - Landed this session (guide §2.1): the **weighted-cost fold** (`candBetterCost` /
   `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
   `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`) and the **compiled Pareto
@@ -29,6 +29,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   are untouched. Still open: the actual-schedule upper bound (§3.3 backward
   telescope — triangle `TV ≤ δ_post + Σ_k wK(k)·δ_pre(k)` over the actual finite
   pre/post phases). Not started.
+- Acceptance this checkpoint: not complete. L2d/L5/G7 remain open (see matrix).
 - Next pick: L2d actual-schedule upper bound (§3.3 telescope), then L5
   quantitative Lean theorem (inverse prefix/suffix `n/(4a)` + 66-riffle witness).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
