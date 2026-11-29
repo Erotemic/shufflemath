@@ -407,6 +407,20 @@ theorem actualProtocol_apply_cons
       ((actualPhaseKernel ph K).comp (actualProtocolKernel rest restK)) = _
   rw [(FiniteKernel.apply_comp _ _ _).symm]
 
+/-- **Actual-phase destination allocation** (§3.3 groundwork): the destination
+allocation law of the actual phase kernel equals the `destMap` composition of
+the finite kernel law — the same observation the F.1 identity uses.  This is
+the composition bridge the sharper §3.3 projection-only charge would need;
+no fibre law is inserted, so this is data-processing, not an equality of
+full-order TVs. -/
+theorem actualPhaseKernel_destAlloc
+    (ph : LocalPhase N) (K : FiniteKernel (Deck N) (Deck N))
+    (μ : Dist (Deck N)) :
+    (FiniteKernel.apply μ (actualPhaseKernel ph K)).map (obsAlloc ph.Q ph.hQ) =
+      LocalPhase.destAllocLaw ph K μ := by
+  rw [actualPhaseKernel_map]
+  rfl
+
 /-! ### Actual-schedule telescope (§3.3, coarse full-order bound)
 
 The **coarse full-order bound** for the actual schedule (guide §3.3's
