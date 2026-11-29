@@ -4,8 +4,11 @@
 audit of the headline certificates of the literature-informed campaign (L1–L5),
 recorded at closure. Audit method: `lake env lean` on a one-shot probe in
 `/tmp` (not committed), `#print axioms` over the headline declarations, run at
-`main` (HEAD `bb62d8f` + telescope commit, 2026-11-29). This is an audit, not
-a build or a proof obligation: no code is changed by it.
+`main` (HEAD `b055556` — the L5 sensitivity arc tip — 2026-11-29, before the
+L6 closure docs/gate-coverage commit). This is an audit, not
+a build or a proof obligation: no code is changed by it. The `lake build` gate
+was green at the same HEAD; the closure commit (`2742a89`) records the docs
+and gate coverage and changes no Lean code.
 
 **Finding (summary).** Every headline certificate depends only on the standard
 mathlib axioms `propext`, `Classical.choice`, `Quot.sound`, plus the
