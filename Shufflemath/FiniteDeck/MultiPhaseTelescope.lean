@@ -42,7 +42,17 @@ The physical phase composition laws are also landed: `actualPhaseKernel_map`
 kernel law through the composed `cut; observe`) and `actualProtocol_apply_cons`
 (the law of the actual protocol on a nonempty phase list is the prefix phase
 law composed with the remaining actual protocol) — the per-phase composition
-the §3.2/§3.3 physical telescope will peel off phase-by-phase.
+the §3.2/§3.3 physical telescope peels off phase-by-phase.
+
+The coarse full-order actual-schedule telescope (guide §3.3's fallback) is
+landed as `actualProtocol_tv_le_telescopeBound`: the TV between the actual
+protocol and the ideal reference is at most the sum of the per-phase full TV
+charges (`actualPhaseTV`), each evaluated with the ideal prefix law
+(`actualTelescopeBound`) — the same triangle + Dobrushin-contraction
+structure as `protocol_tv_le_telescopeBound`, with the actual phase kernel
+in place of the ideal-reset kernel. The sharper projection-only bound (earlier
+phases charged the allocation-level TV, `projectedError`) is the remaining
+§3.3 item.
 -/
 
 namespace Shufflemath.FiniteDeck
@@ -396,5 +406,129 @@ theorem actualProtocol_apply_cons
   show FiniteKernel.apply μ
       ((actualPhaseKernel ph K).comp (actualProtocolKernel rest restK)) = _
   rw [(FiniteKernel.apply_comp _ _ _).symm]
+
+/-! ### Actual-schedule telescope (§3.3, coarse full-order bound)
+
+The **coarse full-order bound** for the actual schedule (guide §3.3's
+fallback): TV between the actual protocol and the ideal reference is at most
+the sum of the per-phase *full* TV charges, each evaluated with the ideal
+prefix law.  Proved by the same triangle decomposition as
+`protocol_tv_le_telescopeBound`: the suffix is the shared actual kernel
+(both sides apply the identical actual kernel chain), so it contracts under
+the Dobrushin coefficient; the phase-1 difference is the full TV between the
+actual phase kernel and the ideal reference kernel.  The sharper
+projection-only bound (earlier phases charged the allocation-level TV) is
+the remaining §3.3 item. -/
+
+/-- The coarse per-phase full-TV charge for the actual schedule. -/
+noncomputable def actualPhaseTV (ph : LocalPhase N)
+    (K : FiniteKernel (Deck N) (Deck N)) (μ : Dist (Deck N)) : Rat :=
+  Dist.tv
+    (FiniteKernel.apply μ (actualPhaseKernel ph K))
+    (FiniteKernel.apply μ (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP)))
+
+/-- The coarse full-order actual-schedule telescope bound: the sum of the
+per-phase full TVs, each evaluated with the ideal prefix law (the start law
+entering each suffix). -/
+noncomputable def actualTelescopeBound (phis : List (LocalPhase N))
+    (Fs : List (FiniteKernel (Deck N) (Deck N))) (μ : Dist (Deck N)) : Rat :=
+  match phis, Fs with
+  | [], [] => 0
+  | ph :: rest, K :: restK =>
+      actualPhaseTV ph K μ +
+        actualTelescopeBound rest restK
+          (FiniteKernel.apply μ (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP)))
+  | _, _ => 0
+
+/-- **Actual-schedule telescope**: the TV between the actual finite protocol
+and the ideal reference is at most the sum of the per-phase full TVs, each
+evaluated with the ideal prefix law. -/
+theorem actualProtocol_tv_le_telescopeBound
+    (phis : List (LocalPhase N)) (Fs : List (FiniteKernel (Deck N) (Deck N)))
+    (μ : Dist (Deck N)) (hlen : phis.length = Fs.length) :
+    Dist.tv (FiniteKernel.apply μ (actualProtocolKernel phis Fs))
+      (FiniteKernel.apply μ (idealProtocolKernel phis Fs))
+      ≤ actualTelescopeBound phis Fs μ := by
+  induction phis generalizing Fs μ with
+  | nil =>
+    cases Fs with
+    | nil =>
+      simp [actualProtocolKernel, idealProtocolKernel, protocolKernel,
+        actualTelescopeBound]
+    | cons x xs =>
+      simp only [List.length_cons, List.length_nil] at hlen
+      omega
+  | cons ph rest ih =>
+    cases Fs with
+    | nil =>
+      simp only [List.length_cons, List.length_nil] at hlen
+      omega
+    | cons K restK =>
+      have hlen' : rest.length = restK.length := by
+        have h := hlen
+        simp only [List.length_cons] at h
+        omega
+      have hF : FiniteKernel.apply μ (actualProtocolKernel (ph :: rest) (K :: restK)) =
+          FiniteKernel.apply
+            (FiniteKernel.apply μ (actualPhaseKernel ph K))
+            (actualProtocolKernel rest restK) := by
+        rw [actualProtocol_apply_cons]
+      have hI : FiniteKernel.apply μ (idealProtocolKernel (ph :: rest) (K :: restK)) =
+          FiniteKernel.apply
+            (FiniteKernel.apply μ (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP)))
+            (protocolKernel rest restK true) := by
+        simp only [idealProtocolKernel, protocolKernel]
+        rw [(FiniteKernel.apply_comp μ _ _).symm]
+      -- finite prefix law and ideal prefix law as named abbreviations.
+      set K_fin : FiniteKernel (Deck N) (Deck N) := actualPhaseKernel ph K with hK_fin
+      set K_ideal : FiniteKernel (Deck N) (Deck N) :=
+        LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP) with hK_ideal
+      have h_contract : Dist.tv
+          (FiniteKernel.apply (FiniteKernel.apply μ K_fin) (actualProtocolKernel rest restK))
+          (FiniteKernel.apply (FiniteKernel.apply μ K_ideal) (actualProtocolKernel rest restK))
+          ≤ actualPhaseTV ph K μ := by
+        have hcon := Dobrushin.dobrushin_contraction (actualProtocolKernel rest restK)
+          (FiniteKernel.apply μ K_fin) (FiniteKernel.apply μ K_ideal)
+        have h1 : Dobrushin.dobrushinCoeff (actualProtocolKernel rest restK) ≤ 1 :=
+          Dobrushin.dobrushinCoeff_le_one _
+        have h2 : Dist.tv (FiniteKernel.apply μ K_fin)
+              (FiniteKernel.apply μ K_ideal) ≥ 0 := Dist.tv_nonneg _ _
+        calc Dist.tv
+              (FiniteKernel.apply (FiniteKernel.apply μ K_fin)
+                (actualProtocolKernel rest restK))
+              (FiniteKernel.apply (FiniteKernel.apply μ K_ideal)
+                (actualProtocolKernel rest restK))
+            ≤ Dobrushin.dobrushinCoeff (actualProtocolKernel rest restK) *
+                Dist.tv (FiniteKernel.apply μ K_fin)
+                  (FiniteKernel.apply μ K_ideal) := hcon
+          _ ≤ 1 * Dist.tv (FiniteKernel.apply μ K_fin)
+                (FiniteKernel.apply μ K_ideal) := by
+            apply mul_le_mul_of_nonneg_right h1 h2
+          _ = Dist.tv (FiniteKernel.apply μ K_fin)
+                (FiniteKernel.apply μ K_ideal) := by ring
+          _ = actualPhaseTV ph K μ := rfl
+      -- The right-hand term is the remainder telescope (start law = ideal prefix law).
+      have h_bound := ih restK
+        (FiniteKernel.apply μ K_ideal) hlen'
+      rw [hF, hI]
+      have h_tri := Dist.tv_triangle
+        (FiniteKernel.apply (FiniteKernel.apply μ K_fin) (actualProtocolKernel rest restK))
+        (FiniteKernel.apply (FiniteKernel.apply μ K_ideal) (actualProtocolKernel rest restK))
+        (FiniteKernel.apply (FiniteKernel.apply μ K_ideal) (protocolKernel rest restK true))
+      calc Dist.tv
+            (FiniteKernel.apply (FiniteKernel.apply μ K_fin) (actualProtocolKernel rest restK))
+            (FiniteKernel.apply (FiniteKernel.apply μ K_ideal) (protocolKernel rest restK true))
+          ≤ Dist.tv
+              (FiniteKernel.apply (FiniteKernel.apply μ K_fin) (actualProtocolKernel rest restK))
+              (FiniteKernel.apply (FiniteKernel.apply μ K_ideal) (actualProtocolKernel rest restK))
+            + Dist.tv
+              (FiniteKernel.apply (FiniteKernel.apply μ K_ideal) (actualProtocolKernel rest restK))
+              (FiniteKernel.apply (FiniteKernel.apply μ K_ideal) (protocolKernel rest restK true)) :=
+            h_tri
+        _ ≤ actualPhaseTV ph K μ
+            + actualTelescopeBound rest restK
+              (FiniteKernel.apply μ K_ideal) := by
+            apply add_le_add h_contract h_bound
+        _ = actualTelescopeBound (ph :: rest) (K :: restK) μ := rfl
 
 end Shufflemath.FiniteDeck
