@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `b91cbf1`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.7 s).
+- HEAD: `57d2db2`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s).
 - Landed this session (guide §2.1): the **weighted-cost fold** (`candBetterCost` /
   `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
   `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`) and the **compiled Pareto
@@ -26,9 +26,15 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   and `actualProtocol_tv_ge_projection` — the actual schedule's TV from the
   uniform deck is at least its final destination-allocation projection. The
   ideal-reset path (`protocolKernel … true`) and the existing telescope bounds
-  are untouched. Still open: the actual-schedule upper bound (§3.3 backward
-  telescope — triangle `TV ≤ δ_post + Σ_k wK(k)·δ_pre(k)` over the actual finite
-  pre/post phases). Not started.
+  are untouched.
+- Landed (committed `9c8766a`/`19b8bd4`): the actual-schedule **composition laws**
+  — `actualPhaseKernel_map` (mapping the actual phase's output through an observation
+  equals mapping the kernel law through the composed `cut;observe`) and
+  `actualProtocol_apply_cons` (the law of the actual protocol on a nonempty phase list
+  is the prefix phase law composed with the remaining actual protocol). These are the
+  per-phase physical composition the §3.2/§3.3 telescope peels off.
+- Still open: the actual-schedule upper bound (§3.3 backward telescope — triangle
+  `TV ≤ δ_final + Σ projected_i` over the actual finite pre/post phases). Not started.
 - Acceptance this checkpoint: not complete. L2d/L5/G7 remain open (see matrix).
 - Next pick: L2d actual-schedule upper bound (§3.3 telescope), then L5
   quantitative Lean theorem (inverse prefix/suffix `n/(4a)` + 66-riffle witness).
