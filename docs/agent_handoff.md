@@ -6,7 +6,17 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `10b27b9`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s).
+- HEAD: `bc7868c`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
+- Landed (committed `bc7868c`): **L2d actual Deck→Deck finite pre/post** (§3.2) —
+  the honest Deck→Deck analogue of the allocation-conditioned `finiteActualLaw`
+  surrogate. New `sourceIdealResetKernel` / `destIdealResetKernel` (the uniform
+  source/destination fiber laws as Deck→Deck kernels), the actual law
+  `actualFinitePrePostLaw` (`F_P ; D ; F_Q`, no fiber law), its ideal twin
+  `actualFiniteIdealLaw`, the triangle bound
+  `tv_actualFinitePrePost_le_ideal_add_budgets` (δP + δQ + TV(ideal, U), ideal
+  leg carried as a hypothesis) and the projection lower bound
+  `actualFinitePrePostLaw_tv_ge_projection` (data processing through the
+  destination observation). Standard axioms only.
 - Landed (committed `36903e4`): **L2c actual hypergeometric-size mixture** — the literal k-carrier `Fin (min m (N-m) + 1)` law `twoPileWK` (Fisher–Yates masses `choose(m,k) * choose(N-m,k) / choose(N,m)`), the fixed-`k` positional block swap `twoPileCut`, the k-sampled pre-cut destination-allocation law `twoPilePrecutMixture`, and the whole-mixture identity `twoPile_randomCut_mixture_mass`: for every start deck `d` and destination allocation `A`, the mixture has uniform mass `1 / choose(N,m)` — only the `k` matching the observed table contributes (`Finset.sum_eq_single` collapse), the `wK` denominator cancels against the per-`k` closed-form mass, and the final field identity closes by `field_simp`. This replaces the `w_star`-carrier ideal-shell reading for row L2c; the D.5 headline (`twoPile_randomSizeCut_ideal_apply`) is unchanged. Standard axioms only (propext / Classical.choice / Quot.sound).
 - Landed this session (guide §2.1): the **weighted-cost fold** (`candBetterCost` /
   `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
@@ -18,10 +28,11 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   of the frontier at production sizes is impractical in Lean; the executable frontier
   stays with `experiments/optimizer_report.py` (exact Python, 70 tests OK, 66-riffle
   witness 0.000817157911249, beats the 43-riffle certificate).
-- Matrix standing: L0/L1/L2a/L2b/L2c/L3a/L3b/L3c/L3c-direct/L4 every-candidate/L4
-  selection/L4 Pareto-structural/L5 structural landed. Open/partial: L2d (finite
-  pre/post + multi-round actual telescope), L5 quantitative Lean theorem, L5 bias
-  (partial), L6 core (G5/G6 partial; G7 open/not excluded), L6 audit (partial).
+- Matrix standing: L0/L1/L2a/L2b/L2c/L2d-finite-pre/post/L3a/L3b/L3c/L3c-direct/L4 every-candidate/L4
+  selection/L4 Pareto-structural/L5 structural landed. Open/partial: L2d multi-round
+  (sharper projection-only telescope — coarse full-order telescope landed), L5
+  quantitative Lean theorem, L5 bias (partial), L6 core (G5/G6 partial; G7 open/not
+  excluded), L6 audit (partial).
 - Landed (§3.2 anchor, committed `59355d3`): `actualPhaseKernel` /
   `actualProtocolKernel` (finite kernel + deterministic cut, **no ideal fiber law**)
   and `actualProtocol_tv_ge_projection` — the actual schedule's TV from the
@@ -43,13 +54,17 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   `actualTelescopeBound` / `actualProtocol_tv_le_telescopeBound`: the actual protocol's
   TV from the ideal reference is at most the sum of per-phase full TV charges, each evaluated
   with the ideal prefix law. Same triangle + Dobrushin-contraction structure as the
-  ideal-reset telescope, with the actual phase kernel in place. The **sharper
-  projection-only** bound (earlier phases charged the allocation-level `projectedError`,
-  via `tv_fiber_lift`/`phaseKernel_tv_eq_projectedError`-style identity) is not yet landed.
+  ideal-reset telescope, with the actual phase kernel in place.
+- §3.3 sharper projection-only telescope is **not applicable** to the actual
+  (no-fiber-law) phase structure: the destination-allocation TV is a lower bound
+  (data processing), not an upper bound, of the full-order TV between the actual and
+  ideal phase laws, so it cannot upper-bound the phase-i laws; the fiber-lift
+  isometry (`phaseKernel_tv_eq_projectedError`) holds only when both phases carry the
+  same cut+fiber-law structure, which is the ideal-reset path — landed there as
+  `protocol_tv_le_telescopeBound`. The coarse full-order bound is the honest guide-fallback.
 - Acceptance this checkpoint: not complete. L2d/L5/L6-audit remain open (see matrix).
-- Next pick: L2d finite pre/post actual-kernel soundness (§3.2) and the sharper
-  projection-only telescope (§3.3), then L5 quantitative Lean theorem (inverse
-  prefix/suffix `n/(4a)` + 66-riffle witness).
+- Next pick: L2d multi-round sharper projection-only telescope (§3.3), then L5
+  quantitative Lean theorem (inverse prefix/suffix `n/(4a)` + 66-riffle witness).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
 
