@@ -2413,6 +2413,27 @@ theorem tv_finiteActual_le_ideal_add_budgets_capped
     hP_bound hQ_bound (Dist.tv_le_one _ _)
 
 
+/-- **The projection lower bound (D.4)**: for any deterministic observation,
+the actual composed law's TV to the uniform deck is at least the TV of its
+projection (data processing — pushing two laws through the same deterministic
+map cannot increase their total variation).  Instantiated with the
+destination-allocation observation, the finite-actual law is at TV at least
+the TV of its destination-allocation projection to the uniform allocation
+law — a lower bound that every triangle upper bound must dominate. -/
+theorem finiteActualLaw_tv_ge_projection
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (Q : Fin q → Finset (Fin N)) (hQ : IsPartition Q)
+    (d D : Deck N)
+    (F_P : FiniteKernel (Allocation N p (fun i => (P i).card)) (Deck N))
+    (F_Q : FiniteKernel (Allocation N q (fun j => (Q j).card)) (Deck N)) :
+    Dist.tv ((finiteActualLaw P hP Q hQ d D F_P F_Q).map (obsAlloc Q hQ))
+        (uniformAlloc (sum_card_isPartition Q hQ))
+      ≤ Dist.tv (finiteActualLaw P hP Q hQ d D F_P F_Q) (GSR.uniformDist (Deck N)) := by
+  have h1 := Shufflemath.Dist.tv_map_contraction (finiteActualLaw P hP Q hQ d D F_P F_Q)
+    (GSR.uniformDist (Deck N)) (obsAlloc Q hQ)
+  rw [uniformDeck_pushforward_eq_uniformAlloc_isPartition Q hQ] at h1
+  exact h1
+
 /-! ### Two-pile regression pins (D.7 regression checklist)
 
 For `N = 4, m = 2`, the two-pile closed form evaluates to

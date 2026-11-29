@@ -180,7 +180,16 @@ theorem. Attribution uses keys from `references.bib` (see
   stratum — its mass at every stratum allocation is `1 / |stratum|`, independent
   of the allocation (via `conditionedLaw` + the per-element mass + the stratum
   total mass card/M + `div_div_div_cancel_right₀`; the `hs` hypothesis is the
-  stratum's positive mass, exactly the realized-table condition).)
+  stratum's positive mass, exactly the realized-table condition); and the
+  general projection lower bound is landed: `sum_card_isPartition` (a partition's
+  block cards sum to `N`), `uniformDeck_pushforward_eq_uniformAlloc_isPartition`
+  (the uniform deck pushed through `obsAlloc P hP` for ANY partition is the uniform
+  law over the allocation carrier — the general analogue of the blockCap-
+  specialized `uniformDeck_pushforward_eq_uniformAlloc`), and
+  `finiteActualLaw_tv_ge_projection` (the finite-actual law's TV to the uniform
+  deck is at least the TV of its destination-allocation projection to the uniform
+  allocation law — data processing via `tv_map_contraction`; the projection lower
+  bound that every triangle upper bound must dominate).)
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.

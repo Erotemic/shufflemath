@@ -248,6 +248,83 @@ theorem uniformDeck_pushforward_eq_uniformAlloc (n : Fin p → Nat) (hsum : (∑
   push_cast
   ring
 
+/-- **Sum-of-cards for a partition**: the per-block cards sum to `N`,
+because the partition's blocks are disjoint and cover the deck. -/
+theorem sum_card_isPartition {p : Nat} (P : Fin p → Finset (Fin N)) (hP : IsPartition P) :
+    (Finset.univ : Finset (Fin p)).sum (fun i => (P i).card) = N := by
+  classical
+  have hcardN : (Finset.univ : Finset (Fin N)).card = N := by simp
+  have hunion : (Finset.univ : Finset (Fin N)) =
+      (Finset.univ : Finset (Fin p)).biUnion P := by
+    ext x
+    constructor
+    · intro _
+      obtain ⟨i, hi⟩ := hP.1 x
+      exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, hi⟩
+    · intro h
+      exact Finset.mem_univ x
+  have hdisj : (↑(Finset.univ : Finset (Fin p)) : Set (Fin p)).PairwiseDisjoint P := by
+    intro i _ j _ hij
+    change Disjoint (P i) (P j)
+    rw [Finset.disjoint_iff_ne]
+    intro x hx y hy hxy
+    subst y
+    exact absurd (hP.2 i j x hx hy) hij
+  have hcard : (Finset.univ : Finset (Fin N)).card =
+      (Finset.univ : Finset (Fin p)).sum (fun i => (P i).card) := by
+    rw [hunion, Finset.card_biUnion hdisj]
+  exact hcard.symm.trans hcardN
+
+/-- **General uniform deck projection**: pushing the uniform deck law through
+`obsAlloc P hP` for ANY partition `P` (not only the `blockCap` specialization) is
+the uniform law over the allocation carrier — the destination-allocation target
+of the redistribution theory and the reference measure for the projection TV
+lower bound. -/
+theorem uniformDeck_pushforward_eq_uniformAlloc_isPartition
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P) :
+    (GSR.uniformDist (Deck N)).map (obsAlloc P hP) =
+      uniformAlloc (sum_card_isPartition P hP) := by
+  classical
+  letI : Nonempty (Allocation N p (fun i => (P i).card)) :=
+    Allocation.nonemptyOfPartition P hP
+  ext A
+  have hm : Dist.mass ((GSR.uniformDist (Deck N)).map (obsAlloc P hP)) A =
+      ((FiberDisintegration.fiberSet (obsAlloc P hP) A).card : Rat) /
+        (Fintype.card (Deck N) : Rat) :=
+    ReversibleQuotient.uniformPushforward_mass _ A
+  have hmA : Dist.mass (uniformAlloc (sum_card_isPartition P hP)) A =
+      (Fintype.card (Allocation N p (fun i => (P i).card)) : Rat)⁻¹ := by
+    letI : Nonempty (Allocation N p (fun i => (P i).card)) :=
+      Allocation.nonemptyOfPartition P hP
+    change Dist.mass (GSR.uniformDist (Allocation N p (fun i => (P i).card))) A =
+      (Fintype.card (Allocation N p (fun i => (P i).card)) : Rat)⁻¹
+    exact GSR.mass_uniformDist A
+  have hfiber : (FiberDisintegration.fiberSet (obsAlloc P hP) A).card =
+      (Finset.univ : Finset (Fin p)).prod (fun i => Nat.factorial ((P i).card)) := by
+    rw [FiberDisintegration.fiberSet]
+    rw [← Fintype.card_subtype]
+    exact card_fiber_obsAlloc P hP A
+  have hNcard : Fintype.card (Deck N) = Nat.factorial N := by
+    rw [Fintype.card_perm]
+    simp
+  have hkeyRat : (Fintype.card (Allocation N p (fun i => (P i).card)) : Rat) *
+      ((Finset.univ : Finset (Fin p)).prod (fun i => Nat.factorial ((P i).card)) : Rat) =
+      (Nat.factorial N : Rat) := by
+    exact_mod_cast allocation_card_mul P hP
+  have hM0 : ((Finset.univ : Finset (Fin p)).prod (fun i => Nat.factorial ((P i).card)) : Rat) ≠ 0 := by
+    have hMpos : ((Finset.univ : Finset (Fin p)).prod (fun i => Nat.factorial ((P i).card)) : Rat) > 0 := by
+      apply Finset.prod_pos
+      intro i _
+      positivity
+    exact ne_of_gt hMpos
+  change Dist.mass ((GSR.uniformDist (Deck N)).map (obsAlloc P hP)) A =
+    Dist.mass (uniformAlloc (sum_card_isPartition P hP)) A
+  rw [hm, hmA, hNcard, hfiber]
+  rw [← hkeyRat]
+  field_simp
+  push_cast
+  ring
+
 /-- **Surjectivity of `obsAlloc`**: every allocation of the target capacities
 is realized by some deck — the fiber over any allocation has constant
 positive cardinality `∏ i, (|P i|)!` (`card_fiber_obsAlloc`), so it cannot be
