@@ -6,7 +6,12 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `81bb215`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
+- HEAD: `e0cea73`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.7 s).
+- Landed (committed `e0cea73`): **L5 quantitative §4.1** — `BoundaryBlock.lean`: the
+  deterministic boundary-block characterization (definition, membership, uniqueness,
+  empty-or-fiber-full, cardinality, empty iff) plus the key equivalence
+  (`boundaryBlock_mem_iff_statistic`) and the k-th statistic existence/uniqueness
+  (`statistic_exists_unique`) for the restriction counts. Standard axioms only.
 - Landed (committed `bc7868c`): **L2d actual Deck→Deck finite pre/post** (§3.2) —
   the honest Deck→Deck analogue of the allocation-conditioned `finiteActualLaw`
   surrogate. New `sourceIdealResetKernel` / `destIdealResetKernel` (the uniform
@@ -63,8 +68,11 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   same cut+fiber-law structure, which is the ideal-reset path — landed there as
   `protocol_tv_le_telescopeBound`. The coarse full-order bound is the honest guide-fallback.
 - Acceptance this checkpoint: not complete. L2d/L5/L6-audit remain open (see matrix).
-- Next pick: L2d multi-round sharper projection-only telescope (§3.3), then L5
-  quantitative Lean theorem (inverse prefix/suffix `n/(4a)` + 66-riffle witness).
+- Next pick: L5 quantitative projection, **§4.2 expectation + §4.3 coupling** (the
+  boundary-block characterization landed; arithmetic is now on the cards). Then §4.4
+  two-pile random-size + 66-riffle witness; §4.2/§4.3 must be Lean-compiled, not
+  Python-only. L2d multi-round is closed as far as the no-fiber-law actual schedule
+  admits (sharper projection-only telescope not applicable — see matrix).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
 
