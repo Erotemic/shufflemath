@@ -6,7 +6,8 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `e0cea73`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.7 s).
+- HEAD: `95968b9`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
+- (BoundaryBlock landing recorded at `e0cea73`; the L5 §4.2/§4.3/§4.4 work remains open.)
 - Landed (committed `e0cea73`): **L5 quantitative §4.1** — `BoundaryBlock.lean`: the
   deterministic boundary-block characterization (definition, membership, uniqueness,
   empty-or-fiber-full, cardinality, empty iff) plus the key equivalence
