@@ -98,6 +98,7 @@ lake build \
   Shufflemath.FiniteDeck.EulerianBridge \
   Shufflemath.FiniteDeck.Optimizer \
   Shufflemath.FiniteDeck.PreResetProjection \
+  Shufflemath.FiniteDeck.BiasedRankLaw \
   Shufflemath.FiniteDeck.MultiPhaseTelescope \
   Shufflemath.FiniteDeck.MultiRoundCertificate
 

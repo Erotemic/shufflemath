@@ -1300,7 +1300,16 @@ feasibility is **proved** (the certificates above); claim (ii) bounded
 (surrogate) optimality (min `protocolCost` among bound-passing protocols, via a
 finite `argmin` — `f5OptCost` names the objective) is **stated, not proved**;
 claim (iii) actual-TV optimality (needs competitor lower bounds) is **stated,
-not proved, and deliberately not claimed**. A non-degenerate *full-deck*
+not proved, and deliberately not claimed**. *Landed (2026-11-29):* the L4
+**bounded-family** fold-based certificate is now proved in
+`Shufflemath/FiniteDeck/Optimizer.lean` (the `foldBest`/`pick` deterministic
+selection over the `r + s ≤ T` candidate family, `foldBest_spec` — the fold
+soundness, and `boundedFamily_16_16_optimal` / `bestCandidate_boundedFamily_eq_16_16`
+— the bounded family's fold-selected candidate is the 16+16 split, over the
+exact-TV sufficient criterion, for the 16+16 and 22+21 regimes). This is the
+finite-family surrogate-optimality artifact for the L4 bounded optimizer —
+**distinct from** the full-deck F5 claim (ii) above, which remains stated-not-proved.
+A non-degenerate *full-deck*
 budget certificate (over the 99! `Finset.univ`) is now realized at any exchange
 count `n`: **`Shufflemath/TelescopeF5.f5FullDeck_nondegenerate_nstep`** (backed by
 the abstract `compList_telescope_nstep_le_n` / `telescopeTV_le_idealPlusN` and the
