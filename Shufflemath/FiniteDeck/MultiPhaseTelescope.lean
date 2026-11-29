@@ -264,4 +264,30 @@ theorem protocol_tv_le_telescopeBound
             apply add_le_add h_contract h_bound
         _ = telescopeBound (ph :: rest) (K :: restK) μ := rfl
 
+/-! ### The general deterministic multi-cut schedule — projection lower bound (D.4)
+
+For an arbitrary nonempty phase list — a general deterministic multi-cut
+schedule `F₁;D₁;H_{Q₁}, …, Fₜ;Dₜ;H_{Qₜ}` with per-phase partitions,
+deterministic cuts and finite kernels — the finite protocol's TV from the
+uniform deck is at least the TV of its final destination-allocation
+projection to the uniform allocation law: data processing through the final
+phase's destination-allocation observation.  This is the multi-phase
+analogue of the single-cut `finiteActualLaw_tv_ge_projection`, holding for
+arbitrary phase lists and arbitrary start laws. -/
+
+theorem finiteProtocol_tv_ge_projection
+    (phis : List (LocalPhase N)) (Fs : List (FiniteKernel (Deck N) (Deck N)))
+    (μ : Dist (Deck N)) (hne : phis ≠ []) :
+    Dist.tv ((FiniteKernel.apply μ (finiteProtocolKernel phis Fs)).map
+        (obsAlloc (phis.getLast hne).Q (phis.getLast hne).hQ))
+      (uniformAlloc (sum_card_isPartition (phis.getLast hne).Q (phis.getLast hne).hQ))
+      ≤ Dist.tv (FiniteKernel.apply μ (finiteProtocolKernel phis Fs)) (GSR.uniformDist (Deck N)) := by
+  set ph := phis.getLast hne with hph
+  have h1 := Dist.tv_map_contraction
+    (FiniteKernel.apply μ (finiteProtocolKernel phis Fs))
+    (GSR.uniformDist (Deck N))
+    (obsAlloc ph.Q ph.hQ)
+  rw [uniformDeck_pushforward_eq_uniformAlloc_isPartition ph.Q ph.hQ] at h1
+  exact h1
+
 end Shufflemath.FiniteDeck
