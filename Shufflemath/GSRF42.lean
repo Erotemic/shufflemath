@@ -377,6 +377,205 @@ theorem keyNat_lex (n a : Nat) (ℓ : Fin n → Fin a) (i j : Fin n) :
       apply Nat.add_lt_add_left
       exact hint
 
+
+/-!
+## Strictly-increasing self-maps on the `Fin n` order
+
+Three small shape facts used by the `rankEquiv_symm_iff_keyMono` capstone below
+(strictly-increasing maps `Fin n → Fin n` are injective, have values bounded below by
+their arguments, and are in fact the identity).  They are self-contained and are
+not otherwise used elsewhere in the file.
+-/
+
+theorem finVal_strictMono_injective {n : Nat} {f : Fin n → Fin n}
+    (hf : ∀ i j, i < j → (f i).val < (f j).val) :
+    Function.Injective f := by
+  intro a b hab
+  have hval : (f a).val = (f b).val := congrArg Fin.val hab
+  rcases lt_trichotomy a b with hlt | heq | hgt
+  · have h := hf a b hlt
+    omega
+  · exact heq
+  · have h := hf b a hgt
+    omega
+
+theorem finCard_ltSubtype_val {n : Nat} (i : Fin n) :
+    Fintype.card {j : Fin n // j < i} = i.val := by
+  show Fintype.card {j : Fin n // j.val < i.val} = i.val
+  rw [Fintype.card_subtype, Fin.card_filter_val_lt]
+  exact min_eq_right i.isLt.le
+
+theorem finVal_lower_bound {n : Nat} (f : Fin n → Fin n)
+    (hf : ∀ i j, i < j → (f i).val < (f j).val) (i : Fin n) :
+    i.val ≤ (f i).val := by
+  have hinj : Function.Injective f := finVal_strictMono_injective hf
+  let g : {j : Fin n // j < i} → {x : Fin n // x < f i} :=
+    fun j => ⟨f j.1, by exact hf j.1 i j.2⟩
+  have hinj_g : Function.Injective g := by
+    intro a b hab
+    have hval : f a.1 = f b.1 := Subtype.ext_iff.mp hab
+    have heq := hinj hval
+    exact Subtype.ext heq
+  have hcard := Fintype.card_le_of_injective g hinj_g
+  have h2 : Fintype.card {x : Fin n // x < f i} = (f i).val := by
+    show Fintype.card {x : Fin n // x.val < (f i).val} = (f i).val
+    rw [Fintype.card_subtype, Fin.card_filter_val_lt]
+    exact min_eq_right (f i).isLt.le
+  rw [finCard_ltSubtype_val i, h2] at hcard
+  exact hcard
+
+theorem finVal_strictMono_self_id {n : Nat} (f : Fin n → Fin n)
+    (hf : ∀ i j, i < j → (f i).val < (f j).val) :
+    ∀ i, f i = i := by
+  have hinj : Function.Injective f := finVal_strictMono_injective hf
+  have surj : Function.Surjective f := Finite.surjective_of_injective hinj
+  -- the plain inverse
+  let inv : Fin n → Fin n := fun x => Classical.choose (surj x)
+  have inv_spec : ∀ x, f (inv x) = x := fun x => Classical.choose_spec (surj x)
+  have inv_mono : ∀ x y, x < y → (inv x).val < (inv y).val := by
+    intro x y hxy
+    by_contra h
+    have hle : (inv y).val ≤ (inv x).val := by omega
+    have hmono : (inv y).val ≤ (inv x).val → (f (inv y)).val ≤ (f (inv x)).val := by
+      intro _
+      by_cases heq : inv y = inv x
+      · rw [heq]
+      · have hlt : inv y < inv x := by
+          have hval : (inv y).val < (inv x).val := by
+            by_contra hb
+            omega
+          exact Fin.lt_def.mpr hval
+        exact le_of_lt (hf (inv y) (inv x) hlt)
+    have h3 := hmono hle
+    have hy : f (inv y) = y := inv_spec y
+    have hx : f (inv x) = x := inv_spec x
+    rw [hy, hx] at h3
+    omega
+  have hlower : ∀ x, x.val ≤ (inv x).val := fun x => finVal_lower_bound inv inv_mono x
+  intro i
+  have hle : i.val ≤ (f i).val := finVal_lower_bound f hf i
+  have h2 := hlower (f i)
+  have hi : inv (f i) = i := by
+    have h1 : f (inv (f i)) = f i := inv_spec (f i)
+    exact hinj h1
+  rw [hi] at h2
+  have heq : (f i).val = i.val := by omega
+  exact Fin.ext heq
+
+/-! ## The exact inverse-rank criterion (E.1)
+
+`rankEquiv.symm` is the permutation that *sorts* the deck by the GSR key
+(label major, position minor).  The two characterizations below are the
+literature-informed "exactly one `stable-sort`-style permutation" facts the
+GSRF42 story needs:
+
+* `rankEquiv_symm_iff_keyMono` — the inverse rank is the GSR-sorted permutation
+  **iff** it strictly increases the key along the position order; the forward
+  half is `rankOrderKeys_monotone`, and the reverse half is the self-map
+  argument above (a strictly-increasing self-map of a finite chain is the
+  identity).
+* `rankEquiv_symm_iff_sorted` — **iff** it weakly increases the label along the
+  position order, and strictly increases the label at every adjacent position
+  whose card moved down (a *descent* `p i > p j`).  This is the "weak labels
+  with strict descents" form of stable sorting: a permutation that weakly
+  orders its cards by label and is strict exactly where the order would break,
+  is the stable sort of its cards.
+-/
+
+/-- The inverse rank is the GSR-sorted permutation iff it strictly increases the
+key along the position order. -/
+theorem rankEquiv_symm_iff_keyMono (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a)
+    (p : Equiv.Perm (Fin n)) :
+    (rankEquiv n a hn ℓ).symm = p ↔
+      ∀ i j, i < j → keyNat n a ℓ (p i) < keyNat n a ℓ (p j) := by
+  constructor
+  · intro hp
+    intro i j h
+    have := rankOrderKeys_monotone n a hn ℓ i j h
+    rw [hp] at this
+    exact this
+  · intro hkey
+    have hf : ∀ i j, i < j → ((rankEquiv n a hn ℓ) (p i)).val < ((rankEquiv n a hn ℓ) (p j)).val := by
+      intro i j h
+      have := rank_orderPreserve n a ℓ (p i) (p j) (hkey i j h)
+      have hval : ((rankEquiv n a hn ℓ) (p i)).val = rankVal n a ℓ (p i) := rfl
+      have hval2 : ((rankEquiv n a hn ℓ) (p j)).val = rankVal n a ℓ (p j) := rfl
+      rw [hval, hval2]
+      exact this
+    have hid := finVal_strictMono_self_id (fun r => (rankEquiv n a hn ℓ) (p r)) hf
+    apply Equiv.ext
+    intro r
+    have hr := hid r
+    have hsymm : p r = (rankEquiv n a hn ℓ).symm r := by
+      have h := Equiv.symm_apply_apply (rankEquiv n a hn ℓ) (p r)
+      rw [hr] at h
+      exact h.symm
+    exact hsymm.symm
+
+/-- Stable-sort form: the inverse rank is the GSR-sorted permutation iff it
+weakly increases the label along the position order and strictly increases the
+label at every adjacent position whose card moved down. -/
+theorem rankEquiv_symm_iff_sorted (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a)
+    (p : Equiv.Perm (Fin n)) :
+    (rankEquiv n a hn ℓ).symm = p ↔
+      (∀ i j, i < j → (ℓ (p i)).val ≤ (ℓ (p j)).val) ∧
+        (∀ i j, i < j → j.val = i.val + 1 →
+          (p i).val > (p j).val → (ℓ (p i)).val < (ℓ (p j)).val) := by
+  constructor
+  · intro hp
+    have keymono := (rankEquiv_symm_iff_keyMono n a hn ℓ p).mp hp
+    constructor
+    · intro i j hlt
+      have hk := keymono i j hlt
+      rcases (keyNat_lex n a ℓ (p i) (p j)).mp hk with h | ⟨heq, hlt⟩
+      · exact Nat.le_of_lt h
+      · rw [heq]
+    · intro i j hlt hij hdesc
+      have hk := keymono i j hlt
+      rcases (keyNat_lex n a ℓ (p i) (p j)).mp hk with h | ⟨heq, hlt⟩
+      · exact h
+      · exact absurd hlt (by omega)
+  · intro h
+    apply (rankEquiv_symm_iff_keyMono n a hn ℓ p).mpr
+    intro i j hlt
+    have hwk : ∀ i j, i < j → (ℓ (p i)).val ≤ (ℓ (p j)).val := h.1
+    have hadh : ∀ i j, i < j → j.val = i.val + 1 → keyNat n a ℓ (p i) < keyNat n a ℓ (p j) := by
+      intro i j h' hij
+      have hwkj : (ℓ (p i)).val ≤ (ℓ (p j)).val := hwk i j h'
+      by_cases heq : (ℓ (p i)).val = (ℓ (p j)).val
+      · have hlt : (p i).val < (p j).val := by
+          by_contra hb
+          have hne : (p i).val ≠ (p j).val := by
+            intro heq2
+            have hpenj : p i = p j := Fin.ext heq2
+            have hij2 : i = j := p.injective hpenj
+            exact absurd hij2 (by omega)
+          have hdesc : (p i).val > (p j).val := by omega
+          have hlt2 := h.2 i j h' hij hdesc
+          omega
+        exact (keyNat_lex n a ℓ (p i) (p j)).mpr (Or.inr ⟨heq, hlt⟩)
+      · have hlt : (ℓ (p i)).val < (ℓ (p j)).val := Nat.lt_of_le_of_ne hwkj heq
+        exact (keyNat_lex n a ℓ (p i) (p j)).mpr (Or.inl hlt)
+    have keyup_aux : ∀ (d : Nat) (i j : Fin n), i < j → j.val = i.val + d → keyNat n a ℓ (p i) < keyNat n a ℓ (p j) := by
+      intro d
+      induction d with
+      | zero =>
+        intro i j hlt hjk
+        omega
+      | succ d ih =>
+        intro i j hlt hjk
+        by_cases hd0 : d = 0
+        · have hjk' : j.val = i.val + 1 := by omega
+          exact hadh i j hlt hjk'
+        · have hdpos : 1 ≤ d := by omega
+          have hmid : i.val + d < j.val := by omega
+          have hlt : (i.val + d) < n := by omega
+          have hk : (⟨i.val + d, hlt⟩ : Fin n).val = i.val + d := rfl
+          have h1 : keyNat n a ℓ (p i) < keyNat n a ℓ (p ⟨i.val + d, hlt⟩) := ih i ⟨i.val + d, hlt⟩ (by omega) (by omega)
+          have h2 : keyNat n a ℓ (p ⟨i.val + d, hlt⟩) < keyNat n a ℓ (p j) := hadh ⟨i.val + d, hlt⟩ j (by omega) (by omega)
+          exact lt_trans h1 h2
+    exact keyup_aux (j.val - i.val) i j hlt (by omega)
+
 /-!## The F4.2 capstone — RESOLVED (both halves proved)
 
 **Goal.**

@@ -42,7 +42,7 @@ theorem. Attribution uses keys from `references.bib` (see
 | Operational 3-exchange + r-left + s-right schedule (L1) | `riffleSchedule`, `riffleSchedule_cost`, `kernelOfCosted_riffleSchedule`, `leftRightsComposite_eq_correctedU`, `powConv_leftNoiseLaw`, `powConv_rightNoiseLaw`, `comp_compPow_S3`, `leftRightsComposite`, `riffleSchedule_22_21_cost_and_certificate` | `FiniteDeck/RiffleSchedule.lean` | COMPILED — canonical L1 delivery; kernel of the explicit 3-exchange + 22-left + 21-right schedule equals the 3-exchange composition of the single 22+21 corrected finite kernel; cost export `3*c_exchange + (22*c_left + 21*c_right)`; TV < 1/1000 for every deterministic 99-card start (the A3 22+21 certificate) |
 
 | Gaussian/product pullback composition | `compPow_pullLaw`, `powConv_pullLaw`, `roundEmbedMap_mul`, `comp_pak_eq_pak_conv`, `compPow_pak_eq_pak_powConv` | `FiniteDeck/BinaryStableSort.lean` | COMPILED |
-| GSR rank law + stable-sort kernels | `keyNat`, `keyNat_lex`, `rank_orderPreserve`, `rank_orderReflect`, `rankVal_rankEquivSymm`, `gsrPermutationLaw` | `GSRF42.lean`, `GSRPermutationLaw.lean`, `BinaryStableSort.lean` | COMPILED |
+| GSR rank law + stable-sort kernels | `keyNat`, `keyNat_lex`, `rank_orderPreserve`, `rank_orderReflect`, `rankVal_rankEquivSymm`, `gsrPermutationLaw`, `rankEquiv_symm_iff_keyMono`, `rankEquiv_symm_iff_sorted` (the exact E.1 inverse-rank criterion — the sorted deck is the GSR-sorted permutation iff it strictly increases the key along the position order / iff it weakly increases the label along the position order with strict increase at every descent) | `GSRF42.lean`, `GSRPermutationLaw.lean`, `BinaryStableSort.lean` | COMPILED |
 | 3/22/21 cost-comparison scalars | `q3`, `leftCollisionBudget`, `rightCollisionBudget`, `terminalBudget 22 21 < 1/1000`, `terminalBudget_feasible_ge_43` | `FiniteDeck/CostCertificate.lean` | COMPILED (scalar collision bounds — not actual TV) |
 
 ## Drafts / uncompiled candidates (NOT theorems until the local toolchain checks them)
@@ -52,7 +52,7 @@ theorem. Attribution uses keys from `references.bib` (see
 | `dev/inkling-hints/2026-11-28/OperationalSeeds.lean` — list append/power/cost algebra (C4) | L1 | LANDED — algebra promoted to `FiniteDeck/RiffleSchedule.lean`; the canonical theorem is `riffleSchedule_22_21_cost_and_certificate` |
 | `dev/inkling-hints/2026-11-28-literature/TVLiftSeeds.lean` — TV lift isometry, `mapUniformFiberMass_seed`, `constant_fiber_mass_seed`, `tv_fiber_uniform_seed` | L2a | LANDED — promoted to `Shufflemath/FiberDisintegration.lean` as `tv_lift_isometry`, `tv_fiber_lift`, `tv_fiber_uniform`, `mapUniformFiberMass`, `constant_fiber_mass` |
 | `dev/inkling-hints/2026-11-28-literature/RedistributionSeeds.lean` — `source_owner_seed`, `dest_owner_seed`, `twoAllocations_iff_cells_seed` | L2b | LANDED — promoted to `Shufflemath/FiniteDeck/Redistribution.lean`: `source_owner`, `dest_owner`, `twoAllocations_iff_cells_owner`, `twoAllocations_iff_cell_images` (cell-owner equivalence), plus the full D.2 pre-reset count: `positionCells`/`cardCells` (filter-form cells) + their `IsPartition` proofs + `reindexedPartition`, `redistributionFiberEquiv` (nested-subtype ↔ reindexed multiPile fiber), `redistributionFiber_card_eq_cells` (match case: `∏ z, (|E z|)!`), `redistributionFiber_card_eq_zero_of_card_ne` (mismatch case: empty), `preReset_event_mass_match` / `preReset_event_mass_mismatch` (the pre-reset membership mass `∏ z, (|cardCells z|)! / ∏ i, (|P i|)!`, zero when mismatched) |
-| `dev/inkling-hints/2026-11-28-literature/ExactGSREvalSeeds.lean` — executable Worpitzky / TV evaluation | L3a–L3c | CORE LANDED — executable core promoted to `Shufflemath/FiniteDeck/ExactTV.lean` (`eulerianPrefix`, `eulerianCounts`, `eulerianPrefix_length`, `eulerianCounts_zero`, `countDesc`, `labelFiberNum`, `absDiff`, `localTVNum/Den`, `productTVNum/Den`), bit-for-bit verified against `check_new_math.py`; the E.1–E.4 semantic bridge (sorted-key characterization, shifted-subset label-fiber count, triangular inversion, exact-TV/product-TV identity with `Dist.tv`) remains open |
+| `dev/inkling-hints/2026-11-28-literature/ExactGSREvalSeeds.lean` — executable Worpitzky / TV evaluation | L3a–L3c | CORE LANDED — executable core promoted to `Shufflemath/FiniteDeck/ExactTV.lean` (`eulerianPrefix`, `eulerianCounts`, `eulerianPrefix_length`, `eulerianCounts_zero`, `countDesc`, `labelFiberNum`, `absDiff`, `localTVNum/Den`, `productTVNum/Den`), bit-for-bit verified against `check_new_math.py`; E.1 (the sorted-key characterization: `rankEquiv_symm_iff_keyMono` + `rankEquiv_symm_iff_sorted`, with the four finite-chain helper lemmas `finVal_strictMono_injective` / `finCard_ltSubtype_val` / `finVal_lower_bound` / `finVal_strictMono_self_id`) is LANDED in `GSRF42.lean`; the remaining E.2–E.4 semantic bridge (shifted-subset label-fiber count, triangular inversion, exact-TV/product-TV identity with `Dist.tv`) remains open |
 | `dev/inkling-hints/2026-11-28/ScheduleAlgebraSeeds.lean` — C3 mixed exchange/local square | C3 | DRAFT |
 | `dev/inkling-hints/2026-11-28/ProfileCountSeeds.lean` — C1 profile count | parked (ProfileCount/A1.2) | DRAFT (parked) |
 | `dev/inkling-hints/2026-11-28/IndexedObservationSeeds.lean` — C6 ordered draw | C6 | DRAFT |
@@ -221,8 +221,11 @@ theorem. Attribution uses keys from `references.bib` (see
   via `tv_map_contraction` + the uniform-projection theorem; a lower bound that every
   triangle upper bound must dominate).)
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
-  exact product TV. The executable arithmetic core landed; the semantic
-  bridge (E.1–E.4) remains open.
+  exact product TV. The executable arithmetic core landed; the E.1 semantic
+  bridge (the exact inverse-rank criterion: `rankEquiv_symm_iff_keyMono` +
+  `rankEquiv_symm_iff_sorted` in `GSRF42.lean`) is landed; the shifted-subset
+  label-fiber count, triangular inversion and exact product-TV identity
+  (E.2–E.4) remain open.
 - L4: bounded optimizer — not yet landed.
 - L5: projected pre-cut bound — not yet landed.
 - Full transitive axiom-dependency audit is reserved for campaign closure.
