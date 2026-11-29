@@ -1669,4 +1669,143 @@ theorem ideal_tv_twoPile_refl (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 
     (twoPileSwap_movement_table N m k hm hk0 hk1)
     (twoPileSwap_mem_shell N m k hm hk0 hk1)
 
+/-! ### The two-pile characterization (D.5)
+
+With source and destination both equal-capacity piles (`m` and `N−m`), the four
+cells of the observed table are determined by the (1, 0) cell. -/
+
+/-- The two cells of a fixed source row partition the source-`i` card set. -/
+theorem twoPile_obsTable_row_sum (N m : Nat) (hm : m ≤ N) (d x : Deck N) (i : Fin 2) :
+    (∑ j : Fin 2, obsTable (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d x (i, j)) =
+      (twoPilePartition N m i).card := by
+  classical
+  have hP := twoPilePartition_isPartition N m hm
+  simp only [obsTable]
+  have hdisj : (↑(Finset.univ : Finset (Fin 2)) : Set (Fin 2)).PairwiseDisjoint
+      (fun j => cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (i, j)) := by
+    intro a _ b _ hab
+    change Disjoint (cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (i, a))
+      (cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (i, b))
+    rw [Finset.disjoint_iff_ne]
+    intro v hvA w hvB
+    by_contra heq
+    simp only [cardCells, Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq] at hvA hvB
+    have hdest : a = b := by
+      have h1 : (obsAlloc (twoPilePartition N m) hP x).val v = a := hvA.2
+      have h2 : (obsAlloc (twoPilePartition N m) hP x).val w = b := hvB.2
+      rw [heq] at h1
+      exact h1.symm.trans h2
+    exact hab hdest
+  have hcell_union : Finset.biUnion (Finset.univ : Finset (Fin 2))
+      (fun j => cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (i, j)) =
+    Finset.univ.filter (fun v => ((obsAlloc (twoPilePartition N m) hP d).val v) = i) := by
+    ext v
+    simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, cardCells,
+      Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq]
+    constructor
+    · rintro ⟨j, ⟨hsrc, _⟩⟩
+      exact hsrc
+    · intro hv
+      exact ⟨(obsAlloc (twoPilePartition N m) hP x).val v, ⟨hv, rfl⟩⟩
+  have hsum : (∑ j : Fin 2, (cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (i, j)).card) =
+      (Finset.univ.filter (fun v => ((obsAlloc (twoPilePartition N m) hP d).val v) = i)).card := by
+    rw [← hcell_union]
+    rw [Finset.card_biUnion hdisj]
+  exact hsum.trans (Allocation.pileCard (obsAlloc (twoPilePartition N m) hP d) i)
+
+/-- The two cells of a fixed destination column partition the destination-`j`
+card set. -/
+theorem twoPile_obsTable_col_sum (N m : Nat) (hm : m ≤ N) (d x : Deck N) (j : Fin 2) :
+    (∑ i : Fin 2, obsTable (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d x (i, j)) =
+      (twoPilePartition N m j).card := by
+  classical
+  have hP := twoPilePartition_isPartition N m hm
+  simp only [obsTable]
+  have hdisj : (↑(Finset.univ : Finset (Fin 2)) : Set (Fin 2)).PairwiseDisjoint
+      (fun i => cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (i, j)) := by
+    intro a _ b _ hab
+    change Disjoint (cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (a, j))
+      (cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (b, j))
+    rw [Finset.disjoint_iff_ne]
+    intro v hvA w hvB
+    by_contra heq
+    simp only [cardCells, Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq] at hvA hvB
+    have hdest : a = b := by
+      have h1 : (obsAlloc (twoPilePartition N m) hP d).val v = a := hvA.1
+      have h2 : (obsAlloc (twoPilePartition N m) hP d).val w = b := hvB.1
+      rw [heq] at h1
+      exact h1.symm.trans h2
+    exact hab hdest
+  have hcell_union : Finset.biUnion (Finset.univ : Finset (Fin 2))
+      (fun i => cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (i, j)) =
+    Finset.univ.filter (fun v => ((obsAlloc (twoPilePartition N m) hP x).val v) = j) := by
+    ext v
+    simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, cardCells,
+      Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq]
+    constructor
+    · rintro ⟨i, ⟨_, hd⟩⟩
+      exact hd
+    · intro hd
+      exact ⟨(obsAlloc (twoPilePartition N m) hP d).val v, ⟨rfl, hd⟩⟩
+  have hsum : (∑ i : Fin 2, (cardCells (twoPilePartition N m) hP d (twoPilePartition N m)
+        (obsAlloc (twoPilePartition N m) hP x) (i, j)).card) =
+      (Finset.univ.filter (fun v => ((obsAlloc (twoPilePartition N m) hP x).val v) = j)).card := by
+    rw [← hcell_union]
+    rw [Finset.card_biUnion hdisj]
+  exact hsum.trans (Allocation.pileCard (obsAlloc (twoPilePartition N m) hP x) j)
+
+/-- **The two-pile table characterization** — the observed two-pile table is
+determined by its (1, 0) cell. -/
+theorem twoPile_obsTable_eq (N m : Nat) (hm : m ≤ N) (d x : Deck N) :
+    obsTable (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d x =
+      twoPileTable N m ((obsTable (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+          (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d x ((1 : Fin 2), (0 : Fin 2)))) := by
+  have hP := twoPilePartition_isPartition N m hm
+  have hcard0 : (twoPilePartition N m (0 : Fin 2)).card = m := twoPilePartition_card N m hm _
+  have hcard1 : (twoPilePartition N m (1 : Fin 2)).card = N - m := twoPilePartition_card N m hm _
+  have hrow0 := twoPile_obsTable_row_sum N m hm d x (0 : Fin 2)
+  have hrow1 := twoPile_obsTable_row_sum N m hm d x (1 : Fin 2)
+  have hcol0 := twoPile_obsTable_col_sum N m hm d x (0 : Fin 2)
+  have hcol1 := twoPile_obsTable_col_sum N m hm d x (1 : Fin 2)
+  rw [hcard0] at hrow0 hcol0
+  rw [hcard1] at hrow1 hcol1
+  rw [Fin.sum_univ_two] at hrow0 hrow1 hcol0 hcol1
+  have ht00 : obsTable (twoPilePartition N m) hP (twoPilePartition N m) hP d x ((0 : Fin 2), (0 : Fin 2)) =
+      m - obsTable (twoPilePartition N m) hP (twoPilePartition N m) hP d x ((1 : Fin 2), (0 : Fin 2)) := by
+    omega
+  have ht01 : obsTable (twoPilePartition N m) hP (twoPilePartition N m) hP d x ((0 : Fin 2), (1 : Fin 2)) =
+      obsTable (twoPilePartition N m) hP (twoPilePartition N m) hP d x ((1 : Fin 2), (0 : Fin 2)) := by
+    omega
+  have ht11 : obsTable (twoPilePartition N m) hP (twoPilePartition N m) hP d x ((1 : Fin 2), (1 : Fin 2)) =
+      N - m - obsTable (twoPilePartition N m) hP (twoPilePartition N m) hP d x ((1 : Fin 2), (0 : Fin 2)) := by
+    omega
+  funext z
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := z
+  have ha2 : a = 0 ∨ a = 1 := Nat.le_one_iff_eq_zero_or_eq_one.mp (by omega)
+  have hb2 : b = 0 ∨ b = 1 := Nat.le_one_iff_eq_zero_or_eq_one.mp (by omega)
+  rcases ha2 with rfl | rfl
+  · rcases hb2 with rfl | rfl
+    · simp only [twoPileTable]
+      exact ht00
+    · simp only [twoPileTable]
+      exact ht01
+  · rcases hb2 with rfl | rfl
+    · simp only [twoPileTable]
+      exact rfl
+    · simp only [twoPileTable]
+      exact ht11
+
 end Shufflemath.FiniteDeck
+
