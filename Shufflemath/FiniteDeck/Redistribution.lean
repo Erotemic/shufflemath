@@ -1840,6 +1840,67 @@ theorem twoPile_preReset_stratum_conditioned_mass (N m k : Nat) (hm : m ≤ N) (
   exact div_div_div_cancel_right₀ hMpos _ _
 
 
+/-- **The fixed-`k` stratum-conditioned pre-reset law is the uniform law over
+the stratum** (D.5, the membership kernel of the fixed-`k` repeated-cut
+construction): the pre-reset destination-allocation law restricted to the
+`k`-stratum is exactly the uniform law over that stratum, as a genuine `Dist`
+equality — per-allocation mass `1 / |stratum|` at every stratum allocation, zero
+outside it.  This is the kernel identity behind the fixed-`k` repeated-cut
+construction (landed as the mass formula in `twoPile_preReset_stratum_conditioned_mass`);
+it agrees on the stratum's support with the uniform-subset exchange kernel
+(`fixedPairKernel`, uniform over its range with the same denominator
+`choose(m,k) · choose(N−m,k)`). -/
+theorem twoPile_preReset_stratum_conditioned_eq_uniformOverStratum (N m k : Nat)
+    [Nonempty (Allocation N 2 fun j => (twoPilePartition N m j).card)]
+    (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (d D : Deck N)
+    (htk : (fun z => (positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) D z).card) = twoPileTable N m k)
+    (hs : 0 < ∑ x ∈ Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k),
+      Dist.mass (precutDestAllocLaw (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d D) x)
+    (hsU : 0 < ∑ x ∈ Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k),
+      Dist.mass (GSR.uniformDist (Allocation N 2 (fun j => (twoPilePartition N m j).card))) x) :
+    conditionedLaw (precutDestAllocLaw (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d D)
+      (Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k)) hs =
+      conditionedLaw (GSR.uniformDist (Allocation N 2 (fun j => (twoPilePartition N m j).card)))
+        (Finset.univ.filter (fun B =>
+          (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+            (twoPilePartition N m) B z).card) = twoPileTable N m k)) hsU := by
+  ext x
+  change Dist.mass (conditionedLaw (precutDestAllocLaw (twoPilePartition N m)
+      (twoPilePartition_isPartition N m hm) (twoPilePartition N m)
+      (twoPilePartition_isPartition N m hm) d D)
+      (Finset.univ.filter (fun B =>
+        (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+          (twoPilePartition N m) B z).card) = twoPileTable N m k)) hs) x =
+    Dist.mass (conditionedLaw (GSR.uniformDist (Allocation N 2
+        (fun j => (twoPilePartition N m j).card)))
+        (Finset.univ.filter (fun B =>
+          (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+            (twoPilePartition N m) B z).card) = twoPileTable N m k)) hsU) x
+  rw [conditionedLaw_mass, conditionedLaw_mass]
+  by_cases hxB : x ∈ Finset.univ.filter (fun B =>
+      (fun z => (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+        (twoPilePartition N m) B z).card) = twoPileTable N m k)
+  · rw [ite_eq_left hxB, ite_eq_left hxB]
+    have hmass := twoPile_preReset_stratum_conditioned_mass N m k hm hk0 hk1 d D htk hs x hxB
+    rw [conditionedLaw_mass, ite_eq_left hxB] at hmass
+    rw [hmass]
+    rw [GSR.mass_uniformDist x]
+    simp only [GSR.mass_uniformDist, Finset.sum_const, nsmul_eq_mul]
+    have hcard_pos : (Fintype.card (Allocation N 2 (fun j => (twoPilePartition N m j).card)) : Rat) ≠ 0 := by
+      exact_mod_cast Fintype.card_ne_zero
+    field_simp
+  · rw [ite_eq_right hxB, ite_eq_right hxB]
+
 
 
 /-! ### The two-pile characterization (D.5)
