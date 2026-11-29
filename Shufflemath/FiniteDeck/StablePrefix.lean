@@ -39,8 +39,17 @@ Facts:
   positions are selected;
 * `boundary_t_pos_lt_fiber_card` — `0 < t < E(j)` (the boundary-block size).
 
-The tie-break (`tieRank`) variant and the conditional disagreement expectation
-are deliberately left to the next slice.
+The tie-break (`tieRank`) variant (this slice):
+
+* `tieRank_apply_eq_reindex_rankVal` — the tie-broken rank value is the
+  reindexed rank value at the reindexed position;
+* `rankVal_tieRank_le_labelBelowCount` / `rankVal_tieRank_ge_labelLeCount` —
+  the same counting bounds under the tie-broken order (the reindexed lower sets
+  have the same cardinality as the plain ones, via the bijection `σ`);
+* `tieRankSelected_of_label_lt` / `tieRankSelected_of_label_gt` — the
+  boundary-block facts hold under the tie-broken order for every tie-breaker `σ`.
+
+The conditional disagreement expectation is deliberately left to the next slice.
 -/
 
 variable {n a : Nat}
@@ -338,5 +347,137 @@ theorem boundary_t_pos_lt_fiber_card (n a : Nat) (_hn : 0 < n) (k : Nat)
     (ell : Fin n → Fin a) {j : Fin a}
     (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j) :
     0 < k - labelBelowCount ell j ∧ k - labelBelowCount ell j < labelEqCount ell j := by
+  omega
+
+/-! ## The tie-rank variant -/
+
+/-- The tie-broken selected set at cut `k`: positions whose tie-broken rank
+    value is below `k`. -/
+noncomputable def tieRankSelected (n a : Nat) (hn : 0 < n) (k : Nat)
+    (ell : Fin n → Fin a) (σ : Equiv.Perm (Fin n)) : Finset (Fin n) :=
+  (Finset.univ : Finset (Fin n)).filter fun i => (tieRank n a hn ell σ i).val < k
+
+/-- The tie-broken rank value is the reindexed rank value at the reindexed
+    position `σ i`. -/
+theorem tieRank_apply_eq_reindex_rankVal (n a : Nat) (hn : 0 < n) (ell : Fin n → Fin a)
+    (σ : Equiv.Perm (Fin n)) (i : Fin n) :
+    (tieRank n a hn ell σ i).val = rankVal n a (fun j => ell (σ.symm j)) (σ i) := by
+  unfold tieRank
+  rw [Equiv.trans_apply]
+  dsimp only [rankEquiv, Equiv.ofBijective]
+  rfl
+
+/-- A position whose label is strictly below `j` has tie-broken rank value at most
+    `L(j)` — the reindexed counting bounds are the same as the plain ones. -/
+theorem rankVal_tieRank_le_labelBelowCount (n a : Nat) (_hn : 0 < n) (ell : Fin n → Fin a)
+    (σ : Equiv.Perm (Fin n)) {j : Fin a} {i : Fin n} (hi : (ell i).val < (j).val) :
+    rankVal n a (fun x => ell (σ.symm x)) (σ i) ≤ labelBelowCount ell j := by
+  have himg : (Finset.univ : Finset (Fin n)).filter (fun x => (ell (σ.symm x)).val < (j).val) =
+      ((Finset.univ : Finset (Fin n)).filter (fun k => (ell k).val < (j).val)).image σ := by
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · intro h
+      exact ⟨σ.symm x, h, Equiv.apply_symm_apply σ x⟩
+    · rintro ⟨k, hk, hkj⟩
+      have hk' : (ell k).val < (j).val := by
+        simpa [Finset.mem_filter, Finset.mem_univ, true_and] using hk
+      rw [← hkj]
+      simpa [Equiv.symm_apply_apply] using hk'
+  have hcard2 : ((Finset.univ : Finset (Fin n)).filter (fun x => (ell (σ.symm x)).val < (j).val)).card =
+      labelBelowCount ell j := by
+    rw [himg]
+    rw [Finset.card_image_of_injective _ (fun x y h => by
+      have h' := congrArg (σ.symm : Fin n → Fin n) h
+      simpa [Equiv.apply_symm_apply] using h')]
+    rfl
+  have hsub : keyBelow n a (fun x => ell (σ.symm x)) (σ i) ⊆
+      (Finset.univ : Finset (Fin n)).filter (fun x => (ell (σ.symm x)).val < (j).val) := by
+    intro x hx
+    simp only [keyBelow, Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    rcases (keyNat_lex n a (fun y => ell (σ.symm y)) x (σ i)).mp hx with h | ⟨heq, _⟩
+    · have heq1 : (fun y => ell (σ.symm y)) (σ i) = ell i := by
+        show (ell (σ.symm (σ i))) = ell i
+        rw [Equiv.symm_apply_apply]
+      simp only [heq1] at h
+      exact lt_trans h hi
+    · have heq2 : (fun y => ell (σ.symm y)) (σ i) = ell i := by
+        show (ell (σ.symm (σ i))) = ell i
+        rw [Equiv.symm_apply_apply]
+      simp only [heq2] at heq
+      rw [heq]
+      exact hi
+  have hbound := Finset.card_le_card hsub
+  rw [hcard2] at hbound
+  exact hbound
+
+/-- A position whose label is strictly above `j` has tie-broken rank value at least
+    `L(j) + E(j)`. -/
+theorem rankVal_tieRank_ge_labelLeCount (n a : Nat) (_hn : 0 < n) (ell : Fin n → Fin a)
+    (σ : Equiv.Perm (Fin n)) {j : Fin a} {i : Fin n} (hi : (j).val < (ell i).val) :
+    labelLeCount ell j ≤ rankVal n a (fun x => ell (σ.symm x)) (σ i) := by
+  rw [labelLeCount_eq_filter ell j]
+  have himg : (Finset.univ : Finset (Fin n)).filter (fun x => (ell (σ.symm x)).val ≤ (j).val) =
+      ((Finset.univ : Finset (Fin n)).filter (fun k => (ell k).val ≤ (j).val)).image σ := by
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · intro h
+      exact ⟨σ.symm x, h, Equiv.apply_symm_apply σ x⟩
+    · rintro ⟨k, hk, hkj⟩
+      have hk' : (ell k).val ≤ (j).val := by
+        simpa [Finset.mem_filter, Finset.mem_univ, true_and] using hk
+      rw [← hkj]
+      simpa [Equiv.symm_apply_apply] using hk'
+  have hcard2 : ((Finset.univ : Finset (Fin n)).filter (fun x => (ell (σ.symm x)).val ≤ (j).val)).card =
+      labelLeCount ell j := by
+    rw [himg]
+    rw [Finset.card_image_of_injective _ (fun x y h => by
+      have h' := congrArg (σ.symm : Fin n → Fin n) h
+      simpa [Equiv.apply_symm_apply] using h')]
+    rw [labelLeCount_eq_filter]
+  have hsub : (Finset.univ : Finset (Fin n)).filter (fun x => (ell (σ.symm x)).val ≤ (j).val) ⊆
+      keyBelow n a (fun x => ell (σ.symm x)) (σ i) := by
+    intro x hx
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    simp only [keyBelow, Finset.mem_filter, Finset.mem_univ, true_and]
+    have hlex : ((fun y => ell (σ.symm y)) x).val < ((fun y => ell (σ.symm y)) (σ i)).val := by
+      show (ell (σ.symm x)).val < (ell (σ.symm (σ i))).val
+      rw [Equiv.symm_apply_apply]
+      have h1 : (ell (σ.symm x)).val ≤ (j).val := hx
+      have h2 : (j).val < (ell i).val := hi
+      omega
+    exact (keyNat_lex n a (fun y => ell (σ.symm y)) x (σ i)).mpr (Or.inl hlex)
+  have hbound := Finset.card_le_card hsub
+  rw [hcard2] at hbound
+  rw [labelLeCount_eq_filter ell j] at hbound
+  exact hbound
+
+/-- **Below-selected (tie-rank).** A position whose label is strictly below the
+    boundary label `j` is selected in the tie-broken order, for every tie-breaker. -/
+theorem tieRankSelected_of_label_lt (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n → Fin a)
+    {j : Fin a}
+    (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j)
+    {i : Fin n} (hi : (ell i).val < (j).val) (σ : Equiv.Perm (Fin n)) :
+    i ∈ tieRankSelected n a hn k ell σ := by
+  simp only [tieRankSelected, Finset.mem_filter, Finset.mem_univ, true_and]
+  rw [tieRank_apply_eq_reindex_rankVal]
+  exact (rankVal_tieRank_le_labelBelowCount n a hn ell σ hi).trans_lt hj.1
+
+/-- **Above-excluded (tie-rank).** A position whose label is strictly above the
+    boundary label `j` is not selected in the tie-broken order, for every
+    tie-breaker. -/
+theorem tieRankSelected_of_label_gt (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n → Fin a)
+    {j : Fin a}
+    (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j)
+    {i : Fin n} (hi : (j).val < (ell i).val) (σ : Equiv.Perm (Fin n)) :
+    i ∉ tieRankSelected n a hn k ell σ := by
+  intro h
+  simp only [tieRankSelected, Finset.mem_filter, Finset.mem_univ, true_and] at h
+  rw [tieRank_apply_eq_reindex_rankVal] at h
+  have h1 : labelLeCount ell j ≤ rankVal n a (fun x => ell (σ.symm x)) (σ i) :=
+    rankVal_tieRank_ge_labelLeCount n a hn ell σ hi
+  have h2 : labelBelowCount ell j + labelEqCount ell j ≤ rankVal n a (fun x => ell (σ.symm x)) (σ i) := h1
   omega
 end Shufflemath
