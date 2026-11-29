@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `3437cc1`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
+- HEAD: `c3fb11c`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.4 s).
 - Landed this session (guide §2.1): the **weighted-cost fold** (`candBetterCost` /
   `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
   `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`) and the **compiled Pareto
@@ -33,6 +33,10 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   `actualProtocol_apply_cons` (the law of the actual protocol on a nonempty phase list
   is the prefix phase law composed with the remaining actual protocol). These are the
   per-phase physical composition the §3.2/§3.3 telescope peels off.
+- Landed (committed `9c8766a`/`19b8bd4` + telescope commit + bridge commit):
+  `actualPhaseKernel_destAlloc` — the actual phase's destination-allocation law equals
+  the `destMap` composition of the finite kernel law (the same observation the F.1
+  identity uses), the §3.3 composition bridge.
 - Landed (committed `9c8766a`/`19b8bd4` + telescope commit): the actual-schedule
   **coarse full-order telescope** (§3.3 guide-fallback) — `actualPhaseTV` /
   `actualTelescopeBound` / `actualProtocol_tv_le_telescopeBound`: the actual protocol's
