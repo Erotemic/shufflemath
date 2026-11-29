@@ -1365,7 +1365,13 @@ prefix phase law composed with the remaining actual protocol) — the per-phase 
 §3.2/§3.3 physical telescope peels off. The ideal-reset telescope
 (`protocol_tv_le_telescopeBound`, `finiteProtocol_tv_ge_projection`) is unchanged. The
 actual-schedule **upper bound** (§3.3 backward telescope, no fictitious ideal
-resets; triangle `TV ≤ δ_final + Σ projected_i`) is not yet landed.
+resets; triangle `TV ≤ δ_final + Σ projected_i`) is **partially** landed:
+`actualPhaseTV` / `actualTelescopeBound` / `actualProtocol_tv_le_telescopeBound`
+give the coarse **full-order** bound (the guide's fallback) — the actual
+protocol's TV from the ideal reference is at most the sum of per-phase full
+TVs, each evaluated with the ideal prefix law. The **sharper projection-only**
+bound (earlier phases charged the allocation-level `projectedError`, `tv_fiber_lift`
+/ `phaseKernel_tv_eq_projectedError`-style identity) is not yet landed.
 
 **Acceptance:** theorem with model, action class, initial state, target,
 terminal bound, and cost all explicit; separately state any optimization
