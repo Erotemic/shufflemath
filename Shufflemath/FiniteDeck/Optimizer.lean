@@ -51,6 +51,13 @@ The main results:
 * `bestCandidate_schedule_tv_cost` / `boundedFamily_16_16_operational_certificate` —
   the fold-selected candidate's operational certificate: cost + TV bound for
   every deterministic start, not just the reference start.
+* `weighted_cost_ge_16_16` / `weighted_cost_strict_of_ne` — weighted cost
+  comparison: every feasible candidate costs at least (16, 16); strict when the
+  candidate differs and both pile costs are positive.
+* `collisionCertifiedBudget_eq_terminalBudget` / `collision_weighted_cost_ge_min` /
+  `collision_witness_choice` — the collision (sufficient-bound) family: the two
+  43-total pairs are the weighted-cost minimum; the extra step goes to the
+  cheaper pile.
 
 The 43-riffle (22+21) certificate remains certified under the *collision*
 sufficient bound (`terminal_22_21_anyDeck`, `CostCertificate.terminalBudget_feasible_ge_43`)
@@ -306,6 +313,104 @@ theorem exactCertifiedBudget_feasible_at_32 {r s : Nat} (h : exactCertifiedBudge
   have hr := exactCertifiedBudget_feasible_left h
   have hs := exactCertifiedBudget_feasible_right h
   omega
+
+/-- **Weighted-optimality.**  For nonnegative riffle costs, every feasible
+    candidate costs at least the 16+16 schedule in the weighted model
+    `16 * c_left + 16 * c_right ≤ r * c_left + s * c_right` (feasibility implies
+    `r ≥ 16` and `s ≥ 16`).  This is the cost comparison the bounded family
+    feeds the weighted optimizer — the fold's equal-unit cost is the special
+    case `c_left = c_right = 1`. -/
+theorem weighted_cost_ge_16_16 {r s : Nat} (h : exactCertifiedBudget r s < 1 / 1000)
+    (c_left c_right : Rat) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    16 * c_left + 16 * c_right ≤ r * c_left + s * c_right := by
+  have h1 := exactCertifiedBudget_feasible_left h
+  have h2 := exactCertifiedBudget_feasible_right h
+  have h3 : (16 : Rat) * c_left ≤ r * c_left := by
+    have hle : (16 : Rat) ≤ r := by exact_mod_cast h1
+    exact mul_le_mul_of_nonneg_right hle hl
+  have h4 : (16 : Rat) * c_right ≤ s * c_right := by
+    have hle : (16 : Rat) ≤ s := by exact_mod_cast h2
+    exact mul_le_mul_of_nonneg_right hle hr
+  linarith
+
+/-- **Strict weighted-optimality.**  When both pile riffle costs are strictly
+    positive and the candidate differs from (16, 16), its weighted cost is
+    strictly larger — the 16+16 schedule is the unique weighted-cost minimum
+    among feasible candidates. -/
+theorem weighted_cost_strict_of_ne {r s : Nat} (h : exactCertifiedBudget r s < 1 / 1000)
+    (c_left c_right : Rat) (hl : 0 < c_left) (hr : 0 < c_right)
+    (hrs : ¬ (r = 16 ∧ s = 16)) :
+    16 * c_left + 16 * c_right < r * c_left + s * c_right := by
+  have h1 := exactCertifiedBudget_feasible_left h
+  have h2 := exactCertifiedBudget_feasible_right h
+  have h16l : (16 : Rat) ≤ r := by exact_mod_cast h1
+  have h16r : (16 : Rat) ≤ s := by exact_mod_cast h2
+  have hgt : (16 : Rat) < r ∨ (16 : Rat) < s := by
+    by_contra hcontra
+    push Not at hcontra
+    have : r ≤ 16 ∧ s ≤ 16 := by exact_mod_cast hcontra
+    have hboth : r = 16 ∧ s = 16 := by omega
+    exact hrs hboth
+  rcases hgt with hgt_l | hgt_r
+  · have hleft : (16 : Rat) * c_left < r * c_left := mul_lt_mul_of_pos_right hgt_l hl
+    have hle_r : (16 : Rat) * c_right ≤ s * c_right := mul_le_mul_of_nonneg_right h16r (by exact le_of_lt hr)
+    linarith
+  · have hright : (16 : Rat) * c_right < s * c_right := mul_lt_mul_of_pos_right hgt_r hr
+    have hle_l : (16 : Rat) * c_left ≤ r * c_left := mul_le_mul_of_nonneg_right h16l (by exact le_of_lt hl)
+    linarith
+
+/-- **The collision certified budget is the terminal collision budget.**
+    `collisionCertifiedBudget r s` (this module's per-candidate collision form)
+    and `terminalBudget r s` (`CostCertificate`'s equal-unit certified budget)
+    are the same scalar: the ideal three-round constant `q3` plus
+    `C(50,2)/2^r + C(49,2)/2^s`. -/
+theorem collisionCertifiedBudget_eq_terminalBudget (r s : Nat) :
+    collisionCertifiedBudget r s = terminalBudget r s := by
+  unfold collisionCertifiedBudget terminalBudget collisionBudget
+    leftCollisionBudget rightCollisionBudget
+  norm_num [Nat.choose, Nat.factorial]
+
+/-- **Weighted collision minimum.**  Every candidate feasible under the collision
+    budget costs at least `min (21·cL + 22·cR) (22·cL + 21·cR)` in riffle units —
+    the weighted minimum is attained at one of the two 43-total pairs, assigning
+    the extra step to the cheaper pile. -/
+theorem collision_weighted_cost_ge_min (r s : Nat)
+    (h : collisionCertifiedBudget r s < 1 / 1000)
+    (c_left c_right : Rat) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) :
+    min ((21 : Rat) * c_left + 22 * c_right) ((22 : Rat) * c_left + 21 * c_right) ≤
+      r * c_left + s * c_right := by
+  have hfe : terminalBudget r s < 1 / 1000 := collisionCertifiedBudget_eq_terminalBudget r s ▸ h
+  have hr21 := terminalBudget_feasible_left hfe
+  have hs21 := terminalBudget_feasible_right hfe
+  have h43 := terminalBudget_feasible_ge_43 hfe
+  have h16l : (21 : Rat) ≤ r := by exact_mod_cast hr21
+  have h16r : (21 : Rat) ≤ s := by exact_mod_cast hs21
+  by_cases h21 : r = 21
+  · -- r = 21: r + s ≥ 43 → s ≥ 22
+    have hs22 : 22 ≤ s := by omega
+    have hR : (22 : Rat) ≤ s := by exact_mod_cast hs22
+    have h1 : (21 : Rat) * c_left ≤ r * c_left := mul_le_mul_of_nonneg_right h16l hl
+    have h2 : (22 : Rat) * c_right ≤ s * c_right := mul_le_mul_of_nonneg_right hR hr
+    have hle : (21 : Rat) * c_left + 22 * c_right ≤ r * c_left + s * c_right := by linarith
+    exact le_trans (min_le_left _ _) hle
+  · -- r ≥ 22: (22, 21) dominates (21, 22) in the weighted sense
+    have hr22 : 22 ≤ r := by omega
+    have h2L : (22 : Rat) ≤ r := by exact_mod_cast hr22
+    have h1 : (22 : Rat) * c_left ≤ r * c_left := mul_le_mul_of_nonneg_right h2L hl
+    have h2 : (21 : Rat) * c_right ≤ s * c_right := mul_le_mul_of_nonneg_right h16r hr
+    have hle : (22 : Rat) * c_left + 21 * c_right ≤ r * c_left + s * c_right := by linarith
+    exact le_trans (min_le_right _ _) hle
+
+/-- **Weighted witness choice.**  Between the two 43-total feasible pairs,
+    (22, 21) is cheaper than (21, 22) exactly when the left pile is cheaper —
+    the extra step goes to the cheaper pile. -/
+theorem collision_witness_choice (c_left c_right : Rat) :
+    (22 * c_left + 21 * c_right < 21 * c_left + 22 * c_right) ↔ c_left < c_right := by
+  constructor
+  · intro h
+    linarith
+  · intro h
+    linarith
 
 /-- **The selected candidate is feasible.**  The 16+16 schedule (32 total
     riffles) passes the exact-TV budget: `q3 + productTV(50,49,2^16,2^16) < 1/1000`.
