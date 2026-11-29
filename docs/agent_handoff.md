@@ -8,12 +8,17 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 - HEAD: `f3ea033` (LLM resource tally; 3-file weighted-fold commit `1dde7e0`).
 - Fresh `./dev/verify_next_phase.sh`: **green** (70 tests OK, ~11.5 s).
-- This batch landed guide §2.1 (weighted-cost fold): `candBetterCost` /
-  `pickCost` / `foldBestCost` / `bestCandidateCost` / `foldBestCost_spec` /
-  `bestCandidateCost_feas_le` / `bestCandidateCost_16_16` in
-  `Shufflemath/FiniteDeck/Optimizer.lean`. Weighted-cost comparison (exact +
-  collision) and (16,16) selection over `boundedFamily T` are proven; old equal-cost
-  selection theorems unchanged. No new axioms; no sorries.
+- This batch landed guide §2.1 (weighted-cost fold + Pareto frontier):
+  `candBetterCost` / `pickCost` / `foldBestCost` / `bestCandidateCost` /
+  `foldBestCost_spec` / `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`
+  and `paretoDominates` / `paretoFrontierCond` / `paretoFrontier` with
+  `paretoFrontier_mem` / `mem_paretoFrontier` / `paretoFrontier_sublist` /
+  `paretoFrontier_iff` in `Shufflemath/FiniteDeck/Optimizer.lean`. Weighted-cost
+  comparison (exact + collision), (16,16) selection over `boundedFamily T`, and
+  the compiled non-domination frontier are proven; old equal-cost selection
+  theorems unchanged. No new axioms; no sorries. Full evaluation of the
+  frontier at production sizes stays with the Python evaluator (impractical in
+  Lean: each comparison costs an exact product-TV evaluation).
 - Matrix/status: L4 selection, L4 cost/frontier, L3c/D direct baseline, L2a/L2b/L3a/L3b/L4 every-candidate/L5 structural landed. Still open/partial: L2c, L2d (finite pre/post + multi-round), L4 Pareto/report, L5 quantitative (66-riffle witness), L5 bias (partial), L6 core (G5/G6 partial; G7 open/not excluded), L6 audit (partial).
 - Next pick (per guide §2.1 and §0): Pareto frontier + compiled report — filter candidates not strictly dominated via `List.mem_filter`/`List.any`, prove membership; wire the direct-baseline candidate in (`DirectBaseline`) and emit the 99-card report over the explicit finite family. Do not claim completion; open rows remain.
 - Ignore: ProfileCount/A1.2 (operator-excluded), G9, spectral theory, empirical fitting.
