@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `05955bf`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s;
+- HEAD: `1d44cb8`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.6 s;
   the boundary block and expectation modules are now in the targeted list and the
   aggregator).
 - Landed: **L5 quantitative §4.2 expectation** — `BoundaryExpectation.lean`: the
@@ -24,6 +24,20 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   `E|B| ≤ n * pmax` (`expectedBlockCard_biased`). Standard axioms only.
 - (§4.1 boundary-block characterization recorded at `e0cea73`; §4.3 tie-rank coupling
   and §4.4 two-pile random-size remain open.)
+- Landed (committed `1d44cb8`): **L5 quantitative §4.3 deterministic prefix facts** —
+  `StablePrefix.lean` (new module, imported from `Shufflemath.lean`): the
+  stable-sort prefix definition `selectedPrefix` (positions with `rankVal` < k;
+  `min k n` elements — `selectedPrefix_card`), the two counting bounds
+  (`rankVal_le_labelBelowCount`, `rankVal_ge_labelLeCount`, via the key-order
+  trichotomy), the boundary-block facts `selectedPrefix_of_label_lt` (all positions
+  below the boundary label are selected) and `selectedPrefix_of_label_gt` (all
+  positions above are excluded), the exact counting identity
+  `rankVal_eq_labelBelow_add_sameBelow`
+  (`rankVal i = L(ell i) + sameLabelBelowCount i`) and the exact membership
+  characterization `selectedPrefix_mem_iff`. Standard axioms only. Remaining:
+  the tie-rank (`tieRank`) variant of these facts and the conditional
+  disagreement expectation/TV bound (the injective case collapses to the plain
+  rank via `tieRank_eq_rankEquiv_inj`), then §4.4.
 - Landed (committed `e0cea73`): **L5 quantitative §4.1** — `BoundaryBlock.lean`: the
   deterministic boundary-block characterization (definition, membership, uniqueness,
   empty-or-fiber-full, cardinality, empty iff) plus the key equivalence
