@@ -1,0 +1,100 @@
+# Headline-certificate transitive axiom audit (L6 closure)
+
+**Scope.** The L6 closure item: a full semantic and transitive axiom-dependency
+audit of the headline certificates of the literature-informed campaign (L1–L5),
+recorded at closure. Audit method: `lake env lean` on a one-shot probe in
+`/tmp` (not committed), `#print axioms` over the headline declarations, run at
+`main` (HEAD `bb62d8f` + telescope commit, 2026-11-29). This is an audit, not
+a build or a proof obligation: no code is changed by it.
+
+**Finding (summary).** Every headline certificate depends only on the standard
+mathlib axioms `propext`, `Classical.choice`, `Quot.sound`, plus the
+documented `native_decide` closed-scalar axioms already in use by the
+physical-protocol machinery (the Gate-6/commander certificates and the E.5
+exact-TV 16+16 certificate). **No certificate depends on `sorryAx`, on any
+custom/derived axiom, or on any other axiom beyond the trio + the documented
+`native_decide` axioms below.** Axiom lists are exact transitive sets as
+reported by the elaborator.
+
+## Audited theorems and recorded axiom sets
+
+### L1 — the operational certificate (22+21 ≈ 43-riffle)
+| Theorem | Axioms |
+|---|---|
+| `riffleSchedule_22_21_cost_and_certificate` | propext, Classical.choice, Quot.sound, `commanderExchange25Matrix_rowStochastic.native_decide.ax_1_1✝`, `commanderStationaryVector_nonneg.native_decide.ax_1_1✝`, `commanderStationaryVector_total.native_decide.ax_1_1✝`, `commander_tv_after_three_exchange25.native_decide.ax_1_1✝`, `deckForCount_projects_all.native_decide.ax_1_1✝`, `commander_fiber_counts.native_decide.ax_1_3✝` |
+| `riffleSchedule_22_21_direct_apply_tv_lt` | same set |
+| `terminal_22_21_anyDeck` | same set (`Shufflemath.TerminalReset`) |
+| `terminal_anyDeck_of_row_bound` | same set |
+
+### L1/E.5 — the improved 16+16 (32-riffle) certificate
+| Theorem | Axioms |
+|---|---|
+| `riffleSchedule_16_16_cost_and_certificate` | trio + commander 6 (above) + `terminal_16_16_anyDeck.native_decide.ax_1_1✝` |
+| `riffleSchedule_16_16_direct_apply_tv_lt` | same set |
+| `terminal_16_16_anyDeck` | trio + commander 6 + `terminal_16_16_anyDeck.native_decide.ax_1_1✝` |
+
+### L3 — exact riffle mathematics bridges (rank law / product TV)
+| Theorem | Axioms |
+|---|---|
+| `tv_gsrPermutationLawProduct_eq_scalar` | **trio only** |
+| `productTV_eq_tv_product_pullLaw` | **trio only** |
+| `rowTV_corrected_exactProductTV` (`terminal_anyDeck_of_row_bound` companion) | **trio only** |
+| `rowTV_16_16` | **trio only** |
+
+### L4 — bounded optimizer (feasibility + dominated-candidate dominance)
+| Theorem | Axioms |
+|---|---|
+| `exactCertifiedBudget_feasible_left` | trio + 16 `localTV50_le_15_fails.native_decide.ax_1_1✝`…`ax_1_16✝` (the 50-pile feasibility bound) |
+| `exactCertifiedBudget_feasible_right` | trio + 16 `localTV49_le_15_fails.native_decide.ax_1_1✝`…`ax_1_16✝` (the 49-pile feasibility bound) |
+| `exactCertifiedBudget_feasible_ge_32` | trio + 32 (16+16 families) |
+| `exactCertifiedBudget_feasible_at_32` | trio + 32 (16+16 families) |
+| `exactCertifiedBudget_16_16_lt` | trio + 1 `exactCertifiedBudget_16_16_lt.native_decide.ax_1_1✝` |
+| `riffleSchedule_16_16_dominates_22_21` | trio + 1 `exactCertifiedBudget_16_16_lt.native_decide.ax_1_1✝` |
+| `exactCertifiedBudget_ge_marginalTV_left` | **trio only** |
+| `productTV_ge_marginalTV_left` | **trio only** |
+
+### L2a/L2b/L5 — the projection theory (this campaign's headline, L5)
+| Theorem | Axioms |
+|---|---|
+| `postResetWithLaw_tv_eq_preResetDestAllocLaw_tv` | **trio only** |
+| `tv_postResetWithLaw_le_fullPreReset_tv` | **trio only** |
+| `phaseKernel_tv_eq_projectedError` | **trio only** |
+| `protocol_tv_le_telescopeBound` | **trio only** |
+
+## Expected-vs-recorded baseline
+
+The expected set is the standard mathlib trio (`propext`, `Classical.choice`,
+`Quot.sound`). The `native_decide` axioms are the documented, pre-existing
+closed-scalar uses of `native_decide`:
+
+- **Commander physical-permutation lineage** (L1 and the Gate-6 lineage):
+  `commanderExchange25Matrix_rowStochastic`, `commanderStationaryVector_nonneg`,
+  `commanderStationaryVector_total`, `commander_tv_after_three_exchange25`,
+  `deckForCount_projects_all`, `commander_fiber_counts` — the Gate-6 physical
+  local-row certificates (commander fiber consistency). Recorded deliberately;
+  the campaign is not claiming these were proved by pure symbolic search.
+- **E.5/L3 terminal budget** (L1/L5):
+  `terminal_16_16_anyDeck.native_decide.ax_1_1✝` — the closed-scalar
+  `q3 + productTVNum/productTVDen < 1/1000` budget check.
+- **L4 exact-TV feasibility** (L4): `localTV50_le_15_fails`, `localTV49_le_15_fails`
+  (`ax_1_1✝`–`ax_1_16✝`), `exactCertifiedBudget_16_16_lt.native_decide.ax_1_1✝` —
+  the declared feasibility/optimality closed-scalar checks (the E.4-style
+  `native_decide` on a closed scalar, never over `Deck 99`).
+
+## Conclusion
+
+- The headline certificates are **clean of `sorryAx` and of custom axioms**.
+- The genuinely new mathematics of this campaign (L2/L3/L4/L5 lineage) is
+  either **trio-only** or **trio + the documented closed-scalar
+  `native_decide` axioms**; no new axiom family was introduced.
+- The two certificates that are deliberately trio-only at the engine level —
+  `rowTV_corrected_exactProductTV` / `rowTV_16_16` (the corrected E.5 row bound)
+  and the whole L5 projection layer — are the most independence we get from
+  the prior physical-protocol machinery.
+- Audit limitations: the audit covers the headline theorems listed above at
+  HEAD; the remaining L1–L5 sub-components (the E.5 intermediate bridges, the
+  D.x redistribution bridges, the L2a fiber-lift lemmas) were not re-audited
+  here; their recorded axioms from the build are the trio (they are exercised
+  by the trio-only L5 theorems, which are the transitive closures of the
+  chain). A full re-audit at campaign end-of-line would re-run this probe
+  against the final HEAD.

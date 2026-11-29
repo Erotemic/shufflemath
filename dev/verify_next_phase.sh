@@ -91,7 +91,14 @@ lake build \
   Shufflemath.FiniteDeck.CostCertificate \
   Shufflemath.FiniteDeck.MixingBound \
   Shufflemath.FiniteDeck.ExchangeFiber \
-  Shufflemath.FiniteDeck.RiffleSchedule
+  Shufflemath.FiniteDeck.RiffleSchedule \
+  Shufflemath.FiniteDeck.Redistribution \
+  Shufflemath.FiniteDeck.ExactTV \
+  Shufflemath.FiniteDeck.LabelFiberCount \
+  Shufflemath.FiniteDeck.EulerianBridge \
+  Shufflemath.FiniteDeck.Optimizer \
+  Shufflemath.FiniteDeck.PreResetProjection \
+  Shufflemath.FiniteDeck.MultiPhaseTelescope
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace
