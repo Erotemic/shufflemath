@@ -98,7 +98,6 @@ public import Shufflemath.FiniteDeck.Optimizer
 public import Shufflemath.FiniteDeck.PreResetProjection
 public import Shufflemath.FiniteDeck.BiasedRankLaw
 public import Shufflemath.FiniteDeck.BoundaryBlock
-public import Shufflemath.FiniteDeck.ProfileCount
 
 public import Shufflemath.FiniteDeck.MultiPhaseTelescope
 public import Shufflemath.FiniteDeck.MultiRoundCertificate
