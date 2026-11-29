@@ -168,7 +168,12 @@ theorem. Attribution uses keys from `references.bib` (see
   (1 - w_star(observe D))`, instantiating `tv_finiteActual_le_ideal_add_budgets`
   with the identity-start ideal leg, closing the previously-parked `sorry`;
   and `tv_finiteActual_le_ideal_add_budgets_capped` — the trivial cap-1
-  general-start instantiation (`H = 1` via `Dist.tv_le_one`).)
+  general-start instantiation (`H = 1` via `Dist.tv_le_one`); and the D.5
+  repeated-cut foundation is landed: `twoPile_preReset_mass_closed` — the
+  per-allocation pre-reset membership mass at any allocation `A` whose movement
+  cells are the two-pile table `twoPileTable N m k` is exactly
+  `1 / (choose(m,k) · choose(N−m,k))` (the D.5 `prod_z t_z! / prod_i n_i!` form
+  specialized to the two-pile table).)
 - L3: Bayer–Diaconis shifted-subset label-fiber count, Worpitzky recurrence,
   exact product TV. The executable arithmetic core landed; the semantic
   bridge (E.1–E.4) remains open.

@@ -1670,6 +1670,75 @@ theorem ideal_tv_twoPile_refl (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 
     (twoPileSwap_movement_table N m k hm hk0 hk1)
     (twoPileSwap_mem_shell N m k hm hk0 hk1)
 
+/-- **The two-pile pre-reset membership mass** (D.5, repeated fixed-`k` cuts):
+at any destination allocation `A` whose movement cells are the two-pile
+table `twoPileTable N m k`, the pre-reset membership mass is exactly
+`1 / (choose(m,k) · choose(N−m,k))` — the per-allocation mass of the
+fixed-`k` repeated-cut pre-reset law (the doc's standard identity for
+repeated fixed-`k` cuts, `prod_z t_z! / prod_i n_i!` in the two-pile case). -/
+theorem twoPile_preReset_mass_closed (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (d D : Deck N)
+    (A : Allocation N 2 (fun j => (twoPilePartition N m j).card))
+    (hCard : ∀ z, (positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) D z).card =
+      (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+        (twoPilePartition N m) A z).card)
+    (htk : (fun z => (positionCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) D z).card) = twoPileTable N m k) :
+    Dist.mass (precutDestAllocLaw (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d D) A =
+      1 / ((Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat)) := by
+  rw [precutDestAllocLaw_mass (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d D A hCard]
+  have htable : (∏ z : Fin 2 × Fin 2, Nat.factorial ((cardCells
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+        (twoPilePartition N m) A z).card)) =
+      Nat.factorial (m - k) * Nat.factorial k * Nat.factorial k * Nat.factorial (N - m - k) := by
+    have hz : ∀ z, (cardCells (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+        (twoPilePartition N m) A z).card = twoPileTable N m k z := by
+      intro z
+      rw [← hCard z]
+      exact congrFun htk z
+    have hfact : (∏ z : Fin 2 × Fin 2, Nat.factorial ((cardCells
+        (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d
+        (twoPilePartition N m) A z).card)) =
+        (∏ z : Fin 2 × Fin 2, Nat.factorial (twoPileTable N m k z)) := by
+      apply Finset.prod_congr rfl
+      intro z _
+      congr 1
+      exact hz z
+    rw [hfact, twoPile_table_prod_fact]
+  have hnum : (∏ i : Fin 2, Nat.factorial ((twoPilePartition N m i).card)) =
+      Nat.factorial m * Nat.factorial (N - m) := twoPilePartition_prod_n N m hm
+  rw [hnum, htable]
+  push_cast
+  have h1 : (Nat.choose m k : Rat) * (Nat.factorial k : Rat) *
+      (Nat.factorial (m - k) : Rat) = Nat.factorial m := by
+    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hk0
+  have h2 : (Nat.choose (N - m) k : Rat) * (Nat.factorial k : Rat) *
+      (Nat.factorial (N - m - k) : Rat) = Nat.factorial (N - m) := by
+    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hk1
+  have hposA : (Nat.factorial m : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos m)
+  have hposB : (Nat.factorial (N - m) : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos (N - m))
+  have hposF : (Nat.factorial k : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos k)
+  have hposM : (Nat.factorial (m - k) : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos (m - k))
+  have hposK : (Nat.factorial (N - m - k) : Rat) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.factorial_pos (N - m - k))
+  have hposMA : (Nat.factorial (m - k) : Rat) * (Nat.factorial k : Rat) ≠ 0 :=
+    mul_ne_zero hposM hposF
+  have hposNK : (Nat.factorial (N - m - k) : Rat) * (Nat.factorial k : Rat) ≠ 0 :=
+    mul_ne_zero hposK hposF
+  have hchooseMk : (Nat.choose m k : Rat) =
+      (Nat.factorial m : Rat) / ((Nat.factorial k : Rat) * (Nat.factorial (m - k) : Rat)) := by
+    rw [eq_div_iff (mul_ne_zero hposF hposM)]
+    linear_combination h1
+  have hchooseNK : (Nat.choose (N - m) k : Rat) =
+      (Nat.factorial (N - m) : Rat) / ((Nat.factorial k : Rat) * (Nat.factorial (N - m - k) : Rat)) := by
+    rw [eq_div_iff (mul_ne_zero hposF hposK)]
+    linear_combination h2
+  rw [hchooseMk, hchooseNK]
+  field_simp
+
+
 /-! ### The two-pile characterization (D.5)
 
 With source and destination both equal-capacity piles (`m` and `N−m`), the four
