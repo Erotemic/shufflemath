@@ -679,6 +679,74 @@ theorem twoPile_prefixTV_le_union_fair (aL aR : Nat) (ha : 0 < aL) (hb : 0 < aR)
       (m : Rat) / (4 * (aL : Rat)) + (n : Rat) / (4 * (aR : Rat)) := by ring
   rwa [h2] at h
 
+/-- **Random-size cut (§4.4)**: the `wK`-averaged fair prefix union bound.
+For the two-pile random-size cut law `wK` over the valid cut sizes `k`, the total
+variation between the tie-broken-prefix mixture and the plain-prefix mixture is at most
+`m/(4·aL) + n/(4·aR)` — the per-`k` fair bound averaged with `wK`.  Because the per-`k`
+bound is independent of `k`, the average collapses to the same bound.  This is the
+parallel of `twoPile_prefixTV_le_union_fair` at the level of the k-sampled prefix law,
+and is the per-`k`-uniform form used by the wK-mixture argument of the §4.4 metric coupling. -/
+theorem twoPile_prefixTV_le_union_wK (aL aR : Nat) (ha : 0 < aL) (hb : 0 < aR)
+    (N m : Nat) (hm : m ≤ N) (hnm : 0 < m) (hnr : 0 < N - m) :
+    Dist.tv
+      (FiniteKernel.apply (twoPileWK N m hm)
+        (fun kk => (twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+          (fun z => (tieRankSelected m aL hnm kk.val z.1.1 z.1.2,
+                     tieRankSelected (N - m) aR hnr kk.val z.2.1 z.2.2))))
+      (FiniteKernel.apply (twoPileWK N m hm)
+        (fun kk => (twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+          (fun z => (selectedPrefix m aL hnm kk.val z.1.1,
+                     selectedPrefix (N - m) aR hnr kk.val z.2.1))))
+      ≤ (m : Rat) / (4 * (aL : Rat)) + ((N - m : Nat) : Rat) / (4 * (aR : Rat)) := by
+  have h1 := Dist.pairedMixtureTV (twoPileWK N m hm)
+    (fun kk => (twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+      (fun z => (tieRankSelected m aL hnm kk.val z.1.1 z.1.2,
+                 tieRankSelected (N - m) aR hnr kk.val z.2.1 z.2.2)))
+    (fun kk => (twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+      (fun z => (selectedPrefix m aL hnm kk.val z.1.1,
+                 selectedPrefix (N - m) aR hnr kk.val z.2.1)))
+  have hbound : ∀ kk : TwoPileK N m,
+      Dist.tv ((twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+        (fun z => (tieRankSelected m aL hnm kk.val z.1.1 z.1.2,
+                   tieRankSelected (N - m) aR hnr kk.val z.2.1 z.2.2)))
+        ((twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+          (fun z => (selectedPrefix m aL hnm kk.val z.1.1,
+                     selectedPrefix (N - m) aR hnr kk.val z.2.1)))
+        ≤ (m : Rat) / (4 * (aL : Rat)) + ((N - m : Nat) : Rat) / (4 * (aR : Rat)) := by
+    intro kk
+    have hkKm : kk.val ≤ m := by
+      have h := kk.isLt
+      have hmin := min_le_left m (N - m)
+      omega
+    have hkK : kk.val ≤ N - m := by
+      have h := kk.isLt
+      have hmin := min_le_right m (N - m)
+      omega
+    exact twoPile_prefixTV_le_union_fair aL aR ha hb m (N - m) hnm hnr kk.val kk.val hkKm hkK
+  calc Dist.tv (FiniteKernel.apply (twoPileWK N m hm)
+        (fun kk => (twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+          (fun z => (tieRankSelected m aL hnm kk.val z.1.1 z.1.2,
+                     tieRankSelected (N - m) aR hnr kk.val z.2.1 z.2.2))))
+        (FiniteKernel.apply (twoPileWK N m hm)
+          (fun kk => (twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+            (fun z => (selectedPrefix m aL hnm kk.val z.1.1,
+                       selectedPrefix (N - m) aR hnr kk.val z.2.1))))
+      ≤ ∑ kk : TwoPileK N m, Dist.mass (twoPileWK N m hm) kk *
+        Dist.tv ((twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+          (fun z => (tieRankSelected m aL hnm kk.val z.1.1 z.1.2,
+                     tieRankSelected (N - m) aR hnr kk.val z.2.1 z.2.2)))
+        ((twoPileFairPrefixSource aL aR ha hb m (N - m) hnm hnr).map
+          (fun z => (selectedPrefix m aL hnm kk.val z.1.1,
+                     selectedPrefix (N - m) aR hnr kk.val z.2.1))) := h1
+    _ ≤ ∑ kk : TwoPileK N m, Dist.mass (twoPileWK N m hm) kk *
+        ((m : Rat) / (4 * (aL : Rat)) + ((N - m : Nat) : Rat) / (4 * (aR : Rat))) := by
+        refine Finset.sum_le_sum ?_
+        intro kk _
+        exact mul_le_mul_of_nonneg_left (hbound kk) (Dist.mass_nonneg _ _)
+    _ = (m : Rat) / (4 * (aL : Rat)) + ((N - m : Nat) : Rat) / (4 * (aR : Rat)) := by
+        rw [← Finset.sum_mul]
+        rw [Dist.sum_mass, one_mul]
+
 /-- **Zero at the endpoints (§4.4)**: when each pile's cut is at one of its endpoints
 (`kL = 0` or `kL = m`; `kR = 0` or `kR = n`), the tie-broken and plain prefixes agree
 pointwise, so the joint TV vanishes. At `k = 0` this is the `k = 0` cut; at
