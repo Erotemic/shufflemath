@@ -6,9 +6,13 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `105b593`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.6 s;
-  the boundary block and expectation modules are now in the targeted list and the
-  aggregator).
+- HEAD: `3c89939`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.6 s;
+  the §4.3/boundary-block modules and the new §4.3 conditional-TV module
+  (`ConditionalTV.lean`, in the aggregator and the targeted list) are all in the
+  build). Landed this session: the §4.3 **exact conditional disagreement-TV
+  layer** (`ConditionalTV.lean`) — the exact disagreement identity
+  `disagreementProbability = 1 − 1 / choose b t`, the sharp conditional TV bound
+  `tv ≤ 1 − 1 / choose b t`, and the small-case bound `disagreementProbability ≤ b/4`.
 - Landed: **L5 quantitative §4.2 expectation** — `BoundaryExpectation.lean`: the
   inverse-from-restriction construction (`fullFromRest` / `dummyFromRest` /
   `statOfRest`), the count identities (`restBelowCount_fullFromRest` /
