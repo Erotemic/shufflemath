@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `de8462a`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s;
+- HEAD: `8de3f94`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s;
   the §4.3/boundary-block modules and the new §4.3 conditional-TV module
   (`ConditionalTV.lean`, in the aggregator and the targeted list) are all in the
   build). Landed this session: the §4.3 **exact conditional disagreement-TV
