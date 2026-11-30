@@ -1695,6 +1695,55 @@ theorem twoPile_rightUnmoved_card (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (
   omega
 
 
+/-- **k = 0 endpoint — pile 0 membership (§4.4)**: at the zero cut, pile 0 of
+the cut deck is exactly the left-pile cards (positions `[0, m)`). -/
+theorem twoPile_obsAlloc_zero_mem_start_k0 (N m : Nat) (hm : m ≤ N) (e : Deck N) (x : Fin N) :
+    x ∈ pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m 0 hm (Nat.zero_le m) (Nat.zero_le (N - m))).trans e)) ⟨0, by decide⟩ ↔
+      (e.symm x).val < m := by
+  rw [twoPile_obsAlloc_zero_mem_start N m 0 hm (Nat.zero_le m) (Nat.zero_le (N - m)) e x]
+  simp only [Nat.sub_zero, Nat.add_zero]
+  omega
+
+/-- **k = 0 endpoint — pile 1 membership (§4.4)**: at the zero cut, pile 1 of
+the cut deck is exactly the right-pile cards (positions `[m, N)`). -/
+theorem twoPile_obsAlloc_one_mem_start_k0 (N m : Nat) (hm : m ≤ N) (e : Deck N) (x : Fin N) :
+    x ∈ pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m 0 hm (Nat.zero_le m) (Nat.zero_le (N - m))).trans e)) ⟨1, by decide⟩ ↔
+      m ≤ (e.symm x).val := by
+  rw [twoPile_obsAlloc_one_mem_start N m 0 hm (Nat.zero_le m) (Nat.zero_le (N - m)) e x]
+  simp only [Nat.sub_zero, Nat.add_zero]
+  omega
+
+/-- **k = 0 endpoint — pile 0 card set (§4.4)**: at the zero cut, pile 0 of the
+cut deck is exactly the left-pile cards. -/
+theorem twoPile_obsAlloc_zero_card_at_k0 (N m : Nat) (hm : m ≤ N) (e : Deck N) :
+    pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m 0 hm (Nat.zero_le m) (Nat.zero_le (N - m))).trans e)) ⟨0, by decide⟩ =
+      (Finset.univ : Finset (Fin N)).filter fun x => (e.symm x).val < m := by
+  ext x
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact twoPile_obsAlloc_zero_mem_start_k0 N m hm e x
+
+/-- **k = 0 endpoint — pile 1 card set (§4.4)**: at the zero cut, pile 1 of the
+cut deck is exactly the right-pile cards. -/
+theorem twoPile_obsAlloc_one_card_at_k0 (N m : Nat) (hm : m ≤ N) (e : Deck N) :
+    pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m 0 hm (Nat.zero_le m) (Nat.zero_le (N - m))).trans e)) ⟨1, by decide⟩ =
+      (Finset.univ : Finset (Fin N)).filter fun x => m ≤ (e.symm x).val := by
+  ext x
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact twoPile_obsAlloc_one_mem_start_k0 N m hm e x
+
+/-- **k = 0 endpoint — the cut is the identity (§4.4)**: at the zero cut the
+observed allocation of the cut deck is exactly the start-deck observed
+allocation — the zero-at-endpoints leg of the two-pile coupling. -/
+theorem twoPile_obsAlloc_k0_eq (N m : Nat) (hm : m ≤ N) (e : Deck N) :
+    obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m 0 hm (Nat.zero_le m) (Nat.zero_le (N - m))).trans e) =
+    obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm) e := by
+  rw [twoPileSwap_zero_eq_refl, Equiv.refl_trans]
+
 /-- `(0,0)` cell pointwise law: position `v` lies in cell `(0,0)` iff `v.val < m − k`. -/
 theorem twoPileSwap_cell_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (v : Fin N) :
     (v.val < m ∧ (twoPileSwap N m k hm hk0 hk1 v).val < m) ↔ v.val < m - k := by

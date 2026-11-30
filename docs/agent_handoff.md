@@ -6,7 +6,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
-- HEAD: `62c21e8`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s;
+- HEAD: `de8462a`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s;
   the §4.3/boundary-block modules and the new §4.3 conditional-TV module
   (`ConditionalTV.lean`, in the aggregator and the targeted list) are all in the
   build). Landed this session: the §4.3 **exact conditional disagreement-TV
@@ -181,6 +181,13 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   (the `[m, m+k)` prefix sent to the left), `twoPile_leftUnmoved` (`[0, m−k)` stays left),
   `twoPile_rightUnmoved` (`[m+k, N)` stays right)); the card-level membership forms
   (`twoPile_obsAlloc_zero_mem_start` / `twoPile_obsAlloc_one_mem_start` — card `x` lands in pile 0 iff its start-deck position is in the un-moved left block or the incoming right prefix; in pile 1 iff it is in the left suffix or the un-moved right block); the split image forms (`twoPile_obsAlloc_zero_card_start_split` / `twoPile_obsAlloc_one_card_start_split` — pile 0's card set is exactly `leftUnmoved ∪ rightSelected`, pile 1's is exactly `leftSelected ∪ rightUnmoved`); and the card-count facts (`twoPile_leftSelected_card` / `twoPile_rightSelected_card` (`= k`) / `twoPile_leftUnmoved_card` (`= m − k`) / `twoPile_rightUnmoved_card` (`= N − m − k`)). These are the relation the §4.4 product-triangle proof needs (the per-pile selected pair mapped to destination membership via the cut). Standard axioms only.
+- Landed (this session, §4.4 zero-at-endpoints leg): the **k = 0 endpoint facts**
+  in `Redistribution.lean` — `twoPile_obsAlloc_zero_mem_start_k0` / `twoPile_obsAlloc_one_mem_start_k0`
+  (card `x` lands in pile 0 iff its start-deck position is below `m`; in pile 1 iff at least `m` —
+  the zero cut moves nothing), `twoPile_obsAlloc_zero_card_at_k0` / `twoPile_obsAlloc_one_card_at_k0`
+  (pile-0 card set = the left-pile cards; pile-1 card set = the right-pile cards) and
+  `twoPile_obsAlloc_k0_eq` (at k = 0 the observed allocation of the cut deck is exactly the
+  start-deck observed allocation — the zero-at-endpoints base of the §4.4 coupling). Standard axioms only.
 - Next pick: L5 quantitative projection, **§4.4 two-pile random-size + 66 witness**
   (the §4.3 conditional disagreement-TV bound, `ConditionalTV.lean`, is landed —
   the disagreement-expectation remainder of §4.3 is closed)
