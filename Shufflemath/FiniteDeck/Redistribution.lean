@@ -1517,6 +1517,184 @@ theorem twoPile_obsAlloc_one_mem (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (h
   exact twoPilePartition_mem_one N m hm _
 
 
+/-- **Card-level left-pile membership (§4.4)**: card `x` lands in the left pile
+of the cut deck iff its start-deck position is in the un-moved part of the
+left pile (below `m − k`) or in the incoming right prefix (`[m, m + k)`). -/
+theorem twoPile_obsAlloc_zero_mem_start (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (e : Deck N) (x : Fin N) :
+    x ∈ pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨0, by decide⟩ ↔
+      (e.symm x).val < m - k ∨ (m ≤ (e.symm x).val ∧ (e.symm x).val < m + k) := by
+  classical
+  rw [twoPile_obsAlloc_zero_mem N m k hm hk0 hk1 e x]
+  by_cases ha : m - k ≤ (e.symm x).val ∧ (e.symm x).val < m
+  · rw [twoPileSwap_blockA_val N m k hm hk0 hk1 ha]
+    omega
+  · by_cases hb : m ≤ (e.symm x).val ∧ (e.symm x).val < m + k
+    · rw [twoPileSwap_blockB_val N m k hm hk0 hk1 hb]
+      omega
+    · rw [twoPileSwap_else_val N m k hm hk0 hk1 ⟨ha, hb⟩]
+      omega
+
+/-- **Card-level right-pile membership (§4.4)**: card `x` lands in the right
+pile of the cut deck iff its start-deck position is in the left suffix being
+sent right (`[m − k, m)`) or in the un-moved part of the right pile (at least
+`m + k`). -/
+theorem twoPile_obsAlloc_one_mem_start (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (e : Deck N) (x : Fin N) :
+    x ∈ pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨1, by decide⟩ ↔
+      (m - k ≤ (e.symm x).val ∧ (e.symm x).val < m) ∨ m + k ≤ (e.symm x).val := by
+  classical
+  rw [twoPile_obsAlloc_one_mem N m k hm hk0 hk1 e x]
+  by_cases ha : m - k ≤ (e.symm x).val ∧ (e.symm x).val < m
+  · rw [twoPileSwap_blockA_val N m k hm hk0 hk1 ha]
+    omega
+  · by_cases hb : m ≤ (e.symm x).val ∧ (e.symm x).val < m + k
+    · rw [twoPileSwap_blockB_val N m k hm hk0 hk1 hb]
+      omega
+    · rw [twoPileSwap_else_val N m k hm hk0 hk1 ⟨ha, hb⟩]
+      omega
+
+
+/-- The **left-pile selected pair**: the `[m − k, m)` suffix of the left pile
+in the start deck — the cards sent from the left pile to the right by the
+cut. -/
+def twoPile_leftSelected (N m k : Nat) (_hm : m ≤ N) (_hk0 : k ≤ m) (e : Deck N) : Finset (Fin N) :=
+  (Finset.univ : Finset (Fin N)).filter fun x => m - k ≤ (e.symm x).val ∧ (e.symm x).val < m
+
+/-- The **right-pile selected pair**: the `[m, m + k)` prefix of the right
+pile in the start deck — the cards sent from the right pile to the left by
+the cut. -/
+def twoPile_rightSelected (N m k : Nat) (_hm : m ≤ N) (_hk1 : k ≤ N - m) (e : Deck N) : Finset (Fin N) :=
+  (Finset.univ : Finset (Fin N)).filter fun x => m ≤ (e.symm x).val ∧ (e.symm x).val < m + k
+
+/-- The **left-pile un-moved block**: the `[0, m − k)` positions of the start
+deck — the cards that stay in the left pile. -/
+def twoPile_leftUnmoved (N m k : Nat) (_hm : m ≤ N) (_hk0 : k ≤ m) (e : Deck N) : Finset (Fin N) :=
+  (Finset.univ : Finset (Fin N)).filter fun x => (e.symm x).val < m - k
+
+/-- The **right-pile un-moved block**: the `[m + k, N)` positions of the start
+deck — the cards that stay in the right pile. -/
+def twoPile_rightUnmoved (N m k : Nat) (_hm : m ≤ N) (_hk1 : k ≤ N - m) (e : Deck N) : Finset (Fin N) :=
+  (Finset.univ : Finset (Fin N)).filter fun x => m + k ≤ (e.symm x).val
+
+/-- **Card-level split of the left pile (§4.4)**: the left pile of the cut
+deck is exactly the un-moved left-pile block joined with the incoming
+right-pile selected pair. -/
+theorem twoPile_obsAlloc_zero_card_start_split (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (e : Deck N) :
+    pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨0, by decide⟩ =
+      twoPile_leftUnmoved N m k hm hk0 e ∪ twoPile_rightSelected N m k hm hk1 e := by
+  apply Finset.ext
+  intro x
+  simp only [twoPile_leftUnmoved, twoPile_rightSelected,
+    Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+  exact twoPile_obsAlloc_zero_mem_start N m k hm hk0 hk1 e x
+
+/-- **Card-level split of the right pile (§4.4)**: the right pile of the cut
+deck is exactly the left-pile selected pair joined with the un-moved
+right-pile block. -/
+theorem twoPile_obsAlloc_one_card_start_split (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (e : Deck N) :
+    pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨1, by decide⟩ =
+      twoPile_leftSelected N m k hm hk0 e ∪ twoPile_rightUnmoved N m k hm hk1 e := by
+  apply Finset.ext
+  intro x
+  simp only [twoPile_leftSelected, twoPile_rightUnmoved,
+    Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+  exact twoPile_obsAlloc_one_mem_start N m k hm hk0 hk1 e x
+
+
+/-- The left-pile selected pair has exactly `k` cards — the `[m − k, m)`
+position block has `k` elements, and `e` is a bijection, hence so is its
+image. -/
+theorem twoPile_leftSelected_card (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (e : Deck N) :
+    (twoPile_leftSelected N m k hm hk0 e).card = k := by
+  classical
+  have himage : twoPile_leftSelected N m k hm hk0 e =
+      ((Finset.univ : Finset (Fin N)).filter (fun y => m - k ≤ y.val ∧ y.val < m)).image e := by
+    apply Finset.ext
+    intro x
+    unfold twoPile_leftSelected
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · intro hx
+      exact ⟨e.symm x, hx, Equiv.apply_symm_apply e x⟩
+    · rintro ⟨y, hy, rfl⟩
+      rw [Equiv.symm_apply_apply]
+      exact hy
+  rw [himage, Finset.card_image_of_injective _ e.injective]
+  have hh : m - k ≤ m ∧ m ≤ N := ⟨by omega, hm⟩
+  rw [card_univ_filter_val_interval N (m - k) m hh]
+  omega
+
+/-- The right-pile selected pair has exactly `k` cards — the `[m, m + k)`
+position block has `k` elements. -/
+theorem twoPile_rightSelected_card (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (e : Deck N) :
+    (twoPile_rightSelected N m k hm hk1 e).card = k := by
+  classical
+  have himage : twoPile_rightSelected N m k hm hk1 e =
+      ((Finset.univ : Finset (Fin N)).filter (fun y => m ≤ y.val ∧ y.val < m + k)).image e := by
+    apply Finset.ext
+    intro x
+    unfold twoPile_rightSelected
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · intro hx
+      exact ⟨e.symm x, hx, Equiv.apply_symm_apply e x⟩
+    · rintro ⟨y, hy, rfl⟩
+      rw [Equiv.symm_apply_apply]
+      exact hy
+  rw [himage, Finset.card_image_of_injective _ e.injective]
+  have hh : m ≤ m + k ∧ m + k ≤ N := ⟨by omega, by omega⟩
+  rw [card_univ_filter_val_interval N m (m + k) hh]
+  omega
+
+/-- The un-moved left block has exactly `m − k` cards. -/
+theorem twoPile_leftUnmoved_card (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (e : Deck N) :
+    (twoPile_leftUnmoved N m k hm hk0 e).card = m - k := by
+  classical
+  have himage : twoPile_leftUnmoved N m k hm hk0 e =
+      ((Finset.univ : Finset (Fin N)).filter (fun y => y.val < m - k)).image e := by
+    apply Finset.ext
+    intro x
+    unfold twoPile_leftUnmoved
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · intro hx
+      exact ⟨e.symm x, hx, Equiv.apply_symm_apply e x⟩
+    · rintro ⟨y, hy, rfl⟩
+      rw [Equiv.symm_apply_apply]
+      exact hy
+  rw [himage, Finset.card_image_of_injective _ e.injective]
+  have hh : m - k ≤ N := by omega
+  rw [card_univ_filter_val_lt N (m - k) hh]
+
+/-- The un-moved right block has exactly `N − m − k` cards. -/
+theorem twoPile_rightUnmoved_card (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (e : Deck N) :
+    (twoPile_rightUnmoved N m k hm hk1 e).card = N - m - k := by
+  classical
+  have himage : twoPile_rightUnmoved N m k hm hk1 e =
+      ((Finset.univ : Finset (Fin N)).filter (fun y => m + k ≤ y.val)).image e := by
+    apply Finset.ext
+    intro x
+    unfold twoPile_rightUnmoved
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · intro hx
+      exact ⟨e.symm x, hx, Equiv.apply_symm_apply e x⟩
+    · rintro ⟨y, hy, rfl⟩
+      rw [Equiv.symm_apply_apply]
+      exact hy
+  rw [himage, Finset.card_image_of_injective _ e.injective]
+  have hh : m + k ≤ N := by omega
+  rw [card_univ_filter_val_ge N (m + k) hh]
+  omega
+
+
 /-- `(0,0)` cell pointwise law: position `v` lies in cell `(0,0)` iff `v.val < m − k`. -/
 theorem twoPileSwap_cell_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (v : Fin N) :
     (v.val < m ∧ (twoPileSwap N m k hm hk0 hk1 v).val < m) ↔ v.val < m - k := by
