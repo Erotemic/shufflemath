@@ -231,6 +231,50 @@ theorem rankVal_a1 (n : Nat) (_hn : 0 < n) (ℓ : Fin n → Fin 1) (i : Fin n) :
       _ = (Finset.range i.val).card := by rw [himg]
       _ = i.val := Finset.card_range _
 
+/-- **The constant label sequence has rank = position.**  When every card carries the
+   same label `j0` (alphabet size `a` arbitrary, `a ≥ 1`), the flattened key increases
+   with the position (`keyNat n a (fun _ => j0) i = j0.val * n + i.val`), so position
+   `i` has exactly `i.val` keys strictly below it:
+   `rankVal n a (fun _ => j0) i = i.val`.  The rank is exactly the position — the
+   identity permutation regardless of `j0` and `a`.  This is the genuine,
+   non-`native_decide` anchor for the degenerate-case (point-mass) biased rank law. -/
+theorem rankVal_const (n a : Nat) (_hn : 0 < n) (j0 : Fin a) (i : Fin n) :
+    rankVal n a (fun _ => j0) i = i.val := by
+  -- keyBelow n a (fun _ => j0) i = { j : Fin n | j.val < i.val }  (cancel j0.val * n)
+  have hsub : keyBelow n a (fun _ => j0) i =
+      Finset.filter (fun j : Fin n => j.val < i.val) (Finset.univ : Finset (Fin n)) := by
+    ext j
+    simp [keyBelow, Finset.mem_filter, Finset.mem_univ, true_and, keyNat]
+  have hval_inj : Function.Injective (Fin.val : Fin n → ℕ) := fun x y h => Fin.ext h
+  simpa only [rankVal, hsub] using by
+    let S := (Finset.univ : Finset (Fin n)).filter (fun j : Fin n => j.val < i.val)
+    have himg : S.image Fin.val = Finset.range i.val := by
+      dsimp only [S]
+      apply Finset.ext
+      intro k
+      simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, Finset.mem_range]
+      constructor
+      · rintro ⟨j, hj, rfl⟩
+        exact hj.2
+      · rintro hk
+        exact ⟨Fin.mk k (Nat.lt_trans hk i.isLt), ⟨True.intro, hk⟩, rfl⟩
+    calc S.card = (S.image Fin.val).card := (Finset.card_image_of_injective S hval_inj).symm
+      _ = (Finset.range i.val).card := by rw [himg]
+      _ = i.val := Finset.card_range _
+
+/-- **The constant label sequence is mapped to the identity permutation.**
+   When every card carries the same label `j0`, `rankVal` is exactly the position
+   (`rankVal_const`), so the sorted-key permutation `rankEquiv` is the identity —
+   `rankEquiv n a hn (fun _ => j0) = Equiv.refl (Fin n)`.  The genuine anchor for
+   the degenerate-case (point-mass) biased rank law. -/
+theorem rankEquiv_const (n a : Nat) (hn : 0 < n) (j0 : Fin a) :
+    rankEquiv n a hn (fun _ => j0) = Equiv.refl (Fin n) := by
+  apply Equiv.ext
+  intro i
+  unfold rankEquiv
+  apply Fin.ext
+  exact rankVal_const n a hn j0 i
+
 /- **When `a = 1` the stable buckets are the identity:** every card has label `0`,
    so the single bucket (label value `0`) contains the whole deck in original
    order.  `stableBuckets 1 ℓ deck = deck`. -/

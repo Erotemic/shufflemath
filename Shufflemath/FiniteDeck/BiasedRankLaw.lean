@@ -253,4 +253,74 @@ theorem biasedTwoPileKernel_projected_bound (pL pR : Fin a → Rat) (ha : 0 < a)
         (FiniteKernel.apply (Dist.pointMass d) (idealPreResetKernel P hP)) :=
   tv_postResetWithLaw_le_fullPreReset_tv P hP Q hQ _ d D
 
+
+/-! ## The degenerate (point-mass) biased rank law
+
+The point-mass label law concentrates on a single card-label `j0`: every label
+sequence `ℓ` carries mass `∏ i, (if ℓ i = j0 then 1 else 0)`, which is `1` exactly on
+the constant sequence `fun _ => j0` and `0` elsewhere.  Since the sorted-key
+permutation of the constant sequence is the identity (`rankEquiv_const`), the
+biased rank law in this degenerate case is the point mass on the identity
+permutation — the exact concentration the degenerate bound is built from. -/
+
+/-- The point-mass label law: the label value `j0` carries all the mass. -/
+noncomputable def pointLabels (a : Nat) (j0 : Fin a) : Fin a → Rat :=
+  fun j => if j = j0 then 1 else 0
+
+/-- The point-mass label values are nonnegative. -/
+theorem pointLabels_nonneg (a : Nat) (j0 : Fin a) : ∀ i, 0 ≤ pointLabels a j0 i := by
+  intro i
+  simp only [pointLabels]
+  by_cases hi : i = j0
+  · simp [hi]
+  · simp [hi]
+
+/-- The point-mass label values sum to exactly one. -/
+theorem pointLabels_total (a : Nat) (ha : 0 < a) (j0 : Fin a) :
+    ∑ i, pointLabels a j0 i = 1 := by
+  simp [pointLabels]
+
+/-- **Degenerate-case concentration (mass form):** under the point-mass label law,
+the biased rank law has mass exactly `1` at the identity permutation and `0`
+elsewhere.  Proved by unfolding the fiber-sum mass formula, reducing the label
+weight of a non-constant sequence to `0` (one factor is `0`), and evaluating the
+mass of the constant sequence — which is the identity permutation — to `1`. -/
+theorem biasedRankLaw_degenerate_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a)
+    (π : Equiv.Perm (Fin n)) :
+    Dist.mass (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0)) π =
+      if π = Equiv.refl (Fin n) then 1 else 0 := by
+  rw [biasedRankLaw_mass]
+  rw [Finset.sum_eq_single (fun _ => j0)]
+  · simp [pointLabels, rankEquiv_const, eq_comm]
+  · intro ℓ _ hl
+    have hne : ∃ i, ℓ i ≠ j0 := by
+      by_contra hz
+      push Not at hz
+      exact hl (funext fun i => hz i)
+    obtain ⟨i, hi⟩ := hne
+    have hf : (if ℓ i = j0 then (1 : Rat) else 0) = 0 := by simp [hi]
+    rw [Finset.prod_eq_zero (Finset.mem_univ i) hf]
+    simp
+  · intro hmem
+    exact absurd (Finset.mem_univ _) hmem
+
+/-- **Degenerate-case TV formula:** the total variation between the point-mass
+biased rank law and the uniform GSR rank law is one minus the uniform mass at
+the identity permutation.  The uniform mass at the identity is the exact
+choose-form `C(a + n - 1, n) / a^n` (see `gsrPermutationLaw_mass_refl`), so the
+degenerate TV is `1 - C(a + n - 1, n) / a^n` — the exact worst-case bound for the
+per-pile rank-law bound, confirming that a point-mass bias (the largest
+possible per-card bias) drives the rank law to farthest from uniform. -/
+theorem biasedRankLaw_degenerate_tv (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
+    Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
+      (PermutationLaw.gsrPermutationLaw n a ha hn) =
+    1 - Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) := by
+  have hmass : biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0) =
+      Dist.pointMass (Equiv.refl (Fin n)) := by
+    ext π
+    show Dist.mass (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0)) π =
+      Dist.mass (Dist.pointMass (Equiv.refl (Fin n))) π
+    rw [biasedRankLaw_degenerate_mass, Dist.mass_pointMass]
+  rw [hmass, Dist.tv_pointMass]
+
 end Shufflemath

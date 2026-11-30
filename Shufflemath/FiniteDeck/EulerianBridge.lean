@@ -975,5 +975,26 @@ theorem toy_pullLaw_tv_eq_third :
   rw [← localTV_eq_tv_pullLaw]
   native_decide
 
+/-! ## Degenerate-case TV formula in the exact choose form
+
+The point-mass biased rank law concentrates fully on the identity permutation
+(`biasedRankLaw_degenerate_tv`), so its total variation against the uniform GSR
+rank law is one minus the uniform mass at the identity — which is exactly
+`C(a + n - 1, n) / a^n` (`gsrPermutationLaw_mass_refl`). -/
+
+/-- The degenerate-case TV formula in the exact choose form: the point-mass biased
+rank law is at total variation `1 - C(a + n - 1, n) / a^n` from the uniform GSR
+rank law.  This is the exact worst-case bound for the per-pile rank-law bound
+(`TV(biasedRankLaw p, gsrPermutationLaw) ≤ n·pmax/4`), confirming that the
+largest per-card bias drives the rank law to farthest from uniform. -/
+theorem biasedRankLaw_degenerate_tv_choose (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
+    Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
+      (PermutationLaw.gsrPermutationLaw n a ha hn) =
+    1 - (Nat.choose (a + n - 1) n : Rat) / (a ^ n) := by
+  rw [biasedRankLaw_degenerate_tv]
+  rw [gsrPermutationLaw_mass_refl]
+
+
 end FiniteDeck
+
 end Shufflemath
