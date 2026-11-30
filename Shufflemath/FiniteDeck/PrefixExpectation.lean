@@ -573,16 +573,17 @@ theorem tv_maps_le_marginal_mismatch_sum
 /-- The product source for the two-pile prefix coupling: the independent product of the
 two per-pile joint biased-label/uniform-priority laws (`jointBiasedSource`),
 internalizing the `Nonempty` instances. -/
-noncomputable def twoPilePrefixSource {a : Nat} (pL pR : Fin a → Rat) (ha : 0 < a)
+noncomputable def twoPilePrefixSource {aL aR : Nat} (pL : Fin aL → Rat) (pR : Fin aR → Rat)
+    (ha : 0 < aL) (hb : 0 < aR)
     (m n : Nat) (hm : 0 < m) (hn : 0 < n)
     (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
     (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1) :
-    Dist (((Fin m → Fin a) × Equiv.Perm (Fin m)) × ((Fin n → Fin a) × Equiv.Perm (Fin n))) :=
-  haveI : Nonempty (Fin m → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
-  haveI : Nonempty (Fin n → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
+    Dist (((Fin m → Fin aL) × Equiv.Perm (Fin m)) × ((Fin n → Fin aR) × Equiv.Perm (Fin n))) :=
+  haveI : Nonempty (Fin m → Fin aL) := ⟨fun _ => ⟨0, ha⟩⟩
+  haveI : Nonempty (Fin n → Fin aR) := ⟨fun _ => ⟨0, hb⟩⟩
   distProduct
     (jointBiasedSource (p := pL) ha hm hpL_nonneg hpL_total)
-    (jointBiasedSource (p := pR) ha hn hpR_nonneg hpR_total)
+    (jointBiasedSource (p := pR) hb hn hpR_nonneg hpR_total)
 
 /-- **Two-pile prefix TV union bound (§4.4)**: for the independent product source
 of the two per-pile joint biased-label/uniform-priority laws, the TV between the
@@ -592,122 +593,133 @@ per-pile maximum label probability. The two global maps agree whenever the two
 marginal coordinate maps agree, so the §2.1 union bound applies directly. This
 is the per-pile analytic form behind the two-pile random-size cut
 (`m/(4·2^r) + n/(4·2^s)` for fair uniform labels). -/
-theorem twoPile_prefixTV_le_union (pL pR : Fin a → Rat) (ha : 0 < a)
+theorem twoPile_prefixTV_le_union {aL aR : Nat} (pL : Fin aL → Rat) (pR : Fin aR → Rat)
+    (ha : 0 < aL) (hb : 0 < aR)
     (m n : Nat) (hm : 0 < m) (hn : 0 < n)
     (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
     (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1)
     (pmaxL pmaxR : Rat) (hpmaxL : ∀ j, pL j ≤ pmaxL) (hpmaxR : ∀ j, pR j ≤ pmaxR)
     (kL kR : Nat) (hkL : kL ≤ m) (hkR : kR ≤ n) :
     Dist.tv
-      ((twoPilePrefixSource pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (fun z => (tieRankSelected m a hm kL z.1.1 z.1.2,
-                   tieRankSelected n a hn kR z.2.1 z.2.2)))
-      ((twoPilePrefixSource pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (fun z => (selectedPrefix m a hm kL z.1.1,
-                   selectedPrefix n a hn kR z.2.1))) ≤
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (tieRankSelected m aL hm kL z.1.1 z.1.2,
+                   tieRankSelected n aR hn kR z.2.1 z.2.2)))
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (selectedPrefix m aL hm kL z.1.1,
+                   selectedPrefix n aR hn kR z.2.1))) ≤
       (m : Rat) * pmaxL / 4 + (n : Rat) * pmaxR / 4 := by
-  haveI : Nonempty (Fin m → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
-  haveI : Nonempty (Fin n → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
-  have hcond : ∀ z : ((Fin m → Fin a) × Equiv.Perm (Fin m)) × ((Fin n → Fin a) × Equiv.Perm (Fin n)),
-      (tieRankSelected m a hm kL z.1.1 z.1.2 : Finset (Fin m)) = (selectedPrefix m a hm kL z.1.1 : Finset (Fin m)) →
-      (tieRankSelected n a hn kR z.2.1 z.2.2 : Finset (Fin n)) = (selectedPrefix n a hn kR z.2.1 : Finset (Fin n)) →
-      (tieRankSelected m a hm kL z.1.1 z.1.2, tieRankSelected n a hn kR z.2.1 z.2.2) =
-      (selectedPrefix m a hm kL z.1.1, selectedPrefix n a hn kR z.2.1) := by
+  haveI : Nonempty (Fin m → Fin aL) := ⟨fun _ => ⟨0, ha⟩⟩
+  haveI : Nonempty (Fin n → Fin aR) := ⟨fun _ => ⟨0, hb⟩⟩
+  have hcond : ∀ z : ((Fin m → Fin aL) × Equiv.Perm (Fin m)) × ((Fin n → Fin aR) × Equiv.Perm (Fin n)),
+      (tieRankSelected m aL hm kL z.1.1 z.1.2 : Finset (Fin m)) = (selectedPrefix m aL hm kL z.1.1 : Finset (Fin m)) →
+      (tieRankSelected n aR hn kR z.2.1 z.2.2 : Finset (Fin n)) = (selectedPrefix n aR hn kR z.2.1 : Finset (Fin n)) →
+      (tieRankSelected m aL hm kL z.1.1 z.1.2, tieRankSelected n aR hn kR z.2.1 z.2.2) =
+      (selectedPrefix m aL hm kL z.1.1, selectedPrefix n aR hn kR z.2.1) := by
     intro z hL hR
     exact Prod.ext hL hR
   have h1 := tv_maps_le_marginal_mismatch_sum
     (jointBiasedSource (p := pL) ha hm hpL_nonneg hpL_total)
-    (jointBiasedSource (p := pR) ha hn hpR_nonneg hpR_total)
-    (fun z => tieRankSelected m a hm kL z.1 z.2)
-    (fun z => selectedPrefix m a hm kL z.1)
-    (fun z => tieRankSelected n a hn kR z.1 z.2)
-    (fun z => selectedPrefix n a hn kR z.1)
-    (fun z => (tieRankSelected m a hm kL z.1.1 z.1.2, tieRankSelected n a hn kR z.2.1 z.2.2))
-    (fun z => (selectedPrefix m a hm kL z.1.1, selectedPrefix n a hn kR z.2.1))
+    (jointBiasedSource (p := pR) hb hn hpR_nonneg hpR_total)
+    (fun z => tieRankSelected m aL hm kL z.1 z.2)
+    (fun z => selectedPrefix m aL hm kL z.1)
+    (fun z => tieRankSelected n aR hn kR z.1 z.2)
+    (fun z => selectedPrefix n aR hn kR z.1)
+    (fun z => (tieRankSelected m aL hm kL z.1.1 z.1.2, tieRankSelected n aR hn kR z.2.1 z.2.2))
+    (fun z => (selectedPrefix m aL hm kL z.1.1, selectedPrefix n aR hn kR z.2.1))
     hcond
   have hBudgetL := mismatchMass_le_budget pL ha hm hpL_nonneg hpL_total pmaxL hpmaxL kL hkL
-  have hBudgetR := mismatchMass_le_budget pR ha hn hpR_nonneg hpR_total pmaxR hpmaxR kR hkR
+  have hBudgetR := mismatchMass_le_budget pR hb hn hpR_nonneg hpR_total pmaxR hpmaxR kR hkR
   exact le_trans h1 (add_le_add hBudgetL hBudgetR)
 
 /-- The fair uniform-label product source for the two-pile prefix coupling: the independent
 product of the two per-pile joint biased-label/uniform-priority laws with uniform label
 probabilities (`1/a` on each of the `a` symbols). -/
-noncomputable def twoPileFairPrefixSource (a : Nat) (ha : 0 < a)
+noncomputable def twoPileFairPrefixSource (aL aR : Nat) (ha : 0 < aL) (hb : 0 < aR)
     (m n : Nat) (hm : 0 < m) (hn : 0 < n) :
-    Dist (((Fin m → Fin a) × Equiv.Perm (Fin m)) × ((Fin n → Fin a) × Equiv.Perm (Fin n))) :=
-  have hp_nonneg : ∀ i : Fin a, 0 ≤ (1 / (a : Rat) : Rat) := fun _ => by positivity
-  have hp_total : ∑ i : Fin a, (1 / (a : Rat) : Rat) = 1 := by
+    Dist (((Fin m → Fin aL) × Equiv.Perm (Fin m)) × ((Fin n → Fin aR) × Equiv.Perm (Fin n))) :=
+  have hpL_nonneg : ∀ i : Fin aL, 0 ≤ (1 / (aL : Rat) : Rat) := fun _ => by positivity
+  have hpL_total : ∑ i : Fin aL, (1 / (aL : Rat) : Rat) = 1 := by
     simp [Finset.sum_const, Fintype.card_fin]
     exact mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.ne_of_gt ha))
-  twoPilePrefixSource (fun _ : Fin a => 1 / (a : Rat)) (fun _ : Fin a => 1 / (a : Rat))
-    ha m n hm hn hp_nonneg hp_total hp_nonneg hp_total
+  have hpR_nonneg : ∀ i : Fin aR, 0 ≤ (1 / (aR : Rat) : Rat) := fun _ => by positivity
+  have hpR_total : ∑ i : Fin aR, (1 / (aR : Rat) : Rat) = 1 := by
+    simp [Finset.sum_const, Fintype.card_fin]
+    exact mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hb))
+  twoPilePrefixSource (fun _ : Fin aL => 1 / (aL : Rat)) (fun _ : Fin aR => 1 / (aR : Rat))
+    ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total
 
 /-- **Fair uniform-label corollary (§4.4)**: with uniform label probabilities over an
 `a`-symbol alphabet (`a = 2^r`), the bound specializes to `(m + n) / (4·a)`. -/
-theorem twoPile_prefixTV_le_union_fair (a : Nat) (ha : 0 < a)
+theorem twoPile_prefixTV_le_union_fair (aL aR : Nat) (ha : 0 < aL) (hb : 0 < aR)
     (m n : Nat) (hm : 0 < m) (hn : 0 < n)
     (kL kR : Nat) (hkL : kL ≤ m) (hkR : kR ≤ n) :
     Dist.tv
-      ((twoPileFairPrefixSource a ha m n hm hn).map
-        (fun z => (tieRankSelected m a hm kL z.1.1 z.1.2,
-                   tieRankSelected n a hn kR z.2.1 z.2.2)))
-      ((twoPileFairPrefixSource a ha m n hm hn).map
-        (fun z => (selectedPrefix m a hm kL z.1.1,
-                   selectedPrefix n a hn kR z.2.1))) ≤
-      (m : Rat) / (4 * (a : Rat)) + (n : Rat) / (4 * (a : Rat)) := by
-  have hp_nonneg : ∀ i : Fin a, 0 ≤ (1 / (a : Rat) : Rat) := fun _ => by positivity
-  have hp_total : ∑ i : Fin a, (1 / (a : Rat) : Rat) = 1 := by
+      ((twoPileFairPrefixSource aL aR ha hb m n hm hn).map
+        (fun z => (tieRankSelected m aL hm kL z.1.1 z.1.2,
+                   tieRankSelected n aR hn kR z.2.1 z.2.2)))
+      ((twoPileFairPrefixSource aL aR ha hb m n hm hn).map
+        (fun z => (selectedPrefix m aL hm kL z.1.1,
+                   selectedPrefix n aR hn kR z.2.1))) ≤
+      (m : Rat) / (4 * (aL : Rat)) + (n : Rat) / (4 * (aR : Rat)) := by
+  have hpL_nonneg : ∀ i : Fin aL, 0 ≤ (1 / (aL : Rat) : Rat) := fun _ => by positivity
+  have hpL_total : ∑ i : Fin aL, (1 / (aL : Rat) : Rat) = 1 := by
     simp [Finset.sum_const, Fintype.card_fin]
     exact mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.ne_of_gt ha))
-  have hp_pmax : ∀ j : Fin a, (1 / (a : Rat) : Rat) ≤ 1 / (a : Rat) := fun _ => le_refl _
+  have hpR_nonneg : ∀ i : Fin aR, 0 ≤ (1 / (aR : Rat) : Rat) := fun _ => by positivity
+  have hpR_total : ∑ i : Fin aR, (1 / (aR : Rat) : Rat) = 1 := by
+    simp [Finset.sum_const, Fintype.card_fin]
+    exact mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hb))
+  have hp_pmaxL : ∀ j : Fin aL, (1 / (aL : Rat) : Rat) ≤ 1 / (aL : Rat) := fun _ => le_refl _
+  have hp_pmaxR : ∀ j : Fin aR, (1 / (aR : Rat) : Rat) ≤ 1 / (aR : Rat) := fun _ => le_refl _
   have h := twoPile_prefixTV_le_union
-    (fun _ : Fin a => 1 / (a : Rat)) (fun _ : Fin a => 1 / (a : Rat))
-    ha m n hm hn hp_nonneg hp_total hp_nonneg hp_total
-    (1 / (a : Rat)) (1 / (a : Rat)) hp_pmax hp_pmax kL kR hkL hkR
-  have h2 : (m : Rat) * (1 / (a : Rat)) / 4 + (n : Rat) * (1 / (a : Rat)) / 4 =
-      (m : Rat) / (4 * (a : Rat)) + (n : Rat) / (4 * (a : Rat)) := by ring
+    (fun _ : Fin aL => 1 / (aL : Rat)) (fun _ : Fin aR => 1 / (aR : Rat))
+    ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total
+    (1 / (aL : Rat)) (1 / (aR : Rat)) hp_pmaxL hp_pmaxR kL kR hkL hkR
+  have h2 : (m : Rat) * (1 / (aL : Rat)) / 4 + (n : Rat) * (1 / (aR : Rat)) / 4 =
+      (m : Rat) / (4 * (aL : Rat)) + (n : Rat) / (4 * (aR : Rat)) := by ring
   rwa [h2] at h
 
 /-- **Zero at the k = 0 endpoint (§4.4)**: with the cut at `k = 0`, both piles select the
 empty prefix (the tie-broken and plain prefixes agree pointwise), so the joint TV vanishes. -/
-theorem twoPile_prefixTV_eq_zero_at_zero (pL pR : Fin a → Rat) (ha : 0 < a)
+theorem twoPile_prefixTV_eq_zero_at_zero {aL aR : Nat} (pL : Fin aL → Rat) (pR : Fin aR → Rat)
+    (ha : 0 < aL) (hb : 0 < aR)
     (m n : Nat) (hm : 0 < m) (hn : 0 < n)
     (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
     (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1) :
     Dist.tv
-      ((twoPilePrefixSource pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (fun z => (tieRankSelected m a hm 0 z.1.1 z.1.2,
-                   tieRankSelected n a hn 0 z.2.1 z.2.2)))
-      ((twoPilePrefixSource pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (fun z => (selectedPrefix m a hm 0 z.1.1,
-                   selectedPrefix n a hn 0 z.2.1))) = 0 := by
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (tieRankSelected m aL hm 0 z.1.1 z.1.2,
+                   tieRankSelected n aR hn 0 z.2.1 z.2.2)))
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (selectedPrefix m aL hm 0 z.1.1,
+                   selectedPrefix n aR hn 0 z.2.1))) = 0 := by
   have hcoupling := Dist.tv_maps_le_mismatch
-    (twoPilePrefixSource pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total)
-    (fun z => (tieRankSelected m a hm 0 z.1.1 z.1.2, tieRankSelected n a hn 0 z.2.1 z.2.2))
-    (fun z => (selectedPrefix m a hm 0 z.1.1, selectedPrefix n a hn 0 z.2.1))
-  have hzero : (Finset.univ : Finset (((Fin m → Fin a) × Equiv.Perm (Fin m)) × ((Fin n → Fin a) × Equiv.Perm (Fin n)))).sum
-      (fun w => if (tieRankSelected m a hm 0 w.1.1 w.1.2, tieRankSelected n a hn 0 w.2.1 w.2.2) =
-                 (selectedPrefix m a hm 0 w.1.1, selectedPrefix n a hn 0 w.2.1)
+    (twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total)
+    (fun z => (tieRankSelected m aL hm 0 z.1.1 z.1.2, tieRankSelected n aR hn 0 z.2.1 z.2.2))
+    (fun z => (selectedPrefix m aL hm 0 z.1.1, selectedPrefix n aR hn 0 z.2.1))
+  have hzero : (Finset.univ : Finset (((Fin m → Fin aL) × Equiv.Perm (Fin m)) × ((Fin n → Fin aR) × Equiv.Perm (Fin n)))).sum
+      (fun w => if (tieRankSelected m aL hm 0 w.1.1 w.1.2, tieRankSelected n aR hn 0 w.2.1 w.2.2) =
+                 (selectedPrefix m aL hm 0 w.1.1, selectedPrefix n aR hn 0 w.2.1)
                 then (0 : Rat)
-                else (twoPilePrefixSource pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).mass w) = 0 := by
+                else (twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).mass w) = 0 := by
     apply Finset.sum_eq_zero
     intro z _
-    have hagreeL : tieRankSelected m a hm 0 z.1.1 z.1.2 = selectedPrefix m a hm 0 z.1.1 := by
+    have hagreeL : tieRankSelected m aL hm 0 z.1.1 z.1.2 = selectedPrefix m aL hm 0 z.1.1 := by
       have hempty : boundaryBlock z.1.1 0 = ∅ := boundaryBlock_empty_zero z.1.1
-      exact (prefixes_agree_of_empty_boundary m a hm 0 z.1.1 hempty z.1.2).symm
-    have hagreeR : tieRankSelected n a hn 0 z.2.1 z.2.2 = selectedPrefix n a hn 0 z.2.1 := by
+      exact (prefixes_agree_of_empty_boundary m aL hm 0 z.1.1 hempty z.1.2).symm
+    have hagreeR : tieRankSelected n aR hn 0 z.2.1 z.2.2 = selectedPrefix n aR hn 0 z.2.1 := by
       have hempty : boundaryBlock z.2.1 0 = ∅ := boundaryBlock_empty_zero z.2.1
-      exact (prefixes_agree_of_empty_boundary n a hn 0 z.2.1 hempty z.2.2).symm
-    have hagree : (tieRankSelected m a hm 0 z.1.1 z.1.2, tieRankSelected n a hn 0 z.2.1 z.2.2) =
-                 (selectedPrefix m a hm 0 z.1.1, selectedPrefix n a hn 0 z.2.1) := Prod.ext hagreeL hagreeR
+      exact (prefixes_agree_of_empty_boundary n aR hn 0 z.2.1 hempty z.2.2).symm
+    have hagree : (tieRankSelected m aL hm 0 z.1.1 z.1.2, tieRankSelected n aR hn 0 z.2.1 z.2.2) =
+                 (selectedPrefix m aL hm 0 z.1.1, selectedPrefix n aR hn 0 z.2.1) := Prod.ext hagreeL hagreeR
     rw [if_pos hagree]
   have hle : Dist.tv
-      ((twoPilePrefixSource pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (fun z => (tieRankSelected m a hm 0 z.1.1 z.1.2,
-                   tieRankSelected n a hn 0 z.2.1 z.2.2)))
-      ((twoPilePrefixSource pL pR ha m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (fun z => (selectedPrefix m a hm 0 z.1.1,
-                   selectedPrefix n a hn 0 z.2.1))) ≤ 0 := by
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (tieRankSelected m aL hm 0 z.1.1 z.1.2,
+                   tieRankSelected n aR hn 0 z.2.1 z.2.2)))
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (selectedPrefix m aL hm 0 z.1.1,
+                   selectedPrefix n aR hn 0 z.2.1))) ≤ 0 := by
     have h1 := hcoupling
     rw [hzero] at h1
     exact h1
