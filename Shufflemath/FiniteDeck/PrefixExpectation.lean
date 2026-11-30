@@ -546,5 +546,27 @@ theorem mismatchMass_product_le {α β X : Type*} [Fintype α] [Fintype β] [Fin
           · simp [h]
         rw [h1, h2]
 
+/-- **Two-pile prefix TV union bound**: the total variation between two joint
+prefix laws (the same global prefix maps under the same independent product
+source) is at most the sum of the marginal prefix mismatch masses. The joint
+mismatch mass factors as the sum of the marginal mismatch masses
+(`mismatchMass_product_le`); each marginal mismatch mass itself bounds its
+marginal law TV (`tv_maps_le_mismatch`), so the joint TV is bounded by a
+sum of two explicit per-pile quantities — the union-bound coupling behind the
+two-pile random-size cut. -/
+theorem tv_maps_le_marginal_mismatch_sum
+    {α β X : Type*} [Fintype α] [Fintype β] [Fintype X]
+    [DecidableEq α] [DecidableEq β] [DecidableEq X]
+    [Nonempty α] [Nonempty β]
+    (JL : Dist α) (JR : Dist β)
+    (PL QL : α → X) (PR QR : β → X)
+    (F G : α × β → X)
+    (h : ∀ z : α × β, PL z.1 = QL z.1 → PR z.2 = QR z.2 → F z = G z) :
+    Dist.tv ((distProduct JL JR).map F) ((distProduct JL JR).map G) ≤
+      mismatchMass JL PL QL + mismatchMass JR PR QR := by
+  have h1 := Dist.tv_maps_le_mismatch (distProduct JL JR) F G
+  have h2 := mismatchMass_product_le JL JR PL QL PR QR F G h
+  exact le_trans h1 h2
+
 end Shufflemath.FiniteDeck
 
