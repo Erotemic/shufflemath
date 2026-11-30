@@ -679,6 +679,65 @@ theorem twoPile_prefixTV_le_union_fair (aL aR : Nat) (ha : 0 < aL) (hb : 0 < aR)
       (m : Rat) / (4 * (aL : Rat)) + (n : Rat) / (4 * (aR : Rat)) := by ring
   rwa [h2] at h
 
+/-- **Zero at the endpoints (§4.4)**: when each pile's cut is at one of its endpoints
+(`kL = 0` or `kL = m`; `kR = 0` or `kR = n`), the tie-broken and plain prefixes agree
+pointwise, so the joint TV vanishes. At `k = 0` this is the `k = 0` cut; at
+`kL = m` and `kR = n` it is the full-cut case. -/
+theorem twoPile_prefixTV_eq_zero_at_endpoints {aL aR : Nat} (pL : Fin aL → Rat) (pR : Fin aR → Rat)
+    (ha : 0 < aL) (hb : 0 < aR)
+    (m n : Nat) (hm : 0 < m) (hn : 0 < n)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1)
+    (kL kR : Nat) (hkL : kL = 0 ∨ kL = m) (hkR : kR = 0 ∨ kR = n) :
+    Dist.tv
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (tieRankSelected m aL hm kL z.1.1 z.1.2,
+                   tieRankSelected n aR hn kR z.2.1 z.2.2)))
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (selectedPrefix m aL hm kL z.1.1,
+                   selectedPrefix n aR hn kR z.2.1))) = 0 := by
+  have hcoupling := Dist.tv_maps_le_mismatch
+    (twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total)
+    (fun z => (tieRankSelected m aL hm kL z.1.1 z.1.2, tieRankSelected n aR hn kR z.2.1 z.2.2))
+    (fun z => (selectedPrefix m aL hm kL z.1.1, selectedPrefix n aR hn kR z.2.1))
+  have hzero : (Finset.univ : Finset (((Fin m → Fin aL) × Equiv.Perm (Fin m)) × ((Fin n → Fin aR) × Equiv.Perm (Fin n)))).sum
+      (fun w => if (tieRankSelected m aL hm kL w.1.1 w.1.2, tieRankSelected n aR hn kR w.2.1 w.2.2) =
+                 (selectedPrefix m aL hm kL w.1.1, selectedPrefix n aR hn kR w.2.1)
+                then (0 : Rat)
+                else (twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).mass w) = 0 := by
+    apply Finset.sum_eq_zero
+    intro z _
+    have hagreeL : tieRankSelected m aL hm kL z.1.1 z.1.2 = selectedPrefix m aL hm kL z.1.1 := by
+      rcases hkL with h0 | h1
+      · rw [h0]
+        have hempty : boundaryBlock z.1.1 0 = ∅ := boundaryBlock_empty_zero z.1.1
+        exact (prefixes_agree_of_empty_boundary m aL hm 0 z.1.1 hempty z.1.2).symm
+      · rw [h1]
+        have hempty : boundaryBlock z.1.1 m = ∅ := boundaryBlock_empty_at_n z.1.1
+        exact (prefixes_agree_of_empty_boundary m aL hm m z.1.1 hempty z.1.2).symm
+    have hagreeR : tieRankSelected n aR hn kR z.2.1 z.2.2 = selectedPrefix n aR hn kR z.2.1 := by
+      rcases hkR with h0 | h1
+      · rw [h0]
+        have hempty : boundaryBlock z.2.1 0 = ∅ := boundaryBlock_empty_zero z.2.1
+        exact (prefixes_agree_of_empty_boundary n aR hn 0 z.2.1 hempty z.2.2).symm
+      · rw [h1]
+        have hempty : boundaryBlock z.2.1 n = ∅ := boundaryBlock_empty_at_n z.2.1
+        exact (prefixes_agree_of_empty_boundary n aR hn n z.2.1 hempty z.2.2).symm
+    have hagree : (tieRankSelected m aL hm kL z.1.1 z.1.2, tieRankSelected n aR hn kR z.2.1 z.2.2) =
+                 (selectedPrefix m aL hm kL z.1.1, selectedPrefix n aR hn kR z.2.1) := Prod.ext hagreeL hagreeR
+    rw [if_pos hagree]
+  have hle : Dist.tv
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (tieRankSelected m aL hm kL z.1.1 z.1.2,
+                   tieRankSelected n aR hn kR z.2.1 z.2.2)))
+      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
+        (fun z => (selectedPrefix m aL hm kL z.1.1,
+                   selectedPrefix n aR hn kR z.2.1))) ≤ 0 := by
+    have h1 := hcoupling
+    rw [hzero] at h1
+    exact h1
+  exact le_antisymm hle (Dist.tv_nonneg _ _)
+
 /-- **Zero at the k = 0 endpoint (§4.4)**: with the cut at `k = 0`, both piles select the
 empty prefix (the tie-broken and plain prefixes agree pointwise), so the joint TV vanishes. -/
 theorem twoPile_prefixTV_eq_zero_at_zero {aL aR : Nat} (pL : Fin aL → Rat) (pR : Fin aR → Rat)
@@ -692,38 +751,8 @@ theorem twoPile_prefixTV_eq_zero_at_zero {aL aR : Nat} (pL : Fin aL → Rat) (pR
                    tieRankSelected n aR hn 0 z.2.1 z.2.2)))
       ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
         (fun z => (selectedPrefix m aL hm 0 z.1.1,
-                   selectedPrefix n aR hn 0 z.2.1))) = 0 := by
-  have hcoupling := Dist.tv_maps_le_mismatch
-    (twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total)
-    (fun z => (tieRankSelected m aL hm 0 z.1.1 z.1.2, tieRankSelected n aR hn 0 z.2.1 z.2.2))
-    (fun z => (selectedPrefix m aL hm 0 z.1.1, selectedPrefix n aR hn 0 z.2.1))
-  have hzero : (Finset.univ : Finset (((Fin m → Fin aL) × Equiv.Perm (Fin m)) × ((Fin n → Fin aR) × Equiv.Perm (Fin n)))).sum
-      (fun w => if (tieRankSelected m aL hm 0 w.1.1 w.1.2, tieRankSelected n aR hn 0 w.2.1 w.2.2) =
-                 (selectedPrefix m aL hm 0 w.1.1, selectedPrefix n aR hn 0 w.2.1)
-                then (0 : Rat)
-                else (twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).mass w) = 0 := by
-    apply Finset.sum_eq_zero
-    intro z _
-    have hagreeL : tieRankSelected m aL hm 0 z.1.1 z.1.2 = selectedPrefix m aL hm 0 z.1.1 := by
-      have hempty : boundaryBlock z.1.1 0 = ∅ := boundaryBlock_empty_zero z.1.1
-      exact (prefixes_agree_of_empty_boundary m aL hm 0 z.1.1 hempty z.1.2).symm
-    have hagreeR : tieRankSelected n aR hn 0 z.2.1 z.2.2 = selectedPrefix n aR hn 0 z.2.1 := by
-      have hempty : boundaryBlock z.2.1 0 = ∅ := boundaryBlock_empty_zero z.2.1
-      exact (prefixes_agree_of_empty_boundary n aR hn 0 z.2.1 hempty z.2.2).symm
-    have hagree : (tieRankSelected m aL hm 0 z.1.1 z.1.2, tieRankSelected n aR hn 0 z.2.1 z.2.2) =
-                 (selectedPrefix m aL hm 0 z.1.1, selectedPrefix n aR hn 0 z.2.1) := Prod.ext hagreeL hagreeR
-    rw [if_pos hagree]
-  have hle : Dist.tv
-      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (fun z => (tieRankSelected m aL hm 0 z.1.1 z.1.2,
-                   tieRankSelected n aR hn 0 z.2.1 z.2.2)))
-      ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (fun z => (selectedPrefix m aL hm 0 z.1.1,
-                   selectedPrefix n aR hn 0 z.2.1))) ≤ 0 := by
-    have h1 := hcoupling
-    rw [hzero] at h1
-    exact h1
-  exact le_antisymm hle (Dist.tv_nonneg _ _)
-
+                   selectedPrefix n aR hn 0 z.2.1))) = 0 :=
+  twoPile_prefixTV_eq_zero_at_endpoints pL pR ha hb m n hm hn hpL_nonneg hpL_total
+    hpR_nonneg hpR_total 0 0 (Or.inl rfl) (Or.inl rfl)
 
 end Shufflemath.FiniteDeck
