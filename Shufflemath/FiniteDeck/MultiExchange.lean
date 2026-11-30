@@ -59,6 +59,16 @@ noncomputable instance : Fintype (Allocation N p n) :=
   Fintype.subtype (Finset.univ.filter (pAlloc n)) (fun o =>
     by simp [Finset.mem_univ])
 
+/-- The allocation carrier carries a decidable equality: two allocations are
+equal iff their owner functions are equal.  This is the instance the
+destination-allocation observation needs for `tv_map_contraction` on the
+allocation target. -/
+instance : DecidableEq (Allocation N p n) :=
+  fun A B => decidable_of_iff (A.val = B.val) (by
+    constructor
+    · intro h; exact Subtype.ext h
+    · intro h; exact congrArg Subtype.val h)
+
 /-- The `i`-th pile of an allocation holds exactly `n i` cards. -/
 theorem Allocation.pileCard (A : Allocation N p n) (i : Fin p) :
     (Finset.univ.filter (fun x => A.val x = i)).card = n i := A.property i
