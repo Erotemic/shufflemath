@@ -26,7 +26,10 @@ pushforwards of the two-pile rank laws through the same deck map), the product
 triangle `twoPile_rankLaw_tv_le_perPile` (the two-pile rank-law TV is bounded by the
 sum of the per-pile rank-law TVs) and their composition
 `twoPile_destAlloc_tv_le_perPile_rankLaw` (the destination-allocation TV is bounded by
-the per-pile rank-law TVs).
+the per-pile rank-law TVs). Since the deck map is injective, the composition routes
+through the exact middle step `twoPile_destAlloc_tv_le_twoPileRankLaw` (the
+destination-allocation TV is bounded by the two-pile rank-law TV, the deck-map
+equality at the middle).
 
 The §4.4 deck map is injective in the pair of within-pile permutations
 (`twoPileDeck_pair_injective`), so the deck-map contraction is lossless in
@@ -184,6 +187,23 @@ theorem twoPile_deck_tv_eq_twoPileRankLaw (pL pR : Fin a → Rat) (ha : 0 < a) (
   unfold biasedTwoPileDeckLaw uniformTwoPileDeckLaw
   exact Dist.tv_map_eq_injective _ _ _ hinj
 
+/-- The contraction bridge with the lossless deck map: the TV of the destination
+allocations is at most the TV of the two-pile rank laws (the deck-map step is an
+equality, via `twoPile_deck_tv_eq_twoPileRankLaw`). -/
+theorem twoPile_destAlloc_tv_le_twoPileRankLaw (pL pR : Fin a → Rat) (ha : 0 < a) (m N : Nat)
+    (hm : m ≤ N) (hnm : 0 < m) (hnr : 0 < N - m)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1)
+    (k : Nat) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    Dist.tv
+      (twoPileDestAllocLaw pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total k hk0 hk1)
+      (twoPileIdealDestAllocLaw a ha m N hm hnm hnr k hk0 hk1) ≤
+    Dist.tv
+      (biasedTwoPileRankLaw pL pR ha m (N - m) hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total)
+      (uniformTwoPileRankLaw a ha m (N - m) hnm hnr) := by
+  exact (twoPile_destAlloc_tv_le_deck pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total k hk0 hk1).trans
+    ((twoPile_deck_tv_eq_twoPileRankLaw pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total).le)
+
 /-- The product triangle of the §4.4 composition: the TV of the two-pile rank laws is at
 most the sum of the per-pile rank-law TVs (`distProduct_tv_subadditive` on the uniform
 factor). -/
@@ -218,9 +238,8 @@ theorem twoPile_destAlloc_tv_le_perPile_rankLaw (pL pR : Fin a → Rat) (ha : 0 
         (PermutationLaw.gsrPermutationLaw m a ha hnm) +
       Dist.tv (biasedRankLaw pR ha hnr hpR_nonneg hpR_total)
         (PermutationLaw.gsrPermutationLaw (N - m) a ha hnr) :=
-  (twoPile_destAlloc_tv_le_deck pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total k hk0 hk1).trans
-    ((twoPile_deck_tv_le_twoPileRankLaw pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total).trans
-      (twoPile_rankLaw_tv_le_perPile pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total))
+  (twoPile_destAlloc_tv_le_twoPileRankLaw pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total k hk0 hk1).trans
+    (twoPile_rankLaw_tv_le_perPile pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total)
 
 end FiniteDeck
 end Shufflemath
