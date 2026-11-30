@@ -146,16 +146,31 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   `mismatchSum_uniform` (the coupling RHS = disagreement probability under the
   uniform source), `tv_le_disagreementProbability_uniform` (tv ≤ P(disagree)), and
   `tv_le_expectation_le_two_t` (the honest chain `tv ≤ P(disagree) ≤ E[D] ≤ 2t`).
-  Standard axioms only. **Not yet formalized:** the exact conditional expectation
-  E_σ[D] = 2t(b−t)/b (`b = labelEqCount ℓ j`, `t = k − L(j)`) — verified by
-  independent brute-force enumeration (small `n`), not yet a Lean theorem; it
-  requires the joint `(R, J)` counting over `Equiv.Perm (Fin n)`. See next-pick.
-- Next pick: L5 quantitative projection, **§4.3 exact conditional expectation**
-  (the uniform-`σ` expectation `2t(b−t)/b`, verified by Python enumeration, to be
-  formalized over the uniform-σ source using the uniform-source expectation layer and
-  the deterministic coupling companions now landed; this needs the joint `(R, J)`
-  counting over `Equiv.Perm (Fin n)`). Then §4.4 two-pile
-  random-size + 66-riffle witness. L2d multi-round is closed as far as the no-fiber-law actual schedule
+  Standard axioms only. The exact conditional expectation E_σ[D] = 2t(b−t)/b
+  (`b = labelEqCount ℓ j`, `t = k − L(j)`) is now **formalized** (landed below).
+- Landed (this session): **§4.3 exact uniform-source expectation** — the exact value
+  `E_σ[D] = 2t(b−t)/b` (`b = labelEqCount ℓ j`, `t = k − L(j)`), formalized in
+  `Shufflemath/FiniteDeck/TieRankCoupling.lean`. The proof chain: reindexing invariance
+  (`labelBelowCount_reindex` / `sameLabelBelowCount_reindex`), the tie-broken rank
+  characterization on the boundary block (`tieRank_boundary_rank_eq` — rank = `L(j)`
+  plus the relative-rank-within-`B` count, so `tieRankSelected_mem_boundary_iff` and
+  `tieRankSelected_trans_boundary` — membership in `Q σ` is the boundary-only relative-
+  rank condition, equivariant under boundary-block permutations), the per-position
+  marginal count (`marginal_eq` / `marginal_total` / `marginal_const_card` /
+  `marginal_probability` — `M(i)` constant across the boundary block, `b · M(i) = c · t`,
+  uniform marginal probability `t / b`), the exact disagreement identity
+  (`symdiffCard_eq` — `|P △ Q σ| = 2k − 2|P ∩ Q σ|`), the exact expectation
+  (`exactExpectation` — `E_σ[D] = 2t(b−t)/b`, via the boundary-localized identity with
+  the `i0`-witness marginal plugged in), and the honest chain with the exact value
+  (`tv_le_exactExpectation` — `tv ≤ P(disagree) ≤ 2t(b−t)/b`). Standard axioms only
+  (propext / Classical.choice / Quot.sound). The exact layer also replaces the
+  previous "verified by brute-force enumeration" note.
+- Next pick: L5 quantitative projection, **§4.3 joint `(R, J)` law** — the joint
+  counting over `Equiv.Perm (Fin n)` (`R = σ(B)` uniform over `b`-subsets,
+  `J = σ(P_B)` uniform over `t`-subsets of `R`), which would strengthen the
+  per-position marginal (`marginal_const_card`, `t/b` at each boundary-label position)
+  into a joint-law statement and give the full exact-expectation proof as a corollary
+  of the law. Then §4.4 two-pile random-size + 66-riffle witness. L2d multi-round is closed as far as the no-fiber-law actual schedule
   admits (sharper projection-only telescope not applicable — see matrix).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
