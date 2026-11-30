@@ -3,6 +3,7 @@ module
 public import Shufflemath.FiniteDeck.BiasedRankLaw
 public import Shufflemath.FiniteDeck.AllocationProjection
 public import Shufflemath.FiniteDeck.Redistribution
+public import Shufflemath.FiniteDeck.WithinPileOrbit
 
 @[expose]
 public section
@@ -26,6 +27,12 @@ triangle `twoPile_rankLaw_tv_le_perPile` (the two-pile rank-law TV is bounded by
 sum of the per-pile rank-law TVs) and their composition
 `twoPile_destAlloc_tv_le_perPile_rankLaw` (the destination-allocation TV is bounded by
 the per-pile rank-law TVs).
+
+The §4.4 deck map is injective in the pair of within-pile permutations
+(`twoPileDeck_pair_injective`), so the deck-map contraction is lossless in
+information (the deck carries no hidden information beyond the pair); the
+companion lossless equality `twoPile_deck_tv_eq_twoPileRankLaw` is the natural
+next refinement of `twoPile_deck_tv_le_twoPileRankLaw`.
 
 The remaining §4.4 work — the per-pile rank-law bound
 `TV(biasedRankLaw p, gsrPermutationLaw n) ≤ n·pmax/4` (which is TRUE but requires a
@@ -117,6 +124,26 @@ theorem twoPile_destAlloc_tv_le_deck (pL pR : Fin a → Rat) (ha : 0 < a) (m N :
     (biasedTwoPileDeckLaw pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total)
     (uniformTwoPileDeckLaw a ha m N hm hnm hnr)
     (destAllocMap N m k hm hk0 hk1)
+
+/-- The deck map is injective in the pair of within-pile permutations: the deck
+determines both within-pile permutations.  This is the injectivity fact that the
+deck-map contraction `twoPile_deck_tv_le_twoPileRankLaw` is lossless in (the deck
+map carries no hidden information).  The construction is the sumCongr sandwich;
+the cancellation is the same as `embed_m_pairInjective`. -/
+theorem twoPileDeck_pair_injective (N m : Nat) (hm : m ≤ N)
+    (pl pl' : Equiv.Perm (Fin m)) (pr pr' : Equiv.Perm (Fin (N - m))) :
+    twoPileDeck N m hm pl pr = twoPileDeck N m hm pl' pr' → pl = pl' ∧ pr = pr' := by
+  intro h
+  dsimp only [twoPileDeck] at h
+  set A := (twoPilePosEquiv N m hm).symm
+  set B := Equiv.sumCongr pl pr
+  set B' := Equiv.sumCongr pl' pr'
+  have hBB' : B = B' := by
+    apply Equiv.ext
+    intro z
+    have hx := congrArg (fun (e : Fin N ≃ Fin N) => e (A.symm z)) h
+    simpa using hx
+  simpa [B, B'] using sumCongr_pairInjective N m hm pl pl' pr pr' hBB'
 
 /-- The deck-map contraction of the §4.4 composition: both deck laws are pushforwards of
 the two-pile rank laws through the same deck map, so the TV of the deck laws is at most
