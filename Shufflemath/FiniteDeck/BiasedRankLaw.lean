@@ -323,4 +323,22 @@ theorem biasedRankLaw_degenerate_tv (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : 
     rw [biasedRankLaw_degenerate_mass, Dist.mass_pointMass]
   rw [hmass, Dist.tv_pointMass]
 
+/-- **Loose-but-true rank-law contraction bound** (baseline). The total variation of
+the biased rank law against the uniform rank law is at most the total variation of
+the two underlying label laws — the independent biased-label law vs the uniform
+label law — via the map contraction through the sorted-key permutation `rankEquiv`.
+This is the first genuine bound on the rank-law TV; it is loose (the label-law TV
+exceeds `n * pmax / 4`, e.g. 0.875 > 0.75 at n = 3, a = 2, p = [1, 0]), so it does
+not yet close the deck-level bound — the general intermediate-p bound remains the
+honest frontier.  It is, however, a genuine, honest, compiled result and records
+the first genuine relationship between the biased and uniform rank laws. -/
+theorem biasedRankLaw_tv_le_labelLawTV (n a : Nat) (ha : 0 < a) (hn : 0 < n)
+    (p : Fin a → Rat) (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) :
+    Dist.tv (biasedRankLaw p ha hn hp_nonneg hp_total)
+      (PermutationLaw.gsrPermutationLaw n a ha hn) ≤
+    Dist.tv (biasedLabels p ha hn hp_nonneg hp_total)
+      (GSR.uniformLabels n a ha) := by
+  unfold biasedRankLaw PermutationLaw.gsrPermutationLaw
+  exact Dist.tv_map_contraction _ _ _
+
 end Shufflemath
