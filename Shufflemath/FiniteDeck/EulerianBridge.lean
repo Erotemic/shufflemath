@@ -411,6 +411,22 @@ theorem gsrPermutationLaw_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (σ : Equiv
       right_inv := fun ℓ => Subtype.ext rfl }
   rw [h2, fiber_count_eq_choose n a hn ha σ.symm]
 
+/-- The descent count of the identity permutation is zero (no adjacent descent). -/
+theorem descentCount_refl (n : Nat) (_hn : 0 < n) :
+    descentCount n (Equiv.refl (Fin n)) = 0 := by
+  simp [descentCount, totalIncreases, prefixIncreases, descentMask]
+
+/-- The exact mass of the uniform rank law at the identity permutation: the number
+    of non-decreasing label sequences over `Fin a` equals `C(a + n - 1, n)`, so the
+    mass is `C(a + n - 1, n) / a^n`. -/
+theorem gsrPermutationLaw_mass_refl (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
+    Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) =
+      (Nat.choose (a + n - 1) n : Rat) / (a ^ n) := by
+  rw [gsrPermutationLaw_mass n a ha hn (Equiv.refl (Fin n))]
+  rw [show (Equiv.refl (Fin n)).symm = Equiv.refl (Fin n) from by simp]
+  rw [descentCount_refl n hn]
+  simp
+
 /-- The exact choose-form mass of the pullback (stable-sort) law — the E.0 / E.4
 main target. -/
 theorem pullLaw_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (p : Equiv.Perm (Fin n)) :
