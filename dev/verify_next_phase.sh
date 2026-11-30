@@ -100,6 +100,7 @@ lake build \
   Shufflemath.FiniteDeck.PreResetProjection \
   Shufflemath.FiniteDeck.BiasedRankLaw \
   Shufflemath.FiniteDeck.BoundaryBlock \
+  Shufflemath.FiniteDeck.ConditionalTV \
   Shufflemath.FiniteDeck.BoundaryExpectation \
   Shufflemath.FiniteDeck.MultiPhaseTelescope \
   Shufflemath.FiniteDeck.MultiRoundCertificate
