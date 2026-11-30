@@ -2897,6 +2897,13 @@ noncomputable def twoPileCut (N m : Nat) (hm : m ≤ N) (k : TwoPileK N m) : Dec
     (by have h := k.isLt; have hmin := min_le_left m (N - m); omega)
     (by have h := k.isLt; have hmin := min_le_right m (N - m); omega)
 
+/-- The zero-size two-pile cut (as a `Deck N`) is the identity deck — the
+`k = 0` endpoint of the literal k-carrier cut. -/
+theorem twoPileCut_zero (N m : Nat) (hm : m ≤ N) (hmin : 0 < min m (N - m) + 1) :
+    twoPileCut N m hm ⟨0, hmin⟩ = Equiv.refl (Fin N) := by
+  unfold twoPileCut
+  exact twoPileSwap_zero_eq_refl N m hm (by omega) (by omega)
+
 /-- The two-pile Fisher–Yates law over the k-carrier — the literal k-indexed
 `wK`: `wK(k) = choose(m,k) · choose(N−m,k) / choose(N,m)`. -/
 noncomputable def twoPileWK (N m : Nat) (hm : m ≤ N) : Dist (TwoPileK N m) :=
