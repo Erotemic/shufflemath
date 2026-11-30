@@ -429,6 +429,127 @@ theorem tv_map_contraction {Ω X : Type*} [Fintype Ω] [Fintype X] [DecidableEq 
     _ = Dist.tv μ ν := by
       simp [Dist.tv, vectorTV, Dist.mass, Δ]
 
+/-- Pushforward by an *injective* deterministic map is TV-invariant: the contraction of
+`tv_map_contraction` becomes an equality, because the only inequality in the proof
+(`Finset.abs_sum_le_sum_abs`) is an equality when the inner sum runs over at most one
+fiber element.  This is the lossless deck-map step of the §4.4 metric coupling. -/
+theorem tv_map_eq_injective {Ω X : Type*} [Fintype Ω] [Fintype X] [DecidableEq X]
+    (μ ν : Dist Ω) (f : Ω → X) (hinj : Function.Injective f) :
+    Dist.tv (μ.map f) (ν.map f) = Dist.tv μ ν := by
+  unfold Dist.tv vectorTV
+  let Fμ (w : Ω) (x : X) : Rat := if f w = x then Dist.mass μ w else 0
+  let Fν (w : Ω) (x : X) : Rat := if f w = x then Dist.mass ν w else 0
+  let Δ (w : Ω) : Rat := Dist.mass μ w - Dist.mass ν w
+  have hμ (x : X) : Dist.mass (μ.map f) x = (Finset.univ : Finset Ω).sum (fun w => Fμ w x) := by
+    simpa [Fμ] using Dist.map_mass_eq_univ_fiber μ f x
+  have hν (x : X) : Dist.mass (ν.map f) x = (Finset.univ : Finset Ω).sum (fun w => Fν w x) := by
+    simpa [Fν] using Dist.map_mass_eq_univ_fiber ν f x
+  have hsub (x : X) :
+      (Finset.univ : Finset Ω).sum (fun w => Fμ w x) - (Finset.univ : Finset Ω).sum (fun w => Fν w x) =
+        (Finset.univ : Finset Ω).sum (fun w => Fμ w x - Fν w x) := by
+    rw [Finset.sum_sub_distrib]
+  have habs (w : Ω) (x : X) : |Fμ w x - Fν w x| = (if f w = x then |Δ w| else 0) := by
+    dsimp only [Fμ, Fν, Δ]
+    by_cases hf : f w = x
+    · simp [hf]
+    · simp [hf]
+  have heq : ∀ x : X,
+      |(Finset.univ : Finset Ω).sum (fun w => Fμ w x - Fν w x)| =
+        (Finset.univ : Finset Ω).sum (fun w => |Fμ w x - Fν w x|) := by
+    intro x
+    have hsum : (Finset.univ : Finset Ω).sum (fun w => Fμ w x - Fν w x) =
+        (Finset.univ : Finset Ω).sum (fun w => (if f w = x then Δ w else 0)) := by
+      apply Finset.sum_congr rfl; intro w _
+      dsimp only [Fμ, Fν, Δ]
+      by_cases hf : f w = x
+      · simp [hf]
+      · simp [hf]
+    have hsumR : (Finset.univ : Finset Ω).sum (fun w => |Fμ w x - Fν w x|) =
+        (Finset.univ : Finset Ω).sum (fun w => (if f w = x then |Δ w| else 0)) := by
+      apply Finset.sum_congr rfl; intro w _
+      exact habs w x
+    rw [hsum, hsumR]
+    by_cases hx : ∃ w₀ : Ω, f w₀ = x
+    · obtain ⟨w₀, hw₀⟩ := hx
+      have hval : (Finset.univ : Finset Ω).sum (fun w => (if f w = x then Δ w else 0)) = Δ w₀ := by
+        have h1 : (Finset.univ : Finset Ω).sum (fun w => (if f w = x then Δ w else 0)) =
+            (if f w₀ = x then Δ w₀ else 0) := by
+          refine Finset.sum_eq_single (s := Finset.univ) (f := fun w => (if f w = x then Δ w else 0)) w₀ ?_ ?_
+          · intro b _ hb
+            have hfw : f b ≠ x := by
+              intro hbe
+              have : b = w₀ := hinj (hbe.trans hw₀.symm)
+              exact hb this
+            simp [hfw]
+          · intro h
+            exact (h (Finset.mem_univ w₀)).elim
+        rw [h1, hw₀]
+        simp
+      have hvalR : (Finset.univ : Finset Ω).sum (fun w => (if f w = x then |Δ w| else 0)) = |Δ w₀| := by
+        have h2 : (Finset.univ : Finset Ω).sum (fun w => (if f w = x then |Δ w| else 0)) =
+            (if f w₀ = x then |Δ w₀| else 0) := by
+          refine Finset.sum_eq_single (s := Finset.univ) (f := fun w => (if f w = x then |Δ w| else 0)) w₀ ?_ ?_
+          · intro b _ hb
+            have hfw : f b ≠ x := by
+              intro hbe
+              have : b = w₀ := hinj (hbe.trans hw₀.symm)
+              exact hb this
+            simp [hfw]
+          · intro h
+            exact (h (Finset.mem_univ w₀)).elim
+        rw [h2, hw₀]
+        simp
+      rw [hval, hvalR]
+    · have hfw : ∀ w : Ω, f w ≠ x := by
+        intro w hw
+        exact absurd ⟨w, hw⟩ hx
+      have h0 : (Finset.univ : Finset Ω).sum (fun w => (if f w = x then Δ w else 0)) = 0 := by
+        apply Finset.sum_eq_zero; intro w _
+        simp [hfw w]
+      have h0R : (Finset.univ : Finset Ω).sum (fun w => (if f w = x then |Δ w| else 0)) = 0 := by
+        apply Finset.sum_eq_zero; intro w _
+        simp [hfw w]
+      rw [h0, h0R]; simp
+  calc
+    _ = (1 / 2 : Rat) * (∑ x : X, |(∑ w : Ω, Fμ w x) - (∑ w : Ω, Fν w x)|) := by
+      congr 1
+      apply Finset.sum_congr rfl; intro x _
+      rw [hμ x, hν x]
+    _ = (1 / 2 : Rat) * (∑ x : X, |(Finset.univ : Finset Ω).sum (fun w => Fμ w x - Fν w x)|) := by
+      congr 1
+      apply Finset.sum_congr rfl; intro x _
+      rw [hsub x]
+    _ = (1 / 2 : Rat) * (∑ x : X, (Finset.univ : Finset Ω).sum (fun w => |Fμ w x - Fν w x|)) := by
+      congr 1
+      apply Finset.sum_congr rfl; intro x _
+      rw [heq x]
+    _ = (1 / 2 : Rat) * (∑ x : X, (Finset.univ : Finset Ω).sum (fun w => (if f w = x then |Δ w| else 0))) := by
+      congr 1
+      apply Finset.sum_congr rfl; intro x _
+      apply Finset.sum_congr rfl; intro w _
+      exact habs w x
+    _ = (1 / 2 : Rat) * (∑ w : Ω, (Finset.univ : Finset X).sum (fun x => (if f w = x then |Δ w| else 0))) := by
+      congr 1
+      rw [Finset.sum_comm]
+    _ = (1 / 2 : Rat) * (∑ w : Ω, (if f w ∈ (Finset.univ : Finset X) then |Δ w| else 0)) := by
+      congr 1
+      apply Finset.sum_congr rfl; intro w _
+      calc
+        _ = (Finset.univ : Finset X).sum (fun x => (if x = f w then |Δ w| else 0)) := by
+          apply Finset.sum_congr rfl; intro x _
+          by_cases h : f w = x
+          · simp [h]
+          · have hn : ¬(x = f w) := fun h' => h (h'.symm)
+            simp [h, hn]
+        _ = (if f w ∈ (Finset.univ : Finset X) then |Δ w| else 0) := by
+          simpa using Finset.sum_ite_eq' (Finset.univ : Finset X) (f w) (fun _ => |Δ w|)
+    _ = (1 / 2 : Rat) * (∑ w : Ω, |Δ w|) := by
+      congr 1
+      apply Finset.sum_congr rfl; intro w _
+      simp
+    _ = Dist.tv μ ν := by
+      simp [Dist.tv, vectorTV, Dist.mass, Δ]
+
 /-- Total variation contracts under kernel application: pushing two distributions
 through the same (row-stochastic) kernel cannot increase their TV distance.
 `TV(Kμ, Kν) ≤ TV(μ, ν)`. Proof: pointwise triangle inequality in the weighted

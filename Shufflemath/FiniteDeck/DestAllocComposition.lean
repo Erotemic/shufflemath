@@ -30,9 +30,11 @@ the per-pile rank-law TVs).
 
 The §4.4 deck map is injective in the pair of within-pile permutations
 (`twoPileDeck_pair_injective`), so the deck-map contraction is lossless in
-information (the deck carries no hidden information beyond the pair); the
-companion lossless equality `twoPile_deck_tv_eq_twoPileRankLaw` is the natural
-next refinement of `twoPile_deck_tv_le_twoPileRankLaw`.
+information (the deck carries no hidden information beyond the pair): the
+companion lossless equality `twoPile_deck_tv_eq_twoPileRankLaw` — the TV of the
+deck laws equals the TV of the two-pile rank laws, via `Dist.tv_map_eq_injective`
+(TV-invariance under an injective map) — upgrades `twoPile_deck_tv_le_twoPileRankLaw`
+to an equality.
 
 The remaining §4.4 work — the per-pile rank-law bound
 `TV(biasedRankLaw p, gsrPermutationLaw n) ≤ n·pmax/4` (which is TRUE but requires a
@@ -160,6 +162,27 @@ theorem twoPile_deck_tv_le_twoPileRankLaw (pL pR : Fin a → Rat) (ha : 0 < a) (
       (uniformTwoPileRankLaw a ha m (N - m) hnm hnr) := by
   unfold biasedTwoPileDeckLaw uniformTwoPileDeckLaw
   exact Dist.tv_map_contraction _ _ _
+
+/-- The deck-map is TV-invariant in the pair of within-pile permutations (the §4.4 deck
+map is injective): the deck-law TV equals the two-pile rank-law TV, the lossless form of
+`twoPile_deck_tv_le_twoPileRankLaw`. -/
+theorem twoPile_deck_tv_eq_twoPileRankLaw (pL pR : Fin a → Rat) (ha : 0 < a) (m N : Nat)
+    (hm : m ≤ N) (hnm : 0 < m) (hnr : 0 < N - m)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1) :
+    Dist.tv
+      (biasedTwoPileDeckLaw pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total)
+      (uniformTwoPileDeckLaw a ha m N hm hnm hnr) =
+    Dist.tv
+      (biasedTwoPileRankLaw pL pR ha m (N - m) hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total)
+      (uniformTwoPileRankLaw a ha m (N - m) hnm hnr) := by
+  have hinj : Function.Injective (fun z : (Equiv.Perm (Fin m)) × (Equiv.Perm (Fin (N - m))) =>
+      twoPileDeck N m hm z.1 z.2) := by
+    intro z₁ z₂ h
+    exact Prod.ext (twoPileDeck_pair_injective N m hm z₁.1 z₂.1 z₁.2 z₂.2 h).1
+      (twoPileDeck_pair_injective N m hm z₁.1 z₂.1 z₁.2 z₂.2 h).2
+  unfold biasedTwoPileDeckLaw uniformTwoPileDeckLaw
+  exact Dist.tv_map_eq_injective _ _ _ hinj
 
 /-- The product triangle of the §4.4 composition: the TV of the two-pile rank laws is at
 most the sum of the per-pile rank-law TVs (`distProduct_tv_subadditive` on the uniform
