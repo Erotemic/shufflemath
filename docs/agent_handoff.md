@@ -175,6 +175,15 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   `99/(4·2^16) + productTVNum 50 49 (2^17) (2^17) / productTVDen 50 49 (2^17) (2^17) < 1/1000`.
   Then §4.5 biased IID labels. L2d multi-round is closed as far as the no-fiber-law actual schedule
   admits (sharper projection-only telescope not applicable — see matrix).
+
+  **§4.4 design note (operative form):** the closure guide (§4.4) sets the operative bound
+  as the *simple sum* `m/(4·2^r) + n/(4·2^s)`, zero for endpoints, with "basic sum
+  suffices first" — this is what the N=99 scalar (`99/(4·2^16) + productTV … < 1/1000`)
+  uses. The F-guide (F.2) gives a *sharper k-dependent* form — `k(m−k)/2^r + k(n−k)/2^s`,
+  capped at 1, via the pair-collision union bound — a different (tighter) certificate
+  family. Do not mix them up: the two forms certify different bounds with different
+  numbers, and silently substituting one for the other is a defect. The k=0 endpoint
+  facts (landed above) are the shared base of the zero-at-endpoints leg.
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
 
