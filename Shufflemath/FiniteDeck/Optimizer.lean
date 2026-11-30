@@ -433,6 +433,17 @@ theorem collision_witness_choice (c_left c_right : Rat) :
 theorem exactCertifiedBudget_16_16_lt : exactCertifiedBudget 16 16 < 1 / 1000 := by
   native_decide
 
+/-- **The §4.4 simple scalar (N = 99, m = 50, n = 49).**  The operative
+projected pre-cut bound of the two-pile random-size coupling: the per-pile
+sum `(m + n)/(4·2^16) = 99/(4·2^16)` plus the exact product TV at post
+`v = z = 17` stays below `1/1000`.  Exact numeric fact, certified by
+`native_decide`; the value matches the guide's exact-computation
+(≈ 0.000817193563441, the "simple scalar" of the §4.4 witness). -/
+theorem projectedPreError_simple_scalar_99_50_49 :
+    (99 / (4 * (2 ^ 16 : Rat)) + (productTVNum 50 49 (2 ^ 17) (2 ^ 17) : Rat) /
+      productTVDen 50 49 (2 ^ 17) (2 ^ 17)) < 1 / 1000 := by
+  native_decide
+
 /-- **Per-candidate execution bound — exact TV.**  For **every** `(r, s)` split,
     applying the costed operational schedule to a deterministic 99-card start
     lands within `exactCertifiedBudget r s` of the uniform deck — the

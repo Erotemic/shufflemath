@@ -197,6 +197,9 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   (pile 1 = left selected pair joined with start-deck right-pile cards with the right
   selected pair removed). This is the map the product-triangle coupling uses; the upper bound
   does not require the map to be injective. Standard axioms only.
+- Landed (this session, §4.4 N=99 simple scalar): the **compiled N=99, m=50, n=49
+  witness** in `Optimizer.lean` — `projectedPreError_simple_scalar_99_50_49` — the guide's
+  operative simple bound at the 16+16 per-pile split: `99/(4·2^16) + productTVNum 50 49 (2^17) (2^17) / productTVDen 50 49 (2^17) (2^17) < 1/1000`, exact-numeric fact certified by `native_decide` (value ≈ 0.000817193563441, matching the guide's exact-computation). Standard axioms only.
 - Next pick: L5 quantitative projection, **§4.4 two-pile random-size + 66 witness**
   (the §4.3 conditional disagreement-TV bound, `ConditionalTV.lean`, is landed —
   the disagreement-expectation remainder of §4.3 is closed)
