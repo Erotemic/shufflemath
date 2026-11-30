@@ -165,12 +165,16 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   (`tv_le_exactExpectation` — `tv ≤ P(disagree) ≤ 2t(b−t)/b`). Standard axioms only
   (propext / Classical.choice / Quot.sound). The exact layer also replaces the
   previous "verified by brute-force enumeration" note.
-- Next pick: L5 quantitative projection, **§4.3 joint `(R, J)` law** — the joint
-  counting over `Equiv.Perm (Fin n)` (`R = σ(B)` uniform over `b`-subsets,
-  `J = σ(P_B)` uniform over `t`-subsets of `R`), which would strengthen the
-  per-position marginal (`marginal_const_card`, `t/b` at each boundary-label position)
-  into a joint-law statement and give the full exact-expectation proof as a corollary
-  of the law. Then §4.4 two-pile random-size + 66-riffle witness. L2d multi-round is closed as far as the no-fiber-law actual schedule
+- Next pick: L5 quantitative projection, **§4.4 two-pile random-size + 66 witness**
+  (guide `current-closure-after-ba7ae4a.md` §4): map the per-pile selected-set laws
+  through the actual `twoPileSwap` positional cuts and the physical destination-allocation
+  observation; prove the metric coupling `projected pre-error ≤ m/(4·2^r) + n/(4·2^s)`
+  (zero at endpoints) and the compiled-or-exact-computed N=99, m=50, n=49 scalar
+  `99/(4·2^16) + productTVNum 50 49 (2^17) (2^17) / productTVDen 50 49 (2^17) (2^17) < 1/1000`.
+  An optional strengthening of the landed §4.3 layer: the joint `(R, J)` law (`R = σ(B)`
+  uniform over `b`-subsets, `J = σ(P_B)` uniform over `t`-subsets of `R`), which would
+  re-derive the exact expectation as a corollary of the law rather than via the
+  boundary-localized marginal identity. Then §4.5 biased IID labels. L2d multi-round is closed as far as the no-fiber-law actual schedule
   admits (sharper projection-only telescope not applicable — see matrix).
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
