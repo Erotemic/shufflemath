@@ -727,11 +727,11 @@ theorem twoPile_cutPairTV_le_union {aL aR : Nat} (pL : Fin aL → Rat) (pR : Fin
           rw [h]
       by_cases h : tieRankSelected m aL hm (m - kL) z.1 z.2 = selectedPrefix m aL hm (m - kL) z.1
       · have hsuf : tieRankSuffix m aL hm kL z.1 z.2 = selectedSuffix m aL hm kL z.1 := hiff.mpr h
-        simp only [hsuf, h, if_true]
+        simp only [hsuf, h, ite_true]
       · have hne : tieRankSuffix m aL hm kL z.1 z.2 ≠ selectedSuffix m aL hm kL z.1 := by
           intro hsuffix
           exact h (hiff.mp hsuffix)
-        rw [if_neg hne, if_neg h]
+        rw [ite_eq_right hne, ite_eq_right h]
     unfold mismatchMass
     rw [Finset.sum_congr rfl (fun z _ => hpt z)]
     exact mismatchMass_le_budget pL ha hm hpL_nonneg hpL_total pmaxL hpmaxL (m - kL) (by omega)
