@@ -188,6 +188,15 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   (pile-0 card set = the left-pile cards; pile-1 card set = the right-pile cards) and
   `twoPile_obsAlloc_k0_eq` (at k = 0 the observed allocation of the cut deck is exactly the
   start-deck observed allocation — the zero-at-endpoints base of the §4.4 coupling). Standard axioms only.
+- Landed (this session, §4.4 selected-pair → allocation relation): the
+  **positions-to-card-identities map followed by the block exchange, stated as a
+  function of the selected pair** in `Redistribution.lean` —
+  `twoPile_obsAlloc_zero_card_eq_startCards_sdiff_union` (pile 0 of the cut deck =
+  start-deck left-pile cards with the left selected pair removed, joined with the
+  incoming right selected pair) and `twoPile_obsAlloc_one_card_eq_selected_union_sdiff`
+  (pile 1 = left selected pair joined with start-deck right-pile cards with the right
+  selected pair removed). This is the map the product-triangle coupling uses; the upper bound
+  does not require the map to be injective. Standard axioms only.
 - Next pick: L5 quantitative projection, **§4.4 two-pile random-size + 66 witness**
   (the §4.3 conditional disagreement-TV bound, `ConditionalTV.lean`, is landed —
   the disagreement-expectation remainder of §4.3 is closed)

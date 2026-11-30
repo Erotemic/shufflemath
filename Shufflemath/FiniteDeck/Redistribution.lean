@@ -1608,6 +1608,43 @@ theorem twoPile_obsAlloc_one_card_start_split (N m k : Nat) (hm : m ≤ N) (hk0 
   exact twoPile_obsAlloc_one_mem_start N m k hm hk0 hk1 e x
 
 
+/-- **Selected-pair → allocation relation, pile 0 (§4.4)**: the pile-0 card
+set of the cut deck is the start-deck left-pile cards with the left selected
+pair removed, joined with the incoming right selected pair — the
+positions-to-card-identities map (`e`) followed by the deterministic block
+exchange, i.e. the map the product-triangle coupling uses (no injectivity of
+the map is required for the upper bound). -/
+theorem twoPile_obsAlloc_zero_card_eq_startCards_sdiff_union (N m k : Nat)
+    (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (e : Deck N) :
+    pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨0, by decide⟩ =
+      ((Finset.univ : Finset (Fin N)).filter fun x => (e.symm x).val < m) \
+        twoPile_leftSelected N m k hm hk0 e
+      ∪ twoPile_rightSelected N m k hm hk1 e := by
+  rw [twoPile_obsAlloc_zero_card_start_split N m k hm hk0 hk1 e]
+  apply Finset.ext
+  intro x
+  simp only [twoPile_leftUnmoved, twoPile_leftSelected, twoPile_rightSelected,
+    Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Finset.mem_sdiff]
+  omega
+
+/-- **Selected-pair → allocation relation, pile 1 (§4.4)**: the pile-1 card
+set of the cut deck is the left selected pair joined with the start-deck
+right-pile cards with the right selected pair removed. -/
+theorem twoPile_obsAlloc_one_card_eq_selected_union_sdiff (N m k : Nat)
+    (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (e : Deck N) :
+    pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨1, by decide⟩ =
+      twoPile_leftSelected N m k hm hk0 e
+      ∪ ((Finset.univ : Finset (Fin N)).filter fun x => m ≤ (e.symm x).val) \
+        twoPile_rightSelected N m k hm hk1 e := by
+  rw [twoPile_obsAlloc_one_card_start_split N m k hm hk0 hk1 e]
+  apply Finset.ext
+  intro x
+  simp only [twoPile_leftSelected, twoPile_rightUnmoved, twoPile_rightSelected,
+    Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Finset.mem_sdiff]
+  omega
+
 /-- The left-pile selected pair has exactly `k` cards — the `[m − k, m)`
 position block has `k` elements, and `e` is a bijection, hence so is its
 image. -/
