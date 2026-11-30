@@ -1386,6 +1386,7 @@ theorem twoPileSwap_zero_eq_refl (N m : Nat) (hm : m ≤ N) (hk0 : 0 ≤ m) (hk1
   exact twoPileSwap_zero N m hm hk0 hk1 v
 
 
+
 /-- The number of cards with value `< L` (for `L ≤ N`). -/
 theorem card_univ_filter_val_lt (N L : Nat) (hL : L ≤ N) :
     ((Finset.univ : Finset (Fin N)).filter (fun v => v.val < L)).card = L := by
@@ -1449,6 +1450,36 @@ theorem twoPilePartition_mem_zero (N m : Nat) (_hm : m ≤ N) (v : Fin N) :
   rw [twoPilePartition, memBlockCap_iff]
   simp [prefixCap]
 
+/-- Per-pile embedding evaluation, image form (§4.4): the left (pile-0) card
+set of the cut deck is the image of the left position block under the cut
+deck — the positions of the left pile, mapped to card identities via the cut
+fiber element `e`. -/
+theorem twoPile_obsAlloc_zero_card (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (e : Deck N) :
+    pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨0, by decide⟩ =
+      (twoPilePartition N m ⟨0, by decide⟩).image ((twoPileSwap N m k hm hk0 hk1).trans e) :=
+  obsAlloc_pileCard _ _ _ _
+
+/-- Per-pile embedding evaluation, membership form (§4.4): card `x` lands in
+the left (pile-0) block of the cut deck iff the cut position of `x` in the
+cut deck — `D (e.symm x)` — is below `m`. -/
+theorem twoPile_obsAlloc_zero_mem (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (e : Deck N) (x : Fin N) :
+    x ∈ pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨0, by decide⟩ ↔
+      (twoPileSwap N m k hm hk0 hk1 (e.symm x)).val < m := by
+  classical
+  have hsymm : ((twoPileSwap N m k hm hk0 hk1).trans e).symm x =
+      twoPileSwap N m k hm hk0 hk1 (e.symm x) := by
+    rw [Equiv.symm_trans_apply, twoPileSwap_symm_eq]
+  unfold pileCard obsAlloc
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  rw [hsymm]
+  rw [pileOwner_iff]
+  exact twoPilePartition_mem_zero N m hm _
+
+
 /-- Pile 1 of the two-pile partition is positions `[m, N)`. -/
 theorem twoPilePartition_mem_one (N m : Nat) (hm : m ≤ N) (v : Fin N) :
     v ∈ twoPilePartition N m ⟨1, by decide⟩ ↔ m ≤ v.val := by
@@ -1456,6 +1487,35 @@ theorem twoPilePartition_mem_one (N m : Nat) (hm : m ≤ N) (v : Fin N) :
   simp [prefixCap]
   have hv := v.isLt
   omega
+
+/-- Per-pile embedding evaluation, image form (§4.4), right (pile-1): the
+right card set of the cut deck is the image of the right position block
+under the cut deck. -/
+theorem twoPile_obsAlloc_one_card (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (e : Deck N) :
+    pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨1, by decide⟩ =
+      (twoPilePartition N m ⟨1, by decide⟩).image ((twoPileSwap N m k hm hk0 hk1).trans e) :=
+  obsAlloc_pileCard _ _ _ _
+
+/-- Per-pile embedding evaluation, membership form (§4.4), right (pile-1):
+card `x` lands in the right block of the cut deck iff the cut position of
+`x` in the cut deck — `D (e.symm x)` — is at least `m`. -/
+theorem twoPile_obsAlloc_one_mem (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (e : Deck N) (x : Fin N) :
+    x ∈ pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)
+      ((twoPileSwap N m k hm hk0 hk1).trans e)) ⟨1, by decide⟩ ↔
+      m ≤ (twoPileSwap N m k hm hk0 hk1 (e.symm x)).val := by
+  classical
+  have hsymm : ((twoPileSwap N m k hm hk0 hk1).trans e).symm x =
+      twoPileSwap N m k hm hk0 hk1 (e.symm x) := by
+    rw [Equiv.symm_trans_apply, twoPileSwap_symm_eq]
+  unfold pileCard obsAlloc
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  rw [hsymm]
+  rw [pileOwner_iff]
+  exact twoPilePartition_mem_one N m hm _
+
 
 /-- `(0,0)` cell pointwise law: position `v` lies in cell `(0,0)` iff `v.val < m − k`. -/
 theorem twoPileSwap_cell_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (v : Fin N) :
