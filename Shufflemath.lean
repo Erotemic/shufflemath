@@ -101,6 +101,7 @@ public import Shufflemath.FiniteDeck.BoundaryBlock
 public import Shufflemath.FiniteDeck.BoundaryExpectation
 public import Shufflemath.FiniteDeck.StablePrefix
 public import Shufflemath.FiniteDeck.ConditionalTV
+public import Shufflemath.FiniteDeck.PrefixExpectation
 
 public import Shufflemath.FiniteDeck.MultiPhaseTelescope
 public import Shufflemath.FiniteDeck.MultiRoundCertificate

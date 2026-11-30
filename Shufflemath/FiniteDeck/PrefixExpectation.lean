@@ -1,0 +1,425 @@
+module
+
+public import Mathlib.Tactic
+public import Shufflemath.FiniteDeck.BoundaryBlock
+public import Shufflemath.FiniteDeck.StablePrefix
+public import Shufflemath.FiniteDeck.Gate6TieRank
+public import Shufflemath.FiniteDeck.ConditionalTV
+public import Shufflemath.FiniteDeck.BoundaryExpectation
+public import Shufflemath.FiniteDeck.TieRankCoupling
+public import Shufflemath.FiniteDeck.BiasedRankLaw
+public import Shufflemath.Finite
+public import Shufflemath.GSR
+
+@[expose] public section
+
+namespace Shufflemath.FiniteDeck
+
+/-!
+# §4.3/§4.4 integration layer — the empty-block base
+
+The deterministic base of the §4.3 binding theorem (guide §4): when the
+boundary block is empty, the cut falls exactly at a label boundary and the
+plain and tie-broken prefixes agree for every tie-breaker.
+
+* `le_labelBelowCount` — the strict count is weak-monotone.
+* `weakCount_eq_strict_next_label` — `L(j) + E(j) = L(j+1)`.
+* `sameLabelBelowCount_le_eqCount_sub_one` — `sameLabelBelow ≤ E − 1`.
+
+Standard axioms only.
+-/
+
+variable {n a : Nat}
+
+/-- `j₁ ≤ j₂` implies `labelBelowCount ell j₁ ≤ labelBelowCount ell j₂`. -/
+theorem le_labelBelowCount {ell : Fin n → Fin a} {j₁ j₂ : Fin a} (h : (j₁).val ≤ (j₂).val) :
+    labelBelowCount ell j₁ ≤ labelBelowCount ell j₂ := by
+  have hsub : (Finset.univ : Finset (Fin n)).filter (fun i => (ell i).val < (j₁).val) ⊆
+      (Finset.univ : Finset (Fin n)).filter (fun i => (ell i).val < (j₂).val) := by
+    intro i hi
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+    exact Nat.lt_of_lt_of_le hi h
+  exact Finset.card_le_card hsub
+
+/-- `L(j) + E(j) = L(j+1)`. -/
+theorem weakCount_eq_strict_next_label {ell : Fin n → Fin a} {j : Fin a} (hjlt : (j).val + 1 < a) :
+    labelBelowCount ell j + labelEqCount ell j = labelBelowCount ell ⟨(j).val + 1, hjlt⟩ := by
+  have key : ((Finset.univ : Finset (Fin n)).filter fun i => (ell i).val ≤ (j).val).card =
+      labelBelowCount ell j + labelEqCount ell j := (labelLeCount_eq_filter ell j).symm
+  have hfilter : (Finset.univ : Finset (Fin n)).filter (fun i => (ell i).val ≤ (j).val) =
+      (Finset.univ : Finset (Fin n)).filter (fun i => (ell i).val < ((j).val + 1)) := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    have hlt : (j).val < a := (j).isLt
+    omega
+  rw [← key, hfilter]
+  rfl
+
+/-- `sameLabelBelowCount i ≤ labelEqCount (ell i) − 1` — the fiber of `i` contains `i`. -/
+theorem sameLabelBelowCount_le_eqCount_sub_one {ell : Fin n → Fin a} (i : Fin n) :
+    sameLabelBelowCount ell i + 1 ≤ labelEqCount ell (ell i) := by
+  have hsplit : (Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i) =
+      (Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val < i.val) ∪
+        (Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val ≥ i.val) := by
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
+    constructor
+    · intro h
+      by_cases hx : x.val < i.val
+      · exact Or.inl ⟨h, hx⟩
+      · exact Or.inr ⟨h, by omega⟩
+    · rintro (⟨heq, _⟩ | ⟨heq, _⟩)
+      · exact heq
+      · exact heq
+  have hdisj : Disjoint
+      ((Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val < i.val))
+      ((Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val ≥ i.val)) := by
+    rw [Finset.disjoint_left]
+    intro x hx hy
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+    omega
+  have hi : i ∈ (Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val ≥ i.val) := by
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl, le_refl i.val⟩
+  have hcard_ge : 1 ≤ ((Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val ≥ i.val)).card := by
+    have hmem : i ∈ (Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val ≥ i.val) := hi
+    exact Finset.card_pos.mpr ⟨i, hmem⟩
+  have hcard : ((Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i)).card =
+      ((Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val < i.val)).card +
+        ((Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val ≥ i.val)).card := by
+    rw [hsplit, Finset.card_union_of_disjoint hdisj]
+  have hfiber : labelEqCount ell (ell i) = ((Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i)).card := rfl
+  rw [hfiber]
+  have hdef : sameLabelBelowCount ell i =
+      ((Finset.univ : Finset (Fin n)).filter (fun x => ell x = ell i ∧ x.val < i.val)).card := rfl
+  rw [hdef, hcard]
+  omega
+
+
+
+/-- The σ-predecessor same-label count is bounded by the fiber minus one. -/
+theorem sigmaBelowCount_le_eqCount_sub_one {ell : Fin n → Fin a} (i : Fin n) (σ : Equiv.Perm (Fin n)) :
+    ((Finset.univ : Finset (Fin n)).filter fun w => ell w = ell i ∧ (σ w).val < (σ i).val).card
+      + 1 ≤ labelEqCount ell (ell i) := by
+  have hsplit : (Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i) =
+      (Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i ∧ (σ w).val < (σ i).val) ∪
+        (Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i ∧ (σ w).val ≥ (σ i).val) := by
+    ext w
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
+    constructor
+    · intro h
+      by_cases hx : (σ w).val < (σ i).val
+      · exact Or.inl ⟨h, hx⟩
+      · exact Or.inr ⟨h, by omega⟩
+    · rintro (⟨heq, _⟩ | ⟨heq, _⟩)
+      · exact heq
+      · exact heq
+  have hdisj : Disjoint
+      ((Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i ∧ (σ w).val < (σ i).val))
+      ((Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i ∧ (σ w).val ≥ (σ i).val)) := by
+    rw [Finset.disjoint_left]
+    intro x hx hy
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+    omega
+  have hpi : i ∈ (Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i ∧ (σ w).val ≥ (σ i).val) :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl, le_refl _⟩
+  have hcard_ge : 1 ≤ ((Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i ∧ (σ w).val ≥ (σ i).val)).card :=
+    Finset.card_pos.mpr ⟨i, hpi⟩
+  have hcard : ((Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i)).card =
+      ((Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i ∧ (σ w).val < (σ i).val)).card +
+        ((Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i ∧ (σ w).val ≥ (σ i).val)).card := by
+    rw [hsplit, Finset.card_union_of_disjoint hdisj]
+  have hfiber : labelEqCount ell (ell i) = ((Finset.univ : Finset (Fin n)).filter (fun w => ell w = ell i)).card := rfl
+  rw [hfiber, hcard]
+  omega
+
+/-- In the empty-boundary case, the tie-broken and stable-sort prefixes agree at
+every position: every rank value lies in `[L, L+E)` and `k` falls entirely
+outside that interval, either at or above the lower end or at or above the
+upper end. -/
+theorem prefixes_agree_of_empty_boundary (n a : Nat) (hn : 0 < n) (k : Nat)
+    (ell : Fin n → Fin a) (hempty : boundaryBlock ell k = ∅)
+    (σ : Equiv.Perm (Fin n)) :
+    selectedPrefix n a hn k ell = tieRankSelected n a hn k ell σ := by
+  ext i
+  simp only [selectedPrefix, tieRankSelected, Finset.mem_filter, Finset.mem_univ, true_and]
+  have hL : labelBelowCount ell (ell i) ≤ rankVal n a ell i := by
+    have hrank := rankVal_eq_labelBelow_add_sameBelow n a ell i
+    omega
+  have hLt : rankVal n a ell i < labelBelowCount ell (ell i) + labelEqCount ell (ell i) := by
+    have hrank := rankVal_eq_labelBelow_add_sameBelow n a ell i
+    have hcap := sameLabelBelowCount_le_eqCount_sub_one (ell := ell) (i := i)
+    rw [hrank]
+    omega
+  have hLσ : labelBelowCount ell (ell i) ≤ (tieRank n a hn ell σ i).val := by
+    have hsig := tieRank_boundary_rank_eq (n := n) (a := a) (hn := hn) (k := k) (ell := ell) (j := ell i) (σ := σ) (x := i) (hx := rfl)
+    omega
+  have hLtσ : (tieRank n a hn ell σ i).val < labelBelowCount ell (ell i) + labelEqCount ell (ell i) := by
+    have hsig := tieRank_boundary_rank_eq (n := n) (a := a) (hn := hn) (k := k) (ell := ell) (j := ell i) (σ := σ) (x := i) (hx := rfl)
+    have hcap := sigmaBelowCount_le_eqCount_sub_one (ell := ell) (i := i) (σ := σ)
+    omega
+  have hc : k ≤ labelBelowCount ell (ell i) ∨
+      labelBelowCount ell (ell i) + labelEqCount ell (ell i) ≤ k := by
+    rcases not_and_or.mp ((boundaryBlock_empty_iff ell).mp hempty (ell i)) with hlow | hhigh
+    · left; omega
+    · right; omega
+  rcases hc with hle | hle
+  · have h1 : ¬(rankVal n a ell i < k) := by omega
+    have h2 : ¬((tieRank n a hn ell σ i).val < k) := by omega
+    exact ⟨fun h => absurd h h1, fun h => absurd h h2⟩
+  · have h1 : rankVal n a ell i < k := by omega
+    have h2 : (tieRank n a hn ell σ i).val < k := by omega
+    exact ⟨fun _ => h2, fun _ => h1⟩
+
+/-- In the empty-boundary case, the disagreement probability vanishes. -/
+theorem disagreementProbability_eq_zero_of_empty_boundary (n a : Nat) (hn : 0 < n) (k : Nat)
+    (ell : Fin n → Fin a) (hempty : boundaryBlock ell k = ∅) :
+    disagreementProbability n a hn k ell = 0 := by
+  unfold disagreementProbability
+  have hagree : ∀ σ : Equiv.Perm (Fin n), tieRankSelected n a hn k ell σ = selectedPrefix n a hn k ell :=
+    fun σ => (prefixes_agree_of_empty_boundary n a hn k ell hempty σ).symm
+  have hs : (Finset.univ : Finset (Equiv.Perm (Fin n))).sum (fun σ => if tieRankSelected n a hn k ell σ = selectedPrefix n a hn k ell
+      then (0 : Rat) else 1) = 0 := by
+    apply Finset.sum_eq_zero
+    intro σ _
+    rw [hagree σ]
+    simp
+  rw [hs, zero_div]
+
+/-- **All-label conditional bound.** For any label word and any `k ≤ n`, the
+disagreement probability is at most the boundary-block size over four: the block
+is empty (both prefixes agree everywhere), or its nonempty fiber is the unique
+crossing label's fiber with `conditionalDisagreement_le_quarter_b` applied. -/
+theorem disagreement_le_boundaryCard_quarter (n a : Nat) (hn : 0 < n)
+    (k : Nat) (hk : k ≤ n) (ell : Fin n → Fin a) :
+    disagreementProbability n a hn k ell ≤ ((boundaryBlock ell k).card : Rat) / 4 := by
+  by_cases hempty : boundaryBlock ell k = ∅
+  · rw [disagreementProbability_eq_zero_of_empty_boundary n a hn k ell hempty, hempty]
+    simp
+  · have hblock : (boundaryBlock ell k).Nonempty := Finset.nonempty_iff_ne_empty.mpr hempty
+    obtain ⟨j, hfilter⟩ := boundaryBlock_eq_filter_of_nonempty ell k hblock
+    obtain ⟨i, hi_mem⟩ := hblock
+    have h2 : i ∈ (Finset.univ : Finset (Fin n)).filter (fun x => ell x = j) := by
+      rw [← hfilter]
+      exact hi_mem
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h2
+    have heq : ell i = j := h2
+    have hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j := by
+      rw [← heq]
+      exact boundaryBlock_mem ell k i |>.mp hi_mem
+    have hcard : (boundaryBlock ell k).card = labelEqCount ell j := by
+      rw [hfilter]
+      rfl
+    rw [hcard]
+    exact conditionalDisagreement_le_quarter_b n a hn k ell hj hk
+
+
+/-! ### §1.2 — the indicator-expectation double-count identity -/
+
+/-- The general double-counting identity: the total weight times block size is the
+sum over positions of the subtype-fiber weight. -/
+theorem indicator_expectation_identity {X I : Type*} [Fintype X] [Fintype I] [DecidableEq I]
+    (s : X → Finset I) (w : X → Rat) :
+    ∑ x : X, w x * (s x).card = ∑ i : I, ∑ x : {x // i ∈ s x}, w x.val := by
+  have step1 : ∀ x : X, w x * (s x).card = ∑ i ∈ s x, w x := by
+    intro x
+    simp [Finset.sum_const, nsmul_eq_mul, mul_comm]
+  have step2 : ∀ x : X, ∑ i ∈ s x, w x = ∑ i : I, if i ∈ s x then w x else 0 := by
+    intro x
+    simp [Finset.sum_const, nsmul_eq_mul, mul_comm]
+  calc ∑ x : X, w x * (s x).card
+      = ∑ x : X, ∑ i : I, (if i ∈ s x then w x else 0) := by
+        refine Finset.sum_congr rfl ?_
+        intro x _
+        rw [step1 x, step2 x]
+    _ = ∑ i : I, ∑ x : X, (if i ∈ s x then w x else 0) :=
+        Finset.sum_comm
+    _ = ∑ i : I, ∑ x : {x // i ∈ s x}, w x.val := by
+        refine Finset.sum_congr rfl ?_
+        intro i _
+        have h : (∑ x : X, (if i ∈ s x then w x else 0)) =
+            ((Finset.filter (fun x => i ∈ s x) Finset.univ)).sum w := by
+          rw [Finset.sum_filter]
+        exact h.trans (Finset.sum_subtype (p := fun x => i ∈ s x)
+          (Finset.filter (fun x => i ∈ s x) Finset.univ)
+          (fun x => by simp [Finset.mem_filter, Finset.mem_univ]) w)
+
+/-- `L(j) + E(j) ≤ n` — the weak count of a label never exceeds the deck size. -/
+theorem labelLeCount_le_n (ell : Fin n → Fin a) (j : Fin a) :
+    labelBelowCount ell j + labelEqCount ell j ≤ n := by
+  have h : labelBelowCount ell j + labelEqCount ell j =
+      ((Finset.univ : Finset (Fin n)).filter (fun i => (ell i).val ≤ (j).val)).card :=
+    labelLeCount_eq_filter ell j
+  have hcard : ((Finset.univ : Finset (Fin n)).filter (fun i => (ell i).val ≤ (j).val)).card ≤ n := by
+    have hle := Finset.card_le_univ ((Finset.univ : Finset (Fin n)).filter fun i => (ell i).val ≤ (j).val)
+    rw [Fintype.card_fin] at hle
+    exact hle
+  rw [h]
+  exact hcard
+
+/-- The boundary block at cut 0 is always empty. -/
+theorem boundaryBlock_empty_zero (ell : Fin n → Fin a) : boundaryBlock ell 0 = ∅ := by
+  rw [boundaryBlock_empty_iff ell]
+  intro j h
+  rcases h with ⟨hlt, _⟩
+  omega
+
+/-- The boundary block at cut n is always empty. -/
+theorem boundaryBlock_empty_at_n (ell : Fin n → Fin a) : boundaryBlock ell n = ∅ := by
+  rw [boundaryBlock_empty_iff ell]
+  intro j h
+  rcases h with ⟨_, hhigh⟩
+  have hle := labelLeCount_le_n ell j
+  omega
+
+/-! ### §1.3 — the joint mismatch mass -/
+
+/-- The joint source of biased label words and uniform priorities, internalizing
+the `Nonempty (Fin n → Fin a)` instance from `ha` and `hn`. -/
+noncomputable def jointBiasedSource {p : Fin a → Rat} (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) :
+    Dist ((Fin n → Fin a) × Equiv.Perm (Fin n)) :=
+  haveI : Nonempty (Fin n → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
+  distProduct (biasedLabels p ha hn hp_nonneg hp_total) (GSR.uniformDist (Equiv.Perm (Fin n)))
+
+/-- The joint-coupling mismatch mass of the two prefix maps under the independent
+product source of biased label words and uniform priorities. -/
+noncomputable def mismatchMassProduct {p : Fin a → Rat} (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) (k : Nat) : Rat :=
+  (∑ z : (Fin n → Fin a) × Equiv.Perm (Fin n),
+    if tieRankSelected n a hn k z.1 z.2 = selectedPrefix n a hn k z.1 then 0 else
+      Dist.mass (jointBiasedSource (p := p) ha hn hp_nonneg hp_total) z)
+
+theorem mismatchMass_eq_sum_biased (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) (k : Nat) :
+    mismatchMassProduct (p := p) ha hn hp_nonneg hp_total k =
+      ∑ ell : Fin n → Fin a, (∏ i, p (ell i)) * disagreementProbability n a hn k ell := by
+  haveI : Nonempty (Fin n → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
+  have hmass : ∀ (ell : Fin n → Fin a) (σ : Equiv.Perm (Fin n)),
+      Dist.mass (distProduct (biasedLabels p ha hn hp_nonneg hp_total) (GSR.uniformDist (Equiv.Perm (Fin n)))) (ell, σ) =
+        (∏ i, p (ell i)) * Dist.mass (GSR.uniformDist (Equiv.Perm (Fin n))) σ := by
+    intro ell σ
+    rw [distProduct_mass, biasedLabels_mass]
+  unfold mismatchMassProduct
+  unfold jointBiasedSource
+  rw [show (Finset.univ : Finset ((Fin n → Fin a) × Equiv.Perm (Fin n))) =
+      (Finset.univ : Finset (Fin n → Fin a)) ×ˢ (Finset.univ : Finset (Equiv.Perm (Fin n))) from by
+    ext z
+    simp [Finset.mem_product, Finset.mem_univ]]
+  rw [Finset.sum_product]
+  refine Finset.sum_congr rfl ?_
+  intro ℓ _
+  have hsplit : ∀ σ : Equiv.Perm (Fin n), (if tieRankSelected n a hn k ℓ σ = selectedPrefix n a hn k ℓ then (0 : Rat) else
+      Dist.mass (distProduct (biasedLabels p ha hn hp_nonneg hp_total) (GSR.uniformDist (Equiv.Perm (Fin n)))) (ℓ, σ)) =
+    (∏ i, p (ℓ i)) * (if tieRankSelected n a hn k ℓ σ = selectedPrefix n a hn k ℓ then (0 : Rat) else
+      Dist.mass (GSR.uniformDist (Equiv.Perm (Fin n))) σ) := by
+    intro σ
+    rw [hmass ℓ σ]
+    by_cases h : tieRankSelected n a hn k ℓ σ = selectedPrefix n a hn k ℓ
+    · simp [h]
+    · simp [h]
+  rw [Finset.sum_congr rfl (fun σ _ => hsplit σ), ← Finset.mul_sum, mismatchSum_uniform]
+
+/-- The joint prefix-mismatch mass vanishes at the endpoints `k = 0` and `k = n`. -/
+theorem mismatchMass_eq_zero_at_endpoints (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) (k : Nat) (hk : k = 0 ∨ k = n) :
+    mismatchMassProduct (p := p) ha hn hp_nonneg hp_total k = 0 := by
+  haveI : Nonempty (Fin n → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
+  have hempty : ∀ z : (Fin n → Fin a) × Equiv.Perm (Fin n), boundaryBlock z.1 k = ∅ := by
+    rcases hk with rfl | rfl
+    · intro z
+      exact boundaryBlock_empty_zero z.1
+    · intro z
+      exact boundaryBlock_empty_at_n z.1
+  unfold mismatchMassProduct
+  apply Finset.sum_eq_zero
+  intro z _
+  have hagree := prefixes_agree_of_empty_boundary n a hn k z.1 (hempty z) z.2
+  rw [hagree]
+  simp
+
+/-- **The single-pile averaged coupling bound**: for IID biased labels the
+joint prefix-mismatch mass is at most `n * pmax / 4`, and zero at the endpoints. -/
+theorem mismatchMass_le_budget (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) (pmax : Rat) (hpmax : ∀ j, p j ≤ pmax)
+    (k : Nat) (hk : k ≤ n) :
+    mismatchMassProduct (p := p) ha hn hp_nonneg hp_total k ≤ (n : Rat) * pmax / 4 := by
+  haveI : Nonempty (Fin n → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
+  have hmax0 : 0 ≤ pmax := le_trans (hp_nonneg ⟨0, ha⟩) (hpmax ⟨0, ha⟩)
+  by_cases hk0 : k = 0
+  · subst hk0
+    rw [mismatchMass_eq_zero_at_endpoints p ha hn hp_nonneg hp_total 0 (Or.inl rfl)]
+    exact div_nonneg (mul_nonneg (Nat.cast_nonneg n) hmax0) (by norm_num)
+  · by_cases hk_n : k = n
+    · rw [hk_n]
+      rw [mismatchMass_eq_zero_at_endpoints p ha hn hp_nonneg hp_total n (Or.inr rfl)]
+      exact div_nonneg (mul_nonneg (Nat.cast_nonneg n) hmax0) (by norm_num)
+    · have hk1 : 0 < k := Nat.pos_of_ne_zero hk0
+      have hk2 : k ≤ n - 1 := by omega
+      rw [mismatchMass_eq_sum_biased p ha hn hp_nonneg hp_total k]
+      have step1 : (∑ ell : Fin n → Fin a, (∏ i, p (ell i)) * disagreementProbability n a hn k ell) ≤
+          ∑ ell : Fin n → Fin a, (∏ i, p (ell i)) * (((boundaryBlock ell k).card : Rat) / 4) := by
+        refine Finset.sum_le_sum ?_
+        intro ell _
+        exact mul_le_mul_of_nonneg_left (disagreement_le_boundaryCard_quarter n a hn k hk ell)
+          (Finset.prod_nonneg (f := fun i => p (ell i)) (s := Finset.univ) fun i _ => hp_nonneg (ell i))
+      have step2 : (∑ ell : Fin n → Fin a, (∏ i, p (ell i)) * (((boundaryBlock ell k).card : Rat) / 4)) =
+          (∑ ell : Fin n → Fin a, (∏ i, p (ell i)) * (boundaryBlock ell k).card) / 4 := by
+        simp_rw [Finset.sum_div]
+        refine Finset.sum_congr rfl ?_
+        intro ell _
+        ring
+      have step3 : (∑ ell : Fin n → Fin a, (∏ i, p (ell i)) * (boundaryBlock ell k).card) ≤ (n : Rat) * pmax := by
+        rw [indicator_expectation_identity]
+        exact expectedBlockCard_biased (p := p) ha hp_nonneg hp_total pmax hpmax k hk1 hk2
+      calc (∑ ell : Fin n → Fin a, (∏ i, p (ell i)) * disagreementProbability n a hn k ell)
+          ≤ ∑ ell : Fin n → Fin a, (∏ i, p (ell i)) * (((boundaryBlock ell k).card : Rat) / 4) := step1
+        _ = (∑ ell : Fin n → Fin a, (∏ i, p (ell i)) * (boundaryBlock ell k).card) / 4 := step2
+        _ ≤ ((n : Rat) * pmax) / 4 := by
+            have h4 : (0 : Rat) ≤ 4 := by norm_num
+            apply div_le_div_of_nonneg_right _ h4
+            exact step3
+
+/-! ### §1.3 law-level form — TV for the joint biased source -/
+
+/-- **Law-level coupling bound**: the total variation between the tie-broken
+prefix law and the plain-prefix law (pushforwards of the independent biased-label /
+uniform-priority source) is at most `n * pmax / 4`. -/
+theorem tv_maps_le_mismatch_budget (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) (pmax : Rat) (hpmax : ∀ j, p j ≤ pmax)
+    (k : Nat) (hk : k ≤ n) :
+    Dist.tv ((jointBiasedSource (p := p) ha hn hp_nonneg hp_total).map
+        (fun z => tieRankSelected n a hn k z.1 z.2))
+      ((jointBiasedSource (p := p) ha hn hp_nonneg hp_total).map
+        (fun z => selectedPrefix n a hn k z.1)) ≤
+    (n : Rat) * pmax / 4 := by
+  have hcoupling := Dist.tv_maps_le_mismatch (jointBiasedSource (p := p) ha hn hp_nonneg hp_total)
+    (fun z => tieRankSelected n a hn k z.1 z.2) (fun z => selectedPrefix n a hn k z.1)
+  exact hcoupling.trans (mismatchMass_le_budget p ha hn hp_nonneg hp_total pmax hpmax k hk)
+
+/-- **Zero at the endpoints, law level**: the total variation between the two prefix
+laws vanishes at `k = 0` and `k = n` (both maps select every position or none). -/
+theorem tv_maps_le_mismatch_endpoints (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1)
+    (k : Nat) (hk : k = 0 ∨ k = n) :
+    Dist.tv ((jointBiasedSource (p := p) ha hn hp_nonneg hp_total).map
+        (fun z => tieRankSelected n a hn k z.1 z.2))
+      ((jointBiasedSource (p := p) ha hn hp_nonneg hp_total).map
+        (fun z => selectedPrefix n a hn k z.1)) = 0 := by
+  have hcoupling := Dist.tv_maps_le_mismatch (jointBiasedSource (p := p) ha hn hp_nonneg hp_total)
+    (fun z => tieRankSelected n a hn k z.1 z.2) (fun z => selectedPrefix n a hn k z.1)
+  have hzero := mismatchMass_eq_zero_at_endpoints p ha hn hp_nonneg hp_total k hk
+  have hle : Dist.tv ((jointBiasedSource (p := p) ha hn hp_nonneg hp_total).map
+        (fun z => tieRankSelected n a hn k z.1 z.2))
+      ((jointBiasedSource (p := p) ha hn hp_nonneg hp_total).map
+        (fun z => selectedPrefix n a hn k z.1)) ≤ 0 := by
+    have h1 : Dist.tv ((jointBiasedSource (p := p) ha hn hp_nonneg hp_total).map
+        (fun z => tieRankSelected n a hn k z.1 z.2))
+      ((jointBiasedSource (p := p) ha hn hp_nonneg hp_total).map
+        (fun z => selectedPrefix n a hn k z.1)) ≤
+        mismatchMassProduct (p := p) ha hn hp_nonneg hp_total k := hcoupling
+    rw [hzero] at h1
+    exact h1
+  exact le_antisymm hle (Dist.tv_nonneg _ _)
+
+end Shufflemath.FiniteDeck
+
