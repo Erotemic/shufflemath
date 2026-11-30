@@ -1357,6 +1357,35 @@ theorem twoPileSwap_else_val (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ m) (hk1 :
   have h := twoPileSwap_of_else N m k hm hk0 hk1 hv
   rw [h]
 
+/-- The zero-size cut is the identity: no position is moved.  This is the
+`k = 0` endpoint of the two-pile cut — the base of the "zero for endpoints"
+claim of the projected pre-cut coupling (the actual and ideal cuts coincide
+at the zero endpoint, so the projected pre-error vanishes there). -/
+theorem twoPileSwap_zero (N m : Nat) (hm : m ≤ N) (hk0 : 0 ≤ m) (hk1 : 0 ≤ N - m) (v : Fin N) :
+    twoPileSwap N m 0 hm hk0 hk1 v = v := by
+  dsimp only [twoPileSwap, Equiv.ofBijective]
+  show tpSwapCore N m 0 hm hk0 hk1 v = v
+  have hcondA : ¬(m - 0 ≤ v.val ∧ v.val < m) := by
+    intro h
+    have h1 := h.1
+    have h2 := h.2
+    omega
+  have hcondB : ¬(m ≤ v.val ∧ v.val < m + 0) := by
+    intro h
+    have h1 := h.1
+    have h2 := h.2
+    omega
+  unfold tpSwapCore
+  rw [dite_eq_right hcondA, dite_eq_right hcondB]
+
+/-- The zero-size cut is the identity `Equiv.Perm`. -/
+theorem twoPileSwap_zero_eq_refl (N m : Nat) (hm : m ≤ N) (hk0 : 0 ≤ m) (hk1 : 0 ≤ N - m) :
+    twoPileSwap N m 0 hm hk0 hk1 = Equiv.refl (Fin N) := by
+  apply Equiv.ext
+  intro v
+  exact twoPileSwap_zero N m hm hk0 hk1 v
+
+
 /-- The number of cards with value `< L` (for `L ≤ N`). -/
 theorem card_univ_filter_val_lt (N L : Nat) (hL : L ≤ N) :
     ((Finset.univ : Finset (Fin N)).filter (fun v => v.val < L)).card = L := by
