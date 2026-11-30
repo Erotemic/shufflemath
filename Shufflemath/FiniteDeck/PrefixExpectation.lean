@@ -725,7 +725,7 @@ theorem twoPile_prefixTV_eq_zero_at_endpoints {aL aR : Nat} (pL : Fin aL → Rat
         exact (prefixes_agree_of_empty_boundary n aR hn n z.2.1 hempty z.2.2).symm
     have hagree : (tieRankSelected m aL hm kL z.1.1 z.1.2, tieRankSelected n aR hn kR z.2.1 z.2.2) =
                  (selectedPrefix m aL hm kL z.1.1, selectedPrefix n aR hn kR z.2.1) := Prod.ext hagreeL hagreeR
-    rw [if_pos hagree]
+    rw [ite_eq_left hagree]
   have hle : Dist.tv
       ((twoPilePrefixSource pL pR ha hb m n hm hn hpL_nonneg hpL_total hpR_nonneg hpR_total).map
         (fun z => (tieRankSelected m aL hm kL z.1.1 z.1.2,
