@@ -495,6 +495,21 @@ theorem gsrPermutationLaw_mass_refl_ge_one_div_fact (n a : Nat) (ha : 0 < a) (hn
   rw [ge_iff_le, div_le_iff₀ hfact_pos, mul_comm]
   exact hsum_id''
 
+/-- **Degenerate-case TV upper bound by 1 − 1/n!:** the degenerate (point-mass) biased
+rank law is at most `1 - 1/n!` from the uniform rank law.  Since the identity atom
+carries at least `1/n!` uniform mass (`gsrPermutationLaw_mass_refl_ge_one_div_fact`),
+the degenerate TV `1 - uniMass(identity)` is at most `1 - 1/n!`.  The point-mass case
+is the structural worst case of the biased-rank-law TV; the bound `TV ≤ 1 - 1/n!` is
+the universal anchor. -/
+theorem biasedRankLaw_degenerate_tv_le_one_sub_one_div_fact (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
+    Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
+      (PermutationLaw.gsrPermutationLaw n a ha hn) ≤
+    1 - (1 : Rat) / (Nat.factorial n : Rat) := by
+  rw [biasedRankLaw_degenerate_tv n a ha hn j0]
+  have h : (1 : Rat) / (Nat.factorial n : Rat) ≤ Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) :=
+    gsrPermutationLaw_mass_refl_ge_one_div_fact n a ha hn
+  linarith
+
 /-- The exact choose-form mass of the pullback (stable-sort) law — the E.0 / E.4
 main target. -/
 theorem pullLaw_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (p : Equiv.Perm (Fin n)) :
