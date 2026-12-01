@@ -5,6 +5,7 @@ public import Shufflemath.Finite
 public import Shufflemath.FiniteDeck.TwoPile
 public import Shufflemath.FiniteDeck.PositionAction
 public import Shufflemath.FiniteDeck.PreResetProjection
+public import Shufflemath.FiniteDeck.WithinPileOrbit
 public import Mathlib.Logic.Equiv.Fin.Basic
 
 @[expose] public section
@@ -295,6 +296,44 @@ noncomputable def twoPileDeck (N m : Nat) (hm : m ≤ N)
     (pl : Equiv.Perm (Fin m)) (pr : Equiv.Perm (Fin (N - m))) : Deck N :=
   (twoPilePosEquiv N m hm).symm.trans
     ((Equiv.sumCongr pl pr).trans (twoPilePosEquiv N m hm))
+
+/-- **Bridge: `twoPilePosEquiv` is the two-pile split's inverse.**  Both are value-preserving
+transports of `finSumFinEquiv` along `Fin (m + (N - m)) = Fin N`; the two transports are
+propositionally equal (both the `congrArg Fin` and `h ▸ rfl` casts).  This routes the deck map
+through the value-faithful `finSplit` formulation, which admits the value-preservation
+lemmas (`splitCast_val`, `finSplit_left/right`, `finSplit_symm_left/right`) that make the
+evaluation lemmas provable by `finSplit`-style rewriting. -/
+theorem twoPilePosEquiv_eq_finSplit_symm (N m : Nat) (hm : m ≤ N) :
+    twoPilePosEquiv N m hm = (finSplit N m hm).symm := by
+  have hcast : Equiv.cast (congrArg Fin (Nat.add_sub_cancel' hm))
+      = finCongr (Nat.add_sub_of_le hm) := by
+    rw [finCongr_eq_equivCast]
+  ext s
+  simp [twoPilePosEquiv, Equiv.trans_apply, hcast]
+  rfl
+
+/-- **`twoPileDeck` is the within-pile embedding action `embed_m`.** -/
+theorem twoPileDeck_eq_embed_m (N m : Nat) (hm : m ≤ N)
+    (pl : Equiv.Perm (Fin m)) (pr : Equiv.Perm (Fin (N - m))) :
+    twoPileDeck N m hm pl pr = embed_m N m hm pl pr := by
+  ext x
+  simp only [twoPileDeck, embed_m, Equiv.trans_apply]
+  rw [twoPilePosEquiv_eq_finSplit_symm N m hm]
+  rfl
+
+/-- **Left-pile evaluation of `twoPileDeck`**: the left position `i` carries `pl i`. -/
+theorem twoPileDeck_left (N m : Nat) (hm : m ≤ N)
+    (pl : Equiv.Perm (Fin m)) (pr : Equiv.Perm (Fin (N - m))) (i : Fin m) :
+    twoPileDeck N m hm pl pr (leftPosition N m hm i) = leftPosition N m hm (pl i) := by
+  rw [twoPileDeck_eq_embed_m N m hm pl pr]
+  exact embed_m_left N m hm pl pr i
+
+/-- **Right-pile evaluation of `twoPileDeck`**: the right position `j` carries `pr j`. -/
+theorem twoPileDeck_right (N m : Nat) (hm : m ≤ N)
+    (pl : Equiv.Perm (Fin m)) (pr : Equiv.Perm (Fin (N - m))) (j : Fin (N - m)) :
+    twoPileDeck N m hm pl pr (rightPosition N m hm j) = rightPosition N m hm (pr j) := by
+  rw [twoPileDeck_eq_embed_m N m hm pl pr]
+  exact embed_m_right N m hm pl pr j
 
 /-- **The two-pile biased rank law over the full deck**: the independent product of the two
 per-pile biased rank laws (over the left pile of `m` cards and the right pile of `N - m`

@@ -104,6 +104,7 @@ public import Shufflemath.FiniteDeck.ConditionalTV
 public import Shufflemath.FiniteDeck.PrefixExpectation
 public import Shufflemath.FiniteDeck.DestAllocComposition
 public import Shufflemath.FiniteDeck.ProjectedBound
+public import Shufflemath.FiniteDeck.TwoPileComposition
 
 public import Shufflemath.FiniteDeck.MultiPhaseTelescope
 public import Shufflemath.FiniteDeck.MultiRoundCertificate
