@@ -366,6 +366,23 @@ i.e. `keyNat (rankEquiv.symm i)`.  Because that card has rank `i.val`
 (`rankVal_rankEquivSymm`), these keys are strictly increasing in `i`
 (`rankOrderKeys_monotone`) and pairwise distinct (`keyNat_injective`). -/
 
+/-- **Product preservation under sorting:** for a sequence `ℓ` with
+    `rankEquiv ℓ = π`, the product of the per-card probabilities over the positions
+    equals the product over the sorted positions (the sorted sequence has the same
+    multiset of labels).  This is the structural fact behind the biased-law
+    identity-argmax mass comparison — the mass of any permutation fiber is a sum
+    of products over the fibers' sorted sequences, equal to the mass of the
+    corresponding left-proper-submultiset sequence. -/
+theorem prod_eq_prod_sorted (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a)
+    (p : Fin a → ℚ) (π : Equiv (Fin n) (Fin n)) (h : rankEquiv n a hn ℓ = π) :
+    ∏ i, p (ℓ i) = ∏ r, p (ℓ ((rankEquiv n a hn ℓ).symm r)) := by
+  rw [h]
+  exact Finset.prod_bij (fun a _ => π a)
+    (fun a _ => Finset.mem_univ _)
+    (fun a₁ _ a₂ _ hij => π.injective hij)
+    (fun b _ => ⟨π.symm b, Finset.mem_univ _, by rw [Equiv.apply_symm_apply]⟩)
+    (fun a _ => by simp only [Equiv.symm_apply_apply])
+
 /-- The GSR rank-ordered key list, `Fin`-indexed.  Noncomputable: depends on the
     noncomputable `rankEquiv`. -/
 noncomputable def rankOrderKeyList (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a) : List ℕ :=
