@@ -3,9 +3,22 @@
 The general per-pile rank-law bound `TV(biasedRankLaw p, gsrPermutationLaw n)
 <= n*pmax/4` is NOT yet compiled in Lean (the fiber-sum argument over the
 sorted-key permutation fiber is not landed). These tests pin the
-exact-computation fact that the bound is TRUE across a grid of (n, a, p)
-cases — including the degenerate point-mass worst case, mild bias, mild
-uniform-ish bias and the uniform anchor.
+exact-computation facts about the bound across a grid of (n, a, p) cases:
+
+  * the bound is TRUE across the grid (point mass / mild bias / mild
+    uniform-ish bias / uniform anchor) — the grid only covers a in {2, 3},
+    where the bound holds;
+  * the uniform anchor has TV = 0;
+  * the degenerate point-mass case matches the compiled companion formula
+    `TV = 1 - C(a + n - 1, n) / a^n`;
+  * the bound is tightest at the degenerate worst case within the grid.
+
+Crucially, the genuine finding recorded in the §4.4 handoff is that the
+general bound `n*pmax/4` is NOT TRUE in general: for the degenerate
+(point-mass) case it is violated at high alphabet — at `n = 3, a >= 7`
+(e.g. a = 7: TV = 0.755102 > 0.750000 = n/4). The grid above does NOT cover
+that failure region; this is documented honestly in
+test_degenerate_anchor_violates_bound_at_high_alphabet.
 """
 import sys
 from fractions import Fraction as F
@@ -15,11 +28,14 @@ import unittest
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from rank_law_bound_check import row, rank_tv  # noqa: E402
+from rank_law_bound_check import row, rank_tv, pmax_bound  # noqa: E402
 
 
 class TestRankLawBound(unittest.TestCase):
     def test_all_grid_points_hold(self):
+        # The grid covers a in {2, 3}, where the bound holds. It does NOT
+        # cover the high-alphabet failure region — see
+        # test_degenerate_anchor_violates_bound_at_high_alphabet.
         cases = [
             (3, 2, [F(1), F(0)]),
             (3, 2, [F(9, 10), F(1, 10)]),
@@ -60,6 +76,21 @@ class TestRankLawBound(unittest.TestCase):
         ]
         for t in others:
             self.assertGreater(degenerate, t)
+
+    def test_degenerate_anchor_violates_bound_at_high_alphabet(self):
+        # Genuine finding: the bound `n*pmax/4` is NOT TRUE in general.
+        # For the degenerate (point-mass) case at n=3 and high alphabet
+        # (a >= 7) the TV exceeds n*pmax/4. This test pins the violation
+        # honestly — it is NOT a claim that the bound holds everywhere.
+        from math import comb
+        a, n = 7, 3
+        tv = rank_tv([F(1)] + [F(0)] * (a - 1), n, a)
+        bound = pmax_bound([F(1)] + [F(0)] * (a - 1), n)
+        self.assertGreater(tv, bound,
+                           f"a={a} n={n}: the degenerate anchor should exceed the bound")
+        # and the companion formula gives the same TV
+        expected = F(1) - F(comb(a + n - 1, n), a**n)
+        self.assertEqual(tv, expected)
 
 
 if __name__ == "__main__":

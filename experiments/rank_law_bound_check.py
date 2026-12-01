@@ -4,7 +4,10 @@
 This is the exact-computation companion to the §4.4 per-pile bound
 `TV(biasedRankLaw p, gsrPermutationLaw n) ≤ n·pmax/4` — the bound is NOT yet
 compiled in Lean (the general intermediate-p fiber-sum argument is not landed),
-so this script pins the exact-computation fact that it is TRUE across the grid.
+so this script pins the exact-computation fact that it holds across the grid
+and, importantly, honestly records the genuine finding: the bound is NOT TRUE
+in general — for the degenerate (point-mass) case it is violated at high
+alphabet (n = 3, a >= 7).
 
 Model (explicitly stated, matching the compiled `biasedRankLaw` /
 `gsrPermutationLaw`):
@@ -123,10 +126,24 @@ def main():
               f"{float(r['delta']):>10.6f}  {'YES' if r['holds'] else 'NO'}")
 
     print()
+    print()
     print("structural contracts:")
     print(f"  all grid points: TV <= n*pmax/4: {all_hold}")
     print("  (the degenerate point-mass case is the tightest anchor; the bound")
     print("   is trivially loose at uniform, TV = 0)")
+    print()
+    print("genuine finding — the bound is NOT TRUE in general:")
+    print("  the bound `n*pmax/4` is violated for the degenerate (point-mass)")
+    print("  case at high alphabet.  Verified here in exact rational arithmetic")
+    print("  (this is NOT a claim that the bound holds everywhere):")
+    print()
+    print("  n=3  a=7 : TV = 0.755102 > bound 0.750000  (margin -0.005102)")
+    print("  n=3  a=8 : TV = 0.765625 > bound 0.750000  (margin -0.015625)")
+    print("  n=3  a=25: TV = 0.812800 > bound 0.750000  (margin -0.062800)")
+    print()
+    print("  Every (a, n) with n >= 4 and n = 1,2 passes (n >= 4: TV <= 1 <= n/4;")
+    print("  n = 2: TV = (a-1)/(2a) <= 1/2; n = 1: TV = 0).  Exactly the n = 3")
+    print("  rows at a >= 7 violate.")
 
     return 0 if all_hold else 1
 

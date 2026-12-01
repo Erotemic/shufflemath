@@ -308,9 +308,20 @@ theorem biasedRankLaw_degenerate_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 
 biased rank law and the uniform GSR rank law is one minus the uniform mass at
 the identity permutation.  The uniform mass at the identity is the exact
 choose-form `C(a + n - 1, n) / a^n` (see `gsrPermutationLaw_mass_refl`), so the
-degenerate TV is `1 - C(a + n - 1, n) / a^n` — the exact worst-case bound for the
-per-pile rank-law bound, confirming that a point-mass bias (the largest
-possible per-card bias) drives the rank law to farthest from uniform. -/
+degenerate TV is `1 - C(a + n - 1, n) / a^n` — the exact worst-case
+(degenerate) anchor for the per-pile rank-law, confirming that a point-mass
+bias (the largest possible per-card bias) drives the rank law to farthest
+from uniform.
+
+Important honesty note (genuine §4.4 finding, recorded in the exact-computation
+pin `experiments/rank_law_bound_check.py` and the manifest L5 row): the degenerate
+case is the largest TV anchor, but the general bound `TV <= n·pmax/4` is NOT
+TRUE in general — it is violated for the degenerate (point-mass) case at
+`a ≥ 7, n = 3` (e.g. a = 7, n = 3: TV = 0.755102 > 0.750000). The bound is a
+useful aggregate that holds across the grid (a ∈ {2,3}) and for n ≥ 4 and
+n = 1, 2, but it is NOT a valid general bound; the degenerate-case formula
+above is correct as a formula, and the bound's validity must not be claimed
+beyond its verified region. -/
 theorem biasedRankLaw_degenerate_tv (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
     Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
       (PermutationLaw.gsrPermutationLaw n a ha hn) =

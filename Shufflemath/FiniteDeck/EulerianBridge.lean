@@ -984,9 +984,12 @@ rank law is one minus the uniform mass at the identity — which is exactly
 
 /-- The degenerate-case TV formula in the exact choose form: the point-mass biased
 rank law is at total variation `1 - C(a + n - 1, n) / a^n` from the uniform GSR
-rank law.  This is the exact worst-case bound for the per-pile rank-law bound
-(`TV(biasedRankLaw p, gsrPermutationLaw) ≤ n·pmax/4`), confirming that the
-largest per-card bias drives the rank law to farthest from uniform. -/
+rank law.  This is the exact worst-case (degenerate) anchor, confirming that the
+largest per-card bias drives the rank law to farthest from uniform.  Honest
+caveat (genuine §4.4 finding): the general bound `TV ≤ n·pmax/4` is NOT TRUE in
+general — it is violated for this degenerate anchor at `a ≥ 7, n = 3` (e.g.
+a = 7, n = 3: TV = 0.755102 > 0.750000). The formula is correct as a formula;
+the bound's validity must not be claimed beyond its verified region. -/
 theorem biasedRankLaw_degenerate_tv_choose (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
     Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
       (PermutationLaw.gsrPermutationLaw n a ha hn) =
