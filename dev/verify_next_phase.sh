@@ -104,6 +104,7 @@ lake build \
   Shufflemath.FiniteDeck.BoundaryExpectation \
   Shufflemath.FiniteDeck.PrefixExpectation \
   Shufflemath.FiniteDeck.DestAllocComposition \
+  Shufflemath.FiniteDeck.ProjectedBound \
   Shufflemath.FiniteDeck.MultiPhaseTelescope \
   Shufflemath.FiniteDeck.MultiRoundCertificate
 
