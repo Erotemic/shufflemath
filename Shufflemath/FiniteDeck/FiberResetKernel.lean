@@ -144,3 +144,84 @@ theorem sourceIdealResetKernel_eq_localPermutationActionKernel (d : Deck N) :
 
 end FiniteDeck
 end Shufflemath
+
+namespace Shufflemath.FiniteDeck
+
+variable (N p : Nat) (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+
+/-- The fiber-lift identity for the ideal reset kernel: applying the ideal
+local-reset kernel to a deck law is the same as applying the fiber kernel to
+the allocation marginal of that law.  This is the kernel identity behind the
+fiber-lift TV isometry `tv_fiber_uniform`. -/
+theorem apply_sourceIdealResetKernel_eq_fiberLaw (μ : Dist (Deck N)) :
+    FiniteKernel.apply μ (sourceIdealResetKernel P hP) =
+      FiniteKernel.apply (μ.map (obsAlloc P hP))
+        (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+          (obsAlloc_surj P hP)) := by
+  classical
+  ext b
+  change Dist.mass (FiniteKernel.apply μ (sourceIdealResetKernel P hP)) b =
+    Dist.mass (FiniteKernel.apply (μ.map (obsAlloc P hP))
+      (Shufflemath.FiberDisintegration.fiberLaw (obsAlloc P hP)
+        (obsAlloc_surj P hP))) b
+  rw [FiniteKernel.apply_mass, FiniteKernel.apply_mass]
+  simp only [sourceIdealResetKernel, Shufflemath.FiberDisintegration.fiberLaw_mass]
+  -- LHS: factor over the fiber
+  have hLHS : (∑ e : Deck N, μ.mass e *
+        (if obsAlloc P hP b = obsAlloc P hP e then
+          ((FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP e)).card : Rat)⁻¹
+        else 0)) =
+      ((FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP b)).card : Rat)⁻¹ *
+        (∑ e : Deck N, μ.mass e * (if obsAlloc P hP e = obsAlloc P hP b then 1 else 0)) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro e _
+    by_cases he : obsAlloc P hP e = obsAlloc P hP b
+    · rw [ite_eq_left he, ite_eq_left he.symm]
+      have hcard : (FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP e)).card =
+          (FiberDisintegration.fiberSet (obsAlloc P hP) (obsAlloc P hP b)).card := by rw [← he]
+      rw [hcard]
+      ring
+    · rw [ite_eq_right (fun h => he (h.symm)), ite_eq_right he, mul_zero]
+      ring
+  rw [hLHS]
+  -- the inner sum is the map mass
+  have hmap : (∑ e : Deck N, μ.mass e *
+        (if obsAlloc P hP e = obsAlloc P hP b then 1 else 0)) =
+      Dist.mass (μ.map (obsAlloc P hP)) (obsAlloc P hP b) := by
+    rw [Dist.map_mass_eq_univ_fiber]
+    apply Finset.sum_congr rfl
+    intro e _
+    by_cases he : obsAlloc P hP e = obsAlloc P hP b
+    · rw [ite_eq_left he, mul_one, ite_eq_left he]
+    · rw [ite_eq_right he, ite_eq_right he, mul_zero]
+  rw [hmap]
+  -- RHS: sum_eq_single (obsAlloc P hP b)
+  rw [Finset.sum_eq_single (obsAlloc P hP b)]
+  · simp; ring
+  · intro A _ hA
+    rw [ite_eq_right (fun h => hA h.symm)]
+    simp
+  · intro hTA
+    exact (hTA (Finset.mem_univ _)).elim
+
+end Shufflemath.FiniteDeck
+
+namespace Shufflemath.FiniteDeck
+
+variable (N p : Nat) (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+
+/-- **Fiber-lift TV isometry for the ideal reset kernel**: applying the ideal
+local-reset kernel to a deck law and comparing it with the uniform deck is the
+same TV as comparing the allocation marginal of the deck law with the uniform
+allocation law.  This is the kernel-level identity used to turn the fiber-lift
+law into the allocation-level TV leg of the random-cut certificate. -/
+theorem apply_sourceIdealResetKernel_tv_eq_marginal_tv (μ : Dist (Deck N)) :
+    Dist.tv (FiniteKernel.apply μ (sourceIdealResetKernel P hP)) (GSR.uniformDist (Deck N)) =
+      Dist.tv (μ.map (obsAlloc P hP))
+        (Shufflemath.FiberDisintegration.marginalLaw (obsAlloc P hP)) := by
+  rw [apply_sourceIdealResetKernel_eq_fiberLaw]
+  exact Shufflemath.FiberDisintegration.fiberLaw_apply_tv_eq_marginal_tv (obsAlloc P hP)
+    (obsAlloc_surj P hP) (μ.map (obsAlloc P hP))
+
+end Shufflemath.FiniteDeck
