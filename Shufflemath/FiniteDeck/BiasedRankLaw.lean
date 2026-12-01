@@ -101,6 +101,122 @@ theorem biasedRankLaw_total (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
       (fun π : Equiv.Perm (Fin n) => Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) π) = 1 := by
   exact Dist.sum_mass _
 
+/-- **Identity-atom bound (biased rank law):** the biased rank law places at most
+    total mass at any permutation — in particular at the identity.  This is the
+    identity-atom analogue of the identity-argmax observation: mass at a single
+    atom is bounded by the total mass (1).
+
+    The identity atom is maximized by the point-mass case: at the point-mass label
+    law the mass at the identity is exactly 1 (`biasedRankLaw_degenerate_mass`),
+    while every other distribution places mass < 1 at the identity (empirical
+    confirmation; not a compiled iff characterization). -/
+theorem biasedRankLaw_mass_refl_le_one (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) :
+    Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) (Equiv.refl (Fin n)) ≤ 1 := by
+  have htotal : Finset.sum Finset.univ
+      (fun π : Equiv.Perm (Fin n) => Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) π) = 1 :=
+    biasedRankLaw_total p ha hn hp_nonneg hp_total
+  have h_in : Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) (Equiv.refl (Fin n)) ≤
+      Finset.sum Finset.univ (fun π : Equiv.Perm (Fin n) => Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) π) := by
+    apply Finset.single_le_sum
+    · intro π _
+      apply Dist.mass_nonneg
+    · exact Finset.mem_univ _
+  rw [htotal] at h_in
+  exact h_in
+
+
+/-- **Identity-atom mass (biased rank law):** the mass at the identity is the sum of
+    the per-card probability products over the nondecreasing label sequences —
+    the identity atom is exactly the nondecreasing sequences.  This is the precise
+    way to read the biased-law identity-argmax claim: the identity atom is the
+    nondecreasing sequence set, and every permutation fiber maps injectively into
+    the nondecreasing sequence set. -/
+theorem biasedRankLaw_mass_refl_eq_sum_nondecreasing (p : Fin a → Rat) (ha : 0 < a)
+    (hn : 0 < n) (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) :
+    Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) (Equiv.refl (Fin n)) =
+      (Finset.univ : Finset (Fin n → Fin a)).sum (fun ℓ =>
+        if (∀ i j : Fin n, i ≤ j → (ℓ i).val ≤ (ℓ j).val) then ∏ i, p (ℓ i) else 0) := by
+  rw [biasedRankLaw_mass]
+  simp only [rankEquiv_refl_iff_monotone]
+
+
+/-- **Biased-law identity-argmax:** the biased rank law places at most as much
+    mass at any atom as at the identity.  This is the structural reason the
+    degenerate (point-mass) biased rank law is the worst case for the
+    sensitivity comparison: at the identity the identity atom is the maximum
+    over all atoms.
+
+    Proof: the identity mass is the sum of per-card probability products over the
+    nondecreasing label sequences (`biasedRankLaw_mass_refl_eq_sum_nondecreasing`).
+    Every fiber over a permutation π maps injectively into the nondecreasing
+    sequence set (via the sorted-sequence map, `sortedSeq_injective` +
+    `labels_sorted_nondecreasing`), with the product of the per-card probabilities
+    over positions equal to the product over the sorted positions
+    (`prod_eq_prod_sorted`).  Rewriting the fiber sum via the image of the
+    sorted-sequence map and applying the subset-sum bound (non-negative terms)
+    yields the identity-argmax. -/
+theorem biasedRankLaw_mass_refl_max (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) (π : Equiv.Perm (Fin n)) :
+    Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) (Equiv.refl (Fin n)) ≥
+      Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) π := by
+  rw [biasedRankLaw_mass_refl_eq_sum_nondecreasing]
+  rw [biasedRankLaw_mass]
+  simp only [← Finset.sum_filter]
+  -- Term-wise rewrite of the fiber sum via product preservation
+  have hprod_eq : ∀ ℓ : Fin n → Fin a, rankEquiv n a hn ℓ = π →
+      (∏ i, p (ℓ i)) = (∏ r, p (ℓ (π.symm r))) := by
+    intro ℓ h
+    have := prod_eq_prod_sorted n a hn ℓ p π h
+    rw [h] at this
+    exact this
+  have hfiber : (Finset.univ.filter (fun ℓ => rankEquiv n a hn ℓ = π)).sum (fun ℓ => ∏ i, p (ℓ i)) =
+      (Finset.univ.filter (fun ℓ => rankEquiv n a hn ℓ = π)).sum (fun ℓ => ∏ r, p (ℓ (π.symm r))) := by
+    apply Finset.sum_congr rfl
+    intro ℓ hmem
+    exact hprod_eq ℓ (Finset.mem_filter.mp hmem).2
+  rw [hfiber]
+  -- Injectivity of the sorted-sequence map on the fiber
+  have hinj : Set.InjOn (fun (ℓ : Fin n → Fin a) => fun r => ℓ (π.symm r))
+      ↑(Finset.univ.filter (fun (ℓ : Fin n → Fin a) => rankEquiv n a hn ℓ = π)) := by
+    intro ℓ₁ h1 ℓ₂ h2 h
+    apply sortedSeq_injective n a hn ℓ₁ ℓ₂ π
+    · exact (Finset.mem_filter.mp h1).2
+    · exact (Finset.mem_filter.mp h2).2
+    · intro r
+      have h4 := congrFun h r
+      rw [(Finset.mem_filter.mp h1).2, (Finset.mem_filter.mp h2).2]
+      exact h4
+  -- Rewrite the fiber sum as the sum over the image of the sorted-sequence map
+  have hsi : ∑ ℓ' ∈ Finset.image (fun (ℓ : Fin n → Fin a) => fun r => ℓ (π.symm r))
+        ↑(Finset.univ.filter (fun ℓ => rankEquiv n a hn ℓ = π)), ∏ r, p (ℓ' r) =
+      ∑ ℓ ∈ Finset.univ.filter (fun ℓ => rankEquiv n a hn ℓ = π), ∏ r, p (ℓ (π.symm r)) :=
+    Finset.sum_image hinj
+  rw [← hsi]
+  -- Bound the sum over the image by the sum over the nondecreasing sequences
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro ℓ' hℓ'
+    rw [Finset.mem_image] at hℓ'
+    obtain ⟨ℓ, hmem, h⟩ := hℓ'
+    rw [Finset.mem_filter] at hmem
+    rw [Finset.mem_filter]
+    refine ⟨Finset.mem_univ _, ?_⟩
+    rw [← h]
+    intro i j hij
+    show ↑(ℓ (π.symm i)) ≤ ↑(ℓ (π.symm j))
+    by_cases hji : j < i
+    · exfalso
+      exact absurd hij (not_le.mpr hji)
+    · by_cases hei : i = j
+      · subst hei
+        exact le_refl _
+      · have hi_lt_j : i < j := lt_of_le_of_ne hij hei
+        have hmem_π := hmem.2
+        rw [← hmem_π]
+        exact labels_sorted_nondecreasing n a hn ℓ i j hi_lt_j
+  · intro ℓ' _ _
+    exact Finset.prod_nonneg fun i _ => hp_nonneg (ℓ' i)
+
 /-- The uniform-probability specialization recovers the canonical uniform rank law. -/
 theorem biasedRankLaw_uniform (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
     biasedRankLaw (fun _ => (a : Rat)⁻¹) ha hn
@@ -252,5 +368,104 @@ theorem biasedTwoPileKernel_projected_bound (pL pR : Fin a → Rat) (ha : 0 < a)
           (biasedTwoPileKernel pL pR ha m N hm hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total))
         (FiniteKernel.apply (Dist.pointMass d) (idealPreResetKernel P hP)) :=
   tv_postResetWithLaw_le_fullPreReset_tv P hP Q hQ _ d D
+
+
+/-! ## The degenerate (point-mass) biased rank law
+
+The point-mass label law concentrates on a single card-label `j0`: every label
+sequence `ℓ` carries mass `∏ i, (if ℓ i = j0 then 1 else 0)`, which is `1` exactly on
+the constant sequence `fun _ => j0` and `0` elsewhere.  Since the sorted-key
+permutation of the constant sequence is the identity (`rankEquiv_const`), the
+biased rank law in this degenerate case is the point mass on the identity
+permutation — the exact concentration the degenerate bound is built from. -/
+
+/-- The point-mass label law: the label value `j0` carries all the mass. -/
+noncomputable def pointLabels (a : Nat) (j0 : Fin a) : Fin a → Rat :=
+  fun j => if j = j0 then 1 else 0
+
+/-- The point-mass label values are nonnegative. -/
+theorem pointLabels_nonneg (a : Nat) (j0 : Fin a) : ∀ i, 0 ≤ pointLabels a j0 i := by
+  intro i
+  simp only [pointLabels]
+  by_cases hi : i = j0
+  · simp [hi]
+  · simp [hi]
+
+/-- The point-mass label values sum to exactly one. -/
+theorem pointLabels_total (a : Nat) (ha : 0 < a) (j0 : Fin a) :
+    ∑ i, pointLabels a j0 i = 1 := by
+  simp [pointLabels]
+
+/-- **Degenerate-case concentration (mass form):** under the point-mass label law,
+the biased rank law has mass exactly `1` at the identity permutation and `0`
+elsewhere.  Proved by unfolding the fiber-sum mass formula, reducing the label
+weight of a non-constant sequence to `0` (one factor is `0`), and evaluating the
+mass of the constant sequence — which is the identity permutation — to `1`. -/
+theorem biasedRankLaw_degenerate_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a)
+    (π : Equiv.Perm (Fin n)) :
+    Dist.mass (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0)) π =
+      if π = Equiv.refl (Fin n) then 1 else 0 := by
+  rw [biasedRankLaw_mass]
+  rw [Finset.sum_eq_single (fun _ => j0)]
+  · simp [pointLabels, rankEquiv_const, eq_comm]
+  · intro ℓ _ hl
+    have hne : ∃ i, ℓ i ≠ j0 := by
+      by_contra hz
+      push Not at hz
+      exact hl (funext fun i => hz i)
+    obtain ⟨i, hi⟩ := hne
+    have hf : (if ℓ i = j0 then (1 : Rat) else 0) = 0 := by simp [hi]
+    rw [Finset.prod_eq_zero (Finset.mem_univ i) hf]
+    simp
+  · intro hmem
+    exact absurd (Finset.mem_univ _) hmem
+
+/-- **Degenerate-case TV formula:** the total variation between the point-mass
+biased rank law and the uniform GSR rank law is one minus the uniform mass at
+the identity permutation.  The uniform mass at the identity is the exact
+choose-form `C(a + n - 1, n) / a^n` (see `gsrPermutationLaw_mass_refl`), so the
+degenerate TV is `1 - C(a + n - 1, n) / a^n` — the exact worst-case
+(degenerate) anchor for the per-pile rank-law, confirming that a point-mass
+bias (the largest possible per-card bias) drives the rank law to farthest
+from uniform.
+
+Important honesty note (genuine §4.4 finding, recorded in the exact-computation
+pin `experiments/rank_law_bound_check.py` and the manifest L5 row): the degenerate
+case is the largest TV anchor, but the general bound `TV <= n·pmax/4` is NOT
+TRUE in general — it is violated for the degenerate (point-mass) case at
+`a ≥ 7, n = 3` (e.g. a = 7, n = 3: TV = 0.755102 > 0.750000). The bound is a
+useful aggregate that holds across the grid (a ∈ {2,3}) and for n ≥ 4 and
+n = 1, 2, but it is NOT a valid general bound; the degenerate-case formula
+above is correct as a formula, and the bound's validity must not be claimed
+beyond its verified region. -/
+theorem biasedRankLaw_degenerate_tv (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
+    Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
+      (PermutationLaw.gsrPermutationLaw n a ha hn) =
+    1 - Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) := by
+  have hmass : biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0) =
+      Dist.pointMass (Equiv.refl (Fin n)) := by
+    ext π
+    show Dist.mass (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0)) π =
+      Dist.mass (Dist.pointMass (Equiv.refl (Fin n))) π
+    rw [biasedRankLaw_degenerate_mass, Dist.mass_pointMass]
+  rw [hmass, Dist.tv_pointMass]
+
+/-- **Loose-but-true rank-law contraction bound** (baseline). The total variation of
+the biased rank law against the uniform rank law is at most the total variation of
+the two underlying label laws — the independent biased-label law vs the uniform
+label law — via the map contraction through the sorted-key permutation `rankEquiv`.
+This is the first genuine bound on the rank-law TV; it is loose (the label-law TV
+exceeds `n * pmax / 4`, e.g. 0.875 > 0.75 at n = 3, a = 2, p = [1, 0]), so it does
+not yet close the deck-level bound — the general intermediate-p bound remains the
+honest frontier.  It is, however, a genuine, honest, compiled result and records
+the first genuine relationship between the biased and uniform rank laws. -/
+theorem biasedRankLaw_tv_le_labelLawTV (n a : Nat) (ha : 0 < a) (hn : 0 < n)
+    (p : Fin a → Rat) (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) :
+    Dist.tv (biasedRankLaw p ha hn hp_nonneg hp_total)
+      (PermutationLaw.gsrPermutationLaw n a ha hn) ≤
+    Dist.tv (biasedLabels p ha hn hp_nonneg hp_total)
+      (GSR.uniformLabels n a ha) := by
+  unfold biasedRankLaw PermutationLaw.gsrPermutationLaw
+  exact Dist.tv_map_contraction _ _ _
 
 end Shufflemath

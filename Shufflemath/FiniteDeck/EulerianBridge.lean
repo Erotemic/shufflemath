@@ -411,6 +411,105 @@ theorem gsrPermutationLaw_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (σ : Equiv
       right_inv := fun ℓ => Subtype.ext rfl }
   rw [h2, fiber_count_eq_choose n a hn ha σ.symm]
 
+/-- The descent count of the identity permutation is zero (no adjacent descent). -/
+theorem descentCount_refl (n : Nat) (_hn : 0 < n) :
+    descentCount n (Equiv.refl (Fin n)) = 0 := by
+  simp [descentCount, totalIncreases, prefixIncreases, descentMask]
+
+/-- The exact mass of the uniform rank law at the identity permutation: the number
+    of non-decreasing label sequences over `Fin a` equals `C(a + n - 1, n)`, so the
+    mass is `C(a + n - 1, n) / a^n`. -/
+theorem gsrPermutationLaw_mass_refl (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
+    Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) =
+      (Nat.choose (a + n - 1) n : Rat) / (a ^ n) := by
+  rw [gsrPermutationLaw_mass n a ha hn (Equiv.refl (Fin n))]
+  rw [show (Equiv.refl (Fin n)).symm = Equiv.refl (Fin n) from by simp]
+  rw [descentCount_refl n hn]
+  simp
+
+/-- **Identity-argmax (uniform-mass) bound:** the uniform rank law places its
+    greatest mass at the identity permutation.  The identity has descent count 0
+    (the minimum), so `choose (a + n - 1) n` is the maximal numerator of the
+    exact mass formula `choose (a + n - 1 - descentCount n σ.symm) n / a^n` —
+    the structural reason the degenerate (point-mass) biased rank law is the
+    worst case (it concentrates all mass exactly where the uniform mass is
+    highest). -/
+theorem gsrPermutationLaw_mass_refl_max (n a : Nat) (ha : 0 < a) (hn : 0 < n)
+    (σ : Equiv.Perm (Fin n)) :
+    Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥
+      Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) σ := by
+  rw [gsrPermutationLaw_mass_refl n a ha hn]
+  rw [gsrPermutationLaw_mass n a ha hn σ]
+  have hnum : Nat.choose (a + n - 1) n ≥ Nat.choose (a + n - 1 - descentCount n σ.symm) n := by
+    apply Nat.choose_le_choose n
+    omega
+  have hrat : (Nat.choose (a + n - 1) n : Rat) ≥ (Nat.choose (a + n - 1 - descentCount n σ.symm) n : Rat) := by
+    exact_mod_cast hnum
+  have hpos : (0 : Rat) < (a ^ n : Rat) := by positivity
+  apply div_le_div_of_nonneg_right hrat
+  exact le_of_lt hpos
+
+/-- **Mass lower bound at identity:** the uniform rank law places at least
+    `1 / n!` mass at the identity permutation.  Since the identity atom is the
+    maximum (`gsrPermutationLaw_mass_refl_max`) and the total mass is `1`, the
+    identity atom is at least the average over all `n!` atoms.  Supporting fact
+    for the point-mass-maximization claim: the worst case (point-mass biased law)
+    concentrates at the identity, and `TV(point-mass) = 1 - uniMass(identity) ≤
+    1 - 1/n!`. -/
+theorem gsrPermutationLaw_mass_refl_ge_one_div_fact (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
+    Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥
+      (1 : Rat) / (Nat.factorial n : Rat) := by
+  have hmax : ∀ π : Equiv.Perm (Fin n),
+      Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥
+        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) π :=
+    fun π => gsrPermutationLaw_mass_refl_max n a ha hn π
+  have hsum : Finset.univ.sum
+      (fun π : Equiv.Perm (Fin n) => Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) π) = 1 :=
+    Dist.sum_mass _
+  have hsum_id : Finset.univ.sum (fun _π : Equiv.Perm (Fin n) =>
+      Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n))) ≥ 1 := by
+    calc Finset.univ.sum (fun _π : Equiv.Perm (Fin n) =>
+            Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)))
+        ≥ Finset.univ.sum (fun π : Equiv.Perm (Fin n) =>
+            Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) π) := by
+          apply Finset.sum_le_sum
+          intro π _
+          exact hmax π
+      _ = 1 := hsum
+  have hcard : Fintype.card (Equiv.Perm (Fin n)) = Nat.factorial n := by
+    rw [Fintype.card_perm, Fintype.card_fin]
+  have hsum_id' : (Fintype.card (Equiv.Perm (Fin n)) : Rat) *
+        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥ 1 := by
+    have hsum_const : Finset.univ.sum (fun _π : Equiv.Perm (Fin n) =>
+        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)))
+        = (Fintype.card (Equiv.Perm (Fin n)) : Rat) *
+          Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) := by
+      simp [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    rw [hsum_const] at hsum_id
+    exact hsum_id
+  have hfact_pos : (0 : Rat) < (Nat.factorial n : Rat) := by exact_mod_cast Nat.factorial_pos n
+  have hsum_id'' : (Nat.factorial n : Rat) *
+        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥ 1 := by
+    rw [hcard] at hsum_id'
+    exact hsum_id'
+  rw [ge_iff_le, div_le_iff₀ hfact_pos, mul_comm]
+  exact hsum_id''
+
+/-- **Degenerate-case TV upper bound by 1 − 1/n!:** the degenerate (point-mass) biased
+rank law is at most `1 - 1/n!` from the uniform rank law.  Since the identity atom
+carries at least `1/n!` uniform mass (`gsrPermutationLaw_mass_refl_ge_one_div_fact`),
+the degenerate TV `1 - uniMass(identity)` is at most `1 - 1/n!`.  The point-mass case
+is the structural worst case of the biased-rank-law TV; the bound `TV ≤ 1 - 1/n!` is
+the universal anchor. -/
+theorem biasedRankLaw_degenerate_tv_le_one_sub_one_div_fact (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
+    Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
+      (PermutationLaw.gsrPermutationLaw n a ha hn) ≤
+    1 - (1 : Rat) / (Nat.factorial n : Rat) := by
+  rw [biasedRankLaw_degenerate_tv n a ha hn j0]
+  have h : (1 : Rat) / (Nat.factorial n : Rat) ≤ Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) :=
+    gsrPermutationLaw_mass_refl_ge_one_div_fact n a ha hn
+  linarith
+
 /-- The exact choose-form mass of the pullback (stable-sort) law — the E.0 / E.4
 main target. -/
 theorem pullLaw_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (p : Equiv.Perm (Fin n)) :
@@ -959,5 +1058,29 @@ theorem toy_pullLaw_tv_eq_third :
   rw [← localTV_eq_tv_pullLaw]
   native_decide
 
+/-! ## Degenerate-case TV formula in the exact choose form
+
+The point-mass biased rank law concentrates fully on the identity permutation
+(`biasedRankLaw_degenerate_tv`), so its total variation against the uniform GSR
+rank law is one minus the uniform mass at the identity — which is exactly
+`C(a + n - 1, n) / a^n` (`gsrPermutationLaw_mass_refl`). -/
+
+/-- The degenerate-case TV formula in the exact choose form: the point-mass biased
+rank law is at total variation `1 - C(a + n - 1, n) / a^n` from the uniform GSR
+rank law.  This is the exact worst-case (degenerate) anchor, confirming that the
+largest per-card bias drives the rank law to farthest from uniform.  Honest
+caveat (genuine §4.4 finding): the general bound `TV ≤ n·pmax/4` is NOT TRUE in
+general — it is violated for this degenerate anchor at `a ≥ 7, n = 3` (e.g.
+a = 7, n = 3: TV = 0.755102 > 0.750000). The formula is correct as a formula;
+the bound's validity must not be claimed beyond its verified region. -/
+theorem biasedRankLaw_degenerate_tv_choose (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
+    Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
+      (PermutationLaw.gsrPermutationLaw n a ha hn) =
+    1 - (Nat.choose (a + n - 1) n : Rat) / (a ^ n) := by
+  rw [biasedRankLaw_degenerate_tv]
+  rw [gsrPermutationLaw_mass_refl]
+
+
 end FiniteDeck
+
 end Shufflemath

@@ -103,6 +103,7 @@ lake build \
   Shufflemath.FiniteDeck.ConditionalTV \
   Shufflemath.FiniteDeck.BoundaryExpectation \
   Shufflemath.FiniteDeck.PrefixExpectation \
+  Shufflemath.FiniteDeck.DestAllocComposition \
   Shufflemath.FiniteDeck.MultiPhaseTelescope \
   Shufflemath.FiniteDeck.MultiRoundCertificate
 

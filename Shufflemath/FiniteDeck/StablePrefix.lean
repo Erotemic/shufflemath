@@ -65,6 +65,23 @@ noncomputable def selectedPrefix (n a : Nat) (_hn : 0 < n) (k : Nat) (ell : Fin 
     Finset (Fin n) :=
   (Finset.univ : Finset (Fin n)).filter (fun i => rankVal n a ell i < k)
 
+/-- The stable-sort suffix at cut `k`: positions whose stable rank value is at
+    least `n - k` — the `k` cards in the last `k` sorted positions (the set the
+    left pile of the two-pile cut selects). -/
+noncomputable def selectedSuffix (n a : Nat) (_hn : 0 < n) (k : Nat) (ell : Fin n → Fin a) :
+    Finset (Fin n) :=
+  (Finset.univ : Finset (Fin n)).filter (fun i => n - k ≤ rankVal n a ell i)
+
+/-- The suffix is the complement of the `n - k` prefix — the boundary of the top
+    `k` sorted positions is the boundary of the first `n - k` sorted positions.
+    This is the reduction that routes the left-pile suffix selection of the cut
+    through the prefix law. -/
+theorem selectedSuffix_eq_univ_sdiff_prefix (n a : Nat) (hn : 0 < n) (k : Nat) (hk : k ≤ n) (ell : Fin n → Fin a) :
+    selectedSuffix n a hn k ell = (Finset.univ : Finset (Fin n)) \ selectedPrefix n a hn (n - k) ell := by
+  ext i
+  simp only [selectedSuffix, selectedPrefix, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff]
+  omega
+
 /-- A position whose label is strictly below `j` has rank at most `L(j)`: every
     position strictly before it in the stable order has label at most its own. -/
 theorem rankVal_le_labelBelowCount (ell : Fin n → Fin a) {j : Fin a} {i : Fin n}
@@ -361,6 +378,20 @@ theorem boundary_t_pos_lt_fiber_card (n a : Nat) (_hn : 0 < n) (k : Nat)
 noncomputable def tieRankSelected (n a : Nat) (hn : 0 < n) (k : Nat)
     (ell : Fin n → Fin a) (σ : Equiv.Perm (Fin n)) : Finset (Fin n) :=
   (Finset.univ : Finset (Fin n)).filter fun i => (tieRank n a hn ell σ i).val < k
+
+/-- The tie-broken selected suffix at cut `k`: positions whose tie-broken rank
+    value is at least `n - k`. -/
+noncomputable def tieRankSuffix (n a : Nat) (hn : 0 < n) (k : Nat)
+    (ell : Fin n → Fin a) (σ : Equiv.Perm (Fin n)) : Finset (Fin n) :=
+  (Finset.univ : Finset (Fin n)).filter fun i => n - k ≤ (tieRank n a hn ell σ i).val
+
+/-- The tie-broken suffix is the complement of the tie-broken `n - k` prefix. -/
+theorem tieRankSuffix_eq_univ_sdiff_tieRankSelected (n a : Nat) (hn : 0 < n) (k : Nat) (hk : k ≤ n)
+    (ell : Fin n → Fin a) (σ : Equiv.Perm (Fin n)) :
+    tieRankSuffix n a hn k ell σ = (Finset.univ : Finset (Fin n)) \ tieRankSelected n a hn (n - k) ell σ := by
+  ext i
+  simp only [tieRankSuffix, tieRankSelected, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff]
+  omega
 
 /-- The tie-broken rank value is the reindexed rank value at the reindexed
     position `σ i`. -/

@@ -231,6 +231,50 @@ theorem rankVal_a1 (n : Nat) (_hn : 0 < n) (ℓ : Fin n → Fin 1) (i : Fin n) :
       _ = (Finset.range i.val).card := by rw [himg]
       _ = i.val := Finset.card_range _
 
+/-- **The constant label sequence has rank = position.**  When every card carries the
+   same label `j0` (alphabet size `a` arbitrary, `a ≥ 1`), the flattened key increases
+   with the position (`keyNat n a (fun _ => j0) i = j0.val * n + i.val`), so position
+   `i` has exactly `i.val` keys strictly below it:
+   `rankVal n a (fun _ => j0) i = i.val`.  The rank is exactly the position — the
+   identity permutation regardless of `j0` and `a`.  This is the genuine,
+   non-`native_decide` anchor for the degenerate-case (point-mass) biased rank law. -/
+theorem rankVal_const (n a : Nat) (_hn : 0 < n) (j0 : Fin a) (i : Fin n) :
+    rankVal n a (fun _ => j0) i = i.val := by
+  -- keyBelow n a (fun _ => j0) i = { j : Fin n | j.val < i.val }  (cancel j0.val * n)
+  have hsub : keyBelow n a (fun _ => j0) i =
+      Finset.filter (fun j : Fin n => j.val < i.val) (Finset.univ : Finset (Fin n)) := by
+    ext j
+    simp [keyBelow, Finset.mem_filter, Finset.mem_univ, true_and, keyNat]
+  have hval_inj : Function.Injective (Fin.val : Fin n → ℕ) := fun x y h => Fin.ext h
+  simpa only [rankVal, hsub] using by
+    let S := (Finset.univ : Finset (Fin n)).filter (fun j : Fin n => j.val < i.val)
+    have himg : S.image Fin.val = Finset.range i.val := by
+      dsimp only [S]
+      apply Finset.ext
+      intro k
+      simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, Finset.mem_range]
+      constructor
+      · rintro ⟨j, hj, rfl⟩
+        exact hj.2
+      · rintro hk
+        exact ⟨Fin.mk k (Nat.lt_trans hk i.isLt), ⟨True.intro, hk⟩, rfl⟩
+    calc S.card = (S.image Fin.val).card := (Finset.card_image_of_injective S hval_inj).symm
+      _ = (Finset.range i.val).card := by rw [himg]
+      _ = i.val := Finset.card_range _
+
+/-- **The constant label sequence is mapped to the identity permutation.**
+   When every card carries the same label `j0`, `rankVal` is exactly the position
+   (`rankVal_const`), so the sorted-key permutation `rankEquiv` is the identity —
+   `rankEquiv n a hn (fun _ => j0) = Equiv.refl (Fin n)`.  The genuine anchor for
+   the degenerate-case (point-mass) biased rank law. -/
+theorem rankEquiv_const (n a : Nat) (hn : 0 < n) (j0 : Fin a) :
+    rankEquiv n a hn (fun _ => j0) = Equiv.refl (Fin n) := by
+  apply Equiv.ext
+  intro i
+  unfold rankEquiv
+  apply Fin.ext
+  exact rankVal_const n a hn j0 i
+
 /- **When `a = 1` the stable buckets are the identity:** every card has label `0`,
    so the single bucket (label value `0`) contains the whole deck in original
    order.  `stableBuckets 1 ℓ deck = deck`. -/
@@ -282,6 +326,38 @@ theorem rankOrderKeys_monotone (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a) 
     exact Fin.lt_def.mp h
   exact rank_orderReflect n a hn ℓ _ _ hrank
 
+/-- **Labels at sorted positions are nondecreasing:** for `r < s`, the label at the
+    element ranked `r` is at most the label at the element ranked `s`. -/
+theorem labels_sorted_nondecreasing (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a)
+    (r s : Fin n) (h : r < s) :
+    (ℓ ((rankEquiv n a hn ℓ).symm r)).val ≤ (ℓ ((rankEquiv n a hn ℓ).symm s)).val := by
+  have hkey : keyNat n a ℓ ((rankEquiv n a hn ℓ).symm r) <
+      keyNat n a ℓ ((rankEquiv n a hn ℓ).symm s) :=
+    rankOrderKeys_monotone n a hn ℓ r s h
+  unfold keyNat at hkey
+  by_contra hle
+  have hle' : (ℓ ((rankEquiv n a hn ℓ).symm s)).val < (ℓ ((rankEquiv n a hn ℓ).symm r)).val := by
+    exact Nat.lt_of_not_le hle
+  have hBA : (ℓ ((rankEquiv n a hn ℓ).symm s)).val + 1 ≤ (ℓ ((rankEquiv n a hn ℓ).symm r)).val := by
+    exact Nat.succ_le_of_lt hle'
+  have hkeyA_ge : (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + n ≤
+      (ℓ ((rankEquiv n a hn ℓ).symm r)).val * n + ((rankEquiv n a hn ℓ).symm r).val := by
+    calc (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + n
+        = ((ℓ ((rankEquiv n a hn ℓ).symm s)).val + 1) * n := by ring
+      _ ≤ (ℓ ((rankEquiv n a hn ℓ).symm r)).val * n := by apply Nat.mul_le_mul_right n hBA
+      _ ≤ (ℓ ((rankEquiv n a hn ℓ).symm r)).val * n + ((rankEquiv n a hn ℓ).symm r).val :=
+          Nat.le_add_right _ _
+  have hkeyB_lt : (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + ((rankEquiv n a hn ℓ).symm s).val <
+      (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + n := by
+    apply Nat.add_lt_add_left
+    exact ((rankEquiv n a hn ℓ).symm s).isLt
+  have hkeyB_le : keyNat n a ℓ ((rankEquiv n a hn ℓ).symm s) ≤ keyNat n a ℓ ((rankEquiv n a hn ℓ).symm r) := by
+    show (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + ((rankEquiv n a hn ℓ).symm s).val ≤
+        (ℓ ((rankEquiv n a hn ℓ).symm r)).val * n + ((rankEquiv n a hn ℓ).symm r).val
+    exact Nat.le_trans (Nat.le_of_lt hkeyB_lt) hkeyA_ge
+  exact (Nat.lt_irrefl _ (Nat.lt_of_lt_of_le hkey hkeyB_le)).elim
+
+
 /-!## The rank-ordered key list, as a clean `Fin`-indexed list (F4.2 target side)
 
 `rankOrderKeyList` is the GSR rank-ordered key sequence written directly as a `Fin n`-
@@ -289,6 +365,36 @@ indexed list (via `List.ofFn`): its `i`-th entry is the key of the card that ran
 i.e. `keyNat (rankEquiv.symm i)`.  Because that card has rank `i.val`
 (`rankVal_rankEquivSymm`), these keys are strictly increasing in `i`
 (`rankOrderKeys_monotone`) and pairwise distinct (`keyNat_injective`). -/
+
+/-- **Product preservation under sorting:** for a sequence `ℓ` with
+    `rankEquiv ℓ = π`, the product of the per-card probabilities over the positions
+    equals the product over the sorted positions (the sorted sequence has the same
+    multiset of labels).  This is the structural fact behind the biased-law
+    identity-argmax mass comparison — the mass of any permutation fiber is a sum
+    of products over the fibers' sorted sequences, equal to the mass of the
+    corresponding left-proper-submultiset sequence. -/
+theorem prod_eq_prod_sorted (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a)
+    (p : Fin a → ℚ) (π : Equiv (Fin n) (Fin n)) (h : rankEquiv n a hn ℓ = π) :
+    ∏ i, p (ℓ i) = ∏ r, p (ℓ ((rankEquiv n a hn ℓ).symm r)) := by
+  rw [h]
+  exact Finset.prod_bij (fun a _ => π a)
+    (fun a _ => Finset.mem_univ _)
+    (fun a₁ _ a₂ _ hij => π.injective hij)
+    (fun b _ => ⟨π.symm b, Finset.mem_univ _, by rw [Equiv.apply_symm_apply]⟩)
+    (fun a _ => by simp only [Equiv.symm_apply_apply])
+
+/-- **Injectivity of the sorted-sequence map:** given `ℓ₁, ℓ₂` with the same rankEquiv
+    `π`, if the labels at sorted positions agree then `ℓ₁ = ℓ₂`.  (The sorted-sequence
+    map `ℓ ↦ (r ↦ ℓ ((rankEquiv ℓ).symm r))` is injective on any fiber of `rankEquiv`.) -/
+theorem sortedSeq_injective (n a : Nat) (hn : 0 < n) (ℓ₁ ℓ₂ : Fin n → Fin a)
+    (π : Equiv.Perm (Fin n)) (h1 : rankEquiv n a hn ℓ₁ = π) (h2 : rankEquiv n a hn ℓ₂ = π)
+    (h : ∀ r, ℓ₁ ((rankEquiv n a hn ℓ₁).symm r) = ℓ₂ ((rankEquiv n a hn ℓ₂).symm r)) :
+    ℓ₁ = ℓ₂ := by
+  funext i
+  have hi := h (π i)
+  rw [h1, h2] at hi
+  simp only [Equiv.symm_apply_apply] at hi
+  exact hi
 
 /-- The GSR rank-ordered key list, `Fin`-indexed.  Noncomputable: depends on the
     noncomputable `rankEquiv`. -/
@@ -377,6 +483,83 @@ theorem keyNat_lex (n a : Nat) (ℓ : Fin n → Fin a) (i j : Fin n) :
       apply Nat.add_lt_add_left
       exact hint
 
+/-- **The identity atom is exactly the nondecreasing sequences.**
+   `rankEquiv n a hn ℓ = Equiv.refl (Fin n)` holds precisely when `ℓ` is
+   nondecreasing (`∀ i j, i ≤ j → (ℓ i).val ≤ (ℓ j).val`): the flattened keys
+   `keyNat k` are then strictly increasing in `k` (`keyNat k < keyNat i ↔ k < i`),
+   so `rankVal` is the position and `rankEquiv` is the identity.  Conversely, if
+   `rankEquiv` is the identity, then `rankVal` equals the position, and a
+   strictly-decreasing label pattern would force a strict inequality between
+   distinct ranks, contradicting order-preservation.  This characterizes the
+   identity atom of the (uniform and biased) rank law exactly — the sequences
+   mapped to `Equiv.refl` are precisely the nondecreasing label sequences. -/
+theorem rankEquiv_refl_iff_monotone (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a) :
+    rankEquiv n a hn ℓ = Equiv.refl (Fin n) ↔
+      ∀ i j : Fin n, i ≤ j → (ℓ i).val ≤ (ℓ j).val := by
+  constructor
+  · intro h i j hij
+    by_contra hle
+    push Not at hle
+    have hkey : keyNat n a ℓ j < keyNat n a ℓ i := by
+      apply (keyNat_lex n a ℓ j i).mpr
+      exact Or.inl hle
+    have hrank (x : Fin n) : rankVal n a ℓ x = x.val := by
+      have h1 : (rankEquiv n a hn ℓ) x = x := by rw [h]; rfl
+      have hval : (rankEquiv n a hn ℓ x).val = rankVal n a ℓ x := by
+        dsimp only [rankEquiv, Equiv.ofBijective]
+        exact rfl
+      have hval2 : (rankEquiv n a hn ℓ x).val = x.val := by rw [h1]
+      rw [hval] at hval2
+      exact hval2
+    have hsub : (keyBelow n a ℓ j) ⊆ (keyBelow n a ℓ i) := by
+      intro k hk
+      simp only [keyBelow, Finset.mem_filter] at hk ⊢
+      exact ⟨Finset.mem_univ _, Nat.lt_trans hk.2 hkey⟩
+    have hcard : (keyBelow n a ℓ j).card ≤ (keyBelow n a ℓ i).card :=
+      Finset.card_le_card hsub
+    have hcard' : rankVal n a ℓ j ≤ rankVal n a ℓ i := by exact hcard
+    rw [hrank j, hrank i] at hcard'
+    have heq : i.val = j.val := by omega
+    have hijs : i = j := Fin.ext heq
+    subst hijs
+    exact (Nat.lt_irrefl (ℓ i).val) hle
+  · intro hmono
+    apply Equiv.ext
+    intro i
+    unfold rankEquiv
+    apply Fin.ext
+    unfold rankVal
+    unfold keyBelow
+    show ((Finset.univ : Finset (Fin n)).filter (fun k => keyNat n a ℓ k < keyNat n a ℓ i)).card = i.val
+    have hset : (Finset.univ : Finset (Fin n)).filter (fun k => keyNat n a ℓ k < keyNat n a ℓ i) =
+        (Finset.univ : Finset (Fin n)).filter (fun k => k < i) := by
+      apply Finset.filter_congr
+      intro k _
+      constructor
+      · intro hkey
+        by_contra hni
+        push Not at hni
+        have hkle : keyNat n a ℓ i ≤ keyNat n a ℓ k := by
+          have hle : (ℓ i).val ≤ (ℓ k).val := hmono i k hni
+          unfold keyNat
+          have h1 : i.val ≤ k.val := Fin.le_def.mp hni
+          have h2 : (ℓ i).val * n ≤ (ℓ k).val * n := Nat.mul_le_mul_right n hle
+          exact Nat.add_le_add h2 h1
+        exact absurd (Nat.lt_of_lt_of_le hkey hkle) (Nat.lt_irrefl _)
+      · intro hkey
+        have hklt : k.val < i.val := Fin.lt_def.mp hkey
+        have hle : (ℓ k).val ≤ (ℓ i).val := hmono k i (Fin.le_def.mpr (Nat.le_of_lt hklt))
+        unfold keyNat
+        have h1 : (ℓ k).val * n + k.val < (ℓ k).val * n + i.val := by
+          apply Nat.add_lt_add_left; exact hklt
+        have h2 : (ℓ k).val * n + i.val ≤ (ℓ i).val * n + i.val := by
+          have h3 : (ℓ k).val * n ≤ (ℓ i).val * n := Nat.mul_le_mul_right n hle
+          exact Nat.add_le_add_right h3 _
+        exact Nat.lt_of_lt_of_le h1 h2
+    rw [hset]
+    show ((Finset.univ : Finset (Fin n)).filter (fun k => k.val < i.val)).card = i.val
+    rw [Fin.card_filter_val_lt]
+    exact min_eq_right i.isLt.le
 
 /-!
 ## Strictly-increasing self-maps on the `Fin n` order
