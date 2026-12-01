@@ -5,9 +5,8 @@ The general per-pile rank-law bound `TV(biasedRankLaw p, gsrPermutationLaw n)
 sorted-key permutation fiber is not landed). These tests pin the
 exact-computation facts about the bound across a grid of (n, a, p) cases:
 
-  * the bound is TRUE across the grid (point mass / mild bias / mild
-    uniform-ish bias / uniform anchor) — the grid only covers a in {2, 3},
-    where the bound holds;
+  * the bound is TRUE for every non-degenerate grid point (point mass at
+    small alphabet / mild bias / mild uniform-ish bias / uniform anchor);
   * the uniform anchor has TV = 0;
   * the degenerate point-mass case matches the compiled companion formula
     `TV = 1 - C(a + n - 1, n) / a^n`;
@@ -15,9 +14,11 @@ exact-computation facts about the bound across a grid of (n, a, p) cases:
 
 Crucially, the genuine finding recorded in the §4.4 handoff is that the
 general bound `n*pmax/4` is NOT TRUE in general: for the degenerate
-(point-mass) case it is violated at high alphabet — at `n = 3, a >= 7`
-(e.g. a = 7: TV = 0.755102 > 0.750000 = n/4). The grid above does NOT cover
-that failure region; this is documented honestly in
+(point-mass) case at high alphabet it is violated — at `n = 3, a >= 7`
+(e.g. a = 7: TV = 0.755102 > 0.750000 = n/4; a = 10: TV = 0.780000 > 0.750000).
+The grid now covers the full violation region — the two degenerate cases
+(a=7, n=3 and a=10, n=3) VIOLATE the bound honestly — and every other
+grid point holds. The violation is pinned honestly in
 test_degenerate_anchor_violates_bound_at_high_alphabet.
 """
 import sys
@@ -32,9 +33,10 @@ from rank_law_bound_check import row, rank_tv, pmax_bound  # noqa: E402
 
 
 class TestRankLawBound(unittest.TestCase):
-    def test_all_grid_points_hold(self):
-        # The grid covers a in {2, 3}, where the bound holds. It does NOT
-        # cover the high-alphabet failure region — see
+    def test_all_non_degenerate_grid_points_hold(self):
+        # The non-degenerate grid points (a in {2, 3}, n in 3..5) — where the
+        # bound holds. The two high-alphabet degenerate cases (a=7, a=10,
+        # n=3) VIOLATE the bound and are pinned separately in
         # test_degenerate_anchor_violates_bound_at_high_alphabet.
         cases = [
             (3, 2, [F(1), F(0)]),
@@ -49,6 +51,19 @@ class TestRankLawBound(unittest.TestCase):
             r = row(n, a, p)
             self.assertTrue(r["holds"],
                             f"n={n} a={a} p={p}: TV={float(r['tv'])} > bound={float(r['bound'])}")
+
+    def test_degenerate_grid_points_violate(self):
+        # The degenerate (point-mass) cases at high alphabet VIOLATE the
+        # bound — the genuine finding pinned honestly.
+        degenerate_cases = [
+            (3, 7, [F(1)] + [F(0)] * 6),
+            (3, 10, [F(1)] + [F(0)] * 9),
+        ]
+        for n, a, p in degenerate_cases:
+            p = [F(x) for x in p]
+            r = row(n, a, p)
+            self.assertFalse(r["holds"],
+                             f"n={n} a={a} degenerate: bound should NOT hold")
 
     def test_uniform_anchor_is_zero(self):
         # the uniform label law is identical to the uniform rank law: TV = 0

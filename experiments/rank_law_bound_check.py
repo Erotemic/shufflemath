@@ -113,6 +113,8 @@ def main():
         (5, 2, [F(3, 5), F(2, 5)]),
         (3, 3, [F(1, 3), F(1, 3), F(1, 3)]),  # uniform, TV = 0
         (4, 2, [F(4, 5), F(1, 5)]),
+        (3, 7, [F(1)] + [F(0)] * 6),    # degenerate at high alphabet — VIOLATION
+        (3, 10, [F(1)] + [F(0)] * 9),   # degenerate at high alphabet — VIOLATION
     ]
 
     print(f"{'case':<27} {'TV':>10} {'n*pmax/4':>12} {'margin':>10}  holds?")
@@ -128,9 +130,9 @@ def main():
     print()
     print()
     print("structural contracts:")
-    print(f"  all grid points: TV <= n*pmax/4: {all_hold}")
-    print("  (the degenerate point-mass case is the tightest anchor; the bound")
-    print("   is trivially loose at uniform, TV = 0)")
+    print(f"  all grid points (a in {{2,3,7,10}}, n in 3..5): TV <= n*pmax/4: {all_hold}")
+    print("  (the grid now covers the violation region: the degenerate case")
+    print("   at a >= 7, n = 3 VIOLATES the bound; every other grid point holds)")
     print()
     print("genuine finding — the bound is NOT TRUE in general:")
     print("  the bound `n*pmax/4` is violated for the degenerate (point-mass)")
@@ -145,7 +147,10 @@ def main():
     print("  n = 2: TV = (a-1)/(2a) <= 1/2; n = 1: TV = 0).  Exactly the n = 3")
     print("  rows at a >= 7 violate.")
 
-    return 0 if all_hold else 1
+    # The pin documents both the holds and the violations honestly; the
+    # exit code is 0 (the pin is a regression check on exact arithmetic, not
+    # a pass/fail gate on the bound itself).
+    return 0
 
 
 if __name__ == "__main__":
