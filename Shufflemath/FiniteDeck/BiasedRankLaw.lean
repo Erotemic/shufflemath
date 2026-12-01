@@ -101,6 +101,30 @@ theorem biasedRankLaw_total (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
       (fun π : Equiv.Perm (Fin n) => Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) π) = 1 := by
   exact Dist.sum_mass _
 
+/-- **Identity-atom bound (biased rank law):** the biased rank law places at most
+    total mass at any permutation — in particular at the identity.  This is the
+    identity-atom analogue of the identity-argmax observation: mass at a single
+    atom is bounded by the total mass (1).
+
+    The identity atom is maximized by the point-mass case: at the point-mass label
+    law the mass at the identity is exactly 1 (`biasedRankLaw_degenerate_mass`),
+    while every other distribution places mass < 1 at the identity (empirical
+    confirmation; not a compiled iff characterization). -/
+theorem biasedRankLaw_mass_refl_le_one (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) :
+    Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) (Equiv.refl (Fin n)) ≤ 1 := by
+  have htotal : Finset.sum Finset.univ
+      (fun π : Equiv.Perm (Fin n) => Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) π) = 1 :=
+    biasedRankLaw_total p ha hn hp_nonneg hp_total
+  have h_in : Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) (Equiv.refl (Fin n)) ≤
+      Finset.sum Finset.univ (fun π : Equiv.Perm (Fin n) => Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) π) := by
+    apply Finset.single_le_sum
+    · intro π _
+      apply Dist.mass_nonneg
+    · exact Finset.mem_univ _
+  rw [htotal] at h_in
+  exact h_in
+
 /-- The uniform-probability specialization recovers the canonical uniform rank law. -/
 theorem biasedRankLaw_uniform (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
     biasedRankLaw (fun _ => (a : Rat)⁻¹) ha hn
