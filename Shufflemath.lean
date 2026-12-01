@@ -105,6 +105,7 @@ public import Shufflemath.FiniteDeck.PrefixExpectation
 public import Shufflemath.FiniteDeck.DestAllocComposition
 public import Shufflemath.FiniteDeck.ProjectedBound
 public import Shufflemath.FiniteDeck.RandomCutMixture
+public import Shufflemath.FiniteDeck.FiberResetKernel
 public import Shufflemath.FiniteDeck.TieRankEquiv
 public import Shufflemath.FiniteDeck.TwoPileComposition
 
