@@ -421,6 +421,84 @@ theorem keyNat_lex (n a : Nat) (ℓ : Fin n → Fin a) (i j : Fin n) :
       apply Nat.add_lt_add_left
       exact hint
 
+/-- **The identity atom is exactly the nondecreasing sequences.**
+   `rankEquiv n a hn ℓ = Equiv.refl (Fin n)` holds precisely when `ℓ` is
+   nondecreasing (`∀ i j, i ≤ j → (ℓ i).val ≤ (ℓ j).val`): the flattened keys
+   `keyNat k` are then strictly increasing in `k` (`keyNat k < keyNat i ↔ k < i`),
+   so `rankVal` is the position and `rankEquiv` is the identity.  Conversely, if
+   `rankEquiv` is the identity, then `rankVal` equals the position, and a
+   strictly-decreasing label pattern would force a strict inequality between
+   distinct ranks, contradicting order-preservation.  This characterizes the
+   identity atom of the (uniform and biased) rank law exactly — the sequences
+   mapped to `Equiv.refl` are precisely the nondecreasing label sequences. -/
+theorem rankEquiv_refl_iff_monotone (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a) :
+    rankEquiv n a hn ℓ = Equiv.refl (Fin n) ↔
+      ∀ i j : Fin n, i ≤ j → (ℓ i).val ≤ (ℓ j).val := by
+  constructor
+  · intro h
+    intro i j hij
+    by_contra hle
+    push Not at hle
+    have hkey : keyNat n a ℓ j < keyNat n a ℓ i := by
+      apply (keyNat_lex n a ℓ j i).mpr
+      exact Or.inl hle
+    have hrank (x : Fin n) : rankVal n a ℓ x = x.val := by
+      have h1 : (rankEquiv n a hn ℓ) x = x := by rw [h]; rfl
+      have hval : (rankEquiv n a hn ℓ x).val = rankVal n a ℓ x := by
+        dsimp only [rankEquiv, Equiv.ofBijective]
+        exact rfl
+      have hval2 : (rankEquiv n a hn ℓ x).val = x.val := by rw [h1]
+      rw [hval] at hval2
+      exact hval2
+    have hsub : (keyBelow n a ℓ j) ⊆ (keyBelow n a ℓ i) := by
+      intro k hk
+      simp only [keyBelow, Finset.mem_filter] at hk ⊢
+      exact ⟨Finset.mem_univ _, Nat.lt_trans hk.2 hkey⟩
+    have hcard : (keyBelow n a ℓ j).card ≤ (keyBelow n a ℓ i).card :=
+      Finset.card_le_card hsub
+    have hcard' : rankVal n a ℓ j ≤ rankVal n a ℓ i := by exact hcard
+    rw [hrank j, hrank i] at hcard'
+    have heq : i.val = j.val := by omega
+    have hijs : i = j := Fin.ext heq
+    subst hijs
+    exact (Nat.lt_irrefl (ℓ i).val) hle
+  · intro hmono
+    apply Equiv.ext
+    intro i
+    unfold rankEquiv
+    apply Fin.ext
+    unfold rankVal
+    unfold keyBelow
+    show ((Finset.univ : Finset (Fin n)).filter (fun k => keyNat n a ℓ k < keyNat n a ℓ i)).card = i.val
+    have hset : (Finset.univ : Finset (Fin n)).filter (fun k => keyNat n a ℓ k < keyNat n a ℓ i) =
+        (Finset.univ : Finset (Fin n)).filter (fun k => k < i) := by
+      apply Finset.filter_congr
+      intro k _
+      constructor
+      · intro hkey
+        by_contra hni
+        push Not at hni
+        have hkle : keyNat n a ℓ i ≤ keyNat n a ℓ k := by
+          have hle : (ℓ i).val ≤ (ℓ k).val := hmono i k hni
+          unfold keyNat
+          have h1 : i.val ≤ k.val := Fin.le_def.mp hni
+          have h2 : (ℓ i).val * n ≤ (ℓ k).val * n := Nat.mul_le_mul_right n hle
+          exact Nat.add_le_add h2 h1
+        exact absurd (Nat.lt_of_lt_of_le hkey hkle) (Nat.lt_irrefl _)
+      · intro hkey
+        have hklt : k.val < i.val := Fin.lt_def.mp hkey
+        have hle : (ℓ k).val ≤ (ℓ i).val := hmono k i (Fin.le_def.mpr (Nat.le_of_lt hklt))
+        unfold keyNat
+        have h1 : (ℓ k).val * n + k.val < (ℓ k).val * n + i.val := by
+          apply Nat.add_lt_add_left; exact hklt
+        have h2 : (ℓ k).val * n + i.val ≤ (ℓ i).val * n + i.val := by
+          have h3 : (ℓ k).val * n ≤ (ℓ i).val * n := Nat.mul_le_mul_right n hle
+          exact Nat.add_le_add_right h3 _
+        exact Nat.lt_of_lt_of_le h1 h2
+    rw [hset]
+    show ((Finset.univ : Finset (Fin n)).filter (fun k => k.val < i.val)).card = i.val
+    rw [Fin.card_filter_val_lt]
+    exact min_eq_right i.isLt.le
 
 /-!
 ## Strictly-increasing self-maps on the `Fin n` order
