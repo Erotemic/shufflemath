@@ -15,6 +15,9 @@ Every agent-authored commit must carry a `Co-authored-by:` trailer naming the ex
 
 ## Active roadmap and next task
 
+- **Standing operator direction:** read `docs/standards/autonomous-goal-execution.md`. Resolve false intermediate conjectures autonomously, continue independent open tasks instead of requesting routine decisions, and preserve the actual acceptance contract. This does not override explicit holds, hard stops, or harness approval requirements.
+- **Latest recovery guide:** `docs/planning/proof-strategies/2026-12-01-projection-recovery-and-closure.md`. Distinguish projected prefix TV from full rank-permutation TV; prioritize the actual L5 operational certificate and remaining G5-G8.
+
 - **Current queue:** `docs/agent_handoff.md` →
   `docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md`.
   Use the `docs/planning/2026-11-29-closure-acceptance-matrix.md` to track
