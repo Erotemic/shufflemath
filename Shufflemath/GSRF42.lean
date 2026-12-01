@@ -326,6 +326,38 @@ theorem rankOrderKeys_monotone (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a) 
     exact Fin.lt_def.mp h
   exact rank_orderReflect n a hn ℓ _ _ hrank
 
+/-- **Labels at sorted positions are nondecreasing:** for `r < s`, the label at the
+    element ranked `r` is at most the label at the element ranked `s`. -/
+theorem labels_sorted_nondecreasing (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a)
+    (r s : Fin n) (h : r < s) :
+    (ℓ ((rankEquiv n a hn ℓ).symm r)).val ≤ (ℓ ((rankEquiv n a hn ℓ).symm s)).val := by
+  have hkey : keyNat n a ℓ ((rankEquiv n a hn ℓ).symm r) <
+      keyNat n a ℓ ((rankEquiv n a hn ℓ).symm s) :=
+    rankOrderKeys_monotone n a hn ℓ r s h
+  unfold keyNat at hkey
+  by_contra hle
+  have hle' : (ℓ ((rankEquiv n a hn ℓ).symm s)).val < (ℓ ((rankEquiv n a hn ℓ).symm r)).val := by
+    exact Nat.lt_of_not_le hle
+  have hBA : (ℓ ((rankEquiv n a hn ℓ).symm s)).val + 1 ≤ (ℓ ((rankEquiv n a hn ℓ).symm r)).val := by
+    exact Nat.succ_le_of_lt hle'
+  have hkeyA_ge : (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + n ≤
+      (ℓ ((rankEquiv n a hn ℓ).symm r)).val * n + ((rankEquiv n a hn ℓ).symm r).val := by
+    calc (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + n
+        = ((ℓ ((rankEquiv n a hn ℓ).symm s)).val + 1) * n := by ring
+      _ ≤ (ℓ ((rankEquiv n a hn ℓ).symm r)).val * n := by apply Nat.mul_le_mul_right n hBA
+      _ ≤ (ℓ ((rankEquiv n a hn ℓ).symm r)).val * n + ((rankEquiv n a hn ℓ).symm r).val :=
+          Nat.le_add_right _ _
+  have hkeyB_lt : (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + ((rankEquiv n a hn ℓ).symm s).val <
+      (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + n := by
+    apply Nat.add_lt_add_left
+    exact ((rankEquiv n a hn ℓ).symm s).isLt
+  have hkeyB_le : keyNat n a ℓ ((rankEquiv n a hn ℓ).symm s) ≤ keyNat n a ℓ ((rankEquiv n a hn ℓ).symm r) := by
+    show (ℓ ((rankEquiv n a hn ℓ).symm s)).val * n + ((rankEquiv n a hn ℓ).symm s).val ≤
+        (ℓ ((rankEquiv n a hn ℓ).symm r)).val * n + ((rankEquiv n a hn ℓ).symm r).val
+    exact Nat.le_trans (Nat.le_of_lt hkeyB_lt) hkeyA_ge
+  exact (Nat.lt_irrefl _ (Nat.lt_of_lt_of_le hkey hkeyB_le)).elim
+
+
 /-!## The rank-ordered key list, as a clean `Fin`-indexed list (F4.2 target side)
 
 `rankOrderKeyList` is the GSR rank-ordered key sequence written directly as a `Fin n`-
@@ -435,8 +467,7 @@ theorem rankEquiv_refl_iff_monotone (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fi
     rankEquiv n a hn ℓ = Equiv.refl (Fin n) ↔
       ∀ i j : Fin n, i ≤ j → (ℓ i).val ≤ (ℓ j).val := by
   constructor
-  · intro h
-    intro i j hij
+  · intro h i j hij
     by_contra hle
     push Not at hle
     have hkey : keyNat n a ℓ j < keyNat n a ℓ i := by
