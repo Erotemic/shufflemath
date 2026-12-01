@@ -285,4 +285,23 @@ work is preserved as an independent result. NOT claimed: the full cross-law comp
 (refuted); the 66-riffle deck-level composition (blocked by the two structural obstructions in
 §4.4 plus the identification of the ideal reset, still open).
 
+
+**§3.1 enablement + status (2026-12-01, continuation):** the §3.1 fixed-k deck-level
+composition now has its enabling infrastructure compiled in
+`Shufflemath/FiniteDeck/PrefixExpectation.lean` — `mismatchMass_product_le_gen` and
+`tv_maps_le_marginal_mismatch_sum_gen`, the pair-TV/mismatch lemmas generalized to an
+arbitrary target type `Z` (arbitrary-`Z` replaces the componentwise `X × Y`, with the sole
+new requirement `[DecidableEq Z]`/`[Fintype Z]`).  The pair-theorem disproof generalizes
+unchanged (equality of F/G whenever the two marginal coordinate maps agree); the existing
+pair applications specialize with `Z = X × Y`.  This is the route the guide §3.1
+(implementation A) prescribes for the deck-level fixed-k bound — it lets F/G be the actual
+stable-rank (actual) / tie-broken-rank (ideal) deck-map → cut → `obsAlloc` maps without
+constructing allocations from arbitrary subset pairs.  **Not yet landed:** the F = G card-owner
+extensionality argument itself (equality of allocations when the prefix sets agree, via
+`twoPile_obsAlloc_zero_mem_start`/`twoPile_obsAlloc_one_mem_start` and the local embedding
+evaluation lemmas) and the composed fixed-k bound theorem
+`TV(obsAlloc (cut (q_stable.trans d)), obsAlloc (cut (q_tie.trans d))) ≤ m·pmaxL/4 + n·pmaxR/4`.
+That is the immediate next §3.1 milestone (implementation A, the preferred route), and it is
+NOT claimed as done.
+
 **§1 correction (2026-12-01, operator-directed):** the unprojected full-rank bound `TV(L_p∘R, U) ≤ n·pmax/4` is FALSE — refuted by the exact point-mass counterexample (n=3, a=7: rank identity a.s., TV = 1 − choose(a+n−1,n)/a^n = 37/49 > 3/4; the unprojected `TV(L_p∘R,U_a) ≤ n·pmax/4` is also false; the correct bound for full-order is the collision bound `min(1, choose(n,2)·Σⱼ p(j)²)`, not the linear `n·pmax/4`). This does NOT refute the PROJECTED prefix/suffix membership bound `TV((L_p.map R).map (rankPrefix k), U.map (rankPrefix k)) ≤ min(1, n·pmax/4)`, which is the theorem L5 actually needs (a law on subsets of OLD positions, valid for all n ≥ 1, a ≥ 1, zeros in p permitted). The corrected §4.4 target is the projected bound, NOT the refuted unprojected bound; no alphabet/deck-size restriction is imposed (a 99-card witness uses large alphabets `2^16`/`2^17`). The identity-argmax work is preserved as an independent result. Continue with the projected theorem and G5-G8.
