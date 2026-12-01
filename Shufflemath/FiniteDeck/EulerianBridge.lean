@@ -427,6 +427,28 @@ theorem gsrPermutationLaw_mass_refl (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
   rw [descentCount_refl n hn]
   simp
 
+/-- **Identity-argmax (uniform-mass) bound:** the uniform rank law places its
+    greatest mass at the identity permutation.  The identity has descent count 0
+    (the minimum), so `choose (a + n - 1) n` is the maximal numerator of the
+    exact mass formula `choose (a + n - 1 - descentCount n σ.symm) n / a^n` —
+    the structural reason the degenerate (point-mass) biased rank law is the
+    worst case (it concentrates all mass exactly where the uniform mass is
+    highest). -/
+theorem gsrPermutationLaw_mass_refl_max (n a : Nat) (ha : 0 < a) (hn : 0 < n)
+    (σ : Equiv.Perm (Fin n)) :
+    Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥
+      Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) σ := by
+  rw [gsrPermutationLaw_mass_refl n a ha hn]
+  rw [gsrPermutationLaw_mass n a ha hn σ]
+  have hnum : Nat.choose (a + n - 1) n ≥ Nat.choose (a + n - 1 - descentCount n σ.symm) n := by
+    apply Nat.choose_le_choose n
+    omega
+  have hrat : (Nat.choose (a + n - 1) n : Rat) ≥ (Nat.choose (a + n - 1 - descentCount n σ.symm) n : Rat) := by
+    exact_mod_cast hnum
+  have hpos : (0 : Rat) < (a ^ n : Rat) := by positivity
+  apply div_le_div_of_nonneg_right hrat
+  exact le_of_lt hpos
+
 /-- The exact choose-form mass of the pullback (stable-sort) law — the E.0 / E.4
 main target. -/
 theorem pullLaw_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (p : Equiv.Perm (Fin n)) :
