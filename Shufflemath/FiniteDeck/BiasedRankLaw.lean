@@ -140,6 +140,83 @@ theorem biasedRankLaw_mass_refl_eq_sum_nondecreasing (p : Fin a → Rat) (ha : 0
   rw [biasedRankLaw_mass]
   simp only [rankEquiv_refl_iff_monotone]
 
+
+/-- **Biased-law identity-argmax:** the biased rank law places at most as much
+    mass at any atom as at the identity.  This is the structural reason the
+    degenerate (point-mass) biased rank law is the worst case for the
+    sensitivity comparison: at the identity the identity atom is the maximum
+    over all atoms.
+
+    Proof: the identity mass is the sum of per-card probability products over the
+    nondecreasing label sequences (`biasedRankLaw_mass_refl_eq_sum_nondecreasing`).
+    Every fiber over a permutation π maps injectively into the nondecreasing
+    sequence set (via the sorted-sequence map, `sortedSeq_injective` +
+    `labels_sorted_nondecreasing`), with the product of the per-card probabilities
+    over positions equal to the product over the sorted positions
+    (`prod_eq_prod_sorted`).  Rewriting the fiber sum via the image of the
+    sorted-sequence map and applying the subset-sum bound (non-negative terms)
+    yields the identity-argmax. -/
+theorem biasedRankLaw_mass_refl_max (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < n)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) (π : Equiv.Perm (Fin n)) :
+    Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) (Equiv.refl (Fin n)) ≥
+      Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) π := by
+  rw [biasedRankLaw_mass_refl_eq_sum_nondecreasing]
+  rw [biasedRankLaw_mass]
+  simp only [← Finset.sum_filter]
+  -- Term-wise rewrite of the fiber sum via product preservation
+  have hprod_eq : ∀ ℓ : Fin n → Fin a, rankEquiv n a hn ℓ = π →
+      (∏ i, p (ℓ i)) = (∏ r, p (ℓ (π.symm r))) := by
+    intro ℓ h
+    have := prod_eq_prod_sorted n a hn ℓ p π h
+    rw [h] at this
+    exact this
+  have hfiber : (Finset.univ.filter (fun ℓ => rankEquiv n a hn ℓ = π)).sum (fun ℓ => ∏ i, p (ℓ i)) =
+      (Finset.univ.filter (fun ℓ => rankEquiv n a hn ℓ = π)).sum (fun ℓ => ∏ r, p (ℓ (π.symm r))) := by
+    apply Finset.sum_congr rfl
+    intro ℓ hmem
+    exact hprod_eq ℓ (Finset.mem_filter.mp hmem).2
+  rw [hfiber]
+  -- Injectivity of the sorted-sequence map on the fiber
+  have hinj : Set.InjOn (fun (ℓ : Fin n → Fin a) => fun r => ℓ (π.symm r))
+      ↑(Finset.univ.filter (fun (ℓ : Fin n → Fin a) => rankEquiv n a hn ℓ = π)) := by
+    intro ℓ₁ h1 ℓ₂ h2 h
+    apply sortedSeq_injective n a hn ℓ₁ ℓ₂ π
+    · exact (Finset.mem_filter.mp h1).2
+    · exact (Finset.mem_filter.mp h2).2
+    · intro r
+      have h4 := congrFun h r
+      rw [(Finset.mem_filter.mp h1).2, (Finset.mem_filter.mp h2).2]
+      exact h4
+  -- Rewrite the fiber sum as the sum over the image of the sorted-sequence map
+  have hsi : ∑ ℓ' ∈ Finset.image (fun (ℓ : Fin n → Fin a) => fun r => ℓ (π.symm r))
+        ↑(Finset.univ.filter (fun ℓ => rankEquiv n a hn ℓ = π)), ∏ r, p (ℓ' r) =
+      ∑ ℓ ∈ Finset.univ.filter (fun ℓ => rankEquiv n a hn ℓ = π), ∏ r, p (ℓ (π.symm r)) :=
+    Finset.sum_image hinj
+  rw [← hsi]
+  -- Bound the sum over the image by the sum over the nondecreasing sequences
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro ℓ' hℓ'
+    rw [Finset.mem_image] at hℓ'
+    obtain ⟨ℓ, hmem, h⟩ := hℓ'
+    rw [Finset.mem_filter] at hmem
+    rw [Finset.mem_filter]
+    refine ⟨Finset.mem_univ _, ?_⟩
+    rw [← h]
+    intro i j hij
+    show ↑(ℓ (π.symm i)) ≤ ↑(ℓ (π.symm j))
+    by_cases hji : j < i
+    · exfalso
+      exact absurd hij (not_le.mpr hji)
+    · by_cases hei : i = j
+      · subst hei
+        exact le_refl _
+      · have hi_lt_j : i < j := lt_of_le_of_ne hij hei
+        have hmem_π := hmem.2
+        rw [← hmem_π]
+        exact labels_sorted_nondecreasing n a hn ℓ i j hi_lt_j
+  · intro ℓ' _ _
+    exact Finset.prod_nonneg fun i _ => hp_nonneg (ℓ' i)
+
 /-- The uniform-probability specialization recovers the canonical uniform rank law. -/
 theorem biasedRankLaw_uniform (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
     biasedRankLaw (fun _ => (a : Rat)⁻¹) ha hn
