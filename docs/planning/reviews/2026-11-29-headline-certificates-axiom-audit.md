@@ -141,3 +141,32 @@ through `Dist.ofFun` + the `sum_prod_piFinset` pi-product/sum interchange and th
 pushforward of a normalized law); the F.4 fold theorems either enter the trio only or
 inherit the same documented closed-scalar `native_decide` axioms already in the L4 baseline
 (the 16+16 feasibility scalar and the 32 localTV-failures families).
+
+## Addendum (2026-12-01, biased-law identity-argmax + sorted-sequence structural layer)
+
+Method: same `lake env lean` probe with `#print axioms`, run at HEAD `f7e8efb`
+(the biased-law identity-argmax landing), `git status` clean of probe artifacts.
+These are the declarations added to the L5/L6 headline layer for the
+point-mass-maximization structural anchor.
+
+### New declarations and recorded axiom sets
+
+The sorted-sequence structural layer (`Shufflemath/GSRF42.lean`):
+| Theorem | Axioms |
+|---|---|
+| `labels_sorted_nondecreasing` | trio only |
+| `prod_eq_prod_sorted` | trio only |
+| `sortedSeq_injective` | trio only |
+
+The biased-law identity-argmax layer (`Shufflemath/FiniteDeck/BiasedRankLaw.lean`):
+| Theorem | Axioms |
+|---|---|
+| `biasedRankLaw_mass_refl_eq_sum_nondecreasing` | trio only |
+| `biasedRankLaw_mass_refl_max` | trio only |
+
+No new axiom family was introduced: every new declaration is **trio-only**
+(`propext`, `Classical.choice`, `Quot.sound`). No `sorryAx`, no custom axiom.
+The identity-argmax is the structural anchor for the point-mass-maximization
+claim — the identity atom is the maximum atom of the biased rank law (and, via
+`gsrPermutationLaw_mass_refl_max`, of the uniform law); the degenerate
+(point-mass) law is all mass at that identity.
