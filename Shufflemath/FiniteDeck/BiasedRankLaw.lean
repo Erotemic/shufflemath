@@ -125,6 +125,21 @@ theorem biasedRankLaw_mass_refl_le_one (p : Fin a → Rat) (ha : 0 < a) (hn : 0 
   rw [htotal] at h_in
   exact h_in
 
+
+/-- **Identity-atom mass (biased rank law):** the mass at the identity is the sum of
+    the per-card probability products over the nondecreasing label sequences —
+    the identity atom is exactly the nondecreasing sequences.  This is the precise
+    way to read the biased-law identity-argmax claim: the identity atom is the
+    nondecreasing sequence set, and every permutation fiber maps injectively into
+    the nondecreasing sequence set. -/
+theorem biasedRankLaw_mass_refl_eq_sum_nondecreasing (p : Fin a → Rat) (ha : 0 < a)
+    (hn : 0 < n) (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) :
+    Dist.mass (biasedRankLaw p ha hn hp_nonneg hp_total) (Equiv.refl (Fin n)) =
+      (Finset.univ : Finset (Fin n → Fin a)).sum (fun ℓ =>
+        if (∀ i j : Fin n, i ≤ j → (ℓ i).val ≤ (ℓ j).val) then ∏ i, p (ℓ i) else 0) := by
+  rw [biasedRankLaw_mass]
+  simp only [rankEquiv_refl_iff_monotone]
+
 /-- The uniform-probability specialization recovers the canonical uniform rank law. -/
 theorem biasedRankLaw_uniform (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
     biasedRankLaw (fun _ => (a : Rat)⁻¹) ha hn

@@ -383,6 +383,19 @@ theorem prod_eq_prod_sorted (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a)
     (fun b _ => ⟨π.symm b, Finset.mem_univ _, by rw [Equiv.apply_symm_apply]⟩)
     (fun a _ => by simp only [Equiv.symm_apply_apply])
 
+/-- **Injectivity of the sorted-sequence map:** given `ℓ₁, ℓ₂` with the same rankEquiv
+    `π`, if the labels at sorted positions agree then `ℓ₁ = ℓ₂`.  (The sorted-sequence
+    map `ℓ ↦ (r ↦ ℓ ((rankEquiv ℓ).symm r))` is injective on any fiber of `rankEquiv`.) -/
+theorem sortedSeq_injective (n a : Nat) (hn : 0 < n) (ℓ₁ ℓ₂ : Fin n → Fin a)
+    (π : Equiv.Perm (Fin n)) (h1 : rankEquiv n a hn ℓ₁ = π) (h2 : rankEquiv n a hn ℓ₂ = π)
+    (h : ∀ r, ℓ₁ ((rankEquiv n a hn ℓ₁).symm r) = ℓ₂ ((rankEquiv n a hn ℓ₂).symm r)) :
+    ℓ₁ = ℓ₂ := by
+  funext i
+  have hi := h (π i)
+  rw [h1, h2] at hi
+  simp only [Equiv.symm_apply_apply] at hi
+  exact hi
+
 /-- The GSR rank-ordered key list, `Fin`-indexed.  Noncomputable: depends on the
     noncomputable `rankEquiv`. -/
 noncomputable def rankOrderKeyList (n a : Nat) (hn : 0 < n) (ℓ : Fin n → Fin a) : List ℕ :=
