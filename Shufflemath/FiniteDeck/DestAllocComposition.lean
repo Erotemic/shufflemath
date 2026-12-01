@@ -39,13 +39,23 @@ deck laws equals the TV of the two-pile rank laws, via `Dist.tv_map_eq_injective
 (TV-invariance under an injective map) — upgrades `twoPile_deck_tv_le_twoPileRankLaw`
 to an equality.
 
-The remaining §4.4 work — the per-pile rank-law bound
-`TV(biasedRankLaw p, gsrPermutationLaw n) ≤ n·pmax/4` (which is TRUE but requires a
-fiber-sum bound over the sorted-key permutation fiber; the plain contraction through
-the rank map is too loose — the label-law TV exceeds `n·pmax/4` — and is not landed) —
-is the honest frontier of the §4.4 coupling. Once it lands, composing it with
-`twoPile_destAlloc_tv_le_perPile_rankLaw` closes the deck-level bound
-`m·pmaxL/4 + n·pmaxR/4`.
+**Honest frontier (CORRECTED, 2026-12-01).** The §4.4 coupling used to route the
+deck-level `m·pmaxL/4 + n·pmaxR/4` bound through the per-pile rank-law TV
+`TV(biasedRankLaw p, gsrPermutationLaw n) ≤ n·pmax/4`. That unprojected bound is
+**FALSE** (point-mass labels at `n=3`, `a ≥ 7`: the tie rank is the identity a.s.,
+so `TV = 1 − choose(a+n−1,n)/a^n = 37/49 > 3/4` for `a = 7`), and the plain
+contraction through the rank map is in any event too loose (the label-law TV exceeds
+`n·pmax/4`). The correct L5 target is the **projected** prefix/suffix bound
+`TV((L_p.map R).map (rankPrefix k), U.map (rankPrefix k)) ≤ min(1, n·pmax/4)`,
+which is valid for all `n ≥ 1`, `a ≥ 1` (including zeros in `p`). That projected
+bound is landed in `PrefixExpectation.lean` (`twoPile_prefixTV_le_union` and its
+fair/wK specializations) and `TwoPileComposition.lean`
+(`twoPile_cutAlloc_tv_le_union`, the allocation-valued fixed-cut theorem). The
+`twoPile_destAlloc_tv_le_perPile_rankLaw` composition in this file remains a valid
+conditional statement — it bounds the destination-allocation TV by the per-pile
+rank-law TVs — but it must NOT be used to close the deck-level bound: the
+per-pile rank-law bound that would close it is not true. The deck-level bound does
+not close through this composition; it closes through the projected prefix union bound.
 -/
 
 /-- The destination-allocation observation map: cut the deck through `twoPileSwap`
@@ -222,10 +232,14 @@ theorem twoPile_rankLaw_tv_le_perPile (pL pR : Fin a → Rat) (ha : 0 < a) (m N 
   rw [uniformTwoPileRankLaw_eq_distProduct]
   exact distProduct_tv_subadditive _ _ _ _
 
-/-- The §4.4 composition chain, steps 1–3 (the per-pile rank-law bound is the honest
-frontier): the TV of the destination allocations is bounded by the sum of the per-pile
-rank-law TVs through the contraction bridge, the deck-map contraction and the product
-triangle. -/
+/-- The §4.4 composition chain, steps 1–3 (conditional on the per-pile rank-law TVs):
+the TV of the destination allocations is bounded by the sum of the per-pile rank-law
+TVs through the contraction bridge, the deck-map contraction and the product triangle.
+Note: the unprojected per-pile rank-law bound `TV(biasedRankLaw p, gsrPermutationLaw n)
+≤ n·pmax/4` used to close this composition is FALSE (point-mass counterexample); this
+theorem is a valid conditional statement and must not be used to close the deck-level
+bound. Use the projected prefix union bound (`twoPile_prefixTV_le_union`,
+`twoPile_cutAlloc_tv_le_union`) instead. -/
 theorem twoPile_destAlloc_tv_le_perPile_rankLaw (pL pR : Fin a → Rat) (ha : 0 < a) (m N : Nat)
     (hm : m ≤ N) (hnm : 0 < m) (hnr : 0 < N - m)
     (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
