@@ -167,11 +167,13 @@ theorem twoPile_alloc_eq_of_prefix_eq (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤ 
     exact Fin.ext (by rw [hval_a, hval_i])
 
 
-/-- The tie-broken (physical) post-cut allocation map of the two-pile `k`-cut:
-the within-pile deck is built from the tie-broken ranks `(tieRank l, tieRank r)`
-and observed through the same deterministic `twoPileSwap` cut and `obsAlloc`. -/
-noncomputable def tieCutAllocMap {a : Nat} {N m : Nat} (hnm : 0 < m) (hnr : 0 < N - m)
-    (hm : m ≤ N) (k : Nat) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (pL pR : Fin a → Rat)
+/-- The tie-broken (physical) post-cut allocation map of the two-pile `k`-cut,
+relative to a deterministic start deck `d`: the within-pile deck is built from the
+tie-broken ranks `(tieRank l, tieRank r)` applied to `d` and observed through the
+same deterministic `twoPileSwap` cut and `obsAlloc`. -/
+noncomputable def tieCutAllocMap {a : Nat} {N m : Nat} (d : Deck N)
+    (hnm : 0 < m) (hnr : 0 < N - m)
+    (hm : m ≤ N) (k : Nat) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
     (z : ((Fin m → Fin a) × Equiv.Perm (Fin m)) × ((Fin (N - m) → Fin a) × Equiv.Perm (Fin (N - m)))) :
     Allocation N 2 (fun i => (twoPilePartition N m i).card) :=
   obsAlloc (twoPilePartition N m)
@@ -179,13 +181,15 @@ noncomputable def tieCutAllocMap {a : Nat} {N m : Nat} (hnm : 0 < m) (hnr : 0 < 
     ((twoPileSwap N m k hm hk0 hk1).trans
       ((embed_m N m hm
         (tieRank m a hnm z.1.1 z.1.2).symm (tieRank (N - m) a hnr z.2.1 z.2.2).symm).trans
-        (Equiv.refl (Fin N))))
+        d))
 
-/-- The plain (stable) post-cut allocation map of the two-pile `k`-cut: the
-within-pile deck is built from the plain ranks `(rankEquiv l, rankEquiv r)` and
-observed through the same deterministic `twoPileSwap` cut and `obsAlloc`. -/
-noncomputable def plainCutAllocMap {a : Nat} {N m : Nat} (hnm : 0 < m) (hnr : 0 < N - m)
-    (hm : m ≤ N) (k : Nat) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (pL pR : Fin a → Rat)
+/-- The plain (stable) post-cut allocation map of the two-pile `k`-cut, relative to
+a deterministic start deck `d`: the within-pile deck is built from the plain ranks
+`(rankEquiv l, rankEquiv r)` applied to `d` and observed through the same deterministic
+`twoPileSwap` cut and `obsAlloc`. -/
+noncomputable def plainCutAllocMap {a : Nat} {N m : Nat} (d : Deck N)
+    (hnm : 0 < m) (hnr : 0 < N - m)
+    (hm : m ≤ N) (k : Nat) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
     (z : ((Fin m → Fin a) × Equiv.Perm (Fin m)) × ((Fin (N - m) → Fin a) × Equiv.Perm (Fin (N - m)))) :
     Allocation N 2 (fun i => (twoPilePartition N m i).card) :=
   obsAlloc (twoPilePartition N m)
@@ -193,17 +197,18 @@ noncomputable def plainCutAllocMap {a : Nat} {N m : Nat} (hnm : 0 < m) (hnr : 0 
     ((twoPileSwap N m k hm hk0 hk1).trans
       ((embed_m N m hm
         (rankEquiv m a hnm z.1.1).symm (rankEquiv (N - m) a hnr z.2.1).symm).trans
-        (Equiv.refl (Fin N))))
+        d))
 
 /-- **The allocation-valued fixed-cut bound (§3.1)**: for the two per-pile joint
 biased-label/uniform-priority product source, the TV of the two post-cut observed
 allocation laws — the tie-broken (physical) deck law against the plain (stable)
 deck law, both built from the same label words and observed through the same
-deterministic `k`-cut — is bounded by the sum of the per-pile mismatch budgets
+deterministic `k`-cut, relative to any deterministic start deck `d` — is bounded by
+the sum of the per-pile mismatch budgets
 `m·pmaxL/4 + n·pmaxR/4`.  The deterministic agreement
 (`twoPile_alloc_eq_of_prefix_eq`) reduces the whole comparison to the two marginal
 prefix-mismatch masses, each bounded by `mismatchMass_le_budget`. -/
-theorem twoPile_cutAlloc_tv_le_union {a : Nat} {N m : Nat} (pL pR : Fin a → Rat) (ha : 0 < a)
+theorem twoPile_cutAlloc_tv_le_union {a : Nat} {N m : Nat} (d : Deck N) (pL pR : Fin a → Rat) (ha : 0 < a)
     (hnm : 0 < m) (hnr : 0 < N - m)
     (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
     (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1)
@@ -211,9 +216,9 @@ theorem twoPile_cutAlloc_tv_le_union {a : Nat} {N m : Nat} (pL pR : Fin a → Ra
     (hm : m ≤ N) (k : Nat) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
     Dist.tv
       ((twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (tieCutAllocMap hnm hnr hm k hk0 hk1 pL pR))
+        (tieCutAllocMap d hnm hnr hm k hk0 hk1))
       ((twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total).map
-        (plainCutAllocMap hnm hnr hm k hk0 hk1 pL pR))
+        (plainCutAllocMap d hnm hnr hm k hk0 hk1))
       ≤ (m : Rat) * pmaxL / 4 + ((N - m : Nat) : Rat) * pmaxR / 4 := by
   haveI : Nonempty (Fin m → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
   haveI : Nonempty (Fin (N - m) → Fin a) := ⟨fun _ => ⟨0, ha⟩⟩
@@ -224,7 +229,7 @@ theorem twoPile_cutAlloc_tv_le_union {a : Nat} {N m : Nat} (pL pR : Fin a → Ra
   have hcond : ∀ z : ((Fin m → Fin a) × Equiv.Perm (Fin m)) × ((Fin (N - m) → Fin a) × Equiv.Perm (Fin (N - m))),
       tieRankSelected m a hnm (m - k) z.1.1 z.1.2 = selectedPrefix m a hnm (m - k) z.1.1 →
       tieRankSelected (N - m) a hnr k z.2.1 z.2.2 = selectedPrefix (N - m) a hnr k z.2.1 →
-      tieCutAllocMap hnm hnr hm k hk0 hk1 pL pR z = plainCutAllocMap hnm hnr hm k hk0 hk1 pL pR z := by
+      tieCutAllocMap d hnm hnr hm k hk0 hk1 z = plainCutAllocMap d hnm hnr hm k hk0 hk1 z := by
     intro z hL hR
     have hLq : rankPrefix (m - k) (tieRank m a hnm z.1.1 z.1.2) = rankPrefix (m - k) (rankEquiv m a hnm z.1.1) := by
       rw [← tieRankSelected_eq_rankPrefix, ← selectedPrefix_eq_rankPrefix]
@@ -235,7 +240,7 @@ theorem twoPile_cutAlloc_tv_le_union {a : Nat} {N m : Nat} (pL pR : Fin a → Ra
     exact twoPile_alloc_eq_of_prefix_eq N m k hm hk0 hk1
       (tieRank m a hnm z.1.1 z.1.2) (rankEquiv m a hnm z.1.1)
       (tieRank (N - m) a hnr z.2.1 z.2.2) (rankEquiv (N - m) a hnr z.2.1)
-      (Equiv.refl (Fin N)) hLq hRq
+      d hLq hRq
   have h1 := tv_maps_le_marginal_mismatch_sum_gen
     (jointBiasedSource (p := pL) ha hnm hpL_nonneg hpL_total)
     (jointBiasedSource (p := pR) ha hnr hpR_nonneg hpR_total)
@@ -243,13 +248,101 @@ theorem twoPile_cutAlloc_tv_le_union {a : Nat} {N m : Nat} (pL pR : Fin a → Ra
     (fun z => selectedPrefix m a hnm (m - k) z.1)
     (fun z => tieRankSelected (N - m) a hnr k z.1 z.2)
     (fun z => selectedPrefix (N - m) a hnr k z.1)
-    (tieCutAllocMap hnm hnr hm k hk0 hk1 pL pR)
-    (plainCutAllocMap hnm hnr hm k hk0 hk1 pL pR)
+    (tieCutAllocMap d hnm hnr hm k hk0 hk1)
+    (plainCutAllocMap d hnm hnr hm k hk0 hk1)
     hcond
   have hBudgetL := mismatchMass_le_budget pL ha hnm hpL_nonneg hpL_total pmaxL hpmaxL (m - k) (Nat.sub_le m k)
   have hBudgetR := mismatchMass_le_budget pR ha hnr hpR_nonneg hpR_total pmaxR hpmaxR k hk1
   exact le_trans h1 (add_le_add hBudgetL hBudgetR)
 
+/-- **Random-size cut (§3.3), allocation-valued form**: for the wK-averaged sampled
+cut, the TV of the tie-broken (physical) deck law against the plain (stable) deck
+law — both through the same deterministic `twoPileSwap` cut and `obsAlloc`, relative
+to any deterministic start deck `d` — is at most the sum of the per-pile budgets
+`m·pmaxL/4 + n·pmaxR/4`.  The per-`k` bound is `k`-independent, so the wK average
+collapses to the same bound (`Dist.pairedMixtureTV` + `Dist.sum_mass`).  This is the
+allocation-valued form of the §4.4 wK-averaged prefix bound consumed by the
+physical random-size-cut certificate (§3.4). -/
+theorem twoPile_cutAlloc_tv_le_union_wK_biased {a : Nat} (N m : Nat) (hm : m ≤ N) (d : Deck N)
+    (pL pR : Fin a → Rat) (ha : 0 < a)
+    (hnm : 0 < m) (hnr : 0 < N - m)
+    (hpL_nonneg : ∀ i, 0 ≤ pL i) (hpL_total : ∑ i, pL i = 1)
+    (hpR_nonneg : ∀ i, 0 ≤ pR i) (hpR_total : ∑ i, pR i = 1)
+    (pmaxL pmaxR : Rat) (hpmaxL : ∀ j, pL j ≤ pmaxL) (hpmaxR : ∀ j, pR j ≤ pmaxR) :
+    Dist.tv
+      (FiniteKernel.apply (twoPileWK N m hm)
+        (fun kk => (twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total
+          hpR_nonneg hpR_total).map
+          (fun z => tieCutAllocMap d hnm hnr hm kk.val
+            (by have h := kk.isLt; have hmin := min_le_left m (N - m); omega)
+            (by have h := kk.isLt; have hmin := min_le_right m (N - m); omega)
+            z)))
+      (FiniteKernel.apply (twoPileWK N m hm)
+        (fun kk => (twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total
+          hpR_nonneg hpR_total).map
+          (fun z => plainCutAllocMap d hnm hnr hm kk.val
+            (by have h := kk.isLt; have hmin := min_le_left m (N - m); omega)
+            (by have h := kk.isLt; have hmin := min_le_right m (N - m); omega)
+            z)))
+      ≤ (m : Rat) * pmaxL / 4 + ((N - m : Nat) : Rat) * pmaxR / 4 := by
+  have h1 := Dist.pairedMixtureTV (twoPileWK N m hm)
+    (fun kk => (twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total
+      hpR_nonneg hpR_total).map
+      (fun z => tieCutAllocMap d hnm hnr hm kk.val
+        (by have h := kk.isLt; have hmin := min_le_left m (N - m); omega)
+        (by have h := kk.isLt; have hmin := min_le_right m (N - m); omega)
+        z))
+    (fun kk => (twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total
+      hpR_nonneg hpR_total).map
+      (fun z => plainCutAllocMap d hnm hnr hm kk.val
+        (by have h := kk.isLt; have hmin := min_le_left m (N - m); omega)
+        (by have h := kk.isLt; have hmin := min_le_right m (N - m); omega)
+        z))
+  have hbound : ∀ kk : TwoPileK N m,
+      Dist.tv ((twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total
+          hpR_nonneg hpR_total).map
+        (fun z => tieCutAllocMap d hnm hnr hm kk.val
+          (by have h := kk.isLt; have hmin := min_le_left m (N - m); omega)
+          (by have h := kk.isLt; have hmin := min_le_right m (N - m); omega)
+          z))
+        ((twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total
+          hpR_nonneg hpR_total).map
+        (fun z => plainCutAllocMap d hnm hnr hm kk.val
+          (by have h := kk.isLt; have hmin := min_le_left m (N - m); omega)
+          (by have h := kk.isLt; have hmin := min_le_right m (N - m); omega)
+          z))
+        ≤ (m : Rat) * pmaxL / 4 + ((N - m : Nat) : Rat) * pmaxR / 4 := by
+    intro kk
+    have hKm : kk.val ≤ m := by
+      have h := kk.isLt
+      have hmin := min_le_left m (N - m)
+      omega
+    have hK : kk.val ≤ N - m := by
+      have h := kk.isLt
+      have hmin := min_le_right m (N - m)
+      omega
+    exact twoPile_cutAlloc_tv_le_union d pL pR ha hnm hnr hpL_nonneg hpL_total hpR_nonneg hpR_total
+      pmaxL pmaxR hpmaxL hpmaxR hm kk.val hKm hK
+  have hsum : Dist.tv (FiniteKernel.apply (twoPileWK N m hm)
+        (fun kk => (twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total
+          hpR_nonneg hpR_total).map
+          (fun z => tieCutAllocMap d hnm hnr hm kk.val
+            (by have h := kk.isLt; have hmin := min_le_left m (N - m); omega)
+            (by have h := kk.isLt; have hmin := min_le_right m (N - m); omega)
+            z)))
+      (FiniteKernel.apply (twoPileWK N m hm)
+        (fun kk => (twoPilePrefixSource pL pR ha ha m (N - m) hnm hnr hpL_nonneg hpL_total
+          hpR_nonneg hpR_total).map
+          (fun z => plainCutAllocMap d hnm hnr hm kk.val
+            (by have h := kk.isLt; have hmin := min_le_left m (N - m); omega)
+            (by have h := kk.isLt; have hmin := min_le_right m (N - m); omega)
+            z)))
+      ≤ ∑ kk : TwoPileK N m, Dist.mass (twoPileWK N m hm) kk *
+        ((m : Rat) * pmaxL / 4 + ((N - m : Nat) : Rat) * pmaxR / 4) :=
+    le_trans h1 (Finset.sum_le_sum
+      (fun kk _ => mul_le_mul_of_nonneg_left (hbound kk) (Dist.mass_nonneg _ _)))
+  rw [← Finset.sum_mul, Dist.sum_mass, one_mul] at hsum
+  exact hsum
+
 end FiniteDeck
 end Shufflemath
-
