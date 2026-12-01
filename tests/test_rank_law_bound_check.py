@@ -95,3 +95,28 @@ class TestRankLawBound(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestRankLawBoundRefined(unittest.TestCase):
+    """Refined genuine finding: the failure region is isolated to the degenerate
+    (point-mass) case at n=3, a >= 7 — mild bias at high alphabet still holds."""
+
+    def test_mild_bias_at_high_alphabet_holds(self):
+        # mild bias (p = [0.9, 0.1]) at a=7, n=3 — the bound holds (TV < bound)
+        p = [F(9, 10), F(1, 10)] + [F(0)] * 5
+        r = row(3, 7, p)
+        self.assertTrue(r["holds"],
+                        f"a=7 n=3 mild bias: TV={float(r['tv'])} > bound={float(r['bound'])}")
+
+    def test_mild_bias_at_high_alphabet_holds_a10(self):
+        # mild bias (p = [0.9, 0.1]) at a=10, n=3 — the bound holds
+        p = [F(9, 10), F(1, 10)] + [F(0)] * 8
+        r = row(3, 10, p)
+        self.assertTrue(r["holds"],
+                        f"a=10 n=3 mild bias: TV={float(r['tv'])} > bound={float(r['bound'])}")
+
+    def test_degenerate_case_at_a10_fails(self):
+        # degenerate case at a=10, n=3 — the bound fails
+        p = [F(1)] + [F(0)] * 9
+        r = row(3, 10, p)
+        self.assertFalse(r["holds"],
+                         f"a=10 n=3 degenerate: bound should NOT hold")
