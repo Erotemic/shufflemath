@@ -449,6 +449,52 @@ theorem gsrPermutationLaw_mass_refl_max (n a : Nat) (ha : 0 < a) (hn : 0 < n)
   apply div_le_div_of_nonneg_right hrat
   exact le_of_lt hpos
 
+/-- **Mass lower bound at identity:** the uniform rank law places at least
+    `1 / n!` mass at the identity permutation.  Since the identity atom is the
+    maximum (`gsrPermutationLaw_mass_refl_max`) and the total mass is `1`, the
+    identity atom is at least the average over all `n!` atoms.  Supporting fact
+    for the point-mass-maximization claim: the worst case (point-mass biased law)
+    concentrates at the identity, and `TV(point-mass) = 1 - uniMass(identity) ≤
+    1 - 1/n!`. -/
+theorem gsrPermutationLaw_mass_refl_ge_one_div_fact (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
+    Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥
+      (1 : Rat) / (Nat.factorial n : Rat) := by
+  have hmax : ∀ π : Equiv.Perm (Fin n),
+      Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥
+        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) π :=
+    fun π => gsrPermutationLaw_mass_refl_max n a ha hn π
+  have hsum : Finset.univ.sum
+      (fun π : Equiv.Perm (Fin n) => Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) π) = 1 :=
+    Dist.sum_mass _
+  have hsum_id : Finset.univ.sum (fun _π : Equiv.Perm (Fin n) =>
+      Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n))) ≥ 1 := by
+    calc Finset.univ.sum (fun _π : Equiv.Perm (Fin n) =>
+            Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)))
+        ≥ Finset.univ.sum (fun π : Equiv.Perm (Fin n) =>
+            Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) π) := by
+          apply Finset.sum_le_sum
+          intro π _
+          exact hmax π
+      _ = 1 := hsum
+  have hcard : Fintype.card (Equiv.Perm (Fin n)) = Nat.factorial n := by
+    rw [Fintype.card_perm, Fintype.card_fin]
+  have hsum_id' : (Fintype.card (Equiv.Perm (Fin n)) : Rat) *
+        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥ 1 := by
+    have hsum_const : Finset.univ.sum (fun _π : Equiv.Perm (Fin n) =>
+        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)))
+        = (Fintype.card (Equiv.Perm (Fin n)) : Rat) *
+          Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) := by
+      simp [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    rw [hsum_const] at hsum_id
+    exact hsum_id
+  have hfact_pos : (0 : Rat) < (Nat.factorial n : Rat) := by exact_mod_cast Nat.factorial_pos n
+  have hsum_id'' : (Nat.factorial n : Rat) *
+        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥ 1 := by
+    rw [hcard] at hsum_id'
+    exact hsum_id'
+  rw [ge_iff_le, div_le_iff₀ hfact_pos, mul_comm]
+  exact hsum_id''
+
 /-- The exact choose-form mass of the pullback (stable-sort) law — the E.0 / E.4
 main target. -/
 theorem pullLaw_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (p : Equiv.Perm (Fin n)) :
