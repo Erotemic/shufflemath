@@ -4,6 +4,57 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 **Read next:** [current closure guide](planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md) §0, then [acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md). These are the current queue and status checklist. Start with unequal-alphabet actual-kernel soundness; if already landed, use the next open row. Read only the relevant guide sections each batch. The [literature manifest](planning/2026-11-28-literature-informed-manifest.md) records earlier results; it is not a current finish line. `lean_plan.md` and older dated handoffs retain historical details, not competing resume instructions. The previous contents of this handoff can be recovered with `git show ba7ae4a2f2f5:docs/agent_handoff.md`.
 
+## Checkpoint — 2026-12-01 (G7 transfer bridge; observation-side conditional transfer)
+
+- **G7 conditional transfer bridge — observation side landed** in new canonical
+  module `Shufflemath/FiniteDeck/TransferBridge.lean` (added to the aggregator and
+  the targeted verify gate; standard axioms only, no sorries).  This is the honest
+  per-deck observation law that the deck-level transfer action induces on the
+  destination-allocation carrier — the observation-side content of the G7 B3.1
+  conditional transfer bridge (the position-level bijection it consumes,
+  `transferSlotEquiv`, was landed at HEAD 2df3b9d).
+  - `movedPositions` / `movedCards` — the first `t` positions of the old source
+    block, and the cards they carry (the fixed `t`-subset of positions and cards);
+    `movedPositions_card` / `movedCards_card` (cardinality `t`, both via the
+    half-open interval + card-image injectivity), `movedCards_mem` (card `x` moved iff
+    `d.symm x` in the moved positions), `movedPositions_subset`, and
+    `movedCards_subset_pileCard` (the moved subset stays inside the source pile of any
+    fiber deck, image-equality form).
+  - `slotEquiv_symm_eq` — the packaged `transferSlotEquiv`'s inverse is the explicit
+    inverse slot map `transferSlotInv` (both directions are preimages of `v` under the
+    slot map, so the equiv's injectivity identifies them).
+  - `transferDeck` — the transferred deck `(transferSlotEquiv).trans d` (a card at old
+    position `v` moves to new position `transferSlotInv v`).
+  - `transfer_obsAlloc_owner` — **the pointwise owner identity**: for a fiber deck
+    (`∀ k, (blockCap N p n k).image d = pileCard A k`), the owner of card `x` under the
+    transferred deck, observed at the new layout, is exactly `transferOwner A
+    (movedCards d) j x`.  Proved by case analysis on the old block of `v = d.symm x`
+    (moved / source-remainder / destination / other), each branch reducing to a
+    `memBlockCap_iff` membership of `transferSlotInv v` in the new block, using the
+    `slotInv_val_*` value lemmas and `transferCap`/`blockCap_card` capacity equalities
+    — no `native_decide`, no `Deck 99` enumeration.
+  - `transferDeck_image_eq` — **the per-pile image form**: the new pile-`k` card set of
+    the transferred deck is exactly the transfer-owner filter
+    `{x | transferOwner A (movedCards d) j x = k}`.
+  - `transfer_obsAlloc_eq` — **the allocation-level bridge**: the transferred deck,
+    observed at the new layout (`obsAlloc (blockCap N p (transferCap n i j t)) …`), is
+    exactly the transferred allocation `⟨transferOwner A (movedCards d) j, _⟩`
+    (via `obsAlloc_eq_iff` + `transferDeck_image_eq`).
+- **Verify:** `lake build Shufflemath.FiniteDeck.TransferBridge` green; full
+  `./dev/verify_next_phase.sh` green (79 Python tests OK). Only the standard
+  style/unused-argument warnings (same as existing canonical files).
+- **Remaining explicitly open (not parked — operator's call):**
+  - G7 B3.1 bridge, law side: identify the *pushforward law* — under a fiber-uniform
+    input deck law, `obsAlloc` of the transferred deck equals `transferKernel` applied
+    to `A` (the per-subset fiber-count / uniform-subset-law step of guide §5.3 Batch B).
+    The position-level bijection (`transferSlotEquiv`) and the observation-side bridge
+    (`transfer_obsAlloc_eq`) are now landed; the fiber-uniform-law identification
+    itself is not.
+  - G7 compiled 12-card toy: N=12, capacities (6,2,2,2) (draw→hand1 / deal→hand2 /
+    discard→recycle), uniform-reference theorem for the full action list + projected
+    bound, through the actual generic interpreter.
+  - G5/G6 3-pile / embedded-law foundations; C8 docs/exports/tests.
+
 ## Checkpoint — 2026-12-01 (G7 transfer slot permutation; position-level transfer bijection)
 
 - **G7 transfer slot permutation landed** in new canonical module
