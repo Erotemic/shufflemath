@@ -121,7 +121,8 @@ lake build \
   Shufflemath.FiniteDeck.MultiPhaseTelescope \
   Shufflemath.FiniteDeck.MultiRoundCertificate \
   Shufflemath.FiniteDeck.PositionSwapCommute \
-  Shufflemath.FiniteDeck.ToySchedule
+  Shufflemath.FiniteDeck.ToySchedule \
+  Shufflemath.FiniteDeck.LocalEmbed
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace
