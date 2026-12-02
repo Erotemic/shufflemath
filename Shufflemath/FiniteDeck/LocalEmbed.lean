@@ -146,6 +146,21 @@ theorem embedOneDeck_id (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N
   · unfold embedOneFamily
     simp
 
+/-- Any equiv on a subsingleton is the identity (all elements are equal). -/
+theorem equiv_singleton_is_refl {α : Type*} [Subsingleton α] (e : Equiv.Perm α) :
+    e = Equiv.refl α := by
+  apply Equiv.ext
+  intro x
+  exact Subsingleton.elim _ _
+
+/-- A Finset with one element has a subsingleton subtype. -/
+theorem subsingleton_card_one {α : Type*} {s : Finset α} (h : s.card = 1) : Subsingleton ↥s := by
+  refine ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ => ?_⟩
+  obtain ⟨a, ha⟩ := Finset.card_eq_one.mp h
+  rw [ha] at hx hy
+  simp only [Finset.mem_singleton] at hx hy
+  exact Subtype.ext (hx.trans hy.symm)
+
 /-- **Zero-count pile**: the embedding through a pile with zero elements is the
 identity deck (the pile is empty, so no position lives in it). -/
 theorem embedOneDeck_zero (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
@@ -167,6 +182,35 @@ theorem embedOneDeck_zero (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) =
   by_cases hj : j = i
   · subst hj
     exact absurd hxj hx
+  · unfold embedOneFamily
+    simp [hj]
+
+/-- **One-count pile**: the embedding through a pile with exactly one element
+is the identity deck — the transported equiv on the single-element block is the
+identity on that block. -/
+theorem embedOneDeck_one (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
+    (i : Fin p) (σ : Equiv.Perm (Fin (n i))) (hi : n i = 1) :
+    embedOneDeck N p n hsum i σ = Equiv.refl (Fin N) := by
+  apply Equiv.ext
+  intro x
+  obtain ⟨j, hxj⟩ := (blockIsPartition N p n hsum).1 x
+  have happly := glueBlocks_apply_member (blockCap N p n) (blockCap N p n)
+    (blockIsPartition N p n hsum) (blockIsPartition N p n hsum)
+    (fun j => embedOneFamily N p n hsum i σ j) j x hxj
+  unfold embedOneDeck
+  rw [happly]
+  by_cases hj : j = i
+  · subst hj
+    have hcard : (blockCap N p n j).card = 1 := by
+      rw [blockCap_card N p n hsum j]
+      rw [hi]
+    have hsub : Subsingleton ↥(blockCap N p n j) := subsingleton_card_one hcard
+    have hr : embedOneFamily N p n hsum j σ j = Equiv.refl (↥(blockCap N p n j)) := by
+      unfold embedOneFamily
+      have _ : Subsingleton ↥(blockCap N p n j) := hsub
+      exact equiv_singleton_is_refl (embedOneFamily N p n hsum j σ j)
+    rw [hr]
+    simp
   · unfold embedOneFamily
     simp [hj]
 
