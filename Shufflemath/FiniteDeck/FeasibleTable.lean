@@ -188,5 +188,108 @@ theorem feasibleAlloc_ownerCell (color : Fin N → Fin c) (T : Fin p → Fin c �
     have hcol := feasibleCell_color_eq color T i j hxj
     exact ⟨(pileOwner_iff (feasiblePile color T) hP x i).mpr (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, hxj⟩), hcol⟩
 
+/-! ## §C1c — reachability of every feasible table
+
+The construction above realizes every feasible table `T` by a genuine allocation
+(`feasibleAlloc`); these theorems package that reachability and the stationary-mass
+link the C1c guide requires:
+
+* `feasibleAlloc_ownerHist` — the realized allocation's cell histogram is exactly `T`.
+* `feasibleAlloc_cellSet_card` — the cell finsets of the realized allocation have
+  the prescribed cardinalities.
+* `feasibleTable_reachable` — every feasible table is realized by some allocation.
+* `feasibleAlloc_signedHist` — the signed-histogram representative is the table `T`
+  in signed coordinates.
+* `feasibleTable_reachableHist` — the reachable-quotient inhabitant, the natural
+  representative for the stationary-mass / histogram-kernel API.
+* `feasibleTable_stationary_mass` — the composed factorial formula: the stationary
+  histogram margin of the realized allocation is
+  `(∏ n_i! · ∏ r_j!) / (N! · ∏ H(i,j)!)` with `H(i,j) = T i j` — the exact §C1c
+  "reachable witness" conclusion, now valid for **every** feasible table, not only
+  for tables already witnessed by an allocation. -/
+
+/-- The realized allocation's owner-histogram at cell `(i, j)` is exactly `T i j`. -/
+theorem feasibleAlloc_ownerHist (color : Fin N → Fin c) (T : Fin p → Fin c → Nat)
+    (hC : ∀ j, ∑ i, T i j = (colorPartition color j).card)
+    (hT : ∀ i, ∑ j, T i j = n i)
+    (i : Fin p) (j : Fin c) :
+    ownerHist color (feasibleAlloc n color T hC hT) (i, j) = T i j := by
+  classical
+  have h := feasibleAlloc_ownerCell n color T hC hT i j
+  show (Finset.univ.filter (fun x => ownerCell color (feasibleAlloc n color T hC hT) x = (i, j))).card = T i j
+  rw [show (Finset.univ.filter (fun x => ownerCell color (feasibleAlloc n color T hC hT) x = (i, j))) =
+          (Finset.univ.filter (fun x => (feasibleAlloc n color T hC hT).val x = i ∧ color x = j)) from ?_]
+  · rw [h]
+    exact feasibleCell_card color T hC i j
+  · ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, ownerCell, Prod.ext_iff]
+
+/-- The cell finset of the realized allocation at `z = (i, j)` has exactly `T i j`
+    elements. -/
+theorem feasibleAlloc_cellSet_card (color : Fin N → Fin c) (T : Fin p → Fin c → Nat)
+    (hC : ∀ j, ∑ i, T i j = (colorPartition color j).card)
+    (hT : ∀ i, ∑ j, T i j = n i)
+    (z : Fin p × Fin c) :
+    (cellSet color (feasibleAlloc n color T hC hT) z).card = T z.1 z.2 := by
+  classical
+  have h := feasibleAlloc_ownerCell n color T hC hT z.1 z.2
+  show (Finset.univ.filter (fun x => ownerCell color (feasibleAlloc n color T hC hT) x = z)).card = T z.1 z.2
+  rw [show (Finset.univ.filter (fun x => ownerCell color (feasibleAlloc n color T hC hT) x = z)) =
+          (Finset.univ.filter (fun x => (feasibleAlloc n color T hC hT).val x = z.1 ∧ color x = z.2)) from ?_]
+  · rw [h]
+    exact feasibleCell_card color T hC z.1 z.2
+  · ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, ownerCell, Prod.ext_iff]
+
+/-- **Reachability of every feasible table** (C1c): for any feasible table `T`
+    (column sums = color counts, row sums = pile capacities), the allocation
+    `feasibleAlloc n color T hC hT` realizes it. -/
+theorem feasibleTable_reachable (color : Fin N → Fin c) (T : Fin p → Fin c → Nat)
+    (hC : ∀ j, ∑ i, T i j = (colorPartition color j).card)
+    (hT : ∀ i, ∑ j, T i j = n i) :
+    ∃ A : Allocation N p n, ∀ i j, ownerHist color A (i, j) = T i j :=
+  ⟨feasibleAlloc n color T hC hT, fun i j => feasibleAlloc_ownerHist n color T hC hT i j⟩
+
+/-- The signed-histogram representative of the realized allocation is the feasible
+    table `T` in signed coordinates. -/
+theorem feasibleAlloc_signedHist (color : Fin N → Fin c) (T : Fin p → Fin c → Nat)
+    (hC : ∀ j, ∑ i, T i j = (colorPartition color j).card)
+    (hT : ∀ i, ∑ j, T i j = n i) :
+    signedHist color (feasibleAlloc n color T hC hT) =
+      fun z => (T z.1 z.2 : Int) := by
+  classical
+  funext z
+  rw [signedHist, feasibleAlloc_ownerHist n color T hC hT z.1 z.2]
+  rfl
+
+/-- The reachable-quotient inhabitant for the feasible table — the natural §C1c
+    reachability witness for the reachable-quotient carrier. -/
+def feasibleTable_reachableHist (color : Fin N → Fin c) (T : Fin p → Fin c → Nat)
+    (hC : ∀ j, ∑ i, T i j = (colorPartition color j).card)
+    (hT : ∀ i, ∑ j, T i j = n i) :
+    @GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color) :=
+  ⟨fun z => (T z.1 z.2 : Int), ⟨feasibleAlloc n color T hC hT, feasibleAlloc_signedHist n color T hC hT⟩⟩
+
+/-- **The stationary mass for any feasible table**: the fiber-card/total-card
+    stationary margin of the realized allocation is the exact factorial formula
+    `(∏ n_i! · ∏ r_j!) / (N! · ∏ H(i,j)!)` with `H(i,j) = T i j` — the §C1c
+    "reachable witness" conclusion, now valid for every feasible table. -/
+theorem feasibleTable_stationary_mass (color : Fin N → Fin c) (T : Fin p → Fin c → Nat)
+    (hC : ∀ j, ∑ i, T i j = (colorPartition color j).card)
+    (hT : ∀ i, ∑ j, T i j = n i) (hsum : (∑ i, n i) = N) :
+    (Fintype.card {B : Allocation N p n // signedHist color B = signedHist color (feasibleAlloc n color T hC hT)} : Rat) /
+      (Fintype.card (Allocation N p n) : Rat) =
+    (∏ i, Nat.factorial (n i) : Rat) *
+      (∏ j, Nat.factorial ((colorPartition color j).card) : Rat) /
+      ((Nat.factorial N : Rat) * ∏ z : Fin p × Fin c, Nat.factorial (T z.1 z.2) : Rat) := by
+  classical
+  have h := histogram_stationary_mass (color := color) (H := signedHist color (feasibleAlloc n color T hC hT))
+    n hsum (feasibleAlloc n color T hC hT) rfl
+  have hcard : (∏ z : Fin p × Fin c, Nat.factorial ((cellSet color (feasibleAlloc n color T hC hT) z).card)) =
+      (∏ z : Fin p × Fin c, Nat.factorial (T z.1 z.2)) :=
+    Finset.prod_congr rfl fun z _ => by rw [feasibleAlloc_cellSet_card n color T hC hT z]
+  rw [hcard] at h
+  exact h
+
 end FiniteDeck
 end Shufflemath

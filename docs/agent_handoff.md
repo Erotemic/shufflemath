@@ -39,8 +39,20 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   converse (a feasible table is realized by a genuine allocation) with the exact
   per-cell finset identity. Standard axioms only, no `native_decide`, no 99!
   enumeration.
-- **Remaining explicitly open (not parked — operator's call):** the stationary-mass
-  link (B3.3) remains; toy closure (2026-12-02) unchanged; L2d/L5/L6-audit remain open.
+- **Extended (this session, §C1c): reachability of every feasible table + stationary
+  mass link.** `FeasibleTable.lean` gains a §C1c section — `feasibleAlloc_ownerHist`
+  (the realized allocation's histogram cell at `(i,j)` is exactly `T i j`),
+  `feasibleAlloc_cellSet_card` (cell finset cardinality per cell),
+  `feasibleTable_reachable` (every feasible table is realized by a genuine
+  allocation), `feasibleAlloc_signedHist` (the signed-histogram representative is the
+  table `T` in signed coordinates), `feasibleTable_reachableHist` (the
+  reachable-quotient inhabitant — the natural representative for the histogram-kernel
+  API), and `feasibleTable_stationary_mass` (the composed factorial stationary margin
+  for the realized allocation: `(∏ n_i! · ∏ r_j!) / (N! · ∏ H(i,j)!)` with `H(i,j) = T i j`,
+  via `histogram_stationary_mass` composed with the cell-card identity — standard
+  axioms only). The G5 "stationary mass link" remaining item is now landed.
+- **Remaining explicitly open (not parked — operator's call):** toy closure
+  (2026-12-02) unchanged; L2d/L5/L6-audit remain open.
 
 ## Checkpoint — 2026-12-30 (G5 histogram marginals + compiled 3-pile example)
 
