@@ -118,7 +118,7 @@ lake build \
   Shufflemath.FiniteDeck.CommanderBridge \
   Shufflemath.FiniteDeck.MultiPhaseTelescope \
   Shufflemath.FiniteDeck.MultiRoundCertificate \
-  Shufflemath.FiniteDeck.PositionSwapCommute
+  Shufflemath.FiniteDeck.PositionSwapCommute \
   Shufflemath.FiniteDeck.ToySchedule
 
 if [[ "${1:-}" == "--pair" ]]; then
