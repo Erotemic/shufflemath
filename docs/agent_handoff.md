@@ -52,10 +52,20 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   green; axiom check `'fiberUniform_transfer_pushforward' depends on axioms:
   [propext, Classical.choice, Quot.sound]`.
 - **Remaining explicitly open (not parked — operator's call):**
-  - G7 compiled 12-card toy: N=12, capacities (6,2,2,2) (draw→hand1 / deal→hand2 /
-    discard→recycle), uniform-reference theorem for the full action list + projected
-    bound, through the actual generic interpreter.
   - G5/G6 3-pile / embedded-law foundations; C8 docs/exports/tests.
+- **Toy closure (2026-12-02):** the G7 compiled 12-card toy (N=12, (6,2,2,2)) is
+  CLOSED. Per-step pointwise moved identities `toy_step0_deck` / `toy_step1_deck` /
+  `toy_step2_deck` / `toy_step3_deck` (positions 0–11, via the signed-block-value
+  lemmas and the identity-deck pullback), the degenerate cases (`toy_discard_empty`,
+  `toy_empty_source_invalid`, `toy_zero_count_cap_noop`, `toy_zero_count_deck_identity`),
+  and the uniform-reference + projected-bound layer (`toyScheduleEquiv` +
+  `toy_composed_deck_eq`, `toy_uniform_reference` — uniform deck law pushed through the
+  whole action list is the uniform law, `toy_projected_alloc_uniform` — the projected final
+  allocation law under uniform start is the uniform allocation law at the final layout,
+  `toy_projected_tv_zero` — projected TV equals 0). All standard axioms (propext,
+  Classical.choice, Quot.sound), no sorries; `dev/verify_next_phase.sh` green (79 tests).
+  Also fixed: the verify script's ToySchedule line was a bare command (missing `\`
+  continuation), so the toy was never built by the script.
 
 ## Checkpoint — 2026-12-01 (G7 transfer bridge; observation-side conditional transfer)
 
