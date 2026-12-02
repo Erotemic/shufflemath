@@ -77,6 +77,7 @@ lake build \
   Shufflemath.FiniteDeck.HandSecrecy \
   Shufflemath.FiniteDeck.JointHand \
   Shufflemath.IndexedRun \
+  Shufflemath.IndexedRunPerturbation \
   Shufflemath.FiniteDeck.IndexedTransfer \
   Shufflemath.FiniteDeck.PositionTupleLaw \
   Shufflemath.FiniteDeck.TerminalReset \

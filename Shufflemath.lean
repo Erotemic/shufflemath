@@ -75,6 +75,7 @@ public import Shufflemath.FiniteDeck.UniformTransport
 public import Shufflemath.FiniteDeck.HandSecrecy
 public import Shufflemath.FiniteDeck.JointHand
 public import Shufflemath.IndexedRun
+public import Shufflemath.IndexedRunPerturbation
 public import Shufflemath.FiniteDeck.IndexedTransfer
 public import Shufflemath.FiniteDeck.PositionTupleLaw
 public import Shufflemath.FiniteDeck.TerminalReset
