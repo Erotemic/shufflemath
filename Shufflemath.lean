@@ -53,6 +53,7 @@ public import Shufflemath.FiniteDeck.MultiExchange
 public import Shufflemath.FiniteDeck.BlockPartition
 public import Shufflemath.FiniteDeck.LocalEmbed
 public import Shufflemath.FiniteDeck.EmbedRowBound
+public import Shufflemath.FiniteDeck.PileTelescope
 public import Shufflemath.FiniteDeck.UniformExchange
 public import Shufflemath.FiniteDeck.HistogramKernel
 public import Shufflemath.FiniteDeck.A1Witness
