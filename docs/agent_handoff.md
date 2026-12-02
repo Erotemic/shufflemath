@@ -4,6 +4,59 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 **Read next:** [current closure guide](planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md) §0, then [acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md). These are the current queue and status checklist. Start with unequal-alphabet actual-kernel soundness; if already landed, use the next open row. Read only the relevant guide sections each batch. The [literature manifest](planning/2026-11-28-literature-informed-manifest.md) records earlier results; it is not a current finish line. `lean_plan.md` and older dated handoffs retain historical details, not competing resume instructions. The previous contents of this handoff can be recovered with `git show ba7ae4a2f2f5:docs/agent_handoff.md`.
 
+## Checkpoint — 2026-12-30 (G7 transfer bridge; law side)
+
+- **G7 conditional transfer bridge — law side landed** in new canonical module
+  `Shufflemath/FiniteDeck/TransferUniformLaw.lean` (added to the aggregator and the
+  targeted verify gate; standard axioms only — `propext`, `Classical.choice`,
+  `Quot.sound`; no sorries, no `native_decide`).  This is the fiber-uniform-law
+  identification of the B3.1 conditional transfer bridge: under a fiber-uniform
+  input deck law, `obsAlloc` of the transferred deck is exactly the transfer kernel
+  applied to the source allocation (transported along the block-partition
+  allocation equivalence).  Reuses the canonical `allocationEquiv`
+  (`PositionSwapCommute.lean`) — no duplicate equivalence.
+  - `movedFiber` + `noncomputable def fintypeMovedFiber` — the fiber decks with
+    moved subset exactly `U` (the moved subset is forced to be a `t`-subset of the
+    source pile, a `TransferChoices` element).
+  - `movedFiber_card_eq` — **per-subset fiber count is constant in the moved
+    subset**: the card permutation between two `t`-subsets of the source pile is a
+    bijection between the two moved-subset fibers (`d ↦ d.trans φ` /
+    `d' ↦ d'.trans φ.symm`, all per-pile images and moved subsets preserved).
+  - `fiberLaw_subset_mass` — the mass of a subset of a fiber under the fiber law is
+    `s.card / fiber.card`, via the per-card `fiberLaw_mass` and a `sum_if_constant`
+    rearrangement.
+  - `fiber_card_eq_sum_movedFiber` — the fiber cardinality at `A` is the sum of
+    the per-subset moved-fiber cardinalities over all transfer choices
+    (`∑ U, card (movedFiber … U)`, via the fiber partition of the source fiber and
+    `FiberDisintegration.sum_fiber_card` on the `movedCards` observation).
+  - `movedCards_as_transferChoice` / `fiber_eq_plain` / `obsNew_transferDeck_eq` —
+    the per-deck glue: the moved subset of a fiber deck is the transfer choice it
+    realizes; `obsOld d = allocationEquiv hsum A` iff the plain per-pile image
+    equality; the transferred deck's new-layout observation is the transferred
+    allocation of its moved subset (via `transfer_obsAlloc_eq` + `Subtype.ext`).
+  - `pileCard_allocationEquiv` — `pileCard (allocationEquiv hsum A) i = pileCard A i`
+    (owner-preserving transport; `subtype` value is `rfl`).
+  - `fiberUniform_transfer_pushforward` — **headline**: the fiber-uniform input
+    law pushed forward through the transfer observation is exactly the transfer
+    kernel applied to `A` (transporting the kernel's output along the new-layout
+    allocation equivalence).  Proof: for `y` reachable by some transfer choice,
+    the LHS mass is computed through the moved-fiber bijection
+    `{d // f d = y ∧ obsOld d = allocationEquiv hsum A} ≃ movedFiber … U₀`
+    (LHS = `card (movedFiber) / fiberSet.card`), the RHS mass through
+    `GSR.map_injective_uniform_mass` (RHS = `1 / card (TransferChoices A i t)`),
+    and the arithmetic `card(movedFiber)·card(TransferChoices) = fiberSet.card`
+    (per-subset constancy + fiber partition sum) closes it; for `y` unreachable,
+    both sides are `0` (no transfer choice maps to `y`, so the fiber-side filter
+    is empty).
+- **Verify:** `lake build Shufflemath.FiniteDeck.TransferUniformLaw Shufflemath`
+  green; axiom check `'fiberUniform_transfer_pushforward' depends on axioms:
+  [propext, Classical.choice, Quot.sound]`.
+- **Remaining explicitly open (not parked — operator's call):**
+  - G7 compiled 12-card toy: N=12, capacities (6,2,2,2) (draw→hand1 / deal→hand2 /
+    discard→recycle), uniform-reference theorem for the full action list + projected
+    bound, through the actual generic interpreter.
+  - G5/G6 3-pile / embedded-law foundations; C8 docs/exports/tests.
+
 ## Checkpoint — 2026-12-01 (G7 transfer bridge; observation-side conditional transfer)
 
 - **G7 conditional transfer bridge — observation side landed** in new canonical

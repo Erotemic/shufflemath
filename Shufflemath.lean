@@ -74,6 +74,7 @@ public import Shufflemath.FiniteDeck.TwoPositionLaw
 public import Shufflemath.FiniteDeck.UniformTransport
 public import Shufflemath.FiniteDeck.TransferSlot
 public import Shufflemath.FiniteDeck.TransferBridge
+public import Shufflemath.FiniteDeck.TransferUniformLaw
 public import Shufflemath.FiniteDeck.HandSecrecy
 public import Shufflemath.FiniteDeck.JointHand
 public import Shufflemath.IndexedRun
