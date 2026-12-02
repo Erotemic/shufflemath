@@ -2,6 +2,8 @@ module
 
 public import Shufflemath.FiniteDeck.IndexedTransfer
 public import Shufflemath.FiniteDeck.TransferBridge
+public import Shufflemath.FiniteDeck.AllocationProjection
+public import Shufflemath.GSR
 
 @[expose] public section
 
@@ -853,6 +855,93 @@ theorem toy_zero_count_hsum :
     (∑ i, transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4 i) = 12 := by decide
 theorem toy_zero_count_hij : toySrc 4 ≠ toyDst 4 := by decide
 theorem toy_zero_count_ht : 0 ≤ (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) := by decide
+
+
+/-! ## Uniform reference for the full action list and the projected bound -/
+
+/-- The composed slot permutation of the four-step toy schedule (steps 0–3). -/
+noncomputable def toyScheduleEquiv : Equiv.Perm (Fin 12) :=
+  (transferSlotEquiv toy_step3_hsum toy_step3_hij toy_step3_ht).trans
+    ((transferSlotEquiv toy_step2_hsum toy_step2_hij toy_step2_ht).trans
+      ((transferSlotEquiv toy_step1_hsum toy_step1_hij toy_step1_ht).trans
+        (transferSlotEquiv toySum0 toy_step0_hij toy_step0_ht)))
+
+/-- The composition of the four steps' `transferDeck` equals left-transposition by the
+composed slot permutation. -/
+theorem toy_composed_deck_eq (d : Equiv.Perm (Fin 12)) :
+    transferDeck toy_step3_hsum toy_step3_hij toy_step3_ht
+      (transferDeck toy_step2_hsum toy_step2_hij toy_step2_ht
+        (transferDeck toy_step1_hsum toy_step1_hij toy_step1_ht
+          (transferDeck toySum0 toy_step0_hij toy_step0_ht d)))
+    = toyScheduleEquiv.trans d := by
+  simp only [transferDeck]
+  simp only [toyScheduleEquiv]
+  rw [Equiv.trans_assoc]
+  rw [Equiv.trans_assoc]
+  rw [Equiv.trans_assoc]
+
+/-- **Uniform reference**: pushing the uniform deck law through the whole toy action list recovers
+the uniform deck law.  Each step is a bijection on `Deck 12` (left-transposition by the slot
+permutation), so the composed map `d ↦ toyScheduleEquiv.trans d` is a bijection; pushing the uniform
+law through any bijection gives the uniform law. -/
+theorem toy_uniform_reference :
+    (GSR.uniformDist (Deck 12)).map (fun d => toyScheduleEquiv.trans d)
+    = GSR.uniformDist (Deck 12) := by
+  let φ : Equiv.Perm (Fin 12) ≃ Equiv.Perm (Fin 12) :=
+    Equiv.ofBijective (fun d => toyScheduleEquiv.trans d)
+      ⟨fun a b h => by
+          apply Equiv.ext
+          intro x
+          have h' := congrArg (fun f : Equiv.Perm (Fin 12) => (f : Fin 12 → Fin 12) (toyScheduleEquiv.symm x)) h
+          simp only [Equiv.trans_apply, Equiv.apply_symm_apply] at h'
+          exact h',
+       fun d' => ⟨toyScheduleEquiv.symm.trans d', by
+          show toyScheduleEquiv.trans (toyScheduleEquiv.symm.trans d') = d'
+          rw [← Equiv.trans_assoc, Equiv.self_trans_symm, Equiv.refl_trans]⟩⟩
+  exact GSR.map_bijective_uniformDist φ
+
+/-- The final layout's sum of capacities. -/
+theorem toy_final_hsum :
+    (∑ i, transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4 i) = 12 := by decide
+
+/-- The final layout's sum of `blockCap` cardinalities (card = capacity). -/
+theorem toy_final_card_hsum :
+    (∑ i, (blockCap 12 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) i).card) = 12 := by
+  have h' : (fun i : Fin 4 => (blockCap 12 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) i).card)
+      = (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) := by
+    funext i
+    exact blockCap_card 12 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) toy_final_hsum i
+  rw [h']
+  exact toy_final_hsum
+
+/-- **Projected uniform reference (allocation level)**: pushing the uniform deck law through the
+full toy action list and the final `obsAlloc` observation is the uniform allocation law over the
+final layout.  The composed map is a bijection on decks, so the fiber of the composed map over any
+allocation has the same cardinality as the fiber of `obsAlloc` — the uniform pushforward of the
+uniform deck law. -/
+theorem toy_projected_alloc_uniform :
+    (GSR.uniformDist (Deck 12)).map
+      (fun d => obsAlloc (blockCap 12 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4))
+        (blockIsPartition 12 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) toy_final_hsum)
+        (toyScheduleEquiv.trans d))
+    = uniformAlloc toy_final_card_hsum := by
+  rw [← Convexity.StdSimplex.map_map]
+  rw [toy_uniform_reference]
+  exact uniformDeck_pushforward_eq_uniformAlloc _ toy_final_hsum
+
+/-- **Projected bound**: the total variation between the projected final allocation law
+(uniform start) and the uniform allocation law is zero. -/
+theorem toy_projected_tv_zero :
+    Dist.tv
+      ((GSR.uniformDist (Deck 12)).map
+        (fun d => obsAlloc (blockCap 12 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4))
+          (blockIsPartition 12 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) toy_final_hsum)
+          (toyScheduleEquiv.trans d)))
+      (uniformAlloc toy_final_card_hsum) = 0 := by
+  rw [toy_projected_alloc_uniform]
+  exact Dist.tv_self _
+
+/-! ## The zero-count no-op at the deck level -/
 
 /-! ## The zero-count no-op at the deck level -/
 
