@@ -99,6 +99,7 @@ public import Shufflemath.FiniteDeck.CostCertificate
 public import Shufflemath.FiniteDeck.MixingBound
 public import Shufflemath.FiniteDeck.ExchangeFiber
 public import Shufflemath.FiniteDeck.RiffleSchedule
+public import Shufflemath.FiniteDeck.DirectBaseline
 public import Shufflemath.FiniteDeck.Redistribution
 public import Shufflemath.FiniteDeck.ExactTV
 public import Shufflemath.FiniteDeck.LabelFiberCount

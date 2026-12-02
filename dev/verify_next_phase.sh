@@ -99,6 +99,7 @@ lake build \
   Shufflemath.FiniteDeck.MixingBound \
   Shufflemath.FiniteDeck.ExchangeFiber \
   Shufflemath.FiniteDeck.RiffleSchedule \
+  Shufflemath.FiniteDeck.DirectBaseline \
   Shufflemath.FiniteDeck.Redistribution \
   Shufflemath.FiniteDeck.ExactTV \
   Shufflemath.FiniteDeck.LabelFiberCount \
