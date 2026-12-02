@@ -69,6 +69,91 @@ theorem colorPartition_isPartition (color : Fin N → Fin c) :
 noncomputable def categoryCount (color : Fin N → Fin c) (j : Fin c) : Nat :=
   (colorPartition color j).card
 
+/-! ## Histogram marginal sums
+
+The two marginal identities for the cell histogram `ownerHist`: the "column"
+sum (fixed color) equals the number of cards of that color, and the "row" sum
+(fixed pile) equals the number of cards in that pile (the pile's capacity). -/
+
+/-- The histogram column sum: for fixed color `j`, the sum of the per-pile cell
+    counts `ownerHist color A (i, j)` over all piles `i` equals the number of
+    cards of color `j`. -/
+theorem histogramColumnSum (color : Fin N → Fin c) (A : Allocation N p n) (j : Fin c) :
+    ∑ i, ownerHist color A (i, j) = (colorPartition color j).card := by
+  classical
+  have heach : ∀ i, ownerHist color A (i, j) =
+      (Finset.univ.filter (fun x : Fin N => color x = j ∧ A.val x = i)).card := by
+    intro i
+    unfold ownerHist
+    congr 1
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · intro hx
+      exact ⟨Prod.ext_iff.mp hx |>.2, Prod.ext_iff.mp hx |>.1⟩
+    · intro hx
+      show (A.val x, color x) = (i, j)
+      exact Prod.ext hx.2 hx.1
+  rw [Finset.sum_congr rfl (fun i _ => heach i)]
+  show ∑ i, (Finset.univ.filter (fun x : Fin N => color x = j ∧ A.val x = i)).card =
+             (Finset.univ.filter (fun x : Fin N => color x = j)).card
+  have hfilter : ∀ i, (Finset.univ.filter (fun x : Fin N => color x = j ∧ A.val x = i)) =
+      (Finset.univ.filter (fun x : Fin N => color x = j)).filter (fun x : Fin N => A.val x = i) := by
+    intro i
+    rw [← Finset.filter_filter]
+  simp_rw [hfilter]
+  have key := Finset.sum_card_fiberwise_eq_card_filter
+    (s := Finset.univ.filter (fun x : Fin N => color x = j))
+    (t := Finset.univ)
+    (g := fun x : Fin N => (A.val x))
+  rw [key]
+  simp
+
+/-- The histogram row sum: for fixed pile `i`, the sum of the per-color cell
+    counts `ownerHist color A (i, j)` over all colors `j` equals the number of
+    cards in pile `i`. -/
+theorem histogramRowSum (color : Fin N → Fin c) (A : Allocation N p n) (i : Fin p) :
+    ∑ j, ownerHist color A (i, j) = (Finset.univ.filter (fun x : Fin N => A.val x = i)).card := by
+  classical
+  have heach : ∀ j, ownerHist color A (i, j) =
+      (Finset.univ.filter (fun x : Fin N => A.val x = i ∧ color x = j)).card := by
+    intro j
+    unfold ownerHist
+    congr 1
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · intro hx
+      exact ⟨Prod.ext_iff.mp hx |>.1, Prod.ext_iff.mp hx |>.2⟩
+    · intro hx
+      show (A.val x, color x) = (i, j)
+      exact Prod.ext hx.1 hx.2
+  rw [Finset.sum_congr rfl (fun j _ => heach j)]
+  have hfilter : ∀ j, (Finset.univ.filter (fun x : Fin N => A.val x = i ∧ color x = j)) =
+      (Finset.univ.filter (fun x : Fin N => A.val x = i)).filter (fun x : Fin N => color x = j) := by
+    intro j
+    rw [← Finset.filter_filter]
+  simp_rw [hfilter]
+  have key := Finset.sum_card_fiberwise_eq_card_filter
+    (s := Finset.univ.filter (fun x : Fin N => A.val x = i))
+    (t := Finset.univ)
+    (g := fun x : Fin N => (color x))
+  rw [key]
+  simp
+
+/-- The histogram row sum, in capacity form: pile `i` holds exactly `n i` cards. -/
+theorem histogramRowSumCapacity (color : Fin N → Fin c) (A : Allocation N p n) (i : Fin p) :
+    ∑ j, ownerHist color A (i, j) = n i := by
+  rw [histogramRowSum]
+  exact A.property i
+
+/-- The histogram column sum, in category form: the cells of color `j` sum to the
+    category count `categoryCount color j`. -/
+theorem histogramColumnSumCategory (color : Fin N → Fin c) (A : Allocation N p n) (j : Fin c) :
+    ∑ i, ownerHist color A (i, j) = categoryCount color j := by
+  unfold categoryCount
+  exact histogramColumnSum color A j
+
 /-! ## The relabeling machinery -/
 
 /-- `ownerCell` of the `relabel` of `A` by `g` is `ownerCell` of `A` composed
