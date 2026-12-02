@@ -199,6 +199,16 @@ Method: same one-shot `lake env lean` probe (`#print axioms`, not committed), ru
 
 None — no `sorryAx`, no new custom axiom, no axiom family beyond the trio and the documented closed-scalar `native_decide` pattern. The one new documented closed-scalar axiom is `projectedPreError_simple_scalar_99_50_49._native.native_decide.ax_1_1✝` (the §4.4 unconditional 66-witness scalar). Everything else landed in this wave is **trio-only**, including the new G6 composite deterministic-start terminal comparison.
 
+### Confirmation re-run at HEAD `540ccc0` (2026-12-02)
+
+The 28-declaration probe was re-run at the current HEAD (`540ccc0`, docs-only
+commits since `68271a1`). Result, byte-identical to the table above: trio-only
+for the 25 symbols; trio + the single documented closed-scalar
+`native_decide` axiom (`Shufflemath.FiniteDeck.Optimizer.projectedPreError_simple_scalar_99_50_49._native.native_decide.ax_1_1✝`) for the three
+`randomCutSchedule_tv_lt_one_thousandth` / `_unconditional` / `_cost_and_tv`
+certificates. **Zero `sorryAx`, zero errors, no new axiom family.** Recorded
+artifact: `/tmp/audit_final_out.txt`.
+
 ### Recorded signature checks
 
 - `physicalRiffleList_execution` — `kernelOfCosted (physicalRiffleList ...) = physicalPileProtocol ... (fun i => 2^(t i)) ...` — trio-only.
