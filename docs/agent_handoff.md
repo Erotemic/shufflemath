@@ -4,6 +4,49 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 **Read next:** [current closure guide](planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md) §0, then [acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md). These are the current queue and status checklist. Start with unequal-alphabet actual-kernel soundness; if already landed, use the next open row. Read only the relevant guide sections each batch. The [literature manifest](planning/2026-11-28-literature-informed-manifest.md) records earlier results; it is not a current finish line. `lean_plan.md` and older dated handoffs retain historical details, not competing resume instructions. The previous contents of this handoff can be recovered with `git show ba7ae4a2f2f5:docs/agent_handoff.md`.
 
+## Checkpoint — 2026-12-30 (G5 histogram marginals + compiled 3-pile example)
+
+- **Landed (this session): histogram marginal identities** in `HistogramCounts.lean`,
+  after `categoryCount`:
+  - `histogramColumnSum` — for fixed color `j`, the sum of per-pile cell counts
+    `ownerHist color A (i, j)` over all piles equals the number of cards of color `j`
+    (`(colorPartition color j).card`). Proof: per-cell filter-by-`ownerCell` expansion,
+    `filter_filter`, then `sum_card_fiberwise_eq_card_filter`.
+  - `histogramRowSum` — the dual identity for fixed pile `i`: the sum over colors of
+    `ownerHist color A (i, j)` equals the number of cards in pile `i`.
+  - `histogramRowSumCapacity` — the row sum in capacity form: `∑ j, ownerHist color A (i, j) = n i`.
+  - `histogramColumnSumCategory` — the column sum in category form: `∑ i, ownerHist color A (i, j) = categoryCount color j`.
+  These are the two reachable-histogram marginal identities (row capacities / column
+  totals) in capacity and category form, standard axioms only (`propext` /
+  `Classical.choice` / `Quot.sound`). Consequence: for any allocation, the cell table's
+  column sums are the color counts and the row sums are the pile capacities — the
+  reachable-marginal content of G5.
+- **Landed (this session): compiled 3-pile example** in new canonical module
+  `Shufflemath/FiniteDeck/ThreePileExample.lean` (wired into `dev/verify_next_phase.sh`
+  after `HistogramCounts`). Concrete `N = 6`, `p = 3`, `c = 2` deck: capacities
+  `(2, 2, 2)`, card `i` colored `i % 2`, owner `i // 2`. Verified by `decide`: valid
+  allocation (`A3_pAlloc`), column marginals (`A3_col_card_0/1`), row marginals
+  (`A3_row_sum` — via `histogramRowSumCapacity`), column marginals (`A3_col_sum` —
+  via `histogramColumnSumCategory`), and the exact per-cell counts (`A3_cells` —
+  1 card per `(i, j)` cell). No dependent-sigma machinery, no `native_decide`.
+- **Verified in probe (not landed):** the total-card identity
+  `∑ j, ∑ i, T i j = N` for any feasible table `T` (column-sum hypothesis), via
+  `sum_card_fiberwise_eq_card_filter` + the per-column `hC`. This is the one prerequisite
+  fact needed for the §5.4 feasible-table allocation construction.
+- **Remaining explicitly open (not parked — operator's call):** the §5.4 positive
+  construction — building an allocation whose cells are exactly a feasible table
+  `T` (row capacities + column totals). The marginal identities establish the
+  converse direction (margins of any allocation). The hard part is the dependent-sigma
+  owner construction (`Fintype.equivOfCardEq` between a color-`j` fiber and
+  `Σ i, Fin (T i j)`, owner = the pile index from the equiv's inverse on the card's
+  color fiber); the cell-card identity `card {x : color x = j ∧ owner x = i} = T i j`
+  is the blocker. Held in-probe in `/tmp/probe_total2.lean` and `/tmp/probe_slice.lean`
+  — do not poll for a fix; the construction is real work, not a `sorry` to keep.
+- **Matrix update:** `2026-11-29-closure-acceptance-matrix.md` G5 row records the
+  marginal identities + the compiled 3-pile example; stationary-mass link and the
+  feasible-table allocation construction remain.
+- Toy closure (2026-12-02) unchanged; L2d/L5/L6-audit remain open.
+
 ## Checkpoint — 2026-12-30 (G7 transfer bridge; law side)
 
 - **G7 conditional transfer bridge — law side landed** in new canonical module
