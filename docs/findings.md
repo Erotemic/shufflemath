@@ -1,8 +1,16 @@
 # Exact findings and proof scope
 
-Updated October 21, 2026. This records stable exact values and their
-interpretation, **not** the active proof queue. For new tasks use
-[lean_plan.md](lean_plan.md) and [agent_handoff.md](agent_handoff.md).
+Updated December 2026. This records stable exact values and their
+interpretation, **not** the active proof queue. For the current L0–L6 queue
+use [agent_handoff.md](agent_handoff.md), the [acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md)
+and the current closure guide in [planning/proof-strategies/](planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md);
+[lean_plan.md](lean_plan.md) retains historical roadmap context from the October era.
+
+The L0–L6 campaign has since landed the L1/L3c operational certificates (the
+22+21 and 16+16 schedules, direct full-deck baseline), the L2 fiber/disintegration
+layer, the L3 exact TV bridges, the L4 optimizer, the L5 projection/structural
+layer, the G6 physical per-pile protocol and the G7 toy schedule — many of the
+"open" claims below refer to the October baseline, superseded by that work.
 
 
 This file distinguishes exact finite results already reproduced by the repository from theorem targets that remain symbolic/formalization work.
@@ -118,12 +126,12 @@ The main research problem remains to replace that oracle local randomization wit
 ## Full-deck proof boundary as of October 21
 
 The named-card permutation projection and one explicit witness for each
-macrostate are now authored in Lean. The generic uniform disintegration
-algebra exists, and exact two-/three-step **oracle** uniform-TV theorems
-are available conditional on `HasCommanderFiberCounts`. The 99-card fiber
-count is the next open exact theorem. A physical-perfect-local theorem also
-requires the membership factorization and raw-exchange membership law; a
-finite-GSR theorem additionally requires its row-wise discrepancy bound.
-The final v3 disintegration correction compiled as confirmed by the user
-moving on. The outstanding mathematical obligations are listed in
-[lean_plan.md](lean_plan.md).
+macrostate are authored in Lean. The generic uniform disintegration algebra
+exists; the exact two-/three-step **oracle** uniform-TV theorems were
+conditional on `HasCommanderFiberCounts` — that hypothesis is since discharged
+in canonical source (see the L1/L3c operational certificates in the acceptance
+matrix). The December-era L3/L4/L5 landings cover the remaining obligations
+described below; see
+[agent_handoff.md](agent_handoff.md) and
+[the acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md)
+for the current status rather than this document's historical scoping.
