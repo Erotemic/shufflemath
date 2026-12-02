@@ -146,6 +146,30 @@ theorem embedOneDeck_id (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N
   · unfold embedOneFamily
     simp
 
+/-- **Zero-count pile**: the embedding through a pile with zero elements is the
+identity deck (the pile is empty, so no position lives in it). -/
+theorem embedOneDeck_zero (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
+    (i : Fin p) (σ : Equiv.Perm (Fin (n i))) (hi : n i = 0) :
+    embedOneDeck N p n hsum i σ = Equiv.refl (Fin N) := by
+  apply Equiv.ext
+  intro x
+  have hx : x ∉ blockCap N p n i := by
+    intro hxmem
+    rw [memBlockCap_iff] at hxmem
+    rw [hi] at hxmem
+    omega
+  obtain ⟨j, hxj⟩ := (blockIsPartition N p n hsum).1 x
+  have happly := glueBlocks_apply_member (blockCap N p n) (blockCap N p n)
+    (blockIsPartition N p n hsum) (blockIsPartition N p n hsum)
+    (fun j => embedOneFamily N p n hsum i σ j) j x hxj
+  unfold embedOneDeck
+  rw [happly]
+  by_cases hj : j = i
+  · subst hj
+    exact absurd hxj hx
+  · unfold embedOneFamily
+    simp [hj]
+
 /-- **Eval on membership**: the embedding evaluates through the gluing on every
 position — the deck is the local family's value on the owning block. -/
 theorem embedOneDeck_mem (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
