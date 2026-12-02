@@ -199,6 +199,10 @@ Method: same one-shot `lake env lean` probe (`#print axioms`, not committed), ru
 
 None — no `sorryAx`, no new custom axiom, no axiom family beyond the trio and the documented closed-scalar `native_decide` pattern. The one new documented closed-scalar axiom is `projectedPreError_simple_scalar_99_50_49._native.native_decide.ax_1_1✝` (the §4.4 unconditional 66-witness scalar). Everything else landed in this wave is **trio-only**, including the new G6 composite deterministic-start terminal comparison.
 
+### Confirmation re-run at HEAD `9dc951b` (2026-12-02, closing this session)
+
+This is a third re-run of the probe at the current HEAD; it is byte-identical to the 2026-12-02 table above (zero `sorryAx`, zero errors, trio-only except the three unconditional-witness theorems + one documented closed-scalar `native_decide` axiom). Recorded artifact: `/tmp/audit_final_out2.txt`.
+
 ### Confirmation re-run at HEAD `540ccc0` (2026-12-02)
 
 The 28-declaration probe was re-run at the current HEAD (`540ccc0`, docs-only
