@@ -430,12 +430,12 @@ noncomputable def mismatchMass {Ω X : Type*} [Fintype Ω] [DecidableEq X] (ρ :
 /-- **Union-bound for two prefix discrepancies over a product source**: if the
 two global maps agree whenever the two marginal coordinate maps agree, then the
 joint mismatch mass is at most the sum of the marginal mismatch masses. -/
-theorem mismatchMass_product_le {α β X Y : Type*} [Fintype α] [Fintype β] [Fintype X] [Fintype Y]
-    [DecidableEq α] [DecidableEq β] [DecidableEq X] [DecidableEq Y]
+theorem mismatchMass_product_le {α β X Y Z : Type*} [Fintype α] [Fintype β] [Fintype X] [Fintype Y]
+    [DecidableEq α] [DecidableEq β] [DecidableEq X] [DecidableEq Y] [DecidableEq Z]
     [Nonempty α] [Nonempty β]
     (JL : Dist α) (JR : Dist β)
     (PL QL : α → X) (PR QR : β → Y)
-    (F G : α × β → X × Y)
+    (F G : α × β → Z)
     (h : ∀ z : α × β, PL z.1 = QL z.1 → PR z.2 = QR z.2 → F z = G z) :
     mismatchMass (distProduct JL JR) F G ≤
       mismatchMass JL PL QL + mismatchMass JR PR QR := by
@@ -555,12 +555,12 @@ marginal law TV (`tv_maps_le_mismatch`), so the joint TV is bounded by a
 sum of two explicit per-pile quantities — the union-bound coupling behind the
 two-pile random-size cut. -/
 theorem tv_maps_le_marginal_mismatch_sum
-    {α β X Y : Type*} [Fintype α] [Fintype β] [Fintype X] [Fintype Y]
-    [DecidableEq α] [DecidableEq β] [DecidableEq X] [DecidableEq Y]
+    {α β X Y Z : Type*} [Fintype α] [Fintype β] [Fintype X] [Fintype Y] [Fintype Z]
+    [DecidableEq α] [DecidableEq β] [DecidableEq X] [DecidableEq Y] [DecidableEq Z]
     [Nonempty α] [Nonempty β]
     (JL : Dist α) (JR : Dist β)
     (PL QL : α → X) (PR QR : β → Y)
-    (F G : α × β → X × Y)
+    (F G : α × β → Z)
     (h : ∀ z : α × β, PL z.1 = QL z.1 → PR z.2 = QR z.2 → F z = G z) :
     Dist.tv ((distProduct JL JR).map F) ((distProduct JL JR).map G) ≤
       mismatchMass JL PL QL + mismatchMass JR PR QR := by
@@ -1061,8 +1061,8 @@ theorem twoPile_prefixTV_eq_zero_at_zero {aL aR : Nat} (pL : Fin aL → Rat) (pR
 /-- **Union-bound for two prefix discrepancies over a product source**, generalized
     to an arbitrary target type: the two global maps agree whenever the two marginal
     coordinate maps agree, so the joint mismatch mass is at most the sum of the
-    marginal mismatch masses.  Mirror of `mismatchMass_product_le` with `Z` replacing
-    `X × Y` (marginal target types unchanged). -/
+    marginal mismatch masses.  Thin specialization of the (now in-place generalized)
+    `mismatchMass_product_le`, kept as the stable API name for downstream callers. -/
 theorem mismatchMass_product_le_gen {α β X Y Z : Type*} [Fintype α] [Fintype β]
     [Fintype X] [Fintype Y] [Fintype Z]
     [DecidableEq α] [DecidableEq β] [DecidableEq X] [DecidableEq Y] [DecidableEq Z]
@@ -1072,119 +1072,14 @@ theorem mismatchMass_product_le_gen {α β X Y Z : Type*} [Fintype α] [Fintype 
     (F G : α × β → Z)
     (h : ∀ z : α × β, PL z.1 = QL z.1 → PR z.2 = QR z.2 → F z = G z) :
     mismatchMass (distProduct JL JR) F G ≤
-      mismatchMass JL PL QL + mismatchMass JR PR QR := by
-
-  have huniv : (Finset.univ : Finset (α × β)) =
-      (Finset.univ : Finset α) ×ˢ (Finset.univ : Finset β) := by
-    ext z
-    simp [Finset.mem_univ]
-  have hpoint : ∀ z : α × β,
-      (if F z = G z then 0 else Dist.mass (distProduct JL JR) z) ≤
-        (if PL z.1 = QL z.1 then (0 : Rat) else 1) * Dist.mass JL z.1 * Dist.mass JR z.2 +
-        (if PR z.2 = QR z.2 then (0 : Rat) else 1) * Dist.mass JL z.1 * Dist.mass JR z.2 := by
-    intro z
-    obtain ⟨a, b⟩ := z
-    rw [distProduct_mass]
-    by_cases hfg : F ⟨a, b⟩ = G ⟨a, b⟩
-    · rw [ite_eq_left hfg]
-      have hA : (0 : Rat) ≤ (if PL a = QL a then (0 : Rat) else 1) * Dist.mass JL a * Dist.mass JR b := by
-        by_cases h : PL a = QL a
-        · simp [h]
-        · simp [h]
-          exact mul_nonneg (Dist.mass_nonneg JL a) (Dist.mass_nonneg JR b)
-      have hB : (0 : Rat) ≤ (if PR b = QR b then (0 : Rat) else 1) * Dist.mass JL a * Dist.mass JR b := by
-        by_cases h : PR b = QR b
-        · simp [h]
-        · simp [h]
-          exact mul_nonneg (Dist.mass_nonneg JL a) (Dist.mass_nonneg JR b)
-      linarith
-    · have hnot : PL a ≠ QL a ∨ PR b ≠ QR b := by
-        rw [← not_and_or]
-        intro hcon
-        exact hfg (h ⟨a, b⟩ hcon.1 hcon.2)
-      rw [ite_eq_right hfg]
-      rcases hnot with h1 | h1
-      · have hA : (if PL a = QL a then (0 : Rat) else 1) = 1 := by
-          by_cases h : PL a = QL a
-          · exact absurd h h1
-          · simp [h]
-        rw [hA, one_mul]
-        have hB : (0 : Rat) ≤ (if PR b = QR b then (0 : Rat) else 1) * Dist.mass JL a * Dist.mass JR b := by
-          by_cases h : PR b = QR b
-          · simp [h]
-          · simp [h]
-            exact mul_nonneg (Dist.mass_nonneg JL a) (Dist.mass_nonneg JR b)
-        linarith
-      · have hB : (if PR b = QR b then (0 : Rat) else 1) = 1 := by
-          by_cases h : PR b = QR b
-          · exact absurd h h1
-          · simp [h]
-        rw [hB, one_mul]
-        have hA : (0 : Rat) ≤ (if PL a = QL a then (0 : Rat) else 1) * Dist.mass JL a * Dist.mass JR b := by
-          by_cases h : PL a = QL a
-          · simp [h]
-          · simp [h]
-            exact mul_nonneg (Dist.mass_nonneg JL a) (Dist.mass_nonneg JR b)
-        linarith
-  have hL : (Finset.univ : Finset (α × β)).sum
-      (fun z => (if PL z.1 = QL z.1 then 0 else 1) * Dist.mass JL z.1 * Dist.mass JR z.2) =
-      (Finset.univ : Finset α).sum (fun a => (if PL a = QL a then 0 else 1) * Dist.mass JL a) *
-        (Finset.univ : Finset β).sum (fun b => Dist.mass JR b) := by
-    rw [huniv, Finset.sum_product]
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl ?_
-    intro a _
-    show (Finset.univ : Finset β).sum (fun y => (if PL a = QL a then 0 else 1) * Dist.mass JL a * Dist.mass JR y) =
-      (if PL a = QL a then 0 else 1) * Dist.mass JL a * (Finset.univ : Finset β).sum (fun b => Dist.mass JR b)
-    rw [← Finset.mul_sum]
-  have hR : (Finset.univ : Finset (α × β)).sum
-      (fun z => (if PR z.2 = QR z.2 then 0 else 1) * Dist.mass JL z.1 * Dist.mass JR z.2) =
-      (Finset.univ : Finset α).sum (fun a => Dist.mass JL a) *
-        (Finset.univ : Finset β).sum (fun b => (if PR b = QR b then 0 else 1) * Dist.mass JR b) := by
-    rw [huniv, Finset.sum_product]
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl ?_
-    intro a _
-    show (Finset.univ : Finset β).sum (fun y => (if PR y = QR y then 0 else 1) * Dist.mass JL a * Dist.mass JR y) =
-      Dist.mass JL a * (Finset.univ : Finset β).sum (fun b => (if PR b = QR b then 0 else 1) * Dist.mass JR b)
-    rw [show (fun y => (if PR y = QR y then 0 else 1) * Dist.mass JL a * Dist.mass JR y) =
-        (fun y => Dist.mass JL a * ((if PR y = QR y then 0 else 1) * Dist.mass JR y)) from
-        funext fun y => by ring]
-    rw [← Finset.mul_sum]
-  calc mismatchMass (distProduct JL JR) F G
-      = (Finset.univ : Finset (α × β)).sum (fun z => if F z = G z then 0 else Dist.mass (distProduct JL JR) z) := rfl
-    _ ≤ (Finset.univ : Finset (α × β)).sum (fun z => (if PL z.1 = QL z.1 then 0 else 1) * Dist.mass JL z.1 * Dist.mass JR z.2 + (if PR z.2 = QR z.2 then 0 else 1) * Dist.mass JL z.1 * Dist.mass JR z.2) := by
-        apply Finset.sum_le_sum
-        intro z _
-        exact hpoint z
-    _ = (Finset.univ : Finset (α × β)).sum (fun z => (if PL z.1 = QL z.1 then 0 else 1) * Dist.mass JL z.1 * Dist.mass JR z.2) + (Finset.univ : Finset (α × β)).sum (fun z => (if PR z.2 = QR z.2 then 0 else 1) * Dist.mass JL z.1 * Dist.mass JR z.2) := by
-        rw [← Finset.sum_add_distrib]
-    _ = (∑ a : α, (if PL a = QL a then 0 else 1) * Dist.mass JL a) * (∑ b : β, Dist.mass JR b) + (∑ a : α, Dist.mass JL a) * (∑ b : β, (if PR b = QR b then 0 else 1) * Dist.mass JR b) := by
-        rw [hL, hR]
-    _ = mismatchMass JL PL QL + mismatchMass JR PR QR := by
-        unfold mismatchMass
-        rw [Dist.sum_mass, Dist.sum_mass]
-        rw [mul_one, one_mul]
-        have h1 : (Finset.univ : Finset α).sum (fun a => (if PL a = QL a then 0 else 1) * Dist.mass JL a) =
-            Finset.univ.sum (fun a => (if PL a = QL a then 0 else Dist.mass JL a)) := by
-          refine Finset.sum_congr rfl ?_
-          intro a _
-          by_cases h : PL a = QL a
-          · simp [h]
-          · simp [h]
-        have h2 : (Finset.univ : Finset β).sum (fun b => (if PR b = QR b then 0 else 1) * Dist.mass JR b) =
-            Finset.univ.sum (fun b => (if PR b = QR b then 0 else Dist.mass JR b)) := by
-          refine Finset.sum_congr rfl ?_
-          intro b _
-          by_cases h : PR b = QR b
-          · simp [h]
-          · simp [h]
-        rw [h1, h2]
-
+      mismatchMass JL PL QL + mismatchMass JR PR QR :=
+  mismatchMass_product_le JL JR PL QL PR QR F G h
 
 /-- **Two-pile prefix TV union bound** (arbitrary target): the joint prefix law's
-    TV is bounded by the sum of the marginal prefix mismatch masses.  Mirror of
-    `tv_maps_le_marginal_mismatch_sum` with `Z` replacing `X × Y`. -/
+    TV is bounded by the sum of the marginal prefix mismatch masses.  Thin
+    specialization of the (now in-place generalized)
+    `tv_maps_le_marginal_mismatch_sum`, kept as the stable API name for downstream
+    callers. -/
 theorem tv_maps_le_marginal_mismatch_sum_gen
     {α β X Y Z : Type*} [Fintype α] [Fintype β] [Fintype X] [Fintype Y] [Fintype Z]
     [DecidableEq α] [DecidableEq β] [DecidableEq X] [DecidableEq Y] [DecidableEq Z]
@@ -1194,9 +1089,7 @@ theorem tv_maps_le_marginal_mismatch_sum_gen
     (F G : α × β → Z)
     (h : ∀ z : α × β, PL z.1 = QL z.1 → PR z.2 = QR z.2 → F z = G z) :
     Dist.tv ((distProduct JL JR).map F) ((distProduct JL JR).map G) ≤
-      mismatchMass JL PL QL + mismatchMass JR PR QR := by
-  have h1 := Dist.tv_maps_le_mismatch (distProduct JL JR) F G
-  have h2 := mismatchMass_product_le_gen JL JR PL QL PR QR F G h
-  exact le_trans h1 h2
+      mismatchMass JL PL QL + mismatchMass JR PR QR :=
+  tv_maps_le_marginal_mismatch_sum JL JR PL QL PR QR F G h
 
 end Shufflemath.FiniteDeck
