@@ -11,7 +11,8 @@ Conventions (explicitly stated):
 * The within-pile finite phase is the inverse-rank (pullback) GSR law on
   each pile -- the same orientation as the Lean production model
   (`BinaryStableSort.pullLaw`), with a uniform label alphabet of a = 2**r
-  symbols.  Mass of a within-pile permutation pi is
+  symbols.  Mass of a within-pile deck-permutation pi (the deck produced at the
+  identity start: deck(i) = pi(i) -- new position -> card index) is
       choose(a + n - 1 - des(pi), n) / a**n,
   where des(pi) counts positions i with pi(i) > pi(i+1).
 * The deck law after the phase is the pushforward of the product within-pile
@@ -38,8 +39,8 @@ and check the structural contracts:
     full == product_tv scalar (pushforward bisimulation at identity start).
 
 The biased scenario is an explicitly stated model (independent biased-label
-rank law, stable index-tiebreak) -- a sensitivity analysis, not the production
-orientation.
+pullback law, stable index-tiebreak) -- a sensitivity analysis, not the
+production orientation.
 
 This is exact-computation, not a Lean theorem.  It demonstrates the F.1
 identity (the projected error is the exact destination-allocation TV and is
@@ -49,7 +50,7 @@ from __future__ import annotations
 
 import sys
 from fractions import Fraction as F
-from itertools import permutations
+from itertools import permutations, product
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,28 +70,56 @@ def pull_law_mass(perm, a, n):
     des = sum(1 for i in range(n - 1) if perm[i] > perm[i + 1])
     return F(choose(a + n - 1 - des, n), a ** n)
 
-def rank_perm_from_labels(labels, n):
-    """The rank permutation from labels l: sort indices by (l(i), i) and
-    return the permutation pi whose value at the rank j is the card index
-    whose rank is j (stable tie-break by index)."""
+def pull_perm_from_labels(labels, n):
+    """The deck (pullback) permutation from a label word l: sort the card
+    indices by (l(i), i) and return the tuple of indices that ends up at
+    each new position (stable tie-break by index).  This is the same
+    orientation as the Lean `BinaryStableSort.pullLaw` deck convention
+    (new position -> old/card index), NOT the rank orientation.
+
+    Consistent with `deck_from_perms`: deck(i) = pi(i).
+    """
     order = sorted(range(n), key=lambda i: (labels[i], i))
     return tuple(order)
 
-def biased_rank_mass(perm, probs, n, a):
-    """Mass of a within-pile permutation under the biased rank law: the sum
-    over label sequences producing the permutation of the product of the label
-    probabilities."""
+
+# Backwards-compatible alias: the historical name implied a rank permutation,
+# which is the wrong orientation for this check.  Prefer the explicit name.
+rank_perm_from_labels = pull_perm_from_labels
+
+
+def _check_bias_probs(probs, a):
+    """Validate a biased-label probability list for the pullback model."""
+    if len(probs) != a:
+        raise ValueError(f"bias length {len(probs)} != alphabet size {a}")
+    if any(p < 0 for p in probs):
+        raise ValueError("negative bias probability")
+    if sum(probs) != 1:
+        raise ValueError(f"bias not normalized: total mass {sum(probs)}")
+
+
+def biased_pull_mass(perm, probs, n, a):
+    """Mass of a within-pile deck permutation under the biased pullback law:
+    the sum over label words producing the permutation of the product of the
+    label probabilities.  Works for any alphabet size a (small-deck checker
+    only -- never at N=99).
+    """
+    _check_bias_probs(probs, a)
     total = F(0)
-    for bits in range(a ** n):
-        labels = [(bits >> i) & 1 for i in range(n)]
-        lc = tuple(labels)
-        if rank_perm_from_labels(lc, n) != tuple(perm):
+    for lc in product(range(a), repeat=n):
+        if pull_perm_from_labels(lc, n) != tuple(perm):
             continue
         w = F(1)
         for l in lc:
             w *= probs[l]
         total += w
     return total
+
+
+# Backwards-compatible alias (same content; the historical name implied a
+# rank law -- this is the pullback law, same orientation as Lean's
+# BinaryStableSort.pullLaw).  Prefer the explicit name.
+biased_rank_mass = biased_pull_mass
 
 # ---------------------------------------------------------------------
 # deck-level enumeration
@@ -136,10 +165,14 @@ def run_scenario(tag, a_left, a_right, left_bias=None, right_bias=None):
     finite_support = {}
     for pl in left_perms:
         for pr in right_perms:
-            w_left = left_bias and biased_rank_mass(pl, left_bias, M, a_left) \
-                or pull_law_mass(pl, a_left, M)
-            w_right = right_bias and biased_rank_mass(pr, right_bias, N - M, a_right) \
-                or pull_law_mass(pr, a_right, N - M)
+            if left_bias is None:
+                w_left = pull_law_mass(pl, a_left, M)
+            else:
+                w_left = biased_pull_mass(pl, left_bias, M, a_left)
+            if right_bias is None:
+                w_right = pull_law_mass(pr, a_right, N - M)
+            else:
+                w_right = biased_pull_mass(pr, right_bias, N - M, a_right)
             if w_left == 0 or w_right == 0:
                 continue
             deck = deck_from_perms(pl, pr)
@@ -211,9 +244,17 @@ def main():
         "Scenario 2: uniform finite phase (r=0, a=1 -- all mass at descent 0)", 1, 1)
 
     run_scenario(
-        "Scenario 3: biased left rank law p=(0.8,0.2), uniform right (a=2)",
+        "Scenario 3: biased left pullback law p=(0.8,0.2), uniform right (a=2)",
         2, 2,
         left_bias=[F(8, 10), F(2, 10)])
+
+    # Degenerate point-mass bias: all probability on label 0 in the left
+    # pile, uniform in the right.  The normalization guard must NOT fall back
+    # to the fair law; the total finite mass must still be exactly 1.
+    run_scenario(
+        "Scenario 4: degenerate point-mass biased left law p=(1,0), uniform right (a=2)",
+        2, 2,
+        left_bias=[F(1), F(0)])
 
 
 if __name__ == "__main__":

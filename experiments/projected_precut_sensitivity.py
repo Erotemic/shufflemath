@@ -6,10 +6,11 @@ the left-pile bias of the stated biased-label model over an explicit grid and
 reports the full pre-cut error, the projected error, their ratio, and the
 structural contract `projected <= full`.
 
-Model (explicitly stated, not the production pullback orientation):
-  independent biased-label RANK law on each pile, with a = 2 symbols and
-  stable index-tiebreak rank semantics (`rank_perm_from_labels`), stable over
-  the same deck enumeration / boundary-swap cut / two-pile destination
+Model (explicitly stated, NOT the production pullback orientation):
+  independent biased-label PULLBACK law on each pile (same orientation as
+  Lean's `BinaryStableSort.pullLaw`), with a = 2 symbols and stable
+  index-tiebreak deck semantics (`pull_perm_from_labels`), stable over the
+  same deck enumeration / boundary-swap cut / two-pile destination
   observation as the uniform-scenario check. The ideal side remains the
   (bias-independent) uniform fiber law over the identity start's source fiber.
 
@@ -27,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "experiments"))
 
 from projected_precut_check import (  # noqa: E402
-    N, M, pull_law_mass, biased_rank_mass, deck_from_perms, pile_card_sets,
+    N, M, pull_law_mass, biased_pull_mass, deck_from_perms, pile_card_sets,
     cut_deck, destination_left_set,
 )
 
@@ -41,11 +42,11 @@ def finite_law(a, left_bias=None, right_bias=None):
             if left_bias is None:
                 w_left = pull_law_mass(pl, a, M)
             else:
-                w_left = biased_rank_mass(pl, left_bias, M, a)
+                w_left = biased_pull_mass(pl, left_bias, M, a)
             if right_bias is None:
                 w_right = pull_law_mass(pr, a, N - M)
             else:
-                w_right = biased_rank_mass(pr, right_bias, N - M, a)
+                w_right = biased_pull_mass(pr, right_bias, N - M, a)
             if w_left == 0 or w_right == 0:
                 continue
             deck = deck_from_perms(pl, pr)
