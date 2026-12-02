@@ -170,3 +170,37 @@ The identity-argmax is the structural anchor for the point-mass-maximization
 claim — the identity atom is the maximum atom of the biased rank law (and, via
 `gsrPermutationLaw_mass_refl_max`, of the uniform law); the degenerate
 (point-mass) law is all mass at that identity.
+
+## Addendum (2026-12-02, post-f7e8efb headline layer — PhysicalProtocol / G6 composite / RandomCutBridge / PositionSwapCommute / ToySchedule)
+
+Method: same one-shot `lake env lean` probe (`#print axioms`, not committed), run at HEAD `68271a1` (the deterministic-start terminal-comparison landing, which is the L6 audit baseline for this addendum). This covers the new headline certificates that landed after the 2026-12-01 addendum — the physical arbitrary-pile protocol, the per-pile point-mass composite, the unconditional 66-riffle certificate, the allocation-swap commuting square, the fiber-lift identities, and the compiled 12-card toy schedule. Raw output captured in the file footer via the probe; no Lean code is changed by this addendum.
+
+### Recorded axiom sets (difs vs the trio+baseline)
+
+**Trio-only (no differences vs baseline):**
+
+- PhysicalProtocol (`Shufflemath/FiniteDeck/PhysicalProtocol.lean`): `physicalPileProtocol_tv_le_telescopeBound`, `physicalPileProtocol_tv_uniform_le_telescopeBound`, `physicalPileProtocol_tv_le_telescopeBound_powerTwo`, `physicalRiffleList_cost`, `physicalRiffleList_execution`, `physicalPileKernel_tv_le`, `physicalPileKernel_compPow`, `physicalPileNoise_compPow`, `embedOneDeck_id`, `embedOneDeck_mul`, `embedOneDeck_preservesAllocation`, `embedOneDeck_injective_perm`.
+- PileTelescope (G6 composite): `pileActualProtocol_tv_pointMass_uniform_le_telescopeBound` (the honest deterministic-start composite `TV(actual@d, uniform) ≤ pileTelescopeBound + TV(ideal@d, uniform)`); `pileIdealProtocol_stationary`; `pileIdealProtocol_tv_uniform_le_telescopeBound` is recorded inside the uniform-start certificate (`pileActualProtocol_tv_uniform_le_telescopeBound`, trio-only); `pileIdealKernel_tv_pointMass` / `pileFiniteKernel_tv_pointMass` (per-pile pointMass identities) — all trio-only.
+- RandomCutSchedule: `randomCutSchedule_tv_le_rowBound_add_fiberLeg`, `kernelOfCosted_randomCutSchedule`, `randomCutSchedule_cost` — trio-only.
+- RandomCutBridge: `actual_mixture_tv_le_fair`, `ideal_mixture_eq_uniform_pushforward`, `dist_eq_uniform_of_constant_mass`, `observed_ideal_mixture_eq_precutMixture` — trio-only.
+- CommanderBridge: `preCutLaw_eq_correctedU`, `forget_obsAlloc`, `uniformDeck_map_eq_marginalLaw`, `randomCutSchedule_preCut_membership_bound` — trio-only.
+- FiberResetKernel: `apply_sourceIdealResetKernel_eq_fiberLaw`, `apply_sourceIdealResetKernel_tv_eq_marginal_tv` — trio-only.
+- PositionSwapCommute: `positionSwapKernel_obsAlloc_square`, `positionSwapKernel_obsAlloc_run_eq`, `swapKernel_tv_run_le_min_ofAlloc` — trio-only.
+- ToySchedule: `toy_composed_deck_eq`, `toy_uniform_reference`, `toy_projected_alloc_uniform`, `toy_projected_tv_zero` — trio-only.
+- TieRankEquiv: `tieReindexEquiv_mass_preserves` — trio-only.
+- TwoPileComposition: `twoPile_cutAlloc_tv_le_union`, `twoPile_cutAlloc_tv_le_union_wK_biased` — trio-only.
+- ConditionalTV: `tv_le_conditionalDisagreement`, `disagreementProbability_eq_one_sub`, `conditionalDisagreement_le_quarter_b` — trio-only.
+
+**Trio + one documented closed-scalar `native_decide` axiom:**
+
+- RandomCutSchedule (`Shufflemath/FiniteDeck/RandomCutSchedule.lean` + `CommanderBridge.lean`): `randomCutSchedule_tv_lt_one_thousandth`, `randomCutSchedule_tv_lt_one_thousandth_unconditional`, `randomCutSchedule_cost_and_tv` — trio + `Shufflemath.FiniteDeck.Optimizer.projectedPreError_simple_scalar_99_50_49._native.native_decide.ax_1_1✝` (the documented §4.4 simple-scalar `99/(4·2^16) + productTVNum 50 49 (2^17) (2^17)/productTVDen 50 49 (2^17) (2^17) < 1/1000` check, the same documented closed-scalar family as the L4/L5 feasibility scalars — never over `Deck 99`).
+
+### Differences vs baseline
+
+None — no `sorryAx`, no new custom axiom, no axiom family beyond the trio and the documented closed-scalar `native_decide` pattern. The one new documented closed-scalar axiom is `projectedPreError_simple_scalar_99_50_49._native.native_decide.ax_1_1✝` (the §4.4 unconditional 66-witness scalar). Everything else landed in this wave is **trio-only**, including the new G6 composite deterministic-start terminal comparison.
+
+### Recorded signature checks
+
+- `physicalRiffleList_execution` — `kernelOfCosted (physicalRiffleList ...) = physicalPileProtocol ... (fun i => 2^(t i)) ...` — trio-only.
+- `pileActualProtocol_tv_pointMass_uniform_le_telescopeBound` — trio-only (the new G6 composite).
+- `randomCutSchedule_cost_and_tv` — `randomCutSchedule_cost = 33*c_left + c_cut + 33*c_right` ∧ `TV < 1/1000` for arbitrary nonnegative declared costs and every deterministic 99-card start — trio + one documented closed-scalar `native_decide` axiom.
