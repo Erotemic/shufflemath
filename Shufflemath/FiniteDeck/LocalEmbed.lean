@@ -241,5 +241,41 @@ theorem embedOneDeck_eval (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) =
   unfold embedOneFamily
   simp
 
+/-- **Injectivity of the embedding in σ**: two per-pile permutations that
+produce the same embedded deck must be equal. -/
+theorem embedOneDeck_injective_perm (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
+    (i : Fin p) (σ1 σ2 : Equiv.Perm (Fin (n i)))
+    (h : embedOneDeck N p n hsum i σ1 = embedOneDeck N p n hsum i σ2) :
+    σ1 = σ2 := by
+  apply Equiv.ext
+  intro y
+  have hx : (blockEnumeration N p n hsum i y).val ∈ blockCap N p n i :=
+    (blockEnumeration N p n hsum i y).property
+  have h1 : embedOneDeck N p n hsum i σ1 (blockEnumeration N p n hsum i y).val =
+      (blockEnumeration N p n hsum i (σ1 y)).val := by
+    have heval := embedOneDeck_eval N p n hsum i σ1 (blockEnumeration N p n hsum i y).val i hx (rfl)
+    have hsymm : (blockEnumeration N p n hsum i).symm
+        ⟨(blockEnumeration N p n hsum i y).val, hx⟩ = y :=
+      Equiv.symm_apply_apply (blockEnumeration N p n hsum i) y
+    rw [hsymm] at heval
+    exact heval
+  have h2 : embedOneDeck N p n hsum i σ2 (blockEnumeration N p n hsum i y).val =
+      (blockEnumeration N p n hsum i (σ2 y)).val := by
+    have heval := embedOneDeck_eval N p n hsum i σ2 (blockEnumeration N p n hsum i y).val i hx (rfl)
+    have hsymm : (blockEnumeration N p n hsum i).symm
+        ⟨(blockEnumeration N p n hsum i y).val, hx⟩ = y :=
+      Equiv.symm_apply_apply (blockEnumeration N p n hsum i) y
+    rw [hsymm] at heval
+    exact heval
+  have heq : embedOneDeck N p n hsum i σ1 (blockEnumeration N p n hsum i y).val =
+             embedOneDeck N p n hsum i σ2 (blockEnumeration N p n hsum i y).val := by
+    rw [h]
+  rw [h1, h2] at heq
+  have heq_sub : (blockEnumeration N p n hsum i (σ1 y)) = (blockEnumeration N p n hsum i (σ2 y)) :=
+    Subtype.ext heq
+  have hinj : Function.Injective (blockEnumeration N p n hsum i) :=
+    Equiv.injective _
+  exact hinj heq_sub
+
 end FiniteDeck
 end Shufflemath
