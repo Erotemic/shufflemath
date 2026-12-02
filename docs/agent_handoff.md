@@ -4,6 +4,48 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 **Read next:** [current closure guide](planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md) §0, then [acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md). These are the current queue and status checklist. Start with unequal-alphabet actual-kernel soundness; if already landed, use the next open row. Read only the relevant guide sections each batch. The [literature manifest](planning/2026-11-28-literature-informed-manifest.md) records earlier results; it is not a current finish line. `lean_plan.md` and older dated handoffs retain historical details, not competing resume instructions. The previous contents of this handoff can be recovered with `git show ba7ae4a2f2f5:docs/agent_handoff.md`.
 
+## Checkpoint — 2026-12-01 (G8 capacity-vector + histogram-chain; G7 heterogeneous telescope)
+
+- **G8 follow-on landed** in `Shufflemath/FiniteDeck/PositionSwapCommute.lean`
+  (standard axioms only): the owner-preserving equivalence
+  `allocationEquiv` between `Allocation N p n` (arbitrary capacity vector `n`,
+  realized as the block-partition `blockCap N p n`) and the block-partition card
+  family, with `castDist`/`castDist_mass`/`castDist_tv`/`castKernel`/
+  `apply_castKernel`/`run_castKernel` the transport machinery, `castKernel_swapKernel`
+  (the transported swap kernel is the swap kernel — owners are unchanged),
+  `uniformAlloc_castDist`, `swapKernel_tv_run_le_min_ofAlloc_general` (the inherited
+  finite-`N` bound `TV(run (swapKernel hN) t μ) ≤ min 1 (N-1)(1-4/N^2)^t` for EVERY
+  initial law on an arbitrary capacity vector, by transporting the positional bound
+  along `allocationEquiv`), and `histSwap_tv_run_le_min_ofHistLaw` (histogram-chain
+  bound: `TV(histSwap-run, histStationary) ≤` the inherited allocation bound for any
+  reachable histogram macrostate, via the fiber-uniform lift over the histogram
+  observation). Both G8 follow-ons are now in canonical source. HEAD 19ecba4.
+- **G7 perturbation landed** in new canonical module
+  `Shufflemath/IndexedRunPerturbation.lean` (standard axioms only):
+  `indexedTelescope` (the weighted telescope bound for a varying-carrier schedule —
+  recursive, since the carrier changes each step), `indexedRun_tv_succ_le`
+  (one-step: TV ≤ Dobrushin-damped previous TV + row discrepancy, via
+  `Dobrushin.dobrushin_contraction` + `apply_discrepancy_bound`),
+  `indexedRun_tv_le_indexedTelescope` (the `t`-step heterogeneous bound for two step
+  sequences over the same schedule), and `apply_indexedKernel`
+  (`apply μ (indexedKernel step t) = indexedRun step μ t` — the kernel-level form of
+  the heterogeneous composite, no dependent inductive family). Added to the
+  aggregator and the targeted verify gate. HEAD d4453f7.
+- **Verify:** `lake build Shufflemath.FiniteDeck.PositionSwapCommute` green;
+  `lake build Shufflemath.IndexedRunPerturbation` green; full `./dev/verify_next_phase.sh`
+  green (79 Python tests OK, ~11.5 s). Only style warnings (letI in proofs, same
+  as existing files).
+- **Remaining explicitly open (not parked — operator's call):**
+  - G7 B3.1 conditional transfer bridge: fiber-uniform input ⇒ the transfer kernel
+    (ordered deal/draw/recycle through the physical `act` kernels; guide §4/B3.1 and
+    the master plan C6). Partial foundation: the uniform-transport one-step machinery
+    and `indexedTransfer_reference` are landed; the conditional bridge itself is not.
+  - G7 compiled 12-card toy: N=12, capacities (6,2,2,2) (draw→hand1 / deal→hand2 /
+    discard→recycle), uniform-reference theorem for the full action list + projected
+    bound, through the actual generic interpreter (`check_closure_bridges.py` is the
+    planned Python reference, not a Lean proof).
+  - G5/G6 3-pile / embedded-law foundations; C8 docs/exports/tests.
+
 ## Checkpoint — 2026-12-01 (G8 commuting square; goal 20261128183707-6129jh)
 
 - HEAD: `ca93d71`. Landed in new canonical module `Shufflemath/FiniteDeck/PositionSwapCommute.lean`
