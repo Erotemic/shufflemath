@@ -119,3 +119,4 @@ public import Shufflemath.FiniteDeck.CommanderBridge
 public import Shufflemath.FiniteDeck.MultiPhaseTelescope
 public import Shufflemath.FiniteDeck.MultiRoundCertificate
 public import Shufflemath.FiniteDeck.PositionSwapCommute
+public import Shufflemath.FiniteDeck.ToySchedule
