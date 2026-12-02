@@ -292,5 +292,36 @@ theorem pileFiniteKernel_tv_pointMass (N p : Nat) (n : Fin p → Nat) (hsum : (�
     exact h
   exact h16
 
+/-- **Composite-level deterministic-start terminal comparison**: from a
+  deterministic start `d`, the actual p-pile protocol is within the telescope
+  bound of the ideal p-pile protocol's output at `d`, and by the triangle it
+  stays within the telescope bound plus the ideal-side residual of the uniform
+  deck law.  This is the deterministic analogue of
+  `pileActualProtocol_tv_uniform_le_telescopeBound`, where the ideal side
+  collapses by stationarity; at the deterministic start the ideal side is
+  genuinely nonzero — the per-pile `pileIdealKernel_tv_pointMass` /
+  `pileFiniteKernel_tv_pointMass` identities are the building bricks for that
+  residual. -/
+theorem pileActualProtocol_tv_pointMass_uniform_le_telescopeBound (N p : Nat) (n : Fin p → Nat)
+    (hsum : (∑ k, n k) = N) (a : Fin p → Nat)
+    (ha : ∀ i, 0 < a i) (hn : ∀ i, 0 < n i) (d : Deck N) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d) (pileActualProtocol N p n hsum a ha hn))
+      (GSR.uniformDist (Deck N))
+      ≤ pileTelescopeBound p n a +
+        Dist.tv (FiniteKernel.apply (Dist.pointMass d) (pileIdealProtocol N p n hsum))
+          (GSR.uniformDist (Deck N)) :=
+  calc Dist.tv (FiniteKernel.apply (Dist.pointMass d) (pileActualProtocol N p n hsum a ha hn))
+        (GSR.uniformDist (Deck N))
+      ≤ Dist.tv (FiniteKernel.apply (Dist.pointMass d) (pileActualProtocol N p n hsum a ha hn))
+          (FiniteKernel.apply (Dist.pointMass d) (pileIdealProtocol N p n hsum))
+        + Dist.tv (FiniteKernel.apply (Dist.pointMass d) (pileIdealProtocol N p n hsum))
+          (GSR.uniformDist (Deck N)) :=
+        Dist.tv_triangle _ _ _
+    _ ≤ pileTelescopeBound p n a +
+          Dist.tv (FiniteKernel.apply (Dist.pointMass d) (pileIdealProtocol N p n hsum))
+            (GSR.uniformDist (Deck N)) := by
+        gcongr
+        exact pileProtocol_tv_le_telescopeBound_pointMass N p n hsum a ha hn d
+
 end FiniteDeck
 end Shufflemath
