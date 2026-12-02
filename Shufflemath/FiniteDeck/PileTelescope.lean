@@ -3,6 +3,7 @@ module
 public import Shufflemath.FiniteDeck.EmbedRowBound
 public import Shufflemath.Dobrushin
 public import Shufflemath.KernelReset
+public import Shufflemath.FiniteDeck.MixingBound
 
 @[expose]
 public section
@@ -186,6 +187,64 @@ theorem pileProtocol_tv_le_telescopeBound_powerTwo (N p : Nat) (n : Fin p → Na
       ≤ pileTelescopeBound p n (fun i => 2 ^ t i) :=
   pileProtocol_tv_le_telescopeBound N p n hsum (fun i => 2 ^ t i)
     (fun i => by positivity) hn μ
+
+/-- Generic stationarity: if every kernel in the chain preserves the uniform deck law,
+so does the composed kernel (induction on the list). -/
+theorem pileIdealKernels_stationary {N p : Nat} (piles : List (Fin p))
+    (J : Fin p → FiniteKernel (Deck N) (Deck N))
+    (stationary : ∀ i, FiniteKernel.apply (GSR.uniformDist (Deck N)) (J i) =
+      GSR.uniformDist (Deck N)) :
+    FiniteKernel.apply (GSR.uniformDist (Deck N)) (pileCompKernels (piles.map J)) =
+      GSR.uniformDist (Deck N) := by
+  induction piles with
+  | nil =>
+    simp [pileCompKernels, FiniteKernel.apply_id_left]
+  | cons i rest ih =>
+    simp only [List.map_cons]
+    show FiniteKernel.apply (GSR.uniformDist (Deck N))
+        (FiniteKernel.comp (J i) (pileCompKernels (rest.map J))) = GSR.uniformDist (Deck N)
+    rw [(FiniteKernel.apply_comp _ _ _).symm]
+    rw [stationary i]
+    exact ih
+
+/-- **Ideal-protocol stationarity**: the uniform deck law is preserved by the
+chained per-pile ideal protocol (each per-pile ideal kernel is a
+`permutationActionKernel`, which is stationary — `stationary_permutationActionKernel`). -/
+theorem pileIdealProtocol_stationary (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N) :
+    FiniteKernel.apply (GSR.uniformDist (Deck N)) (pileIdealProtocol N p n hsum) =
+      GSR.uniformDist (Deck N) :=
+  pileIdealKernels_stationary (List.finRange p)
+    (fun i => pileIdealKernel N p n hsum i)
+    (fun i => stationary_permutationActionKernel (pileIdealNoise N p n hsum i))
+
+/-- **Terminal comparison**: for the uniform start law, the actual p-pile protocol
+is within the telescope bound of the uniform deck — the same bound as the ideal
+comparison, with the ideal side collapsed to the uniform deck by stationarity. -/
+theorem pileActualProtocol_tv_uniform_le_telescopeBound (N p : Nat) (n : Fin p → Nat)
+    (hsum : (∑ k, n k) = N) (a : Fin p → Nat)
+    (ha : ∀ i, 0 < a i) (hn : ∀ i, 0 < n i) :
+    Dist.tv (FiniteKernel.apply (GSR.uniformDist (Deck N))
+        (pileActualProtocol N p n hsum a ha hn))
+      (GSR.uniformDist (Deck N))
+      ≤ pileTelescopeBound p n a := by
+  have h := pileProtocol_tv_le_telescopeBound N p n hsum a ha hn
+    (GSR.uniformDist (Deck N))
+  rw [pileIdealProtocol_stationary N p n hsum] at h
+  exact h
+
+/-- **t_i-riffle uniform-start terminal bound**: the guide's `∑ i, choose(n_i,2)/2^{t_i}`
+bound for the uniform start. -/
+theorem pileActualProtocol_tv_uniform_le_telescopeBound_powerTwo (N p : Nat)
+    (n : Fin p → Nat) (hsum : (∑ k, n k) = N) (t : Fin p → Nat) (hn : ∀ i, 0 < n i) :
+    Dist.tv (FiniteKernel.apply (GSR.uniformDist (Deck N))
+        (pileActualProtocol N p n hsum (fun i => 2 ^ t i)
+          (fun i => by positivity) hn))
+      (GSR.uniformDist (Deck N))
+      ≤ pileTelescopeBound p n (fun i => 2 ^ t i) := by
+  have h := pileProtocol_tv_le_telescopeBound N p n hsum (fun i => 2 ^ t i)
+    (fun i => by positivity) hn (GSR.uniformDist (Deck N))
+  rw [pileIdealProtocol_stationary N p n hsum] at h
+  exact h
 
 end FiniteDeck
 end Shufflemath
