@@ -824,5 +824,110 @@ theorem toy_step3_deck : ∀ y : Fin 12,
     rw [hv, toy_step2_deck ⟨8, by decide⟩]
     decide
 
+
+/-! ## Degenerate cases: empty source and zero count -/
+
+/-- The toy's final layout has an empty discard block (recycle consumed all 3). -/
+theorem toy_discard_empty :
+    (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) ⟨3, by decide⟩ = 0 := by decide
+
+/-- The empty-source invalid action: after the full toy schedule the discard
+block is empty, so any transfer claiming to move `t > 0` cards out of it is
+invalid — the capacity hypothesis `ht : t ≤ cap (src)` cannot hold. -/
+theorem toy_empty_source_invalid (t : Nat) (ht : 0 < t) :
+    ¬ (t ≤ (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) ⟨3, by decide⟩) := by
+  rw [toy_discard_empty]
+  intro hle
+  exact (Nat.not_le_of_lt ht) hle
+
+/-- The zero-count no-op: a transfer claiming to move zero cards out of the
+(final, nonempty) draw block leaves every pile capacity unchanged. -/
+theorem toy_zero_count_cap_noop :
+    transferCap (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4)
+      (toySrc 4) (toyDst 4) 0
+      = (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) := by
+  ext i
+  fin_cases i <;> decide
+
+theorem toy_zero_count_hsum :
+    (∑ i, transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4 i) = 12 := by decide
+theorem toy_zero_count_hij : toySrc 4 ≠ toyDst 4 := by decide
+theorem toy_zero_count_ht : 0 ≤ (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) := by decide
+
+/-! ## The zero-count no-op at the deck level -/
+
+/-- A zero-count transfer applied to the identity deck is the identity deck:
+position-wise, the transferred deck at position `y` equals `y`.  The slot values
+are decided per case (the zero-count slot map is the identity on every pile). -/
+theorem toy_zero_count_deck_identity : ∀ y : Fin 12,
+    (@transferDeck 12 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) (toyDst 4) 0
+      toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht (Equiv.refl (Fin 12))) y = y := by
+  intro y
+  fin_cases y
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · -- position 8: block 2, other
+    have hu : (⟨8, by decide⟩ : Fin 12) ∈ blockCap 12 4 (transferCap (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) (toyDst 4) 0) ⟨2, by decide⟩ := by decide
+    have hnew := toy_step_other_value toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht (by decide : (⟨2, by decide⟩ : Fin 4) ≠ (toySrc 4)) (by decide : (⟨2, by decide⟩ : Fin 4) ≠ (toyDst 4)) hu
+    have hpc : prefixCap 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) ⟨2, by decide⟩ = 8 := by decide
+    have hpc2 : prefixCap 4 (transferCap (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) (toyDst 4) 0) ⟨2, by decide⟩ = 8 := by decide
+    rw [hpc, hpc2] at hnew
+    have hv : (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨8, by decide⟩) = ⟨8, by decide⟩ := by
+      have hval : (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨8, by decide⟩).val = 8 := by
+        rw [hnew]
+        decide
+      exact Fin.ext hval
+    show (Equiv.refl (Fin 12)) (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨8, by decide⟩) = (⟨8, by decide⟩ : Fin 12)
+    rw [hv]
+    decide
+  · -- position 9: block 2, other
+    have hu : (⟨9, by decide⟩ : Fin 12) ∈ blockCap 12 4 (transferCap (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) (toyDst 4) 0) ⟨2, by decide⟩ := by decide
+    have hnew := toy_step_other_value toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht (by decide : (⟨2, by decide⟩ : Fin 4) ≠ (toySrc 4)) (by decide : (⟨2, by decide⟩ : Fin 4) ≠ (toyDst 4)) hu
+    have hpc : prefixCap 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) ⟨2, by decide⟩ = 8 := by decide
+    have hpc2 : prefixCap 4 (transferCap (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) (toyDst 4) 0) ⟨2, by decide⟩ = 8 := by decide
+    rw [hpc, hpc2] at hnew
+    have hv : (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨9, by decide⟩) = ⟨9, by decide⟩ := by
+      have hval : (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨9, by decide⟩).val = 9 := by
+        rw [hnew]
+        decide
+      exact Fin.ext hval
+    show (Equiv.refl (Fin 12)) (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨9, by decide⟩) = (⟨9, by decide⟩ : Fin 12)
+    rw [hv]
+    decide
+  · -- position 10: block 2, other
+    have hu : (⟨10, by decide⟩ : Fin 12) ∈ blockCap 12 4 (transferCap (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) (toyDst 4) 0) ⟨2, by decide⟩ := by decide
+    have hnew := toy_step_other_value toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht (by decide : (⟨2, by decide⟩ : Fin 4) ≠ (toySrc 4)) (by decide : (⟨2, by decide⟩ : Fin 4) ≠ (toyDst 4)) hu
+    have hpc : prefixCap 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) ⟨2, by decide⟩ = 8 := by decide
+    have hpc2 : prefixCap 4 (transferCap (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) (toyDst 4) 0) ⟨2, by decide⟩ = 8 := by decide
+    rw [hpc, hpc2] at hnew
+    have hv : (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨10, by decide⟩) = ⟨10, by decide⟩ := by
+      have hval : (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨10, by decide⟩).val = 10 := by
+        rw [hnew]
+        decide
+      exact Fin.ext hval
+    show (Equiv.refl (Fin 12)) (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨10, by decide⟩) = (⟨10, by decide⟩ : Fin 12)
+    rw [hv]
+    decide
+  · -- position 11: block 2, other
+    have hu : (⟨11, by decide⟩ : Fin 12) ∈ blockCap 12 4 (transferCap (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) (toyDst 4) 0) ⟨2, by decide⟩ := by decide
+    have hnew := toy_step_other_value toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht (by decide : (⟨2, by decide⟩ : Fin 4) ≠ (toySrc 4)) (by decide : (⟨2, by decide⟩ : Fin 4) ≠ (toyDst 4)) hu
+    have hpc : prefixCap 4 (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) ⟨2, by decide⟩ = 8 := by decide
+    have hpc2 : prefixCap 4 (transferCap (transferSchedule 4 toyCap0 toySrc toyDst toyAmount 4) (toySrc 4) (toyDst 4) 0) ⟨2, by decide⟩ = 8 := by decide
+    rw [hpc, hpc2] at hnew
+    have hv : (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨11, by decide⟩) = ⟨11, by decide⟩ := by
+      have hval : (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨11, by decide⟩).val = 11 := by
+        rw [hnew]
+        decide
+      exact Fin.ext hval
+    show (Equiv.refl (Fin 12)) (transferSlotNat toy_zero_count_hsum toy_zero_count_hij toy_zero_count_ht ⟨11, by decide⟩) = (⟨11, by decide⟩ : Fin 12)
+    rw [hv]
+    decide
+
 end FiniteDeck
 end Shufflemath
