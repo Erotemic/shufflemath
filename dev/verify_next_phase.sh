@@ -92,6 +92,7 @@ lake build \
   Shufflemath.FiniteDeck.AllocationProjection \
   Shufflemath.FiniteDeck.HistogramCounts \
   Shufflemath.FiniteDeck.ThreePileExample \
+  Shufflemath.FiniteDeck.FeasibleTable \
   Shufflemath.FiniteDeck.MultivariateVandermonde \
   Shufflemath.FiniteDeck.CostCertificate \
   Shufflemath.FiniteDeck.MixingBound \

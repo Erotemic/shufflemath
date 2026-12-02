@@ -4,6 +4,44 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 **Read next:** [current closure guide](planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md) §0, then [acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md). These are the current queue and status checklist. Start with unequal-alphabet actual-kernel soundness; if already landed, use the next open row. Read only the relevant guide sections each batch. The [literature manifest](planning/2026-11-28-literature-informed-manifest.md) records earlier results; it is not a current finish line. `lean_plan.md` and older dated handoffs retain historical details, not competing resume instructions. The previous contents of this handoff can be recovered with `git show ba7ae4a2f2f5:docs/agent_handoff.md`.
 
+## Checkpoint — 2026-12-02 (§5.4 feasible-table allocation construction)
+
+- **Landed: the §5.4 feasible-table allocation construction** in new canonical module
+  `Shufflemath/FiniteDeck/FeasibleTable.lean` (wired into `Shufflemath.lean` and
+  `dev/verify_next_phase.sh` after `HistogramCounts`; standard axioms only —
+  `propext` / `Classical.choice` / `Quot.sound`; no `sorry`, no `native_decide`, no
+  `Fin p × Fin c`-dependent-sigma owner construction).
+- **Recipe** — for a feasible table `T : Fin p → Fin c → Nat` (column sums = color
+  counts `hC`, row sums = pile capacities `hT`):
+  - `feasibleFiberEquiv color j : {x // color x = j} ≃ Fin (colorPartition color j).card` —
+    the color-`j` fiber is equivalent to `Fin` of its size (`Fintype.equivOfCardEq`).
+  - `feasibleCell color T i j` — the cards of color `j` in pile `i`: the positional
+    block partition `blockCap (colorPartition color j).card p (T · j) i` transported along
+    `feasibleFiberEquiv color j` back to the deck.
+  - `feasibleCell_card` — the cell holds exactly `T i j` cards (`card_image_of_injective`
+    + `blockCap_card`).
+  - `feasiblePile color T i` — the union over colors of the pile-`i` cell;
+    `feasiblePile_isPartition` proves it is a genuine `IsPartition` (cover via
+    `blockCover` on the fiber color of each card; disjointness via
+    `blockUnique` on the per-color fiber).
+  - `feasiblePile_card` — pile `i` holds exactly `∑ j, T i j` cards (pairwise-disjoint
+    color cells, `card_biUnion`, then `feasibleCell_card`).
+  - `feasibleAlloc color T hC hT : Allocation N p n` — the allocation with pile
+    capacities `n i = ∑ j, T i j`, realized as `Allocation.ofPartition` on
+    `feasiblePile`, capped along the `funext fun i => (feasiblePile_card …).trans (hT i)`
+    capacity equality (the same `heq ▸` pattern as `blockCap`/`nonemptyOfSumCapacities`).
+  - `feasibleAlloc_ownerCell` — the exact allocation-level identity
+    `univ.filter (owner x = i ∧ color x = j) = feasibleCell color T i j` — the cell of
+    the realized allocation is exactly `T i j` cards.
+- **Why it matters** — the §5.4 feasible-table allocation construction is the positive
+  direction of G5/C3: the marginal identities establish that any allocation's cells have
+  column sums = color counts and row sums = capacities; the new module establishes the
+  converse (a feasible table is realized by a genuine allocation) with the exact
+  per-cell finset identity. Standard axioms only, no `native_decide`, no 99!
+  enumeration.
+- **Remaining explicitly open (not parked — operator's call):** the stationary-mass
+  link (B3.3) remains; toy closure (2026-12-02) unchanged; L2d/L5/L6-audit remain open.
+
 ## Checkpoint — 2026-12-30 (G5 histogram marginals + compiled 3-pile example)
 
 - **Landed (this session): histogram marginal identities** in `HistogramCounts.lean`,
@@ -29,22 +67,13 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   (`A3_row_sum` — via `histogramRowSumCapacity`), column marginals (`A3_col_sum` —
   via `histogramColumnSumCategory`), and the exact per-cell counts (`A3_cells` —
   1 card per `(i, j)` cell). No dependent-sigma machinery, no `native_decide`.
-- **Verified in probe (not landed):** the total-card identity
-  `∑ j, ∑ i, T i j = N` for any feasible table `T` (column-sum hypothesis), via
-  `sum_card_fiberwise_eq_card_filter` + the per-column `hC`. This is the one prerequisite
-  fact needed for the §5.4 feasible-table allocation construction.
-- **Remaining explicitly open (not parked — operator's call):** the §5.4 positive
-  construction — building an allocation whose cells are exactly a feasible table
-  `T` (row capacities + column totals). The marginal identities establish the
-  converse direction (margins of any allocation). The hard part is the dependent-sigma
-  owner construction (`Fintype.equivOfCardEq` between a color-`j` fiber and
-  `Σ i, Fin (T i j)`, owner = the pile index from the equiv's inverse on the card's
-  color fiber); the cell-card identity `card {x : color x = j ∧ owner x = i} = T i j`
-  is the blocker. Held in-probe in `/tmp/probe_total2.lean` and `/tmp/probe_slice.lean`
-  — do not poll for a fix; the construction is real work, not a `sorry` to keep.
+- **Landed (2026-12-02, see checkpoint below): feasible-table allocation construction**
+  — the §5.4 positive construction, in new canonical module
+  `Shufflemath/FiniteDeck/FeasibleTable.lean`. See the 2026-12-02 checkpoint below for
+  the full recipe and the per-step theorems.
 - **Matrix update:** `2026-11-29-closure-acceptance-matrix.md` G5 row records the
-  marginal identities + the compiled 3-pile example; stationary-mass link and the
-  feasible-table allocation construction remain.
+  marginal identities + the compiled 3-pile example + the feasible-table allocation
+  construction; stationary-mass link remains.
 - Toy closure (2026-12-02) unchanged; L2d/L5/L6-audit remain open.
 
 ## Checkpoint — 2026-12-30 (G7 transfer bridge; law side)
