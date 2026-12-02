@@ -4,6 +4,42 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 **Read next:** [current closure guide](planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md) §0, then [acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md). These are the current queue and status checklist. Start with unequal-alphabet actual-kernel soundness; if already landed, use the next open row. Read only the relevant guide sections each batch. The [literature manifest](planning/2026-11-28-literature-informed-manifest.md) records earlier results; it is not a current finish line. `lean_plan.md` and older dated handoffs retain historical details, not competing resume instructions. The previous contents of this handoff can be recovered with `git show ba7ae4a2f2f5:docs/agent_handoff.md`.
 
+## Checkpoint — 2026-12-01 (G7 transfer slot permutation; position-level transfer bijection)
+
+- **G7 transfer slot permutation landed** in new canonical module
+  `Shufflemath/FiniteDeck/TransferSlot.lean` (added to the aggregator and the
+  targeted verify gate; standard axioms only): `transferSlotNat` (new position ↦
+  old position — the explicit position-level transfer bijection between the
+  block-partition layout at capacities `n` and at `transferCap n i j t`: the new
+  source block maps to old source positions `[pi+t, pi+n_i)`, the first `t` slots
+  of the new destination block to old source positions `[pi, pi+t)`, the
+  remaining destination slots to old destination positions `[pj, pj+n_j)`, every
+  other block pointwise), `transferSlotInv` (old position ↦ new position, via
+  `blockCover` + `blockUnique` for the unique old block and the drawn/remaining
+  split at `pi + t`), the full pair of cancellation theorems `slotInv_slotNat`
+  (new → old → old) and `slotNat_slotInv` (old → new → old) proved by case
+  analysis on the new/old block membership (new source / destination-first-t /
+  destination-remaining / other) — 31 pointwise `*_val_*` lemmas reduce each
+  branch, `memBlockCap_iff` handles the half-open intervals, and
+  `prefixCap_le_total` handles the `N`-bounds — and the packaged
+  `transferSlotEquiv : Fin N ≃ Fin N` (`Equiv.ofBijective transferSlotNat` with
+  the two cancellations as injective/surjective) with
+  `transferSlotEquiv_apply` / `_symm_apply` / `_apply_symm`. No `native_decide`,
+  no `Fin (p+1)` ceiling, no 99! enumeration. HEAD 2df3b9d.
+- **Verify:** `lake build Shufflemath.FiniteDeck.TransferSlot` green; full
+  `./dev/verify_next_phase.sh` green (79 Python tests OK, ~11.8 s). Only the
+  standard style warnings (letI/letI-in-proof, unused-simp-argument — same as
+  existing canonical files).
+- **Remaining explicitly open (not parked — operator's call):**
+  - G7 B3.1 conditional transfer bridge: fiber-uniform input ⇒ the transfer kernel
+    (ordered deal/draw/recycle through the physical `act` kernels; guide §4/B3.1
+    and the master plan C6) — the position-level bijection it needs (`transferSlotEquiv`)
+    is now landed; the conditional bridge itself is not.
+  - G7 compiled 12-card toy: N=12, capacities (6,2,2,2) (draw→hand1 / deal→hand2 /
+    discard→recycle), uniform-reference theorem for the full action list +
+    projected bound, through the actual generic interpreter.
+  - G5/G6 3-pile / embedded-law foundations; C8 docs/exports/tests.
+
 ## Checkpoint — 2026-12-01 (G8 capacity-vector + histogram-chain; G7 heterogeneous telescope)
 
 - **G8 follow-on landed** in `Shufflemath/FiniteDeck/PositionSwapCommute.lean`
