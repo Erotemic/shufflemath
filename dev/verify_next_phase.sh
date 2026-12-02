@@ -106,6 +106,12 @@ lake build \
   Shufflemath.FiniteDeck.DestAllocComposition \
   Shufflemath.FiniteDeck.ProjectedBound \
   Shufflemath.FiniteDeck.TwoPileComposition \
+  Shufflemath.FiniteDeck.RandomCutMixture \
+  Shufflemath.FiniteDeck.FiberResetKernel \
+  Shufflemath.FiniteDeck.TieRankEquiv \
+  Shufflemath.FiniteDeck.RandomCutSchedule \
+  Shufflemath.FiniteDeck.RandomCutBridge \
+  Shufflemath.FiniteDeck.CommanderBridge \
   Shufflemath.FiniteDeck.MultiPhaseTelescope \
   Shufflemath.FiniteDeck.MultiRoundCertificate
 

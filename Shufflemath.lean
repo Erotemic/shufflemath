@@ -109,6 +109,8 @@ public import Shufflemath.FiniteDeck.FiberResetKernel
 public import Shufflemath.FiniteDeck.TieRankEquiv
 public import Shufflemath.FiniteDeck.TwoPileComposition
 public import Shufflemath.FiniteDeck.RandomCutSchedule
+public import Shufflemath.FiniteDeck.RandomCutBridge
+public import Shufflemath.FiniteDeck.CommanderBridge
 
 public import Shufflemath.FiniteDeck.MultiPhaseTelescope
 public import Shufflemath.FiniteDeck.MultiRoundCertificate
