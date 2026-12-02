@@ -48,13 +48,17 @@ the §4.4 deck-level two-pile bound is documented as NOT TRUE in general
 (degenerate point-mass case at n=3, a≥7 violates it); §4.4's guide-specified
 metric-coupling map does not factor through the selected pair (finite
 enumeration); the final L6 clean-HEAD re-run of the headline-certificate
-axiom audit and the docs/exports/tests refresh are pending closure.
+axiom audit has been executed at the closure HEAD (fba2a79, zero `sorryAx`,
+byte-identical to the recorded table — see the audit doc), and the
+docs/exports/tests refresh is recorded in the closure matrix.
 
 **Still open / not claimed:** a universal actual-TV optimum (out of scope),
-ProfileCount/A1.2 (operator-excluded; keep the WIP), the L6 clean-HEAD
-final audit and full core-row closure. The compiled certificates are
-about the stated model and finite-deck semantics — not about human shuffle
-behaviour (empirical fitting is out of scope).
+ProfileCount/A1.2 (operator-excluded; keep the WIP), and the full core-row
+reconciliation with semantic evidence recorded in the closure matrix
+(L6 core row open; C8 docs/exports/tests partially recorded). The
+compiled certificates are about the stated model and finite-deck
+semantics — not about human shuffle behaviour (empirical fitting is out
+of scope).
 
 ### Mathematical models (keep separate)
 
