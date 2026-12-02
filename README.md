@@ -11,42 +11,50 @@ full-deck total-variation bound** and an **explicit physical cost**, and
 ultimately to optimize cost within a stated protocol class. We combine
 literature, exact rational computation, and Lean 4 formalization.
 
-## Where work stands (October 21, 2026)
+## Where work stands (December 2026)
 
 **Start new formalization work at [docs/agent_handoff.md](docs/agent_handoff.md),
-then use [docs/lean_plan.md](docs/lean_plan.md) as the active roadmap.**
-Those are the only current planning authorities. Older tranche and
-October 4-12 autonomous-session notes are historical references.
+then use the [acceptance matrix](docs/planning/2026-11-29-closure-acceptance-matrix.md)
+as the current L0–L6 queue.** Older October-era notes are historical references.
 
-The earlier Lean development establishes:
+The literature-informed L0–L6 campaign has landed, in canonical source:
 
-- `StdSimplex Rat` finite distributions and `FiniteKernel`, stochastic-matrix
-  views, exact rational TV, Dobrushin contraction, and weighted perturbation;
-- general hypergeometric Bernoulli--Laplace normalization, stationarity,
-  detailed balance, and a proved centered first eigenfunction;
-- the exact 99-card 50/49, 25-position-exchange specialization, with
-  2- and 3-exchange macrostate TV certificates;
-- the semantic array-to-kernel bridge, stable inverse-GSR product-label
-  composition, generic recoverable-fiber TV lifting, canonical oracle
-  intertwining, and physical-refinement/cost interfaces;
-- an actual `Equiv.Perm (Fin 99)` deck type and a correct macrostate count
-  projection, whose compilation the user confirmed.
+- **Exact TV and bridges (L3):** Bayer–Diaconis label-fiber count via the
+  shifted-subset bijection (`histogramFiber` / `labelFiberCount`), the
+  executable Worpitzky descent recurrence agreeing with semantic counts,
+  the exact single-pile and product TV identities connected to the actual
+  shuffle kernels, and the inverse orientation laws.
+- **Operational certificates (L1/L3c):** the 22+21 (43-riffle) and the
+  improved 16+16 (32-riffle) three-exchange schedules with exact cost
+  exports and strict TV < 1/1000 for every deterministic 99-card start,
+  plus the direct full-deck 17-riffle baseline (t=16 fails, t=17 certified).
+- **Optimizer (L4):** exact/collision/min/clipped budget export, fold
+  selection over the bounded family, Pareto filter + report.
+- **Projection and structural theory (L5):** projected pre-cut bound,
+  boundary-block characterization, conditional disagreement-TV bound,
+  biased rank-law infrastructure, and the §4.4 projected-bound machinery.
+- **Physical protocol (G6):** per-pile local embeddings (`LocalEmbed`),
+  the per-pile telescope (ideal + finite twins, uniform-start and
+  deterministic-start terminal comparisons, physical binary-riffle
+  execution `physicalRiffleList_execution`), the unconditional 66-riffle
+  random-size-cut certificate (`randomCutSchedule_cost_and_tv`), and the
+  allocation-swap commuting square (`PositionSwapCommute`).
+- **Toy schedule (G7):** a N=12 (6,2,2,2) heterogeneous schedule compiled
+  through the actual generic interpreter, with per-step identities and
+  the uniform-reference/projected-TV facts.
 
-The October 21 follow-on adds explicit witnesses for every 99-card count
-fiber, a generic exact uniform-fiber disintegration theorem, and the
-membership-level physical refinement reduction. The source also contains
-conditional exact oracle/full-uniform TV theorems. **The complete
-fiber/disintegration tranche compiles, as confirmed by the user's workflow
-when moving to the documentation handoff.** The remaining work is to
-prove the stated counting and membership hypotheses, not to revalidate
-already-completed source.
+Exactly what is still open is recorded honestly, not papered over:
+the §4.4 deck-level two-pile bound is documented as NOT TRUE in general
+(degenerate point-mass case at n=3, a≥7 violates it); §4.4's guide-specified
+metric-coupling map does not factor through the selected pair (finite
+enumeration); the final L6 clean-HEAD re-run of the headline-certificate
+axiom audit and the docs/exports/tests refresh are pending closure.
 
-**Still open:** proving the exact 99-card fiber-cardinality identity
-(`HasCommanderFiberCounts`), constructing named-card membership and
-physical-perfect-local exchange kernels with the required intertwining,
-and bounding finite-GSR versus perfect-local error. A theorem about the
-50-state chain, or even the canonical oracle, is **not** a theorem about
-an arbitrary physical human shuffle.
+**Still open / not claimed:** a universal actual-TV optimum (out of scope),
+ProfileCount/A1.2 (operator-excluded; keep the WIP), the L6 clean-HEAD
+final audit and full core-row closure. The compiled certificates are
+about the stated model and finite-deck semantics — not about human shuffle
+behaviour (empirical fitting is out of scope).
 
 ### Mathematical models (keep separate)
 
@@ -110,10 +118,11 @@ unconditional full-deck or human-shuffle guarantees.
 ## Documentation map
 
 - **[docs/agent_handoff.md](docs/agent_handoff.md):** exact restart task,
-  first pending proof task, and acceptance rules for a new/less experienced
+  current proof queue and acceptance rules for a new/less experienced
   agent.
-- **[docs/lean_plan.md](docs/lean_plan.md):** sole active theorem roadmap,
-  dependencies F1-F5, optional tasks, and exit criteria.
+- **[docs/planning/2026-11-29-closure-acceptance-matrix.md](docs/planning/2026-11-29-closure-acceptance-matrix.md):** the current L0–L6 acceptance checklist and gate status.
+- **[docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md](docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md):** the current closure-order guide.
+- [docs/lean_plan.md](docs/lean_plan.md): historical theorem roadmap (F1-F5, older gate order); not the current queue.
 - [docs/commander_fiber_disintegration.md](docs/commander_fiber_disintegration.md):
   technical reference for the fiber/disintegration/membership layer.
 - [docs/full_deck_oracle_bridge.md](docs/full_deck_oracle_bridge.md):
