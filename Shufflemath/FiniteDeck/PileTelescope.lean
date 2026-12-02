@@ -4,6 +4,7 @@ public import Shufflemath.FiniteDeck.EmbedRowBound
 public import Shufflemath.Dobrushin
 public import Shufflemath.KernelReset
 public import Shufflemath.FiniteDeck.MixingBound
+public import Shufflemath.FiniteDeck.RelabelInvariance
 
 @[expose]
 public section
@@ -245,6 +246,51 @@ theorem pileActualProtocol_tv_uniform_le_telescopeBound_powerTwo (N p : Nat)
     (fun i => by positivity) hn (GSR.uniformDist (Deck N))
   rw [pileIdealProtocol_stationary N p n hsum] at h
   exact h
+
+/-- **Per-pile ideal kernel at a deterministic start** — relabel invariance:
+the TV of the ideal row at `pointMass d` from the uniform deck is the deck-level
+TV of the per-pile uniform law from the uniform deck. This is the exact identity
+behind the physical anchor (`uniformDeck_relabel_invariant` shape) at the
+single-pile level. -/
+theorem pileIdealKernel_tv_pointMass (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
+    (i : Fin p) (d : Deck N) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d) (pileIdealKernel N p n hsum i))
+      (GSR.uniformDist (Deck N)) =
+      Dist.tv (pileIdealNoise N p n hsum i) (GSR.uniformDist (Deck N)) := by
+  rw [FiniteKernel.apply_pointMass]
+  unfold pileIdealKernel
+  rw [permutationActionKernel_eq_map]
+  have h16 : Dist.tv
+      (Convexity.StdSimplex.map (fun p => Equiv.trans p d) (pileIdealNoise N p n hsum i))
+      (GSR.uniformDist (Deck N)) =
+      Dist.tv (pileIdealNoise N p n hsum i) (GSR.uniformDist (Deck N)) := by
+    have h := tv_bijective_invariance (relabel_equiv d)
+      (pileIdealNoise N p n hsum i) (GSR.uniformDist (Deck N))
+    rw [show (relabel_equiv d).toFun = (fun p : Deck N => Equiv.trans p d) from rfl] at h
+    rw [uniformDeck_relabel_invariant N d] at h
+    exact h
+  exact h16
+
+/-- **Per-pile finite kernel at a deterministic start** — the same relabel
+invariance for the finite (GSR) noise law. -/
+theorem pileFiniteKernel_tv_pointMass (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
+    (i : Fin p) (a : Nat) (ha : 0 < a) (hn : 0 < n i) (d : Deck N) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d) (pileFiniteKernel N p n hsum i a ha hn))
+      (GSR.uniformDist (Deck N)) =
+      Dist.tv (pileFiniteNoise N p n hsum i a ha hn) (GSR.uniformDist (Deck N)) := by
+  rw [FiniteKernel.apply_pointMass]
+  unfold pileFiniteKernel
+  rw [permutationActionKernel_eq_map]
+  have h16 : Dist.tv
+      (Convexity.StdSimplex.map (fun p => Equiv.trans p d) (pileFiniteNoise N p n hsum i a ha hn))
+      (GSR.uniformDist (Deck N)) =
+      Dist.tv (pileFiniteNoise N p n hsum i a ha hn) (GSR.uniformDist (Deck N)) := by
+    have h := tv_bijective_invariance (relabel_equiv d)
+      (pileFiniteNoise N p n hsum i a ha hn) (GSR.uniformDist (Deck N))
+    rw [show (relabel_equiv d).toFun = (fun p : Deck N => Equiv.trans p d) from rfl] at h
+    rw [uniformDeck_relabel_invariant N d] at h
+    exact h
+  exact h16
 
 end FiniteDeck
 end Shufflemath
