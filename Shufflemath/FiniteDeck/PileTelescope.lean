@@ -174,5 +174,18 @@ theorem pileProtocol_tv_zero_piles (N : Nat)
   simp only [pileActualProtocol, pileIdealProtocol, List.finRange_zero,
     List.map_nil, pileCompKernels, FiniteKernel.apply_id_left, Dist.tv_self]
 
+/-- **t_i-riffle form**: with `a_i = 2 ^ t_i` (the `t_i`-fold binary-riffle alphabet),
+the telescope bound is `∑ i, choose(n_i, 2)/2^{t_i}` — the guide's per-pile row bound
+for the `t_i`-riffle protocol. -/
+theorem pileProtocol_tv_le_telescopeBound_powerTwo (N p : Nat) (n : Fin p → Nat)
+    (hsum : (∑ k, n k) = N) (t : Fin p → Nat) (hn : ∀ i, 0 < n i)
+    (μ : Dist (Deck N)) :
+    Dist.tv (FiniteKernel.apply μ
+        (pileActualProtocol N p n hsum (fun i => 2 ^ t i) (fun i => by positivity) hn))
+      (FiniteKernel.apply μ (pileIdealProtocol N p n hsum))
+      ≤ pileTelescopeBound p n (fun i => 2 ^ t i) :=
+  pileProtocol_tv_le_telescopeBound N p n hsum (fun i => 2 ^ t i)
+    (fun i => by positivity) hn μ
+
 end FiniteDeck
 end Shufflemath
