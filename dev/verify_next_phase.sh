@@ -113,7 +113,8 @@ lake build \
   Shufflemath.FiniteDeck.RandomCutBridge \
   Shufflemath.FiniteDeck.CommanderBridge \
   Shufflemath.FiniteDeck.MultiPhaseTelescope \
-  Shufflemath.FiniteDeck.MultiRoundCertificate
+  Shufflemath.FiniteDeck.MultiRoundCertificate \
+  Shufflemath.FiniteDeck.PositionSwapCommute
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace

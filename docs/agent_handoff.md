@@ -4,6 +4,37 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 **Read next:** [current closure guide](planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md) §0, then [acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md). These are the current queue and status checklist. Start with unequal-alphabet actual-kernel soundness; if already landed, use the next open row. Read only the relevant guide sections each batch. The [literature manifest](planning/2026-11-28-literature-informed-manifest.md) records earlier results; it is not a current finish line. `lean_plan.md` and older dated handoffs retain historical details, not competing resume instructions. The previous contents of this handoff can be recovered with `git show ba7ae4a2f2f5:docs/agent_handoff.md`.
 
+## Checkpoint — 2026-12-01 (G8 commuting square; goal 20261128183707-6129jh)
+
+- HEAD: `ca93d71`. Landed in new canonical module `Shufflemath/FiniteDeck/PositionSwapCommute.lean`
+  (added to the aggregator and the verify gate; standard axioms only):
+  - the exact allocation-level commuting square for the uniform position-swap kernel
+    (guide §6.1, `2026-11-30-capstone-after-431c46b.md`):
+    `deck_symm_cardTransposition` (the deck-symm of a card transposition is the
+    position transposition — per-card case split),
+    `obsAlloc_trans_transposition_eq_swapPiles` (pointwise, all a,b incl. diagonal),
+    `positionSwapKernel_obsAlloc_eq_swapKernel` (row-level pushforward, via the
+    `(a,b) ↦ (d a,d b)` relabeling + `GSR.map_bijective_uniformDist`),
+    `positionSwapKernel_obsAlloc_square` (kernel square by
+    `GSR.apply_deterministic` + `FiniteKernel.apply_pointMass`),
+    `positionSwapKernel_obsAlloc_run_eq` (all-`t` allocation observation identity
+    via `GenericQuotient.run_observation` — exact simulation, no independence assumption).
+  - the inherited finite-`N` bound lifted to **every initial allocation law**:
+    `swapKernel_tv_run_le_min_ofAlloc` — lift `μ` to the deck space via
+    `fiberLaw obsAlloc obsAlloc_surj` (`fiberLaw_recovers` +
+    `FiniteKernel.apply_comp`/`apply_id_left`), observe exactly via
+    `positionSwapKernel_obsAlloc_run_eq`, apply `Dist.tv_map_contraction` +
+    `positionSwapKernel_tv_run_uniform_le_min`, and rewrite the target via
+    `uniformDeck_pushforward_eq_uniformAlloc_isPartition`:
+    `TV(run swapKernel t μ, uniformAlloc) ≤ min 1 (N-1)(1-4/N^2)^t` for every
+    positional partition and every initial allocation law.
+- Follow-on (not landed): the histogram-chain TV bound
+  (`histObserve_run` + `histStationary` as the observed uniform law, arbitrary
+  histogram law via `GenericQuotient.representative`/`observe_representative`),
+  and the general capacity-vector form of the allocation bound (the current form
+  is stated for positional partitions — every feasible vector is a positional
+  block partition up to type cast, so the caller can reconcile).
+
 ## Checkpoint — 2026-11-29 (goal 20261128183707-6129jh)
 
 - HEAD: `a48101e`. Fresh `./dev/verify_next_phase.sh`: **green** (70 tests, ~11.5 s;
