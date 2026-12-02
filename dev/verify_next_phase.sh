@@ -75,6 +75,7 @@ lake build \
   Shufflemath.FiniteDeck.TwoPositionLaw \
   Shufflemath.FiniteDeck.UniformTransport \
   Shufflemath.FiniteDeck.TransferSlot \
+  Shufflemath.FiniteDeck.TransferBridge \
   Shufflemath.FiniteDeck.HandSecrecy \
   Shufflemath.FiniteDeck.JointHand \
   Shufflemath.IndexedRun \
