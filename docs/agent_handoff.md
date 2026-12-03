@@ -570,6 +570,43 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 - Excluded: ProfileCount/A1.2 (WIP preserved), G9, spectral theory, empirical
   fitting, global actual-TV optimality, deck-99 enumeration.
 
+## Checkpoint — 2026-12-30 (G6/C2/C3: sequential ideal protocol headline fully proved)
+
+- **Landed: `pileCompKernels_apply_pointMass` cons case closure** in new canonical
+  module `Shufflemath/FiniteDeck/IdealResetBridge.lean` (wired into
+  `Shufflemath.lean` and `dev/verify_next_phase.sh`; standard axioms only —
+  `propext` / `Classical.choice` / `Quot.sound`; zero `sorry`/`admit` in the file).
+  The support-family induction invariant (§2.1/§2.2 of
+  `docs/planning/proof-strategies/2026-12-02-closure-after-e1d29f5.md`) — the base
+  case plus the `append_singleton` case — is now fully proved end-to-end, which
+  unblocks the headline `pileIdealProtocol_eq_reset` (the sequential ideal protocol
+  equals the fiber-reset kernel at the block partition). The proof chain:
+  `hnodup.of_append_left` + `List.disjoint_singleton` on
+  `List.nodup_append'.1 hnodup` give `ys.Nodup` and `x ∉ ys`; `List.mem_toFinset`
+  lifts `x ∉ ys` to `x ∉ ys.toFinset`; `simp only [List.map_append, List.map_singleton]`
+  exposes the snoc shape; `rw [pileCompKernels_snoc_append N p n _ _]` (explicit
+  args — bare `rw [pileCompKernels_snoc_append]` fails to infer the 5 explicit
+  arguments and leaves `.p`/`.n` unsolved goals — this was the blocker) factors
+  the composed kernel; `← FiniteKernel.apply_comp` moves the point-mass through;
+  the IH substituted via `rw [hIH]` (explicit type annotation, not bare `have :=`);
+  `rw [apply_pileIdealKernel_on_support_map N p n hsum d ys.toFinset x hyx_mem_fs]`
+  rewrites the `.map`-of-kernel into `.map` of `.uniformDist (insert x ys.toFinset)`;
+  a local `htop` (`ext z; simp only [List.mem_toFinset, List.mem_append, List.mem_singleton,
+  Finset.mem_insert]; tauto` — the IFF `z ∈ ys ∨ z = x ↔ z = x ∨ z ∈ ys`) rewrites
+  the RHS support family; the goal closes by `rw [htop]` (the two `.map` sides are
+  definitionally identical).
+- Verified: `#print axioms` for both `pileCompKernels_apply_pointMass` and
+  `pileIdealProtocol_eq_reset` gives trio-only (`propext` / `Classical.choice` /
+  `Quot.sound`) — no `sorryAx`, no custom axioms. Full build green — 9092 jobs.
+  `./dev/verify_next_phase.sh` green (84/84 tests).
+- This is the C2/C3 physical-schedule closure deliverable's proof spine; the
+  remaining C2/C3 items (physical fixed-pair observation square, heterogeneous
+  composition, generic terminal certificate, six-card non-Commander certificate)
+  remain open.
+- Next pick: continue the C2/C3 closure — physical fixed-pair subset-exchange
+  observation square (guide §3.1/§3.2) and the heterogeneous schedule composition
+  + generic terminal certificate (§3.3).
+
 ## Standing execution rules
 
 Continue run-to-done under the existing operator authorization. After compaction, recover the live goal and next open matrix row, current HEAD and smallest outstanding lemma; do not restart the campaign. Work in small compiling batches with a named target module, preserve all user/WIP changes, no new worktrees or resets, no broad staging. If blocked twice on the same representation, use the guide's alternate construction, checkpoint the smallest obstruction and advance independent work, then revisit. Do not misclassify blocked tasks as authorized exclusions. Explicit operator holds, infrastructure recovery and hard stops remain authoritative. Report unresolved blockers if no independent work remains rather than propose completion. The final completion checkpoint requires the full acceptance matrix and audit, not one test or milestone.
