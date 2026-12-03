@@ -238,9 +238,9 @@ artifact: `/tmp/audit_final_out.txt`.
 - `pileActualProtocol_tv_pointMass_uniform_le_telescopeBound` — trio-only (the new G6 composite).
 - `randomCutSchedule_cost_and_tv` — `randomCutSchedule_cost = 33*c_left + c_cut + 33*c_right` ∧ `TV < 1/1000` for arbitrary nonnegative declared costs and every deterministic 99-card start — trio + one documented closed-scalar `native_decide` axiom.
 
-### Bounded closure (2026-12-02+) — physical schedule, six-card witness, biased sensitivity, heterogeneous composition (HEAD 5342832)
+### Bounded closure (2026-12-02+) — physical schedule, six-card witness, biased sensitivity, heterogeneous composition (re-run at HEAD 11033f1; first run at 5342832)
 
-First run at HEAD `5342832`; confirmed and re-run at HEAD `152b9e6` (2026-12-03, regression-shield re-verification): byte-identical — zero `sorryAx`, zero errors, 15 declarations, trio-only except the two documented closed-scalar `native_decide` axioms. Signature checks (sampling spaces, cost units, initial-law assumptions) below were verified against canonical source at both HEADs.
+First run at HEAD `5342832`; re-run at HEAD `152b9e6` and again at HEAD `11033f1` (2026-12-03, regression-shield re-verification): byte-identical — zero `sorryAx`, zero errors, 15 declarations, trio-only except the two documented closed-scalar `native_decide` axioms. Signature checks (sampling spaces, cost units, initial-law assumptions) below were verified against canonical source at all three HEADs.
 
 The 15-declaration closure probe was re-run with `lake env lean` at HEAD `5342832`. Result: **zero `sorryAx`, zero errors, trio-only except the two documented closed-scalar `native_decide` axioms** (`sixCard_scalar_bound._native.native_decide.ax_1_1✝` covering `sixCard_below_thousandth` too). No new axiom family. Recorded artifact: `/tmp/probe_audit.lean` (one-shot probe).
 
@@ -271,3 +271,22 @@ Signature checks (all quantified with declared sampling space, cost units, and i
 - `heteroRun_tv_le (μ : Dist (Deck N)) (xs : List (HeteroStep N p n hsum))` — heterogeneous list (fixedPair/localRiffle/positionSwap steps); TV between the actual and ideal comparison runs ≤ `(xs.map HeteroStep.budget).sum`.
 - `heteroRun_tv_le_uniform_add_ideal` — the generic terminal certificate (allocation TV + terminal local collision bound, arbitrary initial law μ).
 - `physicalFixedPairKernel_obsAlloc_square` — the physical fixed-pair subset-exchange observation square, arbitrary partitions/piles/counts i ≠ j.
+
+### DirectBaseline — the direct 99-card baseline (HEAD 11033f1, 2026-12-03)
+
+DirectBaseline is aggregator-wired (`Shufflemath.lean:107`) and gate-wired (`dev/verify_next_phase.sh:102`). The probe was run with `lake env lean` at HEAD `11033f1`. Result: **zero `sorryAx`, zero errors** — trio-only except the two documented closed-scalar `native_decide` axioms (one each for `directBaseline_99_17_certified` and `directBaseline_99_16_fails`, both module-namespaced). Recorded artifact: `/tmp/probe_direct.lean`.
+
+| Theorem | Axioms |
+|---|---|
+| `fullDeckBinaryRiffleKernel` | trio only |
+| `directBaseline_execution_tv` | trio only |
+| `directBaseline_99_17_certified` | trio + `directBaseline_99_17_certified._native.native_decide.ax_1_1✝` |
+| `directBaseline_99_16_fails` | trio + `directBaseline_99_16_fails._native.native_decide.ax_1_1✝` |
+| `directBaseline_17_cost_lt_terminal` | trio only |
+
+Signature checks (sampling spaces, cost units, initial-law assumptions, quantified with declared parameters):
+- `fullDeckBinaryRiffleKernel (N : Nat) (hn : 0 < N) : FiniteKernel (Deck N) (Deck N)` — one alphabet-2 binary stable sort on the full deck; the step kernel of the direct baseline.
+- `directBaseline_execution_tv (N : Nat) (hn : 0 < N) (c_full : Rat) (hc : 0 ≤ c_full) (t : Nat) (d : Deck N)` — exact TV for the actual costed schedule applied to the deterministic start `d`, equal to the closed scalar `(localTVNum N (2^t)) / (localTVDen N (2^t))`.
+- `directBaseline_99_17_certified (d : Deck 99) (c_full : Rat) (hc : 0 ≤ c_full)` — every deterministic 99-card start: TV < 1/1000 for the 17-riffle direct schedule (closed-scalar `native_decide` check on the exact-TV value, never the deck type).
+- `directBaseline_99_16_fails (d : Deck 99) (c_full : Rat) (hc : 0 ≤ c_full)` — every deterministic 99-card start: TV ≥ 1/1000 for the 16-riffle direct schedule (t=17 is the first certifying t).
+- `directBaseline_17_cost_lt_terminal (c_full c_exchange c_left c_right : Rat) (hc : 0 ≤ c_full) (hcE : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) (h : 17 * c_full < 3 * c_exchange + (16 * c_left + 16 * c_right))` — the direct certificate is strictly cheaper than the 32-riffle terminal certificate exactly under that strict inequality; at equality it is a tie.
