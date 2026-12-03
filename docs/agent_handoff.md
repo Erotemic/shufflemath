@@ -9,7 +9,7 @@ exclusion. **Do not create a replacement goal**, park obligations, or narrow sco
 completion ledger (stable IDs, dependencies, acceptance criteria, statuses, evidence).
 Update it as rows close; do not edit it to hide work.
 
-**Current state at `f0aaf44` (refreshed 2026-12-03 after tasks 5/6/10 landed):** the final-completion contract is under active
+**Current state at `cb2703f` (refreshed 2026-12-03 after task 3.2 landed; 12.1–12.4 verified):** the final-completion contract is under active
 execution. Landed this tranche:
 
 - **Task 5 (finite imperfect/robust models, R2/R3):** (5.1) exact descent-based tables
@@ -823,3 +823,26 @@ the law after the reset is uniform — the protocol is idempotent. The deeper id
 `U D_i H = Q_i U` (deterministic cut vs uniform subset exchange — needs the C2-orbit /
 HandSecrecy transport; no `subsetExchangeKernel`-vs-`twoPileSwap` identity exists in the repo)
 remains genuinely open, recorded in the R1/L2d rows, not narrowed away.
+
+## Checkpoint — 2026-12-03 (task 12 bookkeeping: 12.1–12.4 landed; 12.5 honestly held)
+
+**Landed:**
+- Task 12.1 — aggregator build + `dev/verify_next_phase.sh` green at final SHA `399e0e8`
+  (235 Python tests OK, 2573 subtests, ~75s; full aggregator 9103 jobs green). The
+  verification gate now includes `Shufflemath/FiniteDeck/IdealResetCut.lean`.
+- Task 12.2 — headline axiom audit re-recorded at final SHA: all six task-3.2
+  (`IdealResetCut`) theorems verified trio-only (`propext`/`Classical.choice`/`Quot.sound`),
+  zero `sorryAx`, zero `native_decide`; recorded as an addendum in
+  `docs/planning/reviews/2026-11-29-headline-certificates-axiom-audit.md`.
+- Task 12.3 — Python tests (235) + optimizer/report + timing end-to-end + visualization
+  tests (`make test` in `visualizations/` — 31 tests green) at final SHA.
+- Task 12.4 — visualization render artifacts recorded (155-scene study + glossary,
+  210 MP4s, handouts); render paths documented in `visualizations/README.md`.
+
+**Held open honestly (task 12.5):** the final acceptance matrix does not yet carry
+zero open/in-progress/blocked in-scope rows. The R1/L2d rows retain the deeper
+uniform-subset-exchange identity `U D_i H = Q_i U` (needs the C2-orbit / HandSecrecy
+transport; no `subsetExchangeKernel`-vs-`twoPileSwap` identity exists in the repo), and
+the G9 rows retain the higher-mode spectral research questions. Both are recorded as
+open research, not placeholders, and are not narrowed into claimed closure. No
+completion claim is made until these are either landed or retired with evidence.
