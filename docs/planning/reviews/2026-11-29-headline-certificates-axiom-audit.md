@@ -237,3 +237,35 @@ artifact: `/tmp/audit_final_out.txt`.
 - `physicalRiffleList_execution` — `kernelOfCosted (physicalRiffleList ...) = physicalPileProtocol ... (fun i => 2^(t i)) ...` — trio-only.
 - `pileActualProtocol_tv_pointMass_uniform_le_telescopeBound` — trio-only (the new G6 composite).
 - `randomCutSchedule_cost_and_tv` — `randomCutSchedule_cost = 33*c_left + c_cut + 33*c_right` ∧ `TV < 1/1000` for arbitrary nonnegative declared costs and every deterministic 99-card start — trio + one documented closed-scalar `native_decide` axiom.
+
+### Bounded closure (2026-12-02+) — physical schedule, six-card witness, biased sensitivity, heterogeneous composition (HEAD 5342832)
+
+The 15-declaration closure probe was re-run with `lake env lean` at HEAD `5342832`. Result: **zero `sorryAx`, zero errors, trio-only except the two documented closed-scalar `native_decide` axioms** (`sixCard_scalar_bound._native.native_decide.ax_1_1✝` covering `sixCard_below_thousandth` too). No new axiom family. Recorded artifact: `/tmp/probe_audit.lean` (one-shot probe).
+
+| Theorem | Axioms |
+|---|---|
+| `physicalPileProtocol_tv_le_telescopeBound_add_marginal` | trio only |
+| `physicalPrefix_tv_le_telescopeBound_add_marginal` | trio only |
+| `kernelOfCosted_append` | trio only |
+| `sixCard_costed_witness` | trio only |
+| `sixCard_scalar_bound` | trio + `sixCard_scalar_bound._native.native_decide.ax_1_1✝` |
+| `sixCard_below_thousandth` | trio + `sixCard_scalar_bound._native.native_decide.ax_1_1✝` |
+| `sixCardList_cost` | trio only |
+| `biased_physical_cutAlloc_tv_le_min` | trio only |
+| `biasedPhysicalPreLaw_fair` | trio only |
+| `biased_physical_cutAlloc_tv_le_min_fair` | trio only |
+| `obsAlloc_compList` | trio only |
+| `observedRun_eq` | trio only |
+| `heteroRun_tv_le` | trio only |
+| `heteroRun_tv_le_uniform_add_ideal` | trio only |
+| `physicalFixedPairKernel_obsAlloc_square` | trio only |
+
+Signature checks (all quantified with declared sampling space, cost units, and initial-law assumptions):
+- `physicalPileProtocol_tv_le_telescopeBound_add_marginal (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N) (t : Fin p → Nat) (μ : Dist (Deck N))` — every start law μ; bound `pileTelescopeBound p n (fun i => 2 ^ t i) + Dist.tv (μ.map obsAlloc) (marginalLaw obsAlloc)`.
+- `physicalPrefix_tv_le_telescopeBound_add_marginal` — same over the prefix law `apply μ (kernelOfCosted pre)` for arbitrary declared prefix `pre`.
+- `kernelOfCosted_append` — arbitrary lists of costed kernels.
+- `sixCard_costed_witness (c : Fin 3 → Rat) (hc : ∀ i, 0 ≤ c i) (c_swap : Rat) (hswap : 0 ≤ c_swap) (μ : Dist (Deck 6))` — N=6, three piles of two, 80 position swaps + 14 binary riffles per pile; bound `5 * (8/9)^80 + 3/2^14`, every start law (hence every deterministic start).
+- `biased_physical_cutAlloc_tv_le_min (N m : Nat) (hm : m ≤ N) (d : Deck N) (a : Nat) (ha : 0 < a) (hLpos : 0 < m) (hRpos : 0 < N - m) (pL pR : Fin a → Rat) (hpL_nonneg ...) (hpL_total ...) (hpR_nonneg ...) (hpR_total ...) (pmaxL pmaxR : Rat) (hpmaxL : ∀ j, pL j ≤ pmaxL) (hpmaxR : ∀ j, pR j ≤ pmaxR)` — arbitrary normalized nonnegative IID biases incl. zero-probability labels; TV of the projected allocation law (random-size cut, biased physical pre-shuffle) ≤ `min 1 (m*pmaxL/4 + (N-m)*pmaxR/4)` from the global uniform allocation law.
+- `heteroRun_tv_le (μ : Dist (Deck N)) (xs : List (HeteroStep N p n hsum))` — heterogeneous list (fixedPair/localRiffle/positionSwap steps); TV between the actual and ideal comparison runs ≤ `(xs.map HeteroStep.budget).sum`.
+- `heteroRun_tv_le_uniform_add_ideal` — the generic terminal certificate (allocation TV + terminal local collision bound, arbitrary initial law μ).
+- `physicalFixedPairKernel_obsAlloc_square` — the physical fixed-pair subset-exchange observation square, arbitrary partitions/piles/counts i ≠ j.
