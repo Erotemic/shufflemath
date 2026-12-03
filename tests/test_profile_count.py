@@ -99,6 +99,39 @@ class TestProfileCount(unittest.TestCase):
         color = {0: 0, 1: 0, 2: 1, 3: 1, 4: 1}
         self.check(cards, color, 3, {0: 3, 1: 0})
 
+    def test_three_pile_three_color_matrix(self):
+        # 3 piles (2, 3, 2 cards), 3 colors with color counts 1/2/3, k=2.
+        # Pile 0: cards {0,1} colors {0,1} — a=(1,1,0)
+        # Pile 1: cards {2,3,4} colors {0,1,2} — a=(0,1,1)
+        # Pile 2: cards {5,6} colors {1,2} — a=(0,1,1)
+        cards = list(range(7))
+        color = {0: 0, 1: 1, 2: 0, 3: 1, 4: 2, 5: 1, 6: 2}
+        piles = [
+            ([0, 1], {0: 1, 1: 1, 2: 0}),
+            ([2, 3, 4], {0: 0, 1: 1, 2: 1}),
+            ([5, 6], {0: 0, 1: 1, 2: 1}),
+        ]
+        for pile_cards, a in piles:
+            self.check(pile_cards, color, 2, a)
+
+    def test_zero_category_width_case(self):
+        # c=1 single category, k=0 — degenerate zero-width trivial case.
+        cards = list(range(3))
+        color = {0: 0, 1: 0, 2: 0}
+        self.check(cards, color, 0, {0: 0})
+
+    def test_zero_k_all_profiles_empty(self):
+        # k=0 with a nonempty a is impossible; identity forces product = 0.
+        # k=0 with a=(0,0,..) is trivially satisfied by exactly one subset (empty).
+        cards = list(range(6))
+        color = {0: 0, 1: 0, 2: 1, 3: 1, 4: 2, 5: 2}
+        matched = 0
+        for subset in k_subsets(cards, 0):
+            counts = profile_of_cards(subset, color)
+            if all(counts.get(cat, 0) == 0 for cat in {0, 1, 2}):
+                matched += 1
+        self.assertEqual(matched, 1)  # only the empty subset
+
     def test_zero_k_empty_profile(self):
         cards = list(range(5))
         color = {0: 0, 1: 0, 2: 1, 3: 1, 4: 1}
