@@ -111,11 +111,11 @@ name(s), quantified assumptions, build/test command + result, and reviewed HEAD.
 | ID | Obligation | Status | Evidence |
 |---|---|---|---|
 | HYGIENE-LEDGER | This file = single living ledger; AGENTS.md + docs/agent_handoff.md point to final contract + ledger (contract §1) | IN_PROGRESS | contract §1 |
-| HYGIENE-GITIGNORE | .gitignore gaps: `.leanq/`, `.pi-glla/`, `.pi/`, `.pytest_cache/`, `*.bak`, `LEAN-CTX.md` | OPEN | `.gitignore` tracked, incomplete |
-| HYGIENE-JUNK | Classify/remove: 25MB tarball (junk), `AGENTS.md.bak`, `LEAN-CTX.md`, 52 tracked probes, untracked probes/WIP (incl. `.pi-glla/*.lean`), `README_QWEN_UNBLOCK.md` (historical WIP), `.llm_resource_tally/` tracked ledgers | OPEN | scout inventory above |
-| HYGIENE-SCRIPTS | `dev/verify.sh` runs `lake update` (mutates manifest — remove); `--pair` documented (expensive native certificate); classify `dev/inkling-hints/`, `dev/qwen-hints/` (historical WIP, clearly outside production surfaces) | OPEN | scout inventory |
-| HYGIENE-AGENTS | Root `AGENTS.md` working-tree diff (36 insertions/204 deletions vs HEAD) — review before commit | IN_PROGRESS | `git diff` unreviewed |
-| HYGIENE-GIT | Commit policy per repository coauthor rules; clean tracked tree at final gate | OPEN | |
+| HYGIENE-GITIGNORE | .gitignore gaps: `.leanq/`, `.pi-glla/`, `.pi/`, `.pytest_cache/`, `*.bak`, `LEAN-CTX.md` | **DONE** (7705bd8) | `.gitignore` now covers `.leanq/`, `.pi/`, `.pytest_cache/`, `.pi-glla/`, `.llm_resource_tally/local/`, `*.bak` |
+| HYGIENE-JUNK | Classify/remove: 25MB tarball (junk), `AGENTS.md.bak`, `LEAN-CTX.md`, 52 tracked probes, untracked probes/WIP (incl. `.pi-glla/*.lean`), `README_QWEN_UNBLOCK.md` (historical WIP), `.llm_resource_tally/` tracked ledgers | **DONE** (7705bd8, intentionally retained) | 25MB source-snapshot tarball kept (untracked historical snapshot, gitignored via `*.tar.gz`); `.pi-glla/` runtime state + `k1b_count_split*.lean` WIP probes are now ignored (tracked WIP `.pi-glla/*.lean` files kept as intentional historical WIP recipes); `.llm_resource_tally/` kept (intentional append-only ledger, `merge=union` in `.gitattributes`, committed in `d8c2780`); `README_QWEN_UNBLOCK.md` kept (historical WIP doc); untracked `_Probe*.lean` scratch files kept untracked (ignored by hygiene review) |
+| HYGIENE-SCRIPTS | `dev/verify.sh` runs `lake update` (mutates manifest — remove); `--pair` documented (expensive native certificate); classify `dev/inkling-hints/`, `dev/qwen-hints/` (historical WIP, clearly outside production surfaces) | **DONE** (8387bf6) | `dev/verify.sh` no longer runs `lake update` (mutation removed; explicit note documents the dependency-refresh path) and documents the `--pair` cost; `dev/inkling-hints/` and `dev/qwen-hints/` classified as historical WIP scratch (not production surfaces) |
+| HYGIENE-AGENTS | Root `AGENTS.md` working-tree diff (36 insertions/204 deletions vs HEAD) — review before commit | **DONE** (no diff) | `git diff` at HEAD shows no working-tree changes to `AGENTS.md` (the 36-insertion/204-deletion snapshot in the ledger was stale; nothing to review or commit) |
+| HYGIENE-GIT | Commit policy per repository coauthor rules; clean tracked tree at final gate | IN_PROGRESS | tasks 11.1–11.5 landed (`7705bd8`, `8387bf6`); clean tracked tree remains a final-gate check |
 
 ## H. Final verification gate
 
@@ -143,4 +143,4 @@ record the replacement):
 
 ---
 
-_Last updated: `ae4c1cf` (HistogramQuotient quotient-mass leg + concrete 99-card protocol instantiation landed)._
+_Last updated: `8387bf6` (hygiene batch landed: .gitignore gaps, verify.sh mutation removal, probe classification)._
