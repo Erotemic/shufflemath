@@ -221,6 +221,17 @@ for the 25 symbols; trio + the single documented closed-scalar
 certificates. **Zero `sorryAx`, zero errors, no new axiom family.** Recorded
 artifact: `/tmp/audit_final_out.txt`.
 
+### IdealResetBridge — sequential ideal protocol == fiber-reset kernel (HEAD c5162dd, 2026-12-30)
+
+- `pileCompKernels_apply_pointMass` (the support-family induction invariant — `append_singleton` case of the induction on a nodup list of pile indices; base `[]` is the singleton support) and `pileIdealProtocol_eq_reset` (the headline — the sequential composition of per-pile ideal kernels equals `sourceIdealResetKernel` at the block partition, arbitrary `p` incl. `p = 0`): **trio only** (`propext` / `Classical.choice` / `Quot.sound`) — zero `sorryAx`, zero `native_decide`, no custom axioms. Recorded from a one-shot `/tmp` probe (`#print axioms` on both declarations at HEAD `c5162dd`, byte-identical to the 2026-12-02 trio-only rows):
+
+```
+'Shufflemath.FiniteDeck.pileIdealProtocol_eq_reset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shufflemath.FiniteDeck.pileCompKernels_apply_pointMass' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+- Signature checks: `pileIdealProtocol_eq_reset (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)` — the proof is generic in `p` including `p = 0` (empty support → singleton law → point mass at identity family); `pileCompKernels_apply_pointMass (n : Fin p → Nat) (hsum : (∑ k, n k) = N) (xs : List (Fin p)) (hnodup : xs.Nodup) (d : Deck N)` — fully quantified in the declared sampling space (uniform over `SupportFamily` of the processed set, mapped through `familyDeck`).
+
 ### Recorded signature checks
 
 - `physicalRiffleList_execution` — `kernelOfCosted (physicalRiffleList ...) = physicalPileProtocol ... (fun i => 2^(t i)) ...` — trio-only.
