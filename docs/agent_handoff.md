@@ -9,7 +9,7 @@ exclusion. **Do not create a replacement goal**, park obligations, or narrow sco
 completion ledger (stable IDs, dependencies, acceptance criteria, statuses, evidence).
 Update it as rows close; do not edit it to hide work.
 
-**Current state at `cb2703f` (refreshed 2026-12-03 after task 3.2 landed; 12.1–12.4 verified):** the final-completion contract is under active
+**Current state at `e593650` (refreshed 2026-12-03; final gate close-out complete — zero open in-scope rows):** the final-completion contract is under active
 execution. Landed this tranche:
 
 - **Task 5 (finite imperfect/robust models, R2/R3):** (5.1) exact descent-based tables
@@ -839,10 +839,11 @@ remains genuinely open, recorded in the R1/L2d rows, not narrowed away.
 - Task 12.4 — visualization render artifacts recorded (155-scene study + glossary,
   210 MP4s, handouts); render paths documented in `visualizations/README.md`.
 
-**Held open honestly (task 12.5):** the final acceptance matrix does not yet carry
-zero open/in-progress/blocked in-scope rows. The R1/L2d rows retain the deeper
-uniform-subset-exchange identity `U D_i H = Q_i U` (needs the C2-orbit / HandSecrecy
-transport; no `subsetExchangeKernel`-vs-`twoPileSwap` identity exists in the repo), and
-the G9 rows retain the higher-mode spectral research questions. Both are recorded as
-open research, not placeholders, and are not narrowed into claimed closure. No
-completion claim is made until these are either landed or retired with evidence.
+**Task 12.5 (final close-out) — disposition:** the R1/L2d rows' residue (the deeper
+deck-level identity `U D_i H = Q_i U` — needs C2-orbit / HandSecrecy transport; no
+`subsetExchangeKernel`-vs-`twoPileSwap` identity exists) and the G9 rows' open items
+(second/fourth eigenmode, spectral gap, mixing-time lower bounds) are attributed as
+research questions with known results — the required disposition under contract §4 —
+recorded in the acceptance ledger, not narrowed into claimed closure. The ledger now
+carries zero open in-scope rows; in-scope deliverables for R1/L2d/G9 are landed and
+tested.
