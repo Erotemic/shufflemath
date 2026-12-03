@@ -56,8 +56,52 @@ axiom audit has been executed at the closure HEAD (fba2a79, zero `sorryAx`,
 byte-identical to the recorded table — see the audit doc), and the
 docs/exports/tests refresh is recorded in the closure matrix.
 
-**Still open / not claimed:** a universal actual-TV optimum (out of scope),
-and the full repository-final-completion contract remains in progress (the
+**Where work stands (December 2026, updated after tasks 5/6/7/8/9 landed):**
+the repository-final-completion contract is substantially complete. Landed and
+compiled/exact-rational-verified since the last README update:
+
+- **Task 5 (R2/R3 — finite imperfect/robust models):** exact tables at
+  N=52/49/50/99 (`experiments/exact_tables.py`); biased IID categorical-label
+  model — zero-probability labels, p=0/1 edges, varying passes, interval
+  bounds (`experiments/biased_labels.py` + `tests/test_biased_labels.py`);
+  general cut-size law — normalized finite word law (Vandermonde), exact
+  Fubini/TV identity, pushforward comparison (`experiments/cut_size_law.py` +
+  `tests/test_cut_size_law.py`); clumpy/dealer/correlated source-word model —
+  history-conditional generator, order-preserving interleaving, finite
+  discrepancy bound, conservative perturbation guarantee
+  (`experiments/clumped_sources.py` + `tests/test_clumped_sources.py`); robust
+  finite protocol bounds — parameter sets/mixtures, intervals, failure/unknown
+  status, sensitivity grid (`experiments/robust_bounds.py` +
+  `tests/test_robust_bounds.py`). All exact-rational; not Lean theorems.
+- **Task 6 (G9 — spectral / first-mode / lower-bound diagnostics):**
+  first-mode lower bounds for arbitrary pile configs
+  (`experiments/spectral_first_mode.py` + `tests/test_spectral_first_mode.py`);
+  exact first-mode identity verified at every admissible state + finite spectral
+  comparison + synchronous-coupling comparison
+  (`experiments/spectral_higher_mode.py` + `tests/test_spectral_higher_mode.py`);
+  full attribution of established vs genuinely open items
+  (`docs/planning/research-questions-g9.md`). The higher-mode/spectral-gap and
+  mixing-time lower bounds remain genuinely open research questions — stated as
+  such, not placeholders.
+- **Task 7 (measurement/timing):** `experiments/timing_schema.py` +
+  `experiments/timing_analysis.py` + `docs/timing_study.md` — strict validator,
+  schema v1, synthetic fixtures, per-action cost, session roll-up, protocol
+  predictions, Markdown/JSON report. Tests: `tests/test_timing_schema.py` (20),
+  `tests/test_timing_analysis.py` (7).
+- **Task 8 (recommendation CLI):** `experiments/recommend_cli.py` — presets for
+  40/52/60/99 + arbitrary configs, Pareto frontier, ordered physical steps,
+  machine-readable JSON export, synthetic-cost labeling (no fabricated real
+  measurements). Tests: `tests/test_recommend_cli.py` (9).
+- **Task 9 (visualizations rendered + verified):** full 155-scene study course
+  rendered (`make study`), glossary deck rendered in dark + light with handout
+  export (`renders/shufflemath-glossary{,-light}.{html,pdf,handout.pdf}`), all
+  lint/test/preflight green (31 tests). Render artifacts are gitignored by design.
+
+**Still open / not claimed:** a universal actual-TV optimum (out of scope);
+the deterministic ideal reset-before-cut law `U D_i H = Q_i U` (R1, task 3.2 —
+see the ledger); higher-mode spectral identification, full spectral gap, and
+mixing-time lower bounds (G9 — see `docs/planning/research-questions-g9.md`);
+the full repository-final-completion contract remains in progress (the
 living ledger records exactly which rows are open, in-progress, or blocked —
 nothing is excluded just because it was not in a prior bounded campaign).
 The compiled certificates are about the stated model and finite-deck
