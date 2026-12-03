@@ -13,9 +13,13 @@ literature, exact rational computation, and Lean 4 formalization.
 
 ## Where work stands (December 2026)
 
-**Start new formalization work at [docs/agent_handoff.md](docs/agent_handoff.md),
-then use the [acceptance matrix](docs/planning/2026-11-29-closure-acceptance-matrix.md)
-as the current L0–L6 queue.** Older October-era notes are historical references.
+**Start new work at [docs/agent_handoff.md](docs/agent_handoff.md), then use
+the [final repository acceptance ledger](docs/planning/final-repository-acceptance.md)
+for the complete obligation-by-obligation status.** The binding contract for the
+current run-to-done campaign is
+[docs/planning/goals/2026-12-03-repository-final-completion.md](docs/planning/goals/2026-12-03-repository-final-completion.md)
+(F1–F5, G0–G8, C0–C8, L0–L6, R1–R5, G9). The older L0–L6 closure matrix is history,
+not the current queue.
 
 The literature-informed L0–L6 campaign has landed, in canonical source:
 
@@ -53,10 +57,10 @@ byte-identical to the recorded table — see the audit doc), and the
 docs/exports/tests refresh is recorded in the closure matrix.
 
 **Still open / not claimed:** a universal actual-TV optimum (out of scope),
-ProfileCount/A1.2 (operator-excluded; keep the WIP), and the full core-row
-reconciliation with semantic evidence recorded in the closure matrix
-(L6 core row open; C8 docs/exports/tests partially recorded). The
-compiled certificates are about the stated model and finite-deck
+and the full repository-final-completion contract remains in progress (the
+living ledger records exactly which rows are open, in-progress, or blocked —
+nothing is excluded just because it was not in a prior bounded campaign).
+The compiled certificates are about the stated model and finite-deck
 semantics — not about human shuffle behaviour (empirical fitting is out
 of scope).
 
@@ -94,10 +98,10 @@ scoped 2,401-candidate pair certificate, use:
 ./dev/verify_next_phase.sh --pair
 ```
 
-A plain `lake build` uses `Shufflemath.lean` and does not compile all
-optional modules. Do not habitually run `lake update` in a pinned checkout:
-the legacy `dev/verify.sh` invokes it, so use the targeted script instead.
-Independent exact references and tests:
+(`dev/verify.sh` remains as the plain `lake build` + pytest path and no longer
+invokes `lake update`.) A plain `lake build` uses `Shufflemath.lean` and does
+not compile all optional modules. Do not habitually run `lake update` in a
+pinned checkout. Independent exact references and tests:
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -124,7 +128,9 @@ unconditional full-deck or human-shuffle guarantees.
 - **[docs/agent_handoff.md](docs/agent_handoff.md):** exact restart task,
   current proof queue and acceptance rules for a new/less experienced
   agent.
-- **[docs/planning/2026-11-29-closure-acceptance-matrix.md](docs/planning/2026-11-29-closure-acceptance-matrix.md):** the current L0–L6 acceptance checklist and gate status.
+- **[docs/planning/final-repository-acceptance.md](docs/planning/final-repository-acceptance.md):** the single canonical living ledger — every obligation, its acceptance criterion, dependencies, status, and evidence.
+- **[docs/planning/goals/2026-12-03-repository-final-completion.md](docs/planning/goals/2026-12-03-repository-final-completion.md):** the binding verification contract for the current run-to-done goal.
+- [docs/planning/2026-11-29-closure-acceptance-matrix.md](docs/planning/2026-11-29-closure-acceptance-matrix.md): the historical L0–L6 closure matrix (not the current queue).
 - **[docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md](docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md):** the current closure-order guide.
 - [docs/lean_plan.md](docs/lean_plan.md): historical theorem roadmap (F1-F5, older gate order); not the current queue.
 - [docs/commander_fiber_disintegration.md](docs/commander_fiber_disintegration.md):
