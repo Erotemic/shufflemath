@@ -127,6 +127,7 @@ public import Shufflemath.FiniteDeck.ProjectedBound
 public import Shufflemath.FiniteDeck.RandomCutMixture
 public import Shufflemath.FiniteDeck.FiberResetKernel
 public import Shufflemath.FiniteDeck.IdealResetBridge
+public import Shufflemath.FiniteDeck.IdealResetCut
 public import Shufflemath.FiniteDeck.TieRankEquiv
 public import Shufflemath.FiniteDeck.TwoPileComposition
 public import Shufflemath.FiniteDeck.RandomCutSchedule

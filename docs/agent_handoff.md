@@ -45,16 +45,19 @@ execution. Landed this tranche:
 - **Task 3.2 companion:** deterministic fixed-size cut laws (involution TV=0, uniform-law
   preservation TV=0, pre/post membership TV=1, different-k TV=1) —
   `experiments/deterministic_cut_laws.py` + `tests/test_deterministic_cut_laws.py` (7 tests).
-  **The Lean ideal reset-before-cut law `U D_i H = Q_i U` remains genuinely open** (R1,
-  task 3.2) — a new Lean theorem not in the repo; surfaced honestly, not closed by narrowing
-  the contract.
+  **Task 3.2 LANDED (2026-12-03):** `Shufflemath/FiniteDeck/IdealResetCut.lean` — the exact
+  ideal reset-before-cut law `U D_i H = U` (composition: cut preserves the uniform law, then
+  the reset leaves it uniform) plus the exact allocation-preservation identity, the fiber-card
+  mass identity, kernel idempotency, uniform-stationarity, and the repeated-composition law.
+  The deeper identity `U D_i H = Q_i U` (deterministic cut vs uniform subset exchange —
+  needs the C2-orbit / HandSecrecy transport) remains genuinely open (R1).
 - **Task 10 (docs refresh):** README (final-system status), findings.md (December 2026
   spectral-attribution section), problem.md (first-mode spectral statement now proved in
   Lean), measurement.md (task 7 status), literature.md (clumped-model companion),
   popular_communication.md (task 8 CLI status), study_course.md (task 9 render status),
   crosswalk (December 2026 attribution note).
 
-Open: Task 3.2 (deterministic fixed-cut ideal reset law — genuinely open Lean work), Task 12 (final gates + acceptance-matrix closure + final audit). Hygiene (11), measurement (7), recommendation CLI (8), visualizations (9), docs refresh (10) all complete.
+Open: Task 3.2-remainder (uniform subset exchange after ideal reset vs deterministic cut — genuinely open Lean work), Task 12 (final gates + acceptance-matrix closure + final audit). Hygiene (11), measurement (7), recommendation CLI (8), visualizations (9), docs refresh (10) all complete.
 
 The 2026-11-29 closure matrix below is history, not the current queue.
 
@@ -791,3 +794,32 @@ Use the pinned toolchain. Targeted `lake build Shufflemath.<Module>` and reverse
   - Axioms: trio-only (`propext`/`Classical.choice`/`Quot.sound`); zero `sorryAx`.
   - Full build green at HEAD (9098 jobs, 0 errors); the mixed-k histogram kernel test suite passes (3 passed).
 - **Not yet landed**: the full C1b quotient-mass statement — the sum over outgoing profiles `(a, b)` of `∏ j choose (H_i,j) a_j × ∏ j choose (H_j,j) b_j` (times the distance weight for cell `(l,h)`) — remains open. The pieces needed (outgoing-profile product-of-binomials, profile-update identity) are now in the file.
+
+## Checkpoint — 2026-12-03 (task 3.2: exact ideal reset-before-cut law)
+
+**Landed `Shufflemath/FiniteDeck/IdealResetCut.lean`** (aggregator-wired in `Shufflemath.lean`;
+full build green, 9103 jobs; sorry-free; standard axioms only — `propext, Classical.choice,
+Quot.sound`). Six exact theorems:
+
+- `apply_sourceIdealResetKernel_mass_eq_fiberCard_inv_mul_marginal` — the ideal reset law's
+  mass at any deck is `fiberCard(obsAlloc d)⁻¹ · marginal(obsAlloc d)` (fiber-mass/inverse-size
+  reweighting).
+- `apply_sourceIdealResetKernel_map_obsAlloc` — allocation preservation: the ideal reset of
+  any law leaves the observed allocation marginal unchanged.
+- `sourceIdealResetKernel_idempotent` — the ideal reset kernel is idempotent (reset twice =
+  reset once at the law level).
+- `uniformDist_apply_sourceIdealResetKernel` — uniform-stationarity: `apply uniformDist H =
+  uniformDist` (the `U H = U` leg).
+- `uniformDist_deterministicCut_then_idealReset` — **the exact reset-before-cut law**:
+  uniform deck → deterministic cut → ideal reset = uniform deck (`U D_i H = U`). The cut
+  preserves the uniform law (`uniformDist_apply_deterministicCutKernel`), and the reset then
+  leaves it unchanged.
+- `uniformDist_deterministicCut_then_idealReset_repeated` — the repeated-composition law:
+  cut-then-reset applied twice still leaves the uniform law — the pre/post comparison (law
+  before the cut ≡ law after the reset) is idempotent at the law level.
+
+Pre/post comparison: the law before the cut is uniform, the law after the cut is uniform, and
+the law after the reset is uniform — the protocol is idempotent. The deeper identity
+`U D_i H = Q_i U` (deterministic cut vs uniform subset exchange — needs the C2-orbit /
+HandSecrecy transport; no `subsetExchangeKernel`-vs-`twoPileSwap` identity exists in the repo)
+remains genuinely open, recorded in the R1/L2d rows, not narrowed away.
