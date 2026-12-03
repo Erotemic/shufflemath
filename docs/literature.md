@@ -381,7 +381,15 @@ subject to distance(delta_start K_sigma, Uniform) <= epsilon.
 ```
 
 The GSR working-set version is the clean first target. The clumpy-human
-version is the more realistic follow-on.
+version is the more realistic follow-on — and is now substantially landed as a
+finite-model companion (task 5.4, `experiments/clumped_sources.py`): the
+history-conditional Markov generator, the order-preserving interleaving, the
+finite discrepancy bound (TV clumped vs IID), and the conservative
+perturbation guarantee (composed TV ≤ source δ) are all computed exactly in
+rational arithmetic and tested. The clumped/dealer/correlated model remains
+finite-model research (not a compiled Lean theorem); the honest nonlinear-
+composition claim that these models describe real human shuffles remains an
+empirical, not a mathematical, question.
 
 On the empirical side, the November 2026 search found substantial prior
 work on ordinary 52-card riffles and permutation capture. We did not
