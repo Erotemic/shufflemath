@@ -203,6 +203,23 @@ None — no `sorryAx`, no new custom axiom, no axiom family beyond the trio and 
 
 Fourth re-run of the probe at the final closure HEAD: byte-identical to the `a947aaf` table (zero `sorryAx`, zero errors, 28 declarations, trio-only except the three unconditional-witness theorems + one documented closed-scalar `native_decide` axiom). Recorded artifact: `/tmp/audit_final_out4.txt`.
 
+### Final gate re-run at HEAD `daba72b` (2026-12-03, task 12.2 — final verification gate)
+
+Both audit probes re-run at the final pre-audit HEAD:
+
+- **45-declaration headline probe** (`/tmp/probe_final_audit.lean`, one-shot, not
+  committed): zero `sorryAx`, zero errors, byte-identical to the recorded baseline —
+  trio-only for 42 declarations; the three unconditional-witness certificates
+  (`randomCutSchedule_tv_lt_one_thousandth`, `_unconditional`, `_cost_and_tv`) are
+  trio + the single documented closed-scalar
+  `Shufflemath.FiniteDeck.Optimizer.projectedPreError_simple_scalar_99_50_49._native.native_decide.ax_1_1✝`.
+  Artifact: `/tmp/audit_final_out_final.txt`.
+- **15-declaration closure probe** (`/tmp/probe_audit.lean`): zero `sorryAx`, zero errors —
+  trio-only except `sixCard_scalar_bound` / `sixCard_below_thousandth` (trio +
+  `sixCard_scalar_bound._native.native_decide.ax_1_1✝`). Artifact: `/tmp/audit_closure_final.txt`.
+
+No new axiom family, no new native_decide axiom, no sorryAx — the final gate is recorded.
+
 ### Confirmation re-run at HEAD `a947aaf` (2026-12-02, final closing lineage)
 
 Third re-run of the probe at the current final HEAD: byte-identical to the `9dc951b` table (zero `sorryAx`, zero errors, trio-only except the three unconditional-witness theorems + one documented closed-scalar `native_decide` axiom). Recorded artifact: `/tmp/audit_final_out3.txt`.
