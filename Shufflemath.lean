@@ -57,6 +57,8 @@ public import Shufflemath.FiniteDeck.PileTelescope
 public import Shufflemath.FiniteDeck.PhysicalProtocol
 public import Shufflemath.FiniteDeck.TerminalCertificate
 public import Shufflemath.FiniteDeck.SixCardWitness
+public import Shufflemath.FiniteDeck.PhysicalBiasedBridge
+public import Shufflemath.FiniteDeck.HeterogeneousSchedule
 public import Shufflemath.FiniteDeck.UniformExchange
 public import Shufflemath.FiniteDeck.HistogramKernel
 public import Shufflemath.FiniteDeck.A1Witness

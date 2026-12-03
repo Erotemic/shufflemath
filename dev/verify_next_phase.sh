@@ -130,7 +130,9 @@ lake build \
   Shufflemath.FiniteDeck.PileTelescope \
   Shufflemath.FiniteDeck.PhysicalProtocol \
   Shufflemath.FiniteDeck.TerminalCertificate \
-  Shufflemath.FiniteDeck.SixCardWitness
+  Shufflemath.FiniteDeck.SixCardWitness \
+  Shufflemath.FiniteDeck.PhysicalBiasedBridge \
+  Shufflemath.FiniteDeck.HeterogeneousSchedule
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace
