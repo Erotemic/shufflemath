@@ -358,4 +358,36 @@ theorem deterministicFixedCut_minimal_protocol_bound :
     fourPhaseCutBudget fourPhaseMinimalSchedule < (1 : Rat) / 1000 :=
   fourPhaseCutBudget_minimal_lt_thousandth
 
+/-! ## 5. The concrete 99-card costed protocol (operational instantiation) -/
+
+/-- **Concrete operational instantiation.** The abstract costed 4-phase protocol, with
+    the concrete 99-card cut kernel (`deterministicFixedCutKernel99 k hk0 hk1`), has the
+    concrete cost `3 * c_cut + 187 * c_riffle` (minimal schedule) and
+    `3 * c_cut + 188 * c_riffle` (balanced schedule). The cut is the concrete 99-card
+    ordered-deck cut and the riffles are the same per-phase local riffles used by the
+    three-exchange terminal certificate. -/
+theorem deterministic99_minimal_protocol_cost (k : Nat) (hk0 : k ≤ 50) (hk1 : k ≤ 49)
+    (c_riffle c_cut : Rat) (hr : 0 ≤ c_riffle) (hc : 0 ≤ c_cut) :
+    CostedKernel.protocolCost
+      (deterministicCutProtocol (deterministicFixedCutKernel99 k hk0 hk1)
+        (deterministicFixedCutKernel99 k hk0 hk1) c_riffle c_cut hr hc fourPhaseMinimalSchedule)
+      = 3 * c_cut + 187 * c_riffle :=
+  deterministicCutProtocol_minimal_cost _ _ _ _ _ _
+
+/-- The balanced 99-card schedule: `3 * c_cut + 188 * c_riffle`. -/
+theorem deterministic99_balanced_protocol_cost (k : Nat) (hk0 : k ≤ 50) (hk1 : k ≤ 49)
+    (c_riffle c_cut : Rat) (hr : 0 ≤ c_riffle) (hc : 0 ≤ c_cut) :
+    CostedKernel.protocolCost
+      (deterministicCutProtocol (deterministicFixedCutKernel99 k hk0 hk1)
+        (deterministicFixedCutKernel99 k hk0 hk1) c_riffle c_cut hr hc fourPhaseBalancedSchedule)
+      = 3 * c_cut + 188 * c_riffle :=
+  deterministicCutProtocol_balanced_cost _ _ _ _ _ _
+
+/-- The concrete 99-card protocol (minimal schedule) passes the exact
+    collision-sum sufficient bound `< 1/1000` — the headline certificate of the
+    R1 99-card deterministic fixed-size protocol. -/
+theorem deterministic99_minimal_protocol_bound :
+    fourPhaseCutBudget fourPhaseMinimalSchedule < (1 : Rat) / 1000 :=
+  fourPhaseCutBudget_minimal_lt_thousandth
+
 end Shufflemath.FiniteDeck
