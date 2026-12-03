@@ -15,65 +15,38 @@ Every agent-authored commit must carry a `Co-authored-by:` trailer naming the ex
 
 ## Active roadmap and next task
 
-- **Standing operator direction:** read `docs/standards/autonomous-goal-execution.md`. Resolve false intermediate conjectures autonomously, continue independent open tasks instead of requesting routine decisions, and preserve the actual acceptance contract. This does not override explicit holds, hard stops, or harness approval requirements.
-- **Latest recovery guide:** `docs/planning/proof-strategies/2026-12-01-projection-recovery-and-closure.md`. Distinguish projected prefix TV from full rank-permutation TV; prioritize the actual L5 operational certificate and remaining G5-G8.
-
-- **Current queue:** `docs/agent_handoff.md` →
-  `docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md`.
-  Use the `docs/planning/2026-11-29-closure-acceptance-matrix.md` to track
-  the existing operator-confirmed L0–L6 goal, including the remaining
-  nondeferred G0–G8 obligations. Reconcile with live HEAD before work.
-- The completion checkpoint at ba7ae4a was rejected. A milestone, clean
-  working tree, passing tests or audit of a subset is not goal completion.
-  Do not re-prove the landed 43/32-riffle, exact TV or selection-fold results.
-  Do not park G7 or narrow other core gates without operator authorization.
-- The existing run-to-done goal governs continuation and recovery; its
-  explicit holds and hard stops remain authoritative. On compaction recover
-  the next open matrix row, continue independent work when a proof stalls,
-  and preserve completed artifacts. Do not alter `.pi-glla` from these docs.
-- `docs/lean_plan.md`, `docs/autonomous_lean_build.md`, `docs/formalization_next_phase.md`
-  and earlier dated handoffs contain historical mathematical context, not
-  alternative active task queues or inherited session deadlines. Read only
-  the referenced relevant sections. The earlier follow-up guides have been
-  retired; their full text remains in Git and their regression checks remain.
+- **Final completion contract:** `docs/planning/goals/2026-12-03-repository-final-completion.md`
+  is the binding verification contract for goal `20261203162023-wiz03m`. It supersedes all
+  earlier narrow goal boundaries and the old ProfileCount/A1.2 deferral. Do not create a
+  replacement goal, park obligations, or narrow scope.
+- **Living ledger:** `docs/planning/final-repository-acceptance.md` is the single completion
+  ledger (stable IDs, statuses, evidence). Update it as rows close; never edit it to hide work.
+- **Current working state:** see the task list in the active goal (`/list`/`/goal` state) and
+  the ledger; prior dated handoffs in `docs/agent_handoff.md` are history, not queue instructions.
+- **Standing operator direction:** read `docs/standards/autonomous-goal-execution.md`. Resolve
+  false intermediate conjectures autonomously, continue independent open tasks instead of
+  requesting routine decisions, and preserve the actual acceptance contract. This does not
+  override explicit holds, hard stops, or harness approval requirements.
+- **Build/verify before touching Lean:** `lake exe cache get`, then
+  `lake build Shufflemath` (aggregator) and `./dev/verify_next_phase.sh` (gate; do not use
+  `dev/verify.sh` — it runs `lake update` and mutates the manifest). The expensive exhaustive
+  pair certificate is opt-in: `./dev/verify_next_phase.sh --pair`.
 
 ## Build and verify
 
 ```bash
 cd ~/code/shufflemath
 lake exe cache get
-lake build \
-  Shufflemath.CommanderFiberWitness \
-  Shufflemath.FiberDisintegration \
-  Shufflemath.PhysicalExchangeReduction \
-  Shufflemath.CommanderFullDeckDisintegration \
-  Shufflemath.CommanderFiberCount \
-  Shufflemath.CommanderFiberMembership \
-  Shufflemath.CommanderMembershipKernels \
-  Shufflemath.CommanderMembershipOrbits \
-  Shufflemath.CommanderDeckGSR \
-  Shufflemath.CommanderPhysicalExchange \
-  Shufflemath.CommanderMarkedRightCount \
-  Shufflemath.CommanderA3Kernel
-./dev/verify_next_phase.sh
+lake build Shufflemath          # canonical aggregator (all public modules)
+./dev/verify_next_phase.sh      # full targeted gate (adds the targeted module list + Python tests)
 ```
 
 The toolchain and Mathlib versions are pinned (`lean-toolchain`,
 `lake-manifest.json`). Prefer `lake exe cache get` before every targeted
-`lake build`. `Shufflemath.lean` intentionally omits some optional modules,
-so plain `lake build` does not prove the whole new tranche builds.
-The legacy `dev/verify.sh` calls `lake update`: do not use that as the
-normal incremental verification path. The expensive exhaustive pair
-certificate is opt-in: `./dev/verify_next_phase.sh --pair`.
-
-The library uses Lean 4.34's **`module`** system: every `Shufflemath/*.lean`
-and the `Shufflemath.lean` aggregator start with a `module` header, use
-`public import`, and wrap their body in an `@[expose] public section`. Keep new
-or edited Lean files in that shape — the exact recipe (why `@[expose]`, why
-`public import`, `native_decide`'s dual `public meta import`, the ban on
-`private` inside `@[expose]` sections, and end-of-file scope auto-close) is
-documented in `docs/agent_handoff.md`. `lakefile.lean` stays a plain Lake DSL
-file (no `module`).
+`lake build`. The library uses Lean 4.34's **`module`** system: every
+`Shufflemath/*.lean` and the `Shufflemath.lean` aggregator start with a `module`
+header, use `public import`, and wrap their body in an `@[expose] public section`.
+Keep new or edited Lean files in that shape.
 
 ### Lean proof development and diagnostic output
 
@@ -214,3 +187,54 @@ given.
   It is offline and idempotent, and it reads the committed `.llm_resource_tally/settings.json`
   policy.
 <!-- END llm_resource_tally -->
+
+<!-- BEGIN lean-ctx extension section (harness-managed; do not remove) -->
+# LeanCTX (lean-ctx) — Context Gateway tools for Pi
+
+This project uses the **pi-lean-ctx** extension. It exposes `ctx_*` tools backed by **lean-ctx**,
+and runs an embedded MCP bridge (on by default) that holds a **persistent session cache**.
+LeanCTX selects task-relevant context, applies supported controls and records observable context operations.
+
+## What to do (as Pi agent)
+
+Prefer the `ctx_*` tools over Pi's built-ins — only the `ctx_*` tools are compressed and cached;
+the native `read`/`bash`/`grep`/`find`/`ls` are **not** routed through lean-ctx in additive mode.
+
+| Prefer | Over (native) | Why |
+|--------|---------------|-----|
+| `ctx_read` | `read`, `cat`/`head`/`tail` | Cached + compressed; eligible unchanged re-reads return compact references |
+| `ctx_shell` | `bash` | Command-specific output shaping |
+| `ctx_search` | `grep` | Compact, ranked matches |
+| `ctx_glob` | `find` | Compressed, .gitignore-aware file matching |
+| `ctx_tree` | `ls` | Compact directory maps |
+
+- Use `ctx_shell` for commands with side effects (build/test/git/etc.); set `raw=true` only when exact
+  bytes matter (a diff to apply, hashes, encoded output); for large logs narrow the command
+  (`grep`, `sed -n 'A,Bp'`, `head`/`tail`) instead.
+- Use `ctx_read` with `mode=anchored` for files you will edit, then patch by anchor via
+  `ctx_patch` (reachable through `ctx_call` in the default `lean` profile) — no old-text echo.
+  For line ranges pass `offset`/`limit` (aliases of `start_line`) or `mode=lines:N-M` — all cached
+  through the bridge, so repeated reads stay cheap.
+
+## Advanced lean-ctx commands
+
+Prefer the `lean_ctx` tool (installed by the extension) to run `lean-ctx` directly:
+
+- `lean-ctx overview`
+- `lean-ctx session …`
+- `lean-ctx knowledge …`
+- `lean-ctx gain` / `lean-ctx stats` (terminal summary; the user's full views: `lean-ctx cockpit`)
+- `lean-ctx index …`
+
+## MCP bridge
+
+The embedded bridge is on by default and shows up in `/lean-ctx` (it reports `connected` plus a
+tool count). To force the one-shot CLI path (no cross-call cache), set `LEAN_CTX_PI_ENABLE_MCP=0`.
+
+<!-- lean-ctx -->
+## lean-ctx
+
+lean-ctx is active — the MCP tools replace native equivalents.
+Full rules: LEAN-CTX.md (open on demand — do not auto-load).
+<!-- /lean-ctx -->
+<!-- END lean-ctx extension section -->

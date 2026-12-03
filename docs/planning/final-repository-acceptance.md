@@ -1,0 +1,146 @@
+# Final repository acceptance ledger — Shufflemath
+
+**Contract:** `docs/planning/goals/2026-12-03-repository-final-completion.md` (the binding
+verification contract for goal `20261203162023-wiz03m`). This file is the single living
+completion ledger. Every substantive baseline obligation from the contract has a stable ID,
+a source locator, a precise acceptance criterion, dependencies, a status, and an evidence
+slot. Cross-reference duplicates rather than dropping them.
+
+**Baseline:** HEAD `49e0fee` (2026-12-03, contract commit). Statuses below are the initial
+triage; update them as rows close. Prior closure records (`docs/planning/2026-11-29-closure-acceptance-matrix.md`,
+`docs/planning/reviews/2026-11-29-headline-certificates-axiom-audit.md`) are preserved as
+history and cross-referenced, not re-litigated.
+
+## Status legend
+
+`OPEN` | `IN_PROGRESS` | `BLOCKED` | `VERIFIED` | `SUPERSEDED_WITH_EVIDENCE` |
+`REFUTED_WITH_EVIDENCE` | `EXTERNAL_INPUT_ONLY`
+
+The last three statuses require exact evidence (replacement theorem/implementation,
+reproducible counterexample, or finished input interface + precise unavailable input).
+No new agent-authored exclusions. A successful goal completion requires **zero** open,
+in-progress, or blocked in-scope implementation/proof obligations.
+
+## How to read this ledger
+
+Rows are organized by class. Each row: stable ID | source | obligation | status | evidence.
+Evidence slots are completed by commit-linked records; "evidence:" cells must name theorem
+name(s), quantified assumptions, build/test command + result, and reviewed HEAD.
+
+---
+
+## A. Core mathematics — F1–F5 / G0–G8 (verified; carried forward from prior closures)
+
+| ID | Source | Obligation | Status | Evidence |
+|---|---|---|---|---|
+| F1 | `docs/problem.md` | Finite decks, membership, allocations, histograms: exact lumping, uniform disintegration | VERIFIED (prior) | `G1–G2` rows below; aggregator build at `fba2a79` |
+| F2 | same | Exact label-fiber counts and disintegration | VERIFIED (prior) | `G2` |
+| F3 | same | Membership exchange semantics | VERIFIED (prior) | `G1/G2`; `SubsetExchange` |
+| F4 | same | BL refinement / physical local kernels | VERIFIED (prior) | `G4`; `BLRefinement` |
+| F5 | same | Mixing bounds / quantitative protocol | VERIFIED (prior, see open rows) | `G6`; `MixingBound`; note F5/`perDeckBridge` mixed-k flagged in `docs/lean_plan.md` — re-check |
+| G0/C0 | roadmap §5, `dev/verify_next_phase.sh` | Aggregator + targeted gate green | VERIFIED (prior) | `lake build Shufflemath` 9090 jobs clean at `bd32e81`; gate green at `fba2a79` |
+| G1 | roadmap §5 | Minimal finite deck; N=0/m=0/m=N | VERIFIED (prior) | `TwoPile`, `G1EdgeCases`, `AllocationProjection` |
+| G2 | roadmap §5 | Fiber counts and uniform lift; Commander specialization | VERIFIED (prior) | `TwoPileFiber`, `HistogramFiber`, `MultiPileFiber` |
+| G3 | roadmap §5 | Universal exchange incl. k=0 | VERIFIED (prior) | `SubsetExchange`, `PhysicalSwap`, `FixedPairExchange` |
+| G4 | roadmap §5 | Macro intertwining; A3 / physical local | VERIFIED (prior) | `BLRefinement`, `OracleRefinement`, `PhysicalRefinement` |
+| G5 | roadmap §5 | Multi-pile algebra (margins, stationary mass) | VERIFIED (prior) | `Piles`, `Histograms`, `HistogramCounts`, `TwoPileHist`, `FeasibleTable`, `ThreePileExample`; **C1 histogram quotient mass deferred → see A1.2-PROFILE row** |
+| G6 | roadmap §5 | Local-GSR lift; per-pile embedding; telescopes | VERIFIED (prior) | `LocalEmbed`, `PileTelescope`, `DobrushinDecay`(+99), `Gate6*` |
+| G7 | roadmap §5 | Capacity changes; toy dealing; toy schedule | VERIFIED (prior) | `ChangingPiles`, `DealDraw`, `DealBatch`, `ToySchedule` (N=12) |
+| G8 | roadmap §5 | Certificates; commuting squares; bounded fold | VERIFIED (prior) | `PositionSwapCommute`, `CostCertificate`, `TerminalCertificate`, `Optimizer`; mixed-k composition landed |
+| G9 | roadmap §5 / contract §4 | Higher-mode spectral/mixing diagnostics | OPEN | **MISSING** — `BernoulliLaplaceFirstMode.lean` (closed first-mode identity) exists; no `Spectral*.lean`; no higher-mode/mixing-window/lower-bound theorem. Revisit under Task 6 |
+
+## B. Closure core — C0–C8
+
+| ID | Source | Obligation | Status | Evidence |
+|---|---|---|---|---|
+| C0 | master plan §1 | Core finish line (all G0–G8) | VERIFIED (prior) | 2026-11-29 matrix + audit at `fba2a79` |
+| C1 | master plan §1 / contract §2 | **ProfileCount/A1.2**: general selected-color profile count, transport along `mapPickEquiv`, arbitrary-pile/arbitrary-color fixed-pair histogram quotient mass = guarded product-of-binomial sum; executable reduced evaluator + semantic correspondence; 3+ piles/3+ colors, zero categories, k=0, 2-pile BL specialization | **OPEN — reopened by contract §2** | WIP `Shufflemath/FiniteDeck/ProfileCount.lean` (361 lines, untracked, sorry-free: `profileFamily_card`, `pickProfileFamily_card`) — not imported, no evaluator, no extended test matrix |
+| C2 | master plan | Physical fixed-pair subset-exchange observation square | VERIFIED (prior) | `PhysicalFixedPair.physicalFixedPairKernel_obsAlloc_square` |
+| C3 | master plan | Heterogeneous runs; terminal-error theorems | VERIFIED (prior) | `HeterogeneousSchedule.obsAlloc_compList`, `heteroRun_tv_le`, `physicalPileProtocol_tv_le_telescopeBound_add_marginal` |
+| C4 | master plan | Exact-TV budget / 66-riffle certificate | VERIFIED (prior) | `RandomCutSchedule` / `CommanderBridge` unconditional 66-riffle; audit at `11033f1` |
+| C5 | master plan | Position-swap commuting square + bound | VERIFIED (prior) | `PositionSwapCommute` |
+| C6 | master plan | Capacity-changing transfers, conditional law | VERIFIED (prior) | `IndexedTransfer`, `TransferSlot`, `TransferBridge`, `TransferUniformLaw` |
+| C7 | master plan | Bounded optimizer (fixed 3-exchange family) | **PARTIAL — contract §3 reopens** | `Optimizer.lean` (fold over (r,s) pairs, bounded family, weighted cost); mixed-family search NOT implemented — see OPTIMIZER-MIXED row |
+| C8 | master plan §2 | Final documentation + exports | OPEN | README/handoff/matrix refreshed at `fba2a79`; needs final-revision refresh |
+
+## C. Literature core — L0–L6
+
+| ID | Source | Obligation | Status | Evidence |
+|---|---|---|---|---|
+| L0 | handoff §L0 | Manifest/attribution; crosswalk | VERIFIED (prior) | `docs/related_work/`, `references.bib`; refresh at closure |
+| L1 | handoff §L1 | Operational 43-riffle | VERIFIED (prior) | `RiffleSchedule.riffleSchedule_22_21_cost_and_certificate` |
+| L2 | handoff §L2 | Lift/disintegration/shell/finite pre/post | VERIFIED (prior) | 2026-11-29 matrix rows L2a–L2d; `FiniteDeck/Redistribution.lean` |
+| L2d-multi | handoff §L2d | **Deterministic fixed-cut protocol** (not random-size) | **OPEN — contract §2** | Only random-size cut (`RandomCutSchedule`, `RandomCutBridge`) + structural/kernel-law forms (`Redistribution`, `DestAllocComposition`, `MultiPhaseTelescope`) exist; no finite ordered-deck execution, no explicit costed 99-card deterministic fixed-size protocol, no repeated-cut comparison, no projection lower bound for deterministic cut |
+| L3a/b | handoff §L3 | Shifted subset counts; Eulerian recurrence | VERIFIED (prior) | `card_admissible_seq`, `countDesc_eq_semanticDescentCount` |
+| L3c | handoff §L3c | Exact TV + oriented physical kernels; 43/32/17 witnesses | VERIFIED (prior) | `EulerianBridge`, `ExactTV`, `LabelFiberCount`, `DirectBaseline`, `RiffleSchedule`; aggregator-wired (`Shufflemath.lean:107`) |
+| L4 | handoff §L4 / contract §3 | Bounded optimizer incl. selection + cost/frontier | **PARTIAL** | See C7 + OPTIMIZER-MIXED row |
+| L5 | handoff §L5 | Projection bounds + biased IID | VERIFIED (prior) | `PreResetProjection`, `PhysicalBiasedBridge`, `ProjectedBound`; §4.4 refuted (documented counterexample) |
+| L6 | handoff §L6 | Core + audit closure | VERIFIED (prior, to refresh at final revision) | `fba2a79` audit; DirectBaseline audit at `11033f1` |
+
+## D. Wider research program — R1–R5 / G9
+
+| ID | Source | Obligation | Status | Evidence |
+|---|---|---|---|---|
+| R1 | master plan §2 / contract §2 | Deterministic cut/resplit protocol, original practical operation: exact ideal reset-before-cut law; finite local perturbation; compare to uniform subset exchange; nontrivial concrete guarantee + actual cost | **OPEN — contract §2** | No deterministic fixed-size-cut execution module; see L2d-multi / Task 3 |
+| R2 | master plan §2 / contract §4 | Exact descent-based GSR TV; exact tables at N=52, 49/50 + representative sizes; compare 43 vs 32 riffles | OPEN | `EulerianBridge`/`LabelFiberCount`/`ExactTV` (exact counts landed); no exact N=52/49/50/99 table generator + cross-check against visualization model, no 43-vs-32 comparison table |
+| R3 | master plan §2 / contract §4 | Biased labels, cut distributions, correlated/clumpy/tail models; conservative bound + model separation | OPEN | Biased IID landed (L5); zero-probability/p=0/1/varying passes/interval bounds NOT landed; clumpy/dealer/correlated word models NOT landed; general cut-size law (uniform conditional interleaving) NOT landed |
+| R4 | master plan §2 / contract §5 | Measurement and reproducible optimizer: versioned schema, raw/estimate separation, analysis, uncertainty | **OPEN — missing** | No measurement/timing/session code; docs only (`docs/measurement.md`, `docs/experimental_plan.md`) |
+| R5 | master plan §2 / contract §5 | README/literature/communication: reconcile citations, public tool outputs, CLI, study course update | **OPEN** | README refreshed at `fba2a79`; no CLI; study course needs final content pass |
+| G9 | roadmap §5 / contract §4 | Higher-mode spectral/mixing diagnostics | OPEN (not a blocker for G0–G8) | See G9 row above; Task 6 |
+
+## E. Software/product surfaces
+
+| ID | Obligation | Status | Evidence |
+|---|---|---|---|
+| OPTIMIZER-MIXED | Mixed-family optimizer: ordered lists of exchange pairs/sizes, variable counts, local riffles, distinct operation classes, costs + feasibility; finite declared search limits; arbitrary finite N/pile configs; state-carrying exact reduced-chain propagation (reuse `g4MacroIntertwining` + C1 histogram quotient); no restart of reduced state; generalize selection fold to actual candidate type (coverage, feasibility, empty-case, min certified cost, Pareto non-domination, exact rational certificates); integrate into maintained production experiments/CLI; example domain k=24,25,26; 0..4 exchanges; 16..23 local counts (7,744 candidates) or comparable; ≥2 cost scenarios that change preferred candidate; mixed-k + non-Commander examples | **OPEN** | `experiments/optimizer_search.py` (fixed r,s), `optimizer_report.py` (four witnesses), `Shufflemath/FiniteDeck/Optimizer.lean:853,1162,1126,1196` (bounded-family fold) — see `dev/inkling-hints/2026-12-02-bounded-closure/check_mixed_exchange.py` as constructive reference, NOT as production proof |
+| MEASUREMENT-SCHEMA | Versioned raw timing/session/protocol schema (action, technique, deck size, layout, k, operations, elapsed units, failures/retries, practice/fatigue, setup, finish, random-size selection/handling); templates + validators; reject invalid/ambiguous; retain raw separately from estimates; synthetic fixtures; timing-study instructions; input path for real data | **OPEN** | docs only (`docs/experimental_plan.md` §3–5; `docs/measurement.md`) |
+| NOTEBOOK-HONESTY | No fabricated human measurements; simulated/assumed inputs labeled | OPEN (discipline) | apply throughout |
+| RECOMMEND-CLI | Interactive/CLI recommendation tool (N, pile sizes, operations, cost table, working size, model/param set, epsilon, search limits, RNG policy, uncertainty); ordered physical steps, final recombination, costs, model, exact/upper-bound/empirical status, comparison + Pareto choices, caveats; support 40/52/60/99 examples + arbitrary valid configs; machine-readable report export; end-to-end tests with example timing data + hypothetical cost inputs | **OPEN** | not implemented |
+| COMPARISON-TABLES | Fair comparison of the four Commander witnesses, deterministic fixed-cut witness, alternative feasible splits, mixed family; independently sampled subsets, fixed positional cuts, randomized-size cuts, full-deck GSR as separate actions; actual external randomness policy, working sizes, setup/finish/transition overhead, size-specific costs, declared epsilon; expected vs worst-case cost for random branches; Pareto tables; cost ratio/break-even at 0.01/0.001/0.05; report no-certificate cases honestly | **OPEN** | `optimizer_report.py` is closest (fixed k=25, 3 exchanges); needs the mixed/deterministic/real-branches comparison |
+
+## F. Visualization/education artifacts
+
+| ID | Obligation | Status | Evidence |
+|---|---|---|---|
+| VIS-RENDER | `visualizations/` — test/lint/preflight, full render of documented decks, slide inspection (numeric/notation/layout/render issues), documented release render/export + handout paths (light/dark), generated media git-ignored, reproducible commands | **OPEN** | README claims finished (155 scenes, 14 decks) but no renders exist; `visualizations/` has 4 unittest files; `docs/visualization_roadmap.md` admits render unverified |
+| OVERLAY | `shufflemath-riffle-title-overlay/` — reconcile unapplied source overlay (likely superseded by in-tree hero scene) | OPEN | overlay tracked, not rendered; needs reconciliation or intentional archival |
+| COURSE | `docs/study_course.md` + `popular_communication.md` — align with final system; no new chapters beyond scope | OPEN | `popular_communication.md`, `study_course.md` |
+
+## G. Hygiene/engineering surfaces
+
+| ID | Obligation | Status | Evidence |
+|---|---|---|---|
+| HYGIENE-LEDGER | This file = single living ledger; AGENTS.md + docs/agent_handoff.md point to final contract + ledger (contract §1) | IN_PROGRESS | contract §1 |
+| HYGIENE-GITIGNORE | .gitignore gaps: `.leanq/`, `.pi-glla/`, `.pi/`, `.pytest_cache/`, `*.bak`, `LEAN-CTX.md` | OPEN | `.gitignore` tracked, incomplete |
+| HYGIENE-JUNK | Classify/remove: 25MB tarball (junk), `AGENTS.md.bak`, `LEAN-CTX.md`, 52 tracked probes, untracked probes/WIP (incl. `.pi-glla/*.lean`), `README_QWEN_UNBLOCK.md` (historical WIP), `.llm_resource_tally/` tracked ledgers | OPEN | scout inventory above |
+| HYGIENE-SCRIPTS | `dev/verify.sh` runs `lake update` (mutates manifest — remove); `--pair` documented (expensive native certificate); classify `dev/inkling-hints/`, `dev/qwen-hints/` (historical WIP, clearly outside production surfaces) | OPEN | scout inventory |
+| HYGIENE-AGENTS | Root `AGENTS.md` working-tree diff (36 insertions/204 deletions vs HEAD) — review before commit | IN_PROGRESS | `git diff` unreviewed |
+| HYGIENE-GIT | Commit policy per repository coauthor rules; clean tracked tree at final gate | OPEN | |
+
+## H. Final verification gate
+
+| ID | Obligation | Status | Evidence |
+|---|---|---|---|
+| GATE-FINAL | Full build (aggregator) + `dev/verify_next_phase.sh` (no-pair) + `--pair` optional-target documented; Python tests + timing/tooling/visualization smoke tests; headline axiom audit incl. documented `native_decide` exceptions; visualization renders recorded; acceptance ledger zero open rows; clean tracked tree | OPEN | |
+| GATE-RECORD | Final acceptance matrix refresh + docs/findings/README state at final SHA; audit doc final | OPEN | |
+
+## Freeze list (baseline obligations; do not narrow)
+
+The following baseline obligations are frozen from the contract and original source documents
+(do not omit or silently exclude them; if a conjecture is false, correct the mathematics and
+record the replacement):
+
+- `docs/problem.md` §2/§5/§7/§8 (incl. deterministic cut as original practical operation)
+- Master plan (`2026-11-28-master-completion-plan.md`): C0–C8; R1–R5; F1–F5
+- Roadmap (`roadmaps/2026-11-15-arbitrary-finite-deck-generalization.md`): G0–G8; G9 finite research targets (T8 §3: lower bounds via first BL mode; §4.2: "not a blocker for finite constructive theorems")
+- Literature handoff (`2026-11-28-literature-proof-handoff.md`): L0–L6; A/B/C/D/E/F companions
+- Contract §2 re-opened: ProfileCount/A1.2 and C1 (do NOT drop the operator-exclusion from prior closures), deterministic fixed-size cut protocol
+- Contract §5/§6: measurement/timing software, recommendation CLI, final docs/visualizations
+
+## New defects discovered during inventory
+
+(populated during the work)
+
+---
+
+_Last updated: baseline `49e0fee` (initial triage)._

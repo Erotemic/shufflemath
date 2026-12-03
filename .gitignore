@@ -8,3 +8,10 @@ __pycache__/
 # >>> llm_resource_tally local state (managed) >>>
 /.llm_resource_tally/local/
 # <<< llm_resource_tally local state (managed) <<<
+
+# Untracked local agent/tooling state
+.leanq/
+.pi/
+.pi-glla/archive/
+.pytest_cache/
+*.bak

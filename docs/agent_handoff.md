@@ -1,3 +1,33 @@
+# Active agent handoff — final repository completion
+
+**Contract:** `docs/planning/goals/2026-12-03-repository-final-completion.md` — the binding
+verification contract for the active run-to-done goal (goal `20261203162023-wiz03m`). It
+supersedes all earlier narrow goal boundaries and the old ProfileCount/A1.2 operator
+exclusion. **Do not create a replacement goal**, park obligations, or narrow scope.
+
+**Living ledger:** `docs/planning/final-repository-acceptance.md` — the single canonical
+completion ledger (stable IDs, dependencies, acceptance criteria, statuses, evidence).
+Update it as rows close; do not edit it to hide work.
+
+**Current state at `49e0fee`:** the 2026-12-02 bounded-closure tranche is landed (all F/G/C/L
+core rows except the explicitly reopened ProfileCount/A1.2 and deterministic fixed-cut).
+The final contract adds: ProfileCount/A1.2 reopen (Task 2), deterministic fixed-size cut
+protocol (Task 3), mixed-family optimizer (Task 4), finite model research (Task 5),
+G9 spectral/lower-bound diagnostics (Task 6), measurement/timing software (Task 7),
+recommendation CLI (Task 8), visualizations render + verification (Task 9), docs refresh
+(Task 10), hygiene (Task 11), and the final gate (Task 12). The 2026-11-29 closure matrix
+below is history, not the current queue.
+
+**Standing operator direction:** read `docs/standards/autonomous-goal-execution.md`. Resolve
+false intermediate conjectures autonomously, continue independent open tasks instead of
+requesting routine decisions, preserve the actual acceptance contract. This does not
+override explicit holds, hard stops, or harness approval requirements. Do not alter `.pi-glla`
+from these docs.
+
+---
+
+# Historical handoff (pre-final-contract; history, not queue)
+
 # Active agent handoff — goal remains open
 
 Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the operator-confirmed L0–L6 campaign, including completion of remaining nondeferred G0–G8. The operator rejected the completion checkpoint. Do not create a replacement goal, park additional obligations, or change harness state. Reconcile with live HEAD; completed work must be reused.
