@@ -132,7 +132,7 @@ For `N=99`, `m=50`, the real-valued zero occurs at
 k = 50*49/99 ~= 24.747...
 ```
 
-so `k=25` is the natural integer candidate. In this repository we treat the formula and its interpretation separately: Lean initially verifies the exact arithmetic; proving the spectral statement itself is a later theorem target.
+so `k=25` is the natural integer candidate. In this repository we treat the formula and its interpretation separately: Lean verifies the exact arithmetic (`commander_factor_25`) AND proves the spectral statement itself — the centered-eigenfunction identity `applyFn (blExchangeKernel p) (fun y => y - μ) = blFirstModeFactor • (fun y => y - μ)` in `Shufflemath/BernoulliLaplaceFirstMode.lean`, with the non-vacuousness companion `blFirstModeFunc_nonzero` and the Commander minimization theorem `commander_exchange25_minimizes_first_mode` (k=25 minimizes the absolute first-mode factor over exchanges 1..49). The exact first-mode lower bounds for arbitrary pile configs are pinned in `experiments/spectral_first_mode.py` (task 6.1) and the higher-mode/spectral and coupling comparisons in `experiments/spectral_higher_mode.py` (task 6.2); the second/later eigenmode identification remains an open research item — see `docs/planning/research-questions-g9.md`.
 
 ## 7. Perturbation decomposition
 
