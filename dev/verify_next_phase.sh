@@ -100,6 +100,7 @@ lake build \
   Shufflemath.FiniteDeck.CostCertificate \
   Shufflemath.FiniteDeck.DeterministicFixedCut \
   Shufflemath.FiniteDeck.MixingBound \
+  Shufflemath.FiniteDeck.MixedOptimizer \
   Shufflemath.FiniteDeck.ExchangeFiber \
   Shufflemath.FiniteDeck.RiffleSchedule \
   Shufflemath.FiniteDeck.DirectBaseline \

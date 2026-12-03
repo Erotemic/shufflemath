@@ -105,6 +105,7 @@ public import Shufflemath.FiniteDeck.MultivariateVandermonde
 public import Shufflemath.FiniteDeck.CostCertificate
 public import Shufflemath.FiniteDeck.DeterministicFixedCut
 public import Shufflemath.FiniteDeck.MixingBound
+public import Shufflemath.FiniteDeck.MixedOptimizer
 public import Shufflemath.FiniteDeck.ExchangeFiber
 public import Shufflemath.FiniteDeck.RiffleSchedule
 public import Shufflemath.FiniteDeck.DirectBaseline
