@@ -132,6 +132,20 @@ class TestProfileCount(unittest.TestCase):
                 matched += 1
         self.assertEqual(matched, 1)  # only the empty subset
 
+    def test_zero_pile_zero_category_case(self):
+        # 0 piles / 0 categories: empty pile, empty profile, k=0.
+        # Exactly one subset (the empty one), product over empty = 1.
+        cards = []
+        color = {}
+        matched = 0
+        for subset in k_subsets(cards, 0):
+            counts = profile_of_cards(subset, color)
+            if all(counts.get(cat, 0) == 0 for cat in range(0)):
+                matched += 1
+        self.assertEqual(matched, 1)
+        expected = 1  # empty product
+        self.assertEqual(matched, expected)
+
     def test_zero_k_empty_profile(self):
         cards = list(range(5))
         color = {0: 0, 1: 0, 2: 1, 3: 1, 4: 1}
