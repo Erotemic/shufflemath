@@ -23,6 +23,19 @@ The goal is not to label someone a good or bad shuffler. The goal is to identify
 
 ## Candidate interactive tool
 
+**Status (December 2026 — task 8 landed):** the recommendation CLI is now
+implemented — `experiments/recommend_cli.py` — with presets for 40/52/60/99
+(plus arbitrary configs), exact-model / upper-bound / empirical=unavailable
+status, machine-readable JSON export, Pareto frontier, ordered physical
+steps (pre-riffles → cut → post-riffles → final recombination), ordered
+cost table, and caveats. `python3 experiments/recommend_cli.py --preset 99 --report-path out.json`
+produces the full report. The presets are reported at their own
+sensitivity-case epsilons (0.05/0.10/0.05/0.001) — a documented demonstration,
+not a universal feasibility claim. All costs are labeled hypothetical
+(`--synthetic`, no fabricated real measurements); real measurements remain an
+external human input via `experiments/timing_schema.py` + `timing_analysis.py`
+(task 7).
+
 Inputs:
 
 - deck size (40, 60, 99, custom);
