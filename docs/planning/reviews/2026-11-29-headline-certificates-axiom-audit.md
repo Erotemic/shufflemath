@@ -326,3 +326,27 @@ zero `sorryAx`, zero `native_decide`.
 | `uniformDist_apply_sourceIdealResetKernel` | propext, Classical.choice, Quot.sound |
 | `uniformDist_deterministicCut_then_idealReset` | propext, Classical.choice, Quot.sound |
 | `uniformDist_deterministicCut_then_idealReset_repeated` | propext, Classical.choice, Quot.sound |
+
+## Addendum — 2026-12-03 (task 4: mixed-family production domain)
+
+**Scope.** `Shufflemath/FiniteDeck/MixedOptimizer.lean` (`card_mixedDomain_7744`,
+the production-domain cardinality of the mixed-k family), verified at HEAD
+`cc51326` with `lake env lean` (`#print axioms`).
+
+**Finding.** The theorem is closed (no free variables) and is proved by
+`native_decide` over the decidable instance: the 125-iteration domain
+enumeration (121 sequences × 64 rectangle pairs) is compiled to native code
+and evaluated by the compiled compiler, not the kernel. The transitive axiom
+set is the single closed-scalar `native_decide` axiom below — no `sorryAx`,
+no other axioms; the theorem is NOT kernel-reduced (the docstring now says
+this explicitly).
+
+| Theorem | Axioms |
+|---|---|
+| `card_mixedDomain_7744` | `card_mixedDomain_7744._native.native_decide.ax_1_1✝` |
+
+**Documented trust boundary** (same class as the pre-existing closed-scalar
+`native_decide` families in the physical-protocol machinery): the compiled
+native compiler evaluates this closed 121×64 arithmetic; the kernel does not
+re-check the evaluation. This is an explicit, recorded exception — not a
+silent one.
