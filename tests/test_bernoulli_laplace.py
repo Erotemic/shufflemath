@@ -55,6 +55,47 @@ class TestBernoulliLaplace(unittest.TestCase):
             ),
         )
 
+    def test_mixed_k_sequence_exact(self):
+        # State-carrying composition of reduced Bernoulli-Laplace kernels over a
+        # mixed-k sequence: initialize v[x]=indicator(x=m), update with the
+        # exact transitionWeight per exchange.
+        d = BL.protocol_distance(99, 50, [25, 10, 25])
+        self.assertEqual(
+            d,
+            Fraction(
+                432964799872008902752843722807264894699598812157419701407,
+                487961672583598882573747823693330002774371871761007082859912,
+            ),
+        )
+
+    def test_mixed_k_law_composes_and_normalizes(self):
+        N, m = 99, 50
+        xs = list(BL.states(N, m))
+        dist = BL.point_mass(xs, m)
+        for k in [25, 10, 25]:
+            dist = BL.row_apply(dist, BL.transition_matrix(N, m, k)[1])
+        self.assertEqual(sum(dist), 1)
+        self.assertTrue(all(v >= 0 for v in dist))
+
+    def test_mixed_k_commutes_pairwise(self):
+        # For this instance the k=25 and k=10 reduced chains commute, so a
+        # mixed sequence is insensitive to swap order.
+        d1 = BL.protocol_distance(99, 50, [25, 10])
+        d2 = BL.protocol_distance(99, 50, [10, 25])
+        self.assertEqual(d1, d2)
+
+    def test_mixed_k_tv_decreasing_along_sequence(self):
+        # Each k-exchange channel fixes the stationary law; data processing
+        # gives TV-to-stationary non-increasing along the sequence.
+        self.assertLessEqual(
+            BL.protocol_distance(99, 50, [25, 10, 25]),
+            BL.protocol_distance(99, 50, [25, 10]),
+        )
+        self.assertLessEqual(
+            BL.protocol_distance(99, 50, [25, 10]),
+            BL.protocol_distance(99, 50, [25]),
+        )
+
     def test_best_pair_is_25_25(self):
         d, seq = BL.best_pair_protocol(99, 50)
         self.assertEqual(seq, (25, 25))

@@ -68,6 +68,17 @@ def collision_budget(r: int, s: int) -> F:
     return q3() + COLL_LEFT / F(2 ** r) + COLL_RIGHT / F(2 ** s)
 
 
+def six_six_budget() -> F:
+    """The 66-riffle random-cut certificate's budget: m/(4*2^16) + product_tv(50,49,2^17,2^17).
+
+    Exact expression pinned against the Lean certificate
+    (`CommanderBridge.randomCutSchedule_tv_lt_one_thousandth_unconditional`),
+    matching the independent Python check in
+    dev/inkling-hints/2026-12-01-recovery/check_recovery.py::check_scalar.
+    """
+    return F(99, 4 * 2 ** 16) + product_tv(M, N - M, 17, 17)
+
+
 def direct_baseline(n: int = N, target: F = EPS):
     """Smallest r with local_tv(n, 2^r) < target."""
     r = 0
@@ -177,6 +188,54 @@ def main() -> None:
           f" bound {fmt(collision_budget(*min_col_splits[0]))}")
     print("  (the exact-TV bound saturates as the right alphabet grows past ~2^22:"
           " the exact-TV budget approaches q3, the ideal-reference constant)")
+    print()
+
+    # --- Certificate 4: 66-riffle random-size cut (the actual 66 witness) ---
+    b66 = six_six_budget()
+    print("Certificate 4 — 66-riffle random-size-cut certificate (actual 66 witness)")
+    print("  bound:  99/(4*2^16) + product_tv(50,49,2^17,2^17)")
+    print(f"        ~ {fmt(b66)}  (< 1/1000: {b66 < EPS})")
+    print("  protocol: 16 left + 16 right + one sampled random-size cut"
+          " + 17 left + 17 right binary riffles")
+    print("  cost:     c_cut + 33 * (c_left + c_right)")
+    print("  Lean:     CommanderBridge.randomCutSchedule_cost_and_tv"
+          " (unconditional 66 witness)")
+    print()
+
+    # --- The four witnesses, five declared costs, scoped comparison ---
+    print("Four witnesses — five declared operation costs")
+    print("  c_ex:  one fixed-k exchange")
+    print("  c_L / c_R:  one local binary riffle (left / right)")
+    print("  c_cut: one sampled random-size block cut (incl. its sampler)")
+    print("  c_full: one full-deck riffle")
+    print()
+    b43 = collision_budget(22, 21)
+    b32 = exact_budget(16, 16)
+    b17 = direct_baseline()[1]
+    witnesses = [
+        ("43 (3 exchanges + 22 left + 21 right)", "3*c_ex + 22*c_L + 21*c_R",
+         "q3 + 1225/2^22 + 1176/2^21", b43),
+        ("32 (3 exchanges + 16 left + 16 right)", "3*c_ex + 16*(c_L + c_R)",
+         "q3 + product_tv(50,49,2^16,2^16)", b32),
+        ("66 (random-cut: 16 + 16 + 17 + 17)", "c_cut + 33*(c_L + c_R)",
+         "99/(4*2^16) + product_tv(50,49,2^17,2^17)", b66),
+        ("17 (direct full-deck, no exchanges)", "17*c_full",
+         "local_tv(99, 2^17)", b17),
+    ]
+    for label, cost, expr, bound in witnesses:
+        print(f"  {label}")
+        print(f"    cost:   {cost}")
+        print(f"    bound:  {expr}  ~ {fmt(bound)}  (< 1/1000: {bound < EPS})")
+    print()
+    print("  Scoped comparison notes (no global optimality claim):")
+    print("    - 43 has a smaller stated budget than 32 but cannot be dominated")
+    print("      on BOTH cost and bound (they share the 3-exchange skeleton; the")
+    print("      collision bound is sufficient-not-exact, the exact-TV bound is")
+    print("      model-specific).")
+    print("    - 66 is strictly cheaper than 32 iff 3*c_ex > c_cut + 17*(c_L+c_R)")
+    print("      (elementary algebra over the declared costs).")
+    print("    - 17 is the unbudgeted full-deck reference; it is NOT exchange-")
+    print("      free of the same family: it has no cut and no exchanges.")
     print()
 
     # --- Pareto frontier ---

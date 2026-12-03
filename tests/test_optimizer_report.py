@@ -71,6 +71,20 @@ class TestOptimizerReport(unittest.TestCase):
         self.assertGreaterEqual(collision_budget(21, 21), EPS)
         self.assertGreaterEqual(collision_budget(20, 22), EPS)
 
+    def test_certificate4_66_riffle_random_cut(self):
+        # 16 left + 16 right + one sampled random-size cut + 17 left + 17 right;
+        # 99/(4*2^16) + product_tv(50,49,2^17,2^17) < 1/1000.
+        b = F(99, 4 * 2 ** 16) + product_tv(50, 49, 17, 17)
+        self.assertLess(b, EPS)
+        self.assertAlmostEqual(float(b), 0.000817193563441, places=12)
+
+    def test_certificates_are_all_under_target(self):
+        # All four witnesses certify < 1/1000 at their exact bounds.
+        for b in (collision_budget(22, 21), exact_budget(16, 16),
+                  F(99, 4 * 2 ** 16) + product_tv(50, 49, 17, 17),
+                  single_tv(99, 17)):
+            self.assertLess(b, EPS)
+
     def test_improvement_over_original(self):
         # The improved exact-TV certificate is strictly cheaper than the
         # original 43-riffle certificate at the same certified class
