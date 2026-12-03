@@ -12,8 +12,7 @@ __pycache__/
 # Untracked local agent/tooling state
 .leanq/
 .pi/
-.pi-glla/archive/
-.pi-glla/audit-jobs/
-.pi-glla/compactor-jobs/
 .pytest_cache/
+.pi-glla/
+.llm_resource_tally/local/
 *.bak
