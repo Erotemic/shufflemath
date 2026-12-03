@@ -517,7 +517,11 @@ instance : DecidableRel mixedProdBetter := fun _ _ => Nat.decLt _ _
 
 /-- **The production mixed domain has exactly 7,744 candidates**: 121 sequences
 (lengths 0–4 over a 3-element symbol alphabet), each paired with the 8×8
-terminal-count rectangle.  Certified by kernel reduction. -/
+terminal-count rectangle.  Certified by `native_decide`: the decidable instance is
+compiled to native code and evaluated by the compiled compiler rather than the
+Lean kernel — it trusts the native compiler's execution of the closed scalar
+arithmetic, not kernel reduction (the trust boundary is that the compiled code
+is correct for this closed computation; recorded in the headline axiom audit). -/
 theorem card_mixedDomain_7744 :
     (mixedDomain 4 [24, 25, 26] 16 23 16 23).length = 7744 := by
   native_decide

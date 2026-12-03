@@ -16,3 +16,7 @@ __pycache__/
 .pi-glla/
 .llm_resource_tally/local/
 *.bak
+
+# Untracked scratch probes (dev scratch, not library or production surface)
+**/_Probe*.lean
+dev/inkling-hints/**/BinaryBridgeProbe.lean
