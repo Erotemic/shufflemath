@@ -13,5 +13,7 @@ __pycache__/
 .leanq/
 .pi/
 .pi-glla/archive/
+.pi-glla/audit-jobs/
+.pi-glla/compactor-jobs/
 .pytest_cache/
 *.bak
