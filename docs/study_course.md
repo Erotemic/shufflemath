@@ -1,5 +1,14 @@
 # Shufflemath mathematical study course
 
+**Status (December 2026 — task 9 landed):** the study course is now rendered
+and verified — the 155-scene draft was fully rendered (`make study` —
+`renders/shufflemath-study.html` + PDF + 155 per-scene MP4s), the glossary
+deck rendered in both dark and light themes with handout export
+(`renders/shufflemath-glossary{,-light}.{html,pdf,handout.pdf}`), and all
+`make lint` / `make test` checks are green (31 tests). The reproducible
+commands are recorded in `visualizations/README.md`. Render artifacts are
+gitignored by design (not committed).
+
 This document describes the intended learning path for the Manim course in
 `visualizations/`. The course is deliberately much more detailed than the
 formalization plan: its purpose is to make the mathematics familiar enough that
