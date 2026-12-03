@@ -137,6 +137,43 @@ def mixedDomain (maxLen : Nat) (sizes : List Nat) (rLo rHi sLo sHi : Nat) :
       (List.range (sHi - sLo + 1)).map fun j =>
         { seq := seq, r := rLo + i, s := sLo + j }
 
+/-- Cardinality of the sequence domain for arbitrary limits and symbol
+alphabets: `exchangeSeqs` holds exactly `(sizes.length) ^ 0 + ... + (sizes.length) ^ maxLen`
+ordered sequences.  This is the arbitrary-config generalization of the fixed
+production counts. -/
+theorem card_exchangeSeqs (maxLen : Nat) (sizes : List Nat) :
+    (exchangeSeqs maxLen sizes).length =
+      (List.map (fun len => (sizes.length) ^ len) (List.range (maxLen + 1))).sum := by
+  unfold exchangeSeqs
+  rw [List.length_flatMap]
+  simp_rw [card_permutationsOfLength]
+
+private theorem sum_map_const {α : Type*} (c : Nat) (l : List α) :
+    (l.map (fun _ => c)).sum = l.length * c := by
+  induction l with
+  | nil => simp
+  | cons x xs ih => simp [ih]; ring
+
+/-- Cardinality of the full mixed-k domain for arbitrary limits, alphabets,
+and terminal-count rectangles: every sequence in `exchangeSeqs` carries the
+same fixed rectangle of `(rHi - rLo + 1) × (sHi - sLo + 1)` terminal-count
+pairs. -/
+theorem card_mixedDomain (maxLen : Nat) (sizes : List Nat) (rLo rHi sLo sHi : Nat) :
+    (mixedDomain maxLen sizes rLo rHi sLo sHi).length =
+      (exchangeSeqs maxLen sizes).length * (rHi - rLo + 1) * (sHi - sLo + 1) := by
+  have h_inner : ∀ seq : List Nat,
+      ((List.range (rHi - rLo + 1)).flatMap fun i =>
+        (List.range (sHi - sLo + 1)).map fun j =>
+          ({ seq := seq, r := rLo + i, s := sLo + j } : MixedCandidate)).length =
+        (rHi - rLo + 1) * (sHi - sLo + 1) := by
+    intro seq
+    simp [List.length_flatMap, List.length_range]
+  unfold mixedDomain
+  rw [List.length_flatMap]
+  simp_rw [h_inner]
+  rw [sum_map_const]
+  ring
+
 /-- Coverage of the domain: any sequence of length `≤ maxLen` with all
 elements in `sizes`, paired with terminal counts in the declared rectangle, is
 a domain candidate. -/
