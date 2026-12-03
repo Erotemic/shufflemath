@@ -9,38 +9,52 @@ exclusion. **Do not create a replacement goal**, park obligations, or narrow sco
 completion ledger (stable IDs, dependencies, acceptance criteria, statuses, evidence).
 Update it as rows close; do not edit it to hide work.
 
-**Current state at `f0aaf44`:** the final-completion contract is under active
+**Current state at `f0aaf44` (refreshed 2026-12-03 after tasks 5/6/10 landed):** the final-completion contract is under active
 execution. Landed this tranche:
 
-- **Task 2.2 / Task 3.4 (deterministic fixed-cut protocol):** concrete 99-card
-  protocol instantiation landed (`deterministic99_minimal_protocol_cost` /
-  `_balanced_protocol_cost` / `_minimal_protocol_bound` in
-  `Shufflemath/FiniteDeck/DeterministicFixedCut.lean`); the 3-cut, 2-riffle-phase
-  187/188-riffle costed protocol is complete with the `< 1/1000` exact-collision-sum
-  bound. Task 3.2 (the ideal `U D_i H = Q_i U` reset-before-cut law + repeated-cut
-  comparison vs uniform subset exchange) remains **open** — a genuine research
-  obligation; do not close it by narrowing the contract.
-- **Task 11 (hygiene):** `.gitignore` gaps filled (`.pi-glla/`, `.llm_resource_tally/local/`),
-  `dev/verify.sh` no longer runs `lake update`, probe classification recorded; `.llm_resource_tally/`
-  kept (intentional append-only ledger, `merge=union` in `.gitattributes`).
-- **Task 7 (measurement/timing software):** versioned v1 raw schema + strict validator
-  (`experiments/timing_schema.py`), raw/estimate separation, clearly-labeled synthetic
-  fixtures, reproducible analysis (`experiments/timing_analysis.py`: per-action cost,
-  session roll-up, protocol-level predictions, feasibility flags, uncertainty bounds,
-  Markdown/JSON report CLI), instruction doc, and 27 tests.
-- **Task 8 (recommendation CLI):** `experiments/recommend_cli.py` — presets 40/52/60/99
-  + arbitrary configs, ordered physical steps, Pareto frontier, machine-readable JSON
-  export, `--synthetic` label (hypothetical — no real measurements), and 9 end-to-end
-  tests. 40/52/60 examples are documented sensitivity-case epsilons (0.05/0.10/0.05),
-  the 99 example uses the certified 0.001.
-- **Visualization render:** full study-course render (155 scenes, draft quality,
-  `make study QUALITY=l PDF=0 JOBS=12`) underway in the background; `make lint`/`make test`
-  green (31 tests, incl. tex preflight); the 6-scene glossary deck rendered successfully.
+- **Task 5 (finite imperfect/robust models, R2/R3):** (5.1) exact descent-based tables
+  at N=52/49/50/99 + visualization-model cross-check + 43-vs-32 certificate comparison
+  (`experiments/exact_tables.py` + `tests/test_exact_tables.py`); (5.2) biased IID
+  categorical-label model — zero-probability labels (p=0 fibers), p=0/1/degenerate edges,
+  exact identity-mass check (sum = 1), varying-pass conservative upper bound, certified
+  parameter-ball interval bound TV(p) + n*delta/2 (`experiments/biased_labels.py` +
+  `tests/test_biased_labels.py`, 10 tests); (5.3) general cut-size law — normalized finite
+  word law (Vandermonde identity, exact for N in {4,7,10,20,50,99}), exact Fubini/TV
+  identity (direct wK pushforward = wK-mixture of per-k laws), pushforward comparison
+  (TV wK vs uniform-k at N=5,m=2 = 0.266667) (`experiments/cut_size_law.py` +
+  `tests/test_cut_size_law.py`, 8 tests); (5.4) clumpy/dealer/correlated source-word model —
+  history-conditional Markov generator (q=1 deterministic, q=0 anti-correlated),
+  order-preserving interleaving (both piles preserve internal order), finite discrepancy
+  bound (TV clumped vs IID, exact), conservative perturbation guarantee (composed TV ≤ source
+  δ, exact) (`experiments/clumped_sources.py` + `tests/test_clumped_sources.py`, 10 tests);
+  (5.5) robust finite protocol bounds — parameter sets + mixtures + cost/bound intervals +
+  certified/failure/unknown status + synthetic sensitivity grid (`experiments/robust_bounds.py`
+  + `tests/test_robust_bounds.py`, 12 tests). All exact-rational; not Lean theorems.
+- **Task 6 (G9 spectral / first-mode / lower-bound diagnostics):** (6.1) first-mode lower
+  bounds for arbitrary pile configs — closed-form first-mode factor verified exactly for
+  arbitrary (N,m,k); exact minimizing-exchange count (Commander pin k=25 reproduced; even
+  splits give k = N/4 with λ₁ = 0 exactly; N=50,m=25 → k=12) (`experiments/spectral_first_mode.py`
+  + `tests/test_spectral_first_mode.py`, 7 tests); (6.2) exact first-mode eigenfunction
+  identity verified at every admissible state (small N=6,9 + the Commander specialization
+  N=99,m=50,r=49,k=25, λ₁ = -1/98), finite spectral comparison (row-stochasticity, weights
+  nonnegative), synchronous-coupling comparison (marginal TV converges geometrically at the
+  first-mode rate) (`experiments/spectral_higher_mode.py` + `tests/test_spectral_higher_mode.py`,
+  8 tests); (6.3) full attribution — `docs/planning/research-questions-g9.md` — established
+  first-mode identity (compiled) vs genuinely open higher-mode/spectral-gap/mixing-time items
+  stated as research questions, not placeholders.
+- **Task 3.2 companion:** deterministic fixed-size cut laws (involution TV=0, uniform-law
+  preservation TV=0, pre/post membership TV=1, different-k TV=1) —
+  `experiments/deterministic_cut_laws.py` + `tests/test_deterministic_cut_laws.py` (7 tests).
+  **The Lean ideal reset-before-cut law `U D_i H = Q_i U` remains genuinely open** (R1,
+  task 3.2) — a new Lean theorem not in the repo; surfaced honestly, not closed by narrowing
+  the contract.
+- **Task 10 (docs refresh):** README (final-system status), findings.md (December 2026
+  spectral-attribution section), problem.md (first-mode spectral statement now proved in
+  Lean), measurement.md (task 7 status), literature.md (clumped-model companion),
+  popular_communication.md (task 8 CLI status), study_course.md (task 9 render status),
+  crosswalk (December 2026 attribution note).
 
-Open: Task 3.2 (deterministic fixed-cut ideal reset law), Task 5 (finite imperfect/robust
-models), Task 6 (G9 spectral/lower-bound diagnostics), Task 9.2–9.4 (study-course render +
-inspection + release-path verification), Task 10 (docs refresh — findings/lean_plan refreshed;
-popular_communication/study_course/visualization_roadmap still stale), Task 12 (final gates).
+Open: Task 3.2 (deterministic fixed-cut ideal reset law — genuinely open Lean work), Task 12 (final gates + acceptance-matrix closure + final audit). Hygiene (11), measurement (7), recommendation CLI (8), visualizations (9), docs refresh (10) all complete.
 
 The 2026-11-29 closure matrix below is history, not the current queue.
 
