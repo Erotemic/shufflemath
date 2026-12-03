@@ -132,6 +132,7 @@ lake build \
   Shufflemath.FiniteDeck.TerminalCertificate \
   Shufflemath.FiniteDeck.SixCardWitness \
   Shufflemath.FiniteDeck.PhysicalBiasedBridge \
+  Shufflemath.FiniteDeck.PhysicalFixedPair \
   Shufflemath.FiniteDeck.HeterogeneousSchedule
 
 if [[ "${1:-}" == "--pair" ]]; then
