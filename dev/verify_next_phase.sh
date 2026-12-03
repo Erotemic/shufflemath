@@ -89,6 +89,7 @@ lake build \
   Shufflemath.FiniteDeck.BinaryStableSort \
   Shufflemath.FiniteDeck.FixedPairExchange \
   Shufflemath.FiniteDeck.FixedPairQuotient \
+  Shufflemath.FiniteDeck.ProfileCount \
   Shufflemath.FiniteDeck.AllocationProjection \
   Shufflemath.FiniteDeck.HistogramCounts \
   Shufflemath.FiniteDeck.ThreePileExample \
@@ -96,6 +97,7 @@ lake build \
   Shufflemath.FiniteDeck.TwoPileHist \
   Shufflemath.FiniteDeck.MultivariateVandermonde \
   Shufflemath.FiniteDeck.CostCertificate \
+  Shufflemath.FiniteDeck.DeterministicFixedCut \
   Shufflemath.FiniteDeck.MixingBound \
   Shufflemath.FiniteDeck.ExchangeFiber \
   Shufflemath.FiniteDeck.RiffleSchedule \

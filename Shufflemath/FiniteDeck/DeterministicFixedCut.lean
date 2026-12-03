@@ -1,0 +1,361 @@
+module
+
+public import Shufflemath.Cost
+public import Shufflemath.FiniteDeck.CostCertificate
+public import Shufflemath.FiniteDeck.Redistribution
+public import Shufflemath.GSR
+public import Mathlib.Tactic
+
+@[expose] public section
+
+namespace Shufflemath.FiniteDeck
+
+/-!
+# Deterministic fixed-size cut/resplit (R1)
+
+The R1 spec (`docs/planning/proof-strategies/2026-11-28-B-operational-shuffles-dealing-and-mixing.md`
+§5) fixes the deterministic cross-pile operation: **not** a random subset oracle, but a
+fixed position permutation swapping the fixed contiguous `k`-position blocks
+`[m − k, m)` ↔ `[m, m + k)` across a two-pile split, with everything else fixed. The
+concrete 99-card protocol is a **four-phase schedule** of local finite kernels separated
+by three deterministic cuts, with the per-phase collision budget `1225/2^rL + 1176/2^rR`
+and the ideal residual `q3` (the three-round constant of Gate 6).
+
+This module lands, kernel- and arithmetic-side, what is concretely available in the repo:
+
+* the ordered-deck execution map `fixedCutDeck` (a pure bijection on decks, `twoPileSwap`
+  composed through each deck) and its exact laws: involution on decks, law-level involution,
+  injectivity, uniform-law preservation, and TV invariance (a deterministic permutation
+  injects no entropy);
+* the concrete 99-card specialization `deterministicFixedCutKernel99`;
+* the **costed four-phase protocol**: the two documented schedules (the minimal 187-riffle
+  schedule `[(24,23),(24,23),(24,23),(23,23)]` and the uniform 188-riffle schedule
+  `[(24,23),(24,23),(24,23),(24,23)]`) with exact-budget arithmetic
+  (`fourPhaseCutBudget … < 1/1000`) and the explicit cost export
+  (`3 * c_cut + 187 * c_riffle`).
+
+The `q`-phase general statement (arbitrary cut sizes, pile pairs, arbitrary start decks)
+and the ideal reset/cut law `U D_i H = Q_i U` are **not** fabricated here — that is the
+genuinely missing Lean work (see docs/agent_handoff.md). The arithmetic layer below is
+independent of that theorem and is a usable certificate for the protocol's budget.
+-/
+
+/-! ## 1. The ordered-deck deterministic fixed-size cut -/
+
+/-- The deterministic fixed-size cut as an ordered-deck map: the deck obtained by
+    applying the two-pile block-swap permutation to the deck. This is the exact
+    `D_k` of the R1 spec (§5) — a fixed position permutation, not a random subset. -/
+noncomputable def fixedCutDeck {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    Deck N → Deck N :=
+  fun d => (twoPileSwap N m k hm hk0 hk1).trans d
+
+/-- The swap permutation is an involution, so it is also its own symm. -/
+theorem twoPileSwap_trans_self {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    (twoPileSwap N m k hm hk0 hk1).trans (twoPileSwap N m k hm hk0 hk1) = Equiv.refl _ := by
+  have hst : (twoPileSwap N m k hm hk0 hk1).symm = twoPileSwap N m k hm hk0 hk1 := by
+    apply Equiv.ext
+    intro v
+    exact twoPileSwap_symm_eq N m k hm hk0 hk1 v
+  have h1 : (twoPileSwap N m k hm hk0 hk1).trans (twoPileSwap N m k hm hk0 hk1).symm =
+      Equiv.refl _ := Equiv.self_trans_symm _
+  rw [hst] at h1
+  exact h1
+
+/-- **The deterministic cut is an involution on ordered decks** — executing the fixed
+    block-swap twice restores the deck. This is the exact ordered-deck behavior of the cut;
+    `twoPileSwap` itself stays deck-independent, so the involution does not depend on any
+    start deck. -/
+theorem fixedCutDeck_involutive {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (d : Deck N) :
+    fixedCutDeck hm hk0 hk1 (fixedCutDeck hm hk0 hk1 d) = d := by
+  unfold fixedCutDeck
+  rw [← Equiv.trans_assoc, twoPileSwap_trans_self hm hk0 hk1, Equiv.refl_trans]
+
+/-- The cut is injective on decks (composition with a bijection on decks). -/
+theorem fixedCutDeck_injective {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    Function.Injective (fixedCutDeck hm hk0 hk1) := by
+  intro d1 d2 h
+  unfold fixedCutDeck at h
+  have h1 : (twoPileSwap N m k hm hk0 hk1).symm.trans
+      ((twoPileSwap N m k hm hk0 hk1).trans d1) = d1 := by
+    calc (twoPileSwap N m k hm hk0 hk1).symm.trans
+            ((twoPileSwap N m k hm hk0 hk1).trans d1)
+        = ((twoPileSwap N m k hm hk0 hk1).symm.trans (twoPileSwap N m k hm hk0 hk1)).trans d1 := by
+          rw [← Equiv.trans_assoc]
+      _ = (Equiv.refl (Fin N)).trans d1 := by rw [Equiv.symm_trans_self]
+      _ = d1 := by rw [Equiv.refl_trans]
+  have h2 : (twoPileSwap N m k hm hk0 hk1).symm.trans
+      ((twoPileSwap N m k hm hk0 hk1).trans d2) = d2 := by
+    calc (twoPileSwap N m k hm hk0 hk1).symm.trans
+            ((twoPileSwap N m k hm hk0 hk1).trans d2)
+        = ((twoPileSwap N m k hm hk0 hk1).symm.trans (twoPileSwap N m k hm hk0 hk1)).trans d2 := by
+          rw [← Equiv.trans_assoc]
+      _ = (Equiv.refl (Fin N)).trans d2 := by rw [Equiv.symm_trans_self]
+      _ = d2 := by rw [Equiv.refl_trans]
+  have h3 : (twoPileSwap N m k hm hk0 hk1).symm.trans
+      ((twoPileSwap N m k hm hk0 hk1).trans d1) =
+    (twoPileSwap N m k hm hk0 hk1).symm.trans
+      ((twoPileSwap N m k hm hk0 hk1).trans d2) := by
+    exact congrArg _ h
+  rw [h1, h2] at h3
+  exact h3
+
+/-- The deterministic cut as a bijection on decks. -/
+noncomputable def fixedCutEquiv {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    Deck N ≃ Deck N :=
+  Equiv.ofBijective (fixedCutDeck hm hk0 hk1)
+    ⟨fixedCutDeck_injective hm hk0 hk1,
+      Finite.surjective_of_injective (fixedCutDeck_injective hm hk0 hk1)⟩
+
+/-- The deterministic fixed-size cut as an ordered-deck kernel. -/
+noncomputable def deterministicCutKernel {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m)
+    (hk1 : k ≤ N - m) : FiniteKernel (Deck N) (Deck N) :=
+  FiniteKernel.deterministic (fixedCutDeck hm hk0 hk1)
+
+/-- **The deterministic cut is an involution on laws.** Running the cut twice through the
+    pushforward returns the starting law — the deck-level involution, stated at the law
+    level so it can be applied inside multi-phase schedules and costed protocol steps. -/
+theorem fixedCut_mapTwice {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (μ : Dist (Deck N)) :
+    (μ.map (fixedCutDeck hm hk0 hk1)).map (fixedCutDeck hm hk0 hk1) = μ := by
+  rw [Convexity.StdSimplex.map_map]
+  have h : (fun d => fixedCutDeck hm hk0 hk1 (fixedCutDeck hm hk0 hk1 d)) = id := by
+    funext d
+    exact fixedCutDeck_involutive hm hk0 hk1 d
+  rw [h]
+  simp
+
+/-! ## 2. No entropy injected: uniform preservation and TV invariance -/
+
+/-- **The uniform law is invariant under the deterministic cut** — pushing the uniform
+    deck law through a fixed bijection of the deck space gives back the uniform law. This
+    is the precise content of "a deterministic permutation injects no entropy" from the
+    R1 spec and is the starting point for both the exact ideal cut-law and the finite
+    perturbation telescope. -/
+theorem uniformDist_map_fixedCutDeck {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    (GSR.uniformDist (Deck N)).map (fixedCutDeck hm hk0 hk1) = GSR.uniformDist (Deck N) := by
+  exact GSR.map_bijective_uniformDist (fixedCutEquiv hm hk0 hk1)
+
+/-- **TV invariance under the deterministic cut.** For any start law `μ`, applying the
+    deterministic fixed-size cut to the starting law does not change the TV to the uniform
+    law: TV(`μ` run through `D`, uniform) = TV(`μ`, uniform). The cut injects no entropy. -/
+theorem deterministicCut_tv_uniform_eq {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (μ : Dist (Deck N)) :
+    Dist.tv (μ.map (fixedCutDeck hm hk0 hk1)) (GSR.uniformDist (Deck N)) =
+      Dist.tv μ (GSR.uniformDist (Deck N)) := by
+  have h := Dist.tv_map_eq_injective μ (GSR.uniformDist (Deck N))
+    (fixedCutDeck hm hk0 hk1) (fixedCutDeck_injective hm hk0 hk1)
+  rw [uniformDist_map_fixedCutDeck hm hk0 hk1] at h
+  exact h
+
+/-- The deterministic cut kernel preserves the uniform law (kernel-level form of the same
+    fact, via `GSR.apply_deterministic`). -/
+theorem uniformDist_apply_deterministicCutKernel {N m k : Nat} (hm : m ≤ N) (hk0 : k ≤ m)
+    (hk1 : k ≤ N - m) :
+    FiniteKernel.apply (GSR.uniformDist (Deck N)) (deterministicCutKernel hm hk0 hk1) =
+      GSR.uniformDist (Deck N) := by
+  unfold deterministicCutKernel
+  rw [GSR.apply_deterministic]
+  exact uniformDist_map_fixedCutDeck hm hk0 hk1
+
+/-! ## 3. The concrete 99-card deterministic fixed-size cut -/
+
+/-- The concrete 99-card deterministic fixed-size cut: left pile size 50, right pile
+    size 49, fixed `k` (with `k ≤ 49`). -/
+noncomputable def deterministicFixedCutKernel99 (k : Nat) (hk0 : k ≤ 50) (hk1 : k ≤ 49) :
+    FiniteKernel (Deck 99) (Deck 99) :=
+  deterministicCutKernel (by norm_num) hk0 hk1
+
+/-- The concrete 99-card cut is an involution at the law level. -/
+theorem deterministicFixedCutKernel99_mapTwice (k : Nat) (hk0 : k ≤ 50) (hk1 : k ≤ 49)
+    (μ : Dist (Deck 99)) :
+    (μ.map (fixedCutDeck (by norm_num) hk0 hk1)).map (fixedCutDeck (by norm_num) hk0 hk1) = μ :=
+  fixedCut_mapTwice (by norm_num) hk0 hk1 μ
+
+/-- The concrete 99-card cut preserves the uniform law (kernel level). -/
+theorem uniformDist_apply_deterministicFixedCutKernel99 (k : Nat) (hk0 : k ≤ 50) (hk1 : k ≤ 49) :
+    FiniteKernel.apply (GSR.uniformDist (Deck 99)) (deterministicFixedCutKernel99 k hk0 hk1) =
+      GSR.uniformDist (Deck 99) :=
+  uniformDist_apply_deterministicCutKernel (by norm_num) hk0 hk1
+
+/-- The concrete 99-card cut leaves TV(uniform) unchanged. -/
+theorem deterministicFixedCutKernel99_tv_uniform_eq (k : Nat) (hk0 : k ≤ 50) (hk1 : k ≤ 49)
+    (μ : Dist (Deck 99)) :
+    Dist.tv (μ.map (fixedCutDeck (by norm_num) hk0 hk1)) (GSR.uniformDist (Deck 99)) =
+      Dist.tv μ (GSR.uniformDist (Deck 99)) :=
+  deterministicCut_tv_uniform_eq (by norm_num) hk0 hk1 μ
+
+/-! ## 4. The four-phase costed protocol (scalar/arithmetic layer) -/
+
+/-- Per-phase collision budget: `C(50,2)/2^rL + C(49,2)/2^rR`. This is the row bound
+    of the per-phase finite-kernel TV given `rL` left and `rR` right riffles in the
+    deterministic fixed-cut protocol (`docs/experimental_plan.md`, the four-phase table). -/
+def phaseCollisionBudget (rL rR : Nat) : Rat := 1225 / 2 ^ rL + 1176 / 2 ^ rR
+
+/-- Total riffle count of a per-phase schedule. -/
+def riffleCount (phases : List (Nat × Nat)) : Nat :=
+  (phases.map fun p => p.1 + p.2).sum
+
+/-- The full four-phase collision budget of a schedule: the universal three-round
+    ideal residual `q3` plus the sum of the per-phase collision budgets. -/
+def fourPhaseCutBudget (phases : List (Nat × Nat)) : Rat :=
+  Shufflemath.q3 + (phases.map fun p => phaseCollisionBudget p.1 p.2).sum
+
+/-- The **minimal** four-phase schedule (187 riffle total): three `(24, 23)` phases
+    and one `(23, 23)` phase. See the R1 doc + experiments/optimizer_report.py: this is
+    the smallest total-riffle schedule for the collision-sum bound (each phase needs at
+    least 42 riffles; the balanced allocation cannot pass at 186). -/
+def fourPhaseMinimalSchedule : List (Nat × Nat) :=
+  [(24, 23), (24, 23), (24, 23), (23, 23)]
+
+/-- The uniform `(24,23)` schedule (188 riffles) — every phase identical. -/
+def fourPhaseBalancedSchedule : List (Nat × Nat) :=
+  [(24, 23), (24, 23), (24, 23), (24, 23)]
+
+theorem phaseCollisionBudget_nonneg (rL rR : Nat) : 0 ≤ phaseCollisionBudget rL rR := by
+  simp only [phaseCollisionBudget]
+  exact add_nonneg (by positivity) (by positivity)
+
+theorem fourPhaseCutBudget_nonneg (phases : List (Nat × Nat)) : 0 ≤ fourPhaseCutBudget phases := by
+  simp only [fourPhaseCutBudget]
+  apply add_nonneg q3_nonneg
+  apply List.sum_nonneg
+  intro x hx
+  rw [List.mem_map] at hx
+  obtain ⟨p, _, hp⟩ := hx
+  rw [← hp]
+  exact phaseCollisionBudget_nonneg p.1 p.2
+
+theorem riffleCount_fourPhaseMinimalSchedule : riffleCount fourPhaseMinimalSchedule = 187 := rfl
+
+theorem riffleCount_fourPhaseBalancedSchedule : riffleCount fourPhaseBalancedSchedule = 188 := rfl
+
+/-- The minimal schedule's map equals the four-term budget list. -/
+theorem fourPhaseMinimalSchedule_map :
+    fourPhaseMinimalSchedule.map (fun p => phaseCollisionBudget p.1 p.2) =
+      [1225 / 2 ^ 24 + 1176 / 2 ^ 23, 1225 / 2 ^ 24 + 1176 / 2 ^ 23,
+        1225 / 2 ^ 24 + 1176 / 2 ^ 23, 1225 / 2 ^ 23 + 1176 / 2 ^ 23] := by
+  rfl
+
+/-- The balanced schedule's map equals the four-term budget list. -/
+theorem fourPhaseBalancedSchedule_map :
+    fourPhaseBalancedSchedule.map (fun p => phaseCollisionBudget p.1 p.2) =
+      [1225 / 2 ^ 24 + 1176 / 2 ^ 23, 1225 / 2 ^ 24 + 1176 / 2 ^ 23,
+        1225 / 2 ^ 24 + 1176 / 2 ^ 23, 1225 / 2 ^ 24 + 1176 / 2 ^ 23] := by
+  rfl
+
+/-- **187-riffle schedule: budget below `1/1000`.** This is the concrete useful bound
+    of the R1 deterministic fixed-size protocol (per-phase finite GSR with the three
+    cuts). -/
+theorem fourPhaseCutBudget_minimal_lt_thousandth :
+    fourPhaseCutBudget fourPhaseMinimalSchedule < (1 : Rat) / 1000 := by
+  have hsum : (fourPhaseMinimalSchedule.map (fun p => phaseCollisionBudget p.1 p.2)).sum =
+      (1225 / 2 ^ 24 + 1176 / 2 ^ 23) * 3 + (1225 / 2 ^ 23 + 1176 / 2 ^ 23) := by
+    rw [fourPhaseMinimalSchedule_map]
+    simp only [List.sum_cons, List.sum_nil]
+    ring
+  unfold fourPhaseCutBudget
+  rw [hsum]
+  norm_num [phaseCollisionBudget, Shufflemath.q3, fourPhaseCutBudget]
+
+/-- **188-riffle schedule: budget below `1/1000`.** -/
+theorem fourPhaseCutBudget_balanced_lt_thousandth :
+    fourPhaseCutBudget fourPhaseBalancedSchedule < (1 : Rat) / 1000 := by
+  have hsum : (fourPhaseBalancedSchedule.map (fun p => phaseCollisionBudget p.1 p.2)).sum =
+      (1225 / 2 ^ 24 + 1176 / 2 ^ 23) * 4 := by
+    rw [fourPhaseBalancedSchedule_map]
+    simp only [List.sum_cons, List.sum_nil]
+    ring
+  unfold fourPhaseCutBudget
+  rw [hsum]
+  norm_num [phaseCollisionBudget, Shufflemath.q3, fourPhaseCutBudget]
+
+/-- The minimal schedule uses strictly fewer riffles — `187 < 188` — which is its
+    advantage over the balanced (188-riffle) schedule. The balanced schedule has the
+    tighter sufficient bound (a lower budget); see `fourPhaseCutBudget_balanced_lt_thousandth`
+    and the doc's 187-vs-188 table. The two properties are independent — the doc's
+    "improves the earlier 188 example by one riffle" is a riffle-count improvement. -/
+theorem fourPhaseMinimal_fewer_riffles_than_balanced :
+    riffleCount fourPhaseMinimalSchedule < riffleCount fourPhaseBalancedSchedule := by
+  rw [riffleCount_fourPhaseMinimalSchedule, riffleCount_fourPhaseBalancedSchedule]
+  norm_num
+
+/-- The balanced schedule has the tighter sufficient budget — the exact inversion of the
+    minimal schedule's advantage (fewer riffles, but a *higher* budget). -/
+theorem fourPhaseCutBudget_balanced_lt_minimal :
+    fourPhaseCutBudget fourPhaseBalancedSchedule < fourPhaseCutBudget fourPhaseMinimalSchedule := by
+  have hsum_m : (fourPhaseMinimalSchedule.map (fun p => phaseCollisionBudget p.1 p.2)).sum =
+      (1225 / 2 ^ 24 + 1176 / 2 ^ 23) * 3 + (1225 / 2 ^ 23 + 1176 / 2 ^ 23) := by
+    rw [fourPhaseMinimalSchedule_map]
+    simp only [List.sum_cons, List.sum_nil]
+    ring
+  have hsum_b : (fourPhaseBalancedSchedule.map (fun p => phaseCollisionBudget p.1 p.2)).sum =
+      (1225 / 2 ^ 24 + 1176 / 2 ^ 23) * 4 := by
+    rw [fourPhaseBalancedSchedule_map]
+    simp only [List.sum_cons, List.sum_nil]
+    ring
+  unfold fourPhaseCutBudget
+  rw [hsum_m, hsum_b]
+  have h4 : phaseCollisionBudget 23 23 > phaseCollisionBudget 24 23 := by
+    norm_num [phaseCollisionBudget]
+  unfold phaseCollisionBudget at h4
+  linarith [h4]
+
+/-! ### Cost export
+
+The abstract costed schedule of the four-phase protocol: `3` deterministic-cut steps
+(one between adjacent phases) followed by `riffleCount phases` local-riffle steps. The
+kernels are abstract parameters — the operational instantiation is the same per-pile
+`rhoRoundFiniteCorrected` composition used by the three-exchange terminal certificate
+(see `FiniteDeck.terminalBinaryProtocol`). -/
+
+/-- The costed 4-phase deterministic fixed-size protocol (4 phases, 3 cuts). -/
+def deterministicCutProtocol {α : Type*} (K_riffle K_cut : FiniteKernel α α)
+    (c_riffle c_cut : Rat) (hr : 0 ≤ c_riffle) (hc : 0 ≤ c_cut)
+    (phases : List (Nat × Nat)) : List (CostedKernel α) :=
+  List.replicate 3 ⟨K_cut, c_cut, hc⟩ ++
+    List.replicate (riffleCount phases) ⟨K_riffle, c_riffle, hr⟩
+
+/-- **Cost export.** The total protocol cost of the 4-phase deterministic fixed-size
+    protocol is `3 * c_cut + riffleCount phases * c_riffle`. -/
+theorem deterministicCutProtocol_cost {α : Type*} (K_riffle K_cut : FiniteKernel α α)
+    (c_riffle c_cut : Rat) (hr : 0 ≤ c_riffle) (hc : 0 ≤ c_cut) (phases : List (Nat × Nat)) :
+    CostedKernel.protocolCost
+        (deterministicCutProtocol K_riffle K_cut c_riffle c_cut hr hc phases) =
+      3 * c_cut + riffleCount phases * c_riffle := by
+  simp only [deterministicCutProtocol, CostedKernel.protocolCost, List.map_append,
+    List.sum_append, List.map_replicate, List.sum_replicate]
+  norm_num
+
+/-- The concrete minimal-schedule cost: `3 * c_cut + 187 * c_riffle`. -/
+theorem deterministicCutProtocol_minimal_cost {α : Type*} (K_riffle K_cut : FiniteKernel α α)
+    (c_riffle c_cut : Rat) (hr : 0 ≤ c_riffle) (hc : 0 ≤ c_cut) :
+    CostedKernel.protocolCost
+        (deterministicCutProtocol K_riffle K_cut c_riffle c_cut hr hc fourPhaseMinimalSchedule) =
+      3 * c_cut + 187 * c_riffle := by
+  rw [deterministicCutProtocol_cost, riffleCount_fourPhaseMinimalSchedule]
+  norm_num
+
+/-- The concrete balanced-schedule cost: `3 * c_cut + 188 * c_riffle`. -/
+theorem deterministicCutProtocol_balanced_cost {α : Type*} (K_riffle K_cut : FiniteKernel α α)
+    (c_riffle c_cut : Rat) (hr : 0 ≤ c_riffle) (hc : 0 ≤ c_cut) :
+    CostedKernel.protocolCost
+        (deterministicCutProtocol K_riffle K_cut c_riffle c_cut hr hc fourPhaseBalancedSchedule) =
+      3 * c_cut + 188 * c_riffle := by
+  rw [deterministicCutProtocol_cost, riffleCount_fourPhaseBalancedSchedule]
+  norm_num
+
+/-- Cost nonnegativity. -/
+theorem deterministicCutProtocol_nonneg {α : Type*} (K_riffle K_cut : FiniteKernel α α)
+    (c_riffle c_cut : Rat) (hr : 0 ≤ c_riffle) (hc : 0 ≤ c_cut) (phases : List (Nat × Nat)) :
+    0 ≤ CostedKernel.protocolCost
+      (deterministicCutProtocol K_riffle K_cut c_riffle c_cut hr hc phases) :=
+  CostedKernel.protocolCost_nonneg _
+
+/-- **Headline: the minimal 4-phase deterministic fixed-size protocol passes the exact
+    collision-sum sufficient bound `< 1/1000`.** -/
+theorem deterministicFixedCut_minimal_protocol_bound :
+    fourPhaseCutBudget fourPhaseMinimalSchedule < (1 : Rat) / 1000 :=
+  fourPhaseCutBudget_minimal_lt_thousandth
+
+end Shufflemath.FiniteDeck

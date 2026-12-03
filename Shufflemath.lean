@@ -96,11 +96,13 @@ public import Shufflemath.FiniteDeck.GeneralSchedule
 public import Shufflemath.FiniteDeck.BinaryStableSort
 public import Shufflemath.FiniteDeck.FixedPairExchange
 public import Shufflemath.FiniteDeck.FixedPairQuotient
+public import Shufflemath.FiniteDeck.ProfileCount
 public import Shufflemath.FiniteDeck.AllocationProjection
 public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiniteDeck.FeasibleTable
 public import Shufflemath.FiniteDeck.MultivariateVandermonde
 public import Shufflemath.FiniteDeck.CostCertificate
+public import Shufflemath.FiniteDeck.DeterministicFixedCut
 public import Shufflemath.FiniteDeck.MixingBound
 public import Shufflemath.FiniteDeck.ExchangeFiber
 public import Shufflemath.FiniteDeck.RiffleSchedule

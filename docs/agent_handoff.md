@@ -637,8 +637,70 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   observation square (guide §3.1/§3.2) and the heterogeneous schedule composition
   + generic terminal certificate (§3.3).
 
+## Checkpoint — 2026-12-03 (R1/L2d-multi: deterministic fixed-size cut protocol)
+
+Landed `Shufflemath/FiniteDeck/DeterministicFixedCut.lean` (aggregator-wired in
+`Shufflemath.lean` + `dev/verify_next_phase.sh`; full build green, 9099 jobs,
+99 tests + 2564 subtests OK, new `tests/test_deterministic_fixed_cut.py` 9/9).
+
+**Kernel/execution layer (the ordered-deck cut, no entropy):**
+- `fixedCutDeck` — the deterministic fixed-size cut as a pure bijection on
+  `Deck N` (`twoPileSwap.trans d`): swaps `[m−k, m)` ↔ `[m, m+k)`, fixes everything else.
+- `fixedCutDeck_involutive` — deck-level involution; `fixedCut_mapTwice` — law-level
+  involution; `fixedCutDeck_injective` + `fixedCutEquiv` — bijection;
+  `deterministicCutKernel_involutive`-equivalent (map-twice).
+- `uniformDist_map_fixedCutDeck` + `uniformDist_apply_deterministicCutKernel` — the
+  uniform law is invariant under the deterministic cut (pushforward of uniform by a
+  bijection is uniform).
+- `deterministicCut_tv_uniform_eq` + `deterministicFixedCutKernel99_tv_uniform_eq` —
+  **TV invariance for any start law**: TV(μ through D, uniform) = TV(μ, uniform); the
+  cut injects no entropy. Concrete 99-card specialization
+  `deterministicFixedCutKernel99 k hk0 hk1` (50/49 split) preserves the uniform law and
+  TV.
+- All key theorems verified trio-only (`propext, Classical.choice, Quot.sound`) via
+  `#print axioms`.
+
+**Scalar/cost layer (four-phase costed protocol):**
+- `phaseCollisionBudget rL rR = 1225 / 2^rL + 1176 / 2^rR` (C(50,2)/2^rL + C(49,2)/2^rR).
+- The two documented four-phase schedules: `fourPhaseMinimalSchedule`
+  (3×(24,23) + 1×(23,23) = **187 riffles**, `< 1/1000`) and `fourPhaseBalancedSchedule`
+  (4×(24,23) = **188 riffles**, `< 1/1000`).
+- `fourPhaseCutBudget_minimal_lt_thousandth` and
+  `fourPhaseCutBudget_balanced_lt_thousandth` — exact `< 1/1000` budgets.
+- `fourPhaseMinimal_fewer_riffles_than_balanced` (187 < 188) and
+  `fourPhaseCutBudget_balanced_lt_minimal` (balanced has the tighter sufficient bound —
+  the 187-riffle schedule's advantage is its lower action count, confirmed by the doc's
+  187-vs-188 table).
+- Cost export: `deterministicCutProtocol` (4 phases, 3 cuts, r riffles);
+  `deterministicCutProtocol_cost` = `3 * c_cut + riffleCount phases * c_riffle`;
+  `deterministicCutProtocol_minimal_cost` = `3 * c_cut + 187 * c_riffle`;
+  `deterministicCutProtocol_balanced_cost` = `3 * c_cut + 188 * c_riffle`; nonnegativity.
+
+**Not fabricated / still open (task 3.1–3.4 remainder):**
+- The exact ideal reset-before-cut law `U D_i H = Q_i U` (uniform subset exchange after
+  ideal reset vs deterministic cut) — needs the C2-orbit / HandSecrecy argument; the
+  deterministic cut is present in `MultiPhaseTelescope` (kernel-law-level) but the ideal
+  law corollary is not proven. Also open: projection lower bound for the *deterministic*
+  cut specifically, repeated-cut comparison vs uniform subset exchange, and the
+  multi-phase ideal-protocol corollary `H D_1 H … D_q H = Pobs Q_1 … Q_q U`.
+- The Python-side `tests/test_deterministic_fixed_cut.py` mirrors the Lean arithmetic
+  (q3 pin, riffle counts, both budgets, cost exports) — pytest and lake stay in sync.
+
 ## Standing execution rules
 
 Continue run-to-done under the existing operator authorization. After compaction, recover the live goal and next open matrix row, current HEAD and smallest outstanding lemma; do not restart the campaign. Work in small compiling batches with a named target module, preserve all user/WIP changes, no new worktrees or resets, no broad staging. If blocked twice on the same representation, use the guide's alternate construction, checkpoint the smallest obstruction and advance independent work, then revisit. Do not misclassify blocked tasks as authorized exclusions. Explicit operator holds, infrastructure recovery and hard stops remain authoritative. Report unresolved blockers if no independent work remains rather than propose completion. The final completion checkpoint requires the full acceptance matrix and audit, not one test or milestone.
 
 Use the pinned toolchain. Targeted `lake build Shufflemath.<Module>` and reverse-importers; run `./dev/verify_next_phase.sh` at gate boundaries. Follow AGENTS.md for module conventions, quiet diagnostics, separate end-of-campaign semantic/axiom audit, and model-specific coauthor trailer. New Lean files start with `module`, use `public import` for exposed dependencies and `@[expose] public section`; if using `native_decide`, use the project's dual public/meta import pattern; avoid `private` within exposed sections. Do not unfold concrete 99! carriers or enumerate Deck 99. Independent Python checks are regression evidence, not compiled theorems. Preserve the parked ProfileCount/A1.2 WIP and the original explicitly excluded research.
+
+## Checkpoint — 2026-12-03 (C1b profile-update identity)
+
+- **Landed `Shufflemath/FiniteDeck/ProductOfBinomial.lean` (C1b profile-update identity)**:
+  - `ownerHist_eq` — ownerHist is the pile-card color filter (defeq-exact).
+  - `pileCard_fixedPairAlloc_i/j/other` — pile-i/j card sets of the exchanged allocation (i.e. the pile-card factorization `(old pile \ pick) ∪ incoming pick`), incl. the unchanged `l ≠ i, j` case.
+  - `pileCard_fixedPairAlloc_filter_card_i` + `fixedPairAlloc_histCard_i_eq` — the pile-`i` filter-card identity: `card(filter (pileCard i \ pick i) h) + card(filter (pick j) h) = H_i,h - a_h + b_h` (color-`h`).
+  - `fixedPairAlloc_ownerHist_i/j`, `fixedPairAlloc_signedHist_i/j` — owner/signed histogram forms of the exchanged pile-`i`/`j` diagonal at color `h` (Nat-subtraction safe: `a_h ≤ H_i,h`).
+  - `fixedPairAlloc_signedHist_eq_update` — **the signed profile-update identity (C1b core)**:
+    `signedHist color (fixedPairAlloc A i j k hij z) = profileUpdateH (signedHist color A) i j (pickProfile color A i k z.1) (pickProfile color A j k z.2)`.
+  - Axioms: trio-only (`propext`/`Classical.choice`/`Quot.sound`); zero `sorryAx`.
+  - Full build green at HEAD (9098 jobs, 0 errors); the mixed-k histogram kernel test suite passes (3 passed).
+- **Not yet landed**: the full C1b quotient-mass statement — the sum over outgoing profiles `(a, b)` of `∏ j choose (H_i,j) a_j × ∏ j choose (H_j,j) b_j` (times the distance weight for cell `(l,h)`) — remains open. The pieces needed (outgoing-profile product-of-binomials, profile-update identity) are now in the file.
