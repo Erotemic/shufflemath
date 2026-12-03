@@ -686,6 +686,36 @@ Landed `Shufflemath/FiniteDeck/DeterministicFixedCut.lean` (aggregator-wired in
 - The Python-side `tests/test_deterministic_fixed_cut.py` mirrors the Lean arithmetic
   (q3 pin, riffle counts, both budgets, cost exports) — pytest and lake stay in sync.
 
+## Checkpoint — 2026-12-03 (G5/C1/C3: ProfileCount + ProductOfBinomial integrated; R1 DeterministicFixedCut; 2.3 landing)
+
+**Task 2.1 (ProfileCount/ProductOfBinomial integration) — landed and committed.**
+`Shufflemath/FiniteDeck/ProfileCount.lean` (C1a: arbitrary-subset profile-count
+theorem + pick-profile lift) and `Shufflemath/FiniteDeck/ProductOfBinomial.lean`
+(C1b: product-of-binomial quotient mass for the fixed-pair kernel) were
+previously untracked WIP orphans. Both now imported by `Shufflemath.lean` and
+listed in `dev/verify_next_phase.sh`; both verified trio-only
+(`propext, Classical.choice, Quot.sound`). Both landed with full-build green
+(9096 jobs).
+
+**Task 2.3 (C1a/C1b regression test) — landed and committed.**
+`tests/test_profile_count.py`: an independent naive exhaustive-enumeration
+witness of `profileFamily_card` (subset level) and `pickProfileFamily_card`
+(pick level, recomputed through the explicit position-index map) — six cases
+(two-pile uneven piles, single category, unrealizable profile, k=0).
+
+**Task 3.1/3.3 (DeterministicFixedCut ordered-deck cut + projection bound) — landed.**
+See the 2026-12-03 R1 checkpoint above (ordered-deck `fixedCutDeck` kernel + laws,
+concrete 99-card specialization, four-phase 187/188-riffle protocol with `< 1/1000`
+budgets and `3*c_cut + r*c_riffle` cost export; `actualProtocol_tv_ge_projection`
+generic-over-D closes 3.3). Sub-tasks 3.1 and 3.3 complete; 3.2 (ideal reset-before-cut
+law `U D_i H = Q_i U`) and 3.4 (ordered-deck operational instantiation) remain open.
+
+**Task 2.2 (C3 bridge wiring) — NOT landed.** The task refers to
+`FiniteDeck/NaiveUniformBinomialBridge.lean`, which does not exist in the repo,
+and the name appears nowhere in docs. 2.2 stays open with its honest scope:
+thread the C1a/C1b pushforward identities through the physical fixed-pair /
+terminal-reset TV bridge — a research-sized deliverable, not a bounded session.
+
 ## Standing execution rules
 
 Continue run-to-done under the existing operator authorization. After compaction, recover the live goal and next open matrix row, current HEAD and smallest outstanding lemma; do not restart the campaign. Work in small compiling batches with a named target module, preserve all user/WIP changes, no new worktrees or resets, no broad staging. If blocked twice on the same representation, use the guide's alternate construction, checkpoint the smallest obstruction and advance independent work, then revisit. Do not misclassify blocked tasks as authorized exclusions. Explicit operator holds, infrastructure recovery and hard stops remain authoritative. Report unresolved blockers if no independent work remains rather than propose completion. The final completion checkpoint requires the full acceptance matrix and audit, not one test or milestone.
