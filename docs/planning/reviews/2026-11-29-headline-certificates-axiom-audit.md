@@ -240,6 +240,8 @@ artifact: `/tmp/audit_final_out.txt`.
 
 ### Bounded closure (2026-12-02+) — physical schedule, six-card witness, biased sensitivity, heterogeneous composition (HEAD 5342832)
 
+First run at HEAD `5342832`; confirmed and re-run at HEAD `152b9e6` (2026-12-03, regression-shield re-verification): byte-identical — zero `sorryAx`, zero errors, 15 declarations, trio-only except the two documented closed-scalar `native_decide` axioms. Signature checks (sampling spaces, cost units, initial-law assumptions) below were verified against canonical source at both HEADs.
+
 The 15-declaration closure probe was re-run with `lake env lean` at HEAD `5342832`. Result: **zero `sorryAx`, zero errors, trio-only except the two documented closed-scalar `native_decide` axioms** (`sixCard_scalar_bound._native.native_decide.ax_1_1✝` covering `sixCard_below_thousandth` too). No new axiom family. Recorded artifact: `/tmp/probe_audit.lean` (one-shot probe).
 
 | Theorem | Axioms |
