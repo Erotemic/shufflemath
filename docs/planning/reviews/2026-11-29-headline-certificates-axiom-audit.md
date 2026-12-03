@@ -331,7 +331,8 @@ zero `sorryAx`, zero `native_decide`.
 
 **Scope.** `Shufflemath/FiniteDeck/MixedOptimizer.lean` (`card_mixedDomain_7744`,
 the production-domain cardinality of the mixed-k family), verified at HEAD
-`cc51326` with `lake env lean` (`#print axioms`).
+`cc51326` (addendum) and re-probed at the final SHA `fe3196e` with `lake env lean`
+(`#print axioms`) — identical transitive axiom set both times.
 
 **Finding.** The theorem is closed (no free variables) and is proved by
 `native_decide` over the decidable instance: the 125-iteration domain
