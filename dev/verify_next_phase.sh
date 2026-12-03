@@ -90,6 +90,7 @@ lake build \
   Shufflemath.FiniteDeck.FixedPairExchange \
   Shufflemath.FiniteDeck.FixedPairQuotient \
   Shufflemath.FiniteDeck.ProfileCount \
+  Shufflemath.FiniteDeck.ProductOfBinomial \
   Shufflemath.FiniteDeck.AllocationProjection \
   Shufflemath.FiniteDeck.HistogramCounts \
   Shufflemath.FiniteDeck.ThreePileExample \

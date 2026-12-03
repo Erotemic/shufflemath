@@ -97,6 +97,7 @@ public import Shufflemath.FiniteDeck.BinaryStableSort
 public import Shufflemath.FiniteDeck.FixedPairExchange
 public import Shufflemath.FiniteDeck.FixedPairQuotient
 public import Shufflemath.FiniteDeck.ProfileCount
+public import Shufflemath.FiniteDeck.ProductOfBinomial
 public import Shufflemath.FiniteDeck.AllocationProjection
 public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiniteDeck.FeasibleTable
