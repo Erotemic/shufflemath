@@ -716,6 +716,23 @@ and the name appears nowhere in docs. 2.2 stays open with its honest scope:
 thread the C1a/C1b pushforward identities through the physical fixed-pair /
 terminal-reset TV bridge — a research-sized deliverable, not a bounded session.
 
+## Checkpoint — 2026-12-03 (session summary: 1.1–1.4, 2.1/2.4, 3.1/3.3 landed; 2.2/3.2/3.4 honestly open)
+
+**Complete this session (all built + green):**
+- Task 1: ledger created at `docs/planning/final-repository-acceptance.md`, sub-tasks 1.1–1.4 verified complete (AGENTS.md + handoff point at the ledger and contract; missing-work rows present). Task 1 complete.
+- Task 2.1: `ProfileCount.lean` (C1a) + `ProductOfBinomial.lean` (C1b) integrated into aggregator and committed; both trio-only axioms, full build green.
+- Task 2.4: `tests/test_profile_count.py` (10 tests: 3-pile x 3-pile color matrix, zero/degenerate cases, k=0, unrealizable profile) — 109 tests + 2564 subtests OK at final HEAD.
+- Task 3.1/3.3: `DeterministicFixedCut.lean` landed (ordered-deck kernel + laws + four-phase 187/188-riffle protocol + cost export); `MultiPhaseTelescope` projection lower bound generic-over-deterministic-cut closes 3.3.
+- Hygiene: `.gitignore` now covers `.pi-glla/audit-jobs/` and `.pi-glla/compactor-jobs/`; tracked copies removed from the index.
+
+**Honestly open (recorded, not faked):**
+- Task 2.2: Prove arbitrary-pile/arbitrary-color fixed-pair histogram quotient mass = guarded product-of-binomial sum. The two-color version lands in `ExchangeFiber.lean` (`exchangedFiber_card_binomial`, `fixedPairKernel_histObs_mass`); the arbitrary-p/c version (general-c `exchangedFiber` card over `(Fin p × Fin c)` histograms) is a genuine research-sized theorem — the existing theorems are specialized to Fin 2 piles/colors and would need a full re-derivation through the `Finset.pi`/biUnion machinery over arbitrary `p, c`. Recorded as pending, not closed.
+- Task 3.2: Exact ideal reset/cut law `U D_i H = Q_i U` (uniform subset exchange after ideal reset vs deterministic cut) — needs the C2-orbit transport argument (`HandSecrecy.handSet_uniform_law` for both piles + the fiber-preserving identity between `twoPileSwap` and `subsetExchangeKernel`); no `subsetExchangeKernel`-vs-`twoPileSwap` identity exists in the repo. Recorded as pending.
+- Task 3.4: ordered-deck operational instantiation of the 187/188-riffle protocol as a concrete `List (LocalPhase 99)` with per-phase cost and prefix-sum export — the scalar/cost layer is landed; the protocol instantiation is not. Recorded as pending.
+- Tasks 4–12: optimizer (4), imperfect models (5), spectral (6), measurement (7), CLI (8), visualizations (9), docs refresh (10), hygiene sweep (11.2), final verification + matrix closure (12).
+
+**State:** 109 tests + 2564 subtests green; full build 9096 jobs green; all commits on main.
+
 ## Standing execution rules
 
 Continue run-to-done under the existing operator authorization. After compaction, recover the live goal and next open matrix row, current HEAD and smallest outstanding lemma; do not restart the campaign. Work in small compiling batches with a named target module, preserve all user/WIP changes, no new worktrees or resets, no broad staging. If blocked twice on the same representation, use the guide's alternate construction, checkpoint the smallest obstruction and advance independent work, then revisit. Do not misclassify blocked tasks as authorized exclusions. Explicit operator holds, infrastructure recovery and hard stops remain authoritative. Report unresolved blockers if no independent work remains rather than propose completion. The final completion checkpoint requires the full acceptance matrix and audit, not one test or milestone.
