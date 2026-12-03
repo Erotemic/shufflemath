@@ -54,7 +54,7 @@ name(s), quantified assumptions, build/test command + result, and reviewed HEAD.
 | ID | Source | Obligation | Status | Evidence |
 |---|---|---|---|---|
 | C0 | master plan §1 | Core finish line (all G0–G8) | VERIFIED (prior) | 2026-11-29 matrix + audit at `fba2a79` |
-| C1 | master plan §1 / contract §2 | **ProfileCount/A1.2**: general selected-color profile count, transport along `mapPickEquiv`, arbitrary-pile/arbitrary-color fixed-pair histogram quotient mass = guarded product-of-binomial sum; executable reduced evaluator + semantic correspondence; 3+ piles/3+ colors, zero categories, k=0, 2-pile BL specialization | **OPEN — reopened by contract §2** | WIP `Shufflemath/FiniteDeck/ProfileCount.lean` (361 lines, untracked, sorry-free: `profileFamily_card`, `pickProfileFamily_card`) — not imported, no evaluator, no extended test matrix |
+| C1 | master plan §1 / contract §2 | **ProfileCount/A1.2**: general selected-color profile count, transport along `mapPickEquiv`, arbitrary-pile/arbitrary-color fixed-pair histogram quotient mass = guarded product-of-binomial sum; executable reduced evaluator + semantic correspondence; 3+ piles/3+ colors, zero categories, k=0, 2-pile BL specialization | **PARTIAL — quotient-mass leg lands** | `Shufflemath/FiniteDeck/ProfileCount.lean` (tracked, sorry-free; `profileFamily_card`/`pickProfileFamily_card`), `Shufflemath/FiniteDeck/HistogramQuotient.lean` (new, 312 lines, sorry-free, compiles): `destTableFiber`, `fixedPairQuotientMass`, `destTableFiber_filter_card` (fiber over (a,b) = product of profile families), `card_destinationTable_eq_sum_image`, `fixedPairQuotientMass_eq_guardedNumeratorSum` (quotient mass = guarded product-of-binomial sum), `fixedPairQuotientMass_eq_kernelMassSum` (quotient mass = sum of kernel mass over T-range points), `tableRestrictedRange_card` (T-range-points bijection with T-fiber), `pickProfileFamily_empty_of_sum_ne`, `guardedProfileNumerator_zero_of_sum_ne`. 2.1/2.3/2.4 landed at `a9e821a`/`505dbe5`; 2.2 landed at `3bbc28c`. Still open: extended test matrix (3+ piles/3+ colors, zero categories, k=0) + 2-pile BL specialization wiring |
 | C2 | master plan | Physical fixed-pair subset-exchange observation square | VERIFIED (prior) | `PhysicalFixedPair.physicalFixedPairKernel_obsAlloc_square` |
 | C3 | master plan | Heterogeneous runs; terminal-error theorems | VERIFIED (prior) | `HeterogeneousSchedule.obsAlloc_compList`, `heteroRun_tv_le`, `physicalPileProtocol_tv_le_telescopeBound_add_marginal` |
 | C4 | master plan | Exact-TV budget / 66-riffle certificate | VERIFIED (prior) | `RandomCutSchedule` / `CommanderBridge` unconditional 66-riffle; audit at `11033f1` |
@@ -143,4 +143,4 @@ record the replacement):
 
 ---
 
-_Last updated: baseline `49e0fee` (initial triage)._
+_Last updated: `3bbc28c` (HistogramQuotient quotient-mass leg landed)._
