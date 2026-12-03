@@ -1,10 +1,12 @@
 # Exact findings and proof scope
 
 Updated December 2026. This records stable exact values and their
-interpretation, **not** the active proof queue. For the current L0–L6 queue
-use [agent_handoff.md](agent_handoff.md), the [acceptance matrix](planning/2026-11-29-closure-acceptance-matrix.md)
-and the current closure guide in [planning/proof-strategies/](planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md);
-[lean_plan.md](lean_plan.md) retains historical roadmap context from the October era.
+interpretation, **not** the active proof queue. The binding contract for the
+current run-to-done campaign is the
+[final repository acceptance ledger](planning/final-repository-acceptance.md)
+and [docs/agent_handoff.md](agent_handoff.md); the historical L0–L6 closure matrix
+is kept for provenance. [lean_plan.md](lean_plan.md) retains historical roadmap
+context from the October era.
 
 The L0–L6 campaign has since landed the L1/L3c operational certificates (the
 22+21 and 16+16 schedules, direct full-deck baseline), the L2 fiber/disintegration

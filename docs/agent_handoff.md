@@ -9,14 +9,40 @@ exclusion. **Do not create a replacement goal**, park obligations, or narrow sco
 completion ledger (stable IDs, dependencies, acceptance criteria, statuses, evidence).
 Update it as rows close; do not edit it to hide work.
 
-**Current state at `49e0fee`:** the 2026-12-02 bounded-closure tranche is landed (all F/G/C/L
-core rows except the explicitly reopened ProfileCount/A1.2 and deterministic fixed-cut).
-The final contract adds: ProfileCount/A1.2 reopen (Task 2), deterministic fixed-size cut
-protocol (Task 3), mixed-family optimizer (Task 4), finite model research (Task 5),
-G9 spectral/lower-bound diagnostics (Task 6), measurement/timing software (Task 7),
-recommendation CLI (Task 8), visualizations render + verification (Task 9), docs refresh
-(Task 10), hygiene (Task 11), and the final gate (Task 12). The 2026-11-29 closure matrix
-below is history, not the current queue.
+**Current state at `f0aaf44`:** the final-completion contract is under active
+execution. Landed this tranche:
+
+- **Task 2.2 / Task 3.4 (deterministic fixed-cut protocol):** concrete 99-card
+  protocol instantiation landed (`deterministic99_minimal_protocol_cost` /
+  `_balanced_protocol_cost` / `_minimal_protocol_bound` in
+  `Shufflemath/FiniteDeck/DeterministicFixedCut.lean`); the 3-cut, 2-riffle-phase
+  187/188-riffle costed protocol is complete with the `< 1/1000` exact-collision-sum
+  bound. Task 3.2 (the ideal `U D_i H = Q_i U` reset-before-cut law + repeated-cut
+  comparison vs uniform subset exchange) remains **open** — a genuine research
+  obligation; do not close it by narrowing the contract.
+- **Task 11 (hygiene):** `.gitignore` gaps filled (`.pi-glla/`, `.llm_resource_tally/local/`),
+  `dev/verify.sh` no longer runs `lake update`, probe classification recorded; `.llm_resource_tally/`
+  kept (intentional append-only ledger, `merge=union` in `.gitattributes`).
+- **Task 7 (measurement/timing software):** versioned v1 raw schema + strict validator
+  (`experiments/timing_schema.py`), raw/estimate separation, clearly-labeled synthetic
+  fixtures, reproducible analysis (`experiments/timing_analysis.py`: per-action cost,
+  session roll-up, protocol-level predictions, feasibility flags, uncertainty bounds,
+  Markdown/JSON report CLI), instruction doc, and 27 tests.
+- **Task 8 (recommendation CLI):** `experiments/recommend_cli.py` — presets 40/52/60/99
+  + arbitrary configs, ordered physical steps, Pareto frontier, machine-readable JSON
+  export, `--synthetic` label (hypothetical — no real measurements), and 9 end-to-end
+  tests. 40/52/60 examples are documented sensitivity-case epsilons (0.05/0.10/0.05),
+  the 99 example uses the certified 0.001.
+- **Visualization render:** full study-course render (155 scenes, draft quality,
+  `make study QUALITY=l PDF=0 JOBS=12`) underway in the background; `make lint`/`make test`
+  green (31 tests, incl. tex preflight); the 6-scene glossary deck rendered successfully.
+
+Open: Task 3.2 (deterministic fixed-cut ideal reset law), Task 5 (finite imperfect/robust
+models), Task 6 (G9 spectral/lower-bound diagnostics), Task 9.2–9.4 (study-course render +
+inspection + release-path verification), Task 10 (docs refresh — findings/lean_plan refreshed;
+popular_communication/study_course/visualization_roadmap still stale), Task 12 (final gates).
+
+The 2026-11-29 closure matrix below is history, not the current queue.
 
 **Standing operator direction:** read `docs/standards/autonomous-goal-execution.md`. Resolve
 false intermediate conjectures autonomously, continue independent open tasks instead of

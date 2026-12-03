@@ -130,7 +130,7 @@ test:
 	$(RUN) pytest -q tests
 
 lint:
-	python -m py_compile shuffleviz/*.py tests/*.py
+	$(RUN) python -m py_compile shuffleviz/*.py tests/*.py
 
 clean:
 	rm -rf renders slides slides-* media/videos media/images media/texts
