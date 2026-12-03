@@ -101,6 +101,7 @@ lake build \
   Shufflemath.FiniteDeck.DeterministicFixedCut \
   Shufflemath.FiniteDeck.MixingBound \
   Shufflemath.FiniteDeck.MixedOptimizer \
+  Shufflemath.FiniteDeck.MixedChain \
   Shufflemath.FiniteDeck.ExchangeFiber \
   Shufflemath.FiniteDeck.RiffleSchedule \
   Shufflemath.FiniteDeck.DirectBaseline \
