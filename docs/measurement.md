@@ -332,7 +332,19 @@ or augmented-state model or conditional error bounds instead.
 
 ## 7. Deferred tooling and data schema (optional permutation study)
 
-These are proposed implementation tasks for the optional permutation study,
+**Status update (December 2026 — task 7 landed):** the timing/session schema
+is now landed and implemented — `experiments/timing_schema.py` (versioned
+schema v1 + strict validator + TSV/CSV round-trip + clearly-labeled synthetic
+fixtures) and `experiments/timing_analysis.py` (per-action cost, session
+roll-up, protocol-level predictions, feasibility flags, uncertainty bounds,
+Markdown/JSON report + `--report`/`--json` CLI), plus `docs/timing_study.md`
+(instructions + input path for real data). Tests:
+`tests/test_timing_schema.py` (20), `tests/test_timing_analysis.py` (7).
+The data-collection itself remains an external human input — the validator is
+wired and ready for it; no real timing data is fabricated.
+
+**Optional permutation study (deferred, not the production path):** these are
+proposed implementation tasks for the optional permutation study,
 not prerequisites for the timing experiment and not existing tools. If the
 optional study is activated, keep its deliverables small and independently
 testable:
