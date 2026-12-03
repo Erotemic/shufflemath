@@ -116,6 +116,7 @@ lake build \
   Shufflemath.FiniteDeck.TwoPileComposition \
   Shufflemath.FiniteDeck.RandomCutMixture \
   Shufflemath.FiniteDeck.FiberResetKernel \
+  Shufflemath.FiniteDeck.IdealResetBridge \
   Shufflemath.FiniteDeck.TieRankEquiv \
   Shufflemath.FiniteDeck.RandomCutSchedule \
   Shufflemath.FiniteDeck.RandomCutBridge \
