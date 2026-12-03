@@ -307,3 +307,22 @@ Signature checks (sampling spaces, cost units, initial-law assumptions, quantifi
 - `directBaseline_99_17_certified (d : Deck 99) (c_full : Rat) (hc : 0 ≤ c_full)` — every deterministic 99-card start: TV < 1/1000 for the 17-riffle direct schedule (closed-scalar `native_decide` check on the exact-TV value, never the deck type).
 - `directBaseline_99_16_fails (d : Deck 99) (c_full : Rat) (hc : 0 ≤ c_full)` — every deterministic 99-card start: TV ≥ 1/1000 for the 16-riffle direct schedule (t=17 is the first certifying t).
 - `directBaseline_17_cost_lt_terminal (c_full c_exchange c_left c_right : Rat) (hc : 0 ≤ c_full) (hcE : 0 ≤ c_exchange) (hl : 0 ≤ c_left) (hr : 0 ≤ c_right) (h : 17 * c_full < 3 * c_exchange + (16 * c_left + 16 * c_right))` — the direct certificate is strictly cheaper than the 32-riffle terminal certificate exactly under that strict inequality; at equality it is a tie.
+
+## Addendum — 2026-12-03 (task 3.2: exact ideal reset-before-cut law)
+
+**Scope.** The task-3.2 module `Shufflemath/FiniteDeck/IdealResetCut.lean` (new,
+aggregator-wired in `Shufflemath.lean` and `dev/verify_next_phase.sh`) — the exact
+ideal reset-before-cut law — verified at HEAD `4d267ac`/`7d58816` with
+`#print axioms` (`lake env lean` probes, /tmp, not committed).
+
+**Finding.** All six theorems are trio-only (`propext, Classical.choice, Quot.sound`);
+zero `sorryAx`, zero `native_decide`.
+
+| Theorem | Axioms |
+|---|---|
+| `apply_sourceIdealResetKernel_mass_eq_fiberCard_inv_mul_marginal` | propext, Classical.choice, Quot.sound |
+| `apply_sourceIdealResetKernel_map_obsAlloc` | propext, Classical.choice, Quot.sound |
+| `sourceIdealResetKernel_idempotent` | propext, Classical.choice, Quot.sound |
+| `uniformDist_apply_sourceIdealResetKernel` | propext, Classical.choice, Quot.sound |
+| `uniformDist_deterministicCut_then_idealReset` | propext, Classical.choice, Quot.sound |
+| `uniformDist_deterministicCut_then_idealReset_repeated` | propext, Classical.choice, Quot.sound |
