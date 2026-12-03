@@ -125,6 +125,15 @@ They do **not** say that two physical cuts randomize a Commander deck. The 50-st
 
 The main research problem remains to replace that oracle local randomization with repeated finite-cost local riffle/mash kernels, combine their error with cross-pile exchange, and optimize the physical-time cost of the whole schedule.
 
+**Status update (December 2026, tasks 5-6 landed):** the finite imperfect/robust model research and the G9 spectral/first-mode/lower-bound diagnostics are now substantially landed as exact-rational companions + Lean first-mode identity:
+
+- **First-mode lower bounds for arbitrary pile configs (task 6.1):** `experiments/spectral_first_mode.py` — the closed-form first-mode factor `λ_1 = 1 - N·k/(m·(N-m))` verified exactly for arbitrary `(N, m, k)`; the exact minimizing exchange count `k` for each pile config (the Commander pin k=25 reproduced; even splits give k = N/4 with λ_1 = 0 exactly); `tests/test_spectral_first_mode.py`.
+- **Higher-mode/spectral and coupling comparisons (task 6.2):** `experiments/spectral_higher_mode.py` — the exact first-mode eigenfunction identity verified at every admissible state (small `N=6, m=3, r=3, k=2` and `N=9, m=4, r=5, k=2`, plus the Commander specialization `N=99, m=50, r=49, k=25`, λ_1 = -1/98); the synchronous-coupling comparison showing the marginal TV between two chains converging geometrically at the first-mode rate; `tests/test_spectral_higher_mode.py`.
+- **Established-vs-open attribution (task 6.3):** the second/later eigenmode identification, the full spectral-gap theorem, and mixing-time lower bounds are GENUINELY OPEN research items — see `docs/planning/research-questions-g9.md` — not placeholders.
+- **Finite imperfect/robust models (task 5):** biased IID categorical-label model (zero-probability labels, p=0/1, varying passes, interval bounds — `experiments/biased_labels.py`); general cut-size law (normalized finite word law, exact Fubini/TV identity, pushforward comparison — `experiments/cut_size_law.py`); clumpy/dealer/correlated source-word model (history-conditional generator, order-preserving interleaving, finite discrepancy bound, conservative perturbation guarantee — `experiments/clumped_sources.py`); robust finite protocol bounds (parameter sets/mixtures, cost intervals, certified/failure/unknown status, sensitivity grid — `experiments/robust_bounds.py`). All exact-rational; not Lean theorems.
+
+See [the ledger](planning/final-repository-acceptance.md) for the full obligation-by-obligation status.
+
 ## Full-deck proof boundary as of October 21
 
 The named-card permutation projection and one explicit witness for each
