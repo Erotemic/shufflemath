@@ -128,7 +128,9 @@ lake build \
   Shufflemath.FiniteDeck.LocalEmbed \
   Shufflemath.FiniteDeck.EmbedRowBound \
   Shufflemath.FiniteDeck.PileTelescope \
-  Shufflemath.FiniteDeck.PhysicalProtocol
+  Shufflemath.FiniteDeck.PhysicalProtocol \
+  Shufflemath.FiniteDeck.TerminalCertificate \
+  Shufflemath.FiniteDeck.SixCardWitness
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace
