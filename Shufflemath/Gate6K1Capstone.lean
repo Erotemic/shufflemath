@@ -23,7 +23,7 @@ namespace Shufflemath
 
 variable (d : Equiv.Perm (Fin 99))
 
-abbrev Deck := Equiv.Perm (Fin 99)
+abbrev Deck (N : Nat := 99) := FiniteDeck.Deck N
 
 /-! ## Gate-6 K1 — the **correct-order** capstone (promoted real module)
 
