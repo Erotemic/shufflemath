@@ -44,6 +44,7 @@ namespace Shufflemath
 namespace FiniteDeck
 
 open Shufflemath
+open CommanderPhysicalExchange
 
 /-! ## 1. The contiguous picks -/
 
@@ -337,6 +338,296 @@ theorem deterministicFixedCutKernel99_25_afterReset_obs_square :
           simp
         rw [hh]; exact (by norm_num : 25 ≤ 49))) := by
   exact fixedCut_afterReset_obs_square 99 50 25 (by norm_num) (by norm_num) (by norm_num)
+
+
+/-! ## §3. The Commander kernel connection — the forget map is injective
+
+For two allocations on the two-pile partition, equal 0-pile card sets give
+equal owner functions (the left set determines the owner for two piles).
+This is the injectivity lemma the physical-cut pushforward equality depends on. -/
+
+/-- **§3a.** The membership forget map is injective on the two-pile allocation
+type: equal 0-pile card sets give equal allocations. -/
+theorem allocationForgetMembership_injective (hm : 50 ≤ 99)
+    {A B : Allocation 99 2 (fun i => (twoPilePartition 99 50 i).card)}
+    (h : allocationForgetMembership hm A = allocationForgetMembership hm B) :
+    A = B := by
+  apply Subtype.ext
+  funext x
+  have hset : pileCard A 0 = pileCard B 0 := congrArg Subtype.val h
+  have hmem : A.val x = 0 ↔ B.val x = 0 := by
+    constructor
+    · intro hA
+      have h : x ∈ pileCard A 0 := by
+        simp only [pileCard, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact hA
+      rw [hset] at h
+      simp only [pileCard, Finset.mem_filter, Finset.mem_univ, true_and] at h
+      exact h
+    · intro hB
+      have h : x ∈ pileCard B 0 := by
+        simp only [pileCard, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact hB
+      rw [← hset] at h
+      simp only [pileCard, Finset.mem_filter, Finset.mem_univ, true_and] at h
+      exact h
+  apply Fin.eq_of_val_eq
+  have h1 : (A.val x).val = 0 ↔ (B.val x).val = 0 := by
+    constructor
+    · intro hA0
+      have hA : A.val x = 0 := by apply Fin.eq_of_val_eq; exact hA0
+      have hB : B.val x = 0 := hmem.mp hA
+      simp [hB]
+    · intro hB0
+      have hB : B.val x = 0 := by apply Fin.eq_of_val_eq; exact hB0
+      have hA : A.val x = 0 := hmem.mpr hB
+      simp [hA]
+  by_cases hA0 : (A.val x).val = 0
+  · have hB0 : (B.val x).val = 0 := h1.mp hA0
+    exact hA0.trans hB0.symm
+  · have hB0 : ¬ (B.val x).val = 0 := fun hh => hA0 (h1.mpr hh)
+    have hA1 : (A.val x).val = 1 := by
+      have h2 : (A.val x).val < 2 := Fin.is_lt _
+      omega
+    have hB1 : (B.val x).val = 1 := by
+      have h2 : (B.val x).val < 2 := Fin.is_lt _
+      omega
+    exact hA1.trans hB1.symm
+
+
+
+/-! ## §3b. The physical-cut pushforward equals the physical exchange law
+
+The Commander kernel connection: the physical deterministic cut, applied at the
+production (99, 50, 25) parameters and pushed through the membership forget
+map, is exactly the physical exchange law.  Both sides have equal masses —
+`(choose 50 25 * choose 49 25)⁻¹` on the reachable memberships, zero
+elsewhere — by the same `range_iff_mem_of_card_eq` card arithmetic as `choice_range`. -/
+
+/-- The noise type of the cut at the production (99, 50, 25) parameters. -/
+abbrev cutNoise99 : Type :=
+  Pick ((twoPilePartition 99 50 0).card) 25 × Pick ((twoPilePartition 99 50 1).card) 25
+
+/-- The noise cardinality is the choice product. -/
+theorem cutNoise99_card (hm : 50 ≤ 99) :
+    Fintype.card cutNoise99 = Nat.choose 50 25 * Nat.choose 49 25 := by
+  have h0 : (twoPilePartition 99 50 0).card = 50 := by
+    rw [twoPilePartition_card 99 50 hm 0]; simp
+  have h1 : (twoPilePartition 99 50 1).card = 49 := by
+    rw [twoPilePartition_card 99 50 hm 1]; simp
+  unfold cutNoise99
+  rw [Fintype.card_prod, Pick.card, Pick.card, h0, h1]
+
+/-- The current-scope reminder: the f-image of the cut-allocation lies in the
+reachable set — the forward direction for the range equality. -/
+theorem physicalCut_mem_reachable_forward (d : Deck 99) (z : cutNoise99) :
+    allocationForgetMembership (by norm_num)
+        (fixedPairAlloc (obsAlloc (twoPilePartition 99 50) (twoPilePartition_isPartition 99 50 (by norm_num)) d)
+          0 1 25 (by decide) z) ∈
+      reachable25 (CommanderMembershipKernels.membership d) := by
+  classical
+  set A := obsAlloc (twoPilePartition 99 50) (twoPilePartition_isPartition 99 50 (by norm_num)) d with hAdef
+  have hcard50 : (pileCard A 0).card = 50 := by
+    have h := pileCard_card A 0
+    rw [twoPilePartition_card 99 50 (by norm_num) 0] at h
+    simp at h
+    exact h
+  have hS1 : (CommanderMembershipKernels.membership d).1 = pileCard A 0 := by
+    rw [← forget_obsAlloc (by norm_num) d]
+    rfl
+  have h_s1 : (allocationForgetMembership (by norm_num)
+      (fixedPairAlloc A 0 1 25 (by decide) z)).1 =
+      (pileCard A 0 \ mapPick A 0 z.1) ∪ mapPick A 1 z.2 := by
+    show pileCard (fixedPairAlloc A 0 1 25 (by decide) z) 0 = _
+    exact fixedPairOwner_filter_i A 0 1 25 (by decide) z
+  have hcard_s1 : ((pileCard A 0 \ mapPick A 0 z.1) ∪ mapPick A 1 z.2).card = 50 := by
+    have hdisj : Disjoint (pileCard A 0 \ mapPick A 0 z.1) (mapPick A 1 z.2) := by
+      rw [Finset.disjoint_left]
+      intro x hx hx2
+      have hxA : x ∈ pileCard A 0 := (Finset.mem_sdiff.mp hx).1
+      have hxB : x ∈ pileCard A 1 := mapPick_subset A 1 z.2 hx2
+      exact (Finset.disjoint_left.mp (pileCard_disjoint A (by decide)) hxA) hxB
+    have hcardL : (pileCard A 0 \ mapPick A 0 z.1).card = 25 := by
+      rw [Finset.card_sdiff_of_subset (mapPick_subset A 0 z.1), hcard50, mapPick_card A 0 z.1]
+    rw [Finset.card_union_of_disjoint hdisj, hcardL, mapPick_card A 1 z.2]
+  have h_sdiff1 : (pileCard A 0 \ ((pileCard A 0 \ mapPick A 0 z.1) ∪ mapPick A 1 z.2)) =
+      mapPick A 0 z.1 := by
+    ext x
+    constructor
+    · intro hx
+      rw [Finset.mem_sdiff] at hx
+      have hA : x ∈ pileCard A 0 := hx.1
+      have hout : x ∉ (pileCard A 0 \ mapPick A 0 z.1) ∪ mapPick A 1 z.2 := hx.2
+      have hnotC : x ∉ mapPick A 1 z.2 := fun hc => hout (Finset.mem_union.mpr (Or.inr hc))
+      have hnotB : x ∉ pileCard A 0 \ mapPick A 0 z.1 := fun hb =>
+        hout (Finset.mem_union.mpr (Or.inl hb))
+      by_contra hnot
+      exact hnotB (Finset.mem_sdiff.mpr ⟨hA, hnot⟩)
+    · intro hx
+      have hA : x ∈ pileCard A 0 := mapPick_subset A 0 z.1 hx
+      have hnotB : x ∉ pileCard A 0 \ mapPick A 0 z.1 := fun hb =>
+        (Finset.mem_sdiff.mp hb).2 hx
+      have hnotC : x ∉ mapPick A 1 z.2 := by
+        intro hc
+        exact (Finset.disjoint_left.mp (pileCard_disjoint A (by decide))
+          (mapPick_subset A 0 z.1 hx)) (mapPick_subset A 1 z.2 hc)
+      rw [Finset.mem_sdiff]
+      refine ⟨hA, fun hx' => ?_⟩
+      rcases Finset.mem_union.mp hx' with h1 | h2
+      · exact hnotB h1
+      · exact hnotC h2
+  unfold reachable25 FiniteDeck.ReachSet
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  have h_sdiff2 : (((pileCard A 0 \ mapPick A 0 z.1) ∪ mapPick A 1 z.2) \ pileCard A 0) =
+      mapPick A 1 z.2 := by
+    ext x
+    constructor
+    · intro hx
+      rw [Finset.mem_sdiff] at hx
+      have hmem : x ∈ (pileCard A 0 \ mapPick A 0 z.1) ∪ mapPick A 1 z.2 := hx.1
+      have hout : x ∉ pileCard A 0 := hx.2
+      rcases Finset.mem_union.mp hmem with hmem | hmem
+      · exact absurd (Finset.mem_sdiff.mp hmem).1 hout
+      · exact hmem
+    · intro hx
+      have hxB : x ∉ pileCard A 0 := by
+        intro hxA
+        exact (Finset.disjoint_left.mp (pileCard_disjoint A (by decide)) hxA)
+          (mapPick_subset A 1 z.2 hx)
+      rw [Finset.mem_sdiff]
+      refine ⟨Finset.mem_union.mpr (Or.inr hx), hxB⟩
+  have h1 : ((CommanderMembershipKernels.membership d).1 \
+      (allocationForgetMembership (by norm_num)
+        (fixedPairAlloc A 0 1 25 (by decide) z)).1).card = 25 := by
+    rw [hS1, h_s1, h_sdiff1]
+    exact mapPick_card A 0 z.1
+  have h2 : (((allocationForgetMembership (by norm_num)
+        (fixedPairAlloc A 0 1 25 (by decide) z)).1) \
+      (CommanderMembershipKernels.membership d).1).card = 25 := by
+    rw [h_s1, hS1, h_sdiff2]
+    exact mapPick_card A 1 z.2
+  exact ⟨h1, h2⟩
+
+/-- **§3b.** The range of the cut-allocation map's forget image is exactly the
+reachable set — the ∃-side equality for the pushforward. -/
+theorem physicalCut_range_eq_reachable (d : Deck 99) (s : CommanderMembershipKernels.Membership) :
+    (∃ z : cutNoise99, allocationForgetMembership (by norm_num)
+      (fixedPairAlloc (obsAlloc (twoPilePartition 99 50) (twoPilePartition_isPartition 99 50 (by norm_num)) d)
+        0 1 25 (by decide) z) = s) ↔
+      s ∈ reachable25 (CommanderMembershipKernels.membership d) := by
+  classical
+  have hfinj : Function.Injective (fun z : cutNoise99 => allocationForgetMembership (by norm_num)
+      (fixedPairAlloc (obsAlloc (twoPilePartition 99 50) (twoPilePartition_isPartition 99 50 (by norm_num)) d)
+        0 1 25 (by decide) z)) := by
+    intro z1 z2 hz
+    have hA : fixedPairAlloc (obsAlloc (twoPilePartition 99 50) (twoPilePartition_isPartition 99 50 (by norm_num)) d)
+        0 1 25 (by decide) z1 =
+        fixedPairAlloc (obsAlloc (twoPilePartition 99 50) (twoPilePartition_isPartition 99 50 (by norm_num)) d)
+        0 1 25 (by decide) z2 :=
+      allocationForgetMembership_injective (by norm_num) hz
+    exact fixedPairAlloc_injective (obsAlloc (twoPilePartition 99 50) (twoPilePartition_isPartition 99 50 (by norm_num)) d)
+      0 1 25 (by decide) hA
+  have hcardEq : Fintype.card cutNoise99 =
+      (reachable25 (CommanderMembershipKernels.membership d)).card := by
+    rw [cutNoise99_card (by norm_num), ← choice_card_nat,
+      choice_card_reachable (CommanderMembershipKernels.membership d)]
+  exact range_iff_mem_of_card_eq _ _ hfinj
+    (fun z => physicalCut_mem_reachable_forward d z) hcardEq s
+
+/-- **§3b.** The physical-cut allocation law pushed through the membership
+forget map equals the physical exchange law. -/
+theorem physicalCut_forget_pushforward (d : Deck 99) :
+    (fixedPairKernel (obsAlloc (twoPilePartition 99 50)
+      (twoPilePartition_isPartition 99 50 (by norm_num)) d)
+      0 1 25 (by decide)
+      (by
+        have hh : (twoPilePartition 99 50 0).card = 50 := twoPilePartition_card 99 50 (by norm_num) 0
+        rw [hh]; exact (by norm_num : 25 ≤ 50))
+      (by
+        have hh : (twoPilePartition 99 50 1).card = 49 := by
+          rw [twoPilePartition_card 99 50 (by norm_num)]
+          simp
+        rw [hh]; exact (by norm_num : 25 ≤ 49))).map
+      (allocationForgetMembership (by norm_num)) =
+    CommanderPhysicalExchange.rawExchangeMembership d := by
+  classical
+  apply Convexity.StdSimplex.ext
+  apply Finsupp.ext
+  intro m
+  show Dist.mass ((fixedPairKernel (obsAlloc (twoPilePartition 99 50)
+      (twoPilePartition_isPartition 99 50 (by norm_num)) d)
+      0 1 25 (by decide)
+      (by
+        have hh : (twoPilePartition 99 50 0).card = 50 := twoPilePartition_card 99 50 (by norm_num) 0
+        rw [hh]; exact (by norm_num : 25 ≤ 50))
+      (by
+        have hh : (twoPilePartition 99 50 1).card = 49 := by
+          rw [twoPilePartition_card 99 50 (by norm_num)]
+          simp
+        rw [hh]; exact (by norm_num : 25 ≤ 49))).map
+      (allocationForgetMembership (by norm_num))) m =
+    Dist.mass (CommanderPhysicalExchange.rawExchangeMembership d) m
+  set A := obsAlloc (twoPilePartition 99 50) (twoPilePartition_isPartition 99 50 (by norm_num)) d with hAdef
+  have h50 : (twoPilePartition 99 50 0).card = 50 := by
+    rw [twoPilePartition_card 99 50 (by norm_num) 0]; simp
+  have h49 : (twoPilePartition 99 50 1).card = 49 := by
+    rw [twoPilePartition_card 99 50 (by norm_num) 1]; simp
+  have : Nonempty cutNoise99 := ⟨⟨
+      Classical.choice (Pick.nonempty _ _ (by rw [h50]; norm_num)),
+      Classical.choice (Pick.nonempty _ _ (by rw [h49]; norm_num))⟩⟩
+  have hfinj : Function.Injective (fun z : cutNoise99 => allocationForgetMembership (by norm_num)
+      (fixedPairAlloc A 0 1 25 (by decide) z)) := by
+    intro z1 z2 hz
+    have hA : fixedPairAlloc A 0 1 25 (by decide) z1 = fixedPairAlloc A 0 1 25 (by decide) z2 :=
+      allocationForgetMembership_injective (by norm_num) hz
+    exact fixedPairAlloc_injective A 0 1 25 (by decide) hA
+  have hRHS : Dist.mass (CommanderPhysicalExchange.rawExchangeMembership d) m =
+      (if ∃ c : exchangeChoice, choiceImage d c = m then
+        (Fintype.card exchangeChoice : Rat)⁻¹
+      else 0) := by
+    have hmap : CommanderPhysicalExchange.rawExchangeMembership d =
+        (GSR.uniformDist exchangeChoice).map (choiceImage d) := rfl
+    rw [hmap]
+    exact GSR.map_injective_uniform_mass _ (choiceImage_injective d) m
+  have hLHS : Dist.mass ((fixedPairKernel A 0 1 25 (by decide)
+        (by
+          have hh : (twoPilePartition 99 50 0).card = 50 := twoPilePartition_card 99 50 (by norm_num) 0
+          rw [hh]; exact (by norm_num : 25 ≤ 50))
+        (by
+          have hh : (twoPilePartition 99 50 1).card = 49 := by
+            rw [twoPilePartition_card 99 50 (by norm_num)]
+            simp
+          rw [hh]; exact (by norm_num : 25 ≤ 49))).map
+        (allocationForgetMembership (by norm_num))) m =
+      (if ∃ z : cutNoise99, allocationForgetMembership (by norm_num)
+        (fixedPairAlloc A 0 1 25 (by decide) z) = m then
+          (Fintype.card cutNoise99 : Rat)⁻¹
+        else 0) := by
+    have hmap : (fixedPairKernel A 0 1 25 (by decide)
+        (by
+          have hh : (twoPilePartition 99 50 0).card = 50 := twoPilePartition_card 99 50 (by norm_num) 0
+          rw [hh]; exact (by norm_num : 25 ≤ 50))
+        (by
+          have hh : (twoPilePartition 99 50 1).card = 49 := by
+            rw [twoPilePartition_card 99 50 (by norm_num)]
+            simp
+          rw [hh]; exact (by norm_num : 25 ≤ 49))).map
+        (allocationForgetMembership (by norm_num)) =
+      (GSR.uniformDist cutNoise99).map
+        (fun z => allocationForgetMembership (by norm_num)
+          (fixedPairAlloc A 0 1 25 (by decide) z)) := by
+      unfold fixedPairKernel
+      rw [Convexity.StdSimplex.map_map]
+    rw [hmap]
+    exact GSR.map_injective_uniform_mass _ hfinj m
+  have hcard : Fintype.card cutNoise99 = Fintype.card exchangeChoice := by
+    rw [cutNoise99_card (by norm_num), choice_card_nat]
+  have hcond : (∃ z : cutNoise99, allocationForgetMembership (by norm_num)
+      (fixedPairAlloc A 0 1 25 (by decide) z) = m) ↔
+      (∃ c : exchangeChoice, choiceImage d c = m) := by
+    rw [physicalCut_range_eq_reachable d m, choice_range d m]
+  rw [hLHS, hRHS]
+  simp only [hcond, hcard]
 
 end FiniteDeck
 end Shufflemath
