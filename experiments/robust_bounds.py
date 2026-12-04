@@ -28,8 +28,8 @@ from __future__ import annotations
 import sys
 from fractions import Fraction as F
 from itertools import product as iproduct
-from pathlib import Path
 from math import comb
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 

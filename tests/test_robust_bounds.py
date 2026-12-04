@@ -31,26 +31,41 @@ class TestProtocolCost(unittest.TestCase):
 
 
 class TestCertificateTV(unittest.TestCase):
-    def test_zero_k_matches_two_phase_certificate(self):
-        # The zero-cut case is the exact two-phase product bound (the
-        # repo's certificate). For (50, 25, 0, 16, 16) the bound must be
-        # the exact product_tv — certified in Lean by the two-phase form.
-        from literature_model_checks import product_tv
-        expected = product_tv(25, 25, 16, 16)
-        self.assertEqual(certificate_tv(50, 25, 0, 16, 16), expected)
+    def test_zero_k_includes_fiber_lower_bound(self):
+        # The zero-exchange deterministic-start case (k = 0) must include the
+        # fiber lower bound 1 - 1/choose(N, m) irrespective of local riffle
+        # counts (the documented operator-owned semantic-acceptance rule for
+        # legacy certificate_tv): the law is supported in a single fiber of the
+        # two-pile allocation observation, so its TV against the ambient uniform
+        # law is at least 1 - 1/choose(N, m). The reported bound is conservative
+        # and may be larger than the exact two-phase product bound.
+        from math import comb
+        lower = F(1) - F(1, comb(50, 25))
+        self.assertGreaterEqual(certificate_tv(50, 25, 0, 16, 16), lower)
 
-    def test_certified_status_at_tolerance(self):
-        # The certified status at eps=0.01 on the zero-cut parameters:
-        # for (50, 25, 0, 20, 20) the bound is small and certified.
+    def test_zero_k_never_certified_at_small_eps(self):
+        # A zero-exchange deterministic-start protocol never certifies at a
+        # small tolerance: the reported bound includes the ~1 lower bound.
         params = [(50, 25, 0, 20, 20)]
         status, max_bound = certified_status(params, F(1, 100))
-        self.assertEqual(status, "certified")
+        self.assertEqual(status, "failure")
 
-    def test_zero_k_small_bound_certifies_at_small_eps(self):
-        # A strong-r protocol (large r, s)certifies at a small epsilon.
+    def test_zero_k_large_r_s_still_not_certified(self):
+        # Even with strong riffle counts the deterministic-start zero-exchange
+        # case cannot certify at small epsilon — the fiber lower bound is
+        # irrespective of local riffle counts.
         params = [(40, 20, 0, 20, 20)]
         status, _ = certified_status(params, F(1, 100))
-        self.assertEqual(status, "certified")
+        self.assertEqual(status, "failure")
+
+    def test_zero_k_bound_is_max_of_base_and_lower_bound(self):
+        # The reported bound is the conservative max of the exact two-phase
+        # product bound and the fiber lower bound (the documented k = 0 rule).
+        from literature_model_checks import product_tv
+        from math import comb
+        base = product_tv(25, 25, 16, 16)
+        lower = F(1) - F(1, comb(50, 25))
+        self.assertEqual(certificate_tv(50, 25, 0, 16, 16), max(base, lower))
 
 
 class TestCostAndBoundInterval(unittest.TestCase):
