@@ -3,6 +3,7 @@ module
 public import Shufflemath.Cost
 public import Shufflemath.FiniteDeck.CostCertificate
 public import Shufflemath.FiniteDeck.Redistribution
+public import Shufflemath.FiniteDeck.PhysicalProtocol
 public import Shufflemath.GSR
 public import Mathlib.Tactic
 
@@ -389,5 +390,80 @@ theorem deterministic99_balanced_protocol_cost (k : Nat) (hk0 : k ≤ 50) (hk1 :
 theorem deterministic99_minimal_protocol_bound :
     fourPhaseCutBudget fourPhaseMinimalSchedule < (1 : Rat) / 1000 :=
   fourPhaseCutBudget_minimal_lt_thousandth
+
+
+/-! ## 6. The canonical 187-riffle four-phase deterministic fixed-cut protocol
+(R1 witness) — executable costed action list -/
+
+/-- The 99-card two-pile capacities: left 50, right 49. -/
+def twoPileCap99 : Fin 2 → Nat := fun i => if i.val = 0 then 50 else 49
+
+theorem twoPileCap99_sum : (∑ i : Fin 2, twoPileCap99 i) = 99 := by decide
+
+/-- The per-phase binary-riffle counts of the minimal schedule's three equal
+    phases: 24 left riffles, 23 right riffles. -/
+def minimalPhaseCounts : Fin 2 → Nat := fun i => if i.val = 0 then 24 else 23
+
+/-- The per-phase binary-riffle counts of the final phase: 23 left riffles,
+    23 right riffles. -/
+def finalPhaseCounts : Fin 2 → Nat := fun i => 23
+
+/-- The canonical 187-riffle four-phase deterministic fixed-cut protocol as an
+    ordered costed kernel list: phase, cut, phase, cut, phase, cut, phase.
+    Each phase is an ordered list of actual local binary riffles for the
+    (50, 49) split; three `25`-card deterministic cuts are interleaved. -/
+noncomputable def deterministic99MinimalList (c : Fin 2 → Rat) (hc : ∀ i, 0 ≤ c i)
+    (cCut : Rat) (hCut : 0 ≤ cCut) : List (CostedKernel (Deck 99)) :=
+  let cut : CostedKernel (Deck 99) :=
+    ⟨deterministicFixedCutKernel99 25 (by decide) (by decide), cCut, hCut⟩
+  physicalRiffleList 99 2 twoPileCap99 twoPileCap99_sum minimalPhaseCounts c hc ++ [cut] ++
+    physicalRiffleList 99 2 twoPileCap99 twoPileCap99_sum minimalPhaseCounts c hc ++ [cut] ++
+      physicalRiffleList 99 2 twoPileCap99 twoPileCap99_sum minimalPhaseCounts c hc ++ [cut] ++
+        physicalRiffleList 99 2 twoPileCap99 twoPileCap99_sum finalPhaseCounts c hc
+
+/-- The cost of one phase list: `(t 0) * c 0 + (t 1) * c 1`. -/
+theorem phase_list_cost (t : Fin 2 → Nat) (c : Fin 2 → Rat) (hc : ∀ i, 0 ≤ c i) :
+    CostedKernel.protocolCost
+      (physicalRiffleList 99 2 twoPileCap99 twoPileCap99_sum t c hc) =
+      (t 0 : Rat) * c 0 + (t 1 : Rat) * c 1 := by
+  rw [physicalRiffleList_cost]
+  simp [List.finRange, List.map, List.sum, twoPileCap99]
+
+/-- The cost of the canonical minimal protocol: `95 * c 0 + 92 * c 1 + 3 * cCut`. -/
+theorem deterministic99MinimalList_cost (c : Fin 2 → Rat) (hc : ∀ i, 0 ≤ c i)
+    (cCut : Rat) (hCut : 0 ≤ cCut) :
+    CostedKernel.protocolCost (deterministic99MinimalList c hc cCut hCut) =
+      95 * c 0 + 92 * c 1 + 3 * cCut := by
+  unfold deterministic99MinimalList
+  rw [CostedKernel.protocolCost_append, CostedKernel.protocolCost_append,
+    CostedKernel.protocolCost_append, CostedKernel.protocolCost_append,
+    CostedKernel.protocolCost_append, CostedKernel.protocolCost_append]
+  rw [phase_list_cost, phase_list_cost]
+  simp only [CostedKernel.protocolCost, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  simp [minimalPhaseCounts, finalPhaseCounts]
+  ring
+
+
+/-- The canonical minimal protocol is exactly the spec schedule: three phases of
+    `(24, 23)` binary riffles interleaved with three `25`-card deterministic cuts
+    and the final `(23, 23)` phase — the R1 187-riffle witness. This is the exact
+    extension equality the operator contract pins: the production list built from
+    the named production helpers is identical to the explicit append of the four
+    `physicalRiffleList` calls and three `deterministicFixedCutKernel99 25` singletons. -/
+theorem deterministic99MinimalList_spec (c : Fin 2 → Rat) (hc : ∀ i, 0 ≤ c i)
+    (cCut : Rat) (hCut : 0 ≤ cCut) :
+    deterministic99MinimalList c hc cCut hCut =
+      physicalRiffleList 99 2 twoPileCap99 twoPileCap99_sum minimalPhaseCounts c hc ++
+        [(⟨deterministicFixedCutKernel99 25 (by decide) (by decide), cCut, hCut⟩ :
+          CostedKernel (Deck 99))] ++
+      physicalRiffleList 99 2 twoPileCap99 twoPileCap99_sum minimalPhaseCounts c hc ++
+        [(⟨deterministicFixedCutKernel99 25 (by decide) (by decide), cCut, hCut⟩ :
+          CostedKernel (Deck 99))] ++
+      physicalRiffleList 99 2 twoPileCap99 twoPileCap99_sum minimalPhaseCounts c hc ++
+        [(⟨deterministicFixedCutKernel99 25 (by decide) (by decide), cCut, hCut⟩ :
+          CostedKernel (Deck 99))] ++
+      physicalRiffleList 99 2 twoPileCap99 twoPileCap99_sum finalPhaseCounts c hc := by
+  show deterministic99MinimalList c hc cCut hCut = _
+  rfl
 
 end Shufflemath.FiniteDeck
