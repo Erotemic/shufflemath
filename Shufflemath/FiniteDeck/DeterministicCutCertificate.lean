@@ -28,7 +28,10 @@ Downstream leaf of `FiberTransposition` and `DeterministicFixedCut`:
    `fixedPositionSwap_afterReset_obs_square` instantiated at the contiguous cut;
 4. the concrete 99-card instantiation
    `deterministicFixedCutKernel99_25_afterReset_obs_square` — the same identity
-   at the production kernel `deterministicFixedCutKernel99 25`.
+   at the production kernel `deterministicFixedCutKernel99 25`;
+5. the scalar consistency check `phaseCollisionBudget_24_23_eq_telescope` — the
+   per-phase collision budget in `fourPhaseCutBudget` is exactly the physical
+   telescope bound of the (24, 23) phase (the per-phase perturbation contribution).
 
 The terminal-only certificate assembly (`H`/`L` kernels, the q3 bound, the
 perturbation telescope and `terminal23_anyDeck`) lives in
@@ -301,6 +304,18 @@ theorem fixedCut_afterReset_obs_square (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤
     rw [GSR.apply_deterministic, GSR.apply_deterministic, Convexity.StdSimplex.map_map]
   rw [hkernels]
   exact hbasis
+
+/-- **Scalar consistency check**: the per-phase collision budget used by the four-phase
+schedule is exactly the physical telescope bound of the (24, 23) phase — i.e. the scalar
+budget in `fourPhaseCutBudget` is the honest `∑ i, choose(n_i, 2)/2^{t_i}` of the
+physical-riffle phase with `t = (24, 23)`. This is the per-phase perturbation contribution;
+the q3 ideal residual is NOT included here. -/
+theorem phaseCollisionBudget_24_23_eq_telescope :
+    phaseCollisionBudget 24 23 =
+      pileTelescopeBound 2 twoPileCap99 (fun i => if i.val = 0 then 2 ^ 24 else 2 ^ 23) := by
+  unfold phaseCollisionBudget pileTelescopeBound
+  simp [twoPileCap99, List.finRange]
+  norm_num [Nat.choose]
 
 /-- **Concrete 99-card instantiation**: the obs-square at the production kernel
 `deterministicFixedCutKernel99 25` — the same observation identity as
