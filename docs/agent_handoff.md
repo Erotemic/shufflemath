@@ -847,3 +847,35 @@ research questions with known results — the required disposition under contrac
 recorded in the acceptance ledger, not narrowed into claimed closure. The ledger now
 carries zero open in-scope rows; in-scope deliverables for R1/L2d/G9 are landed and
 tested.
+
+## Checkpoint — 2026-12-04 (§3a/§3b: membership forget injectivity + physicalCut_forget_pushforward)
+
+Landed in `Shufflemath/FiniteDeck/DeterministicCutCertificate.lean` (aggregator
+already wired; full build green, 9106 jobs; zero sorries; all five theorems
+trio-only via `#print axioms`: `propext`/`Classical.choice`/`Quot.sound`):
+
+- **§3a** `allocationForgetMembership_injective` — the membership forget map
+  `allocationForgetMembership` is injective on the two-pile allocation type:
+  equal 0-pile card sets give equal owner functions (the left set determines
+  the owner for a two-pile partition; `Fin.eq_of_val_eq` + `Fin.is_lt` + `omega`).
+- `cutNoise99` — the two-pile noise type at the production (99, 50, 25)
+  parameters: `Pick (leftCards.card) 25 × Pick (rightCards.card) 25`.
+- `cutNoise99_card` — `Fintype.card cutNoise99 = Nat.choose 50 25 * Nat.choose 49 25`
+  (matches `card_exchangeChoice`).
+- `physicalCut_mem_reachable_forward` / `physicalCut_range_eq_reachable` — the
+  forget image of a cut allocation is reachable; the ∃-side range equality
+  (`range_iff_mem_of_card_eq`-backed).
+- **§3b** `physicalCut_forget_pushforward` — the headline: the physical
+  deterministic cut, applied at the production (99, 50, 25) parameters and
+  pushed through the membership forget map, equals the physical exchange law
+  `CommanderPhysicalExchange.rawExchangeMembership`.  Both sides have equal
+  masses — `(Nat.choose 50 25 * Nat.choose 49 25)⁻¹` on the reachable
+  memberships, zero elsewhere — by `GSR.map_injective_uniform_mass` for both
+  sides, with `cutNoise99_card = card_exchangeChoice` closing the mass
+  equality.
+
+**Not claimed / still open:** the deeper identity `U D_i H = Q_i U` (uniform
+subset exchange after ideal reset vs the deterministic cut) remains open —
+no `subsetExchangeKernel`-vs-`twoPileSwap` identity exists; recorded in the R1/L2d
+rows, not narrowed away. Push to origin remains blocked (SSH `git@github.com`
+publickey denial) — commits remain local.
