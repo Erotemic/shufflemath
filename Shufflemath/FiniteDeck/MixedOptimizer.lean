@@ -4,7 +4,12 @@ public import Mathlib.Data.List.Basic
 public import Mathlib.Data.Bool.AllAny
 public import Mathlib.Data.List.Nodup
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Data.Rat.Defs
 public import Mathlib.Tactic
+public import Shufflemath.BernoulliLaplaceGeneral
+public import Shufflemath.FiniteDeck.ExactTV
+public meta import Shufflemath.BernoulliLaplaceGeneral
+public meta import Shufflemath.FiniteDeck.ExactTV
 
 @[expose] public section
 
@@ -33,12 +38,15 @@ This module lands the **selection-logic core** of the mixed-family optimizer
 * A **type-generic Pareto frontier** (`gParetoDominates` /
   `gParetoFrontierCond` / `gParetoFrontier`) with the exact frontier spec.
 
-The **exact TV evaluation** (the 4.1 state-carrying reduced chain, reusing
-`g4MacroIntertwining` + the C1 histogram quotient) and the **arbitrary-config**
-generalization (4.3) are deliberately NOT here: this module certifies the
-selection logic itself, independent of the certified-budget value.  The
-executable enumeration over the full 7,744-candidate domain is the production
-Python evaluator (`experiments/optimizer_mixed_search.py`).
+The **exact TV evaluation** (task 4.1) is landed here as a fully executable
+reduced chain: `chainLaw` / `reducedChainTV` / `mixedCertifiedBudget` propagate
+the exact finite transition matrix of an ordered exchange sequence and compute
+the TV against the hypergeometric target.  This is the canonical certified
+criterion used by `mixedFeasibleProd`; the executable enumeration over the
+full 7,744-candidate domain is the production Python evaluator
+(`experiments/optimizer_mixed_search.py`), whose results the Lean closed
+checks are checked against.  The arbitrary-config generalization (4.3) is
+deliberately NOT here.
 -/
 
 /-- An actual candidate of the mixed-k family. -/
@@ -498,43 +506,125 @@ theorem gParetoFrontier_iff (cost : α → Nat) (bound : α → Rat) (feas : α 
   ⟨gParetoFrontier_mem cost bound feas,
    fun ⟨h1, h2⟩ => mem_gParetoFrontier cost bound feas h1 h2⟩
 
-/-! ## Concrete certificates -/
+/-! ## Exact reduced-chain certified budgets (canonical 99-card domain)
 
-/-- Production terminal-count cost: `R + S` (smaller is better). -/
-def mixedCostProd (c : MixedCandidate) : Nat := c.r + c.s
+This is the **state-carrying reduced chain** of task 4.1, instantiated for the
+canonical 99-card two-pile protocol (`N = 99, m = r = 50`, `card = 99`):
 
-/-- Production feasibility: terminal counts in `[16, 23]`. -/
+* `chainStates` — the admissible macrostates `lo ≤ x ≤ hi` (`1 ≤ x ≤ 50`),
+* `chainTransitionWeight` — the exact one-step transition weight of one
+  exchange size (`transitionNumerator / transitionDenominator`, reusing
+  `BernoulliLaplaceGeneral`),
+* `chainStationary` — the hypergeometric stationary law at `x`,
+* `chainLaw` — exact propagation of an ordered exchange sequence, starting
+  from the deterministic all-special-in-left-pile state `x = m`,
+* `reducedChainTV` — the exact TV against the stationary law,
+* `mixedCertifiedBudget` — the canonical certified budget: exact reduced-chain
+  TV + the exact product-TV of the terminal binary riffles,
+* `mixedFeasibleProd` — the true certified feasibility criterion:
+  domain membership **and** the certified budget below the threshold,
+* `mixedCostProd` — the production unit cost (number of exchanges + terminal
+  riffles).
+
+The kernel-level intertwining (connecting the reduced chain to the actual
+physical kernel) is the shared `g4MacroIntertwining` obligation already tracked
+for the certified families; this module certifies the exact-arithmetic budget
+it depends on.
+-/
+
+/-- The admissible macrostates of the two-pile reduced chain. -/
+def chainStates (N m r : Nat) : List Nat :=
+  (List.range (min m r + 1)).filter fun x => max (r - (N - m)) 0 ≤ x
+
+/-- Exact one-step transition weight for one exchange size `k`. -/
+def chainTransitionWeight (N m r k x y : Nat) : Rat :=
+  (BernoulliLaplaceGeneral.transitionNumerator N m r k x y : Rat) /
+    (BernoulliLaplaceGeneral.transitionDenominator N m k : Rat)
+
+/-- The hypergeometric stationary mass at macrostate `x`. -/
+def chainStationary (N m r x : Nat) : Rat :=
+  ((Nat.choose r x * Nat.choose (N - r) (m - x) : Nat) : Rat) / (Nat.choose N m : Rat)
+
+/-- The mass assigned to macrostate `y` by an explicit law (default `0`). -/
+def chainProb (dist : List (Nat × Rat)) (y : Nat) : Rat :=
+  match dist.find? (fun (yy, _) => yy = y) with
+  | some (_, w) => w
+  | none => 0
+
+/-- One exchange step of the exact reduced chain, applied to an explicit law. -/
+def chainStep (N m r : Nat) (k : Nat) (dist : List (Nat × Rat)) : List (Nat × Rat) :=
+  (chainStates N m r).map fun y =>
+    (y, (dist.foldl (fun acc (x, mass) => acc + mass * chainTransitionWeight N m r k x y) 0))
+
+/-- The exact reduced-chain law of the ordered sequence `seq`, starting from
+the deterministic all-special-in-left-pile state `x = m`. -/
+def chainLaw (N m r : Nat) : List Nat → List (Nat × Rat) → List (Nat × Rat)
+  | [], dist => dist
+  | k :: rest, dist => chainLaw N m r rest (chainStep N m r k dist)
+
+/-- Exact TV between the reduced-chain law and the hypergeometric stationary law. -/
+def reducedChainTV (N m r : Nat) (seq : List Nat) : Rat :=
+  let dist : List (Nat × Rat) := chainLaw N m r seq [(m, (1 : Rat))]
+  ((chainStates N m r).foldl (fun acc y => acc + |chainProb dist y - chainStationary N m r y|) 0) / 2
+
+/-- The canonical certified budget: the exact reduced-chain TV plus the exact
+product-TV of the terminal binary riffles. -/
+def mixedCertifiedBudget (c : MixedCandidate) : Rat :=
+  reducedChainTV 99 50 50 c.seq +
+    (productTVNum 50 49 (2 ^ c.r) (2 ^ c.s) : Rat) /
+      productTVDen 50 49 (2 ^ c.r) (2 ^ c.s)
+
+/-- Production unit cost: the number of exchanges plus terminal riffles. -/
+def mixedCostProd (c : MixedCandidate) : Nat := c.seq.length + c.r + c.s
+
+/-- The true certified feasibility criterion: domain membership **and** the
+exact certified budget below the threshold. -/
 def mixedFeasibleProd (c : MixedCandidate) : Prop :=
-  16 ≤ c.r ∧ c.r ≤ 23 ∧ 16 ≤ c.s ∧ c.s ≤ 23
+  c ∈ mixedDomain 4 [24, 25, 26] 16 23 16 23 ∧ mixedCertifiedBudget c < 1 / 1000
 
 instance : DecidablePred mixedFeasibleProd :=
-  fun c => inferInstanceAs (Decidable (16 ≤ c.r ∧ c.r ≤ 23 ∧ 16 ≤ c.s ∧ c.s ≤ 23))
+  fun c => inferInstanceAs (Decidable (c ∈ mixedDomain 4 [24, 25, 26] 16 23 16 23 ∧
+    mixedCertifiedBudget c < 1 / 1000))
 
-/-- Production preference: strictly smaller terminal-count cost. -/
+/-- Production preference: strictly smaller unit cost. -/
 def mixedProdBetter (x y : MixedCandidate) : Prop := mixedCostProd x < mixedCostProd y
 
 instance : DecidableRel mixedProdBetter := fun _ _ => Nat.decLt _ _
 
-/-- **The production mixed domain has exactly 7,744 candidates**: 121 sequences
-(lengths 0–4 over a 3-element symbol alphabet), each paired with the 8×8
-terminal-count rectangle.  Certified by `native_decide`: the decidable instance is
-compiled to native code and evaluated by the compiled compiler rather than the
-Lean kernel — it trusts the native compiler's execution of the closed scalar
-arithmetic, not kernel reduction (the trust boundary is that the compiled code
-is correct for this closed computation; recorded in the headline axiom audit). -/
+/-- The production mixed domain has exactly 7,744 candidates (closed scalar
+arithmetic, previously certified). -/
 theorem card_mixedDomain_7744 :
     (mixedDomain 4 [24, 25, 26] 16 23 16 23).length = 7744 := by
   native_decide
 
+/-- The canonical reject: one 24-exchange candidate exceeds the certified budget
+(`reducedChainTV(24) + productTV(16,16)` is far above `1/1000`). -/
+theorem mixedProduction_reject_one_exchange :
+    ¬ mixedFeasibleProd { seq := [24], r := 16, s := 16 } := by
+  native_decide
+
+/-- The canonical accept: three 25-exchanges plus 16+16 terminal riffles pass
+the certified budget (`reducedChainTV([25,25,25]) + productTV(16,16) < 1/1000` —
+the same exact computation as the 43-riffle certificate). -/
+theorem mixedProduction_accept_three_exchanges :
+    mixedFeasibleProd { seq := [25,25,25], r := 16, s := 16 } := by
+  native_decide
+
+/-- The production unit cost of the canonical three-25 candidate is `35`
+(3 exchanges + 16 left + 16 right). -/
+theorem mixedProduction_cost_35 :
+    mixedCostProd { seq := [25,25,25], r := 16, s := 16 } = 35 := by
+  decide
+
 /-- The selection kernel over the full production domain returns some `some`
-selection (the feasible set is nonempty by coverage). -/
+selection (the canonical accept candidate is feasible). -/
 theorem gBest_production_nonempty :
     ∃ y, gBest mixedProdBetter mixedFeasibleProd
       (mixedDomain 4 [24, 25, 26] 16 23 16 23) = some y := by
   have h := exists_some_of_mem_feasible mixedProdBetter mixedFeasibleProd
-    (mixedDomain 4 [24, 25, 26] 16 23 16 23) { seq := [24], r := 16, s := 16 }
+    (mixedDomain 4 [24, 25, 26] 16 23 16 23) { seq := [25,25,25], r := 16, s := 16 }
     (by apply mem_mixedDomain_of_seq (by decide) (by decide) (by decide) (by decide))
-    (by decide)
+    (by exact mixedProduction_accept_three_exchanges)
   rcases h with ⟨y, hy⟩
   exact ⟨y, hy⟩
 

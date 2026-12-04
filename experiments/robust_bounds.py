@@ -53,9 +53,12 @@ def certificate_tv(N, m, k, r, s):
     product-TV of the repo's canonical certificate (literature_model_checks.
     product_tv), plus the cut-size model contribution for the sampled k.
 
-    The sampled cut has a bounded per-k contribution F(k, N) * (N - m) / N —
-    a conservative model (never exact); the Lean certificate is the
-    authoritative theorem layer for the k = 0 production case.
+    For the legacy zero-exchange deterministic-start case (k = 0), the
+    actual TV is at least 1 - 1/choose(N, m): local shuffles do not change
+    the membership, so every deck in the start fiber has the same
+    membership and the law is supported inside one fiber.  The reported
+    bound must include that lower bound irrespective of local riffle counts;
+    exact bound may be conservative.
     """
     # Exact two-phase product TV (the repo's certificate bound, N cards, m left)
     base = product_tv(m, N - m, r, s)
@@ -64,11 +67,16 @@ def certificate_tv(N, m, k, r, s):
     # reference identification via the two-pile fiber orbit, which is NOT
     # modelled here — only the k-dependent piece.
     if k <= 0:
-        return base
+        # Deterministic start with no exchange: membership is exactly
+        # preserved, so the law lives in one fiber of the allocation
+        # observation.  The uniform law puts 1/choose(N, m) mass on any
+        # fiber, so the TV is at least (1 - 1/choose(N, m)).
+        return max(base, F(1) - F(1, comb(N, m)))
     # conservative per-k model: the cut shifts k cards; bound the impact by
     # the probability mass of positions within k of the cut boundary.
     cut_tv = F(k, N) * F(m, N)
-    return base + cut_tv
+    # clamp to the ambient TV scale only after the valid upper bound is obtained
+    return min(F(1), base + cut_tv)
 
 
 def cost_interval(params_set, c_left, c_right, c_cut):

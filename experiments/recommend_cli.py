@@ -102,16 +102,38 @@ def build_caveats(model, empirical_status, epsilon):
     return caveats
 
 
-def evaluate_candidate(N, m, seq, r, s, scenario_name, epsilon):
+def evaluate_candidate(N, m, seq, r, s, scenario_name, epsilon,
+                       working_size=None, rng_policy="fixed"):
+    """Evaluate one candidate, enforcing the declared constraints.
+
+    ``working_size`` is the maximum size of a working pile during the
+    randomizing operations (here the two-pile protocol's max pile, not the
+    final recombined deck). A candidate whose working-pile requirement is
+    not met is infeasible regardless of its numeric budget.
+
+    ``rng_policy="no-randomness"`` forbids random subset choices and
+    random shuffles (not merely external RNG): any exchange (a random
+    subset choice) or any riffle (a random shuffle) is then disallowed, so
+    every candidate in this domain is infeasible. Other policy values record
+    the external randomness/selection policy for the run; the inherent
+    random shuffle model of the certification itself is always active.
+    """
     budget = certified_budget(N, m, seq, r, s)
     cost = SCENARIOS[scenario_name](seq, r, s)
+    # constraints
+    max_pile = max(m, N - m)
+    working_ok = working_size is None or working_size >= max_pile
+    rng_ok = not (rng_policy == "no-randomness" and (len(seq) > 0 or r > 0 or s > 0))
+    constraints_ok = working_ok and rng_ok
+    feasible = constraints_ok and budget < epsilon
     return {
         "seq": tuple(seq),
         "r": r,
         "s": s,
         "budget": budget,
         "cost": cost,
-        "feasible": budget < epsilon,
+        "feasible": feasible,
+        "constraints_ok": constraints_ok,
         "scenario": scenario_name,
         "status": "exact-model",
     }
@@ -129,21 +151,56 @@ def pareto_frontier(rows):
 
 
 def recommend(N, m, sizes, max_len, rlo, rhi, slo, shi, epsilon, scenario_name,
-              search_limit=None):
-    """Run the certified search and return the full recommendation."""
+              search_limit=None, working_size=None, rng_policy="fixed"):
+    """Run the certified search and return the full recommendation.
+
+    ``search_limit`` is an optional declared candidate budget: the search
+    stops after that many candidates have been evaluated. ``search_complete``
+    is ``True`` only when the whole domain was evaluated.
+    """
     rows = []
     evaluated = 0
-    for seq, r, s in enumerate_domain(sizes, max_len, rlo, rhi, slo, shi):
+    domain = enumerate_domain(sizes, max_len, rlo, rhi, slo, shi)
+    total = len(domain)
+    for seq, r, s in domain:
         evaluated += 1
-        cand = evaluate_candidate(N, m, seq, r, s, scenario_name, epsilon)
+        cand = evaluate_candidate(N, m, seq, r, s, scenario_name, epsilon,
+                                  working_size=working_size, rng_policy=rng_policy)
         if cand["feasible"]:
             rows.append(cand)
         if search_limit is not None and evaluated >= search_limit:
             break
 
+    search_complete = evaluated >= total
+    # A complete search that found nothing certified is 'no_certificate' —
+    # distinct from physical impossibility (the domain may be large but
+    # globally infeasible for this epsilon); a limited search is
+    # 'incomplete_search', never global infeasibility.
+    if not search_complete:
+        status = "incomplete_search"
+    elif not rows:
+        status = "no_certificate"
+    else:
+        status = "certified"
+
     if not rows:
         return {"feasible": False, "candidates_evaluated": evaluated,
                 "feasible_count": 0, "frontier": [], "selected": None,
+                "search_complete": search_complete,
+                "status": status,
+                "caveats": build_caveats("reduced-chain", "unavailable", epsilon)}
+
+    # A partial search may report a certified candidate, but it cannot
+    # assert a global minimum or a complete frontier.
+    if not search_complete:
+        best = min(rows, key=lambda row: (row["cost"], row["budget"]))
+        return {"feasible": True, "candidates_evaluated": evaluated,
+                "feasible_count": len(rows),
+                # frontier/global minimum are NOT asserted on a partial search
+                "frontier": [],
+                "selected": best,
+                "search_complete": search_complete,
+                "status": status,
                 "caveats": build_caveats("reduced-chain", "unavailable", epsilon)}
 
     best = min(rows, key=lambda row: (row["cost"], row["budget"]))
@@ -154,6 +211,8 @@ def recommend(N, m, sizes, max_len, rlo, rhi, slo, shi, epsilon, scenario_name,
         "feasible_count": len(rows),
         "frontier": frontier,
         "selected": best,
+        "search_complete": search_complete,
+        "status": status,
         "caveats": build_caveats("reduced-chain", "unavailable", epsilon),
     }
 
@@ -252,6 +311,8 @@ def render_json(rec, N, m, sizes, epsilon, scenario_name, example_name, syntheti
         "feasible": rec["feasible"],
         "candidates_evaluated": rec["candidates_evaluated"],
         "feasible_count": rec["feasible_count"],
+        "search_complete": rec.get("search_complete", False),
+        "status": rec.get("status", "unknown"),
         "empirical_status": "unavailable",
         "caveats": rec["caveats"],
     }
@@ -337,7 +398,8 @@ def main():
     synthetic = args.synthetic
 
     rec = recommend(N, m, sizes, max_len, rlo, rhi, slo, shi, epsilon,
-                    args.cost_scenario, args.search_limit)
+                    args.cost_scenario, args.search_limit,
+                    working_size=args.working_size, rng_policy=args.rng_policy)
     sel = rec.get("selected")
     steps = build_protocol_steps(N, m, sel["seq"], sel["r"], sel["s"]) if sel else []
 

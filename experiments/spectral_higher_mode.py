@@ -17,9 +17,10 @@ theorem):
     (a few states), the exact transition matrix and its eigenvalues
     (numerical for display) — showing that the first-mode factor is NOT
     necessarily the largest nontrivial eigenvalue;
-  * the coupling comparison — the exact TV between two chains starting from
-    different macrostates, converging to 0 with the number of rounds (the
-    coupling construction — the two chains couple with the same exchange).
+  * the coupling comparison — the exact marginal TV between two chains
+    starting from different macrostates (the synchronous same-exchange
+    coupling is a motivation, NOT a mixing proof: no mixing claim is made
+    from it here).
 
 The higher-mode/spectral identification remains an OPEN RESEARCH item
 (stated as such, per the 2026-11-29 closure guide).
@@ -52,25 +53,34 @@ def bl_states(N, m, r):
 def transition_numerator(N, m, r, k, x, y):
     """Exact transition numerator — the generalized formula from the repo.
 
-    Nat subtraction semantics: `x - a` is floored at 0 (proper subtraction
-    is required for the choose to be defined; the guarded terms kill all
-    others).
+    The macrostate x = number of red(special) cards currently in the left
+    pile. An exchange picks k left positions and k right positions and swaps
+    the cards. With `a` = red(special) cards picked from the left pile and
+    `b` = red(special) cards picked from the right pile, the destination left
+    pile holds `x - a + b` special cards, so `y = x - a + b`.
+
+    The count of left k-subsets with exactly `a` red cards is
+    `comb(x, a) * comb(m - x, k - a)`; the count of right k-subsets with
+    exactly `b` red cards is `comb(r - x, b) * comb(N - m - (r - x), k - b)`
+    (the right pile holds `r - x` red cards).
     """
+    def NC(n, kk):
+        if kk < 0 or kk > n:
+            return 0
+        return comb(n, kk)
     total = 0
     for a in range(k + 1):
-        remaining = x - a if x >= a else 0
-        if remaining <= y:
-            b = y - remaining
-            if b <= k:
-                # Nat.choose — zero when the second arg exceeds the first
-                def NC(n, kk):
-                    if kk < 0 or kk > n:
-                        return 0
-                    return comb(n, kk)
-                total += (NC(x, a) * NC(m - x if m >= x else 0, k - a if k >= a else 0)
-                          * NC(r - x if r >= x else 0, b)
-                          * NC(N - m - (r - x) if (N - m) >= (r if r >= x else x) else 0,
-                               k - b if k >= b else 0))
+        if a > x:
+            continue
+        b = y - (x - a)
+        if b < 0 or b > k:
+            continue
+        right_red = r - x
+        if b > right_red:
+            continue
+        left_ways = NC(x, a) * NC(m - x, k - a)
+        right_ways = NC(right_red, b) * NC(N - m - right_red, k - b)
+        total += left_ways * right_ways
     return total
 
 
@@ -147,14 +157,13 @@ def marginal_dist_after_t(N, m, r, k, start, t):
 
 
 def coupling_tv_after_t_rounds(N, m, r, k, start_a, start_b, t):
-    """The exact TV between two chains starting from different macrostates,
-    after t exchanges — the coupling construction's marginal-TV statement.
+    """The exact marginal TV between two chains starting from different
+    macrostates, after t exchanges.
 
-    The two chains use the same transition kernel — the coupling is the
-    synchronous same-exchange coupling — the marginal TV is a property of
-    the two marginal distributions, so we compute them exactly. The
-    synchronous coupling shows the two chains converge to the same
-    stationary law; the exact marginal TV is computed here.
+    Both chains use the same transition kernel (the synchronous
+    same-exchange coupling is only a motivation, NOT a mixing proof — no
+    mixing claim is made here). The marginal TV is a property of the two
+    marginal distributions, so it is computed exactly.
 
     Returns the exact TV.
     """

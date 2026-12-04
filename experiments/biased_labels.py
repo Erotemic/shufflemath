@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import sys
 from fractions import Fraction as F
-from math import comb
+from math import comb, prod
 from pathlib import Path
 from itertools import product as iproduct
 from itertools import permutations
@@ -46,6 +46,75 @@ def _inverse(perm):
 
 def _descent_count(perm):
     return sum(1 for i in range(len(perm) - 1) if perm[i] > perm[i + 1])
+
+
+def _check_biases(biases):
+    """Validate the per-pass bias specification.
+
+    ``biases`` is a list of passes; each pass is a list of per-label
+    probabilities. Every probability must be nonnegative, each pass must
+    sum exactly to 1, and the lists must be nonempty (an empty pass — a
+    zero-length bias vector — has no labels and cannot define a stable sort,
+    so it is rejected; an empty list of passes is the identity).
+    """
+    if not isinstance(biases, list):
+        raise TypeError("biases must be a list of passes")
+    for i, ps in enumerate(biases):
+        if not isinstance(ps, list) or len(ps) == 0:
+            raise ValueError("pass %d has no bias vector (must be nonempty)" % i)
+        for x in ps:
+            if F(x) < 0:
+                raise ValueError("pass %d has a negative probability %s" % (i, x))
+        if sum(F(x) for x in ps) != 1:
+            raise ValueError("pass %d must sum exactly to 1 (got %s)" % (i, sum(F(x) for x in ps)))
+    return biases
+
+
+def label_history_law(n, biases):
+    """The exact law over new-position ranks induced by independent passes.
+
+    A card carries its independent label history; each pass sorts the deck
+    lexicographically by the current labels, newest pass first, with old
+    (original) position breaking ties. The returned dict maps the rank
+    permutation (old-position -> new-position) to its exact mass. Only
+    nonzero-mass entries are kept. Small-n oracle/computation; no large-n
+    enumeration claim.
+    """
+    from itertools import product as iproduct_
+    _check_biases(biases)
+    law = {tuple(range(n)): F(1)}
+    for ps in biases:
+        nxt = {}
+        for deck, mass in law.items():
+            for labels in iproduct_(range(len(ps)), repeat=n):
+                w = mass * prod(ps[x] for x in labels)
+                if w == 0:
+                    continue
+                dest = tuple(deck[i] for i in sorted(range(n), key=lambda i: labels[i]))
+                nxt[dest] = nxt.get(dest, F(0)) + w
+        law = nxt
+    out = {}
+    for deck, mass in law.items():
+        out[tuple(deck.index(i) for i in range(n))] = mass
+    return out
+
+
+def history_collision_bound(n, biases):
+    """The IID-history collision bound, without enumerating permutations.
+
+    For independent stable sorts, a distinct pair of cards collides in
+    exactly the same label history with probability product_t
+    sum_j p_t(j)^2; the full rank/permutation TV to uniform is bounded by
+    min(1, choose(n, 2) * that product). Empty passes give the identity
+    law; the product is the empty product (= 1), so the conservative bound
+    is min(1, choose(n, 2)). Exact rational arithmetic, no permutation
+    enumeration.
+    """
+    _check_biases(biases)
+    bound = F(1)
+    for ps in biases:
+        bound *= sum(F(p) * F(p) for p in ps)
+    return min(F(1), comb(n, 2) * bound)
 
 
 def uniform_rank_mass(perm, a, n):
