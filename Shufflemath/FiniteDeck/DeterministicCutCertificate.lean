@@ -25,7 +25,10 @@ Downstream leaf of `FiberTransposition` and `DeterministicFixedCut`:
    have identical allocation observations (`fixedCut_obsAlloc_eq_physicalSwap`);
 3. the concrete contiguous observation square
    `fixedCut_afterReset_obs_square` — the landed obs-square from
-   `fixedPositionSwap_afterReset_obs_square` instantiated at the contiguous cut.
+   `fixedPositionSwap_afterReset_obs_square` instantiated at the contiguous cut;
+4. the concrete 99-card instantiation
+   `deterministicFixedCutKernel99_25_afterReset_obs_square` — the same identity
+   at the production kernel `deterministicFixedCutKernel99 25`.
 
 The terminal-only certificate assembly (`H`/`L` kernels, the q3 bound, the
 perturbation telescope and `terminal23_anyDeck`) lives in
@@ -298,6 +301,27 @@ theorem fixedCut_afterReset_obs_square (N m k : Nat) (hm : m ≤ N) (hk0 : k ≤
     rw [GSR.apply_deterministic, GSR.apply_deterministic, Convexity.StdSimplex.map_map]
   rw [hkernels]
   exact hbasis
+
+/-- **Concrete 99-card instantiation**: the obs-square at the production kernel
+`deterministicFixedCutKernel99 25` — the same observation identity as
+`fixedPositionSwap_afterReset_obs_square`, restricted to the concrete contiguous
+position swap used by the canonical 187-riffle protocol. -/
+theorem deterministicFixedCutKernel99_25_afterReset_obs_square :
+    FiniteKernel.comp (FiniteKernel.comp (sourceIdealResetKernel (twoPilePartition 99 50)
+      (twoPilePartition_isPartition 99 50 (by norm_num)))
+      (deterministicFixedCutKernel99 25 (by norm_num) (by norm_num)))
+      (FiniteKernel.deterministic (obsAlloc (twoPilePartition 99 50)
+        (twoPilePartition_isPartition 99 50 (by norm_num)))) =
+    FiniteKernel.comp (FiniteKernel.deterministic (obsAlloc (twoPilePartition 99 50)
+      (twoPilePartition_isPartition 99 50 (by norm_num))))
+      (fun A => fixedPairKernel A 0 1 25 (by decide) (by
+        have hh : (twoPilePartition 99 50 0).card = 50 := twoPilePartition_card 99 50 (by norm_num) 0
+        rw [hh]; exact (by norm_num : 25 ≤ 50)) (by
+        have hh : (twoPilePartition 99 50 1).card = 49 := by
+          rw [twoPilePartition_card 99 50 (by norm_num)]
+          simp
+        rw [hh]; exact (by norm_num : 25 ≤ 49))) := by
+  exact fixedCut_afterReset_obs_square 99 50 25 (by norm_num) (by norm_num) (by norm_num)
 
 end FiniteDeck
 end Shufflemath
