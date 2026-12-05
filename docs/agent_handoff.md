@@ -732,6 +732,8 @@ no sorry. The ideal-side residual for the four-phase cut composition —
 `TV(apply pointMass d (ideal-chain), uniformDist)` — is **not** bounded in-repo;
 q3 is only proven for the Gate 6 three-round membership kernel. It remains the
 missing piece of `deterministic99MinimalList_cost_and_tv` (cost + TV < 1/1000).
+**(SUPERSEDED: below — the ideal side landed the same day via the observation-square
+route, and the cost+TV certificate is now green in the immutable consumer.)**
 
 **Update 2026-12-05 (later) — R1 TV leg landed; operator gate green.**
 The missing ideal-side residual was proved WITHOUT new mixing mathematics: the
@@ -755,8 +757,11 @@ scalar budget (3*pileTelescopeBound(24,23) + pileTelescopeBound(23,23) + q3
   ideal reset vs deterministic cut) — needs the C2-orbit / HandSecrecy argument; the
   deterministic cut is present in `MultiPhaseTelescope` (kernel-law-level) but the ideal
   law corollary is not proven. Also open: projection lower bound for the *deterministic*
-  cut specifically, repeated-cut comparison vs uniform subset exchange, and the
-  multi-phase ideal-protocol corollary `H D_1 H … D_q H = Pobs Q_1 … Q_q U`.
+  cut specifically (note the multi-phase composition `MultiPhaseTelescope` DOES supply the
+  law-level lower bound generic-over-D), repeated-cut comparison vs uniform subset exchange,
+  and the multi-phase ideal-protocol corollary `H D_1 H … D_q H = Pobs Q_1 … Q_q U`
+  (only the identity `H;D;H;D;H;D;H = L^3` at three size-25 cuts is landed, proven via the
+  observation-square route rather than C2-orbit/HandSecrecy transport).
 - The Python-side `tests/test_deterministic_fixed_cut.py` mirrors the Lean arithmetic
   (q3 pin, riffle counts, both budgets, cost exports) — pytest and lake stay in sync.
 
