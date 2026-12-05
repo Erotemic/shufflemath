@@ -373,6 +373,7 @@ def recommend(N, m, sizes, max_len, rlo, rhi, slo, shi, epsilon, scenario_name,
         return {"feasible": False, "candidates_evaluated": evaluated,
                 "feasible_count": 0, "frontier": [], "selected": None,
                 "search_complete": search_complete,
+                "domain_size": total,
                 "status": status,
                 "cost_meta": cost_meta,
                 "caveats": caveats or build_caveats("reduced-chain", "unavailable", epsilon)}
@@ -387,6 +388,7 @@ def recommend(N, m, sizes, max_len, rlo, rhi, slo, shi, epsilon, scenario_name,
                 "frontier": [],
                 "selected": best,
                 "search_complete": search_complete,
+                "domain_size": total,
                 "status": status,
                 "cost_meta": cost_meta,
                 "caveats": caveats or build_caveats("reduced-chain", "unavailable", epsilon)}
@@ -400,6 +402,7 @@ def recommend(N, m, sizes, max_len, rlo, rhi, slo, shi, epsilon, scenario_name,
         "frontier": frontier,
         "selected": best,
         "search_complete": search_complete,
+        "domain_size": total,
         "status": status,
         "cost_meta": cost_meta,
         "caveats": caveats or build_caveats("reduced-chain", "unavailable", epsilon),
@@ -433,10 +436,27 @@ def render_report(rec, N, m, sizes, epsilon, scenario_name, example_name, synthe
     lines.append("")
 
     if not rec["feasible"]:
-        lines.append("## Result: NOT FEASIBLE")
-        lines.append("")
-        lines.append("No candidate in the declared domain satisfies the epsilon target.")
-        lines.append("Re-run with a larger terminal-riffle range or a larger epsilon.")
+        if rec.get("status") == "incomplete_search":
+            # Truncated search: never claim global infeasibility — only that
+            # no feasible candidate was found among the evaluated ones.
+            lines.append("## Result: INCOMPLETE SEARCH")
+            lines.append("")
+            lines.append(
+                f"The search was truncated by the declared search limit: "
+                f"{rec['candidates_evaluated']} of "
+                f"{rec.get('domain_size', rec['candidates_evaluated'])} "
+                f"declared-domain candidates were evaluated.")
+            lines.append("No feasible candidate was found among the evaluated candidates; "
+                         "this is not a global infeasibility claim for the declared domain "
+                         "and the remaining candidates were not evaluated.")
+            lines.append("Re-run without --search-limit (or with a larger limit) for a "
+                         "complete search, or with a larger terminal-riffle range or epsilon.")
+        else:
+            lines.append("## Result: NOT FEASIBLE")
+            lines.append("")
+            lines.append("No candidate in the declared domain satisfies the epsilon target "
+                         "(complete search).")
+            lines.append("Re-run with a larger terminal-riffle range or a larger epsilon.")
         lines.append("")
         lines.append("## Caveats")
         for c in rec["caveats"]:
@@ -446,6 +466,9 @@ def render_report(rec, N, m, sizes, epsilon, scenario_name, example_name, synthe
     sel = rec["selected"]
     lines.append("## Selected candidate")
     lines.append("")
+    if not rec.get("search_complete", True):
+        lines.append("- best found within an incomplete search (declared search limit); "
+                     "not a proven global optimum; no complete frontier is asserted")
     lines.append(f"- sequence: {tuple(sel['seq'])} ({len(sel['seq'])} exchanges)")
     lines.append(f"- left riffles: {sel['r']} | right riffles: {sel['s']}")
     lines.append(f"- certified budget: {float(sel['budget']):.10g} ({sel['status']})")

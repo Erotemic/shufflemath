@@ -25,6 +25,17 @@ research question.
   `experiments/spectral_first_mode.py` — for arbitrary pile configs. Exact minimum over
   `k ∈ [1, min(m, N-m)]`: `N=99,m=50` → k=25, |λ₁| = 1/98; even splits (`N=100,m=50`,
   `N=64,m=32`, `N=12,m=6`) → k=N/4 with λ₁ = 0 exactly; `N=50,m=25` → k=12, |λ₁| = 1/25.
+  The worst-start TV lower bound (`worst_case_lower_bound`, corrected 2026-12-05 after
+  the independent review found the previous `|λ₁|^t` version to be a FALSE bound, e.g.
+  1/4 instead of 1/5 at N=5,m=r=1,k=1) uses the endpoint-maximum formula
+  `|λ₁|^t · max(|a - mr/N|, |b - mr/N|) / (b - a)` with `a = max(0, m+r-N)`,
+  `b = min(m, r)`, derived from the first-mode identity plus the expectation
+  inequality `|E_mu f - E_pi f| ≤ (b-a)·TV(mu,pi)`; it is a genuine lower bound
+  (verified against literal named-card enumeration for N=5,m=1,k=1), the admissible
+  `k` range of both piles is enforced, and `a = b` gives bound 0. This is a lower
+  bound only: the first eigenmode does not control the upper bound, and λ₁ = 0 does
+  not imply one-step mixing. The finite lower-bound theorem derived from the
+  first-mode identity in Lean remains a follow-up obligation.
 
 ## Open-ended (genuine research questions, not placeholders)
 
@@ -37,10 +48,11 @@ research question.
   theorem today. **Research question:** characterize the second eigenvalue of the
   general exchange kernel for arbitrary pile configs.
 * **Full coupling-tight convergence constant** (G9.6.2). The coupling comparison
-  (`experiments/spectral_higher_mode.py`, synchronous coupling) shows the TV between
-  two chains starting from different macrostates converging geometrically at the rate
-  of the first-mode factor, but the tight coupling constant (the uniform bound over
-  all pairs of start states and all t) is OPEN.
+  (`experiments/spectral_higher_mode.py`, synchronous coupling) shows geometric decay
+  of the marginal TV in the displayed configuration, but the decay is NOT claimed to
+  be controlled by the first eigenmode: the first eigenmode does not control the upper
+  bound, and λ₁ = 0 (even splits) does not imply one-step mixing. The tight coupling
+  constant (the uniform bound over all pairs of start states and all t) is OPEN.
 * **Mixing-time lower bounds** (G9.6.3). Lower bounds on the mixing time / the
   number of exchanges needed to bring the macrostate TV below a target — at most
   first-mode contraction — are **not** established. `dev/inkling-hints/2026-11-28-literature/`

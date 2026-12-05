@@ -69,20 +69,45 @@ def minimizing_k(N, m, exchanges=range(1, 50)):
     return best, best_abs
 
 
-def worst_case_lower_bound(N, m, k_min, t):
-    """The exact worst-case first-mode lower bound on the macrostate TV —
-    |lambda_1|^t × (mass of the initial first-mode component).
+def worst_case_lower_bound(N, m, k, t, r=None):
+    """The exact worst-case first-mode lower bound on the macrostate TV.
 
-    The first-mode contraction factor is lambda_1; after t rounds the
-    first-mode component of the error contracts by |lambda_1|^t. The
-    initial first-mode component of a point-mass start is the maximal
-    centered linear deviation — bounded by 1 (the TV is bounded by 1), so
-    the conservative lower bound on TV is |lambda_1|^t.
+    For original-owner colors (`r = m`, the default) the macrostate is the
+    original-owner count `x` in the left pile, ranging over
+    `a = max(0, m + r - N) .. b = min(m, r)`.  With the centered linear mode
+    `f(x) = x - m*r/N`, the stationary mean of `f` is zero, and the
+    expectation inequality `|E_mu f - E_pi f| <= (b - a) * TV(mu, pi)` gives,
+    for a start `x` and the first-mode contraction identity
+    `E[K^t(x)] f = lambda_1^t * f(x)`:
 
-    Returns the exact lower bound.
+        TV(K^t(x, .), pi) >= |lambda_1|^t * |x - m*r/N| / (b - a).
+
+    The worst-start bound maximizes the numerator over the legal endpoints
+    `x = a, b` (the numerator is convex in `x`).  If `a = b` the macrostate
+    is trivial and the bound is 0.  `k` is checked against the admissible
+    range of both piles (`1 <= k <= min(m, N - m)`).
+
+    This is a lower bound on TV only: the first eigenmode does not control
+    the upper bound, and `lambda_1 = 0` does not imply one-step mixing.
+
+    Returns the exact rational lower bound.
     """
-    lam = first_mode_factor(N, m, k_min)
-    return abs(lam) ** t
+    if r is None:
+        r = m
+    if not (1 <= k <= min(m, N - m)):
+        raise ValueError(
+            f"exchange count k={k} outside the admissible range "
+            f"1..{min(m, N - m)} for piles (N={N}, m={m}, r={r})")
+    if t < 0:
+        raise ValueError(f"round count t={t} must be nonnegative")
+    lam = first_mode_factor(N, m, k)
+    a = max(0, m + r - N)
+    b = min(m, r)
+    if a >= b:
+        return F(0)
+    mean = F(m * r, N)
+    worst_deviation = max(abs(a - mean), abs(b - mean))
+    return abs(lam) ** t * worst_deviation / (b - a)
 
 
 def commander_check():

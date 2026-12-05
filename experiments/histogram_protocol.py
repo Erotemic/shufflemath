@@ -154,12 +154,40 @@ def transition_row(table, i, j, k):
     return out
 
 
+def _validate_initial_law(law):
+    """The initial law must be normalized (total mass exactly 1) and all its
+    tables must share common margins: identical pile capacities (row sums)
+    and identical color totals (column sums).  Distinct tables with the same
+    margins are valid; different margins are not (the tables would not be
+    quotients of one named-card allocation space).  This validation runs even
+    for zero steps."""
+    total = sum(law.values(), F(0))
+    if total != 1:
+        raise ValueError(
+            "initial law is not normalized (total mass %s != 1)" % (total,))
+    capacities = None
+    totals = None
+    for t_ in law:
+        caps = tuple(sum(row) for row in t_)
+        tots = tuple(sum(t_[i][h] for i in range(len(t_)))
+                     for h in range(len(t_[0])))
+        if capacities is None:
+            capacities, totals = caps, tots
+        elif caps != capacities or tots != totals:
+            raise ValueError(
+                "initial law tables must share common margins "
+                "(pile capacities %s and color totals %s); got capacities %s, "
+                "color totals %s" % (capacities, totals, caps, tots))
+
+
 def propagate(initial, steps):
     """Exact normalized law after the ordered sequence of (i, j, k) steps.
 
     Carried state-by-state (no resets, no independent-state approximation);
     empty ``steps`` returns ``initial`` unchanged. ``initial`` must be a
-    dict {table: mass} with nonnegative masses.
+    dict {table: mass} with nonnegative masses, total mass exactly 1, and
+    common margins (pile capacities and color totals) across all tables;
+    the initial law is validated even when ``steps`` is empty.
     """
     if not isinstance(initial, dict):
         raise TypeError("initial must be a dict {table: mass}")
@@ -171,6 +199,7 @@ def propagate(initial, steps):
             raise ValueError("initial law has negative mass")
         if m > 0:
             law[t_] = law.get(t_, F(0)) + m
+    _validate_initial_law(law)
     for step in steps:
         if not (isinstance(step, tuple) and len(step) == 3):
             raise TypeError("each step must be a (i, j, k) triple")

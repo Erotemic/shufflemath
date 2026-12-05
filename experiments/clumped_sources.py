@@ -24,6 +24,12 @@ the TV between the composed law (deck-composition applied to the clumped
 source law) and the uniform deck law is bounded above by the source-word
 discrepancy — the conservative perturbation guarantee (data processing),
 verified here as exact arithmetic.
+
+Scope caveat (independent review, 2026-12-05): ``deck_composition_map`` is a
+deterministic rearrangement of binary source words, NOT a complete physical
+shuffle kernel; the data-processing bound is a bound to the IID reference
+word law, not to a uniform ordered deck law.  This toy check does not
+establish the full R3 correlated-model obligation.
 """
 from __future__ import annotations
 
@@ -40,7 +46,13 @@ def markov_word_law(n, p, q):
     """The clumped Markov source law over all 2^n words.
 
     P(w_1 = 1) = p; P(w_{i+1} = w_i) = q.  Returns {word: mass} — exact.
+    The empty word (n = 0) has mass one: `{(): F(1)}` — the unique word of
+    length zero carries the whole probability.
     """
+    if n < 0:
+        raise ValueError(f"word length must be nonnegative (got {n})")
+    if n == 0:
+        return {(): F(1)}
     law = {}
     for bits in iproduct((0, 1), repeat=n):
         # initial mass

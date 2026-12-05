@@ -128,22 +128,54 @@ def certified_status(params_set, eps):
     return "failure", max_bound
 
 
+def _validate_mixture_inputs(params_set, priors):
+    """Normalized nonnegative priors over exactly the declared set, plus
+    validated parameter domains (both piles, exchange size, riffle counts).
+
+    Model semantics: the two-pile certified family from a deterministic
+    start; ``k`` is the sampled exchange size, ``r``/``s`` the left/right
+    local riffle counts.  Costs are in declared cost units (c_left, c_right,
+    c_cut); TV bounds are exact rationals in [0, 1].
+    """
+    if set(priors) != set(params_set):
+        raise ValueError("priors must cover exactly the declared parameter set")
+    for p, prior in priors.items():
+        if prior < 0:
+            raise ValueError(
+                f"mixture priors must be nonnegative (got {prior} for {p})")
+    if sum(priors.values(), F(0)) != 1:
+        raise ValueError("priors must sum exactly to 1")
+    for (N, m, k, r, s) in params_set:
+        if N < 1 or not (0 <= m <= N):
+            raise ValueError(f"invalid pile parameters (N={N}, m={m})")
+        if not (0 <= k <= min(m, N - m)):
+            raise ValueError(
+                f"invalid exchange size k={k} for piles (N={N}, m={m})")
+        if r < 0 or s < 0:
+            raise ValueError(f"invalid riffle counts (r={r}, s={s})")
+
+
 def mixture_over_params(params_set, priors, c_left, c_right, c_cut, eps):
     """The prior-weighted mixture over the parameter set.
 
-    ``priors`` is a dict {param_tuple: prior_mass} — exact rationals summing
-    to exactly 1 over exactly the declared parameter set. Returns the
-    expected cost, the prior-weighted expected bound over the *supported*
-    (k == 0) points, and the classification counts. Unsupported points
-    (k > 0) are counted as failures — no valid sufficient bound exists for
-    them, so they cannot be certified.
+    ``priors`` is a dict {param_tuple: prior_mass} — exact nonnegative
+    rationals summing to exactly 1 over exactly the declared parameter set
+    (validated; negative or unnormalized priors raise ValueError).
+
+    Returns the expected cost and the classification counts.  ``expected_tv``
+    is the prior-weighted average of the per-branch TV bounds; it is reported
+    only when *every* branch is supported and all branches live on the same
+    deck space (a single N — distinct N values do not even share a deck
+    space, so their laws cannot be mixed).  In every other case
+    ``expected_tv`` is ``None`` — an explicit unknown.  An unevaluated or
+    unsupported branch is never silently dropped as mass 0, and the reported
+    average is never conflated with the exact TV of the mixture (it is only
+    an upper bound on it, by convexity of TV within one deck space).
     """
-    if abs(sum(priors.values(), F(0)) - F(1)) > 0:
-        raise ValueError("priors must sum exactly to 1")
-    if set(priors) != set(params_set):
-        raise ValueError("priors must cover exactly the declared parameter set")
+    _validate_mixture_inputs(params_set, priors)
     exp_cost = F(0)
     exp_tv = F(0)
+    all_supported = True
     certified = 0
     failures = 0
     unsupported = 0
@@ -154,15 +186,18 @@ def mixture_over_params(params_set, priors, c_left, c_right, c_cut, eps):
         except ValueError:
             unsupported += 1
             failures += 1
+            all_supported = False
             continue
         exp_tv += prior * tv
         if tv <= eps:
             certified += 1
         else:
             failures += 1
+    distinct_spaces = len({p[0] for p in params_set})
+    reported_tv = exp_tv if (all_supported and distinct_spaces == 1) else None
     return {
         "expected_cost": exp_cost,
-        "expected_tv": exp_tv,
+        "expected_tv": reported_tv,
         "certified_count": certified,
         "failure_count": failures,
         "unsupported_count": unsupported,
@@ -211,7 +246,9 @@ def main():
     mix = mixture_over_params(params, priors, F(1), F(1), F(1), F(1, 100))
     print("Mixture over parameter set (uniform prior):")
     print(f"  expected cost = {float(mix['expected_cost']):.4f}")
-    print(f"  expected TV   = {float(mix['expected_tv']):.6f}")
+    tv_str = (f"{float(mix['expected_tv']):.6f}"
+              if mix['expected_tv'] is not None else "unknown (unsupported branches)")
+    print(f"  expected TV   = {tv_str}")
     print(f"  certified = {mix['certified_count']}, failures = {mix['failure_count']}")
     print()
 
