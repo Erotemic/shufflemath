@@ -154,7 +154,17 @@ record the replacement):
   in this framework. The two cost scenarios (unit/weighted) that DO change the
   preferred candidate remain `experiments/optimizer_mixed_search.py`'s obligation.
 
+- **2026-12-05 (final-goal baseline, goal `20261205193012-08s885`):** baseline
+  recorded at `40d33bd` — build green (18721 jobs), original operator gate PASS,
+  December-5 additive suite 6 FAIL + 1 ERROR (known failures; repair obligation),
+  operator fixture sha256 hashes for BOTH suites recorded, Tau Ceti not yet a
+  dependency (reviewed pin `6a08df5` verified present in authorized
+  `Erotemic/TauCeti`). Full record:
+  `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`. Per operator
+  clarification, closed rows above are subject to reconciliation against the
+  original contract; closed status alone is not accepted as completion evidence.
+
 
 ---
 
-_Last updated: R1 deterministic-cut certificate closed 2026-12-05 (`deterministic99MinimalList_cost_and_tv` landed; immutable operator consumer green; `dev/operator_acceptance/run.sh` passes) — the prior partial status and CONSUMER-INCOMPLETE note are superseded by the 2026-12-05 R1 closure record above. R1/L2d retain research residue (the deeper deck-level `U D_i H = Q_i U`); G9 retains higher-mode spectral research residue (stated as research questions, not placeholders)._
+_Last updated: 2026-12-05 — final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`. Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; the December-5 task-7 obligation set is comprehensive and decomposable; final acceptance may loop back to repair._
