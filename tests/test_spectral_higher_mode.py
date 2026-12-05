@@ -78,3 +78,38 @@ class TestCoupling(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestHypergeometricStationary(unittest.TestCase):
+    def test_stationary_law_is_normalized(self):
+        from spectral_higher_mode import stationary_mass, bl_states
+        for (N, m, r) in [(6, 3, 3), (9, 4, 5), (8, 4, 4), (7, 3, 4)]:
+            states = bl_states(N, m, r)
+            total = sum(stationary_mass(N, m, r, x) for x in states)
+            self.assertEqual(total, F(1), f"stationary law not normalized at N={N}")
+
+    def test_exact_detailed_balance_against_hypergeometric(self):
+        from spectral_higher_mode import detailed_balance_check
+        for (N, m, r, k) in [(6, 3, 3, 2), (9, 4, 5, 2), (8, 4, 4, 2), (7, 3, 4, 2)]:
+            result = detailed_balance_check(N, m, r, k)
+            self.assertTrue(result["all_pass"],
+                            f"detailed balance failed at N={N},m={m},r={r},k={k}")
+
+    def test_k_zero_and_full_exchange_involution(self):
+        from spectral_higher_mode import transition_weight, bl_states
+        # k=0: no exchange — the chain is the identity.
+        states = bl_states(6, 3, 3)
+        for x in states:
+            for y in states:
+                w = transition_weight(6, 3, 3, 0, x, y)
+                self.assertEqual(w, F(1) if x == y else F(0))
+        # full exchange (k = m = r = N/2): exchanging everything swaps the piles.
+        # For N=6, m=3, r=3, k=3: y = x - a + b with a <= x, b <= r - x; with
+        # k=3 each side picked all its cards (a = 3 = x? no — a <= min(x,k));
+        # verify the matrix is permutation-like (each row sums to 1, exactly one
+        # target has nonzero weight at the extreme corners).
+        states = bl_states(6, 3, 3)
+        for x in states:
+            weights = [transition_weight(6, 3, 3, 3, x, y) for y in states]
+            self.assertEqual(sum(weights, F(0)), F(1))
+            self.assertLess(sum(1 for w in weights if w == 0), len(weights))

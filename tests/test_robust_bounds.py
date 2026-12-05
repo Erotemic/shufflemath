@@ -58,14 +58,39 @@ class TestCertificateTV(unittest.TestCase):
         status, _ = certified_status(params, F(1, 100))
         self.assertEqual(status, "failure")
 
-    def test_zero_k_bound_is_max_of_base_and_lower_bound(self):
-        # The reported bound is the conservative max of the exact two-phase
-        # product bound and the fiber lower bound (the documented k = 0 rule).
+    def test_zero_k_bound_is_valid_conservative_upper_bound(self):
+        # The reported k = 0 bound is the valid triangle-inequality upper
+        # bound min(1, product_tv + lower): TV(law, uniform) <= TV(law,
+        # fiber-uniform) + TV(fiber-uniform, uniform) == product_tv + lower.
         from literature_model_checks import product_tv
         from math import comb
         base = product_tv(25, 25, 16, 16)
         lower = F(1) - F(1, comb(50, 25))
-        self.assertEqual(certificate_tv(50, 25, 0, 16, 16), max(base, lower))
+        self.assertEqual(certificate_tv(50, 25, 0, 16, 16),
+                         min(F(1), base + lower))
+        self.assertGreaterEqual(certificate_tv(50, 25, 0, 16, 16), lower)
+
+    def test_k_positive_is_unsupported_not_certified(self):
+        # k > 0 (sampled cuts): the legacy per-k heuristic was removed.
+        # Any k > 0 parameter point must not certify.
+        with self.assertRaises(ValueError):
+            certificate_tv(50, 25, 1, 16, 16)
+        status, _ = certified_status([(50, 25, 1, 16, 16)], F(1, 2))
+        self.assertEqual(status, "failure")
+
+    def test_mixture_priors_require_exact_sum_and_support(self):
+        from robust_bounds import mixture_over_params
+        from math import comb
+        params = [(40, 20, 0, 16, 16), (40, 20, 0, 20, 20)]
+        # sum != 1 -> invalid
+        with self.assertRaises(ValueError):
+            mixture_over_params(params, {p: F(1, 5) for p in params},
+                                F(1), F(1), F(1), F(1, 100))
+        # support mismatch -> invalid
+        with self.assertRaises(ValueError):
+            mixture_over_params(params,
+                                {(40, 20, 0, 16, 16): F(1)},
+                                F(1), F(1), F(1), F(1, 100))
 
 
 class TestCostAndBoundInterval(unittest.TestCase):

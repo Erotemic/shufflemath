@@ -47,36 +47,39 @@ def protocol_cost(N, m, k, r, s, c_left=F(1), c_right=F(1), c_cut=F(1)):
 
 
 def certificate_tv(N, m, k, r, s):
-    """Exact certificate TV — the two-phase product-TV bound, computed exactly.
+    """Exact certificate TV for the legacy two-phase robust family.
 
-    This is the same bound the Lean certificates use — the exact two-phase
-    product-TV of the repo's canonical certificate (literature_model_checks.
-    product_tv), plus the cut-size model contribution for the sampled k.
+    For the legacy zero-exchange deterministic-start case (k = 0): local
+    riffles preserve the two-pile allocation fiber exactly, so the law is
+    supported in ONE fiber.  The uniform ambient law puts 1/choose(N, m)
+    mass on that fiber, so the TV is at least 1 - 1/choose(N, m) irrespective
+    of local riffle counts.  A valid conservative upper bound from the
+    triangle inequality is therefore:
 
-    For the legacy zero-exchange deterministic-start case (k = 0), the
-    actual TV is at least 1 - 1/choose(N, m): local shuffles do not change
-    the membership, so every deck in the start fiber has the same
-    membership and the law is supported inside one fiber.  The reported
-    bound must include that lower bound irrespective of local riffle counts;
-    exact bound may be conservative.
+        TV(law, uniform) <= TV(law, fiber-uniform) + TV(fiber-uniform, uniform)
+                         = product_tv(m, N - m, r, s) + (1 - 1/choose(N, m))
+
+    (product_tv from literature_model_checks is the exact two-phase product
+    TV of the repo's canonical certificate.) The result is clamped to [0, 1]
+    strictly AFTER the bound is constructed.
+
+    For k > 0 (sampled-cut protocols) there is no documented, verified
+    sufficient bound: the legacy per-k heuristic was an unsupported error
+    formula and has been removed.  Requesting a certificate for k > 0
+    raises ValueError — an unsupported or incomplete evaluation may not be
+    certified.
     """
+    if k > 0:
+        raise ValueError(
+            "k > 0 sampled-cut protocols: no documented sufficient TV bound "
+            "is available (the per-k heuristic was removed). Do not certify.")
     # Exact two-phase product TV (the repo's certificate bound, N cards, m left)
     base = product_tv(m, N - m, r, s)
-    # Cut-size model — a bounded per-k contribution (0 if k = 0, otherwise a
-    # small conservative model). The full certificate uses the id-uniform
-    # reference identification via the two-pile fiber orbit, which is NOT
-    # modelled here — only the k-dependent piece.
-    if k <= 0:
-        # Deterministic start with no exchange: membership is exactly
-        # preserved, so the law lives in one fiber of the allocation
-        # observation.  The uniform law puts 1/choose(N, m) mass on any
-        # fiber, so the TV is at least (1 - 1/choose(N, m)).
-        return max(base, F(1) - F(1, comb(N, m)))
-    # conservative per-k model: the cut shifts k cards; bound the impact by
-    # the probability mass of positions within k of the cut boundary.
-    cut_tv = F(k, N) * F(m, N)
-    # clamp to the ambient TV scale only after the valid upper bound is obtained
-    return min(F(1), base + cut_tv)
+    # Fiber floor for the deterministic-start zero-exchange case: the law is
+    # supported in a single allocation fiber, so TV is at least
+    # 1 - 1/choose(N, m).
+    lower = F(1) - F(1, comb(N, m))
+    return min(F(1), base + lower)
 
 
 def cost_interval(params_set, c_left, c_right, c_cut):
@@ -87,24 +90,41 @@ def cost_interval(params_set, c_left, c_right, c_cut):
 
 
 def bound_interval(params_set):
-    """The exact bound interval [min, max] over the parameter set."""
-    bounds = [certificate_tv(N, m, k, r, s)
-              for (N, m, k, r, s) in params_set]
-    return (min(bounds), max(bounds), bounds)
+    """The exact bound interval [min, max] over the parameter set.
+
+    Unsupported points (k > 0 — no valid sufficient bound is available)
+    contribute None; the interval is taken over the supported points only,
+    and None means 'not certified'.
+    """
+    bounds = []
+    for (N, m, k, r, s) in params_set:
+        try:
+            bounds.append(certificate_tv(N, m, k, r, s))
+        except ValueError:
+            bounds.append(None)
+    supported = [b for b in bounds if b is not None]
+    lo = min(supported) if supported else None
+    hi = max(supported) if supported else None
+    return (lo, hi, bounds)
 
 
 def certified_status(params_set, eps):
     """Certified status: 'certified' if the bound holds over the whole set,
-    'failure' if it fails somewhere, 'unknown' if the set is empty."""
+    'failure' if it fails somewhere or cannot be computed, 'unknown' if the
+    set is empty.  Unsupported points (k > 0, no valid sufficient bound)
+    count as failures, never as certificates."""
     if len(params_set) == 0:
         return "unknown", None
+    for (N, m, k, r, s) in params_set:
+        try:
+            b = certificate_tv(N, m, k, r, s)
+        except ValueError:
+            return "failure", None
+        if b > eps:
+            return "failure", b
     _, max_bound, _ = bound_interval(params_set)
     if max_bound <= eps:
         return "certified", max_bound
-    for (N, m, k, r, s) in params_set:
-        b = certificate_tv(N, m, k, r, s)
-        if b > eps:
-            return "failure", b
     return "failure", max_bound
 
 
@@ -112,17 +132,29 @@ def mixture_over_params(params_set, priors, c_left, c_right, c_cut, eps):
     """The prior-weighted mixture over the parameter set.
 
     ``priors`` is a dict {param_tuple: prior_mass} — exact rationals summing
-    to 1. Returns the expected cost, expected TV, certified status, and the
-    classification counts.
+    to exactly 1 over exactly the declared parameter set. Returns the
+    expected cost, the prior-weighted expected bound over the *supported*
+    (k == 0) points, and the classification counts. Unsupported points
+    (k > 0) are counted as failures — no valid sufficient bound exists for
+    them, so they cannot be certified.
     """
-    assert abs(sum(priors.values(), F(0)) - F(1)) < F(1, 1000), "priors must sum to 1"
+    if abs(sum(priors.values(), F(0)) - F(1)) > 0:
+        raise ValueError("priors must sum exactly to 1")
+    if set(priors) != set(params_set):
+        raise ValueError("priors must cover exactly the declared parameter set")
     exp_cost = F(0)
     exp_tv = F(0)
     certified = 0
     failures = 0
+    unsupported = 0
     for (N, m, k, r, s), prior in priors.items():
         exp_cost += prior * protocol_cost(N, m, k, r, s, c_left, c_right, c_cut)
-        tv = certificate_tv(N, m, k, r, s)
+        try:
+            tv = certificate_tv(N, m, k, r, s)
+        except ValueError:
+            unsupported += 1
+            failures += 1
+            continue
         exp_tv += prior * tv
         if tv <= eps:
             certified += 1
@@ -133,6 +165,7 @@ def mixture_over_params(params_set, priors, c_left, c_right, c_cut, eps):
         "expected_tv": exp_tv,
         "certified_count": certified,
         "failure_count": failures,
+        "unsupported_count": unsupported,
         "n_params": len(params_set),
     }
 
@@ -187,12 +220,20 @@ def main():
     rows = synthetic_grid(40, F(1, 2), 3, (16, 20), (16, 20), F(1, 100))
     for (N_, m_, k_, r_, s_) in rows:
         cost = protocol_cost(N_, m_, k_, r_, s_, F(1), F(1), F(1))
-        bound = certificate_tv(N_, m_, k_, r_, s_)
+        try:
+            bound = certificate_tv(N_, m_, k_, r_, s_)
+        except ValueError:
+            bound = None
         status_, _ = certified_status([(N_, m_, k_, r_, s_)], F(1, 100))
         tag = "CERTIFIED" if status_ == "certified" else "FAILURE"
-        # the exact eps at which this protocol would certify — its bound
-        print(f"  N={N_:>2} m={m_:>2} k={k_} r={r_:>2} s={s_:>2}: cost={float(cost):.1f} "
-              f"bound={float(bound):.6f}  eps_cert={float(bound):.6f}  {tag}")
+        if bound is None:
+            # unsupported parameter point — no valid sufficient bound
+            print(f"  N={N_:>2} m={m_:>2} k={k_} r={r_:>2} s={s_:>2}: cost={float(cost):.1f} "
+                  f"bound=N/A (no valid sufficient bound)  {tag}")
+        else:
+            # the exact eps at which this protocol would certify — its bound
+            print(f"  N={N_:>2} m={m_:>2} k={k_} r={r_:>2} s={s_:>2}: cost={float(cost):.1f} "
+                  f"bound={float(bound):.6f}  eps_cert={float(bound):.6f}  {tag}")
     return 0
 
 

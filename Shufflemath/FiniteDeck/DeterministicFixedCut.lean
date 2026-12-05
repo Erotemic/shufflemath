@@ -466,4 +466,44 @@ theorem deterministic99MinimalList_spec (c : Fin 2 → Rat) (hc : ∀ i, 0 ≤ c
   show deterministic99MinimalList c hc cCut hCut = _
   rfl
 
+
+/-! ## The kernel-level decomposition of the canonical list -/
+
+private theorem compList_append' {α : Type*} (xs ys : List (FiniteKernel α α)) :
+    compList (xs ++ ys) = FiniteKernel.comp (compList xs) (compList ys) := by
+  induction xs with
+  | nil => simp [compList]
+  | cons K xs ih =>
+    show compList (K :: xs ++ ys) = _
+    rw [List.cons_append, compList_cons, ih, ← FiniteKernel.comp_assoc]
+    rfl
+
+private theorem kernelOfCosted_append {α : Type*} (xs ys : List (CostedKernel α)) :
+    ProtocolCertificate.kernelOfCosted (xs ++ ys) =
+      FiniteKernel.comp (ProtocolCertificate.kernelOfCosted xs)
+        (ProtocolCertificate.kernelOfCosted ys) := by
+  unfold ProtocolCertificate.kernelOfCosted
+  show compList (List.map CostedKernel.step (xs ++ ys)) = _
+  rw [List.map_append, compList_append']
+
+/-- The kernel-level decomposition of the canonical 187-riffle list: the actual
+`kernelOfCosted` of the canonical list is the `compList` of the four phase kernels
+and three deterministic cut kernels — the decomposition the R1 TV leg is built on. -/
+theorem deterministic99MinimalList_kernel_eq (c : Fin 2 → Rat) (hc : ∀ i, 0 ≤ c i)
+    (cCut : Rat) (hCut : 0 ≤ cCut) :
+    ProtocolCertificate.kernelOfCosted (deterministic99MinimalList c hc cCut hCut) =
+      compList [physicalPileProtocol 99 2 twoPileCap99 twoPileCap99_sum
+          (fun i => 2 ^ minimalPhaseCounts i) (fun i => by positivity),
+        deterministicFixedCutKernel99 25 (by decide) (by decide),
+        physicalPileProtocol 99 2 twoPileCap99 twoPileCap99_sum
+          (fun i => 2 ^ minimalPhaseCounts i) (fun i => by positivity),
+        deterministicFixedCutKernel99 25 (by decide) (by decide),
+        physicalPileProtocol 99 2 twoPileCap99 twoPileCap99_sum
+          (fun i => 2 ^ minimalPhaseCounts i) (fun i => by positivity),
+        deterministicFixedCutKernel99 25 (by decide) (by decide),
+        physicalPileProtocol 99 2 twoPileCap99 twoPileCap99_sum
+          (fun i => 2 ^ finalPhaseCounts i) (fun i => by positivity)] := by
+  rw [deterministic99MinimalList_spec]
+  simp [kernelOfCosted_append, physicalRiffleList_execution]
+
 end Shufflemath.FiniteDeck

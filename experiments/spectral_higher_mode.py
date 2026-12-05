@@ -225,3 +225,39 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+def stationary_mass(N, m, r, x):
+    """The hypergeometric stationary law of the macrostate:
+    μ(x) = comb(m, x) * comb(N - m, r - x) / comb(N, r).
+
+    Exact rational for N, m, r, x with x in [bl_lo, bl_hi]. This is the
+    marginal law of the number of special cards in the left pile under the
+    uniform named-card allocation — the target law the exchange kernel
+    preserves."""
+    def NC(n, kk):
+        if kk < 0 or kk > n:
+            return 0
+        return comb(n, kk)
+    num = NC(m, x) * NC(N - m, r - x)
+    den = NC(N, r)
+    return F(num, den) if den != 0 else F(0)
+
+
+def detailed_balance_check(N, m, r, k):
+    """Verify exact detailed balance μ(x) * T(x, y) == μ(y) * T(y, x)
+    against the hypergeometric target at every admissible state pair.
+
+    Returns a dict with per-state/pair residuals and an all_pass flag."""
+    states = bl_states(N, m, r)
+    mu = {x: stationary_mass(N, m, r, x) for x in states}
+    results = {}
+    all_pass = True
+    for x in states:
+        for y in states:
+            lhs = mu[x] * transition_weight(N, m, r, k, x, y)
+            rhs = mu[y] * transition_weight(N, m, r, k, y, x)
+            residual = lhs - rhs
+            results[(x, y)] = residual
+            if residual != 0:
+                all_pass = False
+    return {"all_pass": all_pass, "per_state": results, "stationary": mu}

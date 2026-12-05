@@ -28,13 +28,17 @@ implemented — `experiments/recommend_cli.py` — with presets for 40/52/60/99
 (plus arbitrary configs), exact-model / upper-bound / empirical=unavailable
 status, machine-readable JSON export, Pareto frontier, ordered physical
 steps (pre-riffles → cut → post-riffles → final recombination), ordered
-cost table, and caveats. `python3 experiments/recommend_cli.py --preset 99 --report-path out.json`
+cost table, and caveats. `python3 experiments/recommend_cli.py --example 99 --report-path out.json`
 produces the full report. The presets are reported at their own
 sensitivity-case epsilons (0.05/0.10/0.05/0.001) — a documented demonstration,
 not a universal feasibility claim. All costs are labeled hypothetical
 (`--synthetic`, no fabricated real measurements); real measurements remain an
 external human input via `experiments/timing_schema.py` + `timing_analysis.py`
-(task 7).
+(task 7). The CLI also accepts a declared JSON cost table (`--cost-table`,
+validated — model parameters, not measurements) and/or schema-validated raw
+timing rows (`--timing-tsv`/`--timing-csv`), which are mapped onto the
+two-pile protocol actions and reported as timing-derived estimates with
+units and provenance (never as raw observations).
 
 Inputs:
 

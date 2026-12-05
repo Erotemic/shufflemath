@@ -87,11 +87,18 @@ compiled/exact-rational-verified since the last README update:
   `experiments/timing_analysis.py` + `docs/timing_study.md` — strict validator,
   schema v1, synthetic fixtures, per-action cost, session roll-up, protocol
   predictions, Markdown/JSON report. Tests: `tests/test_timing_schema.py` (20),
-  `tests/test_timing_analysis.py` (7).
+  `tests/test_timing_analysis.py` (7). **Cost-table wiring (new):** the CLI
+  accepts a declared JSON cost table (`--cost-table`, validated by
+  `experiments/cost_table.py`) and/or a timing-schema TSV/CSV (`--timing-tsv` /
+  `--timing-csv`), propagates declared uncertainty through the reported cost
+  interval, and picks the minimum-cost feasible candidate over the table /
+  timing-derived costs.
 - **Task 8 (recommendation CLI):** `experiments/recommend_cli.py` — presets for
   40/52/60/99 + arbitrary configs, Pareto frontier, ordered physical steps,
   machine-readable JSON export, synthetic-cost labeling (no fabricated real
-  measurements). Tests: `tests/test_recommend_cli.py` (9).
+  measurements). Tests: `tests/test_recommend_cli.py` (9),
+  `tests/test_recommend_cli_costs.py` (6 — cost-table and timing-derived-cost
+  wiring).
 - **Task 9 (visualizations rendered + verified):** full 155-scene study course
   rendered (`make study`), glossary deck rendered in dark + light with handout
   export (`renders/shufflemath-glossary{,-light}.{html,pdf,handout.pdf}`), all

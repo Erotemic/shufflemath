@@ -879,3 +879,42 @@ subset exchange after ideal reset vs the deterministic cut) remains open —
 no `subsetExchangeKernel`-vs-`twoPileSwap` identity exists; recorded in the R1/L2d
 rows, not narrowed away. Push to origin remains blocked (SSH `git@github.com`
 publickey denial) — commits remain local.
+
+---
+
+## Session record — R4/R5 CLI cost-table + timing wiring (2026-12-04)
+
+**What landed:** `experiments/recommend_cli.py` now accepts two mutually exclusive
+cost entry points:
+
+1. `--cost-table path.json` — a declared JSON cost table validated by
+   `experiments/cost_table.py` (name/unit/costs + optional linear-propagated
+   `uncertainty` intervals). The selected candidate is the minimum table-cost
+   feasible candidate; the report/JSON export carries the declared costs, the
+   propagated cost interval, and `empirical_status = "unavailable"` (declared
+   model parameters — never reported as measurements).
+2. `--timing-tsv path.tsv` / `--timing-csv path.csv` — v1-schema-validated raw
+   timing rows. The CLI derives per-action costs via
+   `experiments/timing_analysis.action_costs` (median per-completed seconds),
+   maps them onto the two-pile protocol actions, and reports per-step derived
+   estimates with per-action observed intervals (labeled `estimated`, not raw
+   observations, and never re-emitted as raw rows) plus a protocol-level total
+   and the source path in the JSON digest.
+
+Both paths are `--report-path`-exportable and byte-identical across runs
+(recorded in the report JSON). Tests: `tests/test_recommend_cli_costs.py` (6);
+full suite green (258 tests). Docs updated: `README.md`, `docs/timing_study.md`
+(CLI wiring section), `docs/planning/final-repository-acceptance.md`
+(RECOMMEND-CLI / OPTIMIZER-MIXED / R4 / R5 rows + defects section).
+
+**Recorded finding:** the standard's "two cost tables that change the optimum"
+cannot be witnessed in the current framework — the feasible frontier is
+budget/riffle-monotone, so any positive monotone cost table selects the same
+minimum-step candidate. The unit vs weighted scenarios in
+`experiments/optimizer_mixed_search.py` (which DO change the preferred candidate)
+remain the honest witness for that obligation; the cost tables differ in the
+reported cost/interval, not in the pick.
+
+**Not done / open:** the actual human-timing data collection remains an
+external input (the validator and CLI paths are wired and ready; no real
+measurements are fabricated).

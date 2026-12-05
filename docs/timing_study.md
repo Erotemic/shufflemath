@@ -40,6 +40,45 @@ Every synthetic row's `notes` field carries the marker
 `SYNTHETIC FIXTURE — not a real measurement`. Do not present these numbers as
 real data.
 
+## CLI cost-table and timing wiring
+
+The two cost entry points are **separate** and never mixed:
+
+1. **Declared JSON cost table** — `--cost-table path.json` (validated by
+   `experiments/cost_table.py`). Declares per-action unit costs in a named
+   scenario plus an optional `uncertainty` block. Costs are **model
+   parameters**, not measurements; the report labels them as such. Dry
+   runs with a cost table select the minimum-cost feasible candidate and
+   report the declared interval (linear propagation of the declared
+   per-action intervals through the total step count).
+2. **Observed timing rows** — `--timing-tsv path.tsv` / `--timing-csv path.csv`
+   (validated by the v1 timing schema, `experiments/timing_schema.py`). The CLI
+   derives per-action costs (`timing_analysis.action_costs`) and maps them onto
+   the two-pile protocol actions: exchanges → `cut_resplit` / `block_swap` /
+   `uniform_swap` rows; riffle actions → the `local` action; setup/finish → the
+   matching rows. Derived estimates use the **median per-completed seconds**
+   and are reported as **timing-derived estimates** (never as raw observation
+   or as exact measurement) with their per-action observed interval and the
+   source path recorded in the report. Raw rows are never re-emitted; only
+   digest-level aggregates are exported.
+
+The two entry points are mutually exclusive (`--cost-table` cannot be combined
+with `--timing-tsv`/`--timing-csv`). Neither path fabricates measurements:
+the timing path consumes only validated rows from the file you point it at.
+
+Example:
+
+```bash
+python3 -m experiments.recommend_cli --example 99 --cost-table path/to/cost.json
+python3 -m experiments.recommend_cli --example 99 --timing-tsv path/to/timing_real.tsv
+```
+
+Both runs write the same report structure (selected candidate, ordered physical
+steps, frontier, caveats, JSON export with `cost_source`, `cost_interval`,
+`timing_estimates`/`timing` digests), with the empirical status labeled
+honestly: `unavailable` for declared cost tables (model parameters) and
+`estimated` for timing-derived costs.
+
 ## Input path for real data
 
 1. Create a raw TSV (see schema above); validate before analysis:
