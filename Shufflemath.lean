@@ -3,6 +3,7 @@ module
 public import Shufflemath.Finite
 public import Shufflemath.Matrix
 public import Shufflemath.TotalVariation
+public import Shufflemath.TauCetiBridge
 public import Shufflemath.Perturbation
 public import Shufflemath.KernelReset
 public import Shufflemath.Dobrushin
