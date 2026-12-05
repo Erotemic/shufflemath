@@ -13,6 +13,7 @@ public import Shufflemath.Cost
 public import Shufflemath.BernoulliLaplace
 public import Shufflemath.BernoulliLaplaceGeneral
 public import Shufflemath.BernoulliLaplaceFirstMode
+public import Shufflemath.BernoulliLaplaceSpectrum
 public import Shufflemath.BernoulliLaplaceFiber
 public import Shufflemath.BernoulliLaplaceCommanderBridge
 public import Shufflemath.FiberLifting
