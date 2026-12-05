@@ -719,6 +719,20 @@ Landed `Shufflemath/FiniteDeck/DeterministicFixedCut.lean` (aggregator-wired in
   `deterministicCutProtocol_minimal_cost` = `3 * c_cut + 187 * c_riffle`;
   `deterministicCutProtocol_balanced_cost` = `3 * c_cut + 188 * c_riffle`; nonnegativity.
 
+**Update 2026-12-05 — physical-vs-ideal TV leg landed (f247aea).**
+`deterministic99MinimalList_physical_vs_ideal_tv_le` (in `DeterministicFixedCut.lean`)
+is now a landed production theorem: for every start law `μ`, the physical
+canonical list's `kernelOfCosted` is within `3 * pileTelescopeBound … (24,23) +
+pileTelescopeBound … (23,23)` total variation of the ideal-composition kernel
+(physical phases interleaved with the three deterministic cuts, then the ideal
+phases interleaved with the same cuts) — proved via the per-phase physical-vs-ideal
+telescope + ideal-kernel Dobrushin contraction + per-cut TV invariance (cuts are
+injective permutations). Verified trio-only, build green, 258 Python tests pass,
+no sorry. The ideal-side residual for the four-phase cut composition —
+`TV(apply pointMass d (ideal-chain), uniformDist)` — is **not** bounded in-repo;
+q3 is only proven for the Gate 6 three-round membership kernel. It remains the
+missing piece of `deterministic99MinimalList_cost_and_tv` (cost + TV < 1/1000).
+
 **Not fabricated / still open (task 3.1–3.4 remainder):**
 - The exact ideal reset-before-cut law `U D_i H = Q_i U` (uniform subset exchange after
   ideal reset vs deterministic cut) — needs the C2-orbit / HandSecrecy argument; the
