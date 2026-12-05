@@ -1,0 +1,2 @@
+PASS: 566 configurations; 36018 microscopic eigenfunction identities; 3234 macrostate eigenfunction identities; 196 complete common orthogonal bases; all rows reconstructed exactly.
+Independent finite oracle; not a Lean proof.
