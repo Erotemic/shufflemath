@@ -807,6 +807,9 @@ concrete 99-card specialization, four-phase 187/188-riffle protocol with `< 1/10
 budgets and `3*c_cut + r*c_riffle` cost export; `actualProtocol_tv_ge_projection`
 generic-over-D closes 3.3). Sub-tasks 3.1 and 3.3 complete; 3.2 (ideal reset-before-cut
 law `U D_i H = Q_i U`) and 3.4 (ordered-deck operational instantiation) remain open.
+(2026-12-05: the 3.2 kernel-level identity H;D;H = L / L;H = L IS now landed — see the
+current-state block — and powers `deterministic99MinimalList_cost_and_tv`; only the
+deeper deck-level `U D_i H = Q_i U` transport (C2-orbit / HandSecrecy) remains open.)
 
 **Task 2.2 (C3 bridge wiring) — NOT landed.** The task refers to
 `FiniteDeck/NaiveUniformBinomialBridge.lean`, which does not exist in the repo,
