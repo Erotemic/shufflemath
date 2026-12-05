@@ -16,28 +16,42 @@ public import Shufflemath.FiniteDeck.CostCertificate
 /-!
 # Deterministic-cut certificate (R1)
 
-Downstream leaf of `FiberTransposition` and `DeterministicFixedCut`:
+Downstream leaf of `FiberTransposition` and `DeterministicFixedCut`, closed as
+the R1 cost+TV certificate (2026-12-05). Two halves:
 
-1. the contiguous picks — the selected lower-block `[m-k, m)` and upper-block
+**Contiguous-cut refinement** (sections 1-5):
+1. `contiguousPicks` — the selected lower-block `[m-k, m)` and upper-block
    `[m, m+k)` positions as `physicalPick` values of the two-pile partition;
-2. the owner-classification lemmas — the arbitrary-matching position swap
+2. owner-classification lemmas — the arbitrary-matching position swap
    (`physicalSwapEquiv`) and the contiguous two-pile block swap (`twoPileSwap`)
    have identical allocation observations (`fixedCut_obsAlloc_eq_physicalSwap`);
-3. the concrete contiguous observation square
-   `fixedCut_afterReset_obs_square` — the landed obs-square from
-   `fixedPositionSwap_afterReset_obs_square` instantiated at the contiguous cut;
+3. the concrete contiguous observation square `fixedCut_afterReset_obs_square` —
+   the obs-square instantiated at the contiguous cut;
 4. the concrete 99-card instantiation
    `deterministicFixedCutKernel99_25_afterReset_obs_square` — the same identity
    at the production kernel `deterministicFixedCutKernel99 25`;
-5. the scalar consistency check `phaseCollisionBudget_24_23_eq_telescope` — the
-   per-phase collision budget in `fourPhaseCutBudget` is exactly the physical
-   telescope bound of the (24, 23) phase (the per-phase perturbation contribution).
+5. `phaseCollisionBudget_24_23_eq_telescope` — the per-phase collision budget
+   equals the physical telescope bound of the (24, 23) phase.
 
-The terminal-only certificate assembly (`H`/`L` kernels, the q3 bound, the
-perturbation telescope and `terminal23_anyDeck`) lives in
+**Terminal certificate assembly** (section 6, 2026-12-05):
+- `deterministic99IdealList_apply_eq_run` — the four-phase ideal list
+  (H;D;H;D;H;D;H, three size-25 cuts) equals `FiniteKernel.run TerminalReset.L 3`
+  for EVERY input law — via H;D;H = L and L;H = L through the observation square,
+  the membership-forget injectivity and `physicalCut_forget_pushforward`;
+- `deterministic99IdealList_tv_le_q3` — the ideal side is bounded by `q3` via the
+  existing `TerminalReset.ideal3_anyDeck_tv_le_q3` (no new mixing theorem);
+- `deterministic99MinimalList_cost_and_tv` — the canonical 187-riffle list
+  (`deterministic99MinimalList`) has cost `95 * c 0 + 92 * c 1 + 3 * cCut` and
+  TV strictly below `1/1000` from EVERY deterministic start deck — by combining
+  the physical-vs-ideal telescope
+  (`deterministic99MinimalList_physical_vs_ideal_tv_le`, in
+  `DeterministicFixedCut`) with the IDEAL q3 residual (`deterministic99IdealList_tv_le_q3`)
+  via a triangle inequality, plus an exact `norm_num` scalar budget.
+
+The terminal-only certificate assembly (H/L kernels, the q3 bound) lives in
 `FiniteDeck.TerminalReset`; its per-phase perturbation telescope lives in
-`Perturbation` and `FiniteDeck.CostCertificate`. This file wires only the
-contiguous-cut lemmas those assembly files consume.
+`Perturbation` and `FiniteDeck.CostCertificate`. No `sorry`; standard + documented
+`native_decide` axioms only.
 -/
 
 namespace Shufflemath

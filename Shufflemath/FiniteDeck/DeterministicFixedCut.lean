@@ -518,8 +518,10 @@ one final `(23,23)` phase interleaved with the same three deterministic cuts).
 The bound is the per-phase physical-vs-ideal telescope (`pileTelescopeBound`) of
 the three minimal phases plus the final phase, composed through the cut
 invariance — cuts are injective permutations, so the TV is preserved across each
-cut. The ideal-side residual (the q3 constant) is **not** included here and is
-tracked as the remaining piece of the R1 TV leg. -/
+cut. The ideal-side residual (the q3 constant) is **not** included here; see
+`DeterministicCutCertificate.deterministic99MinimalList_cost_and_tv`, which
+composes this telescope with the ideal q3 residual and the exact scalar budget to
+close the canonical-list TV < 1/1000. -/
 theorem deterministic99MinimalList_physical_vs_ideal_tv_le (c : Fin 2 → Rat) (hc : ∀ i, 0 ≤ c i)
     (cCut : Rat) (hCut : 0 ≤ cCut)
     (μ : Dist (Deck 99)) :

@@ -3,10 +3,14 @@
 This is a proof handoff, not a new scope, deferral, acceptance standard, or goal.
 The operator has reconstructed the incremental archive and reviewed the target
 revision `bd5a29e4d07f448d84f8c7bb086bc1cfbc9276d4`. Do not admit the residual.
-The exact mathematical identity below suffices. The companion Lean candidate
-is source-targeted but **not compiler-verified** by the operator (Lean/Lake are
-not available in the review environment). Repair local elaboration issues on
-the agent VM. Do not change the mathematical statements to get a green build.
+The exact mathematical identity below suffices. **LANDED 2026-12-05**: the
+source-targeted candidate compiled and was merged into
+`Shufflemath/FiniteDeck/DeterministicCutCertificate.lean` — see
+`deterministic99IdealList_apply_eq_run`, `deterministic99IdealList_tv_le_q3`
+and `deterministic99MinimalList_cost_and_tv` in `Shufflemath/FiniteDeck/DeterministicCutCertificate.lean`.
+The scratch candidate file was deleted after the merge. The rest of this document
+is historical planning context; the landing notes above supersede its open
+status.
 
 ## Fast path
 
