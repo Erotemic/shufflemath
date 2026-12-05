@@ -300,9 +300,14 @@ B <= q_3 + sum_{phase=0..3}(1225/2^rL[phase] + 1176/2^rR[phase]).
 ```
 
 The second inequality assumes the deterministic-cut bridge to the ideal
-allocation kernel for the actual position action (planned R1 theorem in the
-Nov 28 completion handoff). It is a mathematically derived candidate,
-not a claim that R1 or all costed schedule implementations have compiled.
+allocation kernel for the actual position action — the R1 kernel-level bridge
+(`H;D;H;D;H;D;H = L^3` via the observation-square route) has since landed as
+`deterministic99IdealList_apply_eq_run` in `Shufflemath/FiniteDeck/DeterministicCutCertificate.lean`,
+and is compiled and consumed by the immutable acceptance gate; the
+cost+TV certificate `deterministic99MinimalList_cost_and_tv` assembles this
+with the physical-vs-ideal telescope and q3. The arithmetic in the table is
+still a model-level (exact rational) derivation, not a measured or
+compiled-kernel claim beyond those compiled theorems.
 The two costs are different even at the same k. Example feasible *model*
 candidates at epsilon=0.001 (not observed human performance):
 

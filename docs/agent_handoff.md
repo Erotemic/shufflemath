@@ -9,8 +9,27 @@ exclusion. **Do not create a replacement goal**, park obligations, or narrow sco
 completion ledger (stable IDs, dependencies, acceptance criteria, statuses, evidence).
 Update it as rows close; do not edit it to hide work.
 
-**Current state at `e593650` (refreshed 2026-12-03; final gate close-out complete — zero open in-scope rows):** the final-completion contract is under active
-execution. Landed this tranche:
+**Current state at `6ac0663` (refreshed 2026-12-05; R1 deterministic-cut certificate landed):** the final-completion contract is under active
+execution. Since the e593650 baseline, landed:
+
+- **Task 3.2 / R1 — the deterministic-cut certificate (2026-12-05, `7f6fee4`):**
+  `deterministic99MinimalList_cost_and_tv` now proves, for EVERY deterministic start deck
+  `d` and all nonnegative costs `c`, `cCut`, that the canonical 187-riffle list (three
+  (24,23) phases + one (23,23), three size-25 cuts interleaved) HAS cost
+  `95 * c 0 + 92 * c 1 + 3 * cCut` AND TV strictly below `1/1000` (physical-vs-ideal
+  telescope `deterministic99MinimalList_physical_vs_ideal_tv_le` at `f247aea` + the ideal
+  q3 residual `deterministic99IdealList_tv_le_q3` via the landed observation-square identity
+  `deterministic99IdealList_apply_eq_run` — no new mixing theorem, no q4, no full-deck
+  enumeration). The immutable operator consumer `dev/operator_acceptance/DeterministicContract.lean`
+  compiles all three theorems (`deterministic_list_spec` trio-only; `deterministic_cost_tv`
+  standard + documented `native_decide`; `fixed_position_cut_square` trio-only);
+  `bash dev/operator_acceptance/run.sh` is green (9106-job aggregator, 258 Python tests, 31
+  visualization tests). The deeper deck-level identity `U D_i H = Q_i U` (deterministic cut
+  vs uniform subset exchange — C2-orbit / HandSecrecy transport) remains genuinely open and is
+  recorded as research residue. The extra obligations (spec, square, cost, TV) match the
+  independent operator contract exactly; no `sorry`, no weakened propositions.
+
+Landed this tranche:
 
 - **Task 5 (finite imperfect/robust models, R2/R3):** (5.1) exact descent-based tables
   at N=52/49/50/99 + visualization-model cross-check + 43-vs-32 certificate comparison
@@ -57,7 +76,7 @@ execution. Landed this tranche:
   popular_communication.md (task 8 CLI status), study_course.md (task 9 render status),
   crosswalk (December 2026 attribution note).
 
-Open: Task 3.2-remainder (uniform subset exchange after ideal reset vs deterministic cut — genuinely open Lean work), Task 12 (final gates + acceptance-matrix closure + final audit). Hygiene (11), measurement (7), recommendation CLI (8), visualizations (9), docs refresh (10) all complete.
+Open: Task 3.2-remainder (uniform subset exchange after ideal reset vs deterministic cut — genuinely open Lean work, C2-orbit / HandSecrecy transport), Task 12 (final gates + acceptance-matrix closure + final audit). Hygiene (11), measurement (7), recommendation CLI (8), visualizations (9), docs refresh (10) all complete. R1 kernel-level certificate LANDED 2026-12-05 (see above).
 
 The 2026-11-29 closure matrix below is history, not the current queue.
 

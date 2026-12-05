@@ -105,12 +105,14 @@ compiled/exact-rational-verified since the last README update:
   lint/test/preflight green (31 tests). Render artifacts are gitignored by design.
 
 **Still open / not claimed:** a universal actual-TV optimum (out of scope);
-the deterministic ideal reset-before-cut law `U D_i H = Q_i U` (R1, task 3.2 —
-see the ledger); higher-mode spectral identification, full spectral gap, and
-mixing-time lower bounds (G9 — see `docs/planning/research-questions-g9.md`);
-the full repository-final-completion contract remains in progress (the
-living ledger records exactly which rows are open, in-progress, or blocked —
-nothing is excluded just because it was not in a prior bounded campaign).
+the deeper deck-level `U D_i H = Q_i U` identity — ideal reset vs deterministic
+cut (R1, task 3.2 residue, deck-level C2-orbit/HandSecrecy transport — see the
+ledger and `docs/planning/proof-strategies/2026-12-04-ideal-residual-after-bd5a29e.md`);
+higher-mode spectral identification, full spectral gap, and mixing-time lower
+bounds (G9 — see `docs/planning/research-questions-g9.md`). The kernel-level
+deterministic-cut certificate is DONE: `deterministic99MinimalList_cost_and_tv`
+proves cost AND TV < 1/1000 from every deterministic start deck, and the
+immutable operator consumer is green.
 The compiled certificates are about the stated model and finite-deck
 semantics — not about human shuffle behaviour (empirical fitting is out
 of scope).
