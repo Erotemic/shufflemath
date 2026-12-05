@@ -9,7 +9,7 @@ exclusion. **Do not create a replacement goal**, park obligations, or narrow sco
 completion ledger (stable IDs, dependencies, acceptance criteria, statuses, evidence).
 Update it as rows close; do not edit it to hide work.
 
-**Current state at `6ac0663` (refreshed 2026-12-05; R1 deterministic-cut certificate landed):** the final-completion contract is under active
+**Current state at `b397cde` (refreshed 2026-12-05; R1 deterministic-cut certificate landed):** the final-completion contract is under active
 execution. Since the e593650 baseline, landed:
 
 - **Task 3.2 / R1 — the deterministic-cut certificate (2026-12-05, `7f6fee4`):**
