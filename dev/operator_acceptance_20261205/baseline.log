@@ -1,0 +1,78 @@
+test_empty_markov_word_law (__main__.RemainingChecks.test_empty_markov_word_law) ... ERROR
+test_first_mode_lower_bound_is_a_lower_bound (__main__.RemainingChecks.test_first_mode_lower_bound_is_a_lower_bound) ... FAIL
+test_histogram_rejects_different_margins (__main__.RemainingChecks.test_histogram_rejects_different_margins) ... FAIL
+test_histogram_rejects_unnormalized_initial_law (__main__.RemainingChecks.test_histogram_rejects_unnormalized_initial_law) ... FAIL
+test_negative_mixture_weights_rejected (__main__.RemainingChecks.test_negative_mixture_weights_rejected) ... FAIL
+test_text_and_json_search_status_agree (__main__.RemainingChecks.test_text_and_json_search_status_agree) ... FAIL
+test_unsupported_mixture_does_not_report_zero_tv (__main__.RemainingChecks.test_unsupported_mixture_does_not_report_zero_tv) ... FAIL
+
+======================================================================
+ERROR: test_empty_markov_word_law (__main__.RemainingChecks.test_empty_markov_word_law)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/shuffle-audit-addendum/dev/operator_acceptance_20261205/check_remaining.py", line 80, in test_empty_markov_word_law
+    self.assertEqual(markov_word_law(0,F(1,2),F(1,2)), {(): F(1)})
+                     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/tmp/shuffle-final-audit/shufflemath-source-2026-12-05T091746-5-345139a5e7da/experiments/clumped_sources.py", line 47, in markov_word_law
+    if bits[0] == 1:
+       ~~~~^^^
+IndexError: tuple index out of range
+
+======================================================================
+FAIL: test_first_mode_lower_bound_is_a_lower_bound (__main__.RemainingChecks.test_first_mode_lower_bound_is_a_lower_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/shuffle-audit-addendum/dev/operator_acceptance_20261205/check_remaining.py", line 52, in test_first_mode_lower_bound_is_a_lower_bound
+    self.assertLessEqual(claimed, actual)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: Fraction(1, 4) not less than or equal to Fraction(1, 5)
+
+======================================================================
+FAIL: test_histogram_rejects_different_margins (__main__.RemainingChecks.test_histogram_rejects_different_margins)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/shuffle-audit-addendum/dev/operator_acceptance_20261205/check_remaining.py", line 92, in test_histogram_rejects_different_margins
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_histogram_rejects_unnormalized_initial_law (__main__.RemainingChecks.test_histogram_rejects_unnormalized_initial_law)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/shuffle-audit-addendum/dev/operator_acceptance_20261205/check_remaining.py", line 85, in test_histogram_rejects_unnormalized_initial_law
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_negative_mixture_weights_rejected (__main__.RemainingChecks.test_negative_mixture_weights_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/shuffle-audit-addendum/dev/operator_acceptance_20261205/check_remaining.py", line 75, in test_negative_mixture_weights_rejected
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_text_and_json_search_status_agree (__main__.RemainingChecks.test_text_and_json_search_status_agree)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/shuffle-audit-addendum/dev/operator_acceptance_20261205/check_remaining.py", line 113, in test_text_and_json_search_status_agree
+    self.assertNotIn('no candidate in the declared domain satisfies',human)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'no candidate in the declared domain satisfies' unexpectedly found in '# recommendation report — custom\n\n- n: 6 | m (left pile): 3 | right pile: 3 | k sizes: (1, 2)\n- epsilon target: 0.01 (default 1/1000)\n- cost scenario: unit\n- rng policy: fixed\n- feasible candidates: 0 (evaluated 1)\n\n## result: not feasible\n\nno candidate in the declared domain satisfies the epsilon target.\nre-run with a larger terminal-riffle range or a larger epsilon.\n\n## caveats\n- model-level certified budget (reduced-chain exact state tv + product tv); not a real-measurement claim.\n- exact model-specific bound for the stated model, not a universal actual-tv optimum.\n- target ε=0.01 (default 1/1000).\n- no human-timing data is available in this run — no measured protocol time is reported.\n- physical feasibility (working-set size, handling) is an external input; not verified here.\n- exchange costs and riffle costs are model parameters; actual seconds are not published.\n'
+
+======================================================================
+FAIL: test_unsupported_mixture_does_not_report_zero_tv (__main__.RemainingChecks.test_unsupported_mixture_does_not_report_zero_tv)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/shuffle-audit-addendum/dev/operator_acceptance_20261205/check_remaining.py", line 68, in test_unsupported_mixture_does_not_report_zero_tv
+    self.assertGreaterEqual(reported, floor)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: Fraction(0, 1) not greater than or equal to Fraction(11, 20)
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.385s
+
+FAILED (failures=6, errors=1)
