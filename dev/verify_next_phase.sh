@@ -100,6 +100,7 @@ lake build \
   Shufflemath.FiniteDeck.MultivariateVandermonde \
   Shufflemath.FiniteDeck.CostCertificate \
   Shufflemath.FiniteDeck.DeterministicFixedCut \
+  Shufflemath.FiniteDeck.DeterministicCutCertificate \
   Shufflemath.FiniteDeck.MixingBound \
   Shufflemath.FiniteDeck.MixedOptimizer \
   Shufflemath.FiniteDeck.MixedChain \

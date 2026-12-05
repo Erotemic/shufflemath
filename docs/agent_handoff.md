@@ -733,6 +733,23 @@ no sorry. The ideal-side residual for the four-phase cut composition —
 q3 is only proven for the Gate 6 three-round membership kernel. It remains the
 missing piece of `deterministic99MinimalList_cost_and_tv` (cost + TV < 1/1000).
 
+**Update 2026-12-05 (later) — R1 TV leg landed; operator gate green.**
+The missing ideal-side residual was proved WITHOUT new mixing mathematics: the
+four-phase ideal list collapses EXACTLY to three iterations of
+`TerminalReset.L` (H;D;H = L, L;H = L, via the landed obs-square +
+membership forget injectivity + physicalCut_forget_pushforward; no q4). The
+landed theorem `deterministic99IdealList_apply_eq_run` gives the list identity
+for every input law; `deterministic99IdealList_tv_le_q3` closes the ideal side
+via the existing `TerminalReset.ideal3_anyDeck_tv_le_q3`.
+`deterministic99MinimalList_cost_and_tv` (in DeterministicCutCertificate.lean)
+now assembles cost (95*c0+92*c1+3*cCut) and TV < 1/1000 from EVERY deterministic
+start d: physical-vs-ideal telescope (f247aea) + q3 ideal residual + exact
+scalar budget (3*pileTelescopeBound(24,23) + pileTelescopeBound(23,23) + q3
+< 1/1000). The immutable operator acceptance consumer
+`dev/operator_acceptance/DeterministicContract.lean` passes its three theorems
+(`deterministic_list_spec`, `deterministic_cost_tv`,
+`fixed_position_cut_square`) and `bash dev/operator_acceptance/run.sh` passes.
+
 **Not fabricated / still open (task 3.1–3.4 remainder):**
 - The exact ideal reset-before-cut law `U D_i H = Q_i U` (uniform subset exchange after
   ideal reset vs deterministic cut) — needs the C2-orbit / HandSecrecy argument; the
