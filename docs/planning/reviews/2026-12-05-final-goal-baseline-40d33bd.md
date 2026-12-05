@@ -66,10 +66,24 @@ December-5 failures at baseline:
   `6a08df592dbe16c29dca320a9e3ee2425e573d66` (verified with
   `git cat-file -t` → `commit`). Clone at `/home/agent/code/TauCeti`
   (`--filter=blob:none --no-checkout`).
-- Routine dependency decision recorded: integrate from `Erotemic/TauCeti` at
-  the reviewed pin (or a compatible exact historical pin found by
-  `dev/tauceti-integration/prepare_probe.py` within this history). The guide's
-  fallback rule applies; no external input is needed.
+- **Correction (operator direction, later 2026-12-05):** the initial routine
+  decision to integrate from the `Erotemic/TauCeti` mirror is superseded. The
+  operator requires the **official** `TauCetiProject/TauCeti` repository only;
+  Shufflemath must be independently reproducible from public upstream
+  dependencies with no machine-specific paths, local checkouts, or manually
+  copied artifacts. The mirror clone was removed. The official repository is
+  reachable by direct HTTPS using the canonical suffix-free URL
+  (`https://github.com/TauCetiProject/TauCeti`); on this VM the `.git`-suffixed
+  form is rewritten by the AIVM credential proxy to an unauthorized host. The
+  reviewed pin `6a08df592dbe16c29dca320a9e3ee2425e573d66` was verified present
+  in the official repository (`git cat-file -t` → `commit`). Public precompiled
+  caches are used for both Mathlib (`lake exe cache get`) and Tau Ceti
+  (`lake cache get --service tauceti ...`, service configured in
+  `~/.lake/config.toml`); bootstrap documented in
+  `dev/tauceti-integration/README.md` + `bootstrap_deps.sh`. Post-correction
+  verification: `lake update` resolves the official pin; `lake build
+  Shufflemath` green (18721 jobs); production import probe 0 errors; operator
+  gate passed; `dev/verify_next_phase.sh` 258 tests OK.
 
 ## Operator steering (binding, 2026-12-05)
 
@@ -82,3 +96,8 @@ December-5 failures at baseline:
 
 Run-to-done execution with full audit tier (mandatory adversarial falsification
 round) is confirmed for goal `20261205193012-08s885`.
+
+4. Dependency-acquisition policy (2026-12-05 correction): official Tau Ceti
+   repository only; public precompiled caches for Mathlib and Tau Ceti; no
+   local checkouts, machine-specific paths, symlinks, or manually copied build
+   artifacts; no silent fallback to full source builds of dependencies.

@@ -158,11 +158,17 @@ record the replacement):
   recorded at `40d33bd` — build green (18721 jobs), original operator gate PASS,
   December-5 additive suite 6 FAIL + 1 ERROR (known failures; repair obligation),
   operator fixture sha256 hashes for BOTH suites recorded, Tau Ceti not yet a
-  dependency (reviewed pin `6a08df5` verified present in authorized
-  `Erotemic/TauCeti`). Full record:
+  dependency at the baseline revision. Full record:
   `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`. Per operator
   clarification, closed rows above are subject to reconciliation against the
   original contract; closed status alone is not accepted as completion evidence.
+  **Update (later 2026-12-05):** an initial mirror-based pin was corrected by
+  operator direction to the **official** `TauCetiProject/TauCeti` repository at
+  the same reviewed commit `6a08df5` (public upstream only; no local
+  checkouts/machine paths; Mathlib + Tau Ceti public caches; bootstrap
+  documented in `dev/tauceti-integration/`). Post-correction: build green
+  (18721 jobs), import probe 0 errors, operator gate passed,
+  `verify_next_phase.sh` 258 tests OK.
 
 
 ---
