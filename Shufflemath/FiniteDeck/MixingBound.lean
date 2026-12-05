@@ -759,7 +759,7 @@ theorem perm_is_product_of_transpositions (π : Equiv.Perm (Fin N)) :
       (∀ g ∈ l, ∃ a b, g = Equiv.swap a b ∧ a ≠ b) ∧ l.prod = π ∧
         l.length ≤ Finset.card π.support - 1 := by
   induction hn : Finset.card π.support using Nat.strong_induction_on generalizing π with
-  | h n ih =>
+  | ind n ih =>
     by_cases hz : π.support = ∅
     · have hπ : π = 1 := Equiv.Perm.support_eq_empty_iff.mp hz
       refine ⟨[], ?_, ?_, ?_⟩

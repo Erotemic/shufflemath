@@ -118,16 +118,15 @@ theorem histogramRowSum (color : Fin N → Fin c) (A : Allocation N p n) (i : Fi
   have heach : ∀ j, ownerHist color A (i, j) =
       (Finset.univ.filter (fun x : Fin N => A.val x = i ∧ color x = j)).card := by
     intro j
+    have hfe : (Finset.univ.filter (fun x : Fin N => ownerCell color A x = (i, j))) =
+        Finset.univ.filter (fun x : Fin N => A.val x = i ∧ color x = j) := by
+      classical
+      apply Finset.filter_congr
+      intro x _
+      simp only [ownerCell]
+      exact Prod.ext_iff
     unfold ownerHist
-    congr 1
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · intro hx
-      exact ⟨Prod.ext_iff.mp hx |>.1, Prod.ext_iff.mp hx |>.2⟩
-    · intro hx
-      show (A.val x, color x) = (i, j)
-      exact Prod.ext hx.1 hx.2
+    exact congrArg Finset.card hfe
   rw [Finset.sum_congr rfl (fun j _ => heach j)]
   have hfilter : ∀ j, (Finset.univ.filter (fun x : Fin N => A.val x = i ∧ color x = j)) =
       (Finset.univ.filter (fun x : Fin N => A.val x = i)).filter (fun x : Fin N => color x = j) := by

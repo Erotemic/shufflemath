@@ -366,11 +366,10 @@ noncomputable def membershipLift : FiniteKernel CommanderState Membership :=
             -- the standalone choose product by F1b.
             have hfin : (Finset.univ.filter (fun m => membershipCount m = k)).card =
                 Fintype.card (MembershipFiber k) := by
-              exact (@Fintype.card_ofFinset Membership (fun m => membershipCount m = k)
-                  (Finset.univ.filter (fun m => membershipCount m = k))
-                  (fun m => by
-                    simp [Finset.mem_filter, Finset.mem_univ]
-                    exact Iff.rfl)).symm
+              classical
+              exact (Fintype.card_of_subtype (p := fun m => membershipCount m = k)
+                (Finset.univ.filter (fun m => membershipCount m = k))
+                (fun m => by simp [Finset.mem_filter, Finset.mem_univ])).symm
             have hcard : (Finset.univ.filter (fun m => membershipCount m = k)).card =
                 membershipFiberCount k := by
               calc

@@ -88,7 +88,9 @@ variable {N m r k : Nat}
 
 /-- The admissible macrostates form a finite set. -/
 instance fintypeBLState (N m r : Nat) : Fintype (BLState N m r) :=
-  Fintype.ofFinset (Finset.Icc (blLo N m r) (blHi N m r)) fun _ => Finset.mem_Icc
+  @Fintype.ofFinset ℕ (Set.Icc (blLo N m r) (blHi N m r))
+    (Finset.Icc (blLo N m r) (blHi N m r))
+    (fun x => by simp only [Finset.mem_Icc, Set.mem_Icc])
 
 /-- Macrostates are decidable-equal: the subtype lives over `Nat`, and
 `Subtype.ext` reduces equality to equality of the counts. -/

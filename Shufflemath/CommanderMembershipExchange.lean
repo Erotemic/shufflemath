@@ -252,11 +252,10 @@ theorem membershipFiber_card (k : Nat) :
       membershipFiberCount k := by
   have hfin : ((Finset.univ : Finset Membership).filter (fun m => membershipCount m = k)).card =
       Fintype.card (MembershipFiber k) := by
-    exact (@Fintype.card_ofFinset Membership (fun m => membershipCount m = k)
-        ((Finset.univ : Finset Membership).filter (fun m => membershipCount m = k))
-        (fun m => by
-          simp [Finset.mem_filter, Finset.mem_univ]
-          exact Iff.rfl)).symm
+    classical
+    exact (Fintype.card_of_subtype (p := fun m => membershipCount m = k)
+      ((Finset.univ : Finset Membership).filter (fun m => membershipCount m = k))
+      (fun m => by simp [Finset.mem_filter, Finset.mem_univ])).symm
   calc
     ((Finset.univ : Finset Membership).filter (fun m => membershipCount m = k)).card =
         Fintype.card (MembershipFiber k) := hfin
