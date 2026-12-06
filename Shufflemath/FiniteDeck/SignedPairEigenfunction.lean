@@ -297,5 +297,67 @@ theorem signedModeFactor_eq_mul_flipSign (N r j : Nat) (hr : r ≤ N) (hj : j �
         exact hT (by simp [haT, hb])
       simp [signedModeFactor, haS, hbS, haT, hbT]
 
+/-- Product of `±1` signs over a finset: the product of `ite (flip i) (-1) 1`
+is `(-1)` raised to the number of flipped indices. -/
+lemma prod_ite_neg_one {ι : Type*} (s : Finset ι) (flip : ι → Prop) [DecidablePred flip] :
+    (∏ i ∈ s, if flip i then (-1 : Rat) else 1) =
+      (-1 : Rat) ^ (s.filter flip).card := by
+  classical
+  calc (∏ i ∈ s, if flip i then (-1 : Rat) else 1)
+      = (∏ i ∈ s.filter flip, (-1 : Rat)) *
+          ∏ i ∈ s.filter (fun i => ¬ flip i), (1 : Rat) := by
+          rw [← Finset.prod_filter_mul_prod_filter_not s flip
+            (fun i => if flip i then (-1 : Rat) else 1)]
+          have h1 : (∏ i ∈ s.filter flip, (if flip i then (-1 : Rat) else 1)) =
+              ∏ i ∈ s.filter flip, (-1 : Rat) := by
+            apply Finset.prod_congr rfl
+            intro i hi
+            have hfi : flip i := (Finset.mem_filter.mp hi).2
+            simp [hfi]
+          have h2 : (∏ i ∈ s.filter (fun i => ¬ flip i), (if flip i then (-1 : Rat) else 1)) =
+              ∏ i ∈ s.filter (fun i => ¬ flip i), (1 : Rat) := by
+            apply Finset.prod_congr rfl
+            intro i hi
+            have hfi : ¬ flip i := (Finset.mem_filter.mp hi).2
+            simp [hfi]
+          rw [h1, h2]
+      _ = (-1 : Rat) ^ (s.filter flip).card * 1 := by
+          rw [Finset.prod_const, Finset.prod_const_one]
+      _ = (-1 : Rat) ^ (s.filter flip).card := by ring
+
+/-- **Product-form flip (Case-2 core).**  If every selected pair is split in
+both card sets `S` and `T`, the signed mode at `T` equals the signed mode at
+`S` times `(-1)` raised to the number of pairs whose marked-partner membership
+differs between `S` and `T` (the flip count).  Packages the pointwise factor
+flip `signedModeFactor_eq_mul_flipSign` over all pairs. -/
+theorem signedMode_eq_mul_pow_flipCount (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (S T : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (hT : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T) ↔ (pairB N r j hjN i ∈ T))) :
+    signedMode N r j hr hj hjN T =
+      signedMode N r j hr hj hjN S *
+        (-1 : Rat) ^ (Finset.univ.filter
+          (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S)))).card := by
+  have hfac (i : Fin j) :
+      signedModeFactor N r j hr hj hjN T i =
+        signedModeFactor N r j hr hj hjN S i *
+          (if ¬((pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S)) then (-1 : Rat) else 1) := by
+    rw [signedModeFactor_eq_mul_flipSign N r j hr hj hjN S T i (hS i) (hT i)]
+    by_cases h : (pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S) <;> simp [h]
+  calc signedMode N r j hr hj hjN T
+      = ∏ i : Fin j, signedModeFactor N r j hr hj hjN T i := rfl
+    _ = ∏ i : Fin j, signedModeFactor N r j hr hj hjN S i *
+          (if ¬((pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S)) then (-1 : Rat) else 1) :=
+          Finset.prod_congr rfl (fun i _ => hfac i)
+    _ = (∏ i : Fin j, signedModeFactor N r j hr hj hjN S i) *
+          ∏ i : Fin j, (if ¬((pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S)) then (-1 : Rat) else 1) :=
+          Finset.prod_mul_distrib
+    _ = signedMode N r j hr hj hjN S *
+          (-1 : Rat) ^ (Finset.univ.filter
+            (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S)))).card := by
+          rw [prod_ite_neg_one (Finset.univ : Finset (Fin j))
+            (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S)))]
+          rfl
+
 end FiniteDeck
 end Shufflemath
