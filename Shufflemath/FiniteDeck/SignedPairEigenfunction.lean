@@ -456,5 +456,58 @@ theorem pairInSet_injective (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r
       rw [e, e'] at h
       exact pairB_injective N r j hjN h
 
+/-- When every pair is split in `P`, the pair cards inside `P` are exactly the
+`j` values of `pairInSet`, so `(P ∩ pairCards).card = j`. -/
+theorem card_inter_pairCards_of_split (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (P : Finset (Fin N))
+    (hsplit : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ P) ↔ (pairB N r j hjN i ∈ P))) :
+    (P ∩ pairCards N r j hr hj hjN).card = j := by
+  have hEq : P ∩ pairCards N r j hr hj hjN =
+      (Finset.univ : Finset (Fin j)).image (pairInSet N r j hr hj hjN P) := by
+    ext x
+    simp only [Finset.mem_inter, Finset.mem_image, Finset.mem_univ, true_and]
+    constructor
+    · intro hx
+      rcases (mem_pairCards N r j hr hj hjN x).mp hx.2 with h | h
+      · rcases h with ⟨i, hi⟩
+        use i
+        have hPai : pairA N r j hr hj i ∈ P := by rw [hi]; exact hx.1
+        have e : pairInSet N r j hr hj hjN P i = pairA N r j hr hj i := by
+          simp [pairInSet, hPai]
+        rw [e, hi]
+      · rcases h with ⟨i, hi⟩
+        use i
+        have hPbi : pairB N r j hjN i ∈ P := by rw [hi]; exact hx.1
+        have hnp : pairA N r j hr hj i ∉ P :=
+          fun hnp => (hsplit i) (Iff.intro (fun _ => hPbi) (fun _ => hnp))
+        have e : pairInSet N r j hr hj hjN P i = pairB N r j hjN i := by
+          simp [pairInSet, hnp]
+        rw [e, hi]
+    · intro hx
+      rcases hx with ⟨i, hi⟩
+      have hP : pairInSet N r j hr hj hjN P i ∈ P :=
+        pairInSet_mem_of_split N r j hr hj hjN P i (hsplit i)
+      have hC : pairInSet N r j hr hj hjN P i ∈ pairCards N r j hr hj hjN :=
+        pairInSet_mem_pairCards N r j hr hj hjN P i
+      rw [← hi]
+      exact ⟨hP, hC⟩
+  rw [hEq, Finset.card_image_of_injective _ (pairInSet_injective N r j hr hj hjN P),
+    Finset.card_univ, Fintype.card_fin]
+
+/-- The *unpaired* cards of a pile whose pairs are all split: `P \ pairCards`
+has `P.card - j` elements. -/
+theorem card_sdiff_pairCards (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (P : Finset (Fin N))
+    (hsplit : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ P) ↔ (pairB N r j hjN i ∈ P))) :
+    (P \ pairCards N r j hr hj hjN).card = P.card - j := by
+  have h1 : P \ pairCards N r j hr hj hjN = P \ (P ∩ pairCards N r j hr hj hjN) := by
+    ext x
+    simp
+  rw [h1, Finset.card_sdiff]
+  have h2 : (P ∩ pairCards N r j hr hj hjN) ∩ P = P ∩ pairCards N r j hr hj hjN := by
+    ext x
+    simp
+  rw [h2, card_inter_pairCards_of_split N r j hr hj hjN P hsplit]
+
 end FiniteDeck
 end Shufflemath
