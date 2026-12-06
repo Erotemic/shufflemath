@@ -397,5 +397,64 @@ theorem pairA_ne_pairB_of_ne (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : 
   have hlt : i.val < j := i.isLt
   omega
 
+/-- The member of pair `i` lying in the pile `P` (well-defined when pair `i`
+is split in `P`): `pairA i` if it is in `P`, else `pairB i`. -/
+def pairInSet (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (P : Finset (Fin N)) (i : Fin j) : Fin N :=
+  if pairA N r j hr hj i ∈ P then pairA N r j hr hj i else pairB N r j hjN i
+
+theorem pairInSet_mem_pairCards (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (P : Finset (Fin N)) (i : Fin j) :
+    pairInSet N r j hr hj hjN P i ∈ pairCards N r j hr hj hjN := by
+  by_cases h : pairA N r j hr hj i ∈ P
+  · have e : pairInSet N r j hr hj hjN P i = pairA N r j hr hj i := by simp [pairInSet, h]
+    rw [e]
+    exact (mem_pairCards N r j hr hj hjN _).mpr (Or.inl ⟨i, rfl⟩)
+  · have e : pairInSet N r j hr hj hjN P i = pairB N r j hjN i := by simp [pairInSet, h]
+    rw [e]
+    exact (mem_pairCards N r j hr hj hjN _).mpr (Or.inr ⟨i, rfl⟩)
+
+/-- When pair `i` is split in `P`, `pairInSet` lands in `P`. -/
+theorem pairInSet_mem_of_split (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (P : Finset (Fin N)) (i : Fin j)
+    (hsp : ¬((pairA N r j hr hj i ∈ P) ↔ (pairB N r j hjN i ∈ P))) :
+    pairInSet N r j hr hj hjN P i ∈ P := by
+  by_cases h : pairA N r j hr hj i ∈ P
+  · simp [pairInSet, h]
+  · have hb : pairB N r j hjN i ∈ P := by
+      by_contra hb
+      exact hsp (by simp [h, hb])
+    simp [pairInSet, h, hb]
+
+/-- `pairInSet` is injective: two pairs with the same `P`-side member must be
+the same pair, since distinct pairs share no card (marked partners are
+injective, unmarked partners are injective, and no marked partner equals an
+unmarked one). -/
+theorem pairInSet_injective (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (P : Finset (Fin N)) :
+    Function.Injective (pairInSet N r j hr hj hjN P) := by
+  intro i i' h
+  by_cases hA : pairA N r j hr hj i ∈ P
+  · have e : pairInSet N r j hr hj hjN P i = pairA N r j hr hj i := by simp [pairInSet, hA]
+    by_cases hA' : pairA N r j hr hj i' ∈ P
+    · have e' : pairInSet N r j hr hj hjN P i' = pairA N r j hr hj i' := by
+        simp [pairInSet, hA']
+      rw [e, e'] at h
+      exact pairA_injective N r j hr hj h
+    · have e' : pairInSet N r j hr hj hjN P i' = pairB N r j hjN i' := by
+        simp [pairInSet, hA']
+      rw [e, e'] at h
+      exact absurd h (pairA_ne_pairB_of_ne N r j hr hj hjN i i')
+  · have e : pairInSet N r j hr hj hjN P i = pairB N r j hjN i := by simp [pairInSet, hA]
+    by_cases hA' : pairA N r j hr hj i' ∈ P
+    · have e' : pairInSet N r j hr hj hjN P i' = pairA N r j hr hj i' := by
+        simp [pairInSet, hA']
+      rw [e, e'] at h
+      exact absurd h.symm (pairA_ne_pairB_of_ne N r j hr hj hjN i' i)
+    · have e' : pairInSet N r j hr hj hjN P i' = pairB N r j hjN i' := by
+        simp [pairInSet, hA']
+      rw [e, e'] at h
+      exact pairB_injective N r j hjN h
+
 end FiniteDeck
 end Shufflemath
