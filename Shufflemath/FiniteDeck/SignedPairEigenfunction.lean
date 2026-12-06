@@ -265,5 +265,37 @@ theorem applyFn_subsetExchange_eq_reachSet_sum
     simp
   rw [hfilter, ← Finset.mul_sum]
 
+/-- **Pointwise factor flip (Case-2 core, pointwise form).**  If pair `i` is
+split in both card sets `S` and `T`, its signed factor at `T` equals its factor
+at `S` times `+1` when the pair is unchanged (the marked-partner membership is
+the same in `S` and `T`) and `-1` when the pair is flipped (the memberships
+differ).  Each factor is `±1` under the split hypotheses, so the sign is exact. -/
+theorem signedModeFactor_eq_mul_flipSign (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (S T : Finset (Fin N)) (i : Fin j)
+    (hS : ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (hT : ¬((pairA N r j hr hj i ∈ T) ↔ (pairB N r j hjN i ∈ T))) :
+    signedModeFactor N r j hr hj hjN T i =
+      signedModeFactor N r j hr hj hjN S i *
+        (if (pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S) then (1 : Rat) else -1) := by
+  by_cases haS : pairA N r j hr hj i ∈ S
+  · have hbS : pairB N r j hjN i ∉ S := fun hb => hS (by simp [haS, hb])
+    by_cases haT : pairA N r j hr hj i ∈ T
+    · have hbT : pairB N r j hjN i ∉ T := fun hb => hT (by simp [haT, hb])
+      simp [signedModeFactor, haS, hbS, haT, hbT]
+    · have hbT : pairB N r j hjN i ∈ T := by
+        by_contra hb
+        exact hT (by simp [haT, hb])
+      simp [signedModeFactor, haS, hbS, haT, hbT]
+  · have hbS : pairB N r j hjN i ∈ S := by
+      by_contra hb
+      exact hS (by simp [haS, hb])
+    by_cases haT : pairA N r j hr hj i ∈ T
+    · have hbT : pairB N r j hjN i ∉ T := fun hb => hT (by simp [haT, hb])
+      simp [signedModeFactor, haS, hbS, haT, hbT]
+    · have hbT : pairB N r j hjN i ∈ T := by
+        by_contra hb
+        exact hT (by simp [haT, hb])
+      simp [signedModeFactor, haS, hbS, haT, hbT]
+
 end FiniteDeck
 end Shufflemath
