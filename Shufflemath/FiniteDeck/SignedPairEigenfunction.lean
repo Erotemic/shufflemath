@@ -359,5 +359,43 @@ theorem signedMode_eq_mul_pow_flipCount (N r j : Nat) (hr : r ≤ N) (hj : j ≤
             (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S)))]
           rfl
 
+/-- The `2j` cards of the selected pairs: the union of the marked partners
+`pairA i` and the unmarked partners `pairB i` over all `i : Fin j`.  The
+*unpaired* cards are the complement of this set within each pile. -/
+def pairCards (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N) : Finset (Fin N) :=
+  (Finset.univ : Finset (Fin j)).image (pairA N r j hr hj) ∪
+    (Finset.univ : Finset (Fin j)).image (pairB N r j hjN)
+
+theorem mem_pairCards (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (x : Fin N) :
+    x ∈ pairCards N r j hr hj hjN ↔
+      (∃ i : Fin j, pairA N r j hr hj i = x) ∨ (∃ i : Fin j, pairB N r j hjN i = x) := by
+  simp [pairCards, Finset.mem_union, Finset.mem_image]
+
+theorem pairA_injective (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) :
+    Function.Injective (pairA N r j hr hj) := by
+  intro i i' h
+  have hv : (pairA N r j hr hj i).val = (pairA N r j hr hj i').val := congrArg Fin.val h
+  exact Fin.eq_of_val_eq hv
+
+theorem pairB_injective (N r j : Nat) (hjN : r + j ≤ N) :
+    Function.Injective (pairB N r j hjN) := by
+  intro i i' h
+  have hv : (pairB N r j hjN i).val = (pairB N r j hjN i').val := congrArg Fin.val h
+  have hv' : r + i.val = r + i'.val := hv
+  exact Fin.eq_of_val_eq (Nat.add_left_cancel hv')
+
+/-- No marked partner equals any unmarked partner: `pairA i` has value `< j ≤ r`
+while `pairB i'` has value `≥ r`. -/
+theorem pairA_ne_pairB_of_ne (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (i i' : Fin j) : pairA N r j hr hj i ≠ pairB N r j hjN i' := by
+  intro h
+  have h1 : (pairA N r j hr hj i).val = i.val := rfl
+  have h2 : (pairB N r j hjN i').val = r + i'.val := rfl
+  have hv : (pairA N r j hr hj i).val = (pairB N r j hjN i').val := congrArg Fin.val h
+  rw [h1, h2] at hv
+  have hlt : i.val < j := i.isLt
+  omega
+
 end FiniteDeck
 end Shufflemath
