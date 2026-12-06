@@ -509,5 +509,49 @@ theorem card_sdiff_pairCards (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : 
     simp
   rw [h2, card_inter_pairCards_of_split N r j hr hj hjN P hsplit]
 
+/-- The number of pairs *flipped* between `S` and `T`: those selected pairs
+whose marked-partner membership differs.  Always at most `j`. -/
+def flipCount (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S T : Finset (Fin N)) : Nat :=
+  (Finset.univ.filter
+    (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S)))).card
+
+theorem flipCount_le (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S T : Finset (Fin N)) : flipCount N r j hr hj hjN S T ≤ j := by
+  have h1 : flipCount N r j hr hj hjN S T ≤ (Finset.univ : Finset (Fin j)).card :=
+    Finset.card_le_card (Finset.filter_subset _ _)
+  have h2 : (Finset.univ : Finset (Fin j)).card = j := by
+    rw [Finset.card_univ, Fintype.card_fin]
+  omega
+
+/-- **Fiber regrouping of the flip-sign sum.**  Grouping the destinations by
+their flip count and using `flipCount ≤ j`:
+
+    ∑ T ∈ s, (-1)^(flipCount S T)
+      = ∑ a ≤ j, (-1)^a · #{T ∈ s : flipCount S T = a}. -/
+theorem sum_neg_one_pow_flipCount_eq_sum_range_mul_card
+    (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N)) (s : Finset (Finset (Fin N))) :
+    ∑ T ∈ s, (-1 : Rat) ^ flipCount N r j hr hj hjN S T =
+      ∑ a ∈ Finset.range (j + 1),
+        (-1 : Rat) ^ a * (s.filter (fun T => flipCount N r j hr hj hjN S T = a)).card := by
+  have hmaps : ∀ T ∈ s, flipCount N r j hr hj hjN S T ∈ Finset.range (j + 1) :=
+    fun T _ => Finset.mem_range.mpr (Nat.lt_succ_of_le (flipCount_le N r j hr hj hjN S T))
+  calc ∑ T ∈ s, (-1 : Rat) ^ flipCount N r j hr hj hjN S T
+      = ∑ a ∈ Finset.range (j + 1),
+          ∑ T ∈ s with flipCount N r j hr hj hjN S T = a, (-1 : Rat) ^ flipCount N r j hr hj hjN S T :=
+        (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+    _ = ∑ a ∈ Finset.range (j + 1),
+          ∑ T ∈ s with flipCount N r j hr hj hjN S T = a, (-1 : Rat) ^ a := by
+        refine Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun T hT => ?_))
+        rw [(Finset.mem_filter.mp hT).2]
+    _ = ∑ a ∈ Finset.range (j + 1),
+          (s.filter (fun T => flipCount N r j hr hj hjN S T = a)).card * (-1 : Rat) ^ a := by
+        refine Finset.sum_congr rfl (fun a _ => ?_)
+        rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+    _ = ∑ a ∈ Finset.range (j + 1),
+          (-1 : Rat) ^ a * (s.filter (fun T => flipCount N r j hr hj hjN S T = a)).card := by
+        refine Finset.sum_congr rfl (fun a _ => mul_comm _ _)
+
 end FiniteDeck
 end Shufflemath
