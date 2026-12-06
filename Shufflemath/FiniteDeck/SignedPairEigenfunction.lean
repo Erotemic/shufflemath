@@ -1,0 +1,113 @@
+module
+
+public import Shufflemath.FiniteDeck.SignedPairSpectrum
+public import Shufflemath.FiniteDeck.BLRefinement
+public import Shufflemath.Markov
+public import Mathlib.Tactic
+
+@[expose] public section
+
+namespace Shufflemath
+namespace FiniteDeck
+
+open BernoulliLaplaceGeneral
+
+/-!
+# Signed-pair eigenfunctions meet the subset-exchange kernel
+
+This module begins the proof of the microscopic eigenfunction identity of the
+strategy guide §2.1: for `P = subsetExchangeMembershipKernel p` and the signed
+mode `F_j`,
+
+```
+applyFn P F_j S = blEigenvalue p.N p.m p.k j * F_j S .
+```
+
+The first step is the *unsplit-pair cancellation* (Case 1): when some selected
+pair is not split in `S`, the pair transposition `σ = swap (pairA i) (pairB i)`
+fixes `S`, preserves the kernel row, and negates `F_j` at every destination.
+Reindexing the finite expectation along the induced equivalence on
+`Membership N m` then shows the expectation equals its negative, hence vanishes.
+
+The building blocks here are the equivalence on `Membership N m` induced by a
+card permutation, and the fact that a pair transposition fixes an unsplit
+membership.
+-/
+
+/-- The equivalence on `Membership N m` induced by a permutation `σ` of the
+cards: a membership is carried to the image of its card set under `σ`.  Since
+`σ` is a bijection the image has the same cardinality, so the subtype is
+preserved. -/
+def membershipPermEquiv (N m : Nat) (σ : Equiv.Perm (Fin N)) :
+    Membership N m ≃ Membership N m where
+  toFun S := ⟨S.1.image σ, (Finset.card_image_of_injective S.1 σ.injective).trans S.2⟩
+  invFun S := ⟨S.1.image σ.symm, (Finset.card_image_of_injective S.1 σ.symm.injective).trans S.2⟩
+  left_inv S := Subtype.ext (by
+    show (S.1.image σ).image σ.symm = S.1
+    have hcomp : (σ.symm ∘ σ : Fin N → Fin N) = id := by
+      funext x
+      exact Equiv.symm_apply_apply σ x
+    rw [Finset.image_image, hcomp, Finset.image_id])
+  right_inv S := Subtype.ext (by
+    show (S.1.image σ.symm).image σ = S.1
+    have hcomp : (σ ∘ σ.symm : Fin N → Fin N) = id := by
+      funext x
+      exact Equiv.apply_symm_apply σ x
+    rw [Finset.image_image, hcomp, Finset.image_id])
+
+/-- The underlying card set of `membershipPermEquiv` applied to `S` is the image
+of `S.1` under `σ`. -/
+@[simp] theorem membershipPermEquiv_toFun_val (N m : Nat) (σ : Equiv.Perm (Fin N))
+    (S : Membership N m) :
+    (membershipPermEquiv N m σ S).1 = S.1.image σ := rfl
+
+/-- A pair transposition fixes an unsplit card set: if the two partners of pair
+`i` both lie in `S` or both lie outside `S`, then swapping them leaves `S`
+unchanged. -/
+theorem finset_image_swap_of_unsplit (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (i : Fin j) (S : Finset (Fin N))
+    (hunsplit : (pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)) :
+    S.image (Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i)) = S := by
+  set a := pairA N r j hr hj i
+  set b := pairB N r j hjN i
+  set σ := Equiv.swap a b
+  -- `σ` is an involution.
+  have hσinv : Function.Involutive σ := by
+    intro y
+    by_cases hya : y = a
+    · subst hya
+      simp only [σ, Equiv.swap_apply_left, Equiv.swap_apply_right]
+    · by_cases hyb : y = b
+      · subst hyb
+        simp only [σ, Equiv.swap_apply_right, Equiv.swap_apply_left]
+      · have h1 : σ y = y := Equiv.swap_apply_of_ne_of_ne hya hyb
+        exact (congrArg σ h1).trans h1
+  apply Finset.ext
+  intro x
+  -- For an involution, `x ∈ S.image σ ↔ σ x ∈ S`.
+  have hmem : x ∈ S.image σ ↔ σ x ∈ S := by
+    rw [Finset.mem_image]
+    constructor
+    · rintro ⟨y, hy, hxy⟩
+      have : σ x = y := (congrArg σ hxy.symm).trans (hσinv y)
+      rw [this]
+      exact hy
+    · intro hx
+      exact ⟨σ x, hx, hσinv x⟩
+  rw [hmem]
+  -- Reduce `σ x ∈ S ↔ x ∈ S` by cases on `x`.
+  by_cases hxa : x = a
+  · rw [hxa]
+    have : σ a = b := by simp only [σ, Equiv.swap_apply_left]
+    rw [this]
+    exact hunsplit.symm
+  · by_cases hxb : x = b
+    · rw [hxb]
+      have : σ b = a := by simp only [σ, Equiv.swap_apply_right]
+      rw [this]
+      exact hunsplit
+    · have : σ x = x := Equiv.swap_apply_of_ne_of_ne hxa hxb
+      rw [this]
+
+end FiniteDeck
+end Shufflemath
