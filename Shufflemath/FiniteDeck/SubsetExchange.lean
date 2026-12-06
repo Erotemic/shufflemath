@@ -55,6 +55,15 @@ theorem Rset_card (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m
   congr
   rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), S.2, Finset.card_univ, Fintype.card_fin]
 
+/-- `ReachSet` is symmetric in source and destination: `S` is reachable from `T`
+iff `T` is reachable from `S`, since both say exactly `k` cards leave and `k`
+cards enter in each direction. -/
+theorem ReachSet_symm (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
+    (S T : Membership N m) :
+    S ∈ ReachSet N m k hm hk hkm T ↔ T ∈ ReachSet N m k hm hk hkm S := by
+  simp only [ReachSet, Finset.mem_filter, Finset.mem_univ, true_and]
+  tauto
+
 /-! ## The `k`-exchange count (`T3`)
 
 The reachable-exchange count, proved by the inverse-based bijection
