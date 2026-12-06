@@ -223,5 +223,47 @@ theorem applyFn_ite_const_eq_sum_mass
   intro y _
   ring
 
+/-- **Mass collapse for the subset-exchange kernel.**  The row expectation of
+any function `f` under `P = subsetExchangeMembershipKernel p` at `S` is
+`transitionDenominator⁻¹` times the sum of `f` over the reachable set
+`ReachSet S`: outside `ReachSet S` the kernel mass is zero, and on it the mass
+is the constant `transitionDenominator⁻¹ = (choose m k · choose (N-m) k)⁻¹`.
+This is the mass-form input to both cases of the microscopic eigenfunction
+identity. -/
+theorem applyFn_subsetExchange_eq_reachSet_sum
+    (p : ExchangeAdmissible) (f : Membership p.N p.m → Rat)
+    (S : Membership p.N p.m) :
+    applyFn (subsetExchangeMembershipKernel p) f S =
+      (BernoulliLaplaceGeneral.transitionDenominator p.N p.m p.k : Rat)⁻¹ *
+        ∑ T ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S, f T := by
+  dsimp only [applyFn]
+  -- Pointwise: `mass * f = ite (T ∈ ReachSet S) (denominator⁻¹ * f T) 0`.
+  have hpt (T : Membership p.N p.m) :
+      Dist.mass (subsetExchangeMembershipKernel p S) T * f T =
+        (if T ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S
+          then (BernoulliLaplaceGeneral.transitionDenominator p.N p.m p.k : Rat)⁻¹ *
+            f T else 0) := by
+    rw [subsetExchangeMembershipKernel_mass_ite]
+    -- `mass_ite` produces the condition `S ∈ ReachSet T`; ReachSet symmetry
+    -- identifies it with `T ∈ ReachSet S`, so split on the latter and let
+    -- `simp` resolve both `ite` conditions in each case.
+    have hsymm : (S ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm T) ↔
+        (T ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S) :=
+      ReachSet_symm p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S T
+    by_cases h : T ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S
+    · have hS : S ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm T := hsymm.mpr h
+      simp [h, hS]
+    · have hS : ¬ S ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm T :=
+        mt hsymm.mp h
+      simp [h, hS]
+  rw [Finset.sum_congr rfl (fun T _ => hpt T), ← Finset.sum_filter]
+  -- `univ.filter (· ∈ ReachSet S) = ReachSet S`.
+  have hfilter : (Finset.univ : Finset (Membership p.N p.m)).filter
+      (fun T => T ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S) =
+      ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S := by
+    ext T
+    simp
+  rw [hfilter, ← Finset.mul_sum]
+
 end FiniteDeck
 end Shufflemath
