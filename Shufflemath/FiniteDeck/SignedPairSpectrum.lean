@@ -3,6 +3,7 @@ module
 public import Shufflemath.FiniteDeck.SubsetExchange
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Finset.Basic
+public import Mathlib.Logic.Equiv.Basic
 public import Mathlib.Tactic
 
 @[expose] public section
@@ -48,24 +49,29 @@ cards after the first `r`).  Valid as a `Fin N` card under `r + j ≤ N`. -/
 def pairB (N r j : Nat) (hjN : r + j ≤ N) (i : Fin j) : Fin N :=
   ⟨r + i.val, Nat.lt_of_lt_of_le (Nat.add_lt_add_left i.isLt r) hjN⟩
 
+/-- The signed-pair factor at index `i`: the signed difference of the pile
+membership indicators of the two partners `pairA i`, `pairB i`.  Each factor is
+`1`, `-1`, or `0`. -/
+def signedModeFactor (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N)) (i : Fin j) : Rat :=
+  (if (pairA N r j hr hj i) ∈ S then (1 : Rat) else 0) -
+    (if (pairB N r j hjN i) ∈ S then (1 : Rat) else 0)
+
 /-- The signed mode function of level `j`: the product over the `j` selected
 pairs of the signed difference of pile-membership indicators.  It is `0` unless
 every pair is split across the two piles, and `±1` otherwise. -/
 def signedMode (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
     (S : Finset (Fin N)) : Rat :=
-  ∏ i : Fin j,
-    ((if (pairA N r j hr hj i) ∈ S then (1 : Rat) else 0) -
-      (if (pairB N r j hjN i) ∈ S then (1 : Rat) else 0))
+  ∏ i : Fin j, signedModeFactor N r j hr hj hjN S i
 
 /-- Each signed-pair factor is `0` exactly when the pair is *not* split, i.e.
 when both partners lie in `S` or both lie outside `S`. -/
-theorem signedMode_factor_eq_zero (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+theorem signedModeFactor_eq_zero (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
     (hjN : r + j ≤ N) (S : Finset (Fin N)) (i : Fin j) :
-    ((if (pairA N r j hr hj i) ∈ S then (1 : Rat) else 0) -
-      (if (pairB N r j hjN i) ∈ S then (1 : Rat) else 0)) = 0 ↔
+    signedModeFactor N r j hr hj hjN S i = 0 ↔
       ((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)) := by
   by_cases ha : (pairA N r j hr hj i) ∈ S <;> by_cases hb : (pairB N r j hjN i) ∈ S <;>
-    simp [ha, hb]
+    simp [signedModeFactor, ha, hb]
 
 /-- The signed mode vanishes exactly when some selected pair is unsplit. -/
 theorem signedMode_eq_zero (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
@@ -76,9 +82,9 @@ theorem signedMode_eq_zero (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r 
   simp only [Finset.mem_univ, true_and]
   constructor
   · rintro ⟨i, hi⟩
-    exact ⟨i, (signedMode_factor_eq_zero N r j hr hj hjN S i).mp hi⟩
+    exact ⟨i, (signedModeFactor_eq_zero N r j hr hj hjN S i).mp hi⟩
   · rintro ⟨i, hi⟩
-    exact ⟨i, (signedMode_factor_eq_zero N r j hr hj hjN S i).mpr hi⟩
+    exact ⟨i, (signedModeFactor_eq_zero N r j hr hj hjN S i).mpr hi⟩
 
 /-- The signed mode is nonzero exactly when every selected pair is split. -/
 theorem signedMode_ne_zero (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
@@ -86,6 +92,70 @@ theorem signedMode_ne_zero (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r 
     signedMode N r j hr hj hjN S ≠ 0 ↔
       ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)) := by
   simp only [ne_eq, signedMode_eq_zero, not_exists]
+
+/-- The two partners of a selected pair are distinct cards: the marked card
+`i` and the unmarked card `r + i` differ (a pair index forces `r ≥ 1`). -/
+theorem pairA_ne_pairB (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (i : Fin j) : pairA N r j hr hj i ≠ pairB N r j hjN i := by
+  intro h
+  have hv : (pairA N r j hr hj i).val = (pairB N r j hjN i).val := congrArg Fin.val h
+  have h1 : (pairA N r j hr hj i).val = i.val := rfl
+  have h2 : (pairB N r j hjN i).val = r + i.val := rfl
+  rw [h1, h2] at hv
+  have hij : i.val < j := i.isLt
+  omega
+
+/-- Membership of the marked partner `pairA i` in the image of `T` under the
+pair transposition: it lies in the image exactly when its partner `pairB i`
+lies in `T`. -/
+theorem mem_image_swap_pairA (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (i : Fin j) (T : Finset (Fin N)) :
+    (pairA N r j hr hj i) ∈
+      Finset.image (Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i)) T ↔
+    (pairB N r j hjN i) ∈ T := by
+  rw [Finset.mem_image]
+  constructor
+  · rintro ⟨x, hx, hxe⟩
+    have hx' : x = pairB N r j hjN i := by
+      have := Equiv.swap_apply_eq_iff.mp hxe
+      rw [Equiv.swap_apply_left] at this
+      exact this
+    rw [← hx']; exact hx
+  · intro hx
+    exact ⟨pairB N r j hjN i, hx,
+      Equiv.swap_apply_right (pairA N r j hr hj i) (pairB N r j hjN i)⟩
+
+/-- Membership of the unmarked partner `pairB i` in the image of `T` under the
+pair transposition: it lies in the image exactly when its partner `pairA i`
+lies in `T`. -/
+theorem mem_image_swap_pairB (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (i : Fin j) (T : Finset (Fin N)) :
+    (pairB N r j hjN i) ∈
+      Finset.image (Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i)) T ↔
+    (pairA N r j hr hj i) ∈ T := by
+  rw [Finset.mem_image]
+  constructor
+  · rintro ⟨x, hx, hxe⟩
+    have hx' : x = pairA N r j hr hj i := by
+      have := Equiv.swap_apply_eq_iff.mp hxe
+      rw [Equiv.swap_apply_right] at this
+      exact this
+    rw [← hx']; exact hx
+  · intro hx
+    exact ⟨pairA N r j hr hj i, hx,
+      Equiv.swap_apply_left (pairA N r j hr hj i) (pairB N r j hjN i)⟩
+
+/-- The pair transposition negates the `i`-th signed factor: swapping the two
+partners of pair `i` flips that factor's sign. -/
+theorem signedModeFactor_image_swap (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (i : Fin j) (T : Finset (Fin N)) :
+    signedModeFactor N r j hr hj hjN
+        (Finset.image (Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i)) T) i =
+      -signedModeFactor N r j hr hj hjN T i := by
+  have hA := mem_image_swap_pairA N r j hr hj hjN i T
+  have hB := mem_image_swap_pairB N r j hr hj hjN i T
+  simp only [signedModeFactor, hA, hB]
+  ring
 
 end FiniteDeck
 end Shufflemath
