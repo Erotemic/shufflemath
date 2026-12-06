@@ -181,5 +181,47 @@ theorem applyFn_signedMode_of_unsplit_pair
           rw [Finset.sum_neg_distrib]
   linarith [hchain]
 
+/-- **Reduction of an `ite`-supported row expectation to a filtered sum.**
+If `f` is supported on the predicate `p` (i.e. `f y = ite (p y) (g y) 0`), then
+the row expectation of `f` under `K` at `x` is the `p`-filtered sum of
+`mass (K x) y * g y`.  This is the `ite`-form companion of
+`subsetExchangeMembershipKernel_mass_ite`: the zero outside the support
+contributes nothing, so the expectation can be computed over the support
+alone. -/
+theorem applyFn_ite_eq_sum_filter
+    {alpha beta : Type*} (K : FiniteKernel alpha beta) [Fintype alpha] [Fintype beta]
+    (f g : beta → Rat) (p : beta → Prop) [DecidablePred p]
+    (hf : ∀ y, f y = if p y then g y else 0) (x : alpha) :
+    applyFn K f x =
+      (∑ y ∈ Finset.filter p (Finset.univ : Finset beta),
+        Dist.mass (K x) y * g y) := by
+  dsimp only [applyFn]
+  have hconv : (∑ y : beta, Dist.mass (K x) y * f y) =
+      ∑ y : beta, if p y then Dist.mass (K x) y * g y else 0 := by
+    apply Finset.sum_congr rfl
+    intro y _
+    rw [hf y]
+    by_cases h : p y
+    · simp only [h, ite_true]
+    · simp only [h, ite_false, mul_zero]
+  rw [hconv, ← Finset.sum_filter]
+
+/-- **Reduction of a constant-on-support row expectation.**  If `f` equals the
+constant `c` on the support predicate `p` and vanishes outside it, then the row
+expectation of `f` under `K` at `x` is `c` times the filtered mass of the
+support. -/
+theorem applyFn_ite_const_eq_sum_mass
+    {alpha beta : Type*} (K : FiniteKernel alpha beta) [Fintype alpha] [Fintype beta]
+    (f : beta → Rat) (c : Rat) (p : beta → Prop) [DecidablePred p]
+    (hf : ∀ y, f y = if p y then c else 0) (x : alpha) :
+    applyFn K f x =
+      c * (∑ y ∈ Finset.filter p (Finset.univ : Finset beta), Dist.mass (K x) y) := by
+  have h := applyFn_ite_eq_sum_filter K f (fun _ => c) p hf x
+  rw [h]
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro y _
+  ring
+
 end FiniteDeck
 end Shufflemath
