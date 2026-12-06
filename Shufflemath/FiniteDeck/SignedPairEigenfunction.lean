@@ -109,5 +109,77 @@ theorem finset_image_swap_of_unsplit (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
     · have : σ x = x := Equiv.swap_apply_of_ne_of_ne hxa hxb
       rw [this]
 
+/-- **Case 1 of the microscopic eigenfunction identity (unsplit-pair
+cancellation).**  If the selected pair `i` is not split in `S`, the row
+expectation of the signed mode `F_j` under the subset-exchange kernel
+`P = subsetExchangeMembershipKernel p` vanishes.  The pair transposition fixes
+`S`, preserves each kernel row, and negates `F_j` at every destination, so
+reindexing the finite expectation along the induced equivalence shows it equals
+its negative. -/
+theorem applyFn_signedMode_of_unsplit_pair
+    (p : ExchangeAdmissible) (j : Nat) (hj : j ≤ p.r) (hjN : p.r + j ≤ p.N)
+    (i : Fin j) (S : Membership p.N p.m)
+    (hunsplit : (pairA p.N p.r j p.hrN hj i ∈ S.1) ↔
+      (pairB p.N p.r j hjN i ∈ S.1)) :
+    applyFn (subsetExchangeMembershipKernel p)
+      (fun T => signedMode p.N p.r j p.hrN hj hjN T.1) S = 0 := by
+  set σ := Equiv.swap (pairA p.N p.r j p.hrN hj i) (pairB p.N p.r j hjN i)
+  set e := membershipPermEquiv p.N p.m σ
+  -- The transposition fixes the unsplit card set `S.1`.
+  have hfix : S.1.image σ = S.1 :=
+    finset_image_swap_of_unsplit p.N p.r j p.hrN hj hjN i S.1 hunsplit
+  -- Each kernel row is invariant under the induced equivalence `e`.
+  have hrow (T : Membership p.N p.m) :
+      Dist.mass (subsetExchangeMembershipKernel p S) (e T) =
+        Dist.mass (subsetExchangeMembershipKernel p S) T := by
+    have hev := subsetExchangeKernel_equivariant p.N p.m p.k
+      (Nat.le_of_lt p.hmn) p.hkm p.hknm σ S.1 T.1
+    rw [hfix] at hev
+    rw [subsetExchangeMembershipKernel_mass, membershipPermEquiv_toFun_val]
+    exact hev
+  -- The signed mode is negated by `e`.
+  have hflip (T : Membership p.N p.m) :
+      signedMode p.N p.r j p.hrN hj hjN (e T).1 =
+        -signedMode p.N p.r j p.hrN hj hjN T.1 := by
+    rw [membershipPermEquiv_toFun_val]
+    exact signedMode_image_swap_neg p.N p.r j p.hrN hj hjN i T.1
+  -- Reindex the expectation along `e`: row invariance + sign flip make the
+  -- signed sum equal to its own negative.
+  have href : (∑ y : Membership p.N p.m,
+        Dist.mass (subsetExchangeMembershipKernel p S) (e y) *
+          signedMode p.N p.r j p.hrN hj hjN (e y).1) =
+      ∑ y : Membership p.N p.m,
+        Dist.mass (subsetExchangeMembershipKernel p S) y *
+          signedMode p.N p.r j p.hrN hj hjN y.1 :=
+    Equiv.sum_comp e (fun T =>
+      Dist.mass (subsetExchangeMembershipKernel p S) T *
+        signedMode p.N p.r j p.hrN hj hjN T.1)
+  dsimp only [applyFn]
+  have hchain : (∑ y : Membership p.N p.m,
+        Dist.mass (subsetExchangeMembershipKernel p S) y *
+          signedMode p.N p.r j p.hrN hj hjN y.1) =
+      -(∑ y : Membership p.N p.m,
+        Dist.mass (subsetExchangeMembershipKernel p S) y *
+          signedMode p.N p.r j p.hrN hj hjN y.1) := by
+    calc (∑ y : Membership p.N p.m,
+          Dist.mass (subsetExchangeMembershipKernel p S) y *
+            signedMode p.N p.r j p.hrN hj hjN y.1)
+        = ∑ y : Membership p.N p.m,
+          Dist.mass (subsetExchangeMembershipKernel p S) (e y) *
+            signedMode p.N p.r j p.hrN hj hjN (e y).1 := by
+          rw [← href]
+      _ = ∑ y : Membership p.N p.m,
+          -(Dist.mass (subsetExchangeMembershipKernel p S) y *
+            signedMode p.N p.r j p.hrN hj hjN y.1) := by
+          apply Finset.sum_congr rfl
+          intro y _
+          rw [hrow y, hflip y]
+          ring
+      _ = -(∑ y : Membership p.N p.m,
+          Dist.mass (subsetExchangeMembershipKernel p S) y *
+            signedMode p.N p.r j p.hrN hj hjN y.1) := by
+          rw [Finset.sum_neg_distrib]
+  linarith [hchain]
+
 end FiniteDeck
 end Shufflemath
