@@ -157,5 +157,120 @@ theorem signedModeFactor_image_swap (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
   simp only [signedModeFactor, hA, hB]
   ring
 
+/-- For `l ≠ i`, the pair transposition fixes the marked card `pairA l` (it is
+neither `pairA i` nor `pairB i`). -/
+theorem swap_pairA_of_ne (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (i l : Fin j) (hli : l ≠ i) :
+    Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i) (pairA N r j hr hj l) =
+      pairA N r j hr hj l := by
+  apply Equiv.swap_apply_of_ne_of_ne
+  · intro h
+    apply hli
+    have hv : (pairA N r j hr hj l).val = (pairA N r j hr hj i).val := congrArg Fin.val h
+    have h1 : (pairA N r j hr hj l).val = l.val := rfl
+    have h2 : (pairA N r j hr hj i).val = i.val := rfl
+    rw [h1, h2] at hv
+    exact Fin.eq_of_val_eq hv
+  · intro h
+    have hv : (pairA N r j hr hj l).val = (pairB N r j hjN i).val := congrArg Fin.val h
+    have h1 : (pairA N r j hr hj l).val = l.val := rfl
+    have h2 : (pairB N r j hjN i).val = r + i.val := rfl
+    rw [h1, h2] at hv
+    have hlj : l.val < j := l.isLt
+    have hij : i.val < j := i.isLt
+    omega
+
+/-- For `l ≠ i`, the pair transposition fixes the unmarked card `pairB l`. -/
+theorem swap_pairB_of_ne (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (i l : Fin j) (hli : l ≠ i) :
+    Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i) (pairB N r j hjN l) =
+      pairB N r j hjN l := by
+  apply Equiv.swap_apply_of_ne_of_ne
+  · intro h
+    have hv : (pairB N r j hjN l).val = (pairA N r j hr hj i).val := congrArg Fin.val h
+    have h1 : (pairB N r j hjN l).val = r + l.val := rfl
+    have h2 : (pairA N r j hr hj i).val = i.val := rfl
+    rw [h1, h2] at hv
+    have hlj : l.val < j := l.isLt
+    have hij : i.val < j := i.isLt
+    omega
+  · intro h
+    apply hli
+    have hv : (pairB N r j hjN l).val = (pairB N r j hjN i).val := congrArg Fin.val h
+    have h1 : (pairB N r j hjN l).val = r + l.val := rfl
+    have h2 : (pairB N r j hjN i).val = r + i.val := rfl
+    rw [h1, h2] at hv
+    exact Fin.eq_of_val_eq (by omega)
+
+/-- For `l ≠ i`, the pair transposition fixes the `l`-th signed factor: it
+neither moves the two partners of pair `l` nor changes their indicators. -/
+theorem signedModeFactor_image_swap_of_ne (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (i l : Fin j) (hli : l ≠ i) (T : Finset (Fin N)) :
+    signedModeFactor N r j hr hj hjN
+        (Finset.image (Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i)) T) l =
+      signedModeFactor N r j hr hj hjN T l := by
+  have hfixA := swap_pairA_of_ne N r j hr hj hjN i l hli
+  have hfixB := swap_pairB_of_ne N r j hr hj hjN i l hli
+  have hA : (pairA N r j hr hj l) ∈
+      Finset.image (Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i)) T ↔
+    (pairA N r j hr hj l) ∈ T := by
+    rw [Finset.mem_image]
+    constructor
+    · rintro ⟨x, hx, hxe⟩
+      have hx' : x = pairA N r j hr hj l := by
+        have := Equiv.swap_apply_eq_iff.mp hxe
+        rw [hfixA] at this
+        exact this
+      rw [← hx']; exact hx
+    · intro hx
+      exact ⟨pairA N r j hr hj l, hx, hfixA⟩
+  have hB : (pairB N r j hjN l) ∈
+      Finset.image (Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i)) T ↔
+    (pairB N r j hjN l) ∈ T := by
+    rw [Finset.mem_image]
+    constructor
+    · rintro ⟨x, hx, hxe⟩
+      have hx' : x = pairB N r j hjN l := by
+        have := Equiv.swap_apply_eq_iff.mp hxe
+        rw [hfixB] at this
+        exact this
+      rw [← hx']; exact hx
+    · intro hx
+      exact ⟨pairB N r j hjN l, hx, hfixB⟩
+  simp only [signedModeFactor, hA, hB]
+
+/-- The pair transposition negates the whole signed mode: swapping the two
+partners of pair `i` flips the sign of `signedMode`. -/
+theorem signedMode_image_swap_neg (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (i : Fin j) (T : Finset (Fin N)) :
+    signedMode N r j hr hj hjN
+        (Finset.image (Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i)) T) =
+      -signedMode N r j hr hj hjN T := by
+  set σ := Equiv.swap (pairA N r j hr hj i) (pairB N r j hjN i)
+  have hfi := signedModeFactor_image_swap N r j hr hj hjN i T
+  have hfl (l : Fin j) (hl : l ≠ i) :
+      signedModeFactor N r j hr hj hjN (Finset.image σ T) l =
+        signedModeFactor N r j hr hj hjN T l :=
+    signedModeFactor_image_swap_of_ne N r j hr hj hjN i l hl T
+  have hprod : ∏ l ∈(Finset.univ : Finset (Fin j)).erase i,
+      signedModeFactor N r j hr hj hjN (Finset.image σ T) l =
+    ∏ l ∈(Finset.univ : Finset (Fin j)).erase i,
+      signedModeFactor N r j hr hj hjN T l :=
+    Finset.prod_congr rfl fun l hl => hfl l (Finset.mem_erase.mp hl).1
+  calc signedMode N r j hr hj hjN (Finset.image σ T)
+      = signedModeFactor N r j hr hj hjN (Finset.image σ T) i *
+          ∏ l ∈(Finset.univ : Finset (Fin j)).erase i,
+            signedModeFactor N r j hr hj hjN (Finset.image σ T) l := by
+        rw [signedMode, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+    _ = (-signedModeFactor N r j hr hj hjN T i) *
+          ∏ l ∈(Finset.univ : Finset (Fin j)).erase i,
+            signedModeFactor N r j hr hj hjN T l := by
+        rw [hfi, hprod]
+    _ = -(signedModeFactor N r j hr hj hjN T i *
+          ∏ l ∈(Finset.univ : Finset (Fin j)).erase i,
+            signedModeFactor N r j hr hj hjN T l) := by ring
+    _ = -signedMode N r j hr hj hjN T := by
+        rw [signedMode, Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+
 end FiniteDeck
 end Shufflemath
