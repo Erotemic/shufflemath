@@ -1281,5 +1281,75 @@ theorem card_freeOut (N m r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j 
       Fintype.card_fin, hScard]
   rw [card_sdiff_pairCards N r j hr hj hjN (Finset.univ \ S) hsplitC, hcardC]
 
+/-- **Reconstruction recovers the destination (left inverse).**  For a destination
+`T` whose pairs are all split in both `S` and `T`, reconstructing from the flip
+set `A = {i : pairInSet i ∉ T}` and the unpaired departure/arrival sets gives
+back `T`. -/
+theorem reconstructPile_eq_of_flipData
+    (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
+    (r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S T : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (hTsplit : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T) ↔ (pairB N r j hjN i ∈ T))) :
+    reconstructPile N r j hr hj hjN S
+      (Finset.univ.filter (fun i : Fin j => pairInSet N r j hr hj hjN S i ∉ T))
+      ((S \ T) \ pairCards N r j hr hj hjN)
+      ((T \ S) \ pairCards N r j hr hj hjN) = T := by
+  let A := Finset.univ.filter (fun i : Fin j => pairInSet N r j hr hj hjN S i ∉ T)
+  let BL := (S \ T) \ pairCards N r j hr hj hjN
+  let BR := (T \ S) \ pairCards N r j hr hj hjN
+  change reconstructPile N r j hr hj hjN S A BL BR = T
+  have hBLsub : BL ⊆ S \ pairCards N r j hr hj hjN := by
+    intro x hx
+    exact Finset.mem_sdiff.mpr
+      ⟨(Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hx).1).1, (Finset.mem_sdiff.mp hx).2⟩
+  have hBRsub : BR ⊆ (Finset.univ \ S) \ pairCards N r j hr hj hjN := by
+    intro x hx
+    exact Finset.mem_sdiff.mpr
+      ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
+        (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hx).1).2⟩,
+        (Finset.mem_sdiff.mp hx).2⟩
+  have hL : S \ reconstructPile N r j hr hj hjN S A BL BR = S \ T := by
+    rw [reconstructPile_sdiff_left N r j hr hj hjN S hS A BL BR hBLsub hBRsub]
+    have hD1 := sdiff_inter_pairCards_eq_image N r j hr hj hjN S T hS hTsplit
+    have hdecomp : S \ T = ((S \ T) ∩ pairCards N r j hr hj hjN) ∪ BL := by
+      ext x
+      by_cases hP : x ∈ pairCards N r j hr hj hjN <;> simp [BL]
+    calc A.image (pairInSet N r j hr hj hjN S) ∪ BL
+        = ((S \ T) ∩ pairCards N r j hr hj hjN) ∪ BL := by rw [hD1]
+      _ = S \ T := hdecomp.symm
+  have hR : reconstructPile N r j hr hj hjN S A BL BR \ S = T \ S := by
+    rw [reconstructPile_sdiff_right N r j hr hj hjN S hS A BL BR hBLsub hBRsub]
+    have hD2 := sdiff_inter_pairCards_eq_image_partner N r j hr hj hjN S T hS hTsplit
+    have hdecomp : T \ S = ((T \ S) ∩ pairCards N r j hr hj hjN) ∪ BR := by
+      ext x
+      by_cases hP : x ∈ pairCards N r j hr hj hjN <;> simp [BR]
+    calc A.image (pairPartner N r j hr hj hjN S) ∪ BR
+        = ((T \ S) ∩ pairCards N r j hr hj hjN) ∪ BR := by rw [hD2]
+      _ = T \ S := hdecomp.symm
+  ext x
+  constructor
+  · intro hx
+    by_cases hxS : x ∈ S
+    · have hnx : x ∉ S \ reconstructPile N r j hr hj hjN S A BL BR :=
+        fun h => (Finset.mem_sdiff.mp h).2 hx
+      have hnxT : x ∉ S \ T := fun hST => hnx (hL.symm ▸ hST)
+      by_contra hT'
+      exact hnxT (Finset.mem_sdiff.mpr ⟨hxS, hT'⟩)
+    · have h : x ∈ reconstructPile N r j hr hj hjN S A BL BR \ S :=
+        Finset.mem_sdiff.mpr ⟨hx, hxS⟩
+      rw [hR] at h
+      exact (Finset.mem_sdiff.mp h).1
+  · intro hx
+    by_cases hxS : x ∈ S
+    · have hnxST : x ∉ S \ T := fun h => (Finset.mem_sdiff.mp h).2 hx
+      have hnx : x ∉ S \ reconstructPile N r j hr hj hjN S A BL BR :=
+        fun h => hnxST (hL ▸ h)
+      by_contra h
+      exact hnx (Finset.mem_sdiff.mpr ⟨hxS, h⟩)
+    · have h : x ∈ T \ S := Finset.mem_sdiff.mpr ⟨hx, hxS⟩
+      rw [← hR] at h
+      exact (Finset.mem_sdiff.mp h).1
+
 end FiniteDeck
 end Shufflemath
