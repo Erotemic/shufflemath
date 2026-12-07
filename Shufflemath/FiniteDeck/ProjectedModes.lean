@@ -84,6 +84,22 @@ theorem blProjectedMode_eigen_apply (p : ExchangeAdmissible) (j : Nat)
       blEigenvalue p.N p.m p.k j * blProjectedMode p j hj hjN x :=
   congrFun (blProjectedMode_eigen p j hj hjN) x
 
+/-- The `j = 0` projected mode is the constant function `1` (the empty signed
+mode, averaged over the uniform fibre), matching `blEigenvalue_zero`. -/
+theorem blProjectedMode_zero (p : ExchangeAdmissible) :
+    blProjectedMode p 0 (Nat.zero_le p.r) (by simpa using p.hrN) = fun _ => 1 := by
+  funext x
+  simp only [blProjectedMode, applyFn]
+  simp only [signedMode_zero]
+  have h2 : (∑ S : Membership p.N p.m,
+      Dist.mass (uniformCountFiberMembership p x) S * 1) =
+      ∑ S : Membership p.N p.m, Dist.mass (uniformCountFiberMembership p x) S := by
+    apply Finset.sum_congr rfl
+    intro S _
+    ring
+  rw [h2]
+  exact Dist.sum_mass _
+
 /-! ### Cardinality of the macrostate interval -/
 
 /-- **Cardinality of the macrostate space** (guide §4): the admissible

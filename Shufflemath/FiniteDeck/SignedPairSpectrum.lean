@@ -64,6 +64,15 @@ def signedMode (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
     (S : Finset (Fin N)) : Rat :=
   ∏ i : Fin j, signedModeFactor N r j hr hj hjN S i
 
+/-- The signed mode at level `0` is the empty product, i.e. constantly `1`.  The
+bounds `hj`, `hjN` are kept as variables so the lemma unifies with any
+instantiation (in particular the `j = 0` guards of `blProjectedMode`). -/
+theorem signedMode_zero (N r : Nat) (hr : r ≤ N) (hj : 0 ≤ r) (hjN : r + 0 ≤ N)
+    (S : Finset (Fin N)) : signedMode N r 0 hr hj hjN S = 1 := by
+  simp only [signedMode]
+  refine Finset.prod_eq_one (fun i _ => ?_)
+  exact absurd i.isLt (Nat.not_lt_zero _)
+
 /-- Each signed-pair factor is `0` exactly when the pair is *not* split, i.e.
 when both partners lie in `S` or both lie outside `S`. -/
 theorem signedModeFactor_eq_zero (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
