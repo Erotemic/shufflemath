@@ -1099,5 +1099,62 @@ theorem reconstructPile_flipCount
   rw [flipCount_eq_card_pairInSet_filter N r j hr hj hjN S
       (reconstructPile N r j hr hj hjN S A BL BR) hS hsplitR, hfilter, hAcard]
 
+/-- **Departure decomposition (D1).**  When every pair is split in both `S` and
+`T`, the pair cards that leave `S` are exactly the `S`-side members of the
+flipped pairs:
+
+    (S \ T) ∩ pairCards = (univ.filter (pairInSet S · ∉ T)).image (pairInSet S).
+
+A pair card in `S \ T` is the `S`-side member of a pair whose `S`-side member
+is absent from `T`, i.e. a flipped pair; conversely each flipped pair's
+`S`-side member leaves. -/
+theorem sdiff_inter_pairCards_eq_image
+    (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S T : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (hT : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T) ↔ (pairB N r j hjN i ∈ T))) :
+    (S \ T) ∩ pairCards N r j hr hj hjN =
+      (Finset.univ.filter (fun i : Fin j => pairInSet N r j hr hj hjN S i ∉ T)).image
+        (pairInSet N r j hr hj hjN S) := by
+  ext x
+  simp only [Finset.mem_inter, Finset.mem_sdiff, Finset.mem_image, Finset.mem_filter,
+    Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨⟨hxS, hxT⟩, hpc⟩
+    rcases (mem_pairCards N r j hr hj hjN x).mp hpc with h | h
+    · rcases h with ⟨i, hi⟩
+      use i
+      constructor
+      · have hA : pairA N r j hr hj i ∈ S := by rw [hi]; exact hxS
+        have e : pairInSet N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairInSet, hA]
+        rw [e]
+        intro hT'
+        rw [hi] at hT'
+        exact hxT hT'
+      · have hA : pairA N r j hr hj i ∈ S := by rw [hi]; exact hxS
+        have e : pairInSet N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairInSet, hA]
+        rw [e, hi]
+    · rcases h with ⟨i, hi⟩
+      use i
+      constructor
+      · have hB : pairB N r j hjN i ∈ S := by rw [hi]; exact hxS
+        have hAn : pairA N r j hr hj i ∉ S := fun hA => hS i (by simp [hA, hB])
+        have e : pairInSet N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairInSet, hAn]
+        rw [e]
+        intro hT'
+        rw [hi] at hT'
+        exact hxT hT'
+      · have hB : pairB N r j hjN i ∈ S := by rw [hi]; exact hxS
+        have hAn : pairA N r j hr hj i ∉ S := fun hA => hS i (by simp [hA, hB])
+        have e : pairInSet N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairInSet, hAn]
+        rw [e, hi]
+  · rintro ⟨i, hnot, hi⟩
+    have hxS : pairInSet N r j hr hj hjN S i ∈ S :=
+      pairInSet_mem_of_split N r j hr hj hjN S i (hS i)
+    have hpc : pairInSet N r j hr hj hjN S i ∈ pairCards N r j hr hj hjN :=
+      pairInSet_mem_pairCards N r j hr hj hjN S i
+    rw [← hi]
+    exact ⟨⟨hxS, hnot⟩, hpc⟩
+
 end FiniteDeck
 end Shufflemath
