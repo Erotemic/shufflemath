@@ -604,5 +604,51 @@ theorem pairInSet_ne_pairPartner_of_split (N r j : Nat) (hr : r ≤ N) (hj : j �
     intro heq
     exact pairA_ne_pairB_of_ne N r j hr hj hjN i i heq.symm
 
+/-- **Flip-set characterisation.**  When every pair is split in both `S` and
+`T`, the flip count equals the number of pairs whose `S`-side member
+(`pairInSet`) is absent from `T`: a split pair is flipped exactly when its
+`S`-side member leaves, and that is exactly when the marked-partner
+membership differs. -/
+theorem flipCount_eq_card_pairInSet_filter
+    (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S T : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (hT : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T) ↔ (pairB N r j hjN i ∈ T))) :
+    flipCount N r j hr hj hjN S T =
+      (Finset.univ.filter (fun i : Fin j => pairInSet N r j hr hj hjN S i ∉ T)).card := by
+  have h : (Finset.univ.filter
+      (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T) = (pairA N r j hr hj i ∈ S)))) =
+      Finset.univ.filter (fun i : Fin j => pairInSet N r j hr hj hjN S i ∉ T) := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · intro hflip
+      by_cases hA : pairA N r j hr hj i ∈ S
+      · have e : pairInSet N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairInSet, hA]
+        rw [e]
+        intro hAT
+        exact hflip (by simp [hA, hAT])
+      · have e : pairInSet N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairInSet, hA]
+        rw [e]
+        have hAT : pairA N r j hr hj i ∈ T := by
+          by_contra hAT
+          exact hflip (by simp [hA, hAT])
+        intro hBT
+        exact hT i (by simp [hAT, hBT])
+    · intro hnot
+      by_cases hA : pairA N r j hr hj i ∈ S
+      · have e : pairInSet N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairInSet, hA]
+        rw [e] at hnot
+        intro hEq
+        exact hnot (by rw [hEq]; exact hA)
+      · have e : pairInSet N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairInSet, hA]
+        rw [e] at hnot
+        have hAT : pairA N r j hr hj i ∈ T := by
+          by_contra hAT
+          exact hT i (by simp [hAT, hnot])
+        intro hEq
+        exact hA (by rw [hEq] at hAT; exact hAT)
+  rw [flipCount, h]
+
 end FiniteDeck
 end Shufflemath
