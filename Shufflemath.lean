@@ -44,6 +44,7 @@ public import Shufflemath.CommanderPerDeckKernel
 public import Shufflemath.FiniteDeck.A3KernelLaw
 public import Shufflemath.FiniteDeck.SignedPairSpectrum
 public import Shufflemath.FiniteDeck.SignedPairEigenfunction
+public import Shufflemath.FiniteDeck.ImperfectMixture
 public import Shufflemath.FiniteDeck.Piles
 public import Shufflemath.FiniteDeck.Histograms
 public import Shufflemath.FiniteDeck.HistogramFiber
