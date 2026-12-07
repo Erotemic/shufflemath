@@ -553,5 +553,56 @@ theorem sum_neg_one_pow_flipCount_eq_sum_range_mul_card
           (-1 : Rat) ^ a * (s.filter (fun T => flipCount N r j hr hj hjN S T = a)).card := by
         refine Finset.sum_congr rfl (fun a _ => mul_comm _ _)
 
+/-- The *other* member of pair `i` relative to the pile `P`: the member not in
+`P` when the pair is split in `P` (the marked partner if the unmarked one is in
+`P`, and vice versa).  This is the card that enters `P` when the pair is
+flipped. -/
+def pairPartner (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (P : Finset (Fin N)) (i : Fin j) : Fin N :=
+  if pairA N r j hr hj i ∈ P then pairB N r j hjN i else pairA N r j hr hj i
+
+theorem pairPartner_mem_pairCards (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (P : Finset (Fin N)) (i : Fin j) :
+    pairPartner N r j hr hj hjN P i ∈ pairCards N r j hr hj hjN := by
+  by_cases h : pairA N r j hr hj i ∈ P
+  · have e : pairPartner N r j hr hj hjN P i = pairB N r j hjN i := by simp [pairPartner, h]
+    rw [e]
+    exact (mem_pairCards N r j hr hj hjN _).mpr (Or.inr ⟨i, rfl⟩)
+  · have e : pairPartner N r j hr hj hjN P i = pairA N r j hr hj i := by simp [pairPartner, h]
+    rw [e]
+    exact (mem_pairCards N r j hr hj hjN _).mpr (Or.inl ⟨i, rfl⟩)
+
+/-- When pair `i` is split in `P`, its partner (the member outside `P`) indeed
+lies outside `P`. -/
+theorem pairPartner_notMem_of_split (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (P : Finset (Fin N)) (i : Fin j)
+    (hsp : ¬((pairA N r j hr hj i ∈ P) ↔ (pairB N r j hjN i ∈ P))) :
+    pairPartner N r j hr hj hjN P i ∉ P := by
+  by_cases h : pairA N r j hr hj i ∈ P
+  · have e : pairPartner N r j hr hj hjN P i = pairB N r j hjN i := by simp [pairPartner, h]
+    rw [e]
+    intro hb
+    exact hsp (by simp [h, hb])
+  · have e : pairPartner N r j hr hj hjN P i = pairA N r j hr hj i := by simp [pairPartner, h]
+    rw [e]
+    exact h
+
+/-- The two members of a split pair are distinct: the in-`P` member and the
+out-of-`P` member are never the same card. -/
+theorem pairInSet_ne_pairPartner_of_split (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (P : Finset (Fin N)) (i : Fin j)
+    (hsp : ¬((pairA N r j hr hj i ∈ P) ↔ (pairB N r j hjN i ∈ P))) :
+    pairInSet N r j hr hj hjN P i ≠ pairPartner N r j hr hj hjN P i := by
+  by_cases h : pairA N r j hr hj i ∈ P
+  · have e1 : pairInSet N r j hr hj hjN P i = pairA N r j hr hj i := by simp [pairInSet, h]
+    have e2 : pairPartner N r j hr hj hjN P i = pairB N r j hjN i := by simp [pairPartner, h]
+    rw [e1, e2]
+    exact pairA_ne_pairB_of_ne N r j hr hj hjN i i
+  · have e1 : pairInSet N r j hr hj hjN P i = pairB N r j hjN i := by simp [pairInSet, h]
+    have e2 : pairPartner N r j hr hj hjN P i = pairA N r j hr hj i := by simp [pairPartner, h]
+    rw [e1, e2]
+    intro heq
+    exact pairA_ne_pairB_of_ne N r j hr hj hjN i i heq.symm
+
 end FiniteDeck
 end Shufflemath
