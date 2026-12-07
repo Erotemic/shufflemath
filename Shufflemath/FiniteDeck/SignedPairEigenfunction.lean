@@ -695,5 +695,47 @@ theorem pairPartner_image_subset_compl (N r j : Nat) (hr : r ≤ N) (hj : j ≤ 
   exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
     pairPartner_notMem_of_split N r j hr hj hjN S i (hS i)⟩
 
+theorem reconstructPile_sdiff_left
+    (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (A : Finset (Fin j)) (BL BR : Finset (Fin N))
+    (hBL : BL ⊆ S \ pairCards N r j hr hj hjN)
+    (hBR : BR ⊆ (Finset.univ \ S) \ pairCards N r j hr hj hjN) :
+    S \ reconstructPile N r j hr hj hjN S A BL BR =
+      A.image (pairInSet N r j hr hj hjN S) ∪ BL := by
+  have hX : A.image (pairInSet N r j hr hj hjN S) ∪ BL ⊆ S := by
+    apply Finset.union_subset
+    · exact pairInSet_image_subset N r j hr hj hjN S hS A
+    · intro x hx
+      exact (Finset.mem_sdiff.mp (hBL hx)).1
+  have hY : A.image (pairPartner N r j hr hj hjN S) ∪ BR ⊆ Finset.univ \ S := by
+    apply Finset.union_subset
+    · exact pairPartner_image_subset_compl N r j hr hj hjN S hS A
+    · intro x hx
+      exact (Finset.mem_sdiff.mp (hBR hx)).1
+  ext x
+  constructor
+  · intro hx
+    have hxS : x ∈ S := (Finset.mem_sdiff.mp hx).1
+    have hnx : x ∉ reconstructPile N r j hr hj hjN S A BL BR := (Finset.mem_sdiff.mp hx).2
+    by_contra h
+    exact hnx (show x ∈ reconstructPile N r j hr hj hjN S A BL BR from
+      Finset.mem_union.mpr (Or.inl (Finset.mem_sdiff.mpr ⟨hxS, h⟩)))
+  · intro hx
+    have hxS : x ∈ S := hX hx
+    have hnxY : x ∉ A.image (pairPartner N r j hr hj hjN S) ∪ BR :=
+      fun hY' => (Finset.mem_sdiff.mp (hY hY')).2 hxS
+    refine Finset.mem_sdiff.mpr ⟨hxS, ?_⟩
+    intro hmem
+    have hunion : x ∈ S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL) ∨
+        x ∈ A.image (pairPartner N r j hr hj hjN S) ∪ BR := by
+      have : x ∈ (S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL)) ∪
+          (A.image (pairPartner N r j hr hj hjN S) ∪ BR) := hmem
+      exact Finset.mem_union.mp this
+    cases hunion with
+    | inl h => exact (Finset.mem_sdiff.mp h).2 hx
+    | inr h => exact hnxY h
+
 end FiniteDeck
 end Shufflemath
