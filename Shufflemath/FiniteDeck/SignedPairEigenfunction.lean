@@ -604,6 +604,28 @@ theorem pairInSet_ne_pairPartner_of_split (N r j : Nat) (hr : r ≤ N) (hj : j �
     intro heq
     exact pairA_ne_pairB_of_ne N r j hr hj hjN i i heq.symm
 
+theorem pairPartner_injective (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (P : Finset (Fin N)) :
+    Function.Injective (pairPartner N r j hr hj hjN P) := by
+  intro i i' h
+  by_cases hA : pairA N r j hr hj i ∈ P
+  · have e : pairPartner N r j hr hj hjN P i = pairB N r j hjN i := by simp [pairPartner, hA]
+    by_cases hA' : pairA N r j hr hj i' ∈ P
+    · have e' : pairPartner N r j hr hj hjN P i' = pairB N r j hjN i' := by simp [pairPartner, hA']
+      rw [e, e'] at h
+      exact pairB_injective N r j hjN h
+    · have e' : pairPartner N r j hr hj hjN P i' = pairA N r j hr hj i' := by simp [pairPartner, hA']
+      rw [e, e'] at h
+      exact absurd h.symm (pairA_ne_pairB_of_ne N r j hr hj hjN i' i)
+  · have e : pairPartner N r j hr hj hjN P i = pairA N r j hr hj i := by simp [pairPartner, hA]
+    by_cases hA' : pairA N r j hr hj i' ∈ P
+    · have e' : pairPartner N r j hr hj hjN P i' = pairB N r j hjN i' := by simp [pairPartner, hA']
+      rw [e, e'] at h
+      exact absurd h (pairA_ne_pairB_of_ne N r j hr hj hjN i i')
+    · have e' : pairPartner N r j hr hj hjN P i' = pairA N r j hr hj i' := by simp [pairPartner, hA']
+      rw [e, e'] at h
+      exact pairA_injective N r j hr hj h
+
 /-- **Flip-set characterisation.**  When every pair is split in both `S` and
 `T`, the flip count equals the number of pairs whose `S`-side member
 (`pairInSet`) is absent from `T`: a split pair is flipped exactly when its
