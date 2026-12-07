@@ -1818,5 +1818,49 @@ theorem applyFn_signedMode_eq_blEigenvalue_mul
       Nat.cast_mul, div_eq_mul_inv]
     ring
 
+/-- **Iterated exchange / eigenvalue powers.**  Applying the same subset-exchange
+kernel `t` times, the signed mode `F_j` contracts by the `t`-th power of its
+eigenvalue:
+`(applyFn P)^t F_j S = blEigenvalue N m k j ^ t * F_j S`.
+Because `F_j` is built from the selected-pair structure only — it does not
+depend on the exchange size `k` — the same modes diagonalise the whole fixed
+two-pile exchange family simultaneously (each `applyFn P_k` separately, by
+`applyFn_signedMode_eq_blEigenvalue_mul`, and their iterates here). -/
+theorem applyFn_iter_signedMode
+    (p : ExchangeAdmissible) (j : Nat) (hj : j ≤ p.r) (hjN : p.r + j ≤ p.N) :
+    ∀ t : Nat, ∀ S : Membership p.N p.m,
+    (applyFn (subsetExchangeMembershipKernel p))^[t]
+      (fun T => signedMode p.N p.r j p.hrN hj hjN T.1) S =
+      blEigenvalue p.N p.m p.k j ^ t *
+        signedMode p.N p.r j p.hrN hj hjN S.1 := by
+  intro t
+  induction t with
+  | zero =>
+    intro S
+    simp
+  | succ t ih =>
+    intro S
+    rw [Function.iterate_succ_apply']
+    have hiter : (applyFn (subsetExchangeMembershipKernel p))^[t]
+        (fun T => signedMode p.N p.r j p.hrN hj hjN T.1) =
+        fun T => blEigenvalue p.N p.m p.k j ^ t *
+          signedMode p.N p.r j p.hrN hj hjN T.1 := by
+      funext T
+      exact ih T
+    rw [hiter]
+    -- Pull the constant factor out of the row expectation.
+    have hlin : applyFn (subsetExchangeMembershipKernel p)
+        (fun T => blEigenvalue p.N p.m p.k j ^ t *
+          signedMode p.N p.r j p.hrN hj hjN T.1) S =
+        blEigenvalue p.N p.m p.k j ^ t *
+          applyFn (subsetExchangeMembershipKernel p)
+            (fun T => signedMode p.N p.r j p.hrN hj hjN T.1) S := by
+      simp only [applyFn]
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl (fun T _ => by ring)
+    rw [hlin, applyFn_signedMode_eq_blEigenvalue_mul p j hj hjN S]
+    rw [pow_succ]
+    ring
+
 end FiniteDeck
 end Shufflemath
