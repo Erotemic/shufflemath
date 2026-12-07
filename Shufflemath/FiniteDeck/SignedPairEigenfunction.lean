@@ -667,5 +667,33 @@ theorem allPairs_split_compl (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
   intro h
   exact hS i (by tauto)
 
+/-- Reconstruct the destination pile from a flip set `A` and free-card choices
+`BL` (leaving) and `BR` (entering): remove the `S`-side members of the flipped
+pairs and the free cards `BL` from `S`, then add the partners of the flipped
+pairs and the free cards `BR`. -/
+def reconstructPile (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N)) (A : Finset (Fin j)) (BL BR : Finset (Fin N)) : Finset (Fin N) :=
+  (S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL)) ∪
+    (A.image (pairPartner N r j hr hj hjN S) ∪ BR)
+
+theorem pairInSet_image_subset (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (S : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (A : Finset (Fin j)) :
+    A.image (pairInSet N r j hr hj hjN S) ⊆ S := by
+  intro x hx
+  obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+  exact pairInSet_mem_of_split N r j hr hj hjN S i (hS i)
+
+theorem pairPartner_image_subset_compl (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (S : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (A : Finset (Fin j)) :
+    A.image (pairPartner N r j hr hj hjN S) ⊆ Finset.univ \ S := by
+  intro x hx
+  obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+  exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
+    pairPartner_notMem_of_split N r j hr hj hjN S i (hS i)⟩
+
 end FiniteDeck
 end Shufflemath
