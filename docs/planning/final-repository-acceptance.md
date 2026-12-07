@@ -263,7 +263,25 @@ record the replacement):
   closure, certified mixed optimization, finite model/product work, final
   verification) are untouched - Python-gate green is not acceptance.
 
+- **2026-12-07 (work order 2a, guide §2.1 transfer lemma):** the projection
+  draft skeletons (`dev/qwen-hints`, since removed) are ported into canonical
+  modules: `Shufflemath/Markov.lean` gains `applyFn_comp` (row-action
+  functoriality, `applyFn (comp K L) f = applyFn K (applyFn L f)`) and scalar
+  extraction `applyFn_mul_left` / `applyFn_smul`; the new
+  `Shufflemath/FiniteDeck/ProjectedModes.lean` defines `blProjectedMode` -
+  the microscopic signed mode `F_j` pushed through
+  `uniformCountFiberMembership` - and proves `blProjectedMode_eigen`:
+  `applyFn (blExchangeKernel p) f_j = blEigenvalue N m k j * f_j`, general
+  over admissible `p` with `j <= p.r` and `p.r + j <= p.N`, by chaining
+  `applyFn_comp`, `g4MacroIntertwining`, and the microscopic eigenfunction
+  identity. The module is aggregated in `Shufflemath.lean` and listed in
+  `dev/verify_next_phase.sh`. Gates: targeted build, `lake build Shufflemath`
+  (18761 jobs), `./dev/verify_next_phase.sh` - all green at `f6c86ca`;
+  production suite unchanged and green. The remaining guide §2 obligations
+  (eigenfunction expansion, TV contraction, iterated spectral gap) are
+  untouched - a single transfer lemma is not spectral acceptance.
+
 
 ---
 
-_Last updated: 2026-12-07 - work order 1 recorded above: the December-7 continuation gate Python pack is green at `afef284` (production suite 305 OK); work orders 2-6 of `docs/planning/goals/2026-12-07-fresh-context-final-completion.md` remain outstanding. Prior: final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`; tasks 3-4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; final acceptance may loop back to repair._
+_Last updated: 2026-12-07 - work order 2a recorded above: the guide §2.1 transfer lemma (projected BL modes, `f6c86ca`) is landed with gates green; work orders 2b-6 of `docs/planning/goals/2026-12-07-fresh-context-final-completion.md` remain outstanding. Prior: work order 1 recorded above - the December-7 continuation gate Python pack is green at `afef284` (production suite 305 OK). Prior: final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`; tasks 3-4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; final acceptance may loop back to repair._
