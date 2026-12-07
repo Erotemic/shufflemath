@@ -9,7 +9,7 @@ regenerated/refreshed at the final candidate revision.
 
 | Item | Value | Verification |
 |---|---|---|
-| Gate-execution revision | `57f10c8e` (manifest finalized in the immediately following commit; gates re-run clean at final HEAD) | `git rev-parse HEAD` |
+| Gate-execution revisions | `57f10c8` (first task-10 pass), re-run and confirmed at final HEAD; manifest finalized in the immediately following commit | `git rev-parse HEAD` |
 | Lean toolchain | `leanprover/lean4:v4.37.0-rc1` | `lean-toolchain` |
 | Tau Ceti pin | `6a08df592dbe16c29dca320a9e3ee2425e573d66` (official repo `https://github.com/TauCetiProject/TauCeti` only) | `lake-manifest.json`; `dev/tauceti-integration/prepare_probe.py` `REVIEWED` |
 | Mathlib pin | `9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52` | `lake-manifest.json` |
@@ -22,6 +22,23 @@ regenerated/refreshed at the final candidate revision.
 | `dev/operator_acceptance/` unchanged since operator baseline | `git diff --stat 5f4dcb1 HEAD -- dev/operator_acceptance/` | empty — unchanged |
 | `dev/operator_acceptance_20261205/` unchanged since operator commit | `git diff --stat 484598e HEAD -- dev/operator_acceptance_20261205/` | empty — unchanged |
 | Fixture worktree clean | `git status --short dev/operator_acceptance*/ docs/standards/` | clean |
+
+### Operator fixture sha256 hashes (verification contract item 2)
+
+Current worktree hashes (`sha256sum`), each verified byte-identical to the
+operator baseline (`git show <baseline-commit>:<path> | sha256sum`):
+
+| File | sha256 | Baseline |
+|---|---|---|
+| `dev/operator_acceptance/DeterministicContract.lean` | `94ce41b0480201eec3caf728fee112ee0f7d67a7b9beb92dbc98089bb51816d3` | `5f4dcb1` ✓ |
+| `dev/operator_acceptance/MixedContract.lean` | `ca738abd4cd3cdea3c55f51f43d349f6c4b32107a4845a68b022218d1565c0d5` | `5f4dcb1` ✓ |
+| `dev/operator_acceptance/README.md` | `c8a4c7828f450a704c3342c60327dd232ec4f4f49522cf865cdd12e6a93cdfaf` | `5f4dcb1` ✓ |
+| `dev/operator_acceptance/baseline-python.log` | `52cc748154bc78d99d665b2e3886b61e2c36871ab0e40dd36b67b1f847837ad4` | `5f4dcb1` ✓ |
+| `dev/operator_acceptance/check_semantics.py` | `dd69ac92e174007d99f4ee478f50cc0eed9ddaeca7cdd5b2a012cc05eb238aeb` | `5f4dcb1` ✓ |
+| `dev/operator_acceptance/run.sh` | `15013e07b6f0b8a89bd17059e54abfa3979f5dfd860a2e09ff90b3aed891b1ce` | `5f4dcb1` ✓ |
+| `dev/operator_acceptance_20261205/baseline.log` | `5479269173378b4d1c6fbe2b6be3dca81fb9089db0d16cdf63547e2d214cc4dd` | `484598e` ✓ |
+| `dev/operator_acceptance_20261205/check_remaining.py` | `a152661e4a1b59852bd4054a930239bc29e05256580d62c638501b4a9944e141` | `484598e` ✓ |
+| `dev/operator_acceptance_20261205/run.sh` | `d44432663a640b1054f39cce7bbf8b904172752e0c3c93c00b0fe094298d66c2` | `484598e` ✓ |
 
 Note: `docs/standards/semantic-acceptance.md` received one agent edit
 (`5943ea7`) separating requirement statements from status claims; the
@@ -45,6 +62,8 @@ compilation) are preserved. Recorded for the final assessment.
 | 11 | Upstream contribution draft | `lake env lean dev/upstream-contrib/lazy-kernel-mix.lean` | zero errors, zero `sorry` (outside the Lake build graph) |
 | 12 | Adversarial falsification suite (task 10) | `python3 -m unittest tests.test_adversarial_falsification -v` | `Ran 4 tests OK` — independent exact hypergeometric enumeration of the BL exchange chain: stochastic rows + invariant stationary law; first-mode identity exact; `worst_case_lower_bound` never exceeds the true worst-case TV over 6 configs × t∈{1,2,3,5} (the December-5 false-lower-bound defect class actively hunted, no violation found); bound non-trivial where non-degenerate |
 | 13 | Dependency-upgrade procedure tests | `python3 dev/tauceti-integration/test_prepare_probe.py` | `OK`; `All reviewed dependency pins match the resolved manifest.` |
+| 14 | Tau Ceti import probe (contract item 3) | `lake env lean dev/tauceti-integration/import_probe.lean` | exit 0; all 7 production-dependency declarations resolve (`Kernel.ofPMF`, `ofPMF_apply`, `Invariant`, `IsReversible`, `invariant_ofPMF_toMeasure_iff`, `isReversible_ofPMF_toMeasure_iff`, `tvDist_eq_tsum_abs_singleton`) |
+| 15 | Root canonical test entry point | `make test` (repository root) | exit 0; `Ran 303 tests in 77.848s OK` + visualization `31 passed in 3.74s` |
 
 ## 4. Semantic-evidence anchors (contract §10)
 
@@ -90,11 +109,14 @@ From a fresh clone of the official dependencies:
 bash dev/tauceti-integration/bootstrap_deps.sh   # pinned, official-only
 lake exe cache get
 lake build Shufflemath
+make test                                        # root canonical suite (Python + visualizations)
 bash dev/verify_next_phase.sh
 bash dev/operator_acceptance/run.sh
 bash dev/operator_acceptance_20261205/run.sh
 python3 dev/tauceti-integration/check_spectrum.py --production
-cd visualizations && make test
+python3 -m unittest tests.test_adversarial_falsification
+python3 dev/tauceti-integration/test_prepare_probe.py
+lake env lean dev/tauceti-integration/import_probe.lean
 python3 -m experiments.recommend_cli --example 52 --output text
 python3 -m experiments.optimizer_mixed_search --small-example
 python3 -m experiments.optimizer_search 6

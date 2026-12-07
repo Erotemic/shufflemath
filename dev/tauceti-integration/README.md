@@ -10,6 +10,10 @@ Read `docs/planning/proof-strategies/2026-12-05-tauceti-integration.md` first.
 - `check_spectrum.py`: exact independent named-card spectral oracle, including
   a comparison against the existing production transition evaluator with
   `--production`. Does not certify Lean or change production code.
+- `import_probe.lean`: the permanent isolated import probe (verification
+  contract item 3) — checks that the seven Tau Ceti declarations production
+  code depends on resolve at the pinned revision. Compile with
+  `lake env lean dev/tauceti-integration/import_probe.lean`.
 - `test_prepare_probe.py`: offline tests of dependency helper against a small
   synthetic Git repository. No network or Lean required.
 
@@ -72,6 +76,7 @@ which performs, from the repository root:
 Verification after bootstrap:
 
 ```bash
+lake env lean dev/tauceti-integration/import_probe.lean  # production TauCeti declarations resolve (permanent probe, contract item 3)
 lake env lean <import-probe.lean>        # targeted TauCeti imports resolve
 bash dev/operator_acceptance/run.sh     # operator consumer gate
 ./dev/verify_next_phase.sh              # targeted modules + Python suite
