@@ -36,17 +36,39 @@ research question.
   bound only: the first eigenmode does not control the upper bound, and λ₁ = 0 does
   not imply one-step mixing. The finite lower-bound theorem derived from the
   first-mode identity in Lean remains a follow-up obligation.
+* **Higher-mode identification (G9.6.1) — RESOLVED 2026-12-06.** The microscopic
+  eigenfunction identity is proved in `Shufflemath/FiniteDeck/SignedPairEigenfunction.lean`
+  (`applyFn_signedMode_eq_blEigenvalue_mul`): for every admissible exchange `p`
+  and every mode index `j ≤ r` with `r + j ≤ N`, the signed-pair mode `F_j`
+  satisfies `applyFn (subsetExchangeMembershipKernel p) F_j S = blEigenvalue N m k j * F_j S`
+  at every membership `S`.  The eigenvalue ladder `blEigenvalue N m k j`
+  (`Shufflemath/BernoulliLaplaceSpectrum.lean`) is pinned for the Commander
+  specialization (`N = 99, m = 50, k = 25`; modes `1..4 = -1/98, -1/98, 36/112847,
+  36/112847`, evaluated through `Nat.choose_eq_factorial_div_factorial` + the
+  `norm_num` factorial plugin — no `native_decide`, standard axioms only) and
+  matches the independent oracle `dev/tauceti-integration/check_spectrum.py
+  --production` (nonconstant spectral radius `1/98`, absolute gap `97/98`).
+  Iterated exchange contracts by eigenvalue powers (`applyFn_iter_signedMode`:
+  `(applyFn P)^t F_j S = blEigenvalue N m k j ^ t * F_j S`), and since `F_j` is
+  built from the selected-pair structure only — independent of the exchange size
+  `k` — the same modes diagonalise the fixed two-pile exchange family
+  simultaneously.  The proof route: Case 1 unsplit-pair cancellation; Case 2
+  `ReachSet` restriction, sign factorization `F_j T = F_j S * (-1)^{flipCount}`,
+  flip-count fiberwise regrouping, the triple bijection
+  `card_filter_reachSet_flipCount_eq` for `a ≤ k`, and `flipCount_le_k` for the
+  empty fibres above `k`.
 
 ## Open-ended (genuine research questions, not placeholders)
 
-* **Higher-mode identification** (G9.6.1). The second and later eigenmodes of the
-  exchange kernel are NOT identified — the repo only proves the first-mode identity
-  and explicitly states it is *not* a claim about the largest nontrivial eigenvalue.
-  The exact finite transition matrix is computable in stdlib exact arithmetic
-  (`experiments/spectral_higher_mode.py`), but the spectral gap — the gap between the
-  first nontrivial eigenvalue and the stationary mode — is not pinned by any compiled
-  theorem today. **Research question:** characterize the second eigenvalue of the
-  general exchange kernel for arbitrary pile configs.
+* **Exact spectral gap / ladder dominance** (G9.6.1 residue).  The eigenfunctions
+  and eigenvalues are now identified (see the resolved higher-mode entry above),
+  but the *spectral gap* — `1 - max_{j ≥ 1} |blEigenvalue N m k j|` — is not pinned
+  by a compiled theorem: that requires showing which ladder mode dominates for
+  arbitrary pile configs.  The Commander ladder pins modes `1..4` and the oracle
+  reports the gap `97/98`, but a general dominance/monotonicity theorem for
+  `max_{j ≥ 1} |blEigenvalue N m k j|` is not compiled.  **Research question:**
+  characterize the largest nontrivial eigenvalue of the general exchange kernel
+  for arbitrary pile configs (prove or refute `max_{j ≥ 1} |λ_j| = |λ_1|`).
 * **Full coupling-tight convergence constant** (G9.6.2). The coupling comparison
   (`experiments/spectral_higher_mode.py`, synchronous coupling) shows geometric decay
   of the marginal TV in the displayed configuration, but the decay is NOT claimed to
@@ -60,8 +82,11 @@ research question.
 
 ## What is NOT claimed here
 
-* Nothing here claims a higher-mode exact closed form, a full spectral gap theorem,
-  or a mixing-time bound. These are open research items.
+* Nothing here claims a full spectral gap theorem (dominance of a single ladder
+  mode over `max_{j ≥ 1} |λ_j|`), a mixing-time bound, or a coupling-tight
+  constant.  The higher-mode eigenfunctions and their exact closed-form
+  eigenvalues ARE established (the resolved G9.6.1 entry above); the gap /
+  dominance question is the remaining residue.
 * Nothing here asserts the Bernoulli–Laplace general formula is a claim about the
   largest nontrivial eigenvalue — the Lean source and findings.md say this explicitly.
 * The numerical eigenvalue estimates in `experiments/spectral_higher_mode.py` are
