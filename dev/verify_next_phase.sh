@@ -145,6 +145,7 @@ lake build \
   Shufflemath.FiniteDeck.SignedPairSpectrum \
   Shufflemath.FiniteDeck.SignedPairEigenfunction \
   Shufflemath.FiniteDeck.ImperfectMixture \
+  Shufflemath.FiniteDeck.IdealListIdentity \
   Shufflemath.BernoulliLaplaceSpectrum
 
 if [[ "${1:-}" == "--pair" ]]; then
