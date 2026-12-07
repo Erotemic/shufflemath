@@ -70,13 +70,36 @@ class TestCertificateTV(unittest.TestCase):
                          min(F(1), base + lower))
         self.assertGreaterEqual(certificate_tv(50, 25, 0, 16, 16), lower)
 
-    def test_k_positive_is_unsupported_not_certified(self):
-        # k > 0 (sampled cuts): the legacy per-k heuristic was removed.
-        # Any k > 0 parameter point must not certify.
-        with self.assertRaises(ValueError):
-            certificate_tv(50, 25, 1, 16, 16)
-        status, _ = certified_status([(50, 25, 1, 16, 16)], F(1, 2))
+    def test_k_positive_uses_allocation_floor_bound(self):
+        # k > 0 (one uniformly sampled subset swap): the swap reaches exactly
+        # R = C(m,k)*C(N-m,k) distinct left memberships out of M = C(N,m),
+        # so the bound is the allocation floor 1 - R/M plus the terminal
+        # product-TV bound, clamped to [0, 1] — a valid conservative UPPER
+        # bound, not the exact TV.
+        from math import comb
+        from literature_model_checks import product_tv
+        N, m, k, r, s = 50, 25, 1, 16, 16
+        R = comb(m, k) * comb(N - m, k)
+        M = comb(N, m)
+        expected = min(F(1), (F(1) - F(R, M)) + product_tv(m, N - m, r, s))
+        bound = certificate_tv(N, m, k, r, s)
+        self.assertEqual(bound, expected)
+        self.assertGreaterEqual(bound, F(1) - F(R, M))
+        self.assertLessEqual(bound, F(1))
+        # the deterministic start with one exchange still carries a huge
+        # allocation floor — it must not certify at eps = 1/2
+        status, _ = certified_status([(N, m, k, r, s)], F(1, 2))
         self.assertEqual(status, "failure")
+
+    def test_out_of_domain_points_rejected(self):
+        # k outside 0..min(m, N-m), negative riffle counts, and invalid
+        # piles are domain errors — validated before computing.
+        for bad in ((50, 25, -1, 16, 16), (50, 25, 26, 16, 16),
+                    (50, 25, 0, -1, 16), (50, 25, 0, 16, -1),
+                    (4, 5, 0, 4, 4)):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    certificate_tv(*bad)
 
     def test_mixture_priors_require_exact_sum_and_support(self):
         from robust_bounds import mixture_over_params

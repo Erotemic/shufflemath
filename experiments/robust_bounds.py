@@ -47,39 +47,45 @@ def protocol_cost(N, m, k, r, s, c_left=F(1), c_right=F(1), c_cut=F(1)):
 
 
 def certificate_tv(N, m, k, r, s):
-    """Exact certificate TV for the legacy two-phase robust family.
+    """Exact certificate TV UPPER BOUND for the two-phase robust family.
 
-    For the legacy zero-exchange deterministic-start case (k = 0): local
-    riffles preserve the two-pile allocation fiber exactly, so the law is
-    supported in ONE fiber.  The uniform ambient law puts 1/choose(N, m)
-    mass on that fiber, so the TV is at least 1 - 1/choose(N, m) irrespective
-    of local riffle counts.  A valid conservative upper bound from the
-    triangle inequality is therefore:
+    Model: from a named deterministic start, one uniformly sampled subset
+    swap exchanges k cards from each pile, then independent local riffles
+    (r left, s right).  Domains are validated BEFORE computing: N >= 1,
+    0 <= m <= N, 0 <= k <= min(m, N - m), and r, s >= 0; anything else
+    raises ValueError.
 
-        TV(law, uniform) <= TV(law, fiber-uniform) + TV(fiber-uniform, uniform)
-                         = product_tv(m, N - m, r, s) + (1 - 1/choose(N, m))
+    One independently uniform subset swap reaches exactly
+    R = C(m, k) * C(N - m, k) distinct left memberships, uniformly, out of
+    M = C(N, m) total (distinct (left, right) pairs give distinct
+    fibers), so the allocation TV floor is 1 - R/M; local riffles preserve
+    the allocation.  The terminal error is bounded conditionally within the
+    fiber by product_tv(m, N - m, r, s) (valid for ANY ordered deck from a
+    prefix), and the triangle inequality gives the conservative certificate
 
-    (product_tv from literature_model_checks is the exact two-phase product
-    TV of the repo's canonical certificate.) The result is clamped to [0, 1]
-    strictly AFTER the bound is constructed.
+        TV(law, uniform) <= (1 - R/M) + product_tv(m, N - m, r, s),
 
-    For k > 0 (sampled-cut protocols) there is no documented, verified
-    sufficient bound: the legacy per-k heuristic was an unsupported error
-    formula and has been removed.  Requesting a certificate for k > 0
-    raises ValueError — an unsupported or incomplete evaluation may not be
-    certified.
+    clamped to [0, 1] strictly AFTER the bound is constructed.  The k = 0
+    case is exactly this formula with R = 1 (no exchange: the law is
+    supported in ONE allocation fiber).  This is an upper bound, not the
+    exact TV; inability to certify is not proof of actual failure, and for
+    more than one exchange use the actual carried allocation law.
     """
-    if k > 0:
+    if N < 1 or not (0 <= m <= N):
+        raise ValueError(f"invalid pile parameters (N={N}, m={m})")
+    if not (0 <= k <= min(m, N - m)):
         raise ValueError(
-            "k > 0 sampled-cut protocols: no documented sufficient TV bound "
-            "is available (the per-k heuristic was removed). Do not certify.")
+            f"invalid exchange size k={k} for piles (N={N}, m={m})")
+    if r < 0 or s < 0:
+        raise ValueError(f"invalid riffle counts (r={r}, s={s})")
+    # Allocation floor: one sampled subset swap reaches R distinct left
+    # memberships out of M, uniformly -> allocation TV = 1 - R/M.
+    R = comb(m, k) * comb(N - m, k)
+    M = comb(N, m)
+    lower = F(1) - F(R, M)
     # Exact two-phase product TV (the repo's certificate bound, N cards, m left)
     base = product_tv(m, N - m, r, s)
-    # Fiber floor for the deterministic-start zero-exchange case: the law is
-    # supported in a single allocation fiber, so TV is at least
-    # 1 - 1/choose(N, m).
-    lower = F(1) - F(1, comb(N, m))
-    return min(F(1), base + lower)
+    return min(F(1), lower + base)
 
 
 def cost_interval(params_set, c_left, c_right, c_cut):
@@ -92,7 +98,7 @@ def cost_interval(params_set, c_left, c_right, c_cut):
 def bound_interval(params_set):
     """The exact bound interval [min, max] over the parameter set.
 
-    Unsupported points (k > 0 — no valid sufficient bound is available)
+    Domain-invalid points (invalid piles, exchange size, or riffle counts)
     contribute None; the interval is taken over the supported points only,
     and None means 'not certified'.
     """
@@ -111,8 +117,8 @@ def bound_interval(params_set):
 def certified_status(params_set, eps):
     """Certified status: 'certified' if the bound holds over the whole set,
     'failure' if it fails somewhere or cannot be computed, 'unknown' if the
-    set is empty.  Unsupported points (k > 0, no valid sufficient bound)
-    count as failures, never as certificates."""
+    set is empty.  Domain-invalid points count as failures, never as
+    certificates."""
     if len(params_set) == 0:
         return "unknown", None
     for (N, m, k, r, s) in params_set:

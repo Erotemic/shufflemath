@@ -53,6 +53,25 @@ EXAMPLES = {
 }
 
 
+def _parse_epsilon(text):
+    """Parse the --epsilon value exactly from its original string.
+
+    Rejects unparseable, NaN, or infinite literals and anything outside
+    (0, 1]; returns an exact Fraction.  The CLI must not silently coerce
+    or replace an explicitly supplied epsilon.
+    """
+    try:
+        eps = F(text)
+    except (ValueError, ZeroDivisionError):
+        raise argparse.ArgumentTypeError(
+            "must be an exact decimal or fraction in (0, 1] "
+            f"(got {text!r})")
+    if not (0 < eps <= 1):
+        raise argparse.ArgumentTypeError(
+            f"must be in (0, 1] (got {text!r})")
+    return eps
+
+
 
 def _load_timing(path):
     from timing_schema import load_tsv, load_csv
@@ -603,7 +622,11 @@ def main():
     parser.add_argument("--rhi", type=int, default=None)
     parser.add_argument("--slo", type=int, default=None)
     parser.add_argument("--shi", type=int, default=None)
-    parser.add_argument("--epsilon", type=float, default=1 / 1000)
+    parser.add_argument("--epsilon", type=_parse_epsilon, default=None,
+                        help="target tolerance epsilon: an exact decimal or "
+                             "fraction in (0, 1]; an explicit value overrides "
+                             "the example preset (default: the preset's "
+                             "epsilon, else 1/1000)")
     parser.add_argument("--cost-scenario", choices=sorted(SCENARIOS), default="unit")
     parser.add_argument("--cost-table", type=str, default=None,
                         help="path to a JSON cost table (declared per-action costs + optional uncertainty)")
@@ -657,21 +680,22 @@ def main():
     if cost_meta and "timing" in cost_meta:
         empirical_status = "estimated"
 
-    cost_interval = None
-    timing_estimates = None
-    caveats = None
-    if args.cost_table is not None:
-        table = load_cost_table(args.cost_table)
-        caveats = build_caveats("reduced-chain", "estimated", F(1, 1000),
-                                cost_meta, timing_mode="table")
-    elif timing_records is not None:
-        caveats = build_caveats("reduced-chain", "estimated", F(1, 1000),
-                                cost_meta, timing_mode="timing")
-
     if args.example is not None:
+        # A preset declares the deck shape AND its own epsilon target;
+        # explicit deck-shape arguments are incompatible with it — reject
+        # rather than silently ignore.  (Epsilon/search/cost/label overrides
+        # remain compatible.)
+        incompatible = [name for name, value in (
+            ("--N", args.N), ("--m", args.m), ("--sizes", args.sizes),
+            ("--max-len", args.max_len), ("--rlo", args.rlo),
+            ("--rhi", args.rhi), ("--slo", args.slo), ("--shi", args.shi),
+        ) if value is not None]
+        if incompatible:
+            parser.error("--example is incompatible with "
+                         + ", ".join(incompatible)
+                         + " (the preset declares the deck shape)")
         N, m, sizes, max_len, rlo, rhi, slo, shi, example_epsilon = EXAMPLES[args.example]
         example_name = f"example-{args.example}"
-        epsilon_override = example_epsilon
     else:
         N = args.N if args.N is not None else 99
         m = args.m if args.m is not None else 50
@@ -684,12 +708,7 @@ def main():
         slo = args.slo if args.slo is not None else 16
         shi = args.shi if args.shi is not None else 23
         example_name = "custom"
-        epsilon_override = None
-
-    if epsilon_override is not None and args.epsilon == 1 / 1000:
-        # Example presets declare an epsilon target; only the command-line
-        # default is overridden.
-        epsilon_override = example_epsilon
+        example_epsilon = None
 
     if max_len < 0:
         parser.error("--max-len must be >= 0")
@@ -698,15 +717,29 @@ def main():
     if any(k < 1 for k in sizes):
         parser.error("--sizes must be >= 1")
 
-    if epsilon_override is not None:
-        epsilon = F(epsilon_override).limit_denominator(10 ** 12)
+    # ONE effective epsilon for the evaluator, output, caveats, and cost-table
+    # reports: an explicit argument wins over the preset, the preset wins over
+    # the declared fallback.  An explicitly supplied value (even one equal to a
+    # former default) is never confused with an omitted flag; it was parsed
+    # exactly from its original string and lies in (0, 1].
+    if args.epsilon is not None:
+        epsilon = args.epsilon
+    elif example_epsilon is not None:
+        epsilon = F(example_epsilon).limit_denominator(10 ** 12)
     else:
-        epsilon = F(args.epsilon).limit_denominator(10 ** 12)
+        epsilon = EPS
     synthetic = args.synthetic
 
-    if cost_meta:
+    cost_interval = None
+    timing_estimates = None
+    caveats = None
+    if args.cost_table is not None:
+        load_cost_table(args.cost_table)  # validate the declared table
         caveats = build_caveats("reduced-chain", empirical_status, epsilon,
-                                cost_meta, timing_mode=("table" if "table" in cost_meta else "timing"))
+                                cost_meta, timing_mode="table")
+    elif timing_records is not None:
+        caveats = build_caveats("reduced-chain", empirical_status, epsilon,
+                                cost_meta, timing_mode="timing")
 
     rec = recommend(N, m, sizes, max_len, rlo, rhi, slo, shi, epsilon,
                     args.cost_scenario, args.search_limit,

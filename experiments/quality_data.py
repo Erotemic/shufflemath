@@ -10,19 +10,30 @@ The fitted model targets the history-conditional clumped Markov source of
 ``experiments/clumped_sources.py``: ``P(w_1 = 1) = p`` and
 ``P(w_{i+1} = w_i) = q``, where ``q ∈ [0, 1]`` is the run-continuation
 probability.  Under that law a run length is geometric,
-``P(L = ℓ) = q^(ℓ-1) (1-q)``, with ``E[L] = 1/(1-q)``, so the exact
-moment/MLE estimate from observed complete run lengths ``L_1..L_k`` is
+``P(L = ℓ) = q^(ℓ-1) (1-q)``, with ``E[L] = 1/(1-q)``.  The exact fit
+maximizes the actual observed conditional likelihood: for a word, count the
+observed adjacent equal pairs ``C`` and switches ``S`` (no fictitious
+termination at the word end, no transition between records); for each
+independent complete run of length ``ℓ``, add ``ℓ-1`` to ``C`` and ``1`` to
+``S``.  The likelihood conditional on starts is ``q^C (1-q)^S``, so
 
-    q_hat = 1 - k / sum(L_i)   (always in [0, 1), since k >= 1).
+    q_hat = C / (C + S)   (in [0, 1]; the endpoints q=0 and q=1 are valid).
 
-Word observations have a censored final run (the word may end mid-run); they
-are converted to runs with that caveat recorded.  Runs/tails observations are
-treated as complete run-length draws.
+With no informative transitions the model is explicitly unavailable — never
+a fabricated estimate.  A word is a possibly partial observed source prefix:
+its length must not exceed a declared deck size, but shorter prefixes are
+valid observations.  Word observations have a censored final run (the word
+may end mid-run) and contribute only their observed adjacent transitions.
+Runs/tails observations are complete run-length draws and can be separate
+draws (no total-deck-size bound is imposed on them).  A forced untouched
+packet tail is a different observation process: exclude or identify forced
+transitions before fitting.  The empirical run-count/mean summary is kept
+distinct from the inferred mean ``1/(1-q)`` (None/infinite at ``q=1``).
 
 Uncertainty is DECLARED, never fabricated: the default band is the full
 [0, 1] interval; callers may narrow it with an explicitly declared delta.
-Synthetic fixtures are labeled ``synthetic`` and are never presented as human
-measurements.
+A declared interval is not a confidence interval.  Synthetic fixtures are
+labeled ``synthetic`` and are never presented as human measurements.
 
 TSV record format (header required)::
 
@@ -127,6 +138,13 @@ def parse_record(row: Sequence[str]) -> QualityRecord:
         if len(payload) < 2:
             raise QualityDataError(
                 f"record {record_id}: word payload must have length >= 2")
+        # A word is a possibly PARTIAL observed source prefix: a word longer
+        # than the declared deck is inconsistent, but a shorter prefix is a
+        # valid observation (do not forbid partial observations).
+        if deck_size is not None and len(payload) > deck_size:
+            raise QualityDataError(
+                f"record {record_id}: word length {len(payload)} exceeds "
+                f"declared deck_size {deck_size}")
         # A word observation's final run is censored: the word may end mid-run.
         censored = True
     else:  # runs / tails: complete run-length draws
@@ -224,14 +242,16 @@ class SuppliedInterval:
 
 @dataclass(frozen=True)
 class FittedSourceModel:
-    """Normalized fitted clumpiness model from observed run lengths."""
+    """Normalized fitted clumpiness model from observed transitions."""
 
-    q_hat: Fraction          # exact moment/MLE estimate, in [0, 1)
+    q_hat: Fraction          # exact conditional-MLE estimate, in [0, 1]
     n_runs: int
     total_length: int
     mean_run_length: Fraction
     band: SuppliedInterval   # declared uncertainty band (default: full [0,1])
     censored_tail: bool      # any contributing word observation was censored
+    continuations: int = 0   # observed C: equal-pair + within-run continuations
+    terminations: int = 0    # observed S: switches + complete-run terminations
 
     def to_dict(self) -> Dict[str, object]:
         return {
@@ -241,6 +261,8 @@ class FittedSourceModel:
             "mean_run_length": str(self.mean_run_length),
             "band": [str(self.band.lo), str(self.band.hi)],
             "censored_tail": self.censored_tail,
+            "continuations": self.continuations,
+            "terminations": self.terminations,
         }
 
 
@@ -248,24 +270,62 @@ def fit_clumpiness(
     records: Sequence[QualityRecord],
     band: Optional[SuppliedInterval] = None,
 ) -> FittedSourceModel:
-    """Exact moment/MLE fit q_hat = 1 - k/sum(L) from observed runs.
+    """Exact conditional-MLE fit q_hat = C/(C+S) from observed transitions.
 
-    The band is DECLARED uncertainty; the default is the full [0, 1]
-    interval (no fabricated statistics).  Word observations contribute with
-    their censored final run flagged.
+    Maximizes the actual observed conditional likelihood: for a word of
+    length l, count the observed adjacent equal pairs ``C`` and switches
+    ``S`` — no fictitious termination at the word end and no transition
+    between records.  For each independent complete run of length ``l``,
+    add ``l-1`` to ``C`` and ``1`` to ``S``.  The likelihood conditional on
+    starts is ``q^C (1-q)^S``, so ``q_hat = C/(C+S)`` — including the
+    endpoints ``q=0`` and ``q=1``.  With no informative transitions the
+    model is explicitly unavailable (QualityDataError), never a fabricated
+    estimate.
+
+    The empirical run-count/mean summary (``n_runs``, ``total_length``,
+    ``mean_run_length``) is reported separately from the inferred mean
+    ``1/(1-q)`` (None/infinite at ``q=1``).  The band is DECLARED
+    uncertainty; the default is the full [0, 1] interval (no fabricated
+    statistics).
     """
-    runs, k, total = collected_runs(records)
-    if k < 1 or total < 1:
+    if not records:
         raise QualityDataError("need at least one run-length observation")
-    q_hat = Fraction(1) - Fraction(k, total)
-    if not (Fraction(0) <= q_hat < Fraction(1)):
-        raise QualityDataError(f"fitted q_hat {q_hat} outside [0, 1)")
+    C = 0
+    S = 0
+    runs: List[int] = []
+    censored = False
+    for r in records:
+        if r.kind == "word":
+            # Observed adjacent transitions only: no fictitious termination
+            # at the word end, no transition between records.
+            for a, b in zip(r.payload, r.payload[1:]):
+                if a == b:
+                    C += 1
+                else:
+                    S += 1
+            extracted, _ = word_to_runs(r.payload)
+            runs.extend(extracted)
+            if r.censored_tail:
+                censored = True
+        else:  # runs / tails: complete run-length draws (possibly separate)
+            for l in r.payload:
+                C += l - 1
+                S += 1
+            runs.extend(r.payload)
+    if C + S == 0:
+        raise QualityDataError(
+            "no informative transitions: the clumpiness model is "
+            "unavailable (no fabricated estimate)")
+    q_hat = Fraction(C, C + S)
+    k = len(runs)
+    total = sum(runs)
     if band is None:
         band = SuppliedInterval(Fraction(0), Fraction(1))
-    censored = any(r.censored_tail and r.kind == "word" for r in records)
     return FittedSourceModel(
         q_hat=q_hat, n_runs=k, total_length=total,
-        mean_run_length=Fraction(total, k), band=band, censored_tail=censored)
+        mean_run_length=Fraction(total, k) if k else Fraction(0),
+        band=band, censored_tail=censored,
+        continuations=C, terminations=S)
 
 
 def normalized_fit_check(n: int, p: Fraction, q: Fraction) -> bool:
@@ -282,7 +342,8 @@ def normalized_fit_check(n: int, p: Fraction, q: Fraction) -> bool:
 
 
 def implied_mean_run_length(q: Fraction) -> Optional[Fraction]:
-    """E[L] = 1/(1-q) for the geometric run law; None at q = 1 (never fitted)."""
+    """E[L] = 1/(1-q) for the geometric run law; None at q = 1 — the inferred
+    mean is infinite/undefined there, distinct from the empirical mean."""
     if q >= 1:
         return None
     return Fraction(1) / (1 - q)

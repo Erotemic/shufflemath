@@ -34,9 +34,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _validate_pile_config(N, m):
+    """Both piles non-empty: 1 <= m <= N-1 (so N >= 2)."""
+    if N < 2 or not (1 <= m <= N - 1):
+        raise ValueError(
+            f"pile config (N={N}, m={m}) requires 1 <= m <= N-1 "
+            f"(both piles non-empty)")
+
+
 def first_mode_factor(N, m, k):
     """Exact first-mode factor λ_1 = 1 - N*k / (m*(N-m)) — the eigenvalue of the
     first centered linear mode (exact rational)."""
+    _validate_pile_config(N, m)
     return F(1) - F(N * k, m * (N - m))
 
 
@@ -44,10 +53,13 @@ def first_mode_abs_per_exchange(N, m, exchanges=range(1, 50)):
     """The absolute first-mode factor over a range of exchange counts.
 
     Returns {k: (lambda_1, |lambda_1|)} for each exchange count k in
-    ``exchanges``.
+    ``exchanges``.  Only the admissible exchange range `1 <= k <= min(m, N-m)`
+    is tabulated (consistent with `minimizing_k`): exchanging k cards
+    simultaneously requires k cards in EACH pile.
     """
+    _validate_pile_config(N, m)
     return {k: (first_mode_factor(N, m, k), abs(first_mode_factor(N, m, k)))
-            for k in exchanges if 1 <= k <= m}
+            for k in exchanges if 1 <= k <= min(m, N - m)}
 
 
 def minimizing_k(N, m, exchanges=range(1, 50)):
@@ -57,6 +69,7 @@ def minimizing_k(N, m, exchanges=range(1, 50)):
     Exact: we tabulate over the legal range 1..min(m, N-m) and pick the
     minimum. If multiple k tie, the lower k wins (a monotone tiebreak).
     """
+    _validate_pile_config(N, m)
     legal = [k for k in exchanges if 1 <= k <= min(m, N - m)]
     best = None
     best_abs = None
@@ -94,6 +107,9 @@ def worst_case_lower_bound(N, m, k, t, r=None):
     """
     if r is None:
         r = m
+    _validate_pile_config(N, m)
+    if not (0 <= r <= N):
+        raise ValueError(f"marked count r={r} outside 0..{N} for N={N}")
     if not (1 <= k <= min(m, N - m)):
         raise ValueError(
             f"exchange count k={k} outside the admissible range "
@@ -151,12 +167,22 @@ def main():
         print(f"{N:>4} {m:>3} {k_min:>5} {float(best_abs):>14.8f} {str(lam):>20}")
     print()
 
-    # --- lower bound table for the Commander split ---
-    print("Commander lower bound (N=99, m=50, k=25) — |lambda_1|^t over t rounds:")
+    # --- first-mode eigenvalue power (NOT a TV bound by itself) ---
+    print("First-mode eigenvalue power (N=99, m=50, k=25): |lambda_1|^t")
+    print("The bare eigenvalue power is NOT a TV lower bound; the TV bound")
+    print("requires endpoint normalization (worst_case_lower_bound below).")
     print(f"{'t':>4} {'|lambda_1|^t':>18}")
     lam = first_mode_factor(99, 50, 25)
     for t in (1, 2, 3, 5, 10, 20):
         print(f"{t:>4} {float(abs(lam) ** t):>18.10f}")
+    print()
+
+    # --- worst-case TV lower bound with endpoint normalization ---
+    print("Worst-case TV lower bound (N=99, m=50, r=m=50, k=25):")
+    print(f"{'t':>4} {'TV lower bound':>18}")
+    for t in (1, 2, 3, 5, 10, 20):
+        b = worst_case_lower_bound(99, 50, 25, t)
+        print(f"{t:>4} {float(b):>18.10f}")
     print()
 
     # --- worst-case lower bound via the per-exchange factor ---

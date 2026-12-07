@@ -41,6 +41,45 @@ from itertools import product as iproduct
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# --- domain validation ------------------------------------------------------
+def _validate_word_length(n):
+    """Word length must be a nonnegative integer."""
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise ValueError(f"word length must be an integer (got {n!r})")
+    if n < 0:
+        raise ValueError(f"word length must be nonnegative (got {n})")
+
+
+def _exact_probability(name, value):
+    """Convert a probability to an exact Fraction and validate [0, 1].
+
+    Fractions, ints, and numeric strings are converted exactly; floats go
+    through their decimal string (0.1 -> 1/10, the exact decimal intent,
+    not binary noise).  Out-of-domain or unparseable values raise
+    ValueError — never negative or unnormalized masses.
+    """
+    if isinstance(value, F):
+        frac = value
+    elif isinstance(value, bool):
+        raise ValueError(f"{name} must be a probability in [0, 1] (got {value!r})")
+    elif isinstance(value, int):
+        frac = F(value)
+    elif isinstance(value, str):
+        try:
+            frac = F(value)
+        except (ValueError, ZeroDivisionError):
+            raise ValueError(
+                f"{name} must be a probability in [0, 1] (got {value!r})")
+    elif isinstance(value, float):
+        frac = F(str(value))
+    else:
+        raise ValueError(
+            f"{name} must be a probability in [0, 1] (got {value!r})")
+    if not (0 <= frac <= 1):
+        raise ValueError(f"{name} must be in [0, 1] (got {value!r})")
+    return frac
+
+
 # --- the history-conditional generator ------------------------------------
 def markov_word_law(n, p, q):
     """The clumped Markov source law over all 2^n words.
@@ -48,35 +87,47 @@ def markov_word_law(n, p, q):
     P(w_1 = 1) = p; P(w_{i+1} = w_i) = q.  Returns {word: mass} — exact.
     The empty word (n = 0) has mass one: `{(): F(1)}` — the unique word of
     length zero carries the whole probability.
+
+    Domains are validated BEFORE the zero-length fast return: n a
+    nonnegative integer, p and q exact probabilities in [0, 1].  Invalid
+    inputs raise ValueError even when the result would be the trivial empty
+    word — a valid empty word stays valid ({(): F(1)}).
     """
-    if n < 0:
-        raise ValueError(f"word length must be nonnegative (got {n})")
+    _validate_word_length(n)
+    p = _exact_probability("p", p)
+    q = _exact_probability("q", q)
     if n == 0:
         return {(): F(1)}
     law = {}
     for bits in iproduct((0, 1), repeat=n):
         # initial mass
         if bits[0] == 1:
-            mass = F(p)
+            mass = p
         else:
-            mass = F(1) - F(p)
+            mass = F(1) - p
         # per-step transition
         for i in range(1, n):
             if bits[i] == bits[i - 1]:
-                mass *= F(q)
+                mass *= q
             else:
-                mass *= F(1) - F(q)
+                mass *= F(1) - q
         law[bits] = mass
     return law
 
 
 def iid_word_law(n, p):
-    """The IID Bernoulli(p) source law over all 2^n words — exact."""
+    """The IID Bernoulli(p) source law over all 2^n words — exact.
+
+    Same domain contract as `markov_word_law`: n a nonnegative integer and
+    p an exact probability in [0, 1], validated before any computation.
+    """
+    _validate_word_length(n)
+    p = _exact_probability("p", p)
     law = {}
     for bits in iproduct((0, 1), repeat=n):
         m = F(1)
         for b in bits:
-            m *= F(p) if b == 1 else F(1) - F(p)
+            m *= p if b == 1 else F(1) - p
         law[bits] = m
     return law
 

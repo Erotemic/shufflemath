@@ -122,7 +122,8 @@ class TestFitting(unittest.TestCase):
 
     def test_exact_mle(self):
         model = fit_clumpiness(self._runs_rec("2;3;1"))
-        # q_hat = 1 - k/sum(L) = 1 - 6/6 = 1/2
+        # q_hat = C/(C+S) = 3/(3+3) = 1/2 (complete runs 2;3;1:
+        # C = 1+2+0 = 3 continuations, S = 3 terminations)
         self.assertEqual(model.q_hat, F(1, 2))
         self.assertEqual(model.n_runs, 3)
         self.assertEqual(model.total_length, 6)
@@ -137,9 +138,20 @@ class TestFitting(unittest.TestCase):
         self.assertTrue(model.censored_tail)
 
     def test_clumped_word(self):
+        # A word contributes only its observed adjacent transitions: "1111"
+        # has C=3 equal pairs, S=0 switches -> q_hat = 3/3 = 1 (endpoint).
         recs = [parse_record(row("w1", "word", "1;1;1;1").split("\t"))]
         model = fit_clumpiness(recs)
-        self.assertEqual(model.q_hat, F(3, 4))
+        self.assertEqual(model.q_hat, F(1))
+
+    def test_combined_word_and_runs_no_boundary_transition(self):
+        # Word "1111" (C=3, S=0) + complete runs 2;3;1 (C=3, S=3): no switch
+        # is counted at the boundary between records -> q_hat = 6/9 = 2/3.
+        recs = [parse_record(row("w1", "word", "1;1;1;1").split("\t")),
+                parse_record(row("r1", "runs", "2;3;1").split("\t"))]
+        model = fit_clumpiness(recs)
+        self.assertEqual(model.q_hat, F(2, 3))
+        self.assertEqual((model.continuations, model.terminations), (6, 3))
 
     def test_single_run_boundary(self):
         model = fit_clumpiness(self._runs_rec("1"))
@@ -149,7 +161,8 @@ class TestFitting(unittest.TestCase):
 
     def test_hat_in_unit_interval(self):
         model = fit_clumpiness(self._runs_rec("5;1;1;1;7"))
-        self.assertTrue(F(0) <= model.q_hat < F(1))
+        # closed interval: the conditional MLE attains the endpoints q=0,1
+        self.assertTrue(F(0) <= model.q_hat <= F(1))
 
     def test_default_band_is_full(self):
         model = fit_clumpiness(self._runs_rec("2;3"))
