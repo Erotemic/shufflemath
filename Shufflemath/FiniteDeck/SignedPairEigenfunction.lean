@@ -737,5 +737,41 @@ theorem reconstructPile_sdiff_left
     | inl h => exact (Finset.mem_sdiff.mp h).2 hx
     | inr h => exact hnxY h
 
+theorem reconstructPile_sdiff_right
+    (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (A : Finset (Fin j)) (BL BR : Finset (Fin N))
+    (hBL : BL ⊆ S \ pairCards N r j hr hj hjN)
+    (hBR : BR ⊆ (Finset.univ \ S) \ pairCards N r j hr hj hjN) :
+    reconstructPile N r j hr hj hjN S A BL BR \ S =
+      A.image (pairPartner N r j hr hj hjN S) ∪ BR := by
+  have hY : A.image (pairPartner N r j hr hj hjN S) ∪ BR ⊆ Finset.univ \ S := by
+    apply Finset.union_subset
+    · exact pairPartner_image_subset_compl N r j hr hj hjN S hS A
+    · intro x hx
+      exact (Finset.mem_sdiff.mp (hBR hx)).1
+  ext x
+  constructor
+  · intro hx
+    have hnxS : x ∉ S := (Finset.mem_sdiff.mp hx).2
+    have hmem : x ∈ reconstructPile N r j hr hj hjN S A BL BR := (Finset.mem_sdiff.mp hx).1
+    have hunion : x ∈ S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL) ∨
+        x ∈ A.image (pairPartner N r j hr hj hjN S) ∪ BR := by
+      have : x ∈ (S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL)) ∪
+          (A.image (pairPartner N r j hr hj hjN S) ∪ BR) := hmem
+      exact Finset.mem_union.mp this
+    cases hunion with
+    | inl h =>
+        have hxS : x ∈ S := (Finset.mem_sdiff.mp h).1
+        contradiction
+    | inr h => exact h
+  · intro hx
+    have hnxS : x ∉ S := (Finset.mem_sdiff.mp (hY hx)).2
+    refine Finset.mem_sdiff.mpr ⟨?_, hnxS⟩
+    show x ∈ (S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL)) ∪
+        (A.image (pairPartner N r j hr hj hjN S) ∪ BR)
+    exact Finset.mem_union.mpr (Or.inr hx)
+
 end FiniteDeck
 end Shufflemath
