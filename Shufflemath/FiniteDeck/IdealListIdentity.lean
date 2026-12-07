@@ -273,5 +273,21 @@ theorem cutListSwapKernel_tv_eq (P : Fin p → Finset (Fin N)) (hP : IsPartition
         (FiniteKernel.apply ν (cutPickSwapKernel P hP c))]
     exact cutPickSwapKernel_tv_eq P hP c _ _
 
+/-- **Generic arbitrary-start telescope (WO3/3.2).**  For any start law μ on
+`Deck N`, the ideal reset-interleaved cut list `H;D1;H;…;Dq;H` transports μ
+exactly as the allocation-level observation-exchange-fiber map
+`O; Q1; …; Qq; U`.  Paired with `cutListSwapKernel_tv_eq` — the D steps
+contribute zero TV error — this is the arbitrary `(P, N, list, μ)`
+physical-vs-ideal comparison underlying the concrete
+`deterministic99MinimalList_physical_vs_ideal_tv_le` certificate. -/
+theorem idealCutListKernel_apply_eq_obs_exchangeMid_fiberLaw
+    (P : Fin p → Finset (Fin N)) (hP : IsPartition P) (cs : List (CutPick P))
+    (μ : Dist (Deck N)) :
+    FiniteKernel.apply μ (idealCutListKernel P hP cs) =
+      FiniteKernel.apply μ
+        (FiniteKernel.comp (obsAllocKernel P hP)
+          (FiniteKernel.comp (exchangeMidKernel P hP cs) (fiberLawKernel P hP))) := by
+  rw [idealCutListKernel_eq_obs_exchangeMid_fiberLaw P hP cs]
+
 end FiniteDeck
 end Shufflemath
