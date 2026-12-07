@@ -84,5 +84,28 @@ theorem blProjectedMode_eigen_apply (p : ExchangeAdmissible) (j : Nat)
       blEigenvalue p.N p.m p.k j * blProjectedMode p j hj hjN x :=
   congrFun (blProjectedMode_eigen p j hj hjN) x
 
+/-! ### Cardinality of the macrostate interval -/
+
+/-- **Cardinality of the macrostate space** (guide §4): the admissible
+special-card counts form the integer interval `blLo .. blHi`, whose length
+is the projected degree `min (min m (N - m)) (min r (N - r))`.  This
+identifies the dimension of the function space
+`BLState N m r → Rat` with the number `d + 1` of projected modes, the
+prerequisite for the eigenbasis theorem (`blProjectedMode_basis`). -/
+theorem blState_card (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) :
+    Fintype.card (BLState N m r) = min (min m (N - m)) (min r (N - r)) + 1 := by
+  have hcard : Fintype.card (BLState N m r) =
+      (Finset.Icc (blLo N m r) (blHi N m r)).card :=
+    Fintype.card_ofFinset (Finset.Icc (blLo N m r) (blHi N m r))
+      (fun x => by simp only [Finset.mem_Icc, Set.mem_Icc])
+  rw [hcard, Nat.card_Icc, blHi_def, blLo_def]
+  omega
+
+/-- Admissible form of `blState_card`. -/
+theorem blState_card_adm (p : ExchangeAdmissible) :
+    Fintype.card (BLState p.N p.m p.r) =
+      min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1 :=
+  blState_card p.N p.m p.r (Nat.le_of_lt p.hmn) p.hrN
+
 end FiniteDeck
 end Shufflemath
