@@ -156,6 +156,27 @@ theorem blStationary_nonneg (p : ExchangeAdmissible) (x : BLState p.N p.m p.r) :
   rw [blStationary]
   exact div_nonneg_iff.mpr (Or.inl ⟨Nat.cast_nonneg' _, Nat.cast_nonneg' _⟩)
 
+/-- The stationary mass is **strictly** positive on every admissible macrostate:
+the window bounds `blLo ≤ x ≤ blHi` force `x ≤ r` (so `C(r,x) > 0`) and
+`m - x ≤ N - r` (so `C(N-r, m-x) > 0`).  This is the positivity input for the
+eigenbasis norm-squares (`weightedInner` of a nonzero projected mode is `> 0`). -/
+theorem blStationary_pos (p : ExchangeAdmissible) (x : BLState p.N p.m p.r) :
+    0 < blStationary p.N p.m p.r x := by
+  rw [blStationary]
+  have hhi : x.val ≤ min p.m p.r := x.2.2
+  have hxr : x.val ≤ p.r := Nat.le_trans hhi (Nat.min_le_right _ _)
+  have hnum1 : 0 < Nat.choose p.r x.val := Nat.choose_pos hxr
+  have hnum2 : 0 < Nat.choose (p.N - p.r) (p.m - x.val) := by
+    apply Nat.choose_pos
+    have hxm : x.val ≤ p.m := Nat.le_trans x.2.2 (Nat.min_le_left _ _)
+    have hlo : max (p.r - (p.N - p.m)) 0 ≤ x.val := x.2.1
+    have h1 : p.r - (p.N - p.m) ≤ x.val := Nat.le_trans (Nat.le_max_left _ _) hlo
+    have hmn : p.m < p.N := p.hmn
+    have hrN : p.r ≤ p.N := p.hrN
+    omega
+  have hden : 0 < Nat.choose p.N p.m := Nat.choose_pos (Nat.le_of_lt p.hmn)
+  exact div_pos (Nat.cast_pos.mpr (Nat.mul_pos hnum1 hnum2)) (Nat.cast_pos.mpr hden)
+
 /-! ## The exchange kernel
 
 The microscopic transition law (the same one the Commander module uses
