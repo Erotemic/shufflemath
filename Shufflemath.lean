@@ -44,6 +44,7 @@ public import Shufflemath.CommanderPerDeckKernel
 public import Shufflemath.FiniteDeck.A3KernelLaw
 public import Shufflemath.FiniteDeck.SignedPairSpectrum
 public import Shufflemath.FiniteDeck.SignedPairEigenfunction
+public import Shufflemath.FiniteDeck.ProjectedModes
 public import Shufflemath.FiniteDeck.ImperfectMixture
 public import Shufflemath.FiniteDeck.IdealListIdentity
 public import Shufflemath.FiniteDeck.Piles

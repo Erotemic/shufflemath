@@ -71,6 +71,66 @@ def applyFn [Fintype alpha] [Fintype beta] (K : FiniteKernel alpha beta)
     (f : beta → Rat) (x : alpha) : Rat :=
   Finset.sum (Finset.univ : Finset beta) (fun y => Dist.mass (K x) y * f y)
 
+/-- **Functoriality of the row action** (strategy guide §2.1): applying the
+composition `K ⊳ L` (first `K`, then `L`) to `f` is the same as applying `L`
+and then `K`:
+`applyFn (comp K L) f = applyFn K (applyFn L f)`.
+This is the function-side companion of `FiniteKernel.comp`; it is the
+transport step that lifts the microscopic subset-exchange eigenfunctions
+through the count-fiber lift to the macro Bernoulli--Laplace chain. -/
+theorem applyFn_comp [Fintype alpha] [Fintype beta] [Fintype gamma]
+    [DecidableEq beta] [DecidableEq gamma]
+    (K : FiniteKernel alpha beta) (L : FiniteKernel beta gamma) (f : gamma → Rat) :
+    applyFn (FiniteKernel.comp K L) f = applyFn K (applyFn L f) := by
+  funext x
+  have hrow (z : gamma) : Dist.mass (FiniteKernel.comp K L x) z =
+      ∑ y : beta, Dist.mass (K x) y * Dist.mass (L y) z := by
+    show Dist.mass (FiniteKernel.apply (K x) L) z = _
+    exact FiniteKernel.apply_mass (K x) L z
+  calc applyFn (FiniteKernel.comp K L) f x
+      = ∑ z : gamma, (∑ y : beta, Dist.mass (K x) y * Dist.mass (L y) z) * f z := by
+        simp only [applyFn]
+        refine Finset.sum_congr rfl (fun z _ => ?_)
+        rw [hrow z]
+      _ = ∑ z : gamma, ∑ y : beta, Dist.mass (K x) y * Dist.mass (L y) z * f z := by
+        refine Finset.sum_congr rfl (fun z _ => ?_)
+        rw [mul_comm (∑ y : beta, Dist.mass (K x) y * Dist.mass (L y) z) (f z),
+          Finset.mul_sum]
+        refine Finset.sum_congr rfl (fun y _ => mul_comm _ _)
+      _ = ∑ y : beta, ∑ z : gamma, Dist.mass (K x) y * Dist.mass (L y) z * f z :=
+        Finset.sum_comm
+      _ = ∑ y : beta, Dist.mass (K x) y * ∑ z : gamma, Dist.mass (L y) z * f z := by
+        refine Finset.sum_congr rfl (fun y _ => ?_)
+        have hre : ∑ z : gamma, Dist.mass (K x) y * Dist.mass (L y) z * f z =
+            ∑ z : gamma, Dist.mass (K x) y * (Dist.mass (L y) z * f z) :=
+          Finset.sum_congr rfl (fun z _ => by ring)
+        rw [hre, ← Finset.mul_sum]
+      _ = applyFn K (applyFn L f) x := by
+        simp only [applyFn]
+
+/-- **Scalar extraction for the row action**: a constant factor passes through
+the `K`-expectation. -/
+theorem applyFn_mul_left [Fintype alpha] [Fintype beta]
+    (K : FiniteKernel alpha beta) (c : Rat) (f : beta → Rat) :
+    applyFn K (fun y => c * f y) = fun x => c * applyFn K f x := by
+  funext x
+  simp only [applyFn]
+  show ∑ y : beta, Dist.mass (K x) y * (c * f y) =
+    c * ∑ y : beta, Dist.mass (K x) y * f y
+  have hre : ∑ y : beta, Dist.mass (K x) y * (c * f y) =
+      ∑ y : beta, c * (Dist.mass (K x) y * f y) :=
+    Finset.sum_congr rfl (fun y _ => by ring)
+  rw [hre, ← Finset.mul_sum]
+
+/-- **Scalar extraction, `•` form**: the row action is linear in the function
+argument. -/
+theorem applyFn_smul [Fintype alpha] [Fintype beta]
+    (K : FiniteKernel alpha beta) (c : Rat) (f : beta → Rat) :
+    applyFn K (c • f) = c • applyFn K f := by
+  have h1 : c • f = fun y => c * f y := by funext y; rfl
+  have h2 : c • applyFn K f = fun x => c * applyFn K f x := by funext x; rfl
+  rw [h1, h2, applyFn_mul_left]
+
 /-- Bilinear form on functions weighted by the distribution `mu`:
 `∑ x, mu x * f x * g x`. It is degenerate at states with `mu x = 0`,
 so it is not an inner product in the strict sense (over `R`, on the
