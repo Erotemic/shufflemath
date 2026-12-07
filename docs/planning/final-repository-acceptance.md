@@ -240,7 +240,30 @@ record the replacement):
   rate convergence claims corrected in the ledger G9 rows and
   `research-questions-g9.md`.
 
+- **2026-12-07 (work order 1, December-7 continuation gate):** the
+  expected-red baseline of `dev/operator_acceptance_20261207/check_remaining.py`
+  (10 methods; 32 failing assertions and 9 errors at `7e04676`) is driven to
+  fully green (`afef284`): the recommendation CLI parses `--epsilon` exactly
+  from its original string with explicit-argument > preset > fallback
+  precedence and rejects NaN/infinite/out-of-(0,1] values
+  (`recommend_cli.py`); the admissible exchange range k in 1..min(m, N-m) and
+  pile-config/marked-count validation land in `spectral_first_mode.py`;
+  word-law probability domain validation lands in `clumped_sources.py`;
+  `parse_record` deck-size semantics and the censored-tail likelihood are
+  corrected in `quality_data.py`; and `certificate_tv` now implements the
+  supported one-sampled-subset-exchange bound
+  min(1, (1 - C(m,k)*C(N-m,k)/C(N,m)) + product_tv(m, N-m, r, s)) with
+  domains validated before computing (`robust_bounds.py`) - the formula was
+  checked against the operator's exact literal-deck enumeration oracle before
+  implementation, per the pack README. Gates: `check_remaining.py` 10/10 OK;
+  `dev/operator_acceptance_20261207/run.sh` green (20261205 pack, spectrum +
+  signed-modes checkers, import probe); `python3 -m unittest discover -s
+  tests`: 305 OK; operator packs and fixtures byte-unchanged. The guide's
+  remaining semantic obligations (work orders 2-6: BL spectral theory, R1
+  closure, certified mixed optimization, finite model/product work, final
+  verification) are untouched - Python-gate green is not acceptance.
+
 
 ---
 
-_Last updated: 2026-12-05 — final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`. Tasks 3–4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; the December-5 task-7 obligation set is comprehensive and decomposable; final acceptance may loop back to repair._
+_Last updated: 2026-12-07 - work order 1 recorded above: the December-7 continuation gate Python pack is green at `afef284` (production suite 305 OK); work orders 2-6 of `docs/planning/goals/2026-12-07-fresh-context-final-completion.md` remain outstanding. Prior: final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`; tasks 3-4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; final acceptance may loop back to repair._
