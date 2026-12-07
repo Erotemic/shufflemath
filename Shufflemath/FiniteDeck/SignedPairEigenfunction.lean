@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.FiniteDeck.SignedPairSpectrum
 public import Shufflemath.FiniteDeck.BLRefinement
+public import Shufflemath.BernoulliLaplaceSpectrum
 public import Shufflemath.Markov
 public import Mathlib.Tactic
 
@@ -1655,6 +1656,167 @@ theorem flipCount_le_k (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ 
       himage.symm
     _ ≤ (S.1 \ T.1).card := Finset.card_le_card hsub
     _ = k := hST
+
+/-- **Microscopic eigenfunction identity.**  Every signed mode `F_j` of the
+selected pairs is an eigenfunction of the subset-exchange kernel with the
+Johnson distance-`k` eigenvalue:
+`applyFn (subsetExchangeMembershipKernel p) F_j S = blEigenvalue N m k j * F_j S`.
+The unsplit-pair case is Case 1; the all-split case sums the kernel over
+`ReachSet S`, factors `F_j T = F_j S * (-1)^{flipCount S T}`, regroups by flip
+count, counts each fibre by the triple bijection (empty above `k`), and
+recognises the sum as `blEigenvalue`. -/
+theorem applyFn_signedMode_eq_blEigenvalue_mul
+    (p : ExchangeAdmissible) (j : Nat) (hj : j ≤ p.r) (hjN : p.r + j ≤ p.N)
+    (S : Membership p.N p.m) :
+    applyFn (subsetExchangeMembershipKernel p)
+      (fun T => signedMode p.N p.r j p.hrN hj hjN T.1) S =
+      blEigenvalue p.N p.m p.k j *
+        signedMode p.N p.r j p.hrN hj hjN S.1 := by
+  by_cases huns : ∃ i : Fin j, (pairA p.N p.r j p.hrN hj i ∈ S.1) ↔
+      (pairB p.N p.r j hjN i ∈ S.1)
+  · obtain ⟨i, hi⟩ := huns
+    rw [applyFn_signedMode_of_unsplit_pair p j hj hjN i S hi,
+      (signedMode_eq_zero p.N p.r j p.hrN hj hjN S.1).mpr ⟨i, hi⟩]
+    ring
+  · have hsplit : ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ S.1) ↔
+        (pairB p.N p.r j hjN i ∈ S.1)) := fun i h => huns ⟨i, h⟩
+    rw [applyFn_subsetExchange_eq_reachSet_sum]
+    -- The summand vanishes at destinations with an unsplit pair.
+    have hzero (T : Membership p.N p.m)
+        (hT : ¬∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+          (pairB p.N p.r j hjN i ∈ T.1))) :
+        signedMode p.N p.r j p.hrN hj hjN T.1 = 0 := by
+      rw [signedMode_eq_zero]
+      simp only [not_forall] at hT
+      obtain ⟨i, hi⟩ := hT
+      exact ⟨i, not_not.mp hi⟩
+    have hsum : ∑ T ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S,
+        signedMode p.N p.r j p.hrN hj hjN T.1 =
+        ∑ T ∈ (ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+          (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+            (pairB p.N p.r j hjN i ∈ T.1))),
+          signedMode p.N p.r j p.hrN hj hjN T.1 := by
+      calc ∑ T ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S,
+            signedMode p.N p.r j p.hrN hj hjN T.1
+          = ∑ T ∈ ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S,
+              (if ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+                (pairB p.N p.r j hjN i ∈ T.1)) then signedMode p.N p.r j p.hrN hj hjN T.1
+                else 0) := by
+            refine Finset.sum_congr rfl (fun T _ => ?_)
+            by_cases hT : ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+              (pairB p.N p.r j hjN i ∈ T.1))
+            · simp [hT]
+            · simp [hT, hzero T hT]
+        _ = ∑ T ∈ (ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+            (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+              (pairB p.N p.r j hjN i ∈ T.1))),
+            signedMode p.N p.r j p.hrN hj hjN T.1 :=
+          (Finset.sum_filter _ _).symm
+    rw [hsum]
+    -- Factor the signed mode of each all-split destination.
+    have hfac : ∑ T ∈ (ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+        (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+          (pairB p.N p.r j hjN i ∈ T.1))),
+        signedMode p.N p.r j p.hrN hj hjN T.1 =
+        signedMode p.N p.r j p.hrN hj hjN S.1 *
+          ∑ T ∈ (ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+            (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+              (pairB p.N p.r j hjN i ∈ T.1))),
+            (-1 : Rat) ^ flipCount p.N p.r j p.hrN hj hjN S.1 T.1 := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl (fun T hT => ?_)
+      exact signedMode_eq_mul_pow_flipCount p.N p.r j p.hrN hj hjN S.1 T.1 hsplit
+        ((Finset.mem_filter.mp hT).2)
+    rw [hfac]
+    -- Regroup the sign sum by flip count (Membership version of the fiberwise
+    -- calc, mirroring `sum_neg_one_pow_flipCount_eq_sum_range_mul_card`).
+    have hmaps : ∀ T ∈ (ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+        (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+          (pairB p.N p.r j hjN i ∈ T.1))),
+        flipCount p.N p.r j p.hrN hj hjN S.1 T.1 ∈ Finset.range (j + 1) :=
+      fun T _ => Finset.mem_range.mpr
+        (Nat.lt_succ_of_le (flipCount_le p.N p.r j p.hrN hj hjN S.1 T.1))
+    have hregr : ∑ T ∈ (ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+        (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+          (pairB p.N p.r j hjN i ∈ T.1))),
+        (-1 : Rat) ^ flipCount p.N p.r j p.hrN hj hjN S.1 T.1 =
+        ∑ a ∈ Finset.range (j + 1), (-1 : Rat) ^ a *
+          (((ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+            (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+              (pairB p.N p.r j hjN i ∈ T.1)))).filter
+            (fun T => flipCount p.N p.r j p.hrN hj hjN S.1 T.1 = a)).card := by
+      calc ∑ T ∈ (ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+            (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+              (pairB p.N p.r j hjN i ∈ T.1))),
+          (-1 : Rat) ^ flipCount p.N p.r j p.hrN hj hjN S.1 T.1
+          = ∑ a ∈ Finset.range (j + 1),
+              ∑ T ∈ (ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+                (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+                  (pairB p.N p.r j hjN i ∈ T.1))) with
+                flipCount p.N p.r j p.hrN hj hjN S.1 T.1 = a,
+                (-1 : Rat) ^ flipCount p.N p.r j p.hrN hj hjN S.1 T.1 :=
+            (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+        _ = ∑ a ∈ Finset.range (j + 1),
+              ∑ T ∈ (ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+                (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+                  (pairB p.N p.r j hjN i ∈ T.1))) with
+                flipCount p.N p.r j p.hrN hj hjN S.1 T.1 = a,
+                (-1 : Rat) ^ a := by
+            refine Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun T hT => ?_))
+            rw [(Finset.mem_filter.mp hT).2]
+        _ = ∑ a ∈ Finset.range (j + 1),
+              (((ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+                (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+                  (pairB p.N p.r j hjN i ∈ T.1)))).filter
+                (fun T => flipCount p.N p.r j p.hrN hj hjN S.1 T.1 = a)).card *
+                (-1 : Rat) ^ a := by
+            refine Finset.sum_congr rfl (fun a _ => ?_)
+            rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+        _ = ∑ a ∈ Finset.range (j + 1), (-1 : Rat) ^ a *
+              (((ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+                (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+                  (pairB p.N p.r j hjN i ∈ T.1)))).filter
+                (fun T => flipCount p.N p.r j p.hrN hj hjN S.1 T.1 = a)).card := by
+            refine Finset.sum_congr rfl (fun a _ => mul_comm _ _)
+    rw [hregr]
+    -- Count each flip-count fibre: the triple bijection below `k`, empty above.
+    have hcard (a : Nat) :
+        (((ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+          (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+            (pairB p.N p.r j hjN i ∈ T.1)))).filter
+          (fun T => flipCount p.N p.r j p.hrN hj hjN S.1 T.1 = a)).card =
+        if a ≤ p.k then
+          Nat.choose j a * Nat.choose (p.m - j) (p.k - a) *
+            Nat.choose (p.N - p.m - j) (p.k - a)
+        else 0 := by
+      split
+      · rename_i ha
+        rw [Finset.filter_filter,
+          card_filter_reachSet_flipCount_eq p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm
+            p.hknm p.r j p.hrN hj hjN S hsplit a ha]
+      · rename_i ha
+        rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+        intro T hT hfeq
+        have hTsplit : ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+            (pairB p.N p.r j hjN i ∈ T.1)) :=
+          (Finset.mem_filter.mp hT).2
+        have hle : flipCount p.N p.r j p.hrN hj hjN S.1 T.1 ≤ p.k :=
+          flipCount_le_k p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm p.r j p.hrN hj hjN
+            S T (Finset.mem_filter.mp hT).1 hsplit hTsplit
+        omega
+    -- Recognise the regrouped sum as the eigenvalue numerator.
+    have hsum2 : ∑ a ∈ Finset.range (j + 1), (-1 : Rat) ^ a *
+        (((ReachSet p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S).filter
+          (fun T => ∀ i : Fin j, ¬((pairA p.N p.r j p.hrN hj i ∈ T.1) ↔
+            (pairB p.N p.r j hjN i ∈ T.1)))).filter
+          (fun T => flipCount p.N p.r j p.hrN hj hjN S.1 T.1 = a)).card =
+        ∑ a ∈ Finset.range (j + 1), blEigenvalueSummand p.N p.m p.k j a := by
+      refine Finset.sum_congr rfl (fun a _ => ?_)
+      rw [hcard, blEigenvalueSummand]
+      by_cases ha : a ≤ p.k <;> simp [ha] <;> push_cast <;> ring
+    rw [hsum2, blEigenvalue, transitionDenominator,
+      Nat.cast_mul, div_eq_mul_inv]
+    ring
 
 end FiniteDeck
 end Shufflemath
