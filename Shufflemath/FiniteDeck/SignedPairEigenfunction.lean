@@ -852,5 +852,60 @@ theorem reconstructPile_reach
       hAcard, hBRcard]
     omega
 
+/-- **Reconstructed pile has size `m`.**  The reconstructed destination is a
+valid membership: its cardinality is `m`, since it is the disjoint union of
+`S \ (pairInSet(A) ∪ BL)` (size `m - k`) and `pairPartner(A) ∪ BR` (size `k`). -/
+theorem reconstructPile_card
+    (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
+    (r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N)) (hScard : S.card = m)
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (a : Nat) (ha : a ≤ k)
+    (A : Finset (Fin j)) (hA : A ∈ Finset.powersetCard a Finset.univ)
+    (BL : Finset (Fin N))
+    (hBL : BL ∈ Finset.powersetCard (k - a) (S \ pairCards N r j hr hj hjN))
+    (BR : Finset (Fin N))
+    (hBR : BR ∈ Finset.powersetCard (k - a) ((Finset.univ \ S) \ pairCards N r j hr hj hjN)) :
+    (reconstructPile N r j hr hj hjN S A BL BR).card = m := by
+  have hBLsub : BL ⊆ S \ pairCards N r j hr hj hjN := (Finset.mem_powersetCard.mp hBL).1
+  have hBRsub : BR ⊆ (Finset.univ \ S) \ pairCards N r j hr hj hjN :=
+    (Finset.mem_powersetCard.mp hBR).1
+  rcases reconstructPile_reach N m k hm hk hkm r j hr hj hjN S hScard hS a ha A hA BL hBL BR hBR
+    with ⟨hreachL, hreachR⟩
+  have hXcard : (A.image (pairInSet N r j hr hj hjN S) ∪ BL).card = k := by
+    have hsl : S \ reconstructPile N r j hr hj hjN S A BL BR =
+        A.image (pairInSet N r j hr hj hjN S) ∪ BL :=
+      reconstructPile_sdiff_left N r j hr hj hjN S hS A BL BR hBLsub hBRsub
+    rw [← hsl]
+    exact hreachL
+  have hYcard : (A.image (pairPartner N r j hr hj hjN S) ∪ BR).card = k := by
+    have hsr : reconstructPile N r j hr hj hjN S A BL BR \ S =
+        A.image (pairPartner N r j hr hj hjN S) ∪ BR :=
+      reconstructPile_sdiff_right N r j hr hj hjN S hS A BL BR hBLsub hBRsub
+    rw [← hsr]
+    exact hreachR
+  have hXsubS : A.image (pairInSet N r j hr hj hjN S) ∪ BL ⊆ S := by
+    apply Finset.union_subset
+    · exact pairInSet_image_subset N r j hr hj hjN S hS A
+    · intro y hy
+      exact (Finset.mem_sdiff.mp (hBLsub hy)).1
+  have hdisj : Disjoint (S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL))
+      (A.image (pairPartner N r j hr hj hjN S) ∪ BR) := by
+    rw [Finset.disjoint_left]
+    intro x hx1 hx2
+    have hxS : x ∈ S := (Finset.mem_sdiff.mp hx1).1
+    have hYsub : A.image (pairPartner N r j hr hj hjN S) ∪ BR ⊆ Finset.univ \ S := by
+      apply Finset.union_subset
+      · exact pairPartner_image_subset_compl N r j hr hj hjN S hS A
+      · intro y hy
+        exact (Finset.mem_sdiff.mp (hBRsub hy)).1
+    exact (Finset.mem_sdiff.mp (hYsub hx2)).2 hxS
+  have hrecon : reconstructPile N r j hr hj hjN S A BL BR =
+      (S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL)) ∪
+      (A.image (pairPartner N r j hr hj hjN S) ∪ BR) := rfl
+  rw [hrecon, Finset.card_union_of_disjoint hdisj,
+    Finset.card_sdiff_of_subset hXsubS, hYcard, hScard, hXcard]
+  exact Nat.sub_add_cancel hk
+
 end FiniteDeck
 end Shufflemath
