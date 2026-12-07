@@ -135,6 +135,36 @@ name(s), quantified assumptions, build/test command + result, and reviewed HEAD.
 | UPSTREAM-CONTRIB-LAZY | PR-ready upstream contribution prepared locally for a reusable theorem missing upstream: general η-lazy mixture of a kernel (contract §7 "Prepare contributions locally"; no submission without operator authorization) | **DONE** (local only, NOT submitted) | `dev/upstream-contrib/lazy-kernel-mix.lean` + `dev/upstream-contrib/README.md`: `lazyKernelMix` generalizes `lazyKernel` to `η ∈ [0,1]`; all declarations proved against pinned Tau Ceti (`lake env lean dev/upstream-contrib/lazy-kernel-mix.lean` → zero errors, zero `sorry`): Markov property, endpoints, transition-matrix identity `(1-η) • P + η • 1`, eigenvalue movement `l ↦ (1-η)l + η`, exact invariance/detailed-balance preservation for `η < 1`; upstream conventions mirrored from `Lazy.lean`; local compatibility layer documented in `Shufflemath/FiniteDeck/ImperfectMixture.lean` until upstream availability |
 | UPSTREAM-SUSTAINABILITY | Maintainable process for benefiting from future Tau Ceti improvements (contract §8): pinned versions, upstream declarations used, local compatibility adapters, replaceable local theorems, known gaps + proposed contributions, upgrade-testing commands; controlled upgrade procedure; integration-boundary inspection | **DONE** | `docs/planning/upstream-contributions.md` §1 (pins, official-repo-only policy), §2 (reuse record: 17 bridge theorems + screened spectral declarations), §3 (local-math candidate/replaceability table), §4 (contributions #1 drafted, #2/#3 identified), §5 (upgrade-testing commands), §6.1 (compatibility-adapter register with replacement conditions), §6.2 (gap register G1–G3), §6.3 (controlled upgrade procedure: isolation-first, 6 steps, rollback), §6.4 (integration-boundary inspection); tooling: `dev/tauceti-integration/bootstrap_deps.sh` + `prepare_probe.py` prepare/verify-manifest (documented in `dev/tauceti-integration/README.md`) |
 
+## J. Final repository-wide assessment (task 10; contract §12)
+
+Fresh assessment at the final candidate revision, checked against the original
+completion contract checklist (not against the task list or prior closures).
+Reproducible evidence: `docs/planning/final-verification-manifest.md`.
+
+| Contract §12 requirement | Status | Evidence (manifest row) |
+|---|---|---|
+| Every actionable in-scope obligation completed with adequate semantic evidence | DONE | ledger sections A–I; only standing `NOTEBOOK-HONESTY` discipline row open (evidenced throughout) |
+| Both operator-owned acceptance suites pass; original fixtures unchanged | DONE | manifest rows 3–4; fixture-integrity rows (§2: unchanged since `5f4dcb1` / `484598e`) |
+| Canonical Lean library builds with pinned Tau Ceti | DONE | manifest row 1 (`lake build Shufflemath`, 18759 jobs) |
+| All required Lean consumers and verification targets compile | DONE | manifest row 2 (`verify_next_phase.sh`, exit 0) |
+| Headline declarations satisfy intended quantified statements and trust requirements | DONE | operator suite axiom profiles (row 3: `mixed_cost` axiom-free; `native_decide` only in documented q3/mixed-boundary proofs); GLLA full-tier audit on `complete_goal` |
+| Independent spectral checker passes | DONE | manifest row 5 (566 configurations PASS) |
+| All applicable production Python tests pass | DONE | manifest rows 2, 12 (299 + 4 adversarial) |
+| Measurement/optimization/recommendation workflows function end to end | DONE | manifest rows 7–10 (recommend CLI, mixed-k search, budget optimizer, quality-data interface) |
+| Required visualizations render and export successfully | DONE | manifest row 6 (31 tests) + recorded closure artifact set (1017 MP4s; fresh full re-render not re-run — compute-bound, recorded honestly) |
+| Documentation accurately describes the final implemented system | DONE | README campaign section refreshed at `57f10c8`; inventory + manifest current |
+| Tau Ceti interoperability and dependency-upgrade procedures documented and tested | DONE | tasks 8–9; manifest row 13 (probe tests OK); `dev/tauceti-integration/README.md` |
+| Reusable local mathematical developments assessed for upstream contribution | DONE | task 8; `docs/planning/upstream-contributions.md` §3–§4 (contribution #1 drafted, fully proved, NOT submitted) |
+| Fresh adversarial semantic audit actively attempts falsification | DONE | manifest row 12 (independent exact enumeration; no bound violation); row 5 (566-config checker); GLLA dedicated falsification round on `complete_goal` |
+| Reproducible final verification manifest | DONE | `docs/planning/final-verification-manifest.md` (commands, results, pins, revision) |
+
+**Assessment conclusion:** the repository is complete against the selected
+dependency revision (`6a08df5`); completion does not depend on any unmerged
+upstream work. Remaining non-blocking items are recorded honestly: the deeper
+deck-level `U D_i H = Q_i U` identity (R1 residue) and G9 higher-mode
+spectral/mixing-time lower bounds remain open research questions, explicitly
+out of the finite constructive scope (roadmap T8 §4.2).
+
 ## Freeze list (baseline obligations; do not narrow)
 
 The following baseline obligations are frozen from the contract and original source documents
