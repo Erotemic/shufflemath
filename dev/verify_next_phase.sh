@@ -141,7 +141,11 @@ lake build \
   Shufflemath.FiniteDeck.SixCardWitness \
   Shufflemath.FiniteDeck.PhysicalBiasedBridge \
   Shufflemath.FiniteDeck.PhysicalFixedPair \
-  Shufflemath.FiniteDeck.HeterogeneousSchedule
+  Shufflemath.FiniteDeck.HeterogeneousSchedule \
+  Shufflemath.FiniteDeck.SignedPairSpectrum \
+  Shufflemath.FiniteDeck.SignedPairEigenfunction \
+  Shufflemath.FiniteDeck.ImperfectMixture \
+  Shufflemath.BernoulliLaplaceSpectrum
 
 if [[ "${1:-}" == "--pair" ]]; then
   lake build Shufflemath.BernoulliLaplace
