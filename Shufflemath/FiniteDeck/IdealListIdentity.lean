@@ -152,6 +152,47 @@ theorem cutPick_obs_square (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
   have h := fixedPositionSwap_afterReset_obs_square P hP c.i c.j c.k c.hij c.hki c.hkj c.z
   exact h
 
+/-- **R1 fiber-cut-reset cancellation.**  For an arbitrary partition `P` and cut
+pick `c`, pushing a uniform fiber sample through the swap and then the source
+reset equals the allocation-level exchange followed by the fiber law:
+
+`(U;D);H = Q;U`.
+
+This is the associativity cancellation behind the R1 closure.  It says the
+reset `H = O;U` commutes past the swap at the cost of replacing the
+deterministic deck swap `D` by the allocation-level exchange `Q`, using
+`U;O = I` (the uniform fiber law is a left inverse of observation).  No new
+combinatorics: it is the observation square `cutPick_obs_square`
+reassociated with `sourceIdealResetKernel_eq_obs_fiberLaw` and
+`FiberDisintegration.fiberLaw_recovers`. -/
+theorem fiber_cut_reset (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
+    (c : CutPick P) :
+    FiniteKernel.comp (FiniteKernel.comp (fiberLawKernel P hP) (cutPickSwapKernel P hP c))
+      (sourceIdealResetKernel P hP) =
+    FiniteKernel.comp (cutPickExchKernel P hP c) (fiberLawKernel P hP) := by
+  let U := fiberLawKernel P hP
+  let O := obsAllocKernel P hP
+  let H := sourceIdealResetKernel P hP
+  let D := cutPickSwapKernel P hP c
+  let Q := cutPickExchKernel P hP c
+  have hH : H = FiniteKernel.comp O U := sourceIdealResetKernel_eq_obs_fiberLaw P hP
+  have hUO : FiniteKernel.comp U O = FiniteKernel.identity :=
+    FiberDisintegration.fiberLaw_recovers (obsAlloc P hP) (obsAlloc_surj P hP)
+  have hUH : FiniteKernel.comp U H = U := by
+    rw [hH, ← FiniteKernel.comp_assoc, hUO, FiniteKernel.comp_id_left]
+  have hsquare : FiniteKernel.comp (FiniteKernel.comp H D) O = FiniteKernel.comp O Q :=
+    cutPick_obs_square P hP c
+  have hUDO : FiniteKernel.comp (FiniteKernel.comp U D) O = Q := by
+    calc
+      _ = FiniteKernel.comp U (FiniteKernel.comp D O) := FiniteKernel.comp_assoc _ _ _
+      _ = FiniteKernel.comp (FiniteKernel.comp U H) (FiniteKernel.comp D O) := by rw [hUH]
+      _ = FiniteKernel.comp U (FiniteKernel.comp (FiniteKernel.comp H D) O) := by
+        simp only [FiniteKernel.comp_assoc]
+      _ = FiniteKernel.comp U (FiniteKernel.comp O Q) := by rw [hsquare]
+      _ = Q := by rw [← FiniteKernel.comp_assoc, hUO, FiniteKernel.comp_id_left]
+  change FiniteKernel.comp (FiniteKernel.comp U D) H = FiniteKernel.comp Q U
+  rw [hH, ← FiniteKernel.comp_assoc, hUDO]
+
 /-- **The generic ideal cut-list identity.**  For every finite list of legal
 fixed-position picks (heterogeneous piles, sizes, and subsets allowed),
 

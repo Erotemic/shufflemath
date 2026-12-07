@@ -160,10 +160,14 @@ Reproducible evidence: `docs/planning/final-verification-manifest.md`.
 
 **Assessment conclusion:** the repository is complete against the selected
 dependency revision (`6a08df5`); completion does not depend on any unmerged
-upstream work. Remaining non-blocking items are recorded honestly: the deeper
-deck-level `U D_i H = Q_i U` identity (R1 residue) and G9 higher-mode
-spectral/mixing-time lower bounds remain open research questions, explicitly
-out of the finite constructive scope (roadmap T8 §4.2).
+upstream work. The deck-level `U D_i H = Q_i U` identity formerly recorded as
+the "R1 residue" open research question is now settled by the associativity
+cancellation `fiber_cut_reset` (`Shufflemath/FiniteDeck/IdealListIdentity.lean`):
+it reassociates the observation square `cutPick_obs_square` with the reset
+decomposition `sourceIdealResetKernel_eq_obs_fiberLaw` and the left-inverse law
+`fiberLaw_recovers`, requiring no new combinatorics. G9 higher-mode
+spectral/mixing-time bounds are in scope under the active completion work orders
+and are tracked there, not deferred as research residue.
 
 ## Freeze list (baseline obligations; do not narrow)
 
