@@ -1458,5 +1458,135 @@ theorem fwd_reconstructPile_eq
         ⟨Finset.mem_union.mpr (Or.inr hxB), (Finset.mem_sdiff.mp (hBRsub hxB)).2⟩
   simp [h1, h2, h3]
 
+/-- **Case-2 fibre count.**  The number of reachable destinations `T` of a
+`k`-exchange from `S` in which every pair stays split and exactly `a` pairs flip
+is
+
+    C(j, a) · C(m - j, k - a) · C(N - m - j, k - a).
+
+The bijection sends `T` to `(A, BL, BR)` where `A` is the flip set and `BL`,
+`BR` are the unpaired departure/arrival sets; the inverse reconstructs the pile.
+This is the counting input to the Case-2 eigenvalue formula. -/
+theorem card_filter_reachSet_flipCount_eq
+    (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
+    (r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Membership N m)
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S.1) ↔ (pairB N r j hjN i ∈ S.1)))
+    (a : Nat) (ha : a ≤ k) :
+    ((ReachSet N m k hm hk hkm S).filter
+      (fun T => (∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T.1) ↔ (pairB N r j hjN i ∈ T.1))) ∧
+        flipCount N r j hr hj hjN S.1 T.1 = a)).card =
+      Nat.choose j a * Nat.choose (m - j) (k - a) * Nat.choose (N - m - j) (k - a) := by
+  have hcardA : ((Finset.univ : Finset (Fin j)).powersetCard a).card = Nat.choose j a := by
+    simp [Finset.card_powersetCard]
+  have hcardBL : ((S.1 \ pairCards N r j hr hj hjN).powersetCard (k - a)).card =
+      Nat.choose (m - j) (k - a) := by
+    simp [Finset.card_powersetCard, card_freeS N r j hr hj hjN S.1 hS, S.2]
+  have hcardBR : (((Finset.univ \ S.1) \ pairCards N r j hr hj hjN).powersetCard (k - a)).card =
+      Nat.choose (N - m - j) (k - a) := by
+    simp [Finset.card_powersetCard, card_freeOut N m r j hr hj hjN S.1 S.2 hS]
+  have hbij : ((ReachSet N m k hm hk hkm S).filter
+      (fun T => (∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T.1) ↔ (pairB N r j hjN i ∈ T.1))) ∧
+        flipCount N r j hr hj hjN S.1 T.1 = a)).card =
+      ((Finset.univ : Finset (Fin j)).powersetCard a ×ˢ
+        ((S.1 \ pairCards N r j hr hj hjN).powersetCard (k - a) ×ˢ
+          ((Finset.univ \ S.1) \ pairCards N r j hr hj hjN).powersetCard (k - a))).card := by
+    let fwd (T : Membership N m)
+        (hT : T ∈ (ReachSet N m k hm hk hkm S).filter
+          (fun T => (∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T.1) ↔ (pairB N r j hjN i ∈ T.1))) ∧
+            flipCount N r j hr hj hjN S.1 T.1 = a)) :
+        Finset (Fin j) × (Finset (Fin N) × Finset (Fin N)) :=
+      (Finset.univ.filter (fun i : Fin j => pairInSet N r j hr hj hjN S.1 i ∉ T.1),
+        ((S.1 \ T.1) \ pairCards N r j hr hj hjN, (T.1 \ S.1) \ pairCards N r j hr hj hjN))
+    let inv (p : Finset (Fin j) × (Finset (Fin N) × Finset (Fin N)))
+        (hp : p ∈ (Finset.univ : Finset (Fin j)).powersetCard a ×ˢ
+          ((S.1 \ pairCards N r j hr hj hjN).powersetCard (k - a) ×ˢ
+            ((Finset.univ \ S.1) \ pairCards N r j hr hj hjN).powersetCard (k - a))) :
+        Membership N m :=
+      ⟨reconstructPile N r j hr hj hjN S.1 p.1 p.2.1 p.2.2,
+        reconstructPile_card N m k hm hk hkm r j hr hj hjN S.1 S.2 hS a ha
+          p.1 ((Finset.mem_product.mp hp).1)
+          p.2.1 ((Finset.mem_product.mp (Finset.mem_product.mp hp).2).1)
+          p.2.2 ((Finset.mem_product.mp (Finset.mem_product.mp hp).2).2)⟩
+    refine Finset.card_bij' fwd inv ?_ ?_ ?_ ?_
+    · -- hi: forward map lands in the target
+      intro T hT
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hT
+      rcases hT with ⟨hReach, hsplit, hflip⟩
+      simp only [ReachSet, Finset.mem_filter, Finset.mem_univ, true_and] at hReach
+      rcases hReach with ⟨hLeave, hEnter⟩
+      have hAcard : (Finset.univ.filter (fun i : Fin j =>
+          pairInSet N r j hr hj hjN S.1 i ∉ T.1)).card = a := by
+        rw [← flipCount_eq_card_pairInSet_filter N r j hr hj hjN S.1 T.1 hS hsplit, hflip]
+      simp only [Finset.mem_product]
+      constructor
+      · rw [Finset.mem_powersetCard]
+        exact ⟨fun x _ => Finset.mem_univ x, hAcard⟩
+      · constructor
+        · rw [Finset.mem_powersetCard]
+          constructor
+          · intro x hx
+            have hx1 : x ∈ S.1 \ T.1 := (Finset.mem_sdiff.mp hx).1
+            exact Finset.mem_sdiff.mpr ⟨(Finset.mem_sdiff.mp hx1).1, (Finset.mem_sdiff.mp hx).2⟩
+          · rw [Finset.card_sdiff, Finset.inter_comm,
+              sdiff_inter_pairCards_eq_image N r j hr hj hjN S.1 T.1 hS hsplit,
+              Finset.card_image_of_injective _ (pairInSet_injective N r j hr hj hjN S.1),
+              hAcard, hLeave]
+        · rw [Finset.mem_powersetCard]
+          constructor
+          · intro x hx
+            have hx1 : x ∈ T.1 \ S.1 := (Finset.mem_sdiff.mp hx).1
+            exact Finset.mem_sdiff.mpr
+              ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, (Finset.mem_sdiff.mp hx1).2⟩,
+                (Finset.mem_sdiff.mp hx).2⟩
+          · rw [Finset.card_sdiff, Finset.inter_comm,
+              sdiff_inter_pairCards_eq_image_partner N r j hr hj hjN S.1 T.1 hS hsplit,
+              Finset.card_image_of_injective _ (pairPartner_injective N r j hr hj hjN S.1),
+              hAcard, hEnter]
+    · -- hj: inverse map lands in the source
+      intro p hp
+      have hp1 : p.1 ∈ (Finset.univ : Finset (Fin j)).powersetCard a :=
+        (Finset.mem_product.mp hp).1
+      have hp2 : p.2 ∈ (S.1 \ pairCards N r j hr hj hjN).powersetCard (k - a) ×ˢ
+          ((Finset.univ \ S.1) \ pairCards N r j hr hj hjN).powersetCard (k - a) :=
+        (Finset.mem_product.mp hp).2
+      have hp21 : p.2.1 ∈ (S.1 \ pairCards N r j hr hj hjN).powersetCard (k - a) :=
+        (Finset.mem_product.mp hp2).1
+      have hp22 : p.2.2 ∈ ((Finset.univ \ S.1) \ pairCards N r j hr hj hjN).powersetCard (k - a) :=
+        (Finset.mem_product.mp hp2).2
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · simp only [ReachSet, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact reconstructPile_reach N m k hm hk hkm r j hr hj hjN S.1 S.2 hS a ha
+          p.1 hp1 p.2.1 hp21 p.2.2 hp22
+      · constructor
+        · exact reconstructPile_split N m k hm hk hkm r j hr hj hjN S.1 S.2 hS a ha
+            p.1 hp1 p.2.1 hp21 p.2.2 hp22
+        · exact reconstructPile_flipCount N m k hm hk hkm r j hr hj hjN S.1 S.2 hS a ha
+            p.1 hp1 p.2.1 hp21 p.2.2 hp22
+    · -- left inverse
+      intro T hT
+      have hsplit : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T.1) ↔ (pairB N r j hjN i ∈ T.1)) :=
+        (Finset.mem_filter.mp hT).2.1
+      dsimp only [fwd, inv]
+      refine Subtype.ext ?_
+      exact reconstructPile_eq_of_flipData N m k hm hk hkm r j hr hj hjN S.1 T.1 hS hsplit
+    · -- right inverse
+      intro p hp
+      have hp1 : p.1 ∈ (Finset.univ : Finset (Fin j)).powersetCard a :=
+        (Finset.mem_product.mp hp).1
+      have hp2 : p.2 ∈ (S.1 \ pairCards N r j hr hj hjN).powersetCard (k - a) ×ˢ
+          ((Finset.univ \ S.1) \ pairCards N r j hr hj hjN).powersetCard (k - a) :=
+        (Finset.mem_product.mp hp).2
+      have hp21 : p.2.1 ∈ (S.1 \ pairCards N r j hr hj hjN).powersetCard (k - a) :=
+        (Finset.mem_product.mp hp2).1
+      have hp22 : p.2.2 ∈ ((Finset.univ \ S.1) \ pairCards N r j hr hj hjN).powersetCard (k - a) :=
+        (Finset.mem_product.mp hp2).2
+      dsimp only [fwd, inv]
+      exact fwd_reconstructPile_eq N m k hm hk hkm r j hr hj hjN S.1 hS a ha
+        p.1 hp1 p.2.1 hp21 p.2.2 hp22
+  rw [hbij, Finset.card_product, Finset.card_product, hcardA, hcardBL, hcardBR]
+  exact (Nat.mul_assoc _ _ _).symm
+
 end FiniteDeck
 end Shufflemath
