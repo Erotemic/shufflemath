@@ -43,7 +43,8 @@ kernels. Targeted imports only:
   `dist_tv_eq_tvDist_div_two` accounts explicitly for the 1/2 normalization
   difference).
 
-Bridge theorems (all proved, `Shufflemath/TauCetiBridge.lean`):
+Bridge theorems (all proved, `Shufflemath/TauCetiBridge.lean`; 16 theorems +
+3 measurable-space instances):
 `toMeasure_univ`, `toMeasure_real_singleton`, `toKernel_apply`,
 `toKernel_real_singleton`, `toPMF_pointMass`, `toKernel_deterministic`,
 `toKernel_identity`, `toPMF_bind`, `toMeasure_apply`, `toKernel_comp`,

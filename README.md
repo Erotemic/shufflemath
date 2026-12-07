@@ -103,6 +103,27 @@ compiled/exact-rational-verified since the last README update:
   rendered (`make study`), glossary deck rendered in dark + light with handout
   export (`renders/shufflemath-glossary{,-light}.{html,pdf,handout.pdf}`), all
   lint/test/preflight green (31 tests). Render artifacts are gitignored by design.
+- **Repository-final-completion campaign (goal `20261205193012-08s885`,
+  tasks 1–9 landed):** pinned Tau Ceti dependency (`6a08df5`, official repo
+  only, no local checkouts) with the production interoperability bridge
+  (`Shufflemath/TauCetiBridge.lean`: 16 preservation theorems + 3 measurable
+  instances over exact `Dist`/`FiniteKernel` ↔ Tau Ceti kernels, including
+  the TV-convention bridge `dist_tv_eq_tvDist_div_two`); the G9 finite
+  spectral Lean development (`Shufflemath/BernoulliLaplaceSpectrum.lean`,
+  `FiniteDeck/SignedPairEigenfunction.lean`, `SignedPairSpectrum.lean`,
+  `ImperfectMixture.lean`, `IdealListIdentity.lean`) with exact-rational
+  oracles and the independent spectral checker
+  (`dev/tauceti-integration/check_spectrum.py`: 566 configurations PASS);
+  operator perturbation applicability analysis
+  (`docs/planning/proof-strategies/2026-12-06-perturbation-applicability.md`);
+  the §9 obligation sweep (quality-data interface, histogram/optimizer/
+  certificate surfaces); the PR-ready upstream contribution draft
+  (`dev/upstream-contrib/lazy-kernel-mix.lean` — general η-lazy mixture,
+  fully proved locally, NOT submitted without operator authorization); and
+  the dependency-sustainability process
+  (`docs/planning/upstream-contributions.md`). Task 10 (final repository
+  acceptance: fresh assessment, verification manifest, adversarial
+  falsification) is the remaining campaign step.
 
 **Still open / not claimed:** a universal actual-TV optimum (out of scope);
 the deeper deck-level `U D_i H = Q_i U` identity — ideal reset vs deterministic
