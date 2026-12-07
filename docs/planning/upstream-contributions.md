@@ -151,8 +151,70 @@ when its benefits justify the compatibility and verification costs; the
 production tree stays complete against the selected pin, and completion never
 depends on unmerged upstream work.
 
-## 6. Ledger cross-reference
+## 6. Dependency sustainability process (contract §8)
 
-Rows `UPSTREAM-INVENTORY` (this document) and `UPSTREAM-CONTRIB-LAZY`
-(contribution #1) are recorded in
-`docs/planning/final-repository-acceptance.md` §I.
+### 6.1 Local compatibility adapters
+
+| Adapter | Location | What it bridges | Replacement condition |
+|---|---|---|---|
+| Interoperability bridge | `Shufflemath/TauCetiBridge.lean` | Exact `Dist`/`FiniteKernel` ↔ Tau Ceti `Kernel`/Mathlib `PMF` (masses, normalization, composition orientation, pushforward, stationarity, detailed balance, TV convention) | None planned — this is the production interop layer required by contract §3, not a temporary shim |
+| Deck σ-algebra instances | `Shufflemath/TauCetiBridge.lean` (`instMeasurableSpaceDeckPerm`, `instMeasurableSingletonClassDeckPerm`, …) | Canonical discrete σ-algebra + measurable singletons for deck types, which upstream does not provide | Upstream adds measurable-space instances for permutation/deck types |
+| Lazy-mixture eigenvalue relation | `Shufflemath/FiniteDeck/ImperfectMixture.lean` (`applyFn_signedMode_lazyMixtureKernel`) | Exact eigenvalue relation for the η-lazy mixture used by the imperfect-shuffle models | Upstream merges contribution #1 (`lazyKernelMix`); then switch to the upstream theorem and shrink the local module |
+| Exact-rational spectral development | `Shufflemath/BernoulliLaplaceSpectrum.lean`, `FiniteDeck/SignedPairEigenfunction.lean`, `SignedPairSpectrum.lean` | BL two-pile spectrum via Krawtchouk/association-scheme route in executable exact arithmetic | Upstream develops compiled association-scheme/orthogonal-polynomial theory (gap G2); does not block completion |
+| Declaration-existence screen | `dev/tauceti-integration/prepare_probe.py` (`MODULES`) | Confirms each upstream declaration Shufflemath relies on is present at a candidate pin | Keep current; extend whenever production code adds an upstream dependency |
+
+### 6.2 Known upstream gaps at the pin (register)
+
+| Gap | Description | Disposition |
+|---|---|---|
+| G1 | No general η-lazy mixture; `lazyKernel` is weight-1/2 only | Contribution #1 drafted (§4); local compatibility layer retained until merge |
+| G2 | No compiled Johnson/Hahn/association-scheme theorems | BL spectrum stays local (exact rational); research-level candidate #3, deferred — not a completion dependency |
+| G3 | No uniform-fiber-disintegration left-inverse in upstream conventions | Candidate #2 identified (§4); formulation pass pending |
+
+(Not gaps: the Davis–Kahan and Yu–Wang–Samworth perturbation results are
+upstream contributions already present at the pin and used by the
+imperfect-shuffle robustness program, contract §6.)
+
+### 6.3 Controlled dependency-upgrade procedure
+
+Triggers (any one suffices to *consider* an upgrade; never upgrade to chase
+HEAD):
+
+1. An upstream theorem replaces a substantial local compatibility adapter
+   (§6.1), reducing local work or strengthening a production claim.
+2. A new upstream result directly strengthens a production spectral/mixing
+   obligation.
+3. A toolchain or manifest compatibility repair is required.
+
+Procedure (isolation first; production untouched until step 5 is green):
+
+1. Fresh clone of the **official** repository at the candidate SHA (no local
+   checkouts, no mirrors — operator policy).
+2. `python3 dev/tauceti-integration/prepare_probe.py prepare --upstream
+   <clone> --rev <candidate-sha> --output <scratch-probe> --find-exact` —
+   generates an isolated Lake project, records pins, screens the `MODULES`
+   declarations for existence at the candidate revision.
+3. `python3 dev/tauceti-integration/prepare_probe.py verify-manifest --probe
+   <scratch-probe>` — checks the resolved manifest and toolchain match the plan.
+4. Build the scratch probe and run its import checks there (never in the
+   production checkout).
+5. Only if 2–4 are green: update the production pin, then run
+   `lake exe cache get`, `lake build Shufflemath`,
+   `bash dev/verify_next_phase.sh`, and `bash dev/operator_acceptance/run.sh`.
+6. Rollback: revert the pin commit; the previous pin remains reproducible
+   from the public caches.
+
+### 6.4 Integration-boundary inspection
+
+At each meaningful mathematical integration boundary (new spectral result, new
+kernel family, perturbation application, or upstream-contribution landing),
+re-run the `MODULES` declaration screen against the current pin and record any
+newly available relevant results — or new gaps — in this document before
+proceeding. This keeps the reuse record (§2) and gap register (§6.2) current
+without continuously chasing upstream HEAD.
+
+## 7. Ledger cross-reference
+
+Rows `UPSTREAM-INVENTORY` (this document), `UPSTREAM-CONTRIB-LAZY`
+(contribution #1), and `UPSTREAM-SUSTAINABILITY` (the §6 process) are recorded
+in `docs/planning/final-repository-acceptance.md` §I.
