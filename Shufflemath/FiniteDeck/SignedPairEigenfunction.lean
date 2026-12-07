@@ -1588,5 +1588,73 @@ theorem card_filter_reachSet_flipCount_eq
   rw [hbij, Finset.card_product, Finset.card_product, hcardA, hcardBL, hcardBR]
   exact (Nat.mul_assoc _ _ _).symm
 
+/-- **Flip-count bound (`a > k` fibres vanish).**  For a reachable destination
+`T` of a `k`-exchange from an all-split source `S` in which every pair also
+stays split, at most `k` pairs flip.  Each flipping pair contributes its
+source-side member `pairInSet S i`, which must leave `S` (lie in `S \ T`), and
+`pairInSet` is injective while `|S \ T| = k`.  This makes the `a > k` fibres of
+the Case-2 flip-count regrouping empty. -/
+theorem flipCount_le_k (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
+    (r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S T : Membership N m) (hT : T ∈ ReachSet N m k hm hk hkm S)
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S.1) ↔ (pairB N r j hjN i ∈ S.1)))
+    (hTsplit : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T.1) ↔ (pairB N r j hjN i ∈ T.1))) :
+    flipCount N r j hr hj hjN S.1 T.1 ≤ k := by
+  -- `|S \ T| = k` from the ReachSet membership.
+  have hST : (S.1 \ T.1).card = k := ((Finset.mem_filter.mp hT).2).1
+  -- The flip set, mapped by `pairInSet S.1`, lands in `S \ T`.
+  have hsub : Finset.image (pairInSet N r j hr hj hjN S.1)
+      (Finset.univ.filter
+        (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T.1) = (pairA N r j hr hj i ∈ S.1)))) ⊆
+      S.1 \ T.1 := by
+    intro x hx
+    rw [Finset.mem_image] at hx
+    rcases hx with ⟨i, hi, rfl⟩
+    have hflip : ¬((pairA N r j hr hj i ∈ T.1) = (pairA N r j hr hj i ∈ S.1)) :=
+      (Finset.mem_filter.mp hi).2
+    rw [Finset.mem_sdiff]
+    constructor
+    · exact pairInSet_mem_of_split N r j hr hj hjN S.1 i (hS i)
+    · by_cases hA : pairA N r j hr hj i ∈ S.1
+      · have e : pairInSet N r j hr hj hjN S.1 i = pairA N r j hr hj i := by
+          simp [pairInSet, hA]
+        rw [e]
+        intro hAT
+        exact hflip (propext (⟨fun _ => hA, fun _ => hAT⟩ :
+          (pairA N r j hr hj i ∈ T.1) ↔ (pairA N r j hr hj i ∈ S.1)))
+      · have hb : pairB N r j hjN i ∈ S.1 := by
+          by_contra hb
+          exact hS i (⟨fun h => absurd h hA, fun h => absurd h hb⟩ :
+            (pairA N r j hr hj i ∈ S.1) ↔ (pairB N r j hjN i ∈ S.1))
+        have e : pairInSet N r j hr hj hjN S.1 i = pairB N r j hjN i := by
+          simp [pairInSet, hA]
+        rw [e]
+        have hAT : pairA N r j hr hj i ∈ T.1 := by
+          by_contra hAT
+          exact hflip (propext (⟨fun h => absurd h hAT, fun h => absurd h hA⟩ :
+            (pairA N r j hr hj i ∈ T.1) ↔ (pairA N r j hr hj i ∈ S.1)))
+        intro hBT
+        exact hTsplit i (⟨fun _ => hBT, fun _ => hAT⟩ :
+          (pairA N r j hr hj i ∈ T.1) ↔ (pairB N r j hjN i ∈ T.1))
+  -- `pairInSet S.1` is injective, so the image has the same cardinality.
+  have himage : (Finset.image (pairInSet N r j hr hj hjN S.1)
+      (Finset.univ.filter
+        (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T.1) = (pairA N r j hr hj i ∈ S.1))))).card =
+      (Finset.univ.filter
+        (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T.1) = (pairA N r j hr hj i ∈ S.1)))).card :=
+    Finset.card_image_of_injective
+      (Finset.univ.filter
+        (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T.1) = (pairA N r j hr hj i ∈ S.1))))
+      (pairInSet_injective N r j hr hj hjN S.1)
+  calc flipCount N r j hr hj hjN S.1 T.1
+      = (Finset.univ.filter
+          (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T.1) = (pairA N r j hr hj i ∈ S.1)))).card := rfl
+    _ = (Finset.image (pairInSet N r j hr hj hjN S.1)
+          (Finset.univ.filter
+            (fun i : Fin j => ¬((pairA N r j hr hj i ∈ T.1) = (pairA N r j hr hj i ∈ S.1))))).card :=
+      himage.symm
+    _ ≤ (S.1 \ T.1).card := Finset.card_le_card hsub
+    _ = k := hST
+
 end FiniteDeck
 end Shufflemath
