@@ -1247,5 +1247,39 @@ theorem sdiff_inter_pairCards_eq_image_partner
     rw [← hi]
     exact ⟨⟨hxT, hxS⟩, hpc⟩
 
+/-- Splitting is preserved under complement: if every pair is split in `S`, it is
+also split in `univ \ S`. -/
+theorem split_compl_of_split (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S))) :
+    ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ Finset.univ \ S) ↔
+      (pairB N r j hjN i ∈ Finset.univ \ S)) := by
+  intro i
+  have hA : (pairA N r j hr hj i ∈ Finset.univ \ S) ↔ (pairA N r j hr hj i ∉ S) := by simp
+  have hB : (pairB N r j hjN i ∈ Finset.univ \ S) ↔ (pairB N r j hjN i ∉ S) := by simp
+  rw [hA, hB]
+  intro h
+  exact hS i (by tauto)
+
+/-- The unpaired cards of a split pile: `S \ pairCards` has `S.card - j` elements. -/
+theorem card_freeS (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S))) :
+    (S \ pairCards N r j hr hj hjN).card = S.card - j :=
+  card_sdiff_pairCards N r j hr hj hjN S hS
+
+/-- The unpaired cards of the complement pile: `(univ \ S) \ pairCards` has
+`N - m - j` elements. -/
+theorem card_freeOut (N m r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N)) (hScard : S.card = m)
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S))) :
+    ((Finset.univ \ S) \ pairCards N r j hr hj hjN).card = N - m - j := by
+  have hsplitC : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ Finset.univ \ S) ↔
+      (pairB N r j hjN i ∈ Finset.univ \ S)) := split_compl_of_split N r j hr hj hjN S hS
+  have hcardC : (Finset.univ \ S).card = N - m := by
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ S), Finset.card_univ,
+      Fintype.card_fin, hScard]
+  rw [card_sdiff_pairCards N r j hr hj hjN (Finset.univ \ S) hsplitC, hcardC]
+
 end FiniteDeck
 end Shufflemath
