@@ -1026,5 +1026,78 @@ theorem reconstructPile_split
       intro h
       exact hpout (h.mpr hpin)
 
+/-- **Reconstructed flip count is `a`.**  The number of pairs flipped between
+`S` and the reconstruction equals `|A| = a`: a pair is flipped exactly when its
+`S`-side member `pairInSet` is absent from the reconstruction, and that happens
+exactly for the pairs in `A`. -/
+theorem reconstructPile_flipCount
+    (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
+    (r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N)) (hScard : S.card = m)
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (a : Nat) (ha : a ≤ k)
+    (A : Finset (Fin j)) (hA : A ∈ Finset.powersetCard a Finset.univ)
+    (BL : Finset (Fin N))
+    (hBL : BL ∈ Finset.powersetCard (k - a) (S \ pairCards N r j hr hj hjN))
+    (BR : Finset (Fin N))
+    (hBR : BR ∈ Finset.powersetCard (k - a) ((Finset.univ \ S) \ pairCards N r j hr hj hjN)) :
+    flipCount N r j hr hj hjN S (reconstructPile N r j hr hj hjN S A BL BR) = a := by
+  have hBLsub : BL ⊆ S \ pairCards N r j hr hj hjN := (Finset.mem_powersetCard.mp hBL).1
+  have hBRsub : BR ⊆ (Finset.univ \ S) \ pairCards N r j hr hj hjN :=
+    (Finset.mem_powersetCard.mp hBR).1
+  have hAcard : A.card = a := (Finset.mem_powersetCard.mp hA).2
+  have hsplitR := reconstructPile_split N m k hm hk hkm r j hr hj hjN S hScard hS a ha A hA BL hBL BR hBR
+  -- membership characterisation of the flip set
+  have hmem_iff (i : Fin j) :
+      pairInSet N r j hr hj hjN S i ∉ reconstructPile N r j hr hj hjN S A BL BR ↔ i ∈ A := by
+    constructor
+    · intro hnot
+      by_contra hiA
+      -- i ∉ A ⇒ pairInSet stays in the reconstruction
+      have hpinS : pairInSet N r j hr hj hjN S i ∈ S :=
+        pairInSet_mem_of_split N r j hr hj hjN S i (hS i)
+      have hnotImg : pairInSet N r j hr hj hjN S i ∉
+          A.image (pairInSet N r j hr hj hjN S) := by
+        intro him
+        obtain ⟨i', hiA', hi'⟩ := Finset.mem_image.mp him
+        have hii : i' = i := pairInSet_injective N r j hr hj hjN S hi'
+        rw [hii] at hiA'
+        exact hiA hiA'
+      have hnotBL : pairInSet N r j hr hj hjN S i ∉ BL := by
+        intro hBLi
+        have hsb : pairInSet N r j hr hj hjN S i ∈ S \ pairCards N r j hr hj hjN := hBLsub hBLi
+        exact (Finset.mem_sdiff.mp hsb).2 (pairInSet_mem_pairCards N r j hr hj hjN S i)
+      have hkept : pairInSet N r j hr hj hjN S i ∈
+          S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL) :=
+        Finset.mem_sdiff.mpr ⟨hpinS, fun h => Or.elim (Finset.mem_union.mp h) hnotImg hnotBL⟩
+      exact hnot (Finset.mem_union.mpr (Or.inl hkept))
+    · intro hiA
+      intro hmem
+      have hunion : pairInSet N r j hr hj hjN S i ∈
+          S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL) ∨
+          pairInSet N r j hr hj hjN S i ∈ A.image (pairPartner N r j hr hj hjN S) ∪ BR :=
+        Finset.mem_union.mp (show pairInSet N r j hr hj hjN S i ∈
+          (S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL)) ∪
+          (A.image (pairPartner N r j hr hj hjN S) ∪ BR) from hmem)
+      cases hunion with
+      | inl h =>
+          exact (Finset.mem_sdiff.mp h).2
+            (Finset.mem_union.mpr (Or.inl (Finset.mem_image.mpr ⟨i, hiA, rfl⟩)))
+      | inr h =>
+          have hYsub : A.image (pairPartner N r j hr hj hjN S) ∪ BR ⊆ Finset.univ \ S := by
+            apply Finset.union_subset
+            · exact pairPartner_image_subset_compl N r j hr hj hjN S hS A
+            · intro y hy
+              exact (Finset.mem_sdiff.mp (hBRsub hy)).1
+          exact (Finset.mem_sdiff.mp (hYsub h)).2
+            (pairInSet_mem_of_split N r j hr hj hjN S i (hS i))
+  have hfilter : Finset.univ.filter (fun i : Fin j =>
+      pairInSet N r j hr hj hjN S i ∉ reconstructPile N r j hr hj hjN S A BL BR) = A := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact hmem_iff i
+  rw [flipCount_eq_card_pairInSet_filter N r j hr hj hjN S
+      (reconstructPile N r j hr hj hjN S A BL BR) hS hsplitR, hfilter, hAcard]
+
 end FiniteDeck
 end Shufflemath
