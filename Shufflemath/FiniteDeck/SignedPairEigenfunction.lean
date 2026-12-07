@@ -1156,5 +1156,96 @@ theorem sdiff_inter_pairCards_eq_image
     rw [← hi]
     exact ⟨⟨hxS, hnot⟩, hpc⟩
 
+/-- **Arrival decomposition (D2).**  When every pair is split in both `S` and
+`T`, the pair cards entering `T` are exactly the partners of the flipped pairs:
+
+    (T \ S) ∩ pairCards = (univ.filter (pairInSet S · ∉ T)).image (pairPartner S).
+
+A pair card in `T \ S` is the partner (the non-`S`-side member) of a flipped
+pair; conversely each flipped pair's partner enters. -/
+theorem sdiff_inter_pairCards_eq_image_partner
+    (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S T : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (hT : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ T) ↔ (pairB N r j hjN i ∈ T))) :
+    (T \ S) ∩ pairCards N r j hr hj hjN =
+      (Finset.univ.filter (fun i : Fin j => pairInSet N r j hr hj hjN S i ∉ T)).image
+        (pairPartner N r j hr hj hjN S) := by
+  ext x
+  simp only [Finset.mem_inter, Finset.mem_sdiff, Finset.mem_image, Finset.mem_filter,
+    Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨⟨hxT, hxS⟩, hpc⟩
+    rcases (mem_pairCards N r j hr hj hjN x).mp hpc with h | h
+    · rcases h with ⟨i, hi⟩
+      use i
+      constructor
+      · have hAn : pairA N r j hr hj i ∉ S := by rw [hi]; exact hxS
+        have e : pairInSet N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairInSet, hAn]
+        have hpairA_T : pairA N r j hr hj i ∈ T := by rw [hi]; exact hxT
+        have hpairB_notT : pairB N r j hjN i ∉ T :=
+          fun hB => hT i (by simp [hpairA_T, hB])
+        rw [e]
+        exact hpairB_notT
+      · have hAn : pairA N r j hr hj i ∉ S := by rw [hi]; exact hxS
+        have e : pairPartner N r j hr hj hjN S i = pairA N r j hr hj i :=
+          by simp [pairPartner, hAn]
+        rw [e, hi]
+    · rcases h with ⟨i, hi⟩
+      use i
+      constructor
+      · have hBn : pairB N r j hjN i ∉ S := by rw [hi]; exact hxS
+        have hpairA_S : pairA N r j hr hj i ∈ S := by
+          by_contra hA
+          have hiff : (pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S) := by
+            constructor <;> intro h <;> contradiction
+          exact hS i hiff
+        have e : pairInSet N r j hr hj hjN S i = pairA N r j hr hj i :=
+          by simp [pairInSet, hpairA_S]
+        have hpairB_T : pairB N r j hjN i ∈ T := by rw [hi]; exact hxT
+        have hpairA_notT : pairA N r j hr hj i ∉ T :=
+          fun hA => hT i (by simp [hA, hpairB_T])
+        rw [e]
+        exact hpairA_notT
+      · have hBn : pairB N r j hjN i ∉ S := by rw [hi]; exact hxS
+        have hpairA_S : pairA N r j hr hj i ∈ S := by
+          by_contra hA
+          have hiff : (pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S) := by
+            constructor <;> intro h <;> contradiction
+          exact hS i hiff
+        have e : pairPartner N r j hr hj hjN S i = pairB N r j hjN i :=
+          by simp [pairPartner, hpairA_S]
+        rw [e, hi]
+  · rintro ⟨i, hnot, hi⟩
+    have hxS : pairPartner N r j hr hj hjN S i ∉ S :=
+      pairPartner_notMem_of_split N r j hr hj hjN S i (hS i)
+    have hpc : pairPartner N r j hr hj hjN S i ∈ pairCards N r j hr hj hjN :=
+      pairPartner_mem_pairCards N r j hr hj hjN S i
+    have hpinS_notT : pairInSet N r j hr hj hjN S i ∉ T := hnot
+    have hxT : pairPartner N r j hr hj hjN S i ∈ T := by
+      by_cases hA' : pairA N r j hr hj i ∈ S
+      · have e1 : pairInSet N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairInSet, hA']
+        have e2 : pairPartner N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairPartner, hA']
+        have hpairA_notT : pairA N r j hr hj i ∉ T := by rw [← e1]; exact hpinS_notT
+        have hpairB_T : pairB N r j hjN i ∈ T := by
+          by_contra hB
+          have hiff : (pairA N r j hr hj i ∈ T) ↔ (pairB N r j hjN i ∈ T) := by
+            constructor <;> intro h <;> contradiction
+          exact hT i hiff
+        rw [e2]
+        exact hpairB_T
+      · have e1 : pairInSet N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairInSet, hA']
+        have e2 : pairPartner N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairPartner, hA']
+        have hpairB_notT : pairB N r j hjN i ∉ T := by rw [← e1]; exact hpinS_notT
+        have hpairA_T : pairA N r j hr hj i ∈ T := by
+          by_contra hA
+          have hiff : (pairA N r j hr hj i ∈ T) ↔ (pairB N r j hjN i ∈ T) := by
+            constructor <;> intro h <;> contradiction
+          exact hT i hiff
+        rw [e2]
+        exact hpairA_T
+    rw [← hi]
+    exact ⟨⟨hxT, hxS⟩, hpc⟩
+
 end FiniteDeck
 end Shufflemath
