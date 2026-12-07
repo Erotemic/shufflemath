@@ -1,0 +1,462 @@
+test_asymmetric_pile_range (__main__.Remaining.test_asymmetric_pile_range) ... FAIL
+test_censored_likelihood (__main__.Remaining.test_censored_likelihood) ... 
+  test_censored_likelihood (__main__.Remaining.test_censored_likelihood) (records=[QualityRecord(record_id='w', kind='word', payload=(1, 1, 1, 1), deck_size=None, notes='', synthetic=False, censored_tail=True)]) ... FAIL
+  test_censored_likelihood (__main__.Remaining.test_censored_likelihood) (records=[QualityRecord(record_id='w', kind='word', payload=(0, 0, 1, 1), deck_size=None, notes='', synthetic=False, censored_tail=True)]) ... FAIL
+  test_censored_likelihood (__main__.Remaining.test_censored_likelihood) (records=[QualityRecord(record_id='w', kind='word', payload=(1, 1, 1, 1), deck_size=None, notes='', synthetic=False, censored_tail=True), QualityRecord(record_id='r', kind='runs', payload=(2, 3, 1), deck_size=None, notes='', synthetic=False, censored_tail=False)]) ... FAIL
+  test_censored_likelihood (__main__.Remaining.test_censored_likelihood) (records=[QualityRecord(record_id='w', kind='word', payload=(0, 0), deck_size=None, notes='', synthetic=False, censored_tail=True), QualityRecord(record_id='w', kind='word', payload=(1, 1), deck_size=None, notes='', synthetic=False, censored_tail=True)]) ... FAIL
+test_epsilon_preset_when_unspecified (__main__.Remaining.test_epsilon_preset_when_unspecified) ... ok
+test_explicit_epsilon_overrides_preset (__main__.Remaining.test_explicit_epsilon_overrides_preset) ... 
+  test_explicit_epsilon_overrides_preset (__main__.Remaining.test_explicit_epsilon_overrides_preset) (eps='0.00001') ... FAIL
+  test_explicit_epsilon_overrides_preset (__main__.Remaining.test_explicit_epsilon_overrides_preset) (eps='0.001') ... FAIL
+test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) ... 
+  test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='-0.1') ... FAIL
+  test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='0') ... FAIL
+  test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='1.01') ... FAIL
+  test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='nan') ... FAIL
+  test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='inf') ... FAIL
+test_invalid_robust_domains (__main__.Remaining.test_invalid_robust_domains) ... 
+  test_invalid_robust_domains (__main__.Remaining.test_invalid_robust_domains) (a=(4, 2, -1, 4, 4)) ... FAIL
+  test_invalid_robust_domains (__main__.Remaining.test_invalid_robust_domains) (a=(4, 2, 0, -1, 4)) ... ERROR
+test_nonvacuous_positive_sampled_exchange (__main__.Remaining.test_nonvacuous_positive_sampled_exchange) ... ERROR
+test_probability_domain (__main__.Remaining.test_probability_domain) ... 
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, p=Fraction(-1, 2), q=Fraction(1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, p=Fraction(3, 2), q=Fraction(1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, p=Fraction(1, 2), q=Fraction(-1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, p=Fraction(1, 2), q=Fraction(3, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, iid_p=Fraction(-1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, iid_p=Fraction(3, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, p=Fraction(-1, 2), q=Fraction(1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, p=Fraction(3, 2), q=Fraction(1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, p=Fraction(1, 2), q=Fraction(-1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, p=Fraction(1, 2), q=Fraction(3, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, iid_p=Fraction(-1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, iid_p=Fraction(3, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, p=Fraction(-1, 2), q=Fraction(1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, p=Fraction(3, 2), q=Fraction(1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, p=Fraction(1, 2), q=Fraction(-1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, p=Fraction(1, 2), q=Fraction(3, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, iid_p=Fraction(-1, 2)) ... FAIL
+  test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, iid_p=Fraction(3, 2)) ... FAIL
+test_quality_word_not_larger_than_deck (__main__.Remaining.test_quality_word_not_larger_than_deck) ... FAIL
+test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) ... 
+  test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=2, m=1, k=1, r=0, s=0) ... ERROR
+  test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=4, m=2, k=1, r=0, s=0) ... ERROR
+  test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=4, m=2, k=1, r=4, s=4) ... ERROR
+  test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=5, m=2, k=1, r=2, s=3) ... ERROR
+  test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=5, m=2, k=2, r=2, s=2) ... ERROR
+  test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=6, m=3, k=1, r=2, s=2) ... ERROR
+  test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=6, m=3, k=3, r=2, s=2) ... ERROR
+
+======================================================================
+ERROR: test_invalid_robust_domains (__main__.Remaining.test_invalid_robust_domains) (a=(4, 2, 0, -1, 4))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 164, in test_invalid_robust_domains
+    with self.assertRaises(ValueError): certificate_tv(*a)
+                                        ~~~~~~~~~~~~~~^^^^
+  File "/tmp/qwenfresh/experiments/robust_bounds.py", line 77, in certificate_tv
+    base = product_tv(m, N - m, r, s)
+  File "/tmp/qwenfresh/experiments/literature_model_checks.py", line 99, in product_tv
+    return sum(c*d*abs(x*y-1) for c,x in likelihoods(m,r) for d,y in likelihoods(n,s))/(2*f)
+                                         ~~~~~~~~~~~^^^^^
+  File "/tmp/qwenfresh/experiments/literature_model_checks.py", line 93, in likelihoods
+    return tuple((count,F(choose(a+n-1-d,n)*f,a**n)) for d,count in enumerate(eulerian(n)))
+  File "/tmp/qwenfresh/experiments/literature_model_checks.py", line 93, in <genexpr>
+    return tuple((count,F(choose(a+n-1-d,n)*f,a**n)) for d,count in enumerate(eulerian(n)))
+                        ~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/fractions.py", line 294, in __new__
+    raise TypeError("both arguments should be "
+                    "Rational instances")
+TypeError: both arguments should be Rational instances
+
+======================================================================
+ERROR: test_nonvacuous_positive_sampled_exchange (__main__.Remaining.test_nonvacuous_positive_sampled_exchange)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 149, in test_nonvacuous_positive_sampled_exchange
+    bound=certificate_tv(*a)
+  File "/tmp/qwenfresh/experiments/robust_bounds.py", line 73, in certificate_tv
+    raise ValueError(
+        "k > 0 sampled-cut protocols: no documented sufficient TV bound "
+        "is available (the per-k heuristic was removed). Do not certify.")
+ValueError: k > 0 sampled-cut protocols: no documented sufficient TV bound is available (the per-k heuristic was removed). Do not certify.
+
+======================================================================
+ERROR: test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=2, m=1, k=1, r=0, s=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 142, in test_sampled_exchange_full_deck_bound
+    bound=certificate_tv(N,m,k,r,s)
+  File "/tmp/qwenfresh/experiments/robust_bounds.py", line 73, in certificate_tv
+    raise ValueError(
+        "k > 0 sampled-cut protocols: no documented sufficient TV bound "
+        "is available (the per-k heuristic was removed). Do not certify.")
+ValueError: k > 0 sampled-cut protocols: no documented sufficient TV bound is available (the per-k heuristic was removed). Do not certify.
+
+======================================================================
+ERROR: test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=4, m=2, k=1, r=0, s=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 142, in test_sampled_exchange_full_deck_bound
+    bound=certificate_tv(N,m,k,r,s)
+  File "/tmp/qwenfresh/experiments/robust_bounds.py", line 73, in certificate_tv
+    raise ValueError(
+        "k > 0 sampled-cut protocols: no documented sufficient TV bound "
+        "is available (the per-k heuristic was removed). Do not certify.")
+ValueError: k > 0 sampled-cut protocols: no documented sufficient TV bound is available (the per-k heuristic was removed). Do not certify.
+
+======================================================================
+ERROR: test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=4, m=2, k=1, r=4, s=4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 142, in test_sampled_exchange_full_deck_bound
+    bound=certificate_tv(N,m,k,r,s)
+  File "/tmp/qwenfresh/experiments/robust_bounds.py", line 73, in certificate_tv
+    raise ValueError(
+        "k > 0 sampled-cut protocols: no documented sufficient TV bound "
+        "is available (the per-k heuristic was removed). Do not certify.")
+ValueError: k > 0 sampled-cut protocols: no documented sufficient TV bound is available (the per-k heuristic was removed). Do not certify.
+
+======================================================================
+ERROR: test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=5, m=2, k=1, r=2, s=3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 142, in test_sampled_exchange_full_deck_bound
+    bound=certificate_tv(N,m,k,r,s)
+  File "/tmp/qwenfresh/experiments/robust_bounds.py", line 73, in certificate_tv
+    raise ValueError(
+        "k > 0 sampled-cut protocols: no documented sufficient TV bound "
+        "is available (the per-k heuristic was removed). Do not certify.")
+ValueError: k > 0 sampled-cut protocols: no documented sufficient TV bound is available (the per-k heuristic was removed). Do not certify.
+
+======================================================================
+ERROR: test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=5, m=2, k=2, r=2, s=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 142, in test_sampled_exchange_full_deck_bound
+    bound=certificate_tv(N,m,k,r,s)
+  File "/tmp/qwenfresh/experiments/robust_bounds.py", line 73, in certificate_tv
+    raise ValueError(
+        "k > 0 sampled-cut protocols: no documented sufficient TV bound "
+        "is available (the per-k heuristic was removed). Do not certify.")
+ValueError: k > 0 sampled-cut protocols: no documented sufficient TV bound is available (the per-k heuristic was removed). Do not certify.
+
+======================================================================
+ERROR: test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=6, m=3, k=1, r=2, s=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 142, in test_sampled_exchange_full_deck_bound
+    bound=certificate_tv(N,m,k,r,s)
+  File "/tmp/qwenfresh/experiments/robust_bounds.py", line 73, in certificate_tv
+    raise ValueError(
+        "k > 0 sampled-cut protocols: no documented sufficient TV bound "
+        "is available (the per-k heuristic was removed). Do not certify.")
+ValueError: k > 0 sampled-cut protocols: no documented sufficient TV bound is available (the per-k heuristic was removed). Do not certify.
+
+======================================================================
+ERROR: test_sampled_exchange_full_deck_bound (__main__.Remaining.test_sampled_exchange_full_deck_bound) (N=6, m=3, k=3, r=2, s=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 142, in test_sampled_exchange_full_deck_bound
+    bound=certificate_tv(N,m,k,r,s)
+  File "/tmp/qwenfresh/experiments/robust_bounds.py", line 73, in certificate_tv
+    raise ValueError(
+        "k > 0 sampled-cut protocols: no documented sufficient TV bound "
+        "is available (the per-k heuristic was removed). Do not certify.")
+ValueError: k > 0 sampled-cut protocols: no documented sufficient TV bound is available (the per-k heuristic was removed). Do not certify.
+
+======================================================================
+FAIL: test_asymmetric_pile_range (__main__.Remaining.test_asymmetric_pile_range)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 93, in test_asymmetric_pile_range
+    self.assertEqual(set(first_mode_abs_per_exchange(5,4,range(1,5))),{1})
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+2
+3
+4
+
+======================================================================
+FAIL: test_censored_likelihood (__main__.Remaining.test_censored_likelihood) (records=[QualityRecord(record_id='w', kind='word', payload=(1, 1, 1, 1), deck_size=None, notes='', synthetic=False, censored_tail=True)])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 133, in test_censored_likelihood
+    self.assertEqual(fit_clumpiness(records).q_hat,want)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Fraction(3, 4) != Fraction(1, 1)
+
+======================================================================
+FAIL: test_censored_likelihood (__main__.Remaining.test_censored_likelihood) (records=[QualityRecord(record_id='w', kind='word', payload=(0, 0, 1, 1), deck_size=None, notes='', synthetic=False, censored_tail=True)])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 133, in test_censored_likelihood
+    self.assertEqual(fit_clumpiness(records).q_hat,want)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Fraction(1, 2) != Fraction(2, 3)
+
+======================================================================
+FAIL: test_censored_likelihood (__main__.Remaining.test_censored_likelihood) (records=[QualityRecord(record_id='w', kind='word', payload=(1, 1, 1, 1), deck_size=None, notes='', synthetic=False, censored_tail=True), QualityRecord(record_id='r', kind='runs', payload=(2, 3, 1), deck_size=None, notes='', synthetic=False, censored_tail=False)])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 133, in test_censored_likelihood
+    self.assertEqual(fit_clumpiness(records).q_hat,want)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Fraction(3, 5) != Fraction(2, 3)
+
+======================================================================
+FAIL: test_censored_likelihood (__main__.Remaining.test_censored_likelihood) (records=[QualityRecord(record_id='w', kind='word', payload=(0, 0), deck_size=None, notes='', synthetic=False, censored_tail=True), QualityRecord(record_id='w', kind='word', payload=(1, 1), deck_size=None, notes='', synthetic=False, censored_tail=True)])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 133, in test_censored_likelihood
+    self.assertEqual(fit_clumpiness(records).q_hat,want)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Fraction(1, 2) != Fraction(1, 1)
+
+======================================================================
+FAIL: test_explicit_epsilon_overrides_preset (__main__.Remaining.test_explicit_epsilon_overrides_preset) (eps='0.00001')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 75, in test_explicit_epsilon_overrides_preset
+    self.assertEqual(F(str(ans['epsilon'])),F(eps))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Fraction(1, 10) != Fraction(1, 100000)
+
+======================================================================
+FAIL: test_explicit_epsilon_overrides_preset (__main__.Remaining.test_explicit_epsilon_overrides_preset) (eps='0.001')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 75, in test_explicit_epsilon_overrides_preset
+    self.assertEqual(F(str(ans['epsilon'])),F(eps))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Fraction(1, 10) != Fraction(1, 1000)
+
+======================================================================
+FAIL: test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='-0.1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 89, in test_invalid_epsilon_rejected
+    self.assertNotEqual(p.returncode,0)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 89, in test_invalid_epsilon_rejected
+    self.assertNotEqual(p.returncode,0)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='1.01')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 89, in test_invalid_epsilon_rejected
+    self.assertNotEqual(p.returncode,0)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='nan')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 89, in test_invalid_epsilon_rejected
+    self.assertNotEqual(p.returncode,0)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_invalid_epsilon_rejected (__main__.Remaining.test_invalid_epsilon_rejected) (eps='inf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 89, in test_invalid_epsilon_rejected
+    self.assertNotEqual(p.returncode,0)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_invalid_robust_domains (__main__.Remaining.test_invalid_robust_domains) (a=(4, 2, -1, 4, 4))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 164, in test_invalid_robust_domains
+    with self.assertRaises(ValueError): certificate_tv(*a)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, p=Fraction(-1, 2), q=Fraction(1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, p=Fraction(3, 2), q=Fraction(1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, p=Fraction(1, 2), q=Fraction(-1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, p=Fraction(1, 2), q=Fraction(3, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, iid_p=Fraction(-1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 104, in test_probability_domain
+    with self.assertRaises(ValueError): iid_word_law(n,p)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=0, iid_p=Fraction(3, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 104, in test_probability_domain
+    with self.assertRaises(ValueError): iid_word_law(n,p)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, p=Fraction(-1, 2), q=Fraction(1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, p=Fraction(3, 2), q=Fraction(1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, p=Fraction(1, 2), q=Fraction(-1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, p=Fraction(1, 2), q=Fraction(3, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, iid_p=Fraction(-1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 104, in test_probability_domain
+    with self.assertRaises(ValueError): iid_word_law(n,p)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=1, iid_p=Fraction(3, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 104, in test_probability_domain
+    with self.assertRaises(ValueError): iid_word_law(n,p)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, p=Fraction(-1, 2), q=Fraction(1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, p=Fraction(3, 2), q=Fraction(1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, p=Fraction(1, 2), q=Fraction(-1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, p=Fraction(1, 2), q=Fraction(3, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 101, in test_probability_domain
+    with self.assertRaises(ValueError): markov_word_law(n,p,q)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, iid_p=Fraction(-1, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 104, in test_probability_domain
+    with self.assertRaises(ValueError): iid_word_law(n,p)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_probability_domain (__main__.Remaining.test_probability_domain) (n=3, iid_p=Fraction(3, 2))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 104, in test_probability_domain
+    with self.assertRaises(ValueError): iid_word_law(n,p)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_quality_word_not_larger_than_deck (__main__.Remaining.test_quality_word_not_larger_than_deck)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qwenfresh_overlay/dev/operator_acceptance_20261207/check_remaining.py", line 114, in test_quality_word_not_larger_than_deck
+    with self.assertRaises(QualityDataError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: QualityDataError not raised
+
+----------------------------------------------------------------------
+Ran 10 tests in 6.310s
+
+FAILED (failures=32, errors=9)
