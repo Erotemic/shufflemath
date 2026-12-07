@@ -242,5 +242,25 @@ theorem stationary_of_detailedBalance
   ext x
   exact detailedBalance_implies_stationary mu K hdb x
 
+/-- The stationary-weighted bilinear form is symmetric:
+`weightedInner mu f g = weightedInner mu g f`. -/
+theorem weightedInner_comm [Fintype alpha] (mu : Dist alpha) (f g : alpha → Rat) :
+    weightedInner mu f g = weightedInner mu g f := by
+  simp only [weightedInner]
+  apply Finset.sum_congr rfl
+  intro x _
+  ring
+
+/-- The stationary-weighted bilinear form is linear in its second argument:
+`weightedInner mu f (c • g) = c * weightedInner mu f g`. -/
+theorem weightedInner_smul_right [Fintype alpha] (mu : Dist alpha)
+    (f g : alpha → Rat) (c : Rat) :
+    weightedInner mu f (c • g) = c * weightedInner mu f g := by
+  have h (x : alpha) : Dist.mass mu x * f x * (c • g) x =
+      c * (Dist.mass mu x * f x * g x) := by
+    simp only [Pi.smul_apply, smul_eq_mul]; ring
+  simp only [weightedInner]
+  rw [Finset.sum_congr rfl (fun x _ => h x), ← Finset.mul_sum]
+
 end Shufflemath
 end

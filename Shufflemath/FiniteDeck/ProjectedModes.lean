@@ -107,5 +107,69 @@ theorem blState_card_adm (p : ExchangeAdmissible) :
       min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1 :=
   blState_card p.N p.m p.r (Nat.le_of_lt p.hmn) p.hrN
 
+/-! ### Orthogonality of projected modes under detailed balance (guide §2.2) -/
+
+/-- **Orthogonality identity**: the projected modes are eigenfunctions of the
+exchange kernel (`blProjectedMode_eigen`), and the kernel is self-adjoint in
+the stationary-weighted bilinear form (`selfAdjoint_of_detailedBalance` +
+`blDetailedBalance`).  Comparing the two evaluations of
+`weightedInner π f_i (P f_j)` gives `(λ_i - λ_j) · ⟨f_i, f_j⟩_π = 0`. -/
+theorem weightedInner_blProjectedMode_sub_mul (p : ExchangeAdmissible) (i j : Nat)
+    (hi : i ≤ p.r) (hiN : p.r + i ≤ p.N) (hj : j ≤ p.r) (hjN : p.r + j ≤ p.N) :
+    (blEigenvalue p.N p.m p.k i - blEigenvalue p.N p.m p.k j) *
+      weightedInner (blStationaryDist p)
+        (blProjectedMode p i hi hiN) (blProjectedMode p j hj hjN) = 0 := by
+  have hadj :
+      weightedInner (blStationaryDist p) (blProjectedMode p i hi hiN)
+          (applyFn (blExchangeKernel p) (blProjectedMode p j hj hjN)) =
+        weightedInner (blStationaryDist p) (blProjectedMode p j hj hjN)
+          (applyFn (blExchangeKernel p) (blProjectedMode p i hi hiN)) :=
+    selfAdjoint_of_detailedBalance (blStationaryDist p) (blExchangeKernel p)
+      (blDetailedBalance p) (blProjectedMode p i hi hiN) (blProjectedMode p j hj hjN)
+  have heig_j :
+      applyFn (blExchangeKernel p) (blProjectedMode p j hj hjN) =
+        blEigenvalue p.N p.m p.k j • blProjectedMode p j hj hjN := by
+    funext x
+    rw [blProjectedMode_eigen_apply p j hj hjN x]
+    simp [Pi.smul_apply, smul_eq_mul]
+  have heig_i :
+      applyFn (blExchangeKernel p) (blProjectedMode p i hi hiN) =
+        blEigenvalue p.N p.m p.k i • blProjectedMode p i hi hiN := by
+    funext x
+    rw [blProjectedMode_eigen_apply p i hi hiN x]
+    simp [Pi.smul_apply, smul_eq_mul]
+  rw [heig_j, weightedInner_smul_right, heig_i, weightedInner_smul_right] at hadj
+  have hsymm :
+      weightedInner (blStationaryDist p) (blProjectedMode p j hj hjN)
+          (blProjectedMode p i hi hiN) =
+        weightedInner (blStationaryDist p) (blProjectedMode p i hi hiN)
+          (blProjectedMode p j hj hjN) :=
+    weightedInner_comm (blStationaryDist p) (blProjectedMode p j hj hjN)
+      (blProjectedMode p i hi hiN)
+  rw [hsymm] at hadj
+  have key :
+      (blEigenvalue p.N p.m p.k i - blEigenvalue p.N p.m p.k j) *
+          weightedInner (blStationaryDist p) (blProjectedMode p i hi hiN)
+            (blProjectedMode p j hj hjN) =
+        blEigenvalue p.N p.m p.k i *
+            weightedInner (blStationaryDist p) (blProjectedMode p i hi hiN)
+              (blProjectedMode p j hj hjN)
+          - blEigenvalue p.N p.m p.k j *
+            weightedInner (blStationaryDist p) (blProjectedMode p i hi hiN)
+              (blProjectedMode p j hj hjN) := by ring
+  rw [key, hadj]
+  ring
+
+/-- **Distinct eigenvalues force orthogonal modes**: the degenerate case of
+`weightedInner_blProjectedMode_sub_mul` when `λ_i ≠ λ_j`. -/
+theorem weightedInner_blProjectedMode_eq_zero_of_ne (p : ExchangeAdmissible)
+    (i j : Nat) (hi : i ≤ p.r) (hiN : p.r + i ≤ p.N)
+    (hj : j ≤ p.r) (hjN : p.r + j ≤ p.N)
+    (hne : blEigenvalue p.N p.m p.k i ≠ blEigenvalue p.N p.m p.k j) :
+    weightedInner (blStationaryDist p)
+      (blProjectedMode p i hi hiN) (blProjectedMode p j hj hjN) = 0 :=
+  (mul_eq_zero.mp (weightedInner_blProjectedMode_sub_mul p i j hi hiN hj hjN)).resolve_left
+    (sub_ne_zero.mpr hne)
+
 end FiniteDeck
 end Shufflemath
