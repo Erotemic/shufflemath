@@ -119,13 +119,30 @@ example : blEigenvalue 8 4 2 4 = (1 / 6 : Rat) := by
   simp only [blEigenvalue, blEigenvalueSummand, Finset.sum_range_succ,
     Finset.sum_range_zero, Nat.zero_add, Nat.choose]; norm_num
 
--- The Commander specialization `N = 99, m = 50, r = 50, k = 25` (modes
--- `1,2 = -1/98` and `3,4 = 36/112847`) is *not* pinned here: its intermediate
--- binomials are far too large for kernel `Nat.choose` evaluation.  Those
--- values are checked independently by `dev/tauceti-integration/
--- check_spectrum.py --production`, and will be recovered in Lean as
--- corollaries of the signed-pair eigenfunction identity below once the general
--- `applyFn P F_j = blEigenvalue * F_j` theorem is in place.
+-- The Commander specialization `N = 99, m = 50, k = 25` ladder: modes
+-- `1..4 = -1/98, -1/98, 36/112847, 36/112847`.  These were previously left
+-- unpinned because kernel `Nat.choose` evaluation stalls on the intermediate
+-- binomials; they are now evaluated through `Nat.choose_eq_factorial_div_factorial`
+-- plus the `norm_num` factorial plugin (no `native_decide`; standard axioms
+-- only).  The independent oracle `dev/tauceti-integration/check_spectrum.py
+-- --production` confirms the same values, and the microscopic eigenfunction
+-- identity `applyFn (subsetExchangeMembershipKernel p) F_j = blEigenvalue N m k j * F_j`
+-- (`FiniteDeck/SignedPairEigenfunction.lean`, theorem
+-- `applyFn_signedMode_eq_blEigenvalue_mul`) gives them meaning as genuine
+-- eigenvalues of the production exchange kernel.  The `j = 0` mode is
+-- `blEigenvalue_zero`.
+example : blEigenvalue 99 50 25 1 = (-1/98 : Rat) := by
+  norm_num [blEigenvalue, blEigenvalueSummand, Finset.sum_range_succ,
+    Finset.sum_range_zero, Nat.choose_eq_factorial_div_factorial]
+example : blEigenvalue 99 50 25 2 = (-1/98 : Rat) := by
+  norm_num [blEigenvalue, blEigenvalueSummand, Finset.sum_range_succ,
+    Finset.sum_range_zero, Nat.choose_eq_factorial_div_factorial]
+example : blEigenvalue 99 50 25 3 = (36/112847 : Rat) := by
+  norm_num [blEigenvalue, blEigenvalueSummand, Finset.sum_range_succ,
+    Finset.sum_range_zero, Nat.choose_eq_factorial_div_factorial]
+example : blEigenvalue 99 50 25 4 = (36/112847 : Rat) := by
+  norm_num [blEigenvalue, blEigenvalueSummand, Finset.sum_range_succ,
+    Finset.sum_range_zero, Nat.choose_eq_factorial_div_factorial]
 
 end Pins
 
