@@ -907,5 +907,124 @@ theorem reconstructPile_card
     Finset.card_sdiff_of_subset hXsubS, hYcard, hScard, hXcard]
   exact Nat.sub_add_cancel hk
 
+/-- **Reconstructed pile splits every pair.**  For a flip set `A` and free-card
+choices, the reconstructed destination has every selected pair split: a pair in
+`A` has its `S`-side member removed and its partner added, a pair outside `A`
+keeps its `S`-side member and excludes its partner.  In both cases the two
+members of the pair lie on opposite sides of the reconstructed pile. -/
+theorem reconstructPile_split
+    (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
+    (r j : Nat) (hr : r ≤ N) (hj : j ≤ r) (hjN : r + j ≤ N)
+    (S : Finset (Fin N)) (hScard : S.card = m)
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ S) ↔ (pairB N r j hjN i ∈ S)))
+    (a : Nat) (ha : a ≤ k)
+    (A : Finset (Fin j)) (hA : A ∈ Finset.powersetCard a Finset.univ)
+    (BL : Finset (Fin N))
+    (hBL : BL ∈ Finset.powersetCard (k - a) (S \ pairCards N r j hr hj hjN))
+    (BR : Finset (Fin N))
+    (hBR : BR ∈ Finset.powersetCard (k - a) ((Finset.univ \ S) \ pairCards N r j hr hj hjN)) :
+    ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ reconstructPile N r j hr hj hjN S A BL BR) ↔
+      (pairB N r j hjN i ∈ reconstructPile N r j hr hj hjN S A BL BR)) := by
+  have hBLsub : BL ⊆ S \ pairCards N r j hr hj hjN := (Finset.mem_powersetCard.mp hBL).1
+  have hBRsub : BR ⊆ (Finset.univ \ S) \ pairCards N r j hr hj hjN :=
+    (Finset.mem_powersetCard.mp hBR).1
+  intro i
+  by_cases hiA : i ∈ A
+  · -- pair i is flipped: pairInSet leaves, pairPartner enters
+    have hpout : pairPartner N r j hr hj hjN S i ∈ reconstructPile N r j hr hj hjN S A BL BR :=
+      Finset.mem_union.mpr (Or.inr
+        (Finset.mem_union.mpr (Or.inl (Finset.mem_image.mpr ⟨i, hiA, rfl⟩))))
+    have hpin : pairInSet N r j hr hj hjN S i ∉ reconstructPile N r j hr hj hjN S A BL BR := by
+      intro hmem
+      have hunion : pairInSet N r j hr hj hjN S i ∈
+          S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL) ∨
+          pairInSet N r j hr hj hjN S i ∈ A.image (pairPartner N r j hr hj hjN S) ∪ BR :=
+        Finset.mem_union.mp (show pairInSet N r j hr hj hjN S i ∈
+          (S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL)) ∪
+          (A.image (pairPartner N r j hr hj hjN S) ∪ BR) from hmem)
+      cases hunion with
+      | inl h =>
+          exact (Finset.mem_sdiff.mp h).2
+            (Finset.mem_union.mpr (Or.inl (Finset.mem_image.mpr ⟨i, hiA, rfl⟩)))
+      | inr h =>
+          have hYsub : A.image (pairPartner N r j hr hj hjN S) ∪ BR ⊆ Finset.univ \ S := by
+            apply Finset.union_subset
+            · exact pairPartner_image_subset_compl N r j hr hj hjN S hS A
+            · intro y hy
+              exact (Finset.mem_sdiff.mp (hBRsub hy)).1
+          exact (Finset.mem_sdiff.mp (hYsub h)).2
+            (pairInSet_mem_of_split N r j hr hj hjN S i (hS i))
+    by_cases hA' : pairA N r j hr hj i ∈ S
+    · have e1 : pairInSet N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairInSet, hA']
+      have e2 : pairPartner N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairPartner, hA']
+      rw [e1] at hpin
+      rw [e2] at hpout
+      intro h
+      exact hpin (h.mpr hpout)
+    · have e1 : pairInSet N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairInSet, hA']
+      have e2 : pairPartner N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairPartner, hA']
+      rw [e1] at hpin
+      rw [e2] at hpout
+      intro h
+      exact hpin (h.mp hpout)
+  · -- pair i is not flipped: pairInSet stays, pairPartner leaves
+    have hpinS : pairInSet N r j hr hj hjN S i ∈ S :=
+      pairInSet_mem_of_split N r j hr hj hjN S i (hS i)
+    have hnotImg : pairInSet N r j hr hj hjN S i ∉ A.image (pairInSet N r j hr hj hjN S) := by
+      intro him
+      obtain ⟨i', hiA', hi'⟩ := Finset.mem_image.mp him
+      have hii : i' = i := pairInSet_injective N r j hr hj hjN S hi'
+      rw [hii] at hiA'
+      exact hiA hiA'
+    have hnotBL : pairInSet N r j hr hj hjN S i ∉ BL := by
+      intro hBLi
+      have hsb : pairInSet N r j hr hj hjN S i ∈ S \ pairCards N r j hr hj hjN := hBLsub hBLi
+      exact (Finset.mem_sdiff.mp hsb).2 (pairInSet_mem_pairCards N r j hr hj hjN S i)
+    have hpin : pairInSet N r j hr hj hjN S i ∈ reconstructPile N r j hr hj hjN S A BL BR := by
+      have hkept : pairInSet N r j hr hj hjN S i ∈
+          S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL) :=
+        Finset.mem_sdiff.mpr ⟨hpinS, fun h =>
+          Or.elim (Finset.mem_union.mp h) (hnotImg) (hnotBL)⟩
+      exact Finset.mem_union.mpr (Or.inl hkept)
+    have hnotP : pairPartner N r j hr hj hjN S i ∉
+        A.image (pairPartner N r j hr hj hjN S) := by
+      intro him
+      obtain ⟨i', hiA', hi'⟩ := Finset.mem_image.mp him
+      have hii : i' = i := pairPartner_injective N r j hr hj hjN S hi'
+      rw [hii] at hiA'
+      exact hiA hiA'
+    have hnotBR : pairPartner N r j hr hj hjN S i ∉ BR := by
+      intro hBRi
+      have hsb : pairPartner N r j hr hj hjN S i ∈
+        (Finset.univ \ S) \ pairCards N r j hr hj hjN := hBRsub hBRi
+      exact (Finset.mem_sdiff.mp hsb).2 (pairPartner_mem_pairCards N r j hr hj hjN S i)
+    have hpout : pairPartner N r j hr hj hjN S i ∉ reconstructPile N r j hr hj hjN S A BL BR := by
+      intro hmem
+      have hunion : pairPartner N r j hr hj hjN S i ∈
+          S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL) ∨
+          pairPartner N r j hr hj hjN S i ∈ A.image (pairPartner N r j hr hj hjN S) ∪ BR :=
+        Finset.mem_union.mp (show pairPartner N r j hr hj hjN S i ∈
+          (S \ (A.image (pairInSet N r j hr hj hjN S) ∪ BL)) ∪
+          (A.image (pairPartner N r j hr hj hjN S) ∪ BR) from hmem)
+      cases hunion with
+      | inl h =>
+          exact pairPartner_notMem_of_split N r j hr hj hjN S i (hS i)
+            ((Finset.mem_sdiff.mp h).1)
+      | inr h =>
+          exact Or.elim (Finset.mem_union.mp h) hnotP hnotBR
+    by_cases hA' : pairA N r j hr hj i ∈ S
+    · have e1 : pairInSet N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairInSet, hA']
+      have e2 : pairPartner N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairPartner, hA']
+      rw [e1] at hpin
+      rw [e2] at hpout
+      intro h
+      exact hpout (h.mp hpin)
+    · have e1 : pairInSet N r j hr hj hjN S i = pairB N r j hjN i := by simp [pairInSet, hA']
+      have e2 : pairPartner N r j hr hj hjN S i = pairA N r j hr hj i := by simp [pairPartner, hA']
+      rw [e1] at hpin
+      rw [e2] at hpout
+      intro h
+      exact hpout (h.mpr hpin)
+
 end FiniteDeck
 end Shufflemath
