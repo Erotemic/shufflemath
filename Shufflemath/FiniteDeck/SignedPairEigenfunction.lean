@@ -650,5 +650,22 @@ theorem flipCount_eq_card_pairInSet_filter
         exact hA (by rw [hEq] at hAT; exact hAT)
   rw [flipCount, h]
 
+/-- If every pair is split in `P`, it is also split in the complement
+`univ \ P`: a pair with exactly one member in `P` has exactly one member
+outside. -/
+theorem allPairs_split_compl (N r j : Nat) (hr : r ≤ N) (hj : j ≤ r)
+    (hjN : r + j ≤ N) (P : Finset (Fin N))
+    (hS : ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ P) ↔ (pairB N r j hjN i ∈ P))) :
+    ∀ i : Fin j, ¬((pairA N r j hr hj i ∈ Finset.univ \ P) ↔
+      (pairB N r j hjN i ∈ Finset.univ \ P)) := by
+  intro i
+  have h1 : (pairA N r j hr hj i ∈ Finset.univ \ P) ↔ ¬ (pairA N r j hr hj i ∈ P) := by
+    simp [Finset.mem_sdiff]
+  have h2 : (pairB N r j hjN i ∈ Finset.univ \ P) ↔ ¬ (pairB N r j hjN i ∈ P) := by
+    simp [Finset.mem_sdiff]
+  rw [h1, h2]
+  intro h
+  exact hS i (by tauto)
+
 end FiniteDeck
 end Shufflemath
