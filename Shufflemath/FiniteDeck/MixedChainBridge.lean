@@ -129,6 +129,147 @@ theorem chainTransitionWeight_eq_mass (spec : ChainSpec N m r) (s : ChainStep N 
     mass_blExchangeKernel (ChainStep.admissible spec s) x y
   exact h.symm
 
+/-! ### Reindexing a row list into the full macrostate sum -/
+
+/-- `chainProb` on a cons list peels off the head row when the key matches. -/
+theorem chainProb_cons (p : Nat × Rat) (rest : List (Nat × Rat)) (y : Nat) :
+    chainProb (p :: rest) y = if p.1 = y then p.2 else chainProb rest y := by
+  simp only [chainProb]
+  by_cases h : p.1 = y
+  · have : (p :: rest).find? (fun (yy, _) => yy = y) = some p := by
+      simp [List.find?_cons, h]
+    simp [this, h]
+  · have : (p :: rest).find? (fun (yy, _) => yy = y) =
+        rest.find? (fun (yy, _) => yy = y) := by
+      simp [h]
+    simp [this, h]
+
+/-- The empty row list has zero mass everywhere. -/
+@[simp] theorem chainProb_nil (y : Nat) : chainProb [] y = 0 := by
+  simp [chainProb]
+
+/-- An absent key has zero executable mass: if `y` is not a key of `rest`,
+`chainProb rest y = 0`. -/
+theorem chainProb_absent : ∀ (rest : List (Nat × Rat)) (y : Nat),
+    y ∉ rest.map Prod.fst → chainProb rest y = 0 := by
+  intro rest
+  induction rest with
+  | nil => intro y _; simp [chainProb]
+  | cons p rest ih =>
+    intro y hy
+    have hne : p.1 ≠ y := by
+      intro h
+      apply hy
+      rw [List.map_cons, List.mem_cons]
+      exact Or.inl h.symm
+    have hy' : y ∉ rest.map Prod.fst := by
+      intro h
+      apply hy
+      rw [List.map_cons, List.mem_cons]
+      exact Or.inr h
+    rw [chainProb_cons, ite_eq_right hne]
+    exact ih y hy'
+
+/-- Split a finite sum at a distinguished element `zp`: the total is the
+`zp` term plus the sum over the rest. -/
+theorem sum_univ_split (f : BLState N m r → Rat) (zp : BLState N m r) :
+    Finset.sum Finset.univ f =
+      f zp + Finset.sum (Finset.univ.erase zp) f := by
+  have hsub : ({zp} : Finset (BLState N m r)) ⊆ Finset.univ :=
+    Finset.subset_univ _
+  have hsum : (Finset.univ \ ({zp} : Finset (BLState N m r))).sum f
+      + ({zp} : Finset (BLState N m r)).sum f = Finset.univ.sum f :=
+    Finset.sum_sdiff hsub
+  -- hsum : (univ \ {zp}).sum f + {zp}.sum f = univ.sum f
+  have hsdiff : Finset.univ \ ({zp} : Finset (BLState N m r)) = Finset.univ.erase zp :=
+    Finset.sdiff_singleton_eq_erase zp Finset.univ
+  have hsing : ({zp} : Finset (BLState N m r)).sum f = f zp := by simp
+  rw [hsdiff, hsing] at hsum
+  -- hsum : (univ.erase zp).sum f + f zp = univ.sum f
+  linarith
+
+/-- **Reindexing (guide §4.1).**  A row list with nodup keys, all inside the
+state window, carries the same `g`-weighted mass whether summed row-by-row or
+spread over the whole macrostate space via `chainProb`:
+`(d.map fun p => p.2 * g p.1).sum = ∑ z : BLState, chainProb d z.val * g z.val`.
+Absent keys contribute `chainProb d z.val = 0`, and nodup keys make the
+row-to-state correspondence injective. -/
+theorem sum_rows_eq_sum_chainProb (d : List (Nat × Rat)) (g : Nat → Rat)
+    (hn : (d.map Prod.fst).Nodup)
+    (hw : ∀ p ∈ d, p.1 ∈ chainStates N m r) :
+    (d.map fun p => p.2 * g p.1).sum =
+      Finset.sum Finset.univ (fun z : BLState N m r => chainProb d z.val * g z.val) := by
+  induction d with
+  | nil => simp [chainProb_nil]
+  | cons p rest ih =>
+    have hnodup : (rest.map Prod.fst).Nodup := (List.nodup_cons.mp hn).2
+    have hnotin : p.1 ∉ rest.map Prod.fst := (List.nodup_cons.mp hn).1
+    have hwrest : ∀ q ∈ rest, q.1 ∈ chainStates N m r :=
+      fun q hq => hw q (List.mem_cons.mpr (Or.inr hq))
+    have hwp : p.1 ∈ chainStates N m r := hw p (List.mem_cons.mpr (Or.inl rfl))
+    have hwIN : blLo N m r ≤ p.1 ∧ p.1 ≤ blHi N m r := (chainStates_mem p.1).mp hwp
+    -- the unique macrostate with value p.1
+    set zp : BLState N m r := ⟨p.1, hwIN.1, hwIN.2⟩
+    have hzp : zp.val = p.1 := rfl
+    -- the head row's mass is its chainProb
+    have hmass : chainProb (p :: rest) p.1 = p.2 := by
+      rw [chainProb_cons]; simp
+    -- absent key: chainProb rest p.1 = 0
+    have hzero : chainProb rest p.1 = 0 := chainProb_absent rest p.1 hnotin
+    calc
+      ((p :: rest).map fun q => q.2 * g q.1).sum
+          = p.2 * g p.1 + (rest.map fun q => q.2 * g q.1).sum := by simp
+      _ = p.2 * g p.1
+            + Finset.sum Finset.univ
+              (fun z : BLState N m r => chainProb rest z.val * g z.val) := by
+          rw [ih hnodup hwrest]
+      _ = Finset.sum Finset.univ
+            (fun z : BLState N m r => chainProb (p :: rest) z.val * g z.val) := by
+          -- head-state contribution: chainProb (p::rest) zp.val = p.2
+          have hfzp : chainProb (p :: rest) zp.val * g zp.val = p.2 * g p.1 := by
+            rw [hzp, hmass]
+          -- off the head state, chainProb (p::rest) = chainProb rest
+          have hcong : Finset.sum (Finset.univ.erase zp)
+              (fun z : BLState N m r => chainProb (p :: rest) z.val * g z.val)
+            = Finset.sum (Finset.univ.erase zp)
+              (fun z : BLState N m r => chainProb rest z.val * g z.val) := by
+            apply Finset.sum_congr rfl
+            intro z hz
+            have hz_ne : z ≠ zp := (Finset.mem_erase.mp hz).1
+            have hval : z.val ≠ p.1 := by
+              intro hv
+              apply hz_ne
+              exact Subtype.ext (hv.trans hzp.symm)
+            rw [chainProb_cons]
+            split_ifs with hif
+            · exfalso; exact hval hif.symm
+            · rfl
+          -- tail sum split at zp; its zp term is chainProb rest p.1 = 0
+          have hzp0 : chainProb rest zp.val * g zp.val = 0 := by
+            rw [hzp, hzero]; simp
+          have htail : Finset.sum Finset.univ
+              (fun z : BLState N m r => chainProb rest z.val * g z.val)
+            = Finset.sum (Finset.univ.erase zp)
+              (fun z : BLState N m r => chainProb rest z.val * g z.val) := by
+            have hsplit := sum_univ_split
+              (fun z : BLState N m r => chainProb rest z.val * g z.val) zp
+            rw [hsplit, hzp0]
+            simp
+          calc
+            p.2 * g p.1 + Finset.sum Finset.univ
+                (fun z : BLState N m r => chainProb rest z.val * g z.val)
+              = p.2 * g p.1 + Finset.sum (Finset.univ.erase zp)
+                  (fun z : BLState N m r => chainProb rest z.val * g z.val) := by rw [htail]
+            _ = chainProb (p :: rest) zp.val * g zp.val + Finset.sum (Finset.univ.erase zp)
+                  (fun z : BLState N m r => chainProb rest z.val * g z.val) := by rw [hfzp]
+            _ = chainProb (p :: rest) zp.val * g zp.val + Finset.sum (Finset.univ.erase zp)
+                  (fun z : BLState N m r => chainProb (p :: rest) z.val * g z.val) := by
+              rw [hcong]
+            _ = Finset.sum Finset.univ
+                  (fun z : BLState N m r => chainProb (p :: rest) z.val * g z.val) :=
+              (sum_univ_split
+                (fun z : BLState N m r => chainProb (p :: rest) z.val * g z.val) zp).symm
+
 end MixedChainBridge
 end FiniteDeck
 end Shufflemath
