@@ -6,6 +6,12 @@ public import Shufflemath.FiniteDeck.BlockPartition
 public import Shufflemath.FiniteDeck.RiffleSchedule
 public import Shufflemath.Cost
 public import Shufflemath.ProtocolCertificate
+public import Shufflemath.FiniteDeck.BLRefinement
+public import Shufflemath.FiniteDeck.BLDisintegration
+public import Shufflemath.FiberDisintegration
+public import Shufflemath.KernelReset
+public import Shufflemath.FiniteDeck.TerminalCertificate
+public import Shufflemath.FiniteDeck.TerminalReset
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Tactic
 
