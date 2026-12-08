@@ -114,6 +114,20 @@ theorem mixedPhysicalList_eq_exchange_append_riffle (c : MixedCandidate)
           List.replicate c.s mixedPhysicalRightRiffle := by
   simp [mixedPhysicalList, mixedExchangeList]
 
+/-- The mixed physical protocol's kernel factors as the exchange prefix applied
+first, then the terminal within-pile riffles.  This is the structural split the
+total-variation triangle inequality in `mixedPhysicalList_sound` is built on. -/
+theorem mixedPhysicalList_kernel_split (c : MixedCandidate)
+    (hk : ∀ k ∈ c.seq, k ≤ 49) :
+    ProtocolCertificate.kernelOfCosted (mixedPhysicalList c hk) =
+      FiniteKernel.comp
+        (ProtocolCertificate.kernelOfCosted (mixedExchangeList c hk))
+        (ProtocolCertificate.kernelOfCosted
+          (List.replicate c.r mixedPhysicalLeftRiffle ++
+            List.replicate c.s mixedPhysicalRightRiffle)) := by
+  rw [mixedPhysicalList_eq_exchange_append_riffle, List.append_assoc,
+    kernelOfCosted_append]
+
 /-- A costed-kernel list whose every element has cost `1` has total cost equal
 to its length. -/
 theorem protocolCost_map_cost_one {α : Type*} (l : List α)
