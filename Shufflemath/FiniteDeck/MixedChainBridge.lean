@@ -412,6 +412,69 @@ theorem chainLaw_represents (spec : ChainSpec N m r) :
     rw [hexec, hsem]
     exact hrec
 
+/-! ### Typed step lists from candidate exchange sequences (guide §4.1) -/
+
+/-- The typed `ChainStep` list built from a candidate exchange sequence,
+ given a per-size legality witness `0 < k ∧ k ≤ m ∧ k ≤ N - m`.  This is the
+ typed companion of `MixedCandidate.seq` used by the semantic bridge. -/
+def chainStepsOf (seq : List Nat)
+    (hlegal : ∀ k ∈ seq, 0 < k ∧ k ≤ m ∧ k ≤ N - m) :
+    List (ChainStep N m r) :=
+  List.pmap (fun k hk =>
+    { k := k, hk0 := hk.1, hkm := hk.2.1, hknm := hk.2.2 })
+    seq hlegal
+
+/-- Once a row list has keys exactly the window, any `chainLaw` iteration over
+ it again has keys exactly the window: the first executable step already
+ covers `chainStates N m r` (independently of the input), and later steps
+ preserve that. -/
+theorem chainLaw_keys_window :
+    ∀ (rest : List Nat) (e : List (Nat × Rat)),
+      (e.map Prod.fst = chainStates N m r) →
+      ((chainLaw N m r rest e).map Prod.fst = chainStates N m r) := by
+  intro rest
+  induction rest with
+  | nil => intro e he; exact he
+  | cons k rest ih =>
+    intro e _he
+    have h1 : chainLaw N m r (k :: rest) e
+        = chainLaw N m r rest (chainStep N m r k e) := rfl
+    rw [h1]
+    exact ih (chainStep N m r k e) (chainStep_keys k e)
+
+/-- **Keys of the executable candidate law (guide §4.1, subtask 4.1).**  The
+ row list `chainLaw N m r seq [(m, 1)]` of a candidate exchange sequence has
+ nodup keys lying in the state window: for a nonempty sequence the keys are
+ the whole window, and for the empty sequence they are the legal start `m`. -/
+theorem chainLaw_seq_keys (seq : List Nat) (hm : m ∈ chainStates N m r) :
+    ((chainLaw N m r seq [(m, (1 : Rat))]).map Prod.fst).Nodup ∧
+      (∀ row ∈ chainLaw N m r seq [(m, (1 : Rat))], row.1 ∈ chainStates N m r) := by
+  cases seq with
+  | nil =>
+    have h0 : chainLaw N m r [] [(m, (1 : Rat))] = [(m, (1 : Rat))] := rfl
+    rw [h0]
+    constructor
+    · simp
+    · intro row hrow
+      simp at hrow
+      subst hrow
+      exact hm
+  | cons k rest =>
+    have h1 : chainLaw N m r (k :: rest) [(m, (1 : Rat))]
+        = chainLaw N m r rest (chainStep N m r k [(m, (1 : Rat))]) := rfl
+    have hwin : (chainLaw N m r rest (chainStep N m r k [(m, (1 : Rat))])).map Prod.fst
+        = chainStates N m r :=
+      chainLaw_keys_window rest (chainStep N m r k [(m, (1 : Rat))])
+        (chainStep_keys k [(m, (1 : Rat))])
+    rw [h1]
+    constructor
+    · rw [hwin]; exact chainStates_nodup
+    · intro row hrow
+      have hmem : row.1 ∈ (chainLaw N m r rest (chainStep N m r k [(m, (1 : Rat))])).map Prod.fst :=
+        List.mem_map_of_mem hrow
+      rw [hwin] at hmem
+      exact hmem
+
 /-! ### Exact TV correspondence scaffolding (guide §4.1, tail) -/
 
 /-- `foldl` accumulating `f` from `0` is the list sum of `f`. -/
@@ -435,6 +498,33 @@ theorem chainStates_toFinset :
     (chainStates N m r).toFinset = stateFinset N m r := by
   ext y
   simp only [List.mem_toFinset, chainStates_mem, stateFinset, Finset.mem_Icc]
+
+/-! ### Legality of the deterministic start (guide §4.1 start fix) -/
+
+/-- The deterministic start `m` used by `reducedChainTV` is a legal
+macrostate exactly when `m ≤ r`: the window's upper bound is `min m r`,
+while the lower bound `max (r - (N - m)) 0 ≤ m` follows automatically
+from `r ≤ N`. The Commander original-owner case `r = m` is therefore
+always legal; a general wrapper needs the explicit guard `m ≤ r` (or an
+explicitly legal start), which the exact TV correspondence carries as the
+hypothesis `m ∈ chainStates N m r`. The executable arithmetic and the
+closed acceptance pins are untouched. -/
+theorem start_mem_chainStates_iff (spec : ChainSpec N m r) :
+    m ∈ chainStates N m r ↔ m ≤ r := by
+  rw [chainStates_mem]
+  constructor
+  · rintro ⟨-, hhi⟩
+    rw [blHi_def] at hhi
+    exact le_trans hhi (Nat.min_le_right m r)
+  · intro hmr
+    have hrN := spec.hrN
+    refine ⟨?lo, ?hi⟩
+    · rw [blLo_def, max_le_iff]
+      constructor
+      · omega
+      · exact Nat.zero_le m
+    · rw [blHi_def]
+      exact Nat.le_min.mpr ⟨Nat.le_refl m, hmr⟩
 
 /-- The deterministic start `x = m` (when legal) is represented by the
 one-row executable law `[(m, 1)]` as the semantic point mass. -/
