@@ -74,15 +74,20 @@ noncomputable def mixedPhysicalExchange (k : Nat) (hk : k ≤ 49) :
   cost := 1
   cost_nonneg := by norm_num
 
-/-- One cost-1 left-pile binary-riffle step. -/
+/-- One cost-1 left-pile binary-riffle step: the physical within-pile riffle on
+the left pile (50 cards) into two halves, expressed through the physical pile
+kernel so it matches the terminal product-TV machinery. -/
 noncomputable def mixedPhysicalLeftRiffle : CostedKernel (Deck 99) where
-  step := RiffleSchedule.leftRiffleKernel 99 50 (by norm_num) (by norm_num) (by norm_num)
+  step := physicalPileKernel 99 2 mixedTwoPileCap mixedTwoPileCap_sum (0 : Fin 2) 2
+    (by norm_num)
   cost := 1
   cost_nonneg := by norm_num
 
-/-- One cost-1 right-pile binary-riffle step. -/
+/-- One cost-1 right-pile binary-riffle step: the physical within-pile riffle on
+the right pile (49 cards) into two halves. -/
 noncomputable def mixedPhysicalRightRiffle : CostedKernel (Deck 99) where
-  step := RiffleSchedule.rightRiffleKernel 99 50 (by norm_num) (by norm_num) (by norm_num)
+  step := physicalPileKernel 99 2 mixedTwoPileCap mixedTwoPileCap_sum (1 : Fin 2) 2
+    (by norm_num)
   cost := 1
   cost_nonneg := by norm_num
 
