@@ -368,6 +368,50 @@ theorem chainStep_preserves_Represents (spec : ChainSpec N m r) (s : ChainStep N
     _ = Dist.mass (FiniteKernel.apply mu K) x :=
         (FiniteKernel.apply_mass mu K x).symm
 
+/-! ### `chainLaw` corresponds to `ChainSpec.law` by typed-list induction -/
+
+/-- **Chain-law correspondence (guide §4.1).**  For a typed step list, the
+executable row-list iteration `chainLaw` over the exchange sizes `s.k`
+represents the semantic propagated law `ChainSpec.law`: if `d` represents
+`mu`, then `chainLaw` over `steps.map ChainStep.k` represents
+`ChainSpec.law spec steps mu`. -/
+theorem chainLaw_represents (spec : ChainSpec N m r) :
+    ∀ (steps : List (ChainStep N m r)) (d : List (Nat × Rat))
+      (mu : Dist (BLState N m r)),
+      Represents d mu →
+      Represents (chainLaw N m r (steps.map ChainStep.k) d)
+        (ChainSpec.law spec steps mu) := by
+  intro steps
+  induction steps with
+  | nil =>
+    intro d mu h
+    have e1 : (List.map ChainStep.k ([] : List (ChainStep N m r))) = [] := rfl
+    have e2 : chainLaw N m r [] d = d := rfl
+    have e3 : ChainSpec.law spec [] mu = mu := ChainSpec.law_nil spec mu
+    rw [e1, e2, e3]
+    exact h
+  | cons s rest ih =>
+    intro d mu h
+    -- one executable step = one semantic kernel application
+    have hstep : Represents (chainStep N m r s.k d)
+        (FiniteKernel.apply mu (ChainSpec.stepKernel spec s)) :=
+      chainStep_preserves_Represents spec s d mu h
+    -- the tail chain from the intermediate law (induction hypothesis)
+    have hrec := ih (chainStep N m r s.k d)
+      (FiniteKernel.apply mu (ChainSpec.stepKernel spec s)) hstep
+    -- executable side: one step of `chainLaw` over the mapped list
+    have hexec : chainLaw N m r ((s :: rest).map ChainStep.k) d
+        = chainLaw N m r (rest.map ChainStep.k) (chainStep N m r s.k d) := by
+      simp only [List.map_cons, chainLaw]
+    -- semantic side: state-carrying `law_cons`, tail law as an application
+    have hsem : ChainSpec.law spec (s :: rest) mu
+        = ChainSpec.law spec rest
+          (FiniteKernel.apply mu (ChainSpec.stepKernel spec s)) := by
+      rw [ChainSpec.law_cons]
+      rfl
+    rw [hexec, hsem]
+    exact hrec
+
 end MixedChainBridge
 end FiniteDeck
 end Shufflemath
