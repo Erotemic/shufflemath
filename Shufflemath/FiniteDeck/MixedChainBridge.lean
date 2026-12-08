@@ -473,6 +473,75 @@ theorem chainLaw_mass_eq (spec : ChainSpec N m r) (steps : List (ChainStep N m r
     (Dist.pointMass (⟨m, (chainStates_mem m).mp hm⟩ : BLState N m r))
     (represents_pointMass_single hm)).2.2 x
 
+/-- **Exact TV correspondence (scalar form).** The executable reduced-chain
+total variation of a typed step list equals half the `L1` distance, summed
+over the whole macrostate space, between the semantic propagated law from
+the legal deterministic start `m` and the hypergeometric stationary mass.
+This is the re-indexed body of `Dist.tv` against `blStationaryDist`; any
+`ExchangeAdmissible` with the same `N m r` packages the right-hand sum as
+a genuine `Dist`. -/
+theorem reducedChainTV_eq_half_abs_sum (spec : ChainSpec N m r)
+    (steps : List (ChainStep N m r)) (hm : m ∈ chainStates N m r) :
+    reducedChainTV N m r (steps.map ChainStep.k) =
+      (1 / 2 : Rat) *
+        Finset.sum Finset.univ (fun x : BLState N m r =>
+          |Dist.mass (ChainSpec.law spec steps
+              (Dist.pointMass (⟨m, (chainStates_mem m).mp hm⟩ : BLState N m r))) x
+            - blStationary N m r x|) := by
+  have hmass : ∀ x : BLState N m r,
+      chainProb (chainLaw N m r (steps.map ChainStep.k) [(m, (1 : Rat))]) x.val =
+        Dist.mass (ChainSpec.law spec steps
+          (Dist.pointMass (⟨m, (chainStates_mem m).mp hm⟩ : BLState N m r))) x :=
+    fun x => chainLaw_mass_eq spec steps hm x
+  have hstat : ∀ x : BLState N m r,
+      chainStationary N m r x.val = blStationary N m r x := fun _ => rfl
+  have hreindex :
+      ((chainStates N m r).foldl
+          (fun acc y => acc + |chainProb (chainLaw N m r (steps.map ChainStep.k) [(m, (1 : Rat))]) y
+            - chainStationary N m r y|) 0)
+      = Finset.sum Finset.univ (fun x : BLState N m r =>
+          |chainProb (chainLaw N m r (steps.map ChainStep.k) [(m, (1 : Rat))]) x.val
+            - chainStationary N m r x.val|) := by
+    rw [foldl_add_eq_sum, (List.sum_toFinset _ chainStates_nodup).symm, chainStates_toFinset]
+    symm
+    apply Finset.sum_bij (fun (x : BLState N m r) (_ : x ∈ Finset.univ) => x.val)
+    · intro x _
+      simp only [stateFinset, Finset.mem_Icc]
+      exact ⟨x.2.1, x.2.2⟩
+    · intro x1 _ x2 _ h12
+      exact Subtype.coe_injective h12
+    · intro z hz
+      simp only [stateFinset, Finset.mem_Icc] at hz
+      exact ⟨⟨z, hz⟩, Fintype.complete _, rfl⟩
+    · intro x _
+      rfl
+  have hpt : Finset.sum Finset.univ (fun x : BLState N m r =>
+      |chainProb (chainLaw N m r (steps.map ChainStep.k) [(m, (1 : Rat))]) x.val
+        - chainStationary N m r x.val|)
+      = Finset.sum Finset.univ (fun x : BLState N m r =>
+        |Dist.mass (ChainSpec.law spec steps
+            (Dist.pointMass (⟨m, (chainStates_mem m).mp hm⟩ : BLState N m r))) x
+          - blStationary N m r x|) := by
+    apply Finset.sum_congr rfl
+    intro x _
+    rw [hmass x, hstat x]
+  calc
+    reducedChainTV N m r (steps.map ChainStep.k)
+    _ = ((chainStates N m r).foldl
+          (fun acc y => acc + |chainProb (chainLaw N m r (steps.map ChainStep.k) [(m, (1 : Rat))]) y
+            - chainStationary N m r y|) 0) / 2 := by simp [reducedChainTV]
+    _ = (Finset.sum Finset.univ (fun x : BLState N m r =>
+          |chainProb (chainLaw N m r (steps.map ChainStep.k) [(m, (1 : Rat))]) x.val
+            - chainStationary N m r x.val|)) / 2 := by rw [hreindex]
+    _ = (Finset.sum Finset.univ (fun x : BLState N m r =>
+          |Dist.mass (ChainSpec.law spec steps
+              (Dist.pointMass (⟨m, (chainStates_mem m).mp hm⟩ : BLState N m r))) x
+            - blStationary N m r x|)) / 2 := by rw [hpt]
+    _ = (1 / 2 : Rat) * Finset.sum Finset.univ (fun x : BLState N m r =>
+          |Dist.mass (ChainSpec.law spec steps
+              (Dist.pointMass (⟨m, (chainStates_mem m).mp hm⟩ : BLState N m r))) x
+            - blStationary N m r x|) := by ring
+
 end MixedChainBridge
 end FiniteDeck
 end Shufflemath
