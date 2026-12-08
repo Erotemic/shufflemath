@@ -412,6 +412,67 @@ theorem chainLaw_represents (spec : ChainSpec N m r) :
     rw [hexec, hsem]
     exact hrec
 
+/-! ### Exact TV correspondence scaffolding (guide §4.1, tail) -/
+
+/-- `foldl` accumulating `f` from `0` is the list sum of `f`. -/
+theorem foldl_add_eq_sum (l : List Nat) (f : Nat → Rat) :
+    l.foldl (fun acc y => acc + f y) 0 = (l.map f).sum := by
+  have key : ∀ (l : List Nat) (acc : Rat),
+      l.foldl (fun acc y => acc + f y) acc = acc + (l.map f).sum := by
+    intro l
+    induction l with
+    | nil => intro acc; simp
+    | cons a l' ih =>
+      intro acc
+      simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+      rw [ih (acc + f a)]
+      ring
+  simpa using key l 0
+
+/-- The executable window list, as a Finset, is exactly the macrostate
+interval `stateFinset`. -/
+theorem chainStates_toFinset :
+    (chainStates N m r).toFinset = stateFinset N m r := by
+  ext y
+  simp only [List.mem_toFinset, chainStates_mem, stateFinset, Finset.mem_Icc]
+
+/-- The deterministic start `x = m` (when legal) is represented by the
+one-row executable law `[(m, 1)]` as the semantic point mass. -/
+theorem represents_pointMass_single (hm : m ∈ chainStates N m r) :
+    Represents [(m, (1 : Rat))]
+      (Dist.pointMass (⟨m, (chainStates_mem m).mp hm⟩ : BLState N m r)) := by
+  refine ⟨?nodup, ?keys, ?pointwise⟩
+  · simp
+  · intro row hrow
+    simp at hrow
+    subst hrow
+    exact hm
+  · intro x
+    let z : BLState N m r := ⟨m, (chainStates_mem m).mp hm⟩
+    have hzv : z.val = m := rfl
+    have hmu : Dist.mass (Dist.pointMass z) x = if x = z then 1 else 0 := by simp
+    rw [hmu]
+    by_cases h : m = x.val
+    · have hxe : x = z := Subtype.ext (by rw [hzv]; exact h.symm)
+      rw [hxe, hzv]
+      simp [chainProb]
+    · have hxn : x ≠ z := by
+        intro hc
+        apply h
+        rw [hc, hzv]
+      simp [chainProb, h, hxn]
+
+/-- The executable law of `steps` represents the semantic propagated law
+from the deterministic start, so their masses agree pointwise. -/
+theorem chainLaw_mass_eq (spec : ChainSpec N m r) (steps : List (ChainStep N m r))
+    (hm : m ∈ chainStates N m r) (x : BLState N m r) :
+    chainProb (chainLaw N m r (steps.map ChainStep.k) [(m, (1 : Rat))]) x.val =
+      Dist.mass (ChainSpec.law spec steps
+        (Dist.pointMass (⟨m, (chainStates_mem m).mp hm⟩ : BLState N m r))) x :=
+  (chainLaw_represents spec steps [(m, (1 : Rat))]
+    (Dist.pointMass (⟨m, (chainStates_mem m).mp hm⟩ : BLState N m r))
+    (represents_pointMass_single hm)).2.2 x
+
 end MixedChainBridge
 end FiniteDeck
 end Shufflemath
