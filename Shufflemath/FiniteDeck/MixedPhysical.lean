@@ -95,6 +95,20 @@ noncomputable def mixedPhysicalList (c : MixedCandidate) (hk : ∀ k ∈ c.seq, 
     List.replicate c.r mixedPhysicalLeftRiffle ++
     List.replicate c.s mixedPhysicalRightRiffle
 
+/-- The exchange-only prefix of the mixed physical protocol: the cost-1 physical
+exchanges, without the terminal within-pile riffles. -/
+noncomputable def mixedExchangeList (c : MixedCandidate) (hk : ∀ k ∈ c.seq, k ≤ 49) :
+    List (CostedKernel (Deck 99)) :=
+  c.seq.attach.map (fun x => mixedPhysicalExchange x.val (hk x.val x.property))
+
+theorem mixedPhysicalList_eq_exchange_append_riffle (c : MixedCandidate)
+    (hk : ∀ k ∈ c.seq, k ≤ 49) :
+    mixedPhysicalList c hk =
+      mixedExchangeList c hk ++
+        List.replicate c.r mixedPhysicalLeftRiffle ++
+          List.replicate c.s mixedPhysicalRightRiffle := by
+  simp [mixedPhysicalList, mixedExchangeList]
+
 /-- A costed-kernel list whose every element has cost `1` has total cost equal
 to its length. -/
 theorem protocolCost_map_cost_one {α : Type*} (l : List α)
