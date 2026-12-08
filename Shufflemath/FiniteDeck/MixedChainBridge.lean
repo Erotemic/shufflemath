@@ -137,7 +137,7 @@ theorem chainProb_cons (p : Nat × Rat) (rest : List (Nat × Rat)) (y : Nat) :
   simp only [chainProb]
   by_cases h : p.1 = y
   · have : (p :: rest).find? (fun (yy, _) => yy = y) = some p := by
-      simp [List.find?_cons, h]
+      simp [h]
     simp [this, h]
   · have : (p :: rest).find? (fun (yy, _) => yy = y) =
         rest.find? (fun (yy, _) => yy = y) := by
@@ -269,6 +269,104 @@ theorem sum_rows_eq_sum_chainProb (d : List (Nat × Rat)) (g : Nat → Rat)
                   (fun z : BLState N m r => chainProb (p :: rest) z.val * g z.val) :=
               (sum_univ_split
                 (fun z : BLState N m r => chainProb (p :: rest) z.val * g z.val) zp).symm
+
+/-! ### One executable step preserves `Represents` -/
+
+/-- Mapping `y ↦ (y, f y)` and taking first projections is the identity. -/
+theorem map_fst_pair {α : Type*} (l : List α) (f : α → Rat) :
+    (l.map (fun y => (y, f y))).map Prod.fst = l := by
+  induction l with
+  | nil => rfl
+  | cons a l' ih => simp [List.map_cons, ih]
+
+/-- Pointwise agreement on the list's elements gives equal maps. -/
+theorem map_congr_of_mem {α β : Type*} (l : List α) (f g : α → β)
+    (h : ∀ x ∈ l, f x = g x) : l.map f = l.map g := by
+  induction l with
+  | nil => rfl
+  | cons a l' ih =>
+    simp only [List.map_cons]
+    congr 1
+    · exact h a (List.mem_cons.mpr (Or.inl rfl))
+    · exact ih (fun x hx => h x (List.mem_cons.mpr (Or.inr hx)))
+
+/-- The executable step produces exactly one row per legal macrostate: its
+keys are the whole window `chainStates N m r`. -/
+theorem chainStep_keys (k : Nat) (d : List (Nat × Rat)) :
+    (chainStep N m r k d).map Prod.fst = chainStates N m r := by
+  rw [chainStep]
+  exact map_fst_pair _ _
+
+theorem chainStep_nodup (k : Nat) (d : List (Nat × Rat)) :
+    ((chainStep N m r k d).map Prod.fst).Nodup := by
+  rw [chainStep_keys]
+  exact chainStates_nodup
+
+theorem chainStep_window (k : Nat) (d : List (Nat × Rat)) :
+    ∀ row ∈ chainStep N m r k d, row.1 ∈ chainStates N m r := by
+  intro row hrow
+  simp only [chainStep, List.mem_map] at hrow
+  rcases hrow with ⟨y, hy, rfl⟩
+  exact hy
+
+/-- **Preservation of the Represents invariant (guide §4.1).**  One
+executable exchange step against the row list `d` corresponds to pushing the
+represented distribution `mu` through the certified macro kernel
+`ChainSpec.stepKernel spec s`: the stepped list again represents, now
+`FiniteKernel.apply mu (stepKernel spec s)`. -/
+theorem chainStep_preserves_Represents (spec : ChainSpec N m r) (s : ChainStep N m r)
+    (d : List (Nat × Rat)) (mu : Dist (BLState N m r))
+    (h : Represents d mu) :
+    Represents (chainStep N m r s.k d)
+      (FiniteKernel.apply mu (ChainSpec.stepKernel spec s)) := by
+  refine ⟨chainStep_nodup s.k d, chainStep_window s.k d, ?_⟩
+  intro x
+  set K := ChainSpec.stepKernel spec s
+  -- Kernel-row mass at `x`, extended by `0` off the legal window so it is
+  -- total on `Nat`; rows and `BLState` values all lie inside the window.
+  set g : Nat → Rat := fun z =>
+    if hz : blLo N m r ≤ z ∧ z ≤ blHi N m r then
+      Dist.mass (K ⟨z, hz.1, hz.2⟩) x
+    else 0
+  -- On legal rows the extension equals the executable transition weight.
+  have hg_row : ∀ p ∈ d, g p.1 = chainTransitionWeight N m r s.k p.1 x.val := by
+    intro p hp
+    have hwin := (chainStates_mem p.1).mp (h.2.1 p hp)
+    simp only [g]
+    rw [dite_eq_left hwin]
+    exact (chainTransitionWeight_eq_mass spec s ⟨p.1, hwin.1, hwin.2⟩ x).symm
+  -- On legal states the extension equals the certified kernel-row mass.
+  have hg_state : ∀ z : BLState N m r, g z.val = Dist.mass (K z) x := by
+    intro z
+    have hwin := (chainStates_mem z.val).mp (blState_val_mem_chainStates z)
+    simp only [g]
+    rw [dite_eq_left hwin]
+    have hsub : (⟨z.val, hwin.1, hwin.2⟩ : BLState N m r) = z := Subtype.ext rfl
+    rw [hsub]
+  calc
+    chainProb (chainStep N m r s.k d) x.val
+      = d.foldl (fun acc (y, mass) =>
+          acc + mass * chainTransitionWeight N m r s.k y x.val) 0 :=
+        chainProb_chainStep s.k d (blState_val_mem_chainStates x)
+    _ = (d.map fun p => p.2 * chainTransitionWeight N m r s.k p.1 x.val).sum := by
+        have hf := foldl_pair_add d (fun z => chainTransitionWeight N m r s.k z x.val) 0
+        simpa using hf
+    _ = (d.map fun p => p.2 * g p.1).sum := by
+        congr 1
+        exact map_congr_of_mem d
+          (fun p => p.2 * chainTransitionWeight N m r s.k p.1 x.val)
+          (fun p => p.2 * g p.1)
+          (fun p hp => by rw [hg_row p hp])
+    _ = Finset.sum Finset.univ
+          (fun z : BLState N m r => chainProb d z.val * g z.val) :=
+        sum_rows_eq_sum_chainProb d g h.1 h.2.1
+    _ = Finset.sum Finset.univ
+          (fun z : BLState N m r => Dist.mass mu z * Dist.mass (K z) x) := by
+        apply Finset.sum_congr rfl
+        intro z _
+        rw [h.2.2 z, hg_state z]
+    _ = Dist.mass (FiniteKernel.apply mu K) x :=
+        (FiniteKernel.apply_mass mu K x).symm
 
 end MixedChainBridge
 end FiniteDeck
