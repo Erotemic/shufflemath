@@ -128,27 +128,5 @@ theorem mixedPhysicalList_cost (c : MixedCandidate) (hk : ∀ k ∈ c.seq, k ≤
   push_cast
   ring
 
-/-- `compList` splits over list append: composing the two kernel lists in
- execution order. -/ theorem compList_append {α : Type*} (xs ys : List (FiniteKernel α α)) :
-    compList (xs ++ ys) = FiniteKernel.comp (compList xs) (compList ys) := by
-  induction xs with
-  | nil => simp [compList, FiniteKernel.comp_id_left]
-  | cons k ks ih => simp [compList_cons, ih, FiniteKernel.comp_assoc]
-
-/-- The costed-kernel semantics splits over list append. This is the two-phase
- split (exchange phase, then terminal riffle phase) underlying the mixed
- soundness bound of guide §4.2. -/ theorem kernelOfCosted_append {α : Type*} (xs ys : List (CostedKernel α)) :
-    ProtocolCertificate.kernelOfCosted (xs ++ ys) =
-      FiniteKernel.comp (ProtocolCertificate.kernelOfCosted xs)
-        (ProtocolCertificate.kernelOfCosted ys) := by
-  have h1 : ProtocolCertificate.kernelOfCosted (xs ++ ys)
-      = compList ((xs ++ ys).map CostedKernel.step) := rfl
-  have h2 : ProtocolCertificate.kernelOfCosted xs
-      = compList (xs.map CostedKernel.step) := rfl
-  have h3 : ProtocolCertificate.kernelOfCosted ys
-      = compList (ys.map CostedKernel.step) := rfl
-  rw [h1, h2, h3, List.map_append]
-  exact compList_append _ _
-
 end FiniteDeck
 end Shufflemath
