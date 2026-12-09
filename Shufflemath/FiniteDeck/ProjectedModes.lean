@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.FiniteDeck.SignedPairEigenfunction
 public import Mathlib.Tactic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 @[expose] public section
 
@@ -637,6 +638,174 @@ theorem weightedInner_blProjectedMode_eq_zero_of_ne_index (p : ExchangeAdmissibl
     exact weightedInner_blProjectedMode_eq_zero_of_lt p j i hj hjN hi hiN hgt hid
 
 end OrthogonalityViaK1
+
+/-! ### Eigenbasis export (guide §2.2–§2.3)
+
+The `d + 1` projected modes — `d = min (min m (N-m)) (min r (N-r))` the
+projected degree — are bundled into one family indexed by `Fin (d+1)`.  A
+Gram-matrix argument shows the family is linearly independent: pairing a
+vanishing combination `∑_j g_j f_j = 0` with `f_i` and expanding bilinearity,
+the off-diagonal inner products vanish (`weightedInner_blProjectedMode_eq_zero_of_ne_index`,
+via the `k = 1` ladder, valid for every admissible `k`) while the diagonal
+inner products are strictly positive (`weightedInner_blProjectedMode_self_pos`).
+The macrostate function space has dimension exactly `d + 1`
+(`blState_card_adm`), so the independent family also spans.  Together with
+`blProjectedMode_eigen` this is a complete common eigenbasis of the macro
+Bernoulli--Laplace exchange chain for EVERY admissible exchange size `k`,
+degenerate eigenvalue pairs included. -/
+
+section BasisExport
+
+/-- The projected-mode index set `Fin (d+1)` is nonempty. -/
+theorem blModeIndex_nonempty (p : ExchangeAdmissible) :
+    Nonempty (Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1)) :=
+  ⟨⟨0, by omega⟩⟩
+
+/-- **Mode family** (guide §2.2): the `d + 1` projected modes bundled as a
+single family indexed by `Fin (d+1)`, where
+`d = min (min m (N-m)) (min r (N-r))` is the projected degree. -/
+noncomputable def blProjectedModeFamily (p : ExchangeAdmissible) :
+    Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1)
+      → (BLState p.N p.m p.r → Rat) :=
+  fun j =>
+    have hj : j.val ≤ p.r := by
+      have := j.isLt
+      omega
+    have hjN : p.r + j.val ≤ p.N := by
+      have hrN : p.r ≤ p.N := p.hrN
+      have := j.isLt
+      omega
+    blProjectedMode p j.val hj hjN
+
+/-- Boundary facts for every index of `blProjectedModeFamily`: the mode index
+is admissible (`j ≤ r` and `r + j ≤ N`) and within the projected degree
+(`j ≤ d`). -/
+theorem blProjectedModeFamily_bounds (p : ExchangeAdmissible)
+    (j : Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1)) :
+    j.val ≤ p.r ∧ p.r + j.val ≤ p.N
+      ∧ j.val ≤ min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) := by
+  have hj : j.val ≤ p.r := by
+    have := j.isLt
+    omega
+  have hjN : p.r + j.val ≤ p.N := by
+    have hrN : p.r ≤ p.N := p.hrN
+    have := j.isLt
+    omega
+  have hle : j.val ≤ min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) := by
+    have := j.isLt
+    omega
+  exact ⟨hj, hjN, hle⟩
+
+/-- **Linear independence** (guide §2.2): the `d + 1` projected modes are
+linearly independent.  Gram argument: pair a vanishing combination
+`∑_j g_j f_j = 0` with `f_i` and expand; the off-diagonal inner products
+vanish by pairwise orthogonality (via the `k = 1` ladder, valid for every
+admissible `k`), leaving `g i · ⟨f i, f i⟩_π = 0`, and the diagonal is
+strictly positive at the hi state. -/
+theorem blProjectedModeFamily_linearIndependent (p : ExchangeAdmissible) :
+    LinearIndependent Rat (blProjectedModeFamily p) := by
+  have hbounds := blProjectedModeFamily_bounds p
+  rw [linearIndependent_iff_injective_fintypeLinearCombination]
+  intro c1 c2 h
+  have hsub : Fintype.linearCombination Rat (blProjectedModeFamily p) (c1 - c2) = 0 := by
+    rw [map_sub, h]
+    exact sub_self _
+  -- Every diagonal coefficient kills: `g i * ⟨f i, f i⟩_π = 0`.
+  have key : ∀ i : Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1),
+      (c1 - c2) i *
+        weightedInner (blStationaryDist p) (blProjectedModeFamily p i)
+          (blProjectedModeFamily p i) = 0 := by
+    intro i
+    -- Expand the pairing of `f i` with the (vanishing) combination into the
+    -- Gram row `∑_j g j * ⟨f i, f j⟩_π`.
+    have hexpand : weightedInner (blStationaryDist p) (blProjectedModeFamily p i)
+        (Fintype.linearCombination Rat (blProjectedModeFamily p) (c1 - c2))
+        = ∑ j : Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1),
+          (c1 - c2) j * weightedInner (blStationaryDist p) (blProjectedModeFamily p i)
+            (blProjectedModeFamily p j) := by
+      rw [Fintype.linearCombination_apply]
+      simp only [weightedInner, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+        Finset.mul_sum]
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro j _
+      exact Finset.sum_congr rfl fun x _ => by ring
+    -- Off-diagonal inner products vanish; only the diagonal term survives.
+    have hdiag : ∀ j ∈ (Finset.univ : Finset
+        (Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1))),
+        j ≠ i →
+        (c1 - c2) j * weightedInner (blStationaryDist p) (blProjectedModeFamily p i)
+          (blProjectedModeFamily p j) = 0 := by
+      intro j _ hne
+      have hz : weightedInner (blStationaryDist p) (blProjectedModeFamily p i)
+          (blProjectedModeFamily p j) = 0 :=
+        weightedInner_blProjectedMode_eq_zero_of_ne_index p i.val j.val
+          (hbounds i).1 (hbounds i).2.1 (hbounds j).1 (hbounds j).2.1
+          (Fin.val_ne_iff.mpr (Ne.symm hne)) (hbounds i).2.2 (hbounds j).2.2
+      rw [hz]
+      exact mul_zero _
+    have hsum : ∑ j : Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1),
+        (c1 - c2) j * weightedInner (blStationaryDist p) (blProjectedModeFamily p i)
+          (blProjectedModeFamily p j) = 0 :=
+      hexpand.symm.trans (by
+        rw [hsub]
+        simp only [weightedInner, Pi.zero_apply, mul_zero, Finset.sum_const_zero])
+    calc (c1 - c2) i * weightedInner (blStationaryDist p)
+          (blProjectedModeFamily p i) (blProjectedModeFamily p i)
+      _ = ∑ j : Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1),
+          (c1 - c2) j * weightedInner (blStationaryDist p) (blProjectedModeFamily p i)
+            (blProjectedModeFamily p j) :=
+        (Finset.sum_eq_single i hdiag fun h => absurd (Finset.mem_univ i) h).symm
+      _ = 0 := hsum
+  -- The diagonal inner products are strictly positive, so every coefficient
+  -- vanishes.
+  have hzero : ∀ j : Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1),
+      (c1 - c2) j = 0 := by
+    intro j
+    have hj := key j
+    have hpos : 0 < weightedInner (blStationaryDist p) (blProjectedModeFamily p j)
+        (blProjectedModeFamily p j) :=
+      weightedInner_blProjectedMode_self_pos p j.val
+        (hbounds j).1 (hbounds j).2.1 (hbounds j).2.2
+    rcases mul_eq_zero.mp hj with hz | hz
+    · exact hz
+    · exact absurd hz (ne_of_gt hpos)
+  funext j
+  have hj : c1 j - c2 j = 0 := hzero j
+  exact sub_eq_zero.mp hj
+
+/-- The macrostate function space has finrank exactly `d + 1`, the number of
+projected modes. -/
+theorem blFinrank_functions (p : ExchangeAdmissible) :
+    Module.finrank Rat (BLState p.N p.m p.r → Rat)
+      = min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1 := by
+  rw [Module.finrank_pi, blState_card_adm p]
+
+/-- **Eigenbasis export** (guide §2.2): for every admissible exchange size
+`k`, the `d + 1` projected modes form a basis of the macrostate function
+space and a complete common eigenbasis of the macro Bernoulli--Laplace
+exchange chain: each mode is an eigenfunction with Johnson eigenvalue
+`blEigenvalue p.N p.m p.k j` (`blProjectedMode_eigen`), the modes are
+pairwise stationary-orthogonal for every `k` (through the `k = 1` ladder),
+and they span (`blProjectedMode_span_top`).  Degenerate eigenvalue pairs at
+general `k` are resolved: the basis is indexed by mode, not by eigenvalue. -/
+noncomputable def blProjectedModeBasis (p : ExchangeAdmissible) :
+    Module.Basis (Fin (min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)) + 1)) Rat
+      (BLState p.N p.m p.r → Rat) := by
+  haveI := blModeIndex_nonempty p
+  exact basisOfLinearIndependentOfCardEqFinrank (blProjectedModeFamily_linearIndependent p)
+    (by rw [Fintype.card_fin, blFinrank_functions p])
+
+/-- **Spanning** (guide §2.2): the `d + 1` linearly independent projected
+modes span the whole macrostate function space — a dimension count
+(`blFinrank_functions`), packaged in `blProjectedModeBasis`. -/
+theorem blProjectedMode_span_top (p : ExchangeAdmissible) :
+    Submodule.span Rat (Set.range (blProjectedModeFamily p)) = ⊤ := by
+  have h := (blProjectedModeBasis p).span_eq
+  simp only [blProjectedModeBasis, coe_basisOfLinearIndependentOfCardEqFinrank] at h
+  exact h
+
+end BasisExport
 
 end FiniteDeck
 end Shufflemath
