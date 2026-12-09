@@ -150,6 +150,7 @@ lake build \
   Shufflemath.FiniteDeck.ProjectedModes \
   Shufflemath.FiniteDeck.BLTauCeti \
   Shufflemath.FiniteDeck.BLRadius \
+  Shufflemath.FiniteDeck.BLTVBounds \
   Shufflemath.FiniteDeck.ImperfectMixture \
   Shufflemath.FiniteDeck.IdealListIdentity \
   Shufflemath.BernoulliLaplaceSpectrum
