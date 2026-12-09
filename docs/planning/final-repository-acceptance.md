@@ -392,7 +392,36 @@ record the replacement):
   mixing-time statements (§2.3 remainder; the TauCeti kernel-spectral
   consumer landed at `3dec583`).
 
+- **2026-12-09 (guide §1: spectral TV worst-case bounds, complete):**
+  `Shufflemath/FiniteDeck/BLTVBounds.lean` landed the whole spectral-TV
+  program from `docs/planning/proof-strategies/2026-12-09-finish-after-9181298.md`
+  §1a-§1c (`4d1b5c5` lower bound; `7a13681` upper bounds + mixing time,
+  gate green, 305 Python tests OK).  **Lower bound (§1a):**
+  `blProjectedMode_worst_tv_ge` - for every `1 <= blModeDegree p` and
+  every `t` there is a starting point mass `x` with
+  `tv(run t delta_x, pi) >= rho^t/2`, via the maximizing macrostate of
+  an attained eigenmode (`blSpectralRadius_attained`), eigenfunction
+  iteration `E(run^t delta_x, f_j) = lam^t f_j x`, and mean zero
+  `E(pi, f_j) = 0`; the worst-case TV decay rate `rho^t/2` is tight, so
+  no better exponent than `rho^t` is provable.  **Upper bound (§1b):** the centered density
+  `g_mu = (mu - pi)/pi` evolves by the eigenbasis: one-step contraction
+  `bl_applyFn_contraction` (`weightedInner pi (applyFn K g) (applyFn K g)
+  <= rho^2 * weightedInner pi g g` for mean-zero `g`, via the complete
+  projected eigenbasis and `|lambda_j| <= rho`), iterated in
+  `blDensityIter_sq_le`; the chi-square identity `blCenteredDensity_sq`
+  converts the L2 norm into `sum_x (mu x - pi x)^2 / pi x`, and
+  `bl_chi2_pointMass` evaluates it at a point mass as `1/pi x - 1`.
+  Assembled as `bl_tv_sq_le`: `4 * tv(run t mu, pi)^2 <= rho^{2t} *
+  chi2(mu)`, with `blProjectedMode_tv_sq_le` the point-mass
+  specialization.  **Mixing time (§1c):** `bl_tv_mixing` - for every
+  `rho < 1` and `eps > 0` there is an explicit `T` with `tv(run t mu,
+  pi) < eps` for all `t >= T` and all starts `mu`, via the uniform
+  chi-square bound `chi2(mu) <= M - 1` with `M = max_x 1/pi x` and
+  `exists_pow_lt_of_lt_one`; no positive-gap claim is made at `rho = 1`,
+  and `rho = 0` / `d = 0` are handled uniformly (mixing in one step).
+  No new spectral theory, no `native_decide`, standard axioms only.
+
 
 ---
 
-_Last updated: 2026-12-09 - guide §2.3 finite exact spectral radius recorded above (`430fb19`, gate green): `blSpectralRadius` with the Jensen `rho <= 1` bound, attainment, and the N=8 (`1/6`) and Commander (`1/98`) rational pins. Next open in guide §2: the TV lower/upper bounds and mixing-time statements (§2.3 remainder; the TauCeti consumer landed at `3dec583`). Prior same day: work order 2b's guide §2.2 spectral core recorded above (positivity, k=1 ladder, all-k orthogonality, eigenbasis export; `50460be`..`fa6b2a5`, gate green). Prior same day: work orders 2b (building blocks), 3 (R1 closure), and 4's Commander-domain half (WO4a bridge + WO4b literal-physical soundness, MIXED-SOUND row) recorded above; arbitrary-pile WO4 extension and work orders 2b-2.4, 5, 6 of `docs/planning/goals/2026-12-07-fresh-context-final-completion.md` remain outstanding. Prior: work order 2a recorded above: the guide §2.1 transfer lemma (projected BL modes, `f6c86ca`) is landed with gates green. Prior: work order 1 recorded above - the December-7 continuation gate Python pack is green at `afef284` (production suite 305 OK). Prior: final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`; tasks 3-4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; final acceptance may loop back to repair._
+_Last updated: 2026-12-09 - guide §1 spectral TV bounds recorded above (`4d1b5c5` worst-case lower bound `rho^t/2`; `7a13681` one-step eigenbasis contraction, chi-square identities, `bl_tv_sq_le`, and the `bl_tv_mixing` mixing-time theorem; gate green, 305 Python tests OK). Next open: guide §2 mixed soundness for arbitrary starts (relabeling transport). Prior same day: work order 2b's guide §2.2 spectral core recorded above (positivity, k=1 ladder, all-k orthogonality, eigenbasis export; `50460be`..`fa6b2a5`, gate green). Prior same day: work orders 2b (building blocks), 3 (R1 closure), and 4's Commander-domain half (WO4a bridge + WO4b literal-physical soundness, MIXED-SOUND row) recorded above; arbitrary-pile WO4 extension and work orders 2b-2.4, 5, 6 of `docs/planning/goals/2026-12-07-fresh-context-final-completion.md` remain outstanding. Prior: work order 2a recorded above: the guide §2.1 transfer lemma (projected BL modes, `f6c86ca`) is landed with gates green. Prior: work order 1 recorded above - the December-7 continuation gate Python pack is green at `afef284` (production suite 305 OK). Prior: final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`; tasks 3-4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; final acceptance may loop back to repair._
