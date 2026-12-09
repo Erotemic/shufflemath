@@ -370,7 +370,29 @@ record the replacement):
   kernel-spectral consumer) - the basis export is not spectral-radius or TV
   acceptance.
 
+- **2026-12-09 (work order 2b, guide §2.3 finite exact spectral
+  radius):** `Shufflemath/FiniteDeck/BLRadius.lean` landed
+  (`430fb19`, gate green): `blModeDegree p = min (min m (N-m)) (min r
+  (N-r))` and the exact rational radius `blSpectralRadius p = fold max 0
+  |lambda_j| (j = 1..d)` (empty max = 0).  The per-mode bound
+  `|lambda_j| <= 1` is proved via the guide's L2 Jensen route (row-wise
+  Jensen on the projected mode, detailed-balance contraction,
+  bilinearity, and cancellation of the positive weighted square norm -
+  `blEigenvalue_abs_le_one`), giving `0 <= rho <= 1`
+  (`blSpectralRadius_nonneg`/`_le_one`) and attainment by a nonconstant
+  mode when `d >= 1` (`blSpectralRadius_attained`).  Both oracle pins
+  verify the closed rational computation (no permutation-space
+  computation, no `native_decide`): `N = 8, m = r = 4, k = 2` gives
+  `rho = 1/6` (degenerate ladder, `lambda_1 = 0`, attained at `j = 4`),
+  and Commander `N = 99, m = r = 50, k = 25` gives `rho = 1/98` (49
+  modes, attained at `j = 1`) through `Nat.choose_eq_factorial_div_factorial`
+  + `Nat.choose_eq_zero_of_lt` + the `norm_num` factorial plugin,
+  cross-checked against `dev/tauceti-integration/check_spectrum.py`.
+  Remaining in guide §2: the TV lower/upper bounds on `rho` and the
+  mixing-time statements (§2.3 remainder; the TauCeti kernel-spectral
+  consumer landed at `3dec583`).
+
 
 ---
 
-_Last updated: 2026-12-09 - work order 2b's guide §2.2 spectral core recorded above (positivity, k=1 ladder, all-k orthogonality, eigenbasis export; `50460be`..`fa6b2a5`, gate green): §2.3 (spectral radius `rho`, TV contraction bounds, TauCeti consumer) is the next open spectral obligation. Prior same day: work orders 2b (building blocks), 3 (R1 closure), and 4's Commander-domain half (WO4a bridge + WO4b literal-physical soundness, MIXED-SOUND row) recorded above; arbitrary-pile WO4 extension and work orders 2b-2.4, 5, 6 of `docs/planning/goals/2026-12-07-fresh-context-final-completion.md` remain outstanding. Prior: work order 2a recorded above: the guide §2.1 transfer lemma (projected BL modes, `f6c86ca`) is landed with gates green. Prior: work order 1 recorded above - the December-7 continuation gate Python pack is green at `afef284` (production suite 305 OK). Prior: final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`; tasks 3-4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; final acceptance may loop back to repair._
+_Last updated: 2026-12-09 - guide §2.3 finite exact spectral radius recorded above (`430fb19`, gate green): `blSpectralRadius` with the Jensen `rho <= 1` bound, attainment, and the N=8 (`1/6`) and Commander (`1/98`) rational pins. Next open in guide §2: the TV lower/upper bounds and mixing-time statements (§2.3 remainder; the TauCeti consumer landed at `3dec583`). Prior same day: work order 2b's guide §2.2 spectral core recorded above (positivity, k=1 ladder, all-k orthogonality, eigenbasis export; `50460be`..`fa6b2a5`, gate green). Prior same day: work orders 2b (building blocks), 3 (R1 closure), and 4's Commander-domain half (WO4a bridge + WO4b literal-physical soundness, MIXED-SOUND row) recorded above; arbitrary-pile WO4 extension and work orders 2b-2.4, 5, 6 of `docs/planning/goals/2026-12-07-fresh-context-final-completion.md` remain outstanding. Prior: work order 2a recorded above: the guide §2.1 transfer lemma (projected BL modes, `f6c86ca`) is landed with gates green. Prior: work order 1 recorded above - the December-7 continuation gate Python pack is green at `afef284` (production suite 305 OK). Prior: final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`; tasks 3-4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; final acceptance may loop back to repair._
