@@ -1,0 +1,11 @@
+PASS: 2976 literal allocation rows; 124 ordered-prefix uniform lifts and TV isometries
+Six-card, 3 piles of 2, repeated pair sweep (01,02,12), k=1; first passing prefix: 12
+  exact allocation TV: 8191/11796480
+  allocation TV + 3/2^14: 10351/11796480 0.0008774651421440972
+PASS: noncommuting three-pile order control
+PASS: four-card physical positive exchange TV = 1/3 (4 binary riffles per pile)
+PASS: 9 literal ordered-deck relabeling comparisons
+PASS: literal 54-operation six-card protocol TV: 8191/11796480 0.0006943596733940972
+PASS: 2+2 forced-tail law: {'0011': '3/8', '0101': '1/32', '0110': '3/32', '1001': '3/32', '1010': '1/32', '1100': '3/8'}
+  TV to uniform fixed-cut interleaving = 5/12; uniform-interleaving TV to full uniform = 3/4
+Independent finite checks, not general Lean certificates.
