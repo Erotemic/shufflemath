@@ -36,13 +36,66 @@ ROOT = Path(__file__).resolve().parents[1]
 
 sys.path.insert(0, str(ROOT / "experiments"))
 from literature_model_checks import product_tv  # noqa: E402
+from spectral_first_mode import _validate_int  # noqa: E402
+
+
+def _validate_params(N, m, k, r, s):
+    """Validate the two-pile certificate domain BEFORE any computation.
+
+    All five counts must be exact integers (no fractional truncation):
+    ``N >= 1``, ``0 <= m <= N``, ``0 <= k <= min(m, N - m)``, and
+    ``r, s >= 0``.  Anything else raises ``ValueError`` so callers
+    (``certificate_tv``, ``protocol_cost``, ``bound_interval``,
+    ``certified_status``, mixtures) treat invalid points as declared
+    failures rather than crashing deep in ``comb``/``product_tv``.
+    Returns the validated integer tuple.
+    """
+    N = _validate_int(N, "N")
+    m = _validate_int(m, "m")
+    k = _validate_int(k, "k")
+    r = _validate_int(r, "r")
+    s = _validate_int(s, "s")
+    if N < 1 or not (0 <= m <= N):
+        raise ValueError(f"invalid pile parameters (N={N}, m={m})")
+    if not (0 <= k <= min(m, N - m)):
+        raise ValueError(
+            f"invalid exchange size k={k} for piles (N={N}, m={m})")
+    if r < 0 or s < 0:
+        raise ValueError(f"invalid riffle counts (r={r}, s={s})")
+    return N, m, k, r, s
+
+
+def _validate_costs(c_left, c_right, c_cut):
+    """Declared unit costs must be exact finite nonnegative numbers.
+
+    Costs may be zero (a free action); negative costs are invalid and
+    raise ``ValueError``.  Non-numeric inputs are rejected explicitly —
+    invalid values are never silently clamped into legitimate inputs.
+    """
+    out = []
+    for name, c in (("c_left", c_left), ("c_right", c_right), ("c_cut", c_cut)):
+        if isinstance(c, bool) or not isinstance(c, (int, F, float)):
+            raise ValueError(f"cost {name}={c!r} must be a number")
+        if isinstance(c, float) and (c != c or c in (float("inf"), float("-inf"))):
+            raise ValueError(f"cost {name}={c!r} must be finite")
+        if c < 0:
+            raise ValueError(f"cost {name}={c!r} must be nonnegative")
+        out.append(F(c))
+    return tuple(out)
+
 
 def protocol_cost(N, m, k, r, s, c_left=F(1), c_right=F(1), c_cut=F(1)):
     """Exact protocol cost — the (k, r, s) cost model.
 
     Cost = r * c_left + s * c_right + c_cut   (one sampled cut of size k,
     r left riffles, s right riffles, c_cut per cut).  Exact.
+
+    The parameter domain is validated (integer counts; ``certificate_tv``
+    domains) and the declared costs must be finite and nonnegative —
+    zero costs are legal, negative costs raise ``ValueError``.
     """
+    _validate_params(N, m, k, r, s)
+    c_left, c_right, c_cut = _validate_costs(c_left, c_right, c_cut)
     return r * c_left + s * c_right + c_cut
 
 
@@ -70,14 +123,13 @@ def certificate_tv(N, m, k, r, s):
     supported in ONE allocation fiber).  This is an upper bound, not the
     exact TV; inability to certify is not proof of actual failure, and for
     more than one exchange use the actual carried allocation law.
+
+    Domains are validated BEFORE computing via the shared integer-count
+    validator: fractional or negative counts raise ``ValueError`` (never
+    a deep ``TypeError`` from ``comb``), so ``certified_status`` classifies
+    invalid points as declared failures.
     """
-    if N < 1 or not (0 <= m <= N):
-        raise ValueError(f"invalid pile parameters (N={N}, m={m})")
-    if not (0 <= k <= min(m, N - m)):
-        raise ValueError(
-            f"invalid exchange size k={k} for piles (N={N}, m={m})")
-    if r < 0 or s < 0:
-        raise ValueError(f"invalid riffle counts (r={r}, s={s})")
+    N, m, k, r, s = _validate_params(N, m, k, r, s)
     # Allocation floor: one sampled subset swap reaches R distinct left
     # memberships out of M, uniformly -> allocation TV = 1 - R/M.
     R = comb(m, k) * comb(N - m, k)
@@ -152,13 +204,7 @@ def _validate_mixture_inputs(params_set, priors):
     if sum(priors.values(), F(0)) != 1:
         raise ValueError("priors must sum exactly to 1")
     for (N, m, k, r, s) in params_set:
-        if N < 1 or not (0 <= m <= N):
-            raise ValueError(f"invalid pile parameters (N={N}, m={m})")
-        if not (0 <= k <= min(m, N - m)):
-            raise ValueError(
-                f"invalid exchange size k={k} for piles (N={N}, m={m})")
-        if r < 0 or s < 0:
-            raise ValueError(f"invalid riffle counts (r={r}, s={s})")
+        _validate_params(N, m, k, r, s)
 
 
 def mixture_over_params(params_set, priors, c_left, c_right, c_cut, eps):

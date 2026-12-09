@@ -564,6 +564,9 @@ def render_json(rec, N, m, sizes, epsilon, scenario_name, example_name, syntheti
         "m": m,
         "sizes": list(sizes),
         "epsilon": float(epsilon),
+        # Exact rational epsilon as a string — the numeric `epsilon` field is
+        # presentation rounding; this field is lossless for certificate consumers.
+        "epsilon_exact": str(F(epsilon)),
         "scenario": scenario_name,
         "synthetic": synthetic,
         "rng_policy": rng_policy,
@@ -597,13 +600,16 @@ def render_json(rec, N, m, sizes, epsilon, scenario_name, example_name, syntheti
             "r": sel["r"],
             "s": sel["s"],
             "budget_float": float(sel["budget"]),
+            "budget_exact": str(F(sel["budget"])) if isinstance(sel["budget"], F) else None,
             "cost": float(sel["cost"]) if isinstance(sel["cost"], F) else sel["cost"],
+            "cost_exact": str(F(sel["cost"])) if isinstance(sel["cost"], F) else None,
             "status": sel["status"],
         }
         out["steps"] = steps
         out["frontier"] = [
             {"seq": list(row["seq"]), "r": row["r"], "s": row["s"],
              "cost": float(row["cost"]) if isinstance(row["cost"], F) else row["cost"],
+             "cost_exact": str(F(row["cost"])) if isinstance(row["cost"], F) else None,
              "budget_float": float(row["budget"])}
             for row in rec["frontier"][:10]
         ]

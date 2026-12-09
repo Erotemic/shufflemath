@@ -34,18 +34,68 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _validate_int(value, name):
+    """Validate that ``value`` is an exact integer count.
+
+    Accepts ``int``, integer-valued ``Fraction`` (denominator 1), and
+    finite integer-valued ``float``.  Rejects fractional values (no
+    ``int(0.5)``-style truncation), non-finite floats, and everything
+    else with ``ValueError``.  Returns the exact integer.
+    """
+    if isinstance(value, bool):
+        raise ValueError(f"{name}={value!r} must be an integer count")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, F):
+        if value.denominator != 1:
+            raise ValueError(f"{name}={value!r} must be an integer count")
+        return value.numerator
+    if isinstance(value, float):
+        if value != value or value in (float("inf"), float("-inf")):
+            raise ValueError(f"{name}={value!r} must be a finite integer count")
+        if not value.is_integer():
+            raise ValueError(f"{name}={value!r} must be an integer count")
+        return int(value)
+    raise ValueError(f"{name}={value!r} must be an integer count")
+
+
 def _validate_pile_config(N, m):
-    """Both piles non-empty: 1 <= m <= N-1 (so N >= 2)."""
+    """Both piles non-empty: 1 <= m <= N-1 (so N >= 2), integer counts."""
+    N = _validate_int(N, "N")
+    m = _validate_int(m, "m")
     if N < 2 or not (1 <= m <= N - 1):
         raise ValueError(
             f"pile config (N={N}, m={m}) requires 1 <= m <= N-1 "
             f"(both piles non-empty)")
+    return N, m
+
+
+def _validate_exchange_count(N, m, k):
+    """Integer exchange count in the admissible range 0..min(m, N-m).
+
+    The k=0 identity (no exchange, factor 1) is mathematically legitimate
+    for the direct factor API; positive-k wrappers may retain their own
+    narrower documented domain.
+    """
+    k = _validate_int(k, "k")
+    if not (0 <= k <= min(m, N - m)):
+        raise ValueError(
+            f"exchange count k={k} outside the admissible range "
+            f"0..{min(m, N - m)} for piles (N={N}, m={m})")
+    return k
 
 
 def first_mode_factor(N, m, k):
     """Exact first-mode factor λ_1 = 1 - N*k / (m*(N-m)) — the eigenvalue of the
-    first centered linear mode (exact rational)."""
-    _validate_pile_config(N, m)
+    first centered linear mode (exact rational).
+
+    Validates the discrete domain: integer pile counts with both piles
+    non-empty, and an integer exchange count `0 <= k <= min(m, N-m)`.
+    Impossible or fractional/negative k raises ``ValueError``; the legal
+    zero-exchange identity factor 1 is preserved.
+    """
+    N, m = _validate_pile_config(N, m)
+    k = _validate_exchange_count(N, m, k)
     return F(1) - F(N * k, m * (N - m))
 
 
@@ -67,19 +117,20 @@ def minimizing_k(N, m, exchanges=range(1, 50)):
     lower-bound minimizer. Returns the (k, |lambda_1|) pair.
 
     Exact: we tabulate over the legal range 1..min(m, N-m) and pick the
-    minimum. If multiple k tie, the lower k wins (a monotone tiebreak).
+    minimum. If multiple k tie, the lower k wins — the tiebreak compares
+    ``(abs(lambda), k)``, so the result is independent of the input order.
     """
     _validate_pile_config(N, m)
     legal = [k for k in exchanges if 1 <= k <= min(m, N - m)]
     best = None
-    best_abs = None
+    best_key = None
     for k in legal:
         lam = first_mode_factor(N, m, k)
-        a = abs(lam)
-        if best_abs is None or a < best_abs:
+        key = (abs(lam), k)
+        if best_key is None or key < best_key:
             best = k
-            best_abs = a
-    return best, best_abs
+            best_key = key
+    return best, (best_key[0] if best_key is not None else None)
 
 
 def worst_case_lower_bound(N, m, k, t, r=None):
@@ -107,13 +158,16 @@ def worst_case_lower_bound(N, m, k, t, r=None):
     """
     if r is None:
         r = m
-    _validate_pile_config(N, m)
+    N, m = _validate_pile_config(N, m)
+    r = _validate_int(r, "r")
     if not (0 <= r <= N):
         raise ValueError(f"marked count r={r} outside 0..{N} for N={N}")
+    k = _validate_int(k, "k")
     if not (1 <= k <= min(m, N - m)):
         raise ValueError(
             f"exchange count k={k} outside the admissible range "
             f"1..{min(m, N - m)} for piles (N={N}, m={m}, r={r})")
+    t = _validate_int(t, "t")
     if t < 0:
         raise ValueError(f"round count t={t} must be nonnegative")
     lam = first_mode_factor(N, m, k)
