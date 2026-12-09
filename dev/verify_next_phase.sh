@@ -148,6 +148,7 @@ lake build \
   Shufflemath.FiniteDeck.SignedPairSpectrum \
   Shufflemath.FiniteDeck.SignedPairEigenfunction \
   Shufflemath.FiniteDeck.ProjectedModes \
+  Shufflemath.FiniteDeck.BLTauCeti \
   Shufflemath.FiniteDeck.ImperfectMixture \
   Shufflemath.FiniteDeck.IdealListIdentity \
   Shufflemath.BernoulliLaplaceSpectrum
