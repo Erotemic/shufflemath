@@ -199,6 +199,33 @@ theorem blEigenvalue_one_sub_succ_pos (j : Nat) (hm : 1 ≤ m) (hn : 1 ≤ N - m
     linarith
   · exact blEigenvalue_one_den_pos hm hn
 
+/-- **Strict decrease of the `k = 1` ladder** (guide §2.2 / strategy §2.3):
+telescoping the strictly positive consecutive differences, `lambda_j(1)
+< lambda_i(1)` whenever `i < j <= min m (N - m)`. -/
+theorem blEigenvalue_one_lt_of_lt (j : Nat) (hm : 1 ≤ m) (hn : 1 ≤ N - m) :
+    ∀ i : Nat, i < j → j ≤ min m (N - m) →
+      blEigenvalue N m 1 j < blEigenvalue N m 1 i := by
+  induction j with
+  | zero => intro i hi _; exact absurd hi (Nat.not_lt_zero i)
+  | succ j ih =>
+    intro i hij hjm
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hij with hilt | hie
+    · exact lt_trans
+        (sub_pos.mp (blEigenvalue_one_sub_succ_pos j hm hn hjm))
+        (ih i hilt (Nat.le_of_succ_le hjm))
+    · rw [hie]
+      exact sub_pos.mp (blEigenvalue_one_sub_succ_pos j hm hn hjm)
+
+/-- The `k = 1` eigenvalues are pairwise distinct through the admissible
+range: `i < j <= min m (N - m)` forces `lambda_i(1) ≠ lambda_j(1)`. This is
+the distinctness input that lets the self-adjointness identity deliver
+pairwise orthogonality of the projected modes at EVERY exchange size `k`
+(the modes themselves are `k`-independent). -/
+theorem blEigenvalue_one_ne_of_lt (i j : Nat) (hm : 1 ≤ m) (hn : 1 ≤ N - m)
+    (hij : i < j) (hjm : j ≤ min m (N - m)) :
+    blEigenvalue N m 1 i ≠ blEigenvalue N m 1 j :=
+  ne_of_gt (blEigenvalue_one_lt_of_lt j hm hn i hij hjm)
+
 -- Statement guard: the closed form reproduces the direct ladder value
 -- `lambda_2(1) = (C(2,0)C(2,1)C(2,1) - C(2,1)) / (C(4,1)C(4,1)) = 2/16`.
 example : blEigenvalue 8 4 1 2 = (1 / 8 : Rat) := by

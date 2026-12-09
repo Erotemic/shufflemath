@@ -561,5 +561,82 @@ theorem weightedInner_blProjectedMode_self_pos (p : ExchangeAdmissible) (j : Nat
   exact lt_of_lt_of_le hterm hle
 
 end Nonvanishing
+
+/-! ### Pairwise orthogonality through the `k = 1` kernel (guide §2.2)
+
+Repeated eigenvalues do occur for general `k` (e.g. `N = 8, m = r = 4, k = 2`
+has `lambda_1 = lambda_3 = 0`), so the distinct-eigenvalue orthogonality
+argument cannot be run at the given `k`.  The resolution (strategy §2.3):
+the projected modes and the stationary law do not depend on `k` at all (the
+fiber formula contains no `k`; both k-congruences below are `rfl`), while
+the `k = 1` ladder is strictly decreasing
+(`blEigenvalue_one_sub_succ_pos`).  Running the self-adjointness identity at
+the `k = 1` record therefore gives pairwise orthogonality of the modes for
+EVERY admissible `k`, degenerate pairs included. -/
+
+section OrthogonalityViaK1
+
+/-- **k-independence of the projected modes** (guide §2.2): two admissible
+records with the same pile parameters `(N, m, r)` give definitionally the
+same mode function, for every exchange size. -/
+theorem blProjectedMode_k_congr (N m r : Nat) (h0m : 0 < m) (hmn : m < N)
+    (hrN : r ≤ N) (k k' : Nat) (hk0 : 0 < k) (hkm : k ≤ m) (hknm : k ≤ N - m)
+    (hk'0 : 0 < k') (hk'm : k' ≤ m) (hk'nm : k' ≤ N - m)
+    (j : Nat) (hj : j ≤ r) (hjN : r + j ≤ N) :
+    blProjectedMode (ExchangeAdmissible.mk N m r k h0m hmn hrN hk0 hkm hknm)
+        j hj hjN
+      = blProjectedMode (ExchangeAdmissible.mk N m r k' h0m hmn hrN hk'0 hk'm
+        hk'nm) j hj hjN :=
+  rfl
+
+/-- **k-independence of the stationary law**: the hypergeometric stationary
+distribution depends only on `(N, m, r)`. -/
+theorem blStationaryDist_k_congr (N m r : Nat) (h0m : 0 < m) (hmn : m < N)
+    (hrN : r ≤ N) (k k' : Nat) (hk0 : 0 < k) (hkm : k ≤ m) (hknm : k ≤ N - m)
+    (hk'0 : 0 < k') (hk'm : k' ≤ m) (hk'nm : k' ≤ N - m) :
+    blStationaryDist (ExchangeAdmissible.mk N m r k h0m hmn hrN hk0 hkm hknm)
+      = blStationaryDist (ExchangeAdmissible.mk N m r k' h0m hmn hrN hk'0
+        hk'm hk'nm) :=
+  rfl
+
+/-- **Pairwise orthogonality below the projected degree**: for mode indices
+`i < j <= d = min (min m (N-m)) (min r (N-r))`, the projected modes are
+orthogonal in the stationary-weighted form, for EVERY admissible exchange
+size `k` - degenerate eigenvalue pairs included.  Proof: run the
+self-adjointness/detailed-balance identity at the `k = 1` record (legal
+since both piles are nonempty), where the ladder `lambda_j(1)` is strictly
+decreasing hence the eigenvalues are distinct; the modes and the stationary
+law are `k`-independent. -/
+theorem weightedInner_blProjectedMode_eq_zero_of_lt (p : ExchangeAdmissible)
+    (i j : Nat) (hi : i ≤ p.r) (hiN : p.r + i ≤ p.N)
+    (hj : j ≤ p.r) (hjN : p.r + j ≤ p.N) (hij : i < j)
+    (hjd : j ≤ min (min p.m (p.N - p.m)) (min p.r (p.N - p.r))) :
+    weightedInner (blStationaryDist p)
+        (blProjectedMode p i hi hiN) (blProjectedMode p j hj hjN) = 0 := by
+  have h1m : 1 ≤ p.m := Nat.succ_le_of_lt p.h0m
+  have h1N : 1 ≤ p.N - p.m := by omega
+  have hmin : j ≤ min p.m (p.N - p.m) :=
+    Nat.le_trans hjd (Nat.min_le_left _ _)
+  exact weightedInner_blProjectedMode_eq_zero_of_ne
+    ⟨p.N, p.m, p.r, 1, p.h0m, p.hmn, p.hrN, Nat.zero_lt_one, h1m, h1N⟩
+    i j hi hiN hj hjN
+    (blEigenvalue_one_ne_of_lt i j h1m h1N hij hmin)
+
+/-- **Pairwise orthogonality at distinct indices within the degree**: the
+unordered form of `weightedInner_blProjectedMode_eq_zero_of_lt`. -/
+theorem weightedInner_blProjectedMode_eq_zero_of_ne_index (p : ExchangeAdmissible)
+    (i j : Nat) (hi : i ≤ p.r) (hiN : p.r + i ≤ p.N)
+    (hj : j ≤ p.r) (hjN : p.r + j ≤ p.N)
+    (hij : i ≠ j) (hid : i ≤ min (min p.m (p.N - p.m)) (min p.r (p.N - p.r)))
+    (hjd : j ≤ min (min p.m (p.N - p.m)) (min p.r (p.N - p.r))) :
+    weightedInner (blStationaryDist p)
+        (blProjectedMode p i hi hiN) (blProjectedMode p j hj hjN) = 0 := by
+  rcases Nat.lt_or_gt_of_ne hij with hlt | hgt
+  · exact weightedInner_blProjectedMode_eq_zero_of_lt p i j hi hiN hj hjN hlt hjd
+  · rw [weightedInner_comm]
+    exact weightedInner_blProjectedMode_eq_zero_of_lt p j i hj hjN hi hiN hgt hid
+
+end OrthogonalityViaK1
+
 end FiniteDeck
 end Shufflemath
