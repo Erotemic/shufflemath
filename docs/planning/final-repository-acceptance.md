@@ -343,7 +343,34 @@ record the replacement):
   (guide §4.2 final paragraph); work orders 2b-2.4, 5, 6 remain
   outstanding.
 
+- **2026-12-09 (work order 2b, guide §2.2 spectral core):** the
+  nonvanishing / orthogonality / basis chain for the projected modes has
+  landed, gate green. (1) Projected-mode positivity at the hi state
+  (`blProjectedMode_hi_pos`, `weightedInner_blProjectedMode_self_pos`,
+  `50460be`). (2) The `k = 1` eigenvalue ladder in closed form
+  (`blEigenvalue_one = 1 - j(N+1-j)/(m(N-m))`) with consecutive-difference
+  positivity and strict decrease (`blEigenvalue_one_sub_succ_pos`,
+  `blEigenvalue_one_lt_of_lt`, `blEigenvalue_one_ne_of_lt`, `c447296`).
+  (3) Pairwise orthogonality for EVERY admissible `k` through the `k = 1`
+  kernel (`weightedInner_blProjectedMode_eq_zero_of_lt`,
+  `weightedInner_blProjectedMode_eq_zero_of_ne_index`, `38c4987`):
+  repeated eigenvalues at general `k` (e.g. `lambda_1 = lambda_3 = 0` at
+  `N = 8, m = r = 4, k = 2`, verified numerically) are resolved because
+  the modes and stationary law are `k`-independent (`blProjectedMode_k_congr`,
+  `blStationaryDist_k_congr`, both `rfl`), per strategy §2.3. (4) The
+  eigenbasis export (`fa6b2a5`): `blProjectedModeFamily` (the `d+1` modes
+  indexed by `Fin (d+1)`), `blProjectedModeFamily_linearIndependent` (Gram
+  argument: vanishing combination paired with `f_i`, off-diagonals zero by
+  (3), diagonals positive by (1)), `blFinrank_functions`
+  (`finrank = d + 1 = Fintype.card (BLState)`), `blProjectedModeBasis` and
+  `blProjectedMode_span_top` - a complete common eigenbasis of the macro
+  BL exchange chain for every admissible `k`, degenerate eigenvalue pairs
+  included. Remaining in guide §2: the finite exact spectral radius `rho`
+  and the TV contraction / mixing-time bounds (§2.3, incl. the TauCeti
+  kernel-spectral consumer) - the basis export is not spectral-radius or TV
+  acceptance.
+
 
 ---
 
-_Last updated: 2026-12-09 - work orders 2b (building blocks), 3 (R1 closure), and 4's Commander-domain half (WO4a bridge + WO4b literal-physical soundness, MIXED-SOUND row) recorded above; arbitrary-pile WO4 extension and work orders 2b-2.4, 5, 6 of `docs/planning/goals/2026-12-07-fresh-context-final-completion.md` remain outstanding. Prior: work order 2a recorded above: the guide §2.1 transfer lemma (projected BL modes, `f6c86ca`) is landed with gates green. Prior: work order 1 recorded above - the December-7 continuation gate Python pack is green at `afef284` (production suite 305 OK). Prior: final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`; tasks 3-4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; final acceptance may loop back to repair._
+_Last updated: 2026-12-09 - work order 2b's guide §2.2 spectral core recorded above (positivity, k=1 ladder, all-k orthogonality, eigenbasis export; `50460be`..`fa6b2a5`, gate green): §2.3 (spectral radius `rho`, TV contraction bounds, TauCeti consumer) is the next open spectral obligation. Prior same day: work orders 2b (building blocks), 3 (R1 closure), and 4's Commander-domain half (WO4a bridge + WO4b literal-physical soundness, MIXED-SOUND row) recorded above; arbitrary-pile WO4 extension and work orders 2b-2.4, 5, 6 of `docs/planning/goals/2026-12-07-fresh-context-final-completion.md` remain outstanding. Prior: work order 2a recorded above: the guide §2.1 transfer lemma (projected BL modes, `f6c86ca`) is landed with gates green. Prior: work order 1 recorded above - the December-7 continuation gate Python pack is green at `afef284` (production suite 305 OK). Prior: final-goal baseline recorded at `40d33bd` for goal `20261205193012-08s885` (run-to-done, full audit tier): see `docs/planning/reviews/2026-12-05-final-goal-baseline-40d33bd.md`; tasks 3-4 progress recorded above (interop bridge landed; December-5 regressions 7/7 green; operator-owned standard restored to its `5f4dcb1` original). Prior R1 closure record stands. Operator direction: closed rows are reconciled against the original contract rather than accepted as-is; G9 spectral obligations are not exempt as research residue; final acceptance may loop back to repair._
