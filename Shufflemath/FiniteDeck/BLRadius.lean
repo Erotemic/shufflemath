@@ -314,6 +314,15 @@ theorem blSpectralRadius_attained (p : ExchangeAdmissible)
     exact abs_nonneg _
   · exact ⟨x, hx, le_antisymm (hle x hx) hgx⟩
 
+/-- **Per-mode fold bound** (guide §2.3): every nonconstant ladder entry is at
+most the spectral radius — the single-term form of `Finset.le_fold_max` on
+the defining fold, exported for reuse in the TV bounds. -/
+theorem blEigenvalue_abs_le_spectralRadius (p : ExchangeAdmissible) (j : Nat)
+    (hj : 1 ≤ j) (hjd : j ≤ blModeDegree p) :
+    |blEigenvalue p.N p.m p.k j| ≤ blSpectralRadius p := by
+  rw [blSpectralRadius, Finset.le_fold_max]
+  exact Or.inr ⟨j, Finset.mem_Ico.mpr ⟨hj, by omega⟩, le_rfl⟩
+
 /-! ### Exact pins against the independent oracle -/
 
 section Pins
@@ -322,7 +331,7 @@ section Pins
 `1, 0, -1/6, 0, 1/6`, so `rho = 1/6` — attained at `j = 4` despite
 `lambda_1 = 0` (the guide's degenerate-ladder example).  Cross-checked
 against `dev/tauceti-integration/check_spectrum.py`. -/
-example : blSpectralRadius
+theorem blSpectralRadius_eight_pin : blSpectralRadius
     (ExchangeAdmissible.mk 8 4 4 2 (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide)) = 1 / 6 := by
   have hd : blModeDegree (ExchangeAdmissible.mk 8 4 4 2 (by decide)
@@ -355,7 +364,7 @@ the vanishing binomial factors, discharged by the `norm_num` factorial
 plugin.  Cross-checked against the independent oracle
 `dev/tauceti-integration/check_spectrum.py`. -/
 set_option maxHeartbeats 8000000 in
-example : blSpectralRadius
+theorem blSpectralRadius_commander_pin : blSpectralRadius
     (ExchangeAdmissible.mk 99 50 50 25 (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide)) = 1 / 98 := by
   have hd : blModeDegree (ExchangeAdmissible.mk 99 50 50 25 (by decide)
