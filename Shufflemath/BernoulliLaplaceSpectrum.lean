@@ -79,10 +79,131 @@ theorem blEigenvalue_zero (hm : k ≤ m) (hn : k ≤ N - m) :
       (Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (Nat.choose_pos hn)))
   have hsum : (∑ a ∈ Finset.range (0 + 1), blEigenvalueSummand N m k 0 a) =
       (Nat.choose m k : Rat) * (Nat.choose (N - m) k : Rat) := by
-    rw [Nat.zero_add, Finset.sum_range_one, blEigenvalueSummand, if_pos (Nat.zero_le k)]
+    rw [Nat.zero_add, Finset.sum_range_one, blEigenvalueSummand,
+      ite_eq_left (Nat.zero_le k)]
     simp only [Nat.choose_zero_right, pow_zero, one_mul, Nat.cast_one, Nat.sub_zero]
   rw [blEigenvalue, hsum]
   exact div_self hden
+
+/-! ### The `k = 1` ladder closed form (guide §2.2) -/
+
+/-- The denominator `m * (N - m)` of the `k = 1` closed form is nonzero, and
+its real cast is strictly positive, whenever both piles are nonempty. -/
+theorem blEigenvalue_one_den_pos (hm : 1 ≤ m) (hn : 1 ≤ N - m) :
+    (0 : Rat) < (m : Rat) * ((N : Rat) - (m : Rat)) := by
+  have hm' : (0 : Rat) < (m : Rat) := by exact_mod_cast (show 0 < m by omega)
+  have hnm : (m : Rat) < (N : Rat) := by exact_mod_cast (show m < N by omega)
+  exact mul_pos hm' (sub_pos.mpr hnm)
+
+/-- The `k = 1` eigenvalue closed form (guide §2.2): for
+`j <= min m (N - m)`,
+
+```
+lambda_j(1) = ((m - j) * (N - m - j) - j) / (m * (N - m))
+            = 1 - j * (N + 1 - j) / (m * (N - m)).
+```
+
+For `k = 1` the guarded sum has only the `a = 0` and `a = 1` terms; all
+remaining algebra is over `Rat` (no `Nat` subtraction survives the casts). -/
+theorem blEigenvalue_one (j : Nat) (hm : 1 ≤ m) (hn : 1 ≤ N - m)
+    (hj : j ≤ m) (hjN : j ≤ N - m) :
+    blEigenvalue N m 1 j
+      = 1 - (j : Rat) * ((N : Rat) + 1 - (j : Rat))
+          / ((m : Rat) * ((N : Rat) - (m : Rat))) := by
+  have hmN : m ≤ N := by omega
+  have hden : (m : Rat) * ((N : Rat) - (m : Rat)) ≠ 0 :=
+    ne_of_gt (blEigenvalue_one_den_pos hm hn)
+  have hm0 : (m : Rat) ≠ 0 := ne_of_gt (by exact_mod_cast (show 0 < m by omega))
+  have hD0 : (N : Rat) - (m : Rat) ≠ 0 := by
+    have hmn : (m : Rat) < (N : Rat) := by exact_mod_cast (show m < N by omega)
+    exact ne_of_gt (sub_pos.mpr hmn)
+  have hsum : (∑ a ∈ Finset.range (j + 1), blEigenvalueSummand N m 1 j a)
+      = ((m - j : Nat) : Rat) * ((N - m - j : Nat) : Rat) - (j : Rat) := by
+    cases j with
+    | zero =>
+      rw [Finset.sum_range_one, blEigenvalueSummand,
+        ite_eq_left (show (0 : Nat) ≤ 1 by omega)]
+      simp only [Nat.choose_zero_right, pow_zero, one_mul, Nat.sub_zero,
+        Nat.choose_one_right, Nat.cast_one]
+      ring
+    | succ j' =>
+      have hsplit :
+          (∑ a ∈ Finset.range (j' + 1 + 1), blEigenvalueSummand N m 1 (j' + 1) a)
+            = (∑ a ∈ Finset.range 2, blEigenvalueSummand N m 1 (j' + 1) a)
+              + (∑ a ∈ Finset.Ico 2 (j' + 1 + 1),
+                  blEigenvalueSummand N m 1 (j' + 1) a) :=
+        (Finset.sum_range_add_sum_Ico _ (show 2 ≤ j' + 1 + 1 by omega)).symm
+      have htail :
+          (∑ a ∈ Finset.Ico 2 (j' + 1 + 1), blEigenvalueSummand N m 1 (j' + 1) a) = 0 :=
+        Finset.sum_eq_zero (fun a ha => by
+          rw [Finset.mem_Ico] at ha
+          exact ite_eq_right (show ¬ (a ≤ 1) by omega))
+      have htwo : (∑ a ∈ Finset.range 2, blEigenvalueSummand N m 1 (j' + 1) a)
+          = ((m - (j' + 1) : Nat) : Rat) * ((N - m - (j' + 1) : Nat) : Rat)
+            - ((j' + 1 : Nat) : Rat) := by
+        rw [show (2 : Nat) = 1 + 1 from rfl, Finset.sum_range_succ,
+          Finset.sum_range_one]
+        simp only [blEigenvalueSummand]
+        rw [ite_eq_left (show (0 : Nat) ≤ 1 by omega),
+          ite_eq_left (show (1 : Nat) ≤ 1 by omega)]
+        simp only [pow_zero, pow_one, Nat.choose_zero_right, Nat.choose_one_right,
+          Nat.cast_one, one_mul, mul_one, Nat.sub_zero, Nat.sub_self]
+        ring
+      rw [hsplit, htail, add_zero, htwo]
+  have hden2 : (Nat.choose m 1 : Rat) * (Nat.choose (N - m) 1 : Rat)
+      = (m : Rat) * ((N : Rat) - (m : Rat)) := by
+    rw [Nat.choose_one_right, Nat.choose_one_right, Nat.cast_sub hmN]
+  rw [blEigenvalue, hsum, hden2,
+    Nat.cast_sub hj, Nat.cast_sub hjN, Nat.cast_sub hmN]
+  field_simp
+  ring
+
+/-- Consecutive difference of the `k = 1` ladder (guide §2.2): for
+`j + 1 <= min m (N - m)`,
+
+```
+lambda_j(1) - lambda_{j+1}(1) = (N - 2 * j) / (m * (N - m)).
+``` -/
+theorem blEigenvalue_one_sub_succ (j : Nat) (hm : 1 ≤ m) (hn : 1 ≤ N - m)
+    (hj : j + 1 ≤ min m (N - m)) :
+    blEigenvalue N m 1 j - blEigenvalue N m 1 (j + 1)
+      = ((N : Rat) - 2 * (j : Rat))
+        / ((m : Rat) * ((N : Rat) - (m : Rat))) := by
+  have hjm : j + 1 ≤ m := (le_min_iff.mp hj).1
+  have hjN : j + 1 ≤ N - m := (le_min_iff.mp hj).2
+  have hden : (m : Rat) * ((N : Rat) - (m : Rat)) ≠ 0 :=
+    ne_of_gt (blEigenvalue_one_den_pos hm hn)
+  have hm0 : (m : Rat) ≠ 0 := ne_of_gt (by exact_mod_cast (show 0 < m by omega))
+  have hD0 : (N : Rat) - (m : Rat) ≠ 0 := by
+    have hmn : (m : Rat) < (N : Rat) := by exact_mod_cast (show m < N by omega)
+    exact ne_of_gt (sub_pos.mpr hmn)
+  rw [blEigenvalue_one j hm hn (by omega) (by omega),
+    blEigenvalue_one (j + 1) hm hn hjm hjN]
+  push_cast
+  field_simp
+  ring
+
+/-- The `k = 1` ladder is strictly decreasing through the admissible range:
+the consecutive difference `(N - 2j) / (m * (N - m))` is strictly positive
+for `j + 1 <= min m (N - m)`, since `2 * (j + 1) <= 2 * min m (N - m)
+<= m + (N - m) = N`. -/
+theorem blEigenvalue_one_sub_succ_pos (j : Nat) (hm : 1 ≤ m) (hn : 1 ≤ N - m)
+    (hj : j + 1 ≤ min m (N - m)) :
+    0 < blEigenvalue N m 1 j - blEigenvalue N m 1 (j + 1) := by
+  rw [blEigenvalue_one_sub_succ j hm hn hj]
+  apply div_pos
+  · have h1 : j + 1 ≤ m := (le_min_iff.mp hj).1
+    have h2 : j + 1 ≤ N - m := (le_min_iff.mp hj).2
+    have h2jN : 2 * j < N := by omega
+    have hR : (2 : Rat) * (j : Rat) < (N : Rat) := by exact_mod_cast h2jN
+    linarith
+  · exact blEigenvalue_one_den_pos hm hn
+
+-- Statement guard: the closed form reproduces the direct ladder value
+-- `lambda_2(1) = (C(2,0)C(2,1)C(2,1) - C(2,1)) / (C(4,1)C(4,1)) = 2/16`.
+example : blEigenvalue 8 4 1 2 = (1 / 8 : Rat) := by
+  rw [blEigenvalue_one 2 (by omega) (by omega) (by omega) (by omega)]
+  norm_num
 
 /-! ### The moment functions `g_j(x) = C(x, j)` -/
 
