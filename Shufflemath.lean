@@ -46,6 +46,7 @@ public import Shufflemath.FiniteDeck.SignedPairSpectrum
 public import Shufflemath.FiniteDeck.SignedPairEigenfunction
 public import Shufflemath.FiniteDeck.ProjectedModes
 public import Shufflemath.FiniteDeck.BLTauCeti
+public import Shufflemath.FiniteDeck.BLRadius
 public import Shufflemath.FiniteDeck.ImperfectMixture
 public import Shufflemath.FiniteDeck.IdealListIdentity
 public import Shufflemath.FiniteDeck.Piles
