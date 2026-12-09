@@ -104,6 +104,9 @@ lake build \
   Shufflemath.FiniteDeck.MixingBound \
   Shufflemath.FiniteDeck.MixedOptimizer \
   Shufflemath.FiniteDeck.MixedChain \
+  Shufflemath.FiniteDeck.MixedChainBridge \
+  Shufflemath.FiniteDeck.MixedPhysical \
+  Shufflemath.FiniteDeck.MixedPrefixBridge \
   Shufflemath.FiniteDeck.ExchangeFiber \
   Shufflemath.FiniteDeck.RiffleSchedule \
   Shufflemath.FiniteDeck.DirectBaseline \
