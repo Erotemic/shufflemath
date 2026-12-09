@@ -122,6 +122,7 @@ public import Shufflemath.FiniteDeck.MixedChain
 public import Shufflemath.FiniteDeck.MixedChainBridge
 public import Shufflemath.FiniteDeck.MixedPhysical
 public import Shufflemath.FiniteDeck.MixedPrefixBridge
+public import Shufflemath.FiniteDeck.MixedAllStart
 public import Shufflemath.FiniteDeck.ExchangeFiber
 public import Shufflemath.FiniteDeck.RiffleSchedule
 public import Shufflemath.FiniteDeck.DirectBaseline
