@@ -637,6 +637,89 @@ theorem gen_execTableLaw_represents {seq : List (Fin p × Fin p × Nat)}
 
 end GenBridge
 
+/-! ## The per-candidate certified budget (computable)
+
+The repair's core: the certified budget of a candidate is computed **from the
+candidate's actual ordered exchange sequence** by the LIST evaluator, never
+supplied externally. -/
+
+section Budget
+
+variable {cfg : GenConfig}
+
+/-- The number of cards of color `j` in the configuration. -/
+def genColorCount (cfg : GenConfig) (j : Fin cfg.c) : Nat :=
+  (Finset.univ.filter (fun x => cfg.color x = j)).card
+
+theorem genColorCount_eq_colorPartition (cfg : GenConfig) (j : Fin cfg.c) :
+    genColorCount cfg j = (colorPartition cfg.color j).card := by
+  simp [genColorCount, colorPartition]
+
+/-- The stationary histogram mass of a table under the uniform named-card
+allocation, in the computable factorial form of
+`feasibleTable_stationary_mass`: `[∏ i, (n i)! · ∏ j, (count j)!] /
+[N! · ∏ z, (T z)!]`. -/
+def genStatMass (cfg : GenConfig) (T : Fin cfg.p → Fin cfg.c → Nat) : Rat :=
+  (∏ i, Nat.factorial (cfg.n i) : Rat) *
+      (∏ j, Nat.factorial (genColorCount cfg j) : Rat) /
+    ((Nat.factorial cfg.N : Rat) *
+      ∏ z : Fin cfg.p × Fin cfg.c, Nat.factorial (T z.1 z.2) : Rat)
+
+/-- `genStatMass` is exactly the stationary-margin formula of
+`feasibleTable_stationary_mass` (with the color counts written through
+`genColorCount`). -/
+theorem genStatMass_eq_stationaryForm (cfg : GenConfig) (T : Fin cfg.p → Fin cfg.c → Nat) :
+    genStatMass cfg T =
+      (∏ i, Nat.factorial (cfg.n i) : Rat) *
+          (∏ j, Nat.factorial ((colorPartition cfg.color j).card) : Rat) /
+        ((Nat.factorial cfg.N : Rat) *
+          ∏ z : Fin cfg.p × Fin cfg.c, Nat.factorial (T z.1 z.2) : Rat) := by
+  simp [genStatMass, genColorCount_eq_colorPartition]
+
+/-- The exact-rational histogram total variation of the executable law after a
+sequence, run from the start table `t0` as a point mass: half the L1 distance
+between the law's row masses and the stationary masses over the tables the law
+lists.  Tables the law does not list contribute their full stationary mass
+(the point mass never moves there), which is exactly the missing part
+`1 - ∑ listed stationary masses`. -/
+def genHistTVExec (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (seq : List (Fin cfg.p × Fin cfg.p × Nat)) : Rat :=
+  let d := genExecTableLaw cfg.n seq [(t0, 1)]
+  (1 / 2 : Rat) * ((d.map (fun row => |row.2 - genStatMass cfg row.1|)).sum
+    + 1 - (d.map (fun row => genStatMass cfg row.1)).sum)
+
+/-- **The certified budget of a candidate**: its pile telescope at its riffle
+counts plus the exact histogram TV of its actual ordered exchange sequence run
+from the start table.  Candidate-specific by construction — no externally
+supplied budget enters anywhere. -/
+def genCertifiedBudget (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (c : GenCandidate cfg.p) : Rat :=
+  genTelescope cfg.n c.r + genHistTVExec cfg t0 c.seq
+
+/-- The repaired feasibility predicate: cutoff bounds on the candidate plus its
+per-candidate certified budget below `eps`.  **No domain-membership scan** (the
+evaluability constraint of the acceptance contract): domain membership is
+supplied by the fold over `genDomain`, not re-checked here — the operational
+cutoff domain has ≈4.4e13 candidates, so any membership re-scan would be
+non-evaluable. -/
+def genFeasible (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (maxLen _maxK maxR : Nat) (eps : Rat) (c : GenCandidate cfg.p) : Prop :=
+  c.seq.length ≤ maxLen ∧ (∀ i, c.r i ≤ maxR) ∧ genCertifiedBudget cfg t0 c < eps
+
+instance genFeasible_decidable (cfg : GenConfig)
+    (t0 : Fin cfg.p → Fin cfg.c → Nat) (maxLen _maxK maxR : Nat) (eps : Rat) :
+    DecidablePred (genFeasible cfg t0 maxLen _maxK maxR eps) := fun _ =>
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+
+/-- The budget components of a feasible candidate, packaged. -/
+theorem genFeasible_bounds {t0 : Fin cfg.p → Fin cfg.c → Nat}
+    {maxLen _maxK maxR : Nat} {eps : Rat} {c : GenCandidate cfg.p}
+    (hc : genFeasible cfg t0 maxLen _maxK maxR eps c) :
+    c.seq.length ≤ maxLen ∧ (∀ i, c.r i ≤ maxR) ∧
+      genCertifiedBudget cfg t0 c < eps := hc
+
+end Budget
+
 end GeneralOptimizer
 end FiniteDeck
 end Shufflemath
