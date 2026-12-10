@@ -708,5 +708,40 @@ theorem execTableLaw_represents (steps : List (TableStep n))
       rw [hfoldE, hfoldL]
       exact ih _ _ hstep
 
+/-! ## Point-mass base case -/
+
+/-- **Point-mass base case** of the schedule correspondence: the one-row sparse
+law `[(T, 1)]` on a feasible table `T` represents the point mass at `T`'s
+reachable observation `tableObs hT`.  Together with `execTableLaw_represents`
+this starts every schedule induction from an original-owner diagonal table
+(the §3b witness's start state). -/
+theorem representsTables_pointMass {T : Fin p → Fin c → Nat} (hT : tableFeasible color n T)
+    [DEQ : DecidableEq HistObs] :
+    RepresentsTables [(T, 1)] (Dist.pointMass (tableObs hT)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · simp
+  · intro row hrow
+    have hrow' : row = (T, 1) := by simpa using hrow
+    rw [hrow']
+    exact hT
+  · intro x
+    -- the key-match condition transports across the `tableOf`/`tableObs` bijection
+    have hkeyeq : (T = tableOf x) ↔ (x = tableObs hT) := by
+      constructor
+      · intro h
+        apply tableOf_injective
+        rw [tableOf_tableObs hT]
+        exact h.symm
+      · intro h
+        rw [h, tableOf_tableObs hT]
+    have hmass : Dist.mass (Dist.pointMass (tableObs hT)) x =
+        if x = tableObs hT then 1 else 0 := by simp
+    have h2 : (T, (1 : Rat)).2 = (1 : Rat) := rfl
+    rw [tableProb_cons (T, 1) [] x, tableProb_nil x, hmass, h2]
+    have hpred : ((T, (1 : Rat)).1 = tableOf x) ↔ (x = tableObs hT) :=
+      ⟨fun h => hkeyeq.mp h, fun h => hkeyeq.mpr h⟩
+    -- `simp` (not `rw`): the `ite`'s `Decidable` instance depends on the condition
+    simp only [hpred]
+
 end FiniteDeck
 end Shufflemath
