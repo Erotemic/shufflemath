@@ -146,6 +146,120 @@ theorem reachObs_of_tableFeasible {T : Fin p → Fin c → Nat}
   refine ⟨feasibleTable_reachableHist n color T hC hrow, ?_⟩
   rfl
 
+/-! ## Feasibility preservation under one exchange step -/
+
+/-- The defining case split of `execUpdate`, as a rewrite lemma (beta/delta
+reduction is definitional, so this is `rfl`). -/
+theorem execUpdate_apply (H : Fin p → Fin c → Nat) (i j : Fin p)
+    {k : Nat} (a b : BoundedProfile c k) (l : Fin p) (h : Fin c) :
+    execUpdate H i j a b l h =
+      if l = i then H i h - (a h).val + (b h).val
+      else if l = j then H j h - (b h).val + (a h).val
+      else H l h := rfl
+
+/-- **Feasibility is preserved by one exchange step**: if `H` is feasible for
+the capacities and colors, `i ≠ j`, and the bounded profile pair `(a, b)`
+respects the table's own row bounds (`execProfiles` membership), then updating
+rows `i` and `j` keeps the table feasible.  The row sums shift by `(+k) - k`,
+so they are unchanged; each column sum is preserved because the changes
+`(-a_h + b_h)` at row `i` and `(+a_h - b_h)` at row `j` cancel pointwise —
+this is the feasibility half of the `RepresentsTables` preservation needed to
+iterate the one-step semantic bridge along a whole schedule. -/
+theorem execUpdate_tableFeasible (H : Fin p → Fin c → Nat) (i j : Fin p)
+    (hij : i ≠ j) {k : Nat} (hH : tableFeasible color n H)
+    {a b : BoundedProfile c k}
+    (ha : a ∈ execProfiles (H i) k) (hb : b ∈ execProfiles (H j) k) :
+    tableFeasible color n (execUpdate H i j a b) := by
+  obtain ⟨haSum, haLe⟩ := mem_execProfiles.mp ha
+  obtain ⟨hbSum, hbLe⟩ := mem_execProfiles.mp hb
+  constructor
+  · intro l
+    by_cases hl : l = i
+    · rw [hl]
+      have hpt : ∀ h : Fin c, execUpdate H i j a b i h + (a h).val = H i h + (b h).val := by
+        intro h
+        have ha' : (a h).val ≤ H i h := haLe h
+        rw [execUpdate_apply]
+        rw [ite_eq_left (show i = i from rfl)]
+        omega
+      have h1 : ∑ h : Fin c, (execUpdate H i j a b i h + (a h).val)
+          = ∑ h : Fin c, (H i h + (b h).val) :=
+        Finset.sum_congr rfl (fun h _ => hpt h)
+      rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at h1
+      rw [haSum, hbSum, hH.1 i] at h1
+      omega
+    · by_cases hlj : l = j
+      · rw [hlj]
+        have hpt : ∀ h : Fin c, execUpdate H i j a b j h + (b h).val = H j h + (a h).val := by
+          intro h
+          have hb' : (b h).val ≤ H j h := hbLe h
+          rw [execUpdate_apply]
+          rw [ite_eq_right (show ¬(j = i) from Ne.symm hij)]
+          rw [ite_eq_left (show j = j from rfl)]
+          omega
+        have h1 : ∑ h : Fin c, (execUpdate H i j a b j h + (b h).val)
+            = ∑ h : Fin c, (H j h + (a h).val) :=
+          Finset.sum_congr rfl (fun h _ => hpt h)
+        rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at h1
+        rw [haSum, hbSum, hH.1 j] at h1
+        omega
+      · have hpt : ∀ h : Fin c, execUpdate H i j a b l h = H l h := by
+          intro h
+          rw [execUpdate_apply, ite_eq_right hl, ite_eq_right hlj]
+        have h1 : ∑ h : Fin c, execUpdate H i j a b l h = ∑ h : Fin c, H l h :=
+          Finset.sum_congr rfl (fun h _ => hpt h)
+        rw [h1]
+        exact hH.1 l
+  · intro jcol
+    have hjmem : j ∈ (Finset.univ.erase i : Finset (Fin p)) :=
+      Finset.mem_erase.mpr ⟨Ne.symm hij, Finset.mem_univ j⟩
+    have hjn2 : j ∉ (Finset.univ.erase i).erase j := by
+      intro h
+      have := Finset.mem_erase.mp h
+      exact this.1 rfl
+    have hin : i ∉ insert j ((Finset.univ.erase i).erase j) := by
+      intro h
+      rw [Finset.mem_insert] at h
+      rcases h with h | h
+      · exact hij h
+      · have h3 := Finset.mem_erase.mp h
+        have h4 := Finset.mem_erase.mp h3.2
+        exact absurd rfl h4.1
+    have hdecomp : (Finset.univ : Finset (Fin p)) =
+        insert i (insert j ((Finset.univ.erase i).erase j)) := by
+      rw [Finset.insert_erase hjmem, Finset.insert_erase (Finset.mem_univ i)]
+    have hsumf : ∑ l : Fin p, execUpdate H i j a b l jcol
+        = execUpdate H i j a b i jcol + (execUpdate H i j a b j jcol
+          + ∑ l ∈ (Finset.univ.erase i).erase j, execUpdate H i j a b l jcol) := by
+      conv_lhs => rw [hdecomp]
+      rw [Finset.sum_insert hin, Finset.sum_insert hjn2]
+    have hsumH : ∑ l : Fin p, H l jcol
+        = H i jcol + (H j jcol + ∑ l ∈ (Finset.univ.erase i).erase j, H l jcol) := by
+      conv_lhs => rw [hdecomp]
+      rw [Finset.sum_insert hin, Finset.sum_insert hjn2]
+    have hvi : execUpdate H i j a b i jcol = H i jcol - (a jcol).val + (b jcol).val := by
+      rw [execUpdate_apply, ite_eq_left (show i = i from rfl)]
+    have hvj : execUpdate H i j a b j jcol = H j jcol - (b jcol).val + (a jcol).val := by
+      rw [execUpdate_apply, ite_eq_right (Ne.symm hij), ite_eq_left (show j = j from rfl)]
+    have hrest : ∀ l ∈ (Finset.univ.erase i).erase j,
+        execUpdate H i j a b l jcol = H l jcol := by
+      intro l hl
+      have hl' := Finset.mem_erase.mp hl
+      have hli : l ≠ i := (Finset.mem_erase.mp hl'.2).1
+      rw [execUpdate_apply, ite_eq_right hli, ite_eq_right hl'.1]
+    have hrestsum : ∑ l ∈ (Finset.univ.erase i).erase j, execUpdate H i j a b l jcol
+        = ∑ l ∈ (Finset.univ.erase i).erase j, H l jcol :=
+      Finset.sum_congr rfl hrest
+    have hkey : (H i jcol - (a jcol).val + (b jcol).val)
+        + (H j jcol - (b jcol).val + (a jcol).val) = H i jcol + H j jcol := by
+      have ha' : (a jcol).val ≤ H i jcol := haLe jcol
+      have hb' : (b jcol).val ≤ H j jcol := hbLe jcol
+      omega
+    have hcard : ∑ l : Fin p, H l jcol = (colorPartition color jcol).card := hH.2 jcol
+    rw [hsumH] at hcard
+    rw [hsumf, hrestsum, hvi, hvj]
+    omega
+
 /-! ## Pick profiles respect the table bounds -/
 
 /-- A pick profile component is bounded by the pile's row entry: the pick is

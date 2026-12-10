@@ -595,5 +595,86 @@ theorem execStepRows_nodup (d : List TableRow) (i j : Fin p) (k : Nat) :
       simp only [execStepRows, List.foldl_cons]
       exact aux rs _ hS
 
+/-! ## Preservation of the `RepresentsTables` invariants: feasible keys -/
+
+/-- A merged row keeps a feasible key: every key of `execMergeRow row d` is
+either `row.1` itself or a key already present in `d`, so feasibility of `row`
+plus feasibility of every source key gives feasibility of every merged key. -/
+theorem execMergeRow_feasible (row : TableRow) (d : List TableRow)
+    (hrow : tableFeasible color n row.1)
+    (hd : ∀ s ∈ d, tableFeasible color n s.1) :
+    ∀ r ∈ execMergeRow row d, tableFeasible color n r.1 := by
+  intro r hr
+  have hkey : r.1 ∈ (execMergeRow row d).map Prod.fst := List.mem_map.mpr ⟨r, hr, rfl⟩
+  rcases execMergeRow_keys_subset row d r.1 hkey with hkin | hkeq
+  · rcases List.mem_map.mp hkin with ⟨s, hs, hs1⟩
+    rw [← hs1]
+    exact hd s hs
+  · rw [hkeq]
+    exact hrow
+
+/-- Merging feasible rows into a feasible sparse law keeps every key feasible. -/
+theorem execMergeAll_feasible (ps : List TableRow) :
+    ∀ (d : List TableRow), (∀ row ∈ ps, tableFeasible color n row.1) →
+      (∀ row ∈ d, tableFeasible color n row.1) →
+      ∀ row ∈ execMergeAll ps d, tableFeasible color n row.1 := by
+  induction ps with
+  | nil => intro d _ hd; simpa [execMergeAll] using hd
+  | cons q qs ih =>
+      intro d hps hd
+      have hq : ∀ row ∈ execMergeRow q d, tableFeasible color n row.1 :=
+        execMergeRow_feasible q d (hps q (List.mem_cons.mpr (Or.inl rfl))) hd
+      have hfold : execMergeAll (q :: qs) d = execMergeAll qs (execMergeRow q d) := by
+        simp [execMergeAll, List.foldl_cons]
+      rw [hfold]
+      exact ih (execMergeRow q d) (fun s hs => hps s (List.mem_cons.mpr (Or.inr hs))) hq
+
+/-- Every destination row of one executable step has a feasible key: the keys
+are the image of the bounded profile product under `execUpdate`, and
+`execUpdate_tableFeasible` preserves feasibility for profile pairs bounded by
+the source row. -/
+theorem execStepRowOf_feasible (H : Fin p → Fin c → Nat) (w : Rat) (i j : Fin p) (k : Nat)
+    (hij : i ≠ j) (hH : tableFeasible color n H) :
+    ∀ row ∈ execStepRowOf H w i j k, tableFeasible color n row.1 := by
+  intro row hrow
+  simp only [execStepRowOf, List.mem_map] at hrow
+  rcases hrow with ⟨T, hT, rfl⟩
+  have hTmem : T ∈ execDestinations H i j k := Finset.mem_toList.mp hT
+  simp only [execDestinations, Finset.mem_image] at hTmem
+  rcases hTmem with ⟨ab, hab, hTab⟩
+  obtain ⟨hai, haj⟩ := Finset.mem_product.mp hab
+  have hfe : tableFeasible color n T := by
+    rw [← hTab]
+    exact execUpdate_tableFeasible H i j hij hH hai haj
+  exact hfe
+
+/-- **Feasible keys survive one executable step**: if every source key of `d`
+is feasible, then every key of `execStepRows d i j k` is feasible.  Together
+with `execStepRows_nodup` this is the inductive half of the schedule-level
+`RepresentsTables` bridge. -/
+theorem execStepRows_feasible (d : List TableRow) (i j : Fin p) (k : Nat)
+    (hij : i ≠ j)
+    (hd : ∀ row ∈ d, tableFeasible color n row.1) :
+    ∀ row ∈ execStepRows d i j k, tableFeasible color n row.1 := by
+  have aux : ∀ (ls : List TableRow) (acc : List TableRow),
+      (∀ row ∈ acc, tableFeasible color n row.1) →
+      (∀ row ∈ ls, tableFeasible color n row.1) →
+      (∀ row ∈ List.foldl (fun (a : List TableRow) (row : TableRow) =>
+          execMergeAll (execStepRowOf row.1 row.2 i j k) a) acc ls,
+        tableFeasible color n row.1) := by
+    intro ls
+    induction ls with
+    | nil => intro acc hacc _; simp only [List.foldl_nil]; exact hacc
+    | cons q qs ihq =>
+        intro acc hacc hls
+        have hq : ∀ row ∈ execMergeAll (execStepRowOf q.1 q.2 i j k) acc,
+            tableFeasible color n row.1 :=
+          execMergeAll_feasible (execStepRowOf q.1 q.2 i j k) acc
+            (execStepRowOf_feasible q.1 q.2 i j k hij (hls q (List.mem_cons.mpr (Or.inl rfl))))
+            hacc
+        simp only [List.foldl_cons]
+        exact ihq _ hq (fun s hs => hls s (List.mem_cons.mpr (Or.inr hs)))
+  exact aux d [] (by simp) hd
+
 end FiniteDeck
 end Shufflemath
