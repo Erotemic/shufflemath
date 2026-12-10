@@ -1,0 +1,642 @@
+module
+
+public import Mathlib.Tactic
+
+public import Shufflemath.FiniteDeck.MixedOptimizer
+public import Shufflemath.FiniteDeck.ExecutableProfile
+public import Shufflemath.FiniteDeck.HistogramProtocol
+public import Shufflemath.FiniteDeck.WitnessSixCard
+public import Shufflemath.FiniteDeck.ArbitraryPileLift
+public import Shufflemath.FiniteDeck.FeasibleTable
+public import Shufflemath.FiniteDeck.PileTelescope
+public import Shufflemath.FiniteDeck.HistogramCounts
+public import Shufflemath.FiniteDeck.HistogramKernel
+public import Shufflemath.FiniteDeck.AllocationProjection
+public import Shufflemath.FiniteDeck.BlockPartition
+public import Shufflemath.FiniteDeck.FixedPairQuotient
+public import Shufflemath.FiniteDeck.UniformExchange
+public import Shufflemath.TotalVariation
+public import Shufflemath.GSR
+
+/-!
+# The repaired arbitrary-pile witness optimizer
+
+Operator rejection 2026-12-10 (HIGH-severity semantic defect in
+`Shufflemath/FiniteDeck/WitnessSelection.lean`): the legacy `wFeasible` used the
+same **externally supplied** histogram budget `B` for every exchange schedule,
+so feasibility did not depend on the candidate's exchange sequence.  The
+zero-exchange candidate `{seq := [], r := (13,13,14)}` was accepted at cost 40
+although its actual histogram TV is `89/90`, and the minimum-cost selection
+necessarily contained zero exchanges.
+
+This module replaces that API with a **certified executable optimizer**:
+
+* `GenCandidate p` / `GenConfig` — the candidate interface is parameterized by
+  the pile count `p` (the six-card witness is the instance `p = 3`);
+* `genCertifiedBudget cfg t0 c` — a **per-candidate** budget computed from the
+  candidate's **actual ordered exchange sequence** via the LIST-based executable
+  histogram evaluator `genExecTableLaw` (exact rational arithmetic mirroring
+  `experiments/histogram_protocol.py`), plus the pile telescope.  No budget is
+  supplied externally;
+* `genFeasible cfg t0 maxLen maxK maxR eps c` — the candidate's cutoff bounds
+  and `genCertifiedBudget cfg t0 c < eps` (a `DecidablePred`; it does **not**
+  re-scan the domain list, so the operational cutoffs stay non-evaluable only in
+  the domain, never in the predicate);
+* `gen_zeroExchange_not_feasible` — the operator's counterexample is rejected
+  (its certified budget is `11669008/11796480 ≥ 1/1000`);
+* `gen_feasible_tv_le_budget` / `gen_feasible_tv_lt` — **operational soundness
+  for every accepted candidate**: the actual deck TV of the candidate's literal
+  physical kernel (`genPhysicalKernel`, its ordered exchanges followed by its
+  terminal riffles) is bounded by its certified budget, via the
+  `ArbitraryPileLift` physical certificate `arbitraryPile_deck_certificate`;
+* `gen_best_selected_sound` / `genBest_spec` — the selection fold returns the
+  same candidate the soundness theorem is stated at.
+
+The schedule correspondence reuses the existing `HistogramProtocol` machinery
+(`execStepRows`, `execTableLaw`, `tableLaw`, `RepresentsTables`) and the
+`WitnessSixCard` witness arithmetic; the new content is the LIST-based evaluator
+(computable, no `Finset.toList`), its `RepresentsTables` transfer, and the
+budget/certificate identity.
+-/
+
+set_option linter.style.haveILetI false
+
+@[expose]
+public section
+
+namespace Shufflemath
+namespace FiniteDeck
+namespace GeneralOptimizer
+
+/-! ## The candidate interface (generalized beyond the six-card instance) -/
+
+/-- A candidate for the arbitrary-pile optimizer: an **ordered** list of
+fixed-pair exchange steps `(i, j, k)` (exchange `k` cards between piles `i` and
+`j`) followed by terminal riffle counts `r : Fin p → Nat`.  The pile count `p`
+is a parameter; the six-card witness is the instance `p = 3`. -/
+structure GenCandidate (p : Nat) where
+  seq : List (Fin p × Fin p × Nat)
+  r : Fin p → Nat
+  deriving DecidableEq
+
+/-- The optimizer configuration: deck size `N`, pile count `p`, per-pile
+capacities `n`, color count `c`, color map `color : Fin N → Fin c`, and the
+size-sum hypothesis `∑ i, n i = N`. -/
+structure GenConfig where
+  N : Nat
+  p : Nat
+  n : Fin p → Nat
+  c : Nat
+  color : Fin N → Fin c
+  hsum : (∑ i, n i) = N
+
+export MixedOptimizer (gBest gFolds gFold)
+
+/-! ## Step legality and the typed step list -/
+
+/-- A raw exchange step is legal for capacities `n` when its two piles are
+distinct and the exchange size fits in both. -/
+def genStepLegal {p : Nat} (n : Fin p → Nat) (t : Fin p × Fin p × Nat) : Bool :=
+  decide (t.1 ≠ t.2.1 ∧ t.2.2 ≤ n t.1 ∧ t.2.2 ≤ n t.2.1)
+
+theorem genStepLegal_eq_true {p : Nat} {n : Fin p → Nat} {t : Fin p × Fin p × Nat} :
+    genStepLegal n t = true ↔
+      (t.1 ≠ t.2.1 ∧ t.2.2 ≤ n t.1 ∧ t.2.2 ≤ n t.2.1) :=
+  decide_eq_true_iff
+
+/-- The legal steps of a raw sequence as typed `TableStep`s (illegal steps are
+dropped — they are the identity on the histogram and are dropped from the
+physical kernel too, so the two sides stay consistent). -/
+def genTableSteps {p : Nat} (n : Fin p → Nat) (seq : List (Fin p × Fin p × Nat)) :
+    List (TableStep n) :=
+  seq.filterMap fun t =>
+    if h : genStepLegal n t = true then
+      let hp := (genStepLegal_eq_true.mp h)
+      some ⟨t.1, t.2.1, t.2.2, hp.1, hp.2.1, hp.2.2⟩
+    else none
+
+/-! ## Domain enumeration -/
+
+/-- The legal exchange triples over `p` piles with exchange size `≤ maxK`. -/
+def genLegalTriples {p : Nat} (n : Fin p → Nat) (maxK : Nat) :
+    List (Fin p × Fin p × Nat) :=
+  List.filter (fun t => genStepLegal n t = true)
+    ((List.finRange p).flatMap fun i =>
+      (List.finRange p).flatMap fun j =>
+        (List.range (maxK + 1)).map fun k => (i, j, k))
+
+/-- All exchange sequences of a given length over an alphabet. -/
+def genSeqsOfLength {α : Type*} (alphabet : List α) : Nat → List (List α)
+  | 0 => [[]]
+  | len + 1 =>
+      (genSeqsOfLength alphabet len).flatMap fun xs =>
+        alphabet.map fun t => t :: xs
+
+/-- All exchange sequences of length `≤ maxLen` over an alphabet. -/
+def genSeqs {α : Type*} (alphabet : List α) (maxLen : Nat) : List (List α) :=
+  (List.range (maxLen + 1)).flatMap fun len => genSeqsOfLength alphabet len
+
+/-- Enumerate all riffle-count vectors `Fin m → Nat` with entries `≤ maxR`. -/
+def genRiffleVecsAux (maxR : Nat) : (m : Nat) → List (Fin m → Nat)
+  | 0 => [Fin.elim0]
+  | m' + 1 =>
+      (List.range (maxR + 1)).flatMap fun v =>
+        (genRiffleVecsAux maxR m').map fun f =>
+          fun i => if h : (i : Nat) = m' then v else f ⟨i.val, by omega⟩
+
+/-- All terminal riffle-count vectors for `p` piles with counts `≤ maxR`. -/
+def genRiffleVecs (p maxR : Nat) : List (Fin p → Nat) := genRiffleVecsAux maxR p
+
+/-- The optimizer's candidate domain at a cutoff: every exchange sequence of
+length `≤ maxLen` over the legal triples, paired with every riffle-count vector
+of entries `≤ maxR`. -/
+def genDomain {cfg : GenConfig} (maxLen maxK maxR : Nat) : List (GenCandidate cfg.p) :=
+  (genSeqs (genLegalTriples cfg.n maxK) maxLen).flatMap fun seq =>
+    (genRiffleVecs cfg.p maxR).map fun r => { seq := seq, r := r }
+
+/-! ## Declared cost and the pile telescope -/
+
+/-- The declared cost of a candidate: its exchange length plus its total riffle
+count. -/
+def genCost {p : Nat} (c : GenCandidate p) : Nat :=
+  c.seq.length + ((List.finRange p).map (fun i => c.r i)).sum
+
+/-- `x` is better than `y` when its declared cost is strictly smaller. -/
+def genBetter {p : Nat} (x y : GenCandidate p) : Prop := genCost x < genCost y
+
+instance {p : Nat} : DecidableRel (genBetter (p := p)) := fun _ _ => inferInstanceAs
+  (Decidable (genCost _ < genCost _))
+
+theorem genBetter_le {p : Nat} {x y : GenCandidate p} (h : genBetter x y) :
+    genCost x ≤ genCost y := Nat.le_of_lt h
+
+theorem genBetter_not_le {p : Nat} {x y : GenCandidate p} (h : ¬ genBetter x y) :
+    genCost y ≤ genCost x := Nat.le_of_not_gt h
+
+/-- The pile telescope bound of a candidate's riffle counts:
+`∑ i, C(n i, 2) / 2^(r i)` (computable; tied to the noncomputable
+`pileTelescopeBound`). -/
+def genTelescope {p : Nat} (n r : Fin p → Nat) : Rat :=
+  ((List.finRange p).map (fun i => ((n i).choose 2 : Rat) / (2 ^ r i : Nat))).sum
+
+theorem genTelescope_eq {p : Nat} (n r : Fin p → Nat) :
+    genTelescope n r = pileTelescopeBound p n (fun i => 2 ^ r i) := by
+  simp [genTelescope, pileTelescopeBound]
+
+/-! ## The profile enumeration (computable; mirrors `execProfiles`) -/
+
+/-- Extend `f : Fin m' → Fin (k+1)` at the new last index with the value `v`:
+the pointwise extension used by the profile enumeration. -/
+def genExtendProfile {m' k : Nat} (f : Fin m' → Fin (k + 1)) (v : Fin (k + 1)) :
+    Fin (m' + 1) → Fin (k + 1) :=
+  fun i => if h : (i : Nat) = m' then v else f ⟨i.val, by omega⟩
+
+theorem genExtendProfile_apply {m' k : Nat} (f : Fin m' → Fin (k + 1)) (v : Fin (k + 1))
+    (i : Fin (m' + 1)) :
+    genExtendProfile f v i = if h : (i : Nat) = m' then v else f ⟨i.val, by omega⟩ := rfl
+
+theorem genExtendProfile_last {m' k : Nat} (f : Fin m' → Fin (k + 1)) (v : Fin (k + 1)) :
+    genExtendProfile f v (Fin.last m') = v := by
+  rw [genExtendProfile_apply, dite_eq_left (Fin.val_last m')]
+
+theorem genExtendProfile_castSucc {m' k : Nat} (f : Fin m' → Fin (k + 1))
+    (v : Fin (k + 1)) (y : Fin m') :
+    genExtendProfile f v (Fin.castSucc y) = f y := by
+  have hne : ¬((Fin.castSucc y : Nat) = m') := by
+    have hcast : (Fin.castSucc y : Nat) = (y : Nat) := rfl
+    omega
+  rw [genExtendProfile_apply, dite_eq_right hne]
+  congr 1
+
+theorem gen_extendProfile_injective {m' k : Nat} (f : Fin m' → Fin (k + 1)) :
+    Function.Injective (genExtendProfile f) := by
+  intro v w h
+  have h' := congrFun h (Fin.last m')
+  rw [genExtendProfile_last, genExtendProfile_last] at h'
+  exact h'
+
+/-- All functions `Fin m → Fin (k+1)`, as a list: the computable enumeration
+mirroring `Finset.univ` of bounded profiles. -/
+def genEnumProfilesAux (k : Nat) : (m : Nat) → List (Fin m → Fin (k + 1))
+  | 0 => [Fin.elim0]
+  | m' + 1 =>
+      (genEnumProfilesAux k m').flatMap fun f =>
+        (List.finRange (k + 1)).map fun v => genExtendProfile f v
+
+def genEnumProfiles (m k : Nat) : List (Fin m → Fin (k + 1)) := genEnumProfilesAux k m
+
+theorem genEnumProfilesAux_complete (k : Nat) :
+    ∀ (m : Nat) (a : Fin m → Fin (k + 1)), a ∈ genEnumProfilesAux k m := by
+  intro m
+  induction m with
+  | zero =>
+      intro a
+      have ha : a = Fin.elim0 := funext fun i => absurd i.isLt (Nat.not_lt_zero _)
+      rw [ha]
+      simp [genEnumProfilesAux]
+  | succ m' ih =>
+      intro a
+      simp only [genEnumProfilesAux]
+      refine List.mem_flatMap.mpr ⟨fun y => a (Fin.castSucc y), ih _, ?_⟩
+      refine List.mem_map.mpr ⟨a (Fin.last m'), List.mem_finRange _, ?_⟩
+      funext i
+      by_cases hi : (i : Nat) = m'
+      · have hi' : i = Fin.last m' := by
+          apply Fin.val_injective
+          rw [Fin.val_last]
+          exact hi
+        rw [hi', genExtendProfile_last]
+      · rw [genExtendProfile_apply, dite_eq_right hi]
+        congr 1
+
+theorem genEnumProfilesAux_nodup (k m : Nat) : (genEnumProfilesAux k m).Nodup := by
+  induction m with
+  | zero => simp [genEnumProfilesAux]
+  | succ m' ih =>
+      simp only [genEnumProfilesAux]
+      refine List.nodup_flatMap.mpr ⟨fun f _ =>
+        List.Nodup.map (gen_extendProfile_injective f) (List.nodup_finRange (k + 1)), ?_⟩
+      refine List.Pairwise.imp ?_
+        (List.Nodup.pairwise_of_forall_ne ih (fun _ _ _ _ h => h))
+      intro a b hne
+      simp only [Function.onFun, List.disjoint_left]
+      intro x hx1 hx2
+      rcases List.mem_map.mp hx1 with ⟨v1, _, hx1'⟩
+      rcases List.mem_map.mp hx2 with ⟨v2, _, hx2'⟩
+      have hab : a = b := by
+        funext y
+        have e1 : x (Fin.castSucc y) = a y := by rw [← hx1', genExtendProfile_castSucc]
+        have e2 : x (Fin.castSucc y) = b y := by rw [← hx2', genExtendProfile_castSucc]
+        rw [← e1, e2]
+      exact hne hab
+
+theorem genEnumProfiles_complete (m k : Nat) (a : Fin m → Fin (k + 1)) :
+    a ∈ genEnumProfiles m k :=
+  genEnumProfilesAux_complete k m a
+
+theorem genEnumProfiles_nodup (m k : Nat) : (genEnumProfiles m k).Nodup :=
+  genEnumProfilesAux_nodup k m
+
+/-- The two-pile binomial denominator of `execQuotientMass`, spelled out so the
+LIST evaluator's masses delta-match the Finset masses. -/
+def genExecDenom {p c : Nat} (H : Fin p → Fin c → Nat) (i j : Fin p) (k : Nat) : Nat :=
+  Nat.choose (∑ h, H i h) k * Nat.choose (∑ h, H j h) k
+
+/-- The LIST version of `execProfiles`: the bounded profiles summing to `k`
+with components bounded by `src`, as a computable list. -/
+def genExecProfilesList {c : Nat} (src : Fin c → Nat) (k : Nat) :
+    List (BoundedProfile c k) :=
+  (genEnumProfiles c k).filter
+    (fun a => decide ((∑ h, (a h).val) = k ∧ ∀ h, (a h).val ≤ src h))
+
+theorem gen_mem_execProfilesList {c : Nat} (src : Fin c → Nat) (k : Nat)
+    (a : BoundedProfile c k) :
+    a ∈ genExecProfilesList src k ↔ a ∈ execProfiles src k := by
+  rw [genExecProfilesList, List.mem_filter]
+  simp only [decide_eq_true_iff]
+  rw [and_iff_right (genEnumProfiles_complete c k a)]
+  exact mem_execProfiles.symm
+
+theorem gen_nodup_execProfilesList {c : Nat} (src : Fin c → Nat) (k : Nat) :
+    (genExecProfilesList src k).Nodup :=
+  List.Nodup.filter _ (genEnumProfiles_nodup c k)
+
+theorem gen_toFinset_cons [DecidableEq α] (a : α) (l : List α) :
+    (a :: l).toFinset = insert a l.toFinset := by
+  apply Finset.ext
+  intro x
+  simp [List.mem_toFinset]
+
+theorem gen_listSum_toFinset {α M : Type*} [DecidableEq α] [AddCommMonoid M] :
+    ∀ (l : List α) (_hl : l.Nodup) (f : α → M), (l.map f).sum = l.toFinset.sum f := by
+  intro l
+  induction l with
+  | nil => intro _ _; simp
+  | cons a l ih =>
+      intro hl f
+      have hnot : a ∉ l := (List.nodup_cons.mp hl).1
+      have hnod : l.Nodup := (List.nodup_cons.mp hl).2
+      simp only [List.map_cons, List.sum_cons]
+      rw [gen_toFinset_cons, Finset.sum_insert (by rwa [List.mem_toFinset]), ih hnod f]
+
+theorem gen_toFinset_product [DecidableEq α] [DecidableEq β] (l₁ : List α) (l₂ : List β) :
+    (l₁.product l₂).toFinset = l₁.toFinset.product l₂.toFinset := by
+  apply Finset.ext
+  intro x
+  rcases x with ⟨a, b⟩
+  simp [List.mem_toFinset, Finset.mem_product]
+
+theorem gen_toFinset_execProfiles {c : Nat} (src : Fin c → Nat) (k : Nat) :
+    (genExecProfilesList src k).toFinset = execProfiles src k := by
+  apply Finset.ext
+  intro a
+  rw [List.mem_toFinset, gen_mem_execProfilesList src k a]
+
+/-! ## The LIST-based executable histogram evaluator
+
+Computable mirrors of `HistogramProtocol`'s noncomputable `execStepRows` /
+`execTableLaw`: one row per **ordered profile pair** (no `Finset.toList`, no
+image deduplication — duplicate destinations are merged by `execMergeAll`
+exactly as in the protocol), with exact rational masses `w * numerator /
+denominator`.  The bridge theorems below show these lists have the same
+`tableProb` / `psMassSum` behaviour as the Finset protocol, hence represent the
+same kernels. -/
+
+def genExecStepRowPairs {p c : Nat} (H : Fin p → Fin c → Nat) (w : Rat)
+    (i j : Fin p) (k : Nat) : List ((Fin p → Fin c → Nat) × Rat) :=
+  (List.product (genExecProfilesList (H i) k) (genExecProfilesList (H j) k)).map
+    (fun ab => (execUpdate H i j ab.1 ab.2,
+      w * execNumerator (H i) (H j) ab.1 ab.2 / (genExecDenom H i j k : Rat)))
+
+def genExecStepRows {p c : Nat} (d : List ((Fin p → Fin c → Nat) × Rat))
+    (i j : Fin p) (k : Nat) : List ((Fin p → Fin c → Nat) × Rat) :=
+  List.foldl (fun acc row => execMergeAll (genExecStepRowPairs row.1 row.2 i j k) acc) [] d
+
+/-- The LIST evaluator on a raw exchange sequence: legal steps are applied in
+order (each through `genExecStepRows`), illegal steps are the identity — the
+same convention as `genTableSteps`, so the two sides stay consistent. -/
+def genExecTableLaw {p c : Nat} (n : Fin p → Nat)
+    (seq : List (Fin p × Fin p × Nat)) (d : List ((Fin p → Fin c → Nat) × Rat)) :
+    List ((Fin p → Fin c → Nat) × Rat) :=
+  seq.foldl (fun d t =>
+    if _h : genStepLegal n t = true then genExecStepRows d t.1 t.2.1 t.2.2 else d) d
+
+/-! ## The bridge to `HistogramProtocol` -/
+
+section GenBridge
+
+variable {N p c : Nat} {n : Fin p → Nat} {color : Fin N → Fin c}
+
+local notation "GenHistObs" =>
+  @GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color)
+
+theorem gen_execStepRowPairs_feasible (H : Fin p → Fin c → Nat) (w : Rat) (i j : Fin p)
+    (k : Nat) (hij : i ≠ j) (hH : tableFeasible color n H) :
+    ∀ row ∈ genExecStepRowPairs H w i j k, tableFeasible color n row.1 := by
+  intro row hrow
+  simp only [genExecStepRowPairs, List.mem_map] at hrow
+  rcases hrow with ⟨⟨ab₁, ab₂⟩, hab, rfl⟩
+  rcases List.mem_product.mp hab with ⟨h₁, h₂⟩
+  have h₁' : ab₁ ∈ execProfiles (H i) k := (gen_mem_execProfilesList (H i) k ab₁).mp h₁
+  have h₂' : ab₂ ∈ execProfiles (H j) k := (gen_mem_execProfilesList (H j) k ab₂).mp h₂
+  exact execUpdate_tableFeasible H i j hij hH h₁' h₂'
+
+/-- The LIST evaluator's per-step mass identity: the merged mass at `tableOf x`
+equals the protocol's `w * execQuotientMass`, computed pair-by-pair instead of
+via the landing-set image. -/
+theorem gen_psMassSum_pairs (H : Fin p → Fin c → Nat) (w : Rat) (i j : Fin p) (k : Nat)
+    (x : GenHistObs) :
+    psMassSum (genExecStepRowPairs H w i j k) x
+      = w * execQuotientMass H i j k (tableOf x) := by
+  simp only [genExecStepRowPairs, psMassSum]
+  rw [List.map_map]
+  have hcomp : (fun row => if row.1 = tableOf x then row.2 else 0) ∘
+      (fun (ab : BoundedProfile c k × BoundedProfile c k) =>
+        (execUpdate H i j ab.1 ab.2,
+          w * execNumerator (H i) (H j) ab.1 ab.2 / (genExecDenom H i j k : Rat)))
+      = fun (ab : BoundedProfile c k × BoundedProfile c k) =>
+        if execUpdate H i j ab.1 ab.2 = tableOf x
+          then w * execNumerator (H i) (H j) ab.1 ab.2 / (genExecDenom H i j k : Rat)
+          else 0 := by
+    funext ab
+    simp
+  rw [hcomp]
+  have hL : ((genExecProfilesList (H i) k).product (genExecProfilesList (H j) k)).Nodup :=
+    List.Nodup.product (gen_nodup_execProfilesList (H i) k)
+      (gen_nodup_execProfilesList (H j) k)
+  rw [gen_listSum_toFinset _ hL]
+  rw [gen_toFinset_product]
+  rw [gen_toFinset_execProfiles (H i) k, gen_toFinset_execProfiles (H j) k]
+  rw [← Finset.sum_filter]
+  have hLand : Finset.filter (fun ab => execUpdate H i j ab.1 ab.2 = tableOf x)
+      ((execProfiles (H i) k).product (execProfiles (H j) k))
+      = execLandingSet H i j k (tableOf x) := by
+    apply Finset.ext
+    intro ab
+    simp [execLandingSet, Finset.mem_filter, Finset.mem_product]
+  rw [hLand]
+  have hterm : ∀ ab ∈ execLandingSet H i j k (tableOf x),
+      w * execNumerator (H i) (H j) ab.1 ab.2 / (genExecDenom H i j k : Rat)
+        = w * (execNumerator (H i) (H j) ab.1 ab.2 / (genExecDenom H i j k : Rat)) := by
+    intro ab _
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    exact mul_assoc _ _ _
+  rw [Finset.sum_congr rfl hterm]
+  rw [← Finset.mul_sum]
+  rw [← Finset.sum_div]
+  simp [execQuotientMass, genExecDenom]
+
+/-- Fold form of the LIST evaluator's one-step pointwise mass, mirroring
+`HistogramProtocol.tableProb_execStepRows_foldl` with `genExecStepRowPairs` in
+place of `execStepRowOf`. -/
+theorem gen_tableProb_execStepRows_foldl
+    (d₀ d : List ((Fin p → Fin c → Nat) × Rat)) (i j : Fin p) (k : Nat) (x : GenHistObs) :
+    tableProb
+      (List.foldl (fun acc row => execMergeAll (genExecStepRowPairs row.1 row.2 i j k) acc) d₀ d) x
+      = tableProb d₀ x
+        + (d.map (fun row => row.2 * execQuotientMass row.1 i j k (tableOf x))).sum := by
+  induction d generalizing d₀ with
+  | nil => simp
+  | cons row rec ih =>
+    have hrec := ih (execMergeAll (genExecStepRowPairs row.1 row.2 i j k) d₀)
+    calc
+      tableProb
+        (List.foldl (fun acc row => execMergeAll (genExecStepRowPairs row.1 row.2 i j k) acc)
+          d₀ (row :: rec)) x
+        = tableProb
+          (List.foldl (fun acc row => execMergeAll (genExecStepRowPairs row.1 row.2 i j k) acc)
+            (execMergeAll (genExecStepRowPairs row.1 row.2 i j k) d₀) rec) x := by rfl
+      _ = tableProb (execMergeAll (genExecStepRowPairs row.1 row.2 i j k) d₀) x
+          + (rec.map (fun row => row.2 * execQuotientMass row.1 i j k (tableOf x))).sum := hrec
+      _ = tableProb d₀ x + psMassSum (genExecStepRowPairs row.1 row.2 i j k) x
+          + (rec.map (fun row => row.2 * execQuotientMass row.1 i j k (tableOf x))).sum := by
+            rw [execMergeAll_tableProb]
+      _ = tableProb d₀ x + row.2 * execQuotientMass row.1 i j k (tableOf x)
+          + (rec.map (fun row => row.2 * execQuotientMass row.1 i j k (tableOf x))).sum := by
+            rw [gen_psMassSum_pairs]
+      _ = tableProb d₀ x
+          + ((row :: rec).map (fun row => row.2 * execQuotientMass row.1 i j k (tableOf x))).sum := by
+            simp only [List.map_cons, List.sum_cons]
+            ring
+
+/-- The pointwise mass of a one-step LIST-evaluator image. -/
+theorem gen_tableProb_execStepRows (d : List ((Fin p → Fin c → Nat) × Rat))
+    (i j : Fin p) (k : Nat) (x : GenHistObs) :
+    tableProb (genExecStepRows d i j k) x
+      = (d.map (fun row => row.2 * execQuotientMass row.1 i j k (tableOf x))).sum := by
+  have h := gen_tableProb_execStepRows_foldl [] d i j k x
+  simpa [genExecStepRows, tableProb] using h
+
+/-! #### One-step LIST evaluator preserves the `RepresentsTables` invariants -/
+
+/-- The LIST-evaluator one-step image has nodup table keys. -/
+theorem gen_execStepRows_nodup (d : List ((Fin p → Fin c → Nat) × Rat)) (i j : Fin p) (k : Nat) :
+    ((genExecStepRows d i j k).map Prod.fst).Nodup := by
+  have aux : ∀ (ls : List ((Fin p → Fin c → Nat) × Rat))
+      (acc : List ((Fin p → Fin c → Nat) × Rat)),
+      (acc.map Prod.fst).Nodup →
+      ((List.foldl (fun (a : List ((Fin p → Fin c → Nat) × Rat))
+          (row : (Fin p → Fin c → Nat) × Rat) =>
+          execMergeAll (genExecStepRowPairs row.1 row.2 i j k) a) acc ls).map Prod.fst).Nodup := by
+    intro ls
+    induction ls with
+    | nil => intro acc hacc; simpa using hacc
+    | cons q qs ihq =>
+        intro acc hacc
+        have hq : ((execMergeAll (genExecStepRowPairs q.1 q.2 i j k) acc).map Prod.fst).Nodup :=
+          execMergeAll_nodup (genExecStepRowPairs q.1 q.2 i j k) acc hacc
+        simp only [List.foldl_cons]
+        exact ihq _ hq
+  induction d with
+  | nil => simp [genExecStepRows]
+  | cons S rs ih =>
+      have hS : ((execMergeAll (genExecStepRowPairs S.1 S.2 i j k) []).map Prod.fst).Nodup :=
+        execMergeAll_nodup (genExecStepRowPairs S.1 S.2 i j k) [] (by simp)
+      simp only [genExecStepRows, List.foldl_cons]
+      exact aux rs _ hS
+
+/-- The LIST-evaluator one-step image stays table-feasible. -/
+theorem gen_execStepRows_feasible (d : List ((Fin p → Fin c → Nat) × Rat)) (i j : Fin p) (k : Nat)
+    (hij : i ≠ j)
+    (hd : ∀ row ∈ d, tableFeasible color n row.1) :
+    ∀ row ∈ genExecStepRows d i j k, tableFeasible color n row.1 := by
+  have aux : ∀ (ls : List ((Fin p → Fin c → Nat) × Rat))
+      (acc : List ((Fin p → Fin c → Nat) × Rat)),
+      (∀ row ∈ acc, tableFeasible color n row.1) →
+      (∀ row ∈ ls, tableFeasible color n row.1) →
+      (∀ row ∈ List.foldl (fun (a : List ((Fin p → Fin c → Nat) × Rat))
+          (row : (Fin p → Fin c → Nat) × Rat) =>
+          execMergeAll (genExecStepRowPairs row.1 row.2 i j k) a) acc ls,
+        tableFeasible color n row.1) := by
+    intro ls
+    induction ls with
+    | nil => intro acc hacc _; simp only [List.foldl_nil]; exact hacc
+    | cons q qs ihq =>
+        intro acc hacc hls
+        have hq : ∀ row ∈ execMergeAll (genExecStepRowPairs q.1 q.2 i j k) acc,
+            tableFeasible color n row.1 :=
+          execMergeAll_feasible (genExecStepRowPairs q.1 q.2 i j k) acc
+            (gen_execStepRowPairs_feasible q.1 q.2 i j k hij
+              (hls q (List.mem_cons.mpr (Or.inl rfl))))
+            hacc
+        simp only [List.foldl_cons]
+        exact ihq _ hq (fun s hs => hls s (List.mem_cons.mpr (Or.inr hs)))
+  exact aux d [] (by simp) hd
+
+/-- One-step `represents` preservation for the LIST evaluator. -/
+theorem gen_execStepRows_represents_step (d : List ((Fin p → Fin c → Nat) × Rat))
+    (i j : Fin p) (k : Nat)
+    (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j)
+    [FI : Fintype GenHistObs] [DEQ : DecidableEq GenHistObs]
+    (mu : Dist GenHistObs) (hrep : ∀ x, tableProb d x = Dist.mass mu x)
+    (hd : (d.map Prod.fst).Nodup) (hkey : ∀ row ∈ d, tableFeasible color n row.1)
+    (x : GenHistObs) :
+    tableProb (genExecStepRows d i j k) x =
+      Dist.mass (FiniteKernel.apply mu (fixedPairQuotient color i j k hij hki hkj)) x := by
+  classical
+  rw [gen_tableProb_execStepRows, map_sum_eq_univ_sum d i j k hij hki hkj hd hkey]
+  have hsumeq : ∑ y ∈ (Finset.univ : Finset GenHistObs),
+      tableProb d y * Dist.mass (fixedPairQuotient color i j k hij hki hkj y) x
+      = ∑ y ∈ (Finset.univ : Finset GenHistObs),
+        Dist.mass mu y * Dist.mass (fixedPairQuotient color i j k hij hki hkj y) x := by
+    refine Finset.sum_congr rfl ?_
+    intro y _
+    rw [hrep y]
+  rw [hsumeq, ← FiniteKernel.apply_mass]
+
+/-! #### Cons reduction and the sequence-level correspondence -/
+
+/-- A legal head step advances the LIST exchange table law by one
+`genExecStepRows` application. -/
+theorem gen_execTableLaw_cons_of_legal {t : Fin p × Fin p × Nat}
+    {ss : List (Fin p × Fin p × Nat)}
+    {d : List ((Fin p → Fin c → Nat) × Rat)} (hleg : genStepLegal n t = true) :
+    genExecTableLaw n (t :: ss) d = genExecTableLaw n ss (genExecStepRows d t.1 t.2.1 t.2.2) := by
+  simp only [genExecTableLaw, List.foldl_cons, dite_eq_left hleg]
+
+/-- An illegal head step is the identity on the LIST exchange table law (it is
+dropped, matching the physical side where it contributes nothing). -/
+theorem gen_execTableLaw_cons_of_illegal {t : Fin p × Fin p × Nat}
+    {ss : List (Fin p × Fin p × Nat)}
+    {d : List ((Fin p → Fin c → Nat) × Rat)} (hleg : ¬ (genStepLegal n t = true)) :
+    genExecTableLaw n (t :: ss) d = genExecTableLaw n ss d := by
+  simp only [genExecTableLaw, List.foldl_cons, dite_eq_right hleg]
+
+/-- A legal head step is retained as a typed `TableStep`. -/
+theorem gen_tableSteps_cons_of_legal {t : Fin p × Fin p × Nat}
+    {ss : List (Fin p × Fin p × Nat)} (hleg : genStepLegal n t = true) :
+    genTableSteps n (t :: ss) =
+      (⟨t.1, t.2.1, t.2.2, (genStepLegal_eq_true.mp hleg).1,
+        (genStepLegal_eq_true.mp hleg).2.1, (genStepLegal_eq_true.mp hleg).2.2⟩
+        : TableStep n)
+        :: genTableSteps n ss := by
+  have hft : (if h : genStepLegal n t = true then
+      let hp := (genStepLegal_eq_true.mp h)
+      some (⟨t.1, t.2.1, t.2.2, hp.1, hp.2.1, hp.2.2⟩ : TableStep n)
+    else none)
+      = some (⟨t.1, t.2.1, t.2.2, (genStepLegal_eq_true.mp hleg).1,
+        (genStepLegal_eq_true.mp hleg).2.1, (genStepLegal_eq_true.mp hleg).2.2⟩
+        : TableStep n) :=
+    dite_eq_left hleg
+  simp only [genTableSteps, List.filterMap_cons, hft]
+
+/-- An illegal head step is dropped from the typed steps. -/
+theorem gen_tableSteps_cons_of_illegal {t : Fin p × Fin p × Nat}
+    {ss : List (Fin p × Fin p × Nat)} (hleg : ¬ (genStepLegal n t = true)) :
+    genTableSteps n (t :: ss) = genTableSteps n ss := by
+  have hft : (if h : genStepLegal n t = true then
+      let hp := (genStepLegal_eq_true.mp h)
+      some (⟨t.1, t.2.1, t.2.2, hp.1, hp.2.1, hp.2.2⟩ : TableStep n)
+    else none) = none :=
+    dite_eq_right hleg
+  simp only [genTableSteps, List.filterMap_cons, hft]
+
+/-- The sequence-level correspondence: the LIST executable histogram law after
+a raw candidate exchange sequence represents the semantic table law after the
+typed legal steps of the same sequence. Illegal steps are dropped on both
+sides (identity on the histogram; no kernel factor), so the correspondence is
+by induction on the raw sequence with a legality split at each head. -/
+theorem gen_execTableLaw_represents {seq : List (Fin p × Fin p × Nat)}
+    [FI : Fintype GenHistObs] [DEQ : DecidableEq GenHistObs] :
+    ∀ (d : List ((Fin p → Fin c → Nat) × Rat)) (mu : Dist GenHistObs),
+      RepresentsTables d mu →
+      RepresentsTables (genExecTableLaw n seq d) (tableLaw (genTableSteps n seq) mu) := by
+  induction seq with
+  | nil =>
+      intro d mu hrep
+      simpa [genExecTableLaw, genTableSteps, tableLaw] using hrep
+  | cons t ss ih =>
+      intro d mu hrep
+      by_cases hleg : genStepLegal n t = true
+      · have hp := (genStepLegal_eq_true.mp hleg)
+        have hstep : RepresentsTables (genExecStepRows d t.1 t.2.1 t.2.2)
+            (FiniteKernel.apply mu
+              (fixedPairQuotient color t.1 t.2.1 t.2.2 hp.1 hp.2.1 hp.2.2)) :=
+          ⟨gen_execStepRows_nodup d t.1 t.2.1 t.2.2,
+            gen_execStepRows_feasible d t.1 t.2.1 t.2.2 hp.1 hrep.2.1,
+            fun x => gen_execStepRows_represents_step d t.1 t.2.1 t.2.2
+              hp.1 hp.2.1 hp.2.2 mu hrep.2.2 hrep.1 hrep.2.1 x⟩
+        have hfoldE : genExecTableLaw n (t :: ss) d
+            = genExecTableLaw n ss (genExecStepRows d t.1 t.2.1 t.2.2) :=
+          gen_execTableLaw_cons_of_legal hleg
+        have hfoldL : tableLaw (genTableSteps n (t :: ss)) mu
+            = tableLaw (genTableSteps n ss)
+              (FiniteKernel.apply mu
+                (fixedPairQuotient color t.1 t.2.1 t.2.2 hp.1 hp.2.1 hp.2.2)) := by
+          rw [gen_tableSteps_cons_of_legal hleg]
+          simp [tableLaw, List.foldl_cons]
+        rw [hfoldE, hfoldL]
+        exact ih _ _ hstep
+      · have hfoldE : genExecTableLaw n (t :: ss) d = genExecTableLaw n ss d :=
+          gen_execTableLaw_cons_of_illegal hleg
+        have hfoldL : tableLaw (genTableSteps n (t :: ss)) mu
+            = tableLaw (genTableSteps n ss) mu := by
+          rw [gen_tableSteps_cons_of_illegal hleg]
+        rw [hfoldE, hfoldL]
+        exact ih d mu hrep
+
+end GenBridge
+
+end GeneralOptimizer
+end FiniteDeck
+end Shufflemath
