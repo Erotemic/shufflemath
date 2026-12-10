@@ -80,9 +80,16 @@ compiled/exact-rational-verified since the last README update:
   comparison + synchronous-coupling comparison
   (`experiments/spectral_higher_mode.py` + `tests/test_spectral_higher_mode.py`);
   full attribution of established vs genuinely open items
-  (`docs/planning/research-questions-g9.md`). The higher-mode/spectral-gap and
-  mixing-time lower bounds remain genuinely open research questions — stated as
-  such, not placeholders.
+  (`docs/planning/research-questions-g9.md`). Higher-mode identification is
+  resolved (compiled: `applyFn_signedMode_eq_blEigenvalue_mul`,
+  `FiniteDeck/SignedPairEigenfunction.lean`), the finite exact spectral radius
+  is pinned with the eight-card and Commander pins, first-mode dominance is
+  REFUTED by the compiled 8-card counterexample (rho = 1/6 at j = 4 while
+  lambda_1 = 0), and the worst-case mixing time is bounded from both sides in
+  compiled Lean (`blProjectedMode_worst_tv_ge`, `bl_tv_mixing`). What remains
+  genuinely open: symbolic identification of the maximizing mode, the
+  coupling-tight constant, and the per-start tight mixing-time profile — stated
+  as research questions, not placeholders.
 - **Task 7 (measurement/timing):** `experiments/timing_schema.py` +
   `experiments/timing_analysis.py` + `docs/timing_study.md` — strict validator,
   schema v1, synthetic fixtures, per-action cost, session roll-up, protocol
@@ -129,8 +136,13 @@ compiled/exact-rational-verified since the last README update:
 the deeper deck-level `U D_i H = Q_i U` identity — ideal reset vs deterministic
 cut (R1, task 3.2 residue, deck-level C2-orbit/HandSecrecy transport — see the
 ledger and `docs/planning/proof-strategies/2026-12-04-ideal-residual-after-bd5a29e.md`);
-higher-mode spectral identification, full spectral gap, and mixing-time lower
-bounds (G9 — see `docs/planning/research-questions-g9.md`). The kernel-level
+symbolic identification of the spectral maximizing mode, the coupling-tight
+convergence constant, and the per-start tight mixing-time profile (G9 — the
+compiled results are: higher-mode identification, the finite exact spectral
+radius with the eight-card/Commander pins, worst-case/point-start TV envelopes
+and the mixing-time upper bound; first-mode dominance is refuted by the
+compiled 8-card counterexample — see `docs/planning/research-questions-g9.md`).
+The kernel-level
 deterministic-cut certificate is DONE: `deterministic99MinimalList_cost_and_tv`
 proves cost AND TV < 1/1000 from every deterministic start deck, and the
 immutable operator consumer is green.

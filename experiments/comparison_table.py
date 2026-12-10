@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Fair comparison of the witness families — all five protocols, one table.
+"""Fair comparison of the witness families — all six protocols, one table.
 
 Task 12.5 (COMPARISON-TABLES ledger row). This script is the single
-reproducible comparison surface for the five concrete witness families:
+reproducible comparison surface for the six concrete witness families:
 
   1. 43 (3 exchanges + 22 left + 21 right) — collision sufficient bound
   2. 32 (3 exchanges + 16 left + 16 right) — exact product TV
