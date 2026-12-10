@@ -147,6 +147,7 @@ lake build \
   Shufflemath.FiniteDeck.PhysicalBiasedBridge \
   Shufflemath.FiniteDeck.PhysicalFixedPair \
   Shufflemath.FiniteDeck.ArbitraryPileLift \
+  Shufflemath.FiniteDeck.ExecutableProfile \
   Shufflemath.FiniteDeck.HeterogeneousSchedule \
   Shufflemath.FiniteDeck.SignedPairSpectrum \
   Shufflemath.FiniteDeck.SignedPairEigenfunction \
