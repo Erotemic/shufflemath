@@ -3,12 +3,20 @@ module
 public import Mathlib.Tactic
 
 public import Shufflemath.FiniteDeck.FixedPairExchange
+public import Shufflemath.FiniteDeck.FixedPairQuotient
 public import Shufflemath.FiniteDeck.HistogramKernel
 public import Shufflemath.FiniteDeck.ProfileCount
 public import Shufflemath.FiniteDeck.ProductOfBinomial
 public import Shufflemath.FiniteDeck.HistogramCounts
 public import Shufflemath.FiniteDeck.HistogramQuotient
 public import Shufflemath.FiniteDeck.FeasibleTable
+
+-- `execQuotientMass_eq_fixedPairQuotient_mass` registers a local `Fintype`
+-- instance for the reachable histogram quotient via `Fintype.ofSurjective
+-- (histObserve ...)` (the established `histStationary_reversible` pattern);
+-- it is a genuine instance needed by `Dist.map_mass_eq_univ_fiber`, so the
+-- haveILetI style linter is a false positive here.
+set_option linter.style.haveILetI false
 
 @[expose]
 public section
@@ -369,6 +377,76 @@ theorem execQuotientMass_eq_fixedPairQuotientMass
     rw [Finset.sum_congr rfl (fun h _ => hcell h), histogramRowSum color A l]
     exact A.property l
   rw [hrow i, hrow j]
+
+/-! ## Destination row mass: the executable mass is the quotient-kernel row mass -/
+
+/-- **The executable destination row mass is the fixed-pair quotient kernel's
+row mass.**  For a source table `S` realized as the signed histogram of `A`
+(`hS`), the executable landing-set mass `execQuotientMass S i j k T` equals
+the mass that the quotient kernel `fixedPairQuotient color i j k hij hki hkj`
+places at the reachable point `xT` of the destination table `T`, starting
+from the observed allocation `A`.  The reachable-range guard of
+`fixedPairQuotientMass_eq_kernelMassSum` is removed because
+`fixedPairKernel_mass_choose` vanishes outside the exchange range, and the
+remaining fiber sum is the pushforward mass via `fixedPairQuotient_at` and
+`Dist.map_mass_eq_univ_fiber`. -/
+theorem execQuotientMass_eq_fixedPairQuotient_mass
+    (color : Fin N → Fin c) (A : Allocation N p n) (i j : Fin p) (k : Nat)
+    (hij : i ≠ j) (hki : k ≤ n i) (hkj : k ≤ n j)
+    (S T : Fin p → Fin c → Nat)
+    (hS : ∀ z, signedHist color A z = (S z.1 z.2 : Int))
+    (xT : @GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color))
+    (hxT : xT.val = fun z => (T z.1 z.2 : Int)) :
+    execQuotientMass S i j k T =
+      Dist.mass (fixedPairQuotient color i j k hij hki hkj
+        (histObserve N p c n color A)) xT := by
+  classical
+  letI : Fintype (@GenericQuotient.ReachObs (Allocation N p n) (Fin p × Fin c → Int) (signedHist color)) :=
+    Fintype.ofSurjective (histObserve N p c n color)
+      (GenericQuotient.observe_surjective (signedHist color))
+  -- Step 1: the executable mass is the guarded quotient mass with source pinned
+  have hbridge : execQuotientMass S i j k T =
+      fixedPairQuotientMass color A (signedHist color A) (fun z => (T z.1 z.2 : Int)) i j k := by
+    rw [execQuotientMass_eq_fixedPairQuotientMass hij A hS, ← funext hS]
+  -- Steps 2-4: kernel mass sum, row identity, pushforward fiber sum
+  rw [hbridge, fixedPairQuotientMass_eq_kernelMassSum color A i j k hij hki hkj,
+    fixedPairQuotient_at color i j k hij hki hkj A, Dist.map_mass_eq_univ_fiber]
+  -- Step 5: guarded subtype sum -> guarded filter sum over allocations
+  have hsub : ∑ B : {B : Allocation N p n // signedHist color B = (fun z => (T z.1 z.2 : Int)) ∧
+      ∃ z : Pick (n i) k × Pick (n j) k, fixedPairAlloc A i j k hij z = B},
+      Dist.mass (fixedPairKernel A i j k hij hki hkj) B.1
+      = ∑ B ∈ (Finset.univ : Finset (Allocation N p n)).filter
+          (fun B => signedHist color B = (fun z => (T z.1 z.2 : Int)) ∧
+            ∃ z : Pick (n i) k × Pick (n j) k, fixedPairAlloc A i j k hij z = B),
+        Dist.mass (fixedPairKernel A i j k hij hki hkj) B := by
+    refine Finset.sum_bij (fun (B : {B // _}) _ => B.val) ?mem ?inj ?surj ?sumeq
+    · intro B _
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, B.2⟩
+    · intro B₁ _ B₂ _ h
+      exact Subtype.ext h
+    · intro b hb
+      exact ⟨⟨b, (Finset.mem_filter.mp hb).2⟩, Finset.mem_univ _, rfl⟩
+    · intro B _
+      rfl
+  rw [hsub, Finset.sum_filter]
+  -- Step 6: pointwise ite agreement; the range guard is mass-zero outside the range
+  refine Finset.sum_congr rfl ?_
+  intro B _
+  have hfiber : (signedHist color B = (fun z => (T z.1 z.2 : Int))) ↔
+      (histObserve N p c n color B = xT) := by
+    constructor
+    · intro h
+      exact Subtype.ext (h.trans hxT.symm)
+    · intro h
+      exact (congrArg Subtype.val h).trans hxT
+  by_cases hP : signedHist color B = (fun z => (T z.1 z.2 : Int))
+  · by_cases hG : ∃ z : Pick (n i) k × Pick (n j) k, fixedPairAlloc A i j k hij z = B
+    · rw [ite_eq_left ⟨hP, hG⟩, ite_eq_left (hfiber.mp hP)]
+    · rw [ite_eq_right (fun h => hG h.2)]
+      have h0 : Dist.mass (fixedPairKernel A i j k hij hki hkj) B = 0 := by
+        rw [fixedPairKernel_mass_choose A i j k hij hki hkj B, ite_eq_right hG]
+      rw [ite_eq_left (hfiber.mp hP), h0]
+  · rw [ite_eq_right (fun h => hP h.1), ite_eq_right (mt hfiber.mpr hP)]
 
 end FiniteDeck
 end Shufflemath
