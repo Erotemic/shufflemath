@@ -20,6 +20,14 @@ prior over the set:
 The synthetic sensitivity grid reports the same triple for a lattice of
 (N, m, k, r) points — each row tagged with its robust-protocol status.
 
+Epsilon semantics (non-strict): certification and mixture classification
+here use ``tv <= eps`` — a bound equal to epsilon exactly still counts as
+certified.  This deliberately differs from the strict ``budget < epsilon``
+feasibility convention of the recommendation CLI (``recommend_cli.py``)
+and the comparison tables (``comparison_table.py``).  Each public surface
+documents its own comparison; the two conventions are never mixed inside
+one API.
+
 The model is the two-pile certified protocol — the canonical certificate
 bound, taken as a function of the parameter tuple. Every number is exact rational.
 """
@@ -170,7 +178,10 @@ def certified_status(params_set, eps):
     """Certified status: 'certified' if the bound holds over the whole set,
     'failure' if it fails somewhere or cannot be computed, 'unknown' if the
     set is empty.  Domain-invalid points count as failures, never as
-    certificates."""
+    certificates.  Comparison is NON-STRICT: a per-point bound (or the
+    set's max bound) equal to epsilon exactly still certifies — the
+    failure trigger is ``b > eps``.  (The recommendation CLI instead uses
+    strict ``budget < epsilon``; see the module docstring.)"""
     if len(params_set) == 0:
         return "unknown", None
     for (N, m, k, r, s) in params_set:
@@ -223,6 +234,9 @@ def mixture_over_params(params_set, priors, c_left, c_right, c_cut, eps):
     unsupported branch is never silently dropped as mass 0, and the reported
     average is never conflated with the exact TV of the mixture (it is only
     an upper bound on it, by convexity of TV within one deck space).
+    Per-branch classification into ``certified_count`` uses the non-strict
+    ``tv <= eps`` convention (an exact tie counts as certified), matching
+    ``certified_status`` and this module's documented semantics.
     """
     _validate_mixture_inputs(params_set, priors)
     exp_cost = F(0)

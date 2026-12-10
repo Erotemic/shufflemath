@@ -20,6 +20,12 @@ break-even analysis answers, per epsilon in {0.01, 0.001, 0.05}:
   * which protocol beats which on cost (direct comparison, no physical-minimum
     claim).
 
+Feasibility here is STRICT (`bound < epsilon`): a witness whose bound equals
+epsilon exactly is NOT feasible.  This matches the recommendation CLI's
+convention and deliberately differs from the non-strict `tv <= eps`
+certification used in `robust_bounds.py`; each surface documents its own
+comparison and the two are never mixed within one API.
+
 The mixed family is evaluated through the same production engine as the
 recommendation CLI (`optimizer_mixed_search`), at the 99-card preset.
 

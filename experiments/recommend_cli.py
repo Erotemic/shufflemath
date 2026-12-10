@@ -313,6 +313,14 @@ def evaluate_candidate(N, m, seq, r, s, scenario_name, epsilon,
     every candidate in this domain is infeasible. Other policy values record
     the external randomness/selection policy for the run; the inherent
     random shuffle model of the certification itself is always active.
+
+    Epsilon semantics (strict): feasibility is ``budget < epsilon``.  A
+    candidate whose certified budget equals epsilon exactly is INFEASIBLE
+    here.  This is the CLI's convention throughout (candidate evaluation,
+    Pareto selection, and the comparison tables); it deliberately differs
+    from the non-strict ``tv <= eps`` certification convention in
+    ``robust_bounds.py``.  The two are never mixed inside one API — each
+    public surface documents its own comparison.
     """
     budget = certified_budget(N, m, seq, r, s)
     if cost_fn is not None:
@@ -632,7 +640,8 @@ def main():
                         help="target tolerance epsilon: an exact decimal or "
                              "fraction in (0, 1]; an explicit value overrides "
                              "the example preset (default: the preset's "
-                             "epsilon, else 1/1000)")
+                             "epsilon, else 1/1000). Feasibility is strict: "
+                             "budget < epsilon, so an exact tie is infeasible")
     parser.add_argument("--cost-scenario", choices=sorted(SCENARIOS), default="unit")
     parser.add_argument("--cost-table", type=str, default=None,
                         help="path to a JSON cost table (declared per-action costs + optional uncertainty)")
