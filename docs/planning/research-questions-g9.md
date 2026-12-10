@@ -57,36 +57,67 @@ research question.
   flip-count fiberwise regrouping, the triple bijection
   `card_filter_reachSet_flipCount_eq` for `a ≤ k`, and `flipCount_le_k` for the
   empty fibres above `k`.
+* **Finite exact mean-zero spectral radius + pins (guide §2.3 / WO2b).**
+  `Shufflemath/FiniteDeck/BLRadius.lean` pins `blSpectralRadius p`, the exact
+  rational finite maximum of `|blEigenvalue N m k j|` over the nonconstant modes
+  `j = 1..blModeDegree p` (a closed `Rat` fold, empty maximum `0`), with
+  `blSpectralRadius_attained` (a maximizing mode exists), the per-mode Jensen
+  bounds `blEigenvalue_abs_le_one` / `blEigenvalue_abs_le_spectralRadius`
+  (`|lambda_j| <= 1`, no sup-norm maximum needed), and two oracle-cross-checked
+  pins: `blSpectralRadius_eight_pin` (`N=8, m=r=4, k=2`: ladder
+  `1, 0, -1/6, 0, 1/6`, `rho = 1/6`) and `blSpectralRadius_commander_pin`
+  (`N=99, m=r=50, k=25`: `rho = 1/98`).  No `native_decide`; standard axioms
+  only (cross-checked against `dev/tauceti-integration/check_spectrum.py`).
+* **First-mode dominance is REFUTED (compiled counterexample).**  The
+  `N=8, m=r=4, k=2` pin has `rho = 1/6` attained at `j = 4` while
+  `lambda_1 = 0`, so `max_{j >= 1} |lambda_j| != |lambda_1|` in general — the
+  G9.6.1 "prove or refute" question is answered: **refuted**.  (Commander
+  `N=99` attains `rho = 1/98` at `j = 1, 2`, where first-mode dominance happens
+  to hold; it is not a theorem, and the 8-card config is a counterexample.)
+* **Spectral TV bounds + mixing time (guide §1, `BLTVBounds.lean`).**  Worst-case
+  TV lower bound `blProjectedMode_worst_tv_ge` (a start exists with
+  `TV(run K t, stationary) >= blSpectralRadius p ^ t / 2`), point-start upper
+  bound `blProjectedMode_tv_sq_le` (`4 * TV^2 <= rho^{2t} * (1/pi(x) - 1)`), and
+  mixing time `bl_tv_mixing` (if `rho < 1`, then `∃ T, ∀ t >= T`, every start has
+  `TV < eps`).  These are compiled worst-case / point-start TV envelopes driven by
+  the spectral radius — not a coupling-tight constant (G9.6.2 stays open).
 
 ## Open-ended (genuine research questions, not placeholders)
 
-* **Exact spectral gap / ladder dominance** (G9.6.1 residue).  The eigenfunctions
-  and eigenvalues are now identified (see the resolved higher-mode entry above),
-  but the *spectral gap* — `1 - max_{j ≥ 1} |blEigenvalue N m k j|` — is not pinned
-  by a compiled theorem: that requires showing which ladder mode dominates for
-  arbitrary pile configs.  The Commander ladder pins modes `1..4` and the oracle
-  reports the gap `97/98`, but a general dominance/monotonicity theorem for
-  `max_{j ≥ 1} |blEigenvalue N m k j|` is not compiled.  **Research question:**
-  characterize the largest nontrivial eigenvalue of the general exchange kernel
-  for arbitrary pile configs (prove or refute `max_{j ≥ 1} |λ_j| = |λ_1|`).
+* **Symbolic identification of the maximizing mode** (G9.6.1 residue, narrowed).
+  The finite exact spectral radius is now established (`blSpectralRadius`, with
+  the eight-card and Commander pins — see Established above), and first-mode
+  dominance is REFUTED by the compiled 8-card counterexample, so there is no
+  single dominant ladder mode to characterize and no monotonicity theorem to
+  prove.  What remains genuinely open: a *symbolic* description of which mode
+  `argmax_{1 <= j <= d} |lambda_j|` attains `blSpectralRadius` as a function of
+  the pile config `(N, m, r, k)`.  The fold computes the radius exactly for any
+  concrete config, but locates no maximizing index in general — the pins locate
+  it only case-by-case (`j = 4` for N=8; `j = 1, 2` for Commander N=99).
 * **Full coupling-tight convergence constant** (G9.6.2). The coupling comparison
   (`experiments/spectral_higher_mode.py`, synchronous coupling) shows geometric decay
   of the marginal TV in the displayed configuration, but the decay is NOT claimed to
   be controlled by the first eigenmode: the first eigenmode does not control the upper
   bound, and λ₁ = 0 (even splits) does not imply one-step mixing. The tight coupling
   constant (the uniform bound over all pairs of start states and all t) is OPEN.
-* **Mixing-time lower bounds** (G9.6.3). Lower bounds on the mixing time / the
-  number of exchanges needed to bring the macrostate TV below a target — at most
-  first-mode contraction — are **not** established. `dev/inkling-hints/2026-11-28-literature/`
-  has partial results; the full spectral-lower-bound program remains open.
+* **Per-start tight mixing-time profile** (G9.6.3, narrowed).  The worst-case
+  mixing time is now bounded from both sides in compiled Lean: `bl_tv_mixing`
+  gives the upper bound (if `rho < 1`, after `T` exchanges *every* start has
+  `TV < eps`), and `blProjectedMode_worst_tv_ge` gives the lower bound (some
+  start persists at `TV >= rho^t / 2`).  What remains open is the *per-start* /
+  tight mixing-time profile — the exact number of exchanges for a given start
+  beyond the worst-case `rho^t / 2` envelope.  `dev/inkling-hints/2026-11-28-literature/`
+  has partial results for the broader program.
 
 ## What is NOT claimed here
 
-* Nothing here claims a full spectral gap theorem (dominance of a single ladder
-  mode over `max_{j ≥ 1} |λ_j|`), a mixing-time bound, or a coupling-tight
-  constant.  The higher-mode eigenfunctions and their exact closed-form
-  eigenvalues ARE established (the resolved G9.6.1 entry above); the gap /
-  dominance question is the remaining residue.
+* Nothing here claims a *symbolic* maximizing-mode characterization, a per-start
+  tight mixing-time profile, or a coupling-tight constant.  The finite exact
+  spectral radius (`blSpectralRadius`), its oracle-cross-checked eight-card and
+  Commander pins, the REFUTATION of first-mode dominance (the compiled 8-card
+  counterexample), the worst-case / point-start TV bounds, the mixing-time upper
+  bound, and the higher-mode eigenfunctions with their exact closed-form
+  eigenvalues ARE all established (compiled — see the Established section).
 * Nothing here asserts the Bernoulli–Laplace general formula is a claim about the
   largest nontrivial eigenvalue — the Lean source and findings.md say this explicitly.
 * The numerical eigenvalue estimates in `experiments/spectral_higher_mode.py` are
