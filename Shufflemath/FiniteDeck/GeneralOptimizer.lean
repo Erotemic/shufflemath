@@ -342,15 +342,95 @@ denominator`.  The bridge theorems below show these lists have the same
 `tableProb` / `psMassSum` behaviour as the Finset protocol, hence represent the
 same kernels. -/
 
+/-! #### Local copies of the two `ExecutableProfile` arithmetic primitives
+
+`execNumerator` and `execUpdate` each carry an implicit `{k}` that does not
+occur in their bodies, so the LCNF `ReduceArity` pass spawns `…_redArg`
+variants for them.  Those variants live only on the C-codegen path: the
+interpreter IR of `ExecutableProfile` contains the plain declarations but
+**not** their `_redArg` siblings, and the library builds no shared object.  A
+`native_decide` that *executes* a path through the imported `execNumerator`
+therefore fails at runtime with “Could not find native implementation of
+external declaration `…execNumerator._redArg`”.  Mirroring the two primitives
+**locally** — with byte-identical bodies, hence `rfl`-equal to the originals —
+keeps the executed histogram-evolution chain entirely inside this module, where
+the on-the-fly compilation resolves the `_redArg` variants from the same
+compilation unit.  The bridge theorems below connect the local copies back to
+the protocol's `execQuotientMass` through the `rfl` equations
+`genExecNumerator_eq` / `genExecUpdate_eq`. -/
+
+/-- Local, byte-identical copy of `ExecutableProfile.execNumerator`. -/
+def genExecNumerator {c k : Nat} (src dst : Fin c → Nat) (a b : BoundedProfile c k) : Nat :=
+  (∏ h, Nat.choose (src h) (a h).val) * (∏ h, Nat.choose (dst h) (b h).val)
+
+/-- Local, byte-identical copy of `ExecutableProfile.execUpdate`. -/
+def genExecUpdate {p c k : Nat} (H : Fin p → Fin c → Nat) (i j : Fin p)
+    (a b : BoundedProfile c k) : Fin p → Fin c → Nat :=
+  fun l h => if l = i then H i h - (a h).val + (b h).val
+    else if l = j then H j h - (b h).val + (a h).val
+    else H l h
+
+theorem genExecNumerator_eq {c k : Nat} (src dst : Fin c → Nat)
+    (a b : BoundedProfile c k) :
+    genExecNumerator src dst a b = execNumerator src dst a b := rfl
+
+theorem genExecUpdate_eq {p c k : Nat} (H : Fin p → Fin c → Nat) (i j : Fin p)
+    (a b : BoundedProfile c k) :
+    genExecUpdate H i j a b = execUpdate H i j a b := rfl
+
+/-! #### Local copies of the two `HistogramProtocol` merge primitives
+
+Two compilation artifacts block *executing* the imported merge functions under
+`native_decide`: (i) `execMergeAll`'s `List.foldl` lambda is mono-specialized
+to `List.foldl._at_…execMergeAll.spec_0`, and (ii) the imported `execMergeRow`
+itself has no native symbol in the library build.  Both artifacts — like the
+`_redArg` variants above — are absent from `HistogramProtocol`'s interpreter
+IR, so a `native_decide` that executes the exchange chain fails at runtime when
+it reaches the merge step.  Mirroring **both** merge functions locally keeps
+the executed chain entirely inside this module, where the on-the-fly
+compilation resolves the mono artifacts from the same compilation unit.
+
+The copies are *not* `rfl`-equal to the originals (their recursive calls
+mention the local names, so the stuck-term comparison does not converge), hence
+`genExecMergeRow_eq` / `genExecMergeAll_eq` are proved by induction.  The
+bridge join points rewrite with these equations to match the protocol's
+`execMergeAll`-based statements syntactically. -/
+
+/-- Local, structural copy of `HistogramProtocol.execMergeRow`. -/
+def genExecMergeRow {p c : Nat} (row : (Fin p → Fin c → Nat) × Rat)
+    (d : List ((Fin p → Fin c → Nat) × Rat)) : List ((Fin p → Fin c → Nat) × Rat) :=
+  match d with
+  | [] => [row]
+  | r :: rs => if r.1 = row.1 then (r.1, r.2 + row.2) :: rs else r :: genExecMergeRow row rs
+
+/-- Local, structural copy of `HistogramProtocol.execMergeAll`. -/
+def genExecMergeAll {p c : Nat} (ps d : List ((Fin p → Fin c → Nat) × Rat)) :
+    List ((Fin p → Fin c → Nat) × Rat) :=
+  ps.foldl (fun acc row => genExecMergeRow row acc) d
+
+theorem genExecMergeRow_eq {p c : Nat} (row : (Fin p → Fin c → Nat) × Rat)
+    (d : List ((Fin p → Fin c → Nat) × Rat)) :
+    genExecMergeRow row d = execMergeRow row d := by
+  induction d with
+  | nil => rfl
+  | cons r rs ih => simp only [genExecMergeRow, execMergeRow, ih]
+
+theorem genExecMergeAll_eq {p c : Nat} (ps d : List ((Fin p → Fin c → Nat) × Rat)) :
+    genExecMergeAll ps d = execMergeAll ps d := by
+  induction ps with
+  | nil => rfl
+  | cons q qs _ih =>
+      simp only [genExecMergeAll, execMergeAll, List.foldl_cons, genExecMergeRow_eq]
+
 def genExecStepRowPairs {p c : Nat} (H : Fin p → Fin c → Nat) (w : Rat)
     (i j : Fin p) (k : Nat) : List ((Fin p → Fin c → Nat) × Rat) :=
   (List.product (genExecProfilesList (H i) k) (genExecProfilesList (H j) k)).map
-    (fun ab => (execUpdate H i j ab.1 ab.2,
-      w * execNumerator (H i) (H j) ab.1 ab.2 / (genExecDenom H i j k : Rat)))
+    (fun ab => (genExecUpdate H i j ab.1 ab.2,
+      w * genExecNumerator (H i) (H j) ab.1 ab.2 / (genExecDenom H i j k : Rat)))
 
 def genExecStepRows {p c : Nat} (d : List ((Fin p → Fin c → Nat) × Rat))
     (i j : Fin p) (k : Nat) : List ((Fin p → Fin c → Nat) × Rat) :=
-  List.foldl (fun acc row => execMergeAll (genExecStepRowPairs row.1 row.2 i j k) acc) [] d
+  List.foldl (fun acc row => genExecMergeAll (genExecStepRowPairs row.1 row.2 i j k) acc) [] d
 
 /-- The LIST evaluator on a raw exchange sequence: legal steps are applied in
 order (each through `genExecStepRows`), illegal steps are the identity — the
@@ -389,6 +469,11 @@ theorem gen_psMassSum_pairs (H : Fin p → Fin c → Nat) (w : Rat) (i j : Fin p
     psMassSum (genExecStepRowPairs H w i j k) x
       = w * execQuotientMass H i j k (tableOf x) := by
   simp only [genExecStepRowPairs, psMassSum]
+  -- `genExecStepRowPairs` now unfolds to the local copies `genExecUpdate` /
+  -- `genExecNumerator`; convert them back to the `ExecutableProfile` originals
+  -- (they are `rfl`-equal) so the rest of the bridge — stated in terms of
+  -- `execUpdate` / `execNumerator` / `execLandingSet` — matches syntactically.
+  simp only [genExecUpdate_eq, genExecNumerator_eq]
   rw [List.map_map]
   have hcomp : (fun row => if row.1 = tableOf x then row.2 else 0) ∘
       (fun (ab : BoundedProfile c k × BoundedProfile c k) =>
@@ -465,7 +550,9 @@ theorem gen_tableProb_execStepRows (d : List ((Fin p → Fin c → Nat) × Rat))
     tableProb (genExecStepRows d i j k) x
       = (d.map (fun row => row.2 * execQuotientMass row.1 i j k (tableOf x))).sum := by
   have h := gen_tableProb_execStepRows_foldl [] d i j k x
-  simpa [genExecStepRows, tableProb] using h
+  -- `genExecStepRows` unfolds to the local `genExecMergeAll`; rewrite it back to
+  -- the protocol's `execMergeAll` so the goal matches the fold theorem exactly.
+  simpa [genExecStepRows, tableProb, genExecMergeAll_eq] using h
 
 /-! #### One-step LIST evaluator preserves the `RepresentsTables` invariants -/
 
@@ -492,7 +579,8 @@ theorem gen_execStepRows_nodup (d : List ((Fin p → Fin c → Nat) × Rat)) (i 
   | cons S rs ih =>
       have hS : ((execMergeAll (genExecStepRowPairs S.1 S.2 i j k) []).map Prod.fst).Nodup :=
         execMergeAll_nodup (genExecStepRowPairs S.1 S.2 i j k) [] (by simp)
-      simp only [genExecStepRows, List.foldl_cons]
+      -- rewrite the local `genExecMergeAll` back to the protocol's `execMergeAll`
+      simp only [genExecStepRows, List.foldl_cons, genExecMergeAll_eq]
       exact aux rs _ hS
 
 /-- The LIST-evaluator one-step image stays table-feasible. -/
@@ -521,6 +609,9 @@ theorem gen_execStepRows_feasible (d : List ((Fin p → Fin c → Nat) × Rat)) 
             hacc
         simp only [List.foldl_cons]
         exact ihq _ hq (fun s hs => hls s (List.mem_cons.mpr (Or.inr hs)))
+  -- `genExecStepRows` unfolds to the local `genExecMergeAll`; rewrite it back to
+  -- the protocol's `execMergeAll` so `aux`'s conclusion matches syntactically.
+  simp only [genExecStepRows, genExecMergeAll_eq]
   exact aux d [] (by simp) hd
 
 /-- One-step `represents` preservation for the LIST evaluator. -/
@@ -707,6 +798,12 @@ def genFeasible (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
   c.seq.length ≤ maxLen ∧ (∀ i, c.r i ≤ maxR) ∧ genCertifiedBudget cfg t0 c < eps
 
 instance genFeasible_decidable (cfg : GenConfig)
+    (t0 : Fin cfg.p → Fin cfg.c → Nat) (maxLen _maxK maxR : Nat) (eps : Rat)
+    (c : GenCandidate cfg.p) :
+    Decidable (genFeasible cfg t0 maxLen _maxK maxR eps c) :=
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+
+instance genFeasible_decidablePred (cfg : GenConfig)
     (t0 : Fin cfg.p → Fin cfg.c → Nat) (maxLen _maxK maxR : Nat) (eps : Rat) :
     DecidablePred (genFeasible cfg t0 maxLen _maxK maxR eps) := fun _ =>
   inferInstanceAs (Decidable (_ ∧ _ ∧ _))
@@ -719,6 +816,118 @@ theorem genFeasible_bounds {t0 : Fin cfg.p → Fin cfg.c → Nat}
       genCertifiedBudget cfg t0 c < eps := hc
 
 end Budget
+
+/-! ## The six-card instance and the regression pins
+
+The operator's counterexample and the witness are instances of the generalized
+interface at `p = 3`, `N = 6`, `n = (2,2,2)`.  The color map is the
+original-owner coloring; for **executable evaluation** we use the computable
+representative `wcolorComp x = x / 2` (the block layout `{0,1},{2,3},{4,5}` of
+`wn = (2,2,2)`), which equals the witness's original-owner color `wcolor`
+(proved in the soundness section).  The certified budget depends on the color
+map only through the color counts (the exchange dynamics are color-blind and the
+stationary margin is the factorial formula), so `wcolorComp` — with counts
+`(2,2,2)` — yields exactly the oracle's budgets. -/
+
+section SixCard
+
+/-! The six-card data is re-stated **locally** (definitionally equal to the
+`WitnessSixCard` originals) so that the regression pins below are closed
+`native_decide` checks: a `native_decide` declaration is compiled for the
+comptime phase, and a constant imported from a module compiled runtime-only
+(`WitnessSixCard`) is not comptime-accessible (Lean `Compiler.LCNF.Visibility`
+`checkMeta`).  The local copies are `rfl`-equal to the originals, so the pins
+and the physical soundness certificate refer to the same tables and pile sizes. -/
+
+/-- Local copy of the six-card pile sizes `wn = (2,2,2)`. -/
+def genWN : Fin 3 → Nat := fun _ => 2
+
+/-- Local copy of the witness start histogram table `wT0` (the diagonal table:
+each pile holds its own two cards). -/
+def genWT0 : Fin 3 → Fin 3 → Nat := fun i j => if i = j then 2 else 0
+
+theorem genWN_eq_wn : genWN = wn := rfl
+
+theorem genWT0_eq_wT0 : genWT0 = wT0 := rfl
+
+/-- The local size-sum proof `(∑ i, genWN i) = 6`. -/
+theorem genWhsum : (∑ i : Fin 3, genWN i) = 6 := by decide
+
+/-- The computable original-owner coloring of the six-card block layout: card
+`x` belongs to block `x / 2` (blocks `{0,1}, {2,3}, {4,5}` of `wn = (2,2,2)`). -/
+def wcolorComp : Fin 6 → Fin 3 := fun x => ⟨x.val / 2, by
+  have hx : x.val < 6 := x.isLt
+  omega⟩
+
+/-- The six-card optimizer configuration: `N = 6`, three piles of two, three
+original-owner colors.
+
+Marked `@[reducible]` so that the projections `sixCardGenConfig.p` and
+`sixCardGenConfig.c` reduce to `3` at **instance transparency**.  This is
+required for the `Decidable (genFeasible sixCardGenConfig ...)` instances to
+resolve: instance resolution marks instance-argument metavariables so that any
+assignment made while unifying with the goal must preserve its type at instance
+transparency (Lean `Meta.SynthInstance.tryResolve`, cf. Lean issue #9077), and
+instance transparency does *not* delta-unfold a regular def.  Without this, the
+dependent binder types `Fin cfg.p → Fin cfg.c → Nat` and `GenCandidate cfg.p`
+cannot be unified against the concrete `genWT0 : Fin 3 → Fin 3 → Nat` and the
+six-card candidates.  The attribute is semantically inert here: the config is a
+closed structure literal whose value is exactly what unification needs to see. -/
+@[reducible]
+def sixCardGenConfig : GenConfig :=
+  { N := 6, p := 3, n := genWN, c := 3, color := wcolorComp, hsum := genWhsum }
+
+/-- The witness exchange schedule as raw triples: `[(0,1,1),(0,2,1),(1,2,1)]`
+repeated four times (the Python oracle's `WITNESS_SEQ`). -/
+def witnessTriple : List (Fin 3 × Fin 3 × Nat) := [(0, 1, 1), (0, 2, 1), (1, 2, 1)]
+
+def witnessSeq : List (Fin 3 × Fin 3 × Nat) :=
+  witnessTriple ++ witnessTriple ++ witnessTriple ++ witnessTriple
+
+/-- The witness terminal riffle counts: fourteen per pile. -/
+def witnessR : Fin 3 → Nat := fun _ => 14
+
+/-- The witness candidate: the 12-exchange schedule with fourteen riffles per
+pile (declared cost `12 + 42 = 54`). -/
+def witnessGenCandidate : GenCandidate 3 := { seq := witnessSeq, r := witnessR }
+
+/-- The operator's counterexample riffle counts `(13, 13, 14)`. -/
+def zeRiffles : Fin 3 → Nat := fun i => if i = 0 then 13 else if i = 1 then 13 else 14
+
+/-- The zero-exchange candidate: empty exchange sequence, riffles `(13,13,14)`
+(the operator's rejected counterexample, declared cost `40`). -/
+def zeroExchangeCandidate : GenCandidate 3 := { seq := [], r := zeRiffles }
+
+/-- The one-exchange candidate: a single `(0,1,1)` exchange, riffles `(13,13,14)`
+(the P5 contrast: same riffles as the zero-exchange candidate, different
+sequence, hence a different certified budget). -/
+def oneExchangeCandidate : GenCandidate 3 := { seq := [(0, 1, 1)], r := zeRiffles }
+
+/-- **P1 / C3 — the zero-exchange regression.**  The operator's counterexample
+is rejected: the empty exchange sequence with riffles `(13,13,14)` has certified
+budget `telescope(13,13,14) + actualHistTV(empty) = 5/16384 + 89/90 =
+11669008/11796480 ≥ 1/1000`, so it is **not** feasible. -/
+theorem gen_zeroExchange_not_feasible :
+    ¬ genFeasible sixCardGenConfig wT0 0 1 14 (1 / 1000) zeroExchangeCandidate := by
+  rw [← genWT0_eq_wT0]
+  native_decide
+
+/-- **P4 — the witness remains feasible** at the operational cutoff: bounds
+`(12, 14)` hold and the certified budget `10351/11796480 < 1/1000`. -/
+theorem gen_witness_feasible :
+    genFeasible sixCardGenConfig wT0 12 1 14 (1 / 1000) witnessGenCandidate := by
+  rw [← genWT0_eq_wT0]
+  native_decide
+
+/-- **P4 / C6 — the witness certified budget pin**: exactly
+`telescope(14,14,14) + actualHistTV(witnessSeq) = 3/16384 + 8191/11796480 =
+10351/11796480`, the oracle-confirmed value. -/
+theorem gen_witness_budget_pin :
+    genCertifiedBudget sixCardGenConfig wT0 witnessGenCandidate = 10351 / 11796480 := by
+  rw [← genWT0_eq_wT0]
+  native_decide
+
+end SixCard
 
 end GeneralOptimizer
 end FiniteDeck
