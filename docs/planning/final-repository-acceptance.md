@@ -145,18 +145,18 @@ Reproducible evidence: `docs/planning/final-verification-manifest.md`.
 | Contract §12 requirement | Status | Evidence (manifest row) |
 |---|---|---|
 | Every actionable in-scope obligation completed with adequate semantic evidence | DONE | ledger sections A–I; only standing `NOTEBOOK-HONESTY` discipline row open (evidenced throughout) |
-| Both operator-owned acceptance suites pass; original fixtures unchanged | DONE | manifest rows 3–4; fixture-integrity rows (§2: unchanged since `5f4dcb1` / `484598e`) |
-| Canonical Lean library builds with pinned Tau Ceti | DONE | manifest row 1 (`lake build Shufflemath`, 18759 jobs) |
-| All required Lean consumers and verification targets compile | DONE | manifest row 2 (`verify_next_phase.sh`, exit 0) |
-| Headline declarations satisfy intended quantified statements and trust requirements | DONE | operator suite axiom profiles (row 3: `mixed_cost` axiom-free; `native_decide` only in documented q3/mixed-boundary proofs); GLLA full-tier audit on `complete_goal` |
-| Independent spectral checker passes | DONE | manifest row 5 (566 configurations PASS) |
-| All applicable production Python tests pass | DONE | manifest rows 2, 12 (299 + 4 adversarial) |
-| Measurement/optimization/recommendation workflows function end to end | DONE | manifest rows 7–10 (recommend CLI, mixed-k search, budget optimizer, quality-data interface) |
-| Required visualizations render and export successfully | DONE | manifest row 6 (31 tests) + recorded closure artifact set (1017 MP4s; fresh full re-render not re-run — compute-bound, recorded honestly) |
-| Documentation accurately describes the final implemented system | DONE | README campaign section refreshed at `57f10c8`; inventory + manifest current |
+| Both operator-owned acceptance suites pass; original fixtures unchanged | DONE | manifest rows 4–6 (all three packs); fixture-integrity (§2: 13 sha256; unchanged since `5f4dcb1` / `484598e` / `8ced998`) |
+| Canonical Lean library builds with pinned Tau Ceti | DONE | manifest row 1 (`lake build Shufflemath` at `05d5258`) |
+| All required Lean consumers and verification targets compile | DONE | manifest rows 2–3 (compiled typed consumer + `verify_next_phase.sh --pair`, exit 0), rows 11–12 (import probe + upstream draft) |
+| Headline declarations satisfy intended quantified statements and trust requirements | DONE | end-of-formalization axiom-closure audit at the final revision (manifest row 21; `docs/planning/reviews/2026-12-10-final-headline-axiom-closure.md`: zero baseline deltas, no `sorryAx`/custom axioms); operator suite axiom profiles (rows 4–6: `mixed_cost` axiom-free; `native_decide` only in documented closed-scalar proofs); typed-consumer audit row 2 (no new admissions) |
+| Independent spectral checker passes | DONE | manifest rows 7–8 (both checkers; 566 configurations PASS; rho = 1/98, gap 97/98; 36018 + 3234 eigenfunction identities) |
+| All applicable production Python tests pass | DONE | manifest rows 3, 17, 18 (315 gate tests incl. pair certificate; 4 adversarial; `make test` 315 + 31 visualization) |
+| Measurement/optimization/recommendation workflows function end to end | DONE | manifest rows 14–16 (recommend CLI, mixed-k search, budget optimizer) + row 3 (quality-data interface, synthetic records labeled) |
+| Required visualizations render and export successfully | DONE | manifest rows 18–20: fresh full re-render AT the final candidate (155-scene study re-rendered fresh at 480p15 + HTML/PDF/handout exports; glossary dark + light; lint clean; artifact hashes recorded) — supersedes the recorded-artifacts approach |
+| Documentation accurately describes the final implemented system | DONE | README repaired at `6e053ee` (stale "still open" claims fixed to the compiled reality); manifest regenerated at `05d5258`; inventory current |
 | Tau Ceti interoperability and dependency-upgrade procedures documented and tested | DONE | tasks 8–9; manifest row 13 (probe tests OK); `dev/tauceti-integration/README.md` |
 | Reusable local mathematical developments assessed for upstream contribution | DONE | task 8; `docs/planning/upstream-contributions.md` §3–§4 (contribution #1 drafted, fully proved, NOT submitted) |
-| Fresh adversarial semantic audit actively attempts falsification | DONE | manifest row 12 (independent exact enumeration; no bound violation); row 5 (566-config checker); GLLA dedicated falsification round on `complete_goal` |
+| Fresh adversarial semantic audit actively attempts falsification | DONE | manifest row 22 (fresh read-only context audit over all high-risk surfaces: 0 HIGH findings; both doc-staleness MEDIUMs repaired, gate-wiring MEDIUM resolved by recording, 4 LOWs recorded) + row 17 (independent exact enumeration; no bound violation) + rows 7–8 (independent oracles) |
 | Reproducible final verification manifest | DONE | `docs/planning/final-verification-manifest.md` (commands, results, pins, revision) |
 
 **Assessment conclusion:** the repository is complete against the selected
