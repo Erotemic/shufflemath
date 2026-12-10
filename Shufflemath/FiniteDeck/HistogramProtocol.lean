@@ -509,5 +509,91 @@ theorem execStepRows_represents_step (d : List TableRow) (i j : Fin p) (k : Nat)
     rw [hrep y]
   rw [hsumeq, ← FiniteKernel.apply_mass]
 
+/-! ## Preservation of the `RepresentsTables` invariants: nodup keys -/
+
+/-- The keys a merge can introduce: keys of the source list or the merged
+row's own key. -/
+theorem execMergeRow_keys_subset (row : TableRow) (d : List TableRow) :
+    ∀ x ∈ (execMergeRow row d).map Prod.fst, x ∈ d.map Prod.fst ∨ x = row.1 := by
+  induction d with
+  | nil =>
+      intro x hx
+      simp [execMergeRow] at hx
+      exact Or.inr hx
+  | cons r rs ih =>
+      intro x hx
+      by_cases h : r.1 = row.1
+      · have hred : execMergeRow row (r :: rs) = (r.1, r.2 + row.2) :: rs := by
+          simp [execMergeRow, h]
+        rw [hred] at hx
+        simp only [List.map_cons] at hx
+        rcases List.mem_cons.mp hx with hx' | hx''
+        · exact Or.inr (hx'.trans h)
+        · exact Or.inl (List.mem_cons.mpr (Or.inr hx''))
+      · have hred : execMergeRow row (r :: rs) = r :: execMergeRow row rs := by
+          simp [execMergeRow, h]
+        rw [hred] at hx
+        simp only [List.map_cons] at hx
+        rcases List.mem_cons.mp hx with hx' | hx''
+        · exact Or.inl (List.mem_cons.mpr (Or.inl hx'))
+        · rcases ih x hx'' with hkin | hkeq
+          · exact Or.inl (List.mem_cons.mpr (Or.inr hkin))
+          · exact Or.inr hkeq
+
+/-- Merging a row into a nodup-key sparse list preserves nodup keys. -/
+theorem execMergeRow_nodup (row : TableRow) (d : List TableRow)
+    (hd : (d.map Prod.fst).Nodup) :
+    ((execMergeRow row d).map Prod.fst).Nodup := by
+  induction d with
+  | nil => simp [execMergeRow]
+  | cons r rs ih =>
+      by_cases h : r.1 = row.1
+      · have hred : execMergeRow row (r :: rs) = (r.1, r.2 + row.2) :: rs := by
+          simp [execMergeRow, h]
+        rw [hred]
+        simpa [List.map_cons] using hd
+      · have hred : execMergeRow row (r :: rs) = r :: execMergeRow row rs := by
+          simp [execMergeRow, h]
+        rw [hred, List.map_cons]
+        refine List.nodup_cons.mpr ⟨?_, ih (List.nodup_cons.mp hd).2⟩
+        intro hxmem
+        rcases execMergeRow_keys_subset row rs _ hxmem with hkin | hkeq
+        · exact (List.nodup_cons.mp hd).1 hkin
+        · exact h hkeq
+
+/-- Merging a whole row list into a nodup-key sparse list preserves nodup keys. -/
+theorem execMergeAll_nodup (ps d : List TableRow)
+    (hd : (d.map Prod.fst).Nodup) :
+    ((execMergeAll ps d).map Prod.fst).Nodup := by
+  induction ps generalizing d with
+  | nil => simpa [execMergeAll] using hd
+  | cons q qs ih =>
+      have hq : ((execMergeRow q d).map Prod.fst).Nodup := execMergeRow_nodup q d hd
+      simpa [execMergeAll, List.foldl_cons] using ih (execMergeRow q d) hq
+
+/-- One executable step never introduces a repeated destination key: the merge
+aggregation sums masses on repeated keys instead of discarding them. -/
+theorem execStepRows_nodup (d : List TableRow) (i j : Fin p) (k : Nat) :
+    ((execStepRows d i j k).map Prod.fst).Nodup := by
+  have aux : ∀ (ls : List TableRow) (acc : List TableRow),
+      (acc.map Prod.fst).Nodup →
+      ((List.foldl (fun (a : List TableRow) (row : TableRow) => execMergeAll (execStepRowOf row.1 row.2 i j k) a) acc ls).map Prod.fst).Nodup := by
+    intro ls
+    induction ls with
+    | nil => intro acc hacc; simpa using hacc
+    | cons q qs ihq =>
+        intro acc hacc
+        have hq : ((execMergeAll (execStepRowOf q.1 q.2 i j k) acc).map Prod.fst).Nodup :=
+          execMergeAll_nodup (execStepRowOf q.1 q.2 i j k) acc hacc
+        simp only [List.foldl_cons]
+        exact ihq _ hq
+  induction d with
+  | nil => simp [execStepRows]
+  | cons S rs ih =>
+      have hS : ((execMergeAll (execStepRowOf S.1 S.2 i j k) []).map Prod.fst).Nodup :=
+        execMergeAll_nodup (execStepRowOf S.1 S.2 i j k) [] (by simp)
+      simp only [execStepRows, List.foldl_cons]
+      exact aux rs _ hS
+
 end FiniteDeck
 end Shufflemath
