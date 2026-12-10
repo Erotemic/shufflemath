@@ -69,6 +69,7 @@ public import Shufflemath.FiniteDeck.TerminalCertificate
 public import Shufflemath.FiniteDeck.SixCardWitness
 public import Shufflemath.FiniteDeck.PhysicalBiasedBridge
 public import Shufflemath.FiniteDeck.PhysicalFixedPair
+public import Shufflemath.FiniteDeck.ArbitraryPileLift
 public import Shufflemath.FiniteDeck.FiberTransposition
 public import Shufflemath.FiniteDeck.HeterogeneousSchedule
 public import Shufflemath.FiniteDeck.UniformExchange

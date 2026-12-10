@@ -146,6 +146,7 @@ lake build \
   Shufflemath.FiniteDeck.SixCardWitness \
   Shufflemath.FiniteDeck.PhysicalBiasedBridge \
   Shufflemath.FiniteDeck.PhysicalFixedPair \
+  Shufflemath.FiniteDeck.ArbitraryPileLift \
   Shufflemath.FiniteDeck.HeterogeneousSchedule \
   Shufflemath.FiniteDeck.SignedPairSpectrum \
   Shufflemath.FiniteDeck.SignedPairEigenfunction \
