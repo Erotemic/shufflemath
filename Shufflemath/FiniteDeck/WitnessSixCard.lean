@@ -50,10 +50,12 @@ What this module adds in Lean:
    `witness3b_hist_tv`.
 
 The exact numeric TV values stay oracle-confirmed evidence: the library schedule
-evaluator runs on `Fin`-function keys whose equality is not computably decidable,
-so the mass values are not kernel-decidable inside Lean.  The Lean layer delivers
-the typed instantiation, the executable readout bridge, and the cost/telescope
-facts by `decide`.
+evaluator `execTableLaw` is `noncomputable` (it enumerates destination finsets
+via `Finset.toList`, and the observation point `tableObs` rests on the
+noncomputable reachable-histogram witness), so the mass values are not
+kernel-decidable inside Lean.  The Lean layer delivers the typed
+instantiation, the executable readout bridge, and the cost/telescope facts by
+proof over the finite witness data.
 -/
 
 /-- Three piles with caps `(2, 2, 2)` on six cards. -/
