@@ -676,5 +676,37 @@ theorem execStepRows_feasible (d : List TableRow) (i j : Fin p) (k : Nat)
         exact ihq _ hq (fun s hs => hls s (List.mem_cons.mpr (Or.inr hs)))
   exact aux d [] (by simp) hd
 
+/-! ## Schedule-level correspondence -/
+
+/-- **Schedule-level `RepresentsTables`**: an ordered list of typed fixed-pair
+steps carries a representing sparse list to a representing sparse list — the
+executable schedule law `execTableLaw` mirrors the semantic schedule law
+`tableLaw` at every reachable point, keeping nodup feasible keys at every
+intermediate stage (nodup and feasibility are preserved by each step, and the
+one-step mass correspondence is iterated).  This is the induction that turns
+the one-step semantic bridge into a whole-protocol correspondence. -/
+theorem execTableLaw_represents (steps : List (TableStep n))
+    [FI : Fintype HistObs] [DEQ : DecidableEq HistObs] :
+    ∀ (d : List TableRow) (mu : Dist HistObs),
+      RepresentsTables d mu →
+      RepresentsTables (execTableLaw steps d) (tableLaw steps mu) := by
+  induction steps with
+  | nil => intro d mu hrep; simpa [execTableLaw, tableLaw] using hrep
+  | cons s ss ih =>
+      intro d mu hrep
+      have hstep : RepresentsTables (execStepRows d s.i s.j s.k)
+          (FiniteKernel.apply mu (fixedPairQuotient color s.i s.j s.k s.hij s.hki s.hkj)) :=
+        ⟨execStepRows_nodup d s.i s.j s.k,
+         execStepRows_feasible d s.i s.j s.k s.hij hrep.2.1,
+         fun x => execStepRows_represents_step d s.i s.j s.k s.hij s.hki s.hkj mu
+           hrep.2.2 hrep.1 hrep.2.1 x⟩
+      have hfoldE : execTableLaw (s :: ss) d = execTableLaw ss (execStepRows d s.i s.j s.k) := by
+        simp [execTableLaw, List.foldl_cons]
+      have hfoldL : tableLaw (s :: ss) mu = tableLaw ss
+          (FiniteKernel.apply mu (fixedPairQuotient color s.i s.j s.k s.hij s.hki s.hkj)) := by
+        simp [tableLaw, List.foldl_cons]
+      rw [hfoldE, hfoldL]
+      exact ih _ _ hstep
+
 end FiniteDeck
 end Shufflemath
