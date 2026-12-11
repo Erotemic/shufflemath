@@ -929,6 +929,348 @@ theorem gen_witness_budget_pin :
 
 end SixCard
 
+/-! ## Physical soundness of the certified budget (Piece 4)
+
+The certified budget `genCertifiedBudget cfg t0 c = genTelescope cfg.n c.r +
+genHistTVExec cfg t0 c.seq` is **candidate-specific**: the histogram term is
+the exact total variation of the LIST evaluator run from the start table `t0`
+along the candidate's *actual ordered exchange sequence* `c.seq`.  This
+section proves that the budget is an upper bound of the **actual deck-level
+total variation** of the candidate's literal physical kernel
+(`genPhysicalKernel cfg c`: the candidate's exchange list followed by its
+terminal riffles), via the arbitrary-pile deck certificate
+`arbitraryPile_deck_certificate`.
+
+The bridge has three moving parts, all reuse of established mathematics:
+
+1. **Start point.**  The certificate's histogram run starts at the observation
+   of the original-owner allocation `A0 = obsAlloc (blockCap …) d0`, colored by
+   its own owner `SC = A0.val`.  Because `ownerCell SC A0 x = (A0.val x,
+   A0.val x)` is the diagonal, `histObserve SC A0` is the table observation of
+   the diagonal table — for **every** start deck `d0` (the value is
+   `d0`-independent).  The frame hypothesis `diag` identifies the candidate's
+   declared start table `t0` with this diagonal.
+
+2. **Run correspondence.**  The candidate's exchange list, built at the block
+   capacities `nCap = genBlockCap cfg.N cfg.p cfg.n`, maps to the typed table
+   steps `genTableSteps nCap c.seq`; the composed quotient kernels are exactly
+   the schedule's `tableLaw` (`w_compList_tableLaw`), and the LIST evaluator
+   `genExecTableLaw nCap c.seq` represents that `tableLaw` from the point mass
+   (`gen_execTableLaw_represents` + `representsTables_pointMass`).
+
+3. **Stationary match + conversion.**  The certificate's stationary margin is
+   the factorial formula `feasibleTable_stationary_mass`; the frame hypotheses
+   `pc` (color index type = pile index type) and `sizes` (color counts = pile
+   sizes) identify it with `genStatMass cfg`.  The carrier-form total variation
+   then equals the LIST form `genHistTVExec` by an induction on the sparse law
+   (`gen_listSum_carrier_eq`).
+
+**Why the frame is necessary (not a weakening).**  The certificate's histogram
+TV is computed in the *original-owner* coloring, whose color-class sizes are
+automatically the pile sizes `nCap`, and starts at the diagonal.  A generic
+`GenConfig` with an arbitrary coloring and an arbitrary start table need not
+match: e.g. an all-one-color coloring has `genColorCount = (N, 0, …, 0)`, for
+which `genHistTVExec` can be `0` while the true deck TV is `≥ 89/90`.  The
+frame `{pc, sizes, diag}` is exactly the condition that the configuration's
+color counts and start table agree with the original-owner certificate; it is
+discharged for the six-card instance (`genFrame_sixCard`). -/
+
+section ListSumConversion
+
+variable {N p c : Nat} {n : Fin p → Nat} {color : Fin N → Fin c}
+
+local notation "ConvObs" => @GenericQuotient.ReachObs (Allocation N p n)
+  (Fin p × Fin c → Int) (signedHist color)
+
+/-- **Carrier↔LIST conversion (the sparse-law induction).**  For a sparse law
+`d` whose rows are distinct feasible tables, the carrier-form L1 sum of the
+`tableProb` readout minus a nonnegative normalized table formula `statF` equals
+the LIST form `∑|row mass − statF row| + 1 − ∑ statF row`.  The `+1 − ∑ statF`
+is exactly the stationary mass of the tables the law does **not** list (the
+point mass never moves there, so their readout is `0` and they contribute their
+full formula value).  Induction on the sparse law: the head row contributes
+`|S.2 − statF S|` and removes its own preimage's formula value `statF S` from
+the tail sum (the tail's readout mass at that preimage is `0` by distinctness). -/
+theorem gen_listSum_carrier_eq (statF : (Fin p → Fin c → Nat) → Rat)
+    (d : List ((Fin p → Fin c → Nat) × Rat))
+    [FI : Fintype ConvObs] [DEQ : DecidableEq ConvObs]
+    (hnodup : (d.map Prod.fst).Nodup)
+    (hfeas : ∀ row ∈ d, tableFeasible color n row.1)
+    (hnn : ∀ T, 0 ≤ statF T)
+    (hnorm : ∑ x : ConvObs, statF (tableOf x) = 1) :
+    ∑ x : ConvObs, |tableProb d x - statF (tableOf x)| =
+      (d.map (fun row => |row.2 - statF row.1|)).sum
+        + 1 - (d.map (fun row => statF row.1)).sum := by
+  revert hnodup hfeas
+  induction d with
+  | nil =>
+      intro _ _
+      have hsum : ∑ x : ConvObs, |tableProb [] x - statF (tableOf x)|
+          = ∑ x : ConvObs, statF (tableOf x) := by
+        apply Finset.sum_congr rfl
+        intro x _
+        rw [tableProb_nil, zero_sub, abs_neg, abs_of_nonneg (hnn _)]
+      rw [hsum, hnorm]
+      simp
+  | cons S rec ih =>
+      intro hnodup hfeas
+      have hSfeas : tableFeasible color n S.1 := hfeas S List.mem_cons_self
+      have hrecnodup : (rec.map Prod.fst).Nodup := (List.nodup_cons.mp hnodup).2
+      have hSnotin : S.1 ∉ rec.map Prod.fst := (List.nodup_cons.mp hnodup).1
+      have hrecfeas : ∀ row ∈ rec, tableFeasible color n row.1 :=
+        fun row hrow => hfeas row (List.mem_cons_of_mem S hrow)
+      -- the unique preimage of the head table
+      set xstar := tableObs hSfeas with hxstar_def
+      have htxstar : tableOf xstar = S.1 := tableOf_tableObs hSfeas
+      have htpHead : tableProb (S :: rec) xstar = S.2 := by
+        rw [tableProb_cons, ite_eq_left htxstar.symm]
+      have htpRec : tableProb rec xstar = 0 := by
+        apply tableProb_eq_zero rec xstar
+        intro row hrow hcon
+        exact hSnotin (List.mem_map.mpr ⟨row, hrow, hcon.trans htxstar⟩)
+      -- split the carrier sum at the preimage
+      have hsplit : ∑ x : ConvObs, |tableProb (S :: rec) x - statF (tableOf x)|
+          = |tableProb (S :: rec) xstar - statF (tableOf xstar)|
+            + ∑ x ∈ (Finset.univ : Finset ConvObs).erase xstar,
+              |tableProb (S :: rec) x - statF (tableOf x)| := by
+        have hmem : xstar ∉ (Finset.univ : Finset ConvObs).erase xstar :=
+          fun h => (Finset.mem_erase.mp h).1 rfl
+        have h1 := Finset.sum_insert
+          (f := fun x => |tableProb (S :: rec) x - statF (tableOf x)|)
+          (s := (Finset.univ : Finset ConvObs).erase xstar) (a := xstar) hmem
+        rw [Finset.insert_erase (Finset.mem_univ xstar)] at h1
+        exact h1
+      rw [hsplit, htpHead, htxstar]
+      -- off the preimage the head row does not match, so the readout is the tail's
+      have htail : ∑ x ∈ (Finset.univ : Finset ConvObs).erase xstar,
+          |tableProb (S :: rec) x - statF (tableOf x)|
+          = ∑ x ∈ (Finset.univ : Finset ConvObs).erase xstar,
+            |tableProb rec x - statF (tableOf x)| := by
+        apply Finset.sum_congr rfl
+        intro x hx
+        have hxne : x ≠ xstar := (Finset.mem_erase.mp hx).1
+        have htxne : tableOf x ≠ S.1 := by
+          intro hcon
+          apply hxne
+          apply tableOf_injective
+          rw [htxstar]
+          exact hcon
+        rw [tableProb_cons, ite_eq_right (Ne.symm htxne)]
+      rw [htail]
+      -- the tail erase-sum is the full tail sum minus the preimage term
+      have hfull : ∑ x : ConvObs, |tableProb rec x - statF (tableOf x)|
+          = |tableProb rec xstar - statF (tableOf xstar)|
+            + ∑ x ∈ (Finset.univ : Finset ConvObs).erase xstar,
+              |tableProb rec x - statF (tableOf x)| := by
+        have hmem : xstar ∉ (Finset.univ : Finset ConvObs).erase xstar :=
+          fun h => (Finset.mem_erase.mp h).1 rfl
+        have h1 := Finset.sum_insert
+          (f := fun x => |tableProb rec x - statF (tableOf x)|)
+          (s := (Finset.univ : Finset ConvObs).erase xstar) (a := xstar) hmem
+        rw [Finset.insert_erase (Finset.mem_univ xstar)] at h1
+        exact h1
+      have hgxstar : |tableProb rec xstar - statF (tableOf xstar)| = statF S.1 := by
+        rw [htpRec, htxstar, zero_sub, abs_neg, abs_of_nonneg (hnn _)]
+      have hE : ∑ x ∈ (Finset.univ : Finset ConvObs).erase xstar,
+          |tableProb rec x - statF (tableOf x)|
+          = (∑ x : ConvObs, |tableProb rec x - statF (tableOf x)|) - statF S.1 := by
+        rw [hgxstar] at hfull
+        linarith
+      rw [hE, ih hrecnodup hrecfeas]
+      simp only [List.map_cons, List.sum_cons]
+      ring
+
+end ListSumConversion
+
+section PhysicalSoundness
+
+variable {cfg : GenConfig}
+
+/-- The block capacities as a capacity function: `genBlockCap N p n i` is
+definitionally `(blockCap N p n i).card`, so it is *definitionally* the
+capacity parameter of the certificate's `PairExchange`/`deckStep` types, and
+pointwise equal to `n` by `blockCap_card`. -/
+def genBlockCap (N p : Nat) (n : Fin p → Nat) : Fin p → Nat :=
+  fun i => (blockCap N p n i).card
+
+theorem genBlockCap_card (N p : Nat) (n : Fin p → Nat) (hsum : (∑ i, n i) = N)
+    (i : Fin p) :
+    genBlockCap N p n i = n i :=
+  blockCap_card N p n hsum i
+
+/-- Transport a pile index into the color index type along a frame equality
+`cfg.c = cfg.p`.  After the equality is substituted this is definitionally the
+identity on `Fin cfg.p` (structure eta + proof irrelevance). -/
+def genFrameIdx {cfg : GenConfig} (hpc : cfg.c = cfg.p) (j : Fin cfg.p) : Fin cfg.c :=
+  ⟨j.val, by rw [hpc]; exact j.isLt⟩
+
+/-- **The soundness frame.**  The conditions under which the configuration's
+computable histogram budget is the budget of the *original-owner* physical
+certificate:
+
+* `pc` — the color index type is the pile index type (`cfg.c = cfg.p`), so the
+  certificate's `Fin p × Fin p` table products and the configuration's
+  `Fin cfg.p × Fin cfg.c` products coincide;
+* `sizes` — the configuration's color counts are the pile sizes, matching the
+  original-owner coloring's class sizes `(colorPartition SC j).card = nCap j`;
+* `diag` — the declared start table `t0` is the diagonal table, the observation
+  of the original-owner allocation for every start deck.
+
+These are hypotheses of the soundness theorems, **not** axioms: they are
+discharged by computation for the six-card instance (`genFrame_sixCard`). -/
+structure GenFrame (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat) : Prop where
+  pc : cfg.c = cfg.p
+  sizes : ∀ j : Fin cfg.p, genColorCount cfg (genFrameIdx pc j) = cfg.n j
+  diag : ∀ i j : Fin cfg.p,
+    t0 i (genFrameIdx pc j) = if i = j then cfg.n i else 0
+
+/-- The candidate's exchange list as typed `PairExchange`s at the block
+capacities `genBlockCap N p n` — the exact capacity parameter of the
+certificate's `deckStep`/`exchangeCosted`, so **no proof transport is needed**.
+Illegal raw steps are dropped, matching `genExecTableLaw` and `genTableSteps`. -/
+def genPairExchanges (N p : Nat) (n : Fin p → Nat)
+    (seq : List (Fin p × Fin p × Nat)) : List (PairExchange p (genBlockCap N p n)) :=
+  (genTableSteps (genBlockCap N p n) seq).map
+    (fun s => ⟨s.i, s.j, s.k, s.hij, s.hki, s.hkj⟩)
+
+/-- **The candidate's literal physical kernel**: the candidate's ordered
+exchange list (unit cost) followed by its terminal riffles (unit weight).  This
+is *definitionally* the kernel of `arbitraryPile_deck_certificate` instantiated
+at the candidate, so the soundness theorems are about exactly the executable
+the optimizer selects. -/
+noncomputable def genPhysicalKernel (cfg : GenConfig) (c : GenCandidate cfg.p) :
+    FiniteKernel (Deck cfg.N) (Deck cfg.N) :=
+  ProtocolCertificate.kernelOfCosted
+    ((genPairExchanges cfg.N cfg.p cfg.n c.seq).map
+      (fun s => PairExchange.exchangeCosted cfg.hsum s 1 zero_le_one) ++
+     physicalRiffleList cfg.N cfg.p cfg.n cfg.hsum c.r (fun _ => 1)
+       (fun _ => zero_le_one))
+
+/-- The stationary mass formula is nonnegative (a ratio of products of
+factorials). -/
+theorem genStatMass_nonneg (cfg : GenConfig) (T : Fin cfg.p → Fin cfg.c → Nat) :
+    0 ≤ genStatMass cfg T := by
+  unfold genStatMass
+  positivity
+
+/-- Legality of a raw step is capacity-independent along pointwise-equal
+capacities. -/
+theorem genStepLegal_congr {p : Nat} {n n' : Fin p → Nat} (hn : ∀ i, n' i = n i)
+    (t : Fin p × Fin p × Nat) :
+    genStepLegal n' t = genStepLegal n t := by
+  have h1 : n' t.1 = n t.1 := hn _
+  have h2 : n' t.2.1 = n t.2.1 := hn _
+  simp only [genStepLegal, h1, h2]
+
+/-- The LIST evaluator is capacity-independent along pointwise-equal
+capacities (the exchange-row update `genExecStepRows` does not read the
+capacities; only the legality filter does, and that is capacity-invariant). -/
+theorem gen_execTableLaw_congr_cap {p c : Nat} {n n' : Fin p → Nat}
+    (hn : ∀ i, n' i = n i) (seq : List (Fin p × Fin p × Nat))
+    (d : List ((Fin p → Fin c → Nat) × Rat)) :
+    genExecTableLaw n' seq d = genExecTableLaw n seq d := by
+  induction seq generalizing d with
+  | nil => rfl
+  | cons t ss ih =>
+    have hleg : genStepLegal n' t = genStepLegal n t := genStepLegal_congr hn t
+    simp only [genExecTableLaw, List.foldl_cons, hleg]
+    exact ih _
+
+/-- The diagonal start table at the block capacities: pile `i` holds exactly its
+own `genBlockCap N p n i` cards and nothing else. -/
+def genDiagTable (N p : Nat) (n : Fin p → Nat) : Fin p → Fin p → Nat :=
+  fun i j => if i = j then genBlockCap N p n i else 0
+
+/-- The diagonal table is feasible at the original-owner coloring of any start
+deck: the rows are the block capacities, and the color-class sizes of the
+original-owner coloring are the block capacities too (the pile `j` of
+`obsAlloc d0` is the image `(blockCap N p n j).image d0` of a bijection). -/
+theorem genDiagTable_feas (N p : Nat) (n : Fin p → Nat) (hsum : (∑ i, n i) = N)
+    (d0 : Deck N) :
+    tableFeasible (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val
+      (genBlockCap N p n) (genDiagTable N p n) := by
+  refine ⟨?_, ?_⟩
+  · intro i
+    show ∑ j : Fin p, (if i = j then genBlockCap N p n i else 0) = genBlockCap N p n i
+    exact (Finset.sum_eq_single i (fun b _ hb => ite_eq_right (Ne.symm hb))
+      (fun h => absurd (Finset.mem_univ i) h)).trans (ite_eq_left rfl)
+  · intro j
+    show ∑ i : Fin p, (if i = j then genBlockCap N p n i else 0)
+        = (colorPartition (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val j).card
+    have hL : ∑ i : Fin p, (if i = j then genBlockCap N p n i else 0)
+        = genBlockCap N p n j :=
+      (Finset.sum_eq_single j (fun b _ hb => ite_eq_right hb)
+        (fun h => absurd (Finset.mem_univ j) h)).trans (ite_eq_left rfl)
+    rw [hL]
+    show genBlockCap N p n j
+        = (pileCard (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0) j).card
+    rw [obsAlloc_pileCard, Finset.card_image_of_injective _ (Equiv.injective d0)]
+    rfl
+
+/-- **Generalized start point** (`wh0` of the six-card witness, at arbitrary
+block capacities and an arbitrary start deck): the original-owner observation of
+`obsAlloc d0` is the diagonal table.  Every card sits in its owner's pile under
+the original-owner coloring, so the cell `(a, a)` carries exactly the
+`genBlockCap N p n a` cards of pile `a` and the off-diagonal cells are empty. -/
+theorem gen_histObserve_obsAlloc (N p : Nat) (n : Fin p → Nat)
+    (hsum : (∑ i, n i) = N) (d0 : Deck N) :
+    histObserve N p p (genBlockCap N p n)
+      (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val
+      (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0)
+    = tableObs (genDiagTable_feas N p n hsum d0) := by
+  set A0 := obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0 with hA0def
+  set SC := A0.val with hSCdef
+  refine Subtype.ext ?_
+  rw [tableObs_val]
+  funext z
+  show signedHist SC A0 z = ((genDiagTable N p n z.1 z.2 : Nat) : Int)
+  rcases z with ⟨a, b⟩
+  show signedHist SC A0 (a, b) = ((genDiagTable N p n a b : Nat) : Int)
+  by_cases hab : a = b
+  · -- diagonal cell `(a, a)`: exactly the cards of pile `a`
+    rw [← hab]
+    have hcell : ∀ x : Fin N, ownerCell SC A0 x = (a, a) ↔ A0.val x = a := by
+      intro x
+      have hco : ownerCell SC A0 x = (A0.val x, A0.val x) := rfl
+      rw [hco, Prod.mk.injEq]
+      exact ⟨fun h => h.1, fun h => ⟨h, h⟩⟩
+    have hfilter : (Finset.univ.filter (fun x : Fin N => ownerCell SC A0 x = (a, a)))
+        = Finset.univ.filter (fun x : Fin N => A0.val x = a) :=
+      Finset.filter_congr (fun x _ => hcell x)
+    have hcard : (Finset.univ.filter (fun x : Fin N =>
+        ownerCell SC A0 x = (a, a))).card = genBlockCap N p n a := by
+      rw [hfilter]
+      show (pileCard A0 a).card = genBlockCap N p n a
+      exact pileCard_card A0 a
+    have h1 : signedHist SC A0 (a, a) = (genBlockCap N p n a : Int) := by
+      show ((Finset.univ.filter (fun x : Fin N =>
+          ownerCell SC A0 x = (a, a))).card : Int) = (genBlockCap N p n a : Int)
+      rw [hcard]
+    rw [h1]
+    show (genBlockCap N p n a : Int) = ((genDiagTable N p n a a : Nat) : Int)
+    have hT : genDiagTable N p n a a = genBlockCap N p n a := by simp [genDiagTable]
+    rw [hT]
+  · -- off-diagonal cell `(a, b)`, `a ≠ b`: no card maps there
+    have hempty : (Finset.univ.filter
+        (fun x : Fin N => ownerCell SC A0 x = (a, b))) = ∅ := by
+      refine Finset.filter_eq_empty_iff.mpr ?_
+      intro x _ h
+      have h1 : A0.val x = a := congrArg Prod.fst h
+      have h2 : A0.val x = b := congrArg Prod.snd h
+      exact hab (h1.symm.trans h2)
+    have hcard0 : signedHist SC A0 (a, b) = (0 : Int) := by
+      show ((Finset.univ.filter
+          (fun x : Fin N => ownerCell SC A0 x = (a, b))).card : Int) = 0
+      rw [hempty]
+      simp
+    rw [hcard0]
+    show (0 : Int) = ((genDiagTable N p n a b : Nat) : Int)
+    have hT : genDiagTable N p n a b = 0 := by simp [genDiagTable, hab]
+    rw [hT]
+    simp
+
+end PhysicalSoundness
+
 end GeneralOptimizer
 end FiniteDeck
 end Shufflemath
