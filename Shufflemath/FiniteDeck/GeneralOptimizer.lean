@@ -17,6 +17,7 @@ public import Shufflemath.FiniteDeck.FixedPairQuotient
 public import Shufflemath.FiniteDeck.UniformExchange
 public import Shufflemath.TotalVariation
 public import Shufflemath.GSR
+public import Shufflemath.FiniteDeck.MixedSelection
 
 /-!
 # The repaired arbitrary-pile witness optimizer
@@ -50,7 +51,17 @@ This module replaces that API with a **certified executable optimizer**:
   terminal riffles) is bounded by its certified budget, via the
   `ArbitraryPileLift` physical certificate `arbitraryPile_deck_certificate`;
 * `gen_best_selected_sound` / `genBest_spec` — the selection fold returns the
-  same candidate the soundness theorem is stated at.
+  same candidate the soundness theorem is stated at;
+* `gen_physical_cost` / `gen_physical_cost_weighted` — **cost correspondence**
+  (operator review 2026-12-11 §2–§3, Piece D): for every step-legal candidate,
+  the declared cost (`genCost`, and the weighted `genWeightedCost`) is exactly
+  the `CostedKernel.protocolCost` of its literal physical protocol (the ordered
+  pair exchanges followed by its terminal riffles), via
+  `arbitraryPile_protocol_cost`;
+* `genBest_weighted_spec` / `genBest_weighted_nonempty` / `genPareto_feasible` /
+  `genPareto_nondominated` — the weighted-cost selection specification, its
+  nonemptiness, and the Pareto-frontier corollaries at the gen-domain keys,
+  reusing the `MixedOptimizer`/`MixedSelection` rational-cost framework.
 
 The schedule correspondence reuses the existing `HistogramProtocol` machinery
 (`execStepRows`, `execTableLaw`, `tableLaw`, `RepresentsTables`) and the
@@ -2076,6 +2087,238 @@ theorem gen_best_selected_sound :
   exact ⟨c, hc, gen_feasible_tv_lt sixCardGenConfig wT0 wA0 c hspec.2.1⟩
 
 end Selection
+
+/-! ## Cost correspondence and the weighted-cost framework (Piece D)
+
+Operator review 2026-12-11 §2–§3: the binding contract requires that the
+declared optimizer cost **is** the physical protocol cost — for the unit weights
+(`genCost`) and for arbitrary nonnegative weights (`genWeightedCost`) — at the
+literal physical kernel of every step-legal candidate, and that the selection
+guarantees (specification, nonemptiness, Pareto) transfer through the weighted
+framework of `MixedOptimizer`/`MixedSelection`.
+
+The correspondence is carried by the existing physical certificate
+`arbitraryPile_protocol_cost` (`ArbitraryPileLift`): the protocol cost of the
+exchange list plus the terminal riffle list is the exchange count times the
+per-exchange cost plus the weighted riffle sum.  The exchange list
+`genPairExchanges N p n seq` has exactly `seq.length` entries when every step
+is legal (`genPairExchanges_length`), so the declared cost matches the
+protocol cost term for term.
+
+The `rw` steps below that bridge the two capacities (`genBlockCap N p n` versus
+the pointwise `(blockCap N p n i).card` form appearing in the instantiated
+certificate) are done at **term level** (`exact hgoal.trans hpc.symm`), not by
+rewriting the goal: `rw` re-checks its pattern at `implicit` transparency and
+cannot bridge the semireducible `genBlockCap` unfolding, the same elaboration
+boundary documented at `gen_histTV_cert_eq`. -/
+
+section CostCorrespondence
+
+/-- Casting a `Nat` list sum to `Rat` commutes with mapping the cast pointwise.
+Used to reconcile the `Nat`-valued declared cost with the `Rat`-valued protocol
+cost. -/
+theorem gen_ratCast_listSum (l : List Nat) :
+    ((l.sum : Nat) : Rat) = (List.map (fun n : Nat => (n : Rat)) l).sum := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+      have h1 : List.map (fun n : Nat => (n : Rat)) (a :: l)
+          = (a : Rat) :: List.map (fun n : Nat => (n : Rat)) l := rfl
+      rw [h1, List.sum_cons, List.sum_cons, Nat.cast_add, ih]
+
+/-- The typed step list `genTableSteps` preserves length on legal sequences. -/
+theorem genTableSteps_length_of_legal {p : Nat} (n : Fin p → Nat)
+    (seq : List (Fin p × Fin p × Nat)) (hleg : ∀ t ∈ seq, genStepLegal n t = true) :
+    (genTableSteps n seq).length = seq.length := by
+  induction seq with
+  | nil => rfl
+  | cons t s ih =>
+      have ht : genStepLegal n t = true := hleg t (List.mem_cons.mpr (Or.inl rfl))
+      have hs : ∀ x ∈ s, genStepLegal n x = true :=
+        fun x hx => hleg x (List.mem_cons.mpr (Or.inr hx))
+      rw [gen_tableSteps_cons_of_legal ht]
+      simp only [List.length_cons]
+      rw [ih hs]
+
+/-- **Exchange-list length**: the physical exchange list of a step-legal
+sequence has exactly one entry per declared step (the legality transport across
+capacities uses `genStepLegal_congr` with `genBlockCap_card`). -/
+theorem genPairExchanges_length (N p : Nat) (n : Fin p → Nat)
+    (hsum : (∑ i, n i) = N)
+    (seq : List (Fin p × Fin p × Nat)) (hleg : ∀ t ∈ seq, genStepLegal n t = true) :
+    (genPairExchanges N p n seq).length = seq.length := by
+  have hleg' : ∀ t ∈ seq, genStepLegal (genBlockCap N p n) t = true := by
+    intro t ht
+    rw [genStepLegal_congr (genBlockCap_card N p n hsum) t]
+    exact hleg t ht
+  simp only [genPairExchanges, List.length_map,
+    genTableSteps_length_of_legal (genBlockCap N p n) seq hleg']
+
+/-- **Unit-cost correspondence**: for every step-legal candidate, the declared
+cost `genCost c` (exchange count plus total riffle count) is exactly the
+`CostedKernel.protocolCost` of the candidate's literal physical protocol — its
+ordered pair exchanges at unit cost followed by its terminal riffles at unit
+weights. -/
+theorem gen_physical_cost (N p : Nat) (n : Fin p → Nat) (hsum : (∑ i, n i) = N)
+    (c : GenCandidate p) (hleg : ∀ t ∈ c.seq, genStepLegal n t = true) :
+    (genCost c : Rat) =
+      CostedKernel.protocolCost
+        ((genPairExchanges N p n c.seq).map
+          (fun s => PairExchange.exchangeCosted hsum s 1 zero_le_one) ++
+         physicalRiffleList N p n hsum c.r (fun _ => 1)
+           (fun _ => zero_le_one)) := by
+  have hpc := arbitraryPile_protocol_cost N p n hsum c.r (fun _ => 1)
+    (fun _ => zero_le_one) 1 zero_le_one (genPairExchanges N p n c.seq)
+  have hlen := genPairExchanges_length N p n hsum c.seq hleg
+  have hmid : (genCost c : Rat)
+      = (c.seq.length : Rat) + ((List.finRange p).map (fun i => (c.r i : Rat))).sum := by
+    simp only [genCost, Nat.cast_add, gen_ratCast_listSum]
+    congr 1
+    rw [List.map_map]
+    congr 1
+  have hgoal : (genCost c : Rat)
+      = ((genPairExchanges N p n c.seq).length : Rat) * 1 +
+        ((List.finRange p).map (fun i => (c.r i : Rat) * 1)).sum := by
+    rw [hmid, ← hlen]
+    simp only [mul_one]
+  exact hgoal.trans hpc.symm
+
+/-- A weighted-cost datum for the gen-domain: a nonnegative per-exchange cost
+and per-pile riffle weights. -/
+structure GenWeightedCost (p : Nat) where
+  exCost : Rat
+  rifW : Fin p → Rat
+  hex : 0 ≤ exCost
+  hrif : ∀ i, 0 ≤ rifW i
+
+/-- The declared weighted cost of a candidate: exchange count times the
+per-exchange cost, plus the riffle-weighted total riffle sum. -/
+def genWeightedCost {p : Nat} (w : GenWeightedCost p) (c : GenCandidate p) : Rat :=
+  (c.seq.length : Rat) * w.exCost +
+    ((List.finRange p).map (fun i => (c.r i : Rat) * w.rifW i)).sum
+
+/-- Strict weighted improvement, as the fold's `better` relation. -/
+def genWeightedBetter {p : Nat} (w : GenWeightedCost p) :
+    GenCandidate p → GenCandidate p → Prop :=
+  fun a b => genWeightedCost w a < genWeightedCost w b
+
+instance {p : Nat} (w : GenWeightedCost p) :
+    DecidableRel (genWeightedBetter w) := fun _ _ =>
+  inferInstanceAs (Decidable (genWeightedCost w _ < genWeightedCost w _))
+
+theorem genWeightedBetter_le {p : Nat} (w : GenWeightedCost p) {a b : GenCandidate p}
+    (h : genWeightedBetter w a b) : genWeightedCost w a ≤ genWeightedCost w b :=
+  le_of_lt h
+
+theorem genWeightedBetter_not_le {p : Nat} (w : GenWeightedCost p) {a b : GenCandidate p}
+    (h : ¬ genWeightedBetter w a b) : genWeightedCost w b ≤ genWeightedCost w a :=
+  le_of_not_gt h
+
+/-- The weighted-cost physical kernel: the candidate's literal protocol with the
+weighted exchange and riffle costs. -/
+noncomputable def genPhysicalKernelW (cfg : GenConfig) (w : GenWeightedCost cfg.p)
+    (c : GenCandidate cfg.p) : FiniteKernel (Shufflemath.FiniteDeck.Deck cfg.N)
+      (Shufflemath.FiniteDeck.Deck cfg.N) :=
+  ProtocolCertificate.kernelOfCosted
+    ((genPairExchanges cfg.N cfg.p cfg.n c.seq).map
+      (fun s => PairExchange.exchangeCosted cfg.hsum s w.exCost w.hex) ++
+     physicalRiffleList cfg.N cfg.p cfg.n cfg.hsum c.r w.rifW w.hrif)
+
+/-- **Weighted-cost correspondence**: for every step-legal candidate and every
+nonnegative weighted-cost datum, the declared weighted cost is exactly the
+`CostedKernel.protocolCost` of the candidate's literal weighted physical
+protocol (the same exchange list and riffle list that `gen_feasible_tv_le_budget`
+certifies at the physical level). -/
+theorem gen_physical_cost_weighted (N p : Nat) (n : Fin p → Nat) (hsum : (∑ i, n i) = N)
+    (w : GenWeightedCost p) (c : GenCandidate p)
+    (hleg : ∀ t ∈ c.seq, genStepLegal n t = true) :
+    genWeightedCost w c =
+      CostedKernel.protocolCost
+        ((genPairExchanges N p n c.seq).map
+          (fun s => PairExchange.exchangeCosted hsum s w.exCost w.hex) ++
+         physicalRiffleList N p n hsum c.r w.rifW w.hrif) := by
+  have hpc := arbitraryPile_protocol_cost N p n hsum c.r w.rifW w.hrif w.exCost w.hex
+    (genPairExchanges N p n c.seq)
+  have hlen := genPairExchanges_length N p n hsum c.seq hleg
+  have hgoal : genWeightedCost w c
+      = ((genPairExchanges N p n c.seq).length : Rat) * w.exCost +
+        ((List.finRange p).map (fun i => (c.r i : Rat) * w.rifW i)).sum := by
+    simp only [genWeightedCost]
+    rw [hlen]
+  exact hgoal.trans hpc.symm
+
+/-- **Weighted selection specification**: the generic production fold with the
+weighted improvement relation and weighted declared cost returns, for any
+candidate list, a weighted-cost-minimal certified feasible candidate (membership,
+feasibility, and minimality among feasible domain candidates) — the weighted
+analogue of `genBest_spec`, via the ordered-cost fold specification
+`gFolds_spec_ordered`. -/
+theorem genBest_weighted_spec (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (maxLen maxK maxR : Nat) (eps : Rat) (w : GenWeightedCost cfg.p)
+    (cs : List (GenCandidate cfg.p)) :
+    ∀ x, gBest (genWeightedBetter w) (genFeasible cfg t0 maxLen maxK maxR eps) cs = some x →
+      x ∈ cs ∧ genFeasible cfg t0 maxLen maxK maxR eps x ∧
+      ∀ b ∈ cs, genFeasible cfg t0 maxLen maxK maxR eps b →
+        genWeightedCost w x ≤ genWeightedCost w b := by
+  intro x hx
+  have hspec := gFolds_spec_ordered (genWeightedBetter w) (genWeightedCost w)
+    (fun a b h => genWeightedBetter_le w h) (fun a b h => genWeightedBetter_not_le w h)
+    (genFeasible cfg t0 maxLen maxK maxR eps) cs none
+    (fun _ ha => by cases ha) x hx
+  simp only [Option.toList_none, List.nil_append] at hspec
+  exact hspec
+
+/-- **Weighted selection nonemptiness**: any certified feasible candidate in the
+list witnesses that the weighted fold returns `some`. -/
+theorem genBest_weighted_nonempty (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (maxLen maxK maxR : Nat) (eps : Rat) (w : GenWeightedCost cfg.p)
+    (cs : List (GenCandidate cfg.p)) :
+    (∃ x ∈ cs, genFeasible cfg t0 maxLen maxK maxR eps x) →
+    ∃ y, gBest (genWeightedBetter w) (genFeasible cfg t0 maxLen maxK maxR eps) cs = some y := by
+  rintro ⟨x, hxcs, hxfeas⟩
+  exact MixedOptimizer.exists_some_of_mem_feasible (genWeightedBetter w)
+    (genFeasible cfg t0 maxLen maxK maxR eps) cs x hxcs hxfeas
+
+/-- The unit weighted-cost datum: both weights are `1`, so the weighted declared
+cost recovers `genCost`. -/
+def genWeightedCostUnit (p : Nat) : GenWeightedCost p :=
+  { exCost := 1, rifW := fun _ => 1, hex := zero_le_one, hrif := fun _ => zero_le_one }
+
+/-- The unit weighted cost is the declared cost. -/
+theorem genWeightedCost_unit (p : Nat) (c : GenCandidate p) :
+    genWeightedCost (genWeightedCostUnit p) c = (genCost c : Rat) := by
+  simp only [genWeightedCost, genWeightedCostUnit, mul_one, genCost, Nat.cast_add,
+    gen_ratCast_listSum]
+  congr 1
+  rw [List.map_map]
+  congr 1
+
+/-- **Pareto feasibility inheritance**: every candidate on the gen-domain
+Pareto frontier (cost `genCost`, certified-budget bound) is certified feasible. -/
+theorem genPareto_feasible {cfg : GenConfig} {t0 : Fin cfg.p → Fin cfg.c → Nat}
+    {maxLen maxK maxR : Nat} {eps : Rat} {cs : List (GenCandidate cfg.p)}
+    {x : GenCandidate cfg.p}
+    (h : x ∈ MixedOptimizer.gParetoFrontier (fun c => genCost c) (genCertifiedBudget cfg t0)
+      (genFeasible cfg t0 maxLen maxK maxR eps) cs) :
+    genFeasible cfg t0 maxLen maxK maxR eps x :=
+  decide_eq_true_iff.mp
+    (List.mem_filter.mp (MixedOptimizer.gParetoFrontier_mem
+      (fun c => genCost c) (genCertifiedBudget cfg t0)
+      (genFeasible cfg t0 maxLen maxK maxR eps) h).1).2
+
+/-- **Pareto non-domination**: no feasible candidate on the list strictly
+dominates a frontier candidate in (declared cost, certified budget). -/
+theorem genPareto_nondominated {cfg : GenConfig} {t0 : Fin cfg.p → Fin cfg.c → Nat}
+    {maxLen maxK maxR : Nat} {eps : Rat} {cs : List (GenCandidate cfg.p)}
+    {x : GenCandidate cfg.p}
+    (h : x ∈ MixedOptimizer.gParetoFrontier (fun c => genCost c) (genCertifiedBudget cfg t0)
+      (genFeasible cfg t0 maxLen maxK maxR eps) cs) :
+    ¬ ∃ y ∈ cs.filter (genFeasible cfg t0 maxLen maxK maxR eps),
+      MixedOptimizer.gParetoDominates (fun c => genCost c) (genCertifiedBudget cfg t0) y x :=
+  (MixedOptimizer.gParetoFrontier_mem (fun c => genCost c) (genCertifiedBudget cfg t0)
+    (genFeasible cfg t0 maxLen maxK maxR eps) h).2
+
+end CostCorrespondence
 
 end GeneralOptimizer
 end FiniteDeck
