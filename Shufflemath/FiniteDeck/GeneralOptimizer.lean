@@ -156,6 +156,276 @@ def genDomain (cfg : GenConfig) (maxLen maxK maxR : Nat) : List (GenCandidate cf
   (genSeqs (genLegalTriples cfg.n maxK) maxLen).flatMap fun seq =>
     (genRiffleVecs cfg.p maxR).map fun r => { seq := seq, r := r }
 
+/-! ## Domain coverage: structural membership and specification
+
+The six-card sequence alphabet at the operational cutoff has 12 legal triples,
+so `genSeqs` enumerates `12^12 ≈ 8.9e12` sequences: the domain is far too
+large for `native_decide` or flat evaluation.  Membership and its component
+bounds are therefore proved **structurally**, by induction over the enumeration
+recursors (`genSeqsOfLength`, `genRiffleVecsAux`), mirroring the legacy
+`WitnessSelection` membership lemmas.  `genDomain_mem_iff` packages the result
+as the iff between domain membership and the local bound/legality conditions —
+the generic domain-coverage statement of operator review 2026-12-11 §3. -/
+
+section DomainCoverage
+
+variable {α : Type*}
+
+/-- Every sequence produced by `genSeqsOfLength` has exactly the target length. -/
+theorem genSeqsOfLength_length (alphabet : List α) :
+    ∀ {len : Nat} {l : List α}, l ∈ genSeqsOfLength alphabet len → l.length = len := by
+  intro len
+  induction len with
+  | zero =>
+      intro l hl
+      simp only [genSeqsOfLength, List.mem_singleton] at hl
+      rw [hl]
+      rfl
+  | succ len ih =>
+      intro l hl
+      simp only [genSeqsOfLength] at hl
+      rcases List.mem_flatMap.mp hl with ⟨xs, hxs, hl'⟩
+      rcases List.mem_map.mp hl' with ⟨t, _, htl⟩
+      have ht : t :: xs = l := htl
+      rw [← ht, List.length_cons, ih hxs]
+
+/-- Every element of a `genSeqsOfLength` sequence comes from the alphabet. -/
+theorem genSeqsOfLength_mem (alphabet : List α) :
+    ∀ {len : Nat} {l : List α}, l ∈ genSeqsOfLength alphabet len →
+      ∀ x ∈ l, x ∈ alphabet := by
+  intro len
+  induction len with
+  | zero =>
+      intro l hl x hx
+      simp only [genSeqsOfLength, List.mem_singleton] at hl
+      rw [hl] at hx
+      cases hx
+  | succ len ih =>
+      intro l hl x hx
+      simp only [genSeqsOfLength] at hl
+      rcases List.mem_flatMap.mp hl with ⟨xs, hxs, hl'⟩
+      rcases List.mem_map.mp hl' with ⟨t, ht, htl⟩
+      have htl' : t :: xs = l := htl
+      subst htl'
+      simp only [List.mem_cons] at hx
+      rcases hx with rfl | hx'
+      · exact ht
+      · exact ih hxs x hx'
+
+/-- Converse direction: any alphabet sequence of the target length is produced
+by `genSeqsOfLength`. -/
+theorem genSeqsOfLength_mem_of_length (alphabet : List α) :
+    ∀ (len : Nat) (l : List α), l.length = len → (∀ x ∈ l, x ∈ alphabet) →
+      l ∈ genSeqsOfLength alphabet len := by
+  intro len
+  induction len with
+  | zero =>
+      intro l hl hmem
+      cases l with
+      | nil => simp [genSeqsOfLength]
+      | cons x xs =>
+          simp only [List.length_cons] at hl
+          omega
+  | succ len ih =>
+      intro l hl hmem
+      cases l with
+      | nil =>
+          simp only [List.length_nil] at hl
+          omega
+      | cons x xs =>
+          have hlen : xs.length = len := by
+            simp only [List.length_cons] at hl
+            omega
+          have hxs : ∀ y ∈ xs, y ∈ alphabet := fun y hy => hmem y (List.mem_cons_of_mem _ hy)
+          have hxi : x ∈ alphabet := hmem x List.mem_cons_self
+          have hrec := ih xs hlen hxs
+          simp only [genSeqsOfLength]
+          exact List.mem_flatMap.mpr ⟨xs, hrec, List.mem_map.mpr ⟨x, hxi, rfl⟩⟩
+
+/-- Any alphabet sequence of length `≤ maxLen` is in `genSeqs`. -/
+theorem genSeqs_mem (alphabet : List α) {maxLen : Nat} {l : List α}
+    (hlen : l.length ≤ maxLen) (hmem : ∀ x ∈ l, x ∈ alphabet) :
+    l ∈ genSeqs alphabet maxLen := by
+  simp only [genSeqs]
+  exact List.mem_flatMap.mpr ⟨l.length, List.mem_range.mpr (by omega),
+    genSeqsOfLength_mem_of_length alphabet l.length l rfl hmem⟩
+
+/-- The specification half: a `genSeqs` member has length `≤ maxLen` and all
+its elements come from the alphabet. -/
+theorem genSeqs_spec (alphabet : List α) {maxLen : Nat} {l : List α}
+    (h : l ∈ genSeqs alphabet maxLen) : l.length ≤ maxLen ∧ ∀ x ∈ l, x ∈ alphabet := by
+  simp only [genSeqs] at h
+  rcases List.mem_flatMap.mp h with ⟨len, hlen, hl⟩
+  have hle : len ≤ maxLen := Nat.le_of_lt_succ (List.mem_range.mp hlen)
+  have hl'en : l.length = len := genSeqsOfLength_length alphabet hl
+  have hmemb : ∀ x ∈ l, x ∈ alphabet := genSeqsOfLength_mem alphabet hl
+  exact ⟨by omega, hmemb⟩
+
+/-- Converse direction for the legal-triple alphabet: a legal step with
+exchange size `≤ maxK` is enumerated by `genLegalTriples`. -/
+theorem genLegalTriples_mem {p : Nat} (n : Fin p → Nat) (maxK : Nat)
+    (t : Fin p × Fin p × Nat) (hleg : genStepLegal n t = true) (hkm : t.2.2 ≤ maxK) :
+    t ∈ genLegalTriples n maxK := by
+  have heta : t = (t.1, t.2.1, t.2.2) := rfl
+  rw [heta, genLegalTriples, List.mem_filter]
+  refine ⟨?_, hleg⟩
+  apply List.mem_flatMap.mpr
+  refine ⟨t.1, List.mem_finRange t.1, ?_⟩
+  apply List.mem_flatMap.mpr
+  refine ⟨t.2.1, List.mem_finRange t.2.1, ?_⟩
+  apply List.mem_map.mpr
+  refine ⟨t.2.2, List.mem_range.mpr (by omega), rfl⟩
+
+/-- The specification half: a `genLegalTriples` member is a legal step with
+exchange size `≤ maxK`. -/
+theorem genLegalTriples_spec {p : Nat} (n : Fin p → Nat) (maxK : Nat)
+    {t : Fin p × Fin p × Nat} (h : t ∈ genLegalTriples n maxK) :
+    genStepLegal n t = true ∧ t.2.2 ≤ maxK := by
+  rw [genLegalTriples, List.mem_filter] at h
+  have hleg : genStepLegal n t = true := h.2
+  have hk : t.2.2 ≤ maxK := by
+    rcases List.mem_flatMap.mp h.1 with ⟨i, _, hrest⟩
+    rcases List.mem_flatMap.mp hrest with ⟨j, _, hmap⟩
+    rcases List.mem_map.mp hmap with ⟨k, hkrange, heq⟩
+    have h1 : Prod.snd (i, j, k) = Prod.snd t := congrArg Prod.snd heq
+    have h2 : Prod.snd (j, k) = Prod.snd t.2 := congrArg Prod.snd h1
+    have h3 : k = t.2.2 := h2
+    rw [← h3]
+    exact Nat.le_of_lt_succ (List.mem_range.mp hkrange)
+  exact ⟨hleg, hk⟩
+
+/-- Converse direction for riffle vectors: any entry-bounded vector is
+enumerated by `genRiffleVecsAux`.  Induction on the pile count; the successor
+step reassembles the vector from its `castSucc` restriction and its last
+coordinate, matching the `if (i : Nat) = m'` decomposition of the enumerator. -/
+theorem genRiffleVecsAux_mem (maxR : Nat) :
+    ∀ (m : Nat) (f : Fin m → Nat), (∀ i, f i ≤ maxR) → f ∈ genRiffleVecsAux maxR m := by
+  intro m
+  induction m with
+  | zero =>
+      intro f _
+      have hfe : f = Fin.elim0 := by
+        funext i
+        exact absurd i.isLt (Nat.not_lt_zero i.val)
+      rw [hfe]
+      simp [genRiffleVecsAux]
+  | succ m' ih =>
+      intro f hf
+      have hfe : (fun i : Fin (m' + 1) =>
+          if h : (i : Nat) = m' then f (Fin.last m')
+          else (fun j : Fin m' => f j.castSucc) ⟨i.val, by omega⟩) = f := by
+        funext i
+        by_cases h : (i : Nat) = m'
+        · have hi : i = Fin.last m' := Fin.ext h
+          have hite : (if h' : (i : Nat) = m' then f (Fin.last m')
+              else (fun j : Fin m' => f j.castSucc) ⟨i.val, by omega⟩) = f (Fin.last m') := by
+            rw [dite_eq_left h]
+          rw [hite, hi]
+        · have hite : (if h' : (i : Nat) = m' then f (Fin.last m')
+              else (fun j : Fin m' => f j.castSucc) ⟨i.val, by omega⟩)
+              = (fun j : Fin m' => f j.castSucc) ⟨i.val, by omega⟩ := by
+            rw [dite_eq_right h]
+          rw [hite]
+          rfl
+      have hrec := ih (fun j => f j.castSucc) (fun j => hf j.castSucc)
+      simp only [genRiffleVecsAux]
+      exact List.mem_flatMap.mpr ⟨f (Fin.last m'),
+        List.mem_range.mpr (by have := hf (Fin.last m'); omega),
+        List.mem_map.mpr ⟨fun j => f j.castSucc, hrec, hfe⟩⟩
+
+/-- The specification half: every enumerated riffle vector has entries
+`≤ maxR`. -/
+theorem genRiffleVecsAux_spec (maxR : Nat) :
+    ∀ (m : Nat) (f : Fin m → Nat), f ∈ genRiffleVecsAux maxR m → ∀ i, f i ≤ maxR := by
+  intro m
+  induction m with
+  | zero => intro f _ i; exact absurd i.isLt (Nat.not_lt_zero i.val)
+  | succ m' ih =>
+      intro f hf i
+      simp only [genRiffleVecsAux] at hf
+      rcases List.mem_flatMap.mp hf with ⟨v, hv, hmap⟩
+      rcases List.mem_map.mp hmap with ⟨g, hg, hfg⟩
+      have hgv : ∀ j : Fin m', g j ≤ maxR := ih g hg
+      have hvv : v ≤ maxR := Nat.le_of_lt_succ (List.mem_range.mp hv)
+      have hpt : ∀ (j : Fin (m' + 1)),
+          (if h : (j : Nat) = m' then v else g ⟨j.val, by omega⟩) = f j := by
+        intro j
+        exact congrFun hfg j
+      by_cases hi : (i : Nat) = m'
+      · have h2 := hpt i
+        rw [dite_eq_left hi] at h2
+        rw [← h2]
+        exact hvv
+      · have h2 := hpt i
+        rw [dite_eq_right hi] at h2
+        rw [← h2]
+        exact hgv ⟨i.val, by omega⟩
+
+/-- Riffle-vector membership at the wrapper level. -/
+theorem genRiffleVecs_mem (p maxR : Nat) {r : Fin p → Nat}
+    (hr : ∀ i, r i ≤ maxR) : r ∈ genRiffleVecs p maxR :=
+  genRiffleVecsAux_mem maxR p r hr
+
+/-- Riffle-vector specification at the wrapper level. -/
+theorem genRiffleVecs_spec (p maxR : Nat) {r : Fin p → Nat}
+    (h : r ∈ genRiffleVecs p maxR) : ∀ i, r i ≤ maxR :=
+  genRiffleVecsAux_spec maxR p r h
+
+/-- **Domain membership, constructive direction**: a candidate whose sequence
+is length-bounded, built from legal triples, and whose riffle vector is
+entry-bounded is in the enumerated domain. -/
+theorem genDomain_mem {cfg : GenConfig} {maxLen maxK maxR : Nat} {c : GenCandidate cfg.p}
+    (hlen : c.seq.length ≤ maxLen)
+    (hleg : ∀ t ∈ c.seq, t ∈ genLegalTriples cfg.n maxK)
+    (hrb : ∀ i, c.r i ≤ maxR) :
+    c ∈ genDomain cfg maxLen maxK maxR := by
+  have hceta : c = { seq := c.seq, r := c.r } := rfl
+  rw [hceta, genDomain]
+  refine List.mem_flatMap.mpr ⟨c.seq, ?_, ?_⟩
+  · exact genSeqs_mem (genLegalTriples cfg.n maxK) hlen (fun t ht => hleg t ht)
+  · refine List.mem_map.mpr ⟨c.r, ?_, rfl⟩
+    exact genRiffleVecs_mem cfg.p maxR hrb
+
+/-- **Domain specification**: every enumerated domain candidate satisfies the
+length bound, per-step legality with the exchange-size cutoff, and the riffle
+entry bound. -/
+theorem genDomain_spec {cfg : GenConfig} {maxLen maxK maxR : Nat} {c : GenCandidate cfg.p}
+    (h : c ∈ genDomain cfg maxLen maxK maxR) :
+    c.seq.length ≤ maxLen ∧
+      (∀ t ∈ c.seq, genStepLegal cfg.n t = true ∧ t.2.2 ≤ maxK) ∧
+      ∀ i, c.r i ≤ maxR := by
+  rw [genDomain] at h
+  rcases List.mem_flatMap.mp h with ⟨seq, hseq, hc⟩
+  rcases List.mem_map.mp hc with ⟨r, hr, hcr⟩
+  have hseq_eq : seq = c.seq := congrArg GenCandidate.seq hcr
+  have hr_eq : r = c.r := congrArg GenCandidate.r hcr
+  subst hseq_eq
+  subst hr_eq
+  have hsp := genSeqs_spec (genLegalTriples cfg.n maxK) hseq
+  refine ⟨?_, ?_, ?_⟩
+  · exact hsp.1
+  · intro t ht
+    exact genLegalTriples_spec cfg.n maxK (hsp.2 t ht)
+  · exact genRiffleVecs_spec cfg.p maxR hr
+
+/-- **Generic domain coverage** (operator review 2026-12-11 §3): domain
+membership is equivalent to the local bound and legality conditions.  The
+selection theorems consume the backward direction to certify the witness as an
+accepted domain member without enumerating the domain. -/
+theorem genDomain_mem_iff {cfg : GenConfig} {maxLen maxK maxR : Nat}
+    {c : GenCandidate cfg.p} :
+    c ∈ genDomain cfg maxLen maxK maxR ↔
+      c.seq.length ≤ maxLen ∧
+        (∀ t ∈ c.seq, genStepLegal cfg.n t = true ∧ t.2.2 ≤ maxK) ∧
+        ∀ i, c.r i ≤ maxR := by
+  constructor
+  · exact genDomain_spec
+  · rintro ⟨hlen, hleg, hrb⟩
+    exact genDomain_mem hlen
+      (fun t ht => genLegalTriples_mem cfg.n maxK t (hleg t ht).1 (hleg t ht).2) hrb
+
+end DomainCoverage
+
 /-! ## Declared cost and the pile telescope -/
 
 /-- The declared cost of a candidate: its exchange length plus its total riffle
@@ -1725,6 +1995,87 @@ theorem gen_feasible_tv_lt (cfg : GenConfig)
   (gen_feasible_tv_le_budget cfg t0 d0 c hc).trans_lt hc.2.2.2.2
 
 end PhysicalSoundness
+
+/-! ## Selection over the operational cutoff domain (Piece C)
+
+The generic production fold (`MixedOptimizer.gBest`) instantiated at the
+six-card operational cutoff `(maxLen, maxK, maxR) = (12, 1, 14)` and threshold
+`1/1000`: a selection specification (domain membership, certified feasibility,
+declared-cost minimality among feasible domain candidates) and the operational
+soundness of the **selected** candidate — the same candidate and the same
+operational semantics as the certified budget (operator review 2026-12-11 §3).
+
+The fold's specification (`gFolds_spec`) is stated at `acc = none`, so its
+membership half carries the syntactic form `none.toList ++ genDomain ...`.  The
+proofs below rewrite that form component-wise into the bare domain **before**
+closing goals, never leaving an append-shaped type against the bare-domain
+goal: the kernel's defeq check between `[] ++ genDomain sixCardGenConfig 12 1
+14` and the bare domain blows up (the domain has ~1.1e14 candidates at these
+cutoffs), while the component-wise rewrite keeps every kernel check syntactic.
+-/
+
+section Selection
+
+/-- **Selection specification** (the C5 consumer statement): the generic
+production fold over the six-card operational cutoff domain returns a candidate
+that is in the domain, certified feasible, and has minimal declared cost among
+all certified feasible domain candidates. -/
+theorem genBest_spec :
+    ∀ y, gBest genBetter (genFeasible sixCardGenConfig wT0 12 1 14 (1 / 1000))
+        (genDomain sixCardGenConfig 12 1 14) = some y →
+      y ∈ genDomain sixCardGenConfig 12 1 14 ∧
+      genFeasible sixCardGenConfig wT0 12 1 14 (1 / 1000) y ∧
+      ∀ b, b ∈ genDomain sixCardGenConfig 12 1 14 →
+        genFeasible sixCardGenConfig wT0 12 1 14 (1 / 1000) b →
+        genCost y ≤ genCost b := by
+  intro y hy
+  have hspec := MixedOptimizer.gFolds_spec genBetter genCost
+    (fun _ _ h => genBetter_le h) (fun _ _ h => genBetter_not_le h)
+    (genFeasible sixCardGenConfig wT0 12 1 14 (1 / 1000)) (genDomain sixCardGenConfig 12 1 14)
+    none (fun _ h => by cases h) y hy
+  have h1 : y ∈ genDomain sixCardGenConfig 12 1 14 := by
+    have h2 := hspec.1
+    rw [Option.toList_none, List.nil_append] at h2
+    exact h2
+  have h3 : ∀ b, b ∈ genDomain sixCardGenConfig 12 1 14 →
+      genFeasible sixCardGenConfig wT0 12 1 14 (1 / 1000) b →
+      genCost y ≤ genCost b := by
+    intro b hb hfb
+    have h4 := hspec.2.2 b
+    have h5 : b ∈ none.toList ++ genDomain sixCardGenConfig 12 1 14 := by
+      rw [Option.toList_none, List.nil_append]
+      exact hb
+    exact h4 h5 hfb
+  exact ⟨h1, hspec.2.1, h3⟩
+
+/-- **Selected-candidate operational soundness** (the C5 consumer statement):
+the candidate selected by the generic production fold over the six-card
+operational cutoff domain has actual deck-level total variation of its literal
+physical kernel below `1/1000` from the witness start deck `wA0`.  The witness
+candidate certifies domain membership structurally (`genDomain_mem_iff`), the
+fold's nonemptiness gives the selected candidate, the fold specification gives
+its certified feasibility, and `gen_feasible_tv_lt` converts that into the
+operational bound — same candidate, same operational semantics throughout. -/
+theorem gen_best_selected_sound :
+    ∃ c, gBest genBetter (genFeasible sixCardGenConfig wT0 12 1 14 (1 / 1000))
+        (genDomain sixCardGenConfig 12 1 14) = some c ∧
+      Dist.tv (FiniteKernel.apply (Dist.pointMass wA0)
+        (genPhysicalKernel sixCardGenConfig c))
+        (GSR.uniformDist (Deck 6)) < 1 / 1000 := by
+  have hwb : witnessGenCandidate ∈ genDomain sixCardGenConfig 12 1 14 :=
+    genDomain_mem_iff.mpr
+      ⟨gen_witness_feasible.2.1, gen_witness_feasible.2.2.1, gen_witness_feasible.2.2.2.1⟩
+  obtain ⟨c, hc⟩ :=
+    MixedOptimizer.exists_some_of_mem_feasible genBetter
+      (genFeasible sixCardGenConfig wT0 12 1 14 (1 / 1000))
+      (genDomain sixCardGenConfig 12 1 14) witnessGenCandidate hwb gen_witness_feasible
+  have hspec := MixedOptimizer.gFolds_spec genBetter genCost
+    (fun _ _ h => genBetter_le h) (fun _ _ h => genBetter_not_le h)
+    (genFeasible sixCardGenConfig wT0 12 1 14 (1 / 1000)) (genDomain sixCardGenConfig 12 1 14)
+    none (fun _ h => by cases h) c hc
+  exact ⟨c, hc, gen_feasible_tv_lt sixCardGenConfig wT0 wA0 c hspec.2.1⟩
+
+end Selection
 
 end GeneralOptimizer
 end FiniteDeck
