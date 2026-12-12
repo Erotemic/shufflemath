@@ -149,8 +149,10 @@ def genRiffleVecs (p maxR : Nat) : List (Fin p → Nat) := genRiffleVecsAux maxR
 
 /-- The optimizer's candidate domain at a cutoff: every exchange sequence of
 length `≤ maxLen` over the legal triples, paired with every riffle-count vector
-of entries `≤ maxR`. -/
-def genDomain {cfg : GenConfig} (maxLen maxK maxR : Nat) : List (GenCandidate cfg.p) :=
+of entries `≤ maxR`.  The configuration is an **explicit** binder (aligned with
+the public C5 consumer's `genDomain cfg ...` application, operator review
+2026-12-11 §3). -/
+def genDomain (cfg : GenConfig) (maxLen maxK maxR : Nat) : List (GenCandidate cfg.p) :=
   (genSeqs (genLegalTriples cfg.n maxK) maxLen).flatMap fun seq =>
     (genRiffleVecs cfg.p maxR).map fun r => { seq := seq, r := r }
 
@@ -746,6 +748,89 @@ theorem genColorCount_eq_colorPartition (cfg : GenConfig) (j : Fin cfg.c) :
     genColorCount cfg j = (colorPartition cfg.color j).card := by
   simp [genColorCount, colorPartition]
 
+/-- Transport a pile index into the color index type along a frame equality
+`cfg.c = cfg.p`.  After the equality is substituted this is definitionally the
+identity on `Fin cfg.p` (structure eta + proof irrelevance). -/
+def genFrameIdx {cfg : GenConfig} (hpc : cfg.c = cfg.p) (j : Fin cfg.p) : Fin cfg.c :=
+  ⟨j.val, by rw [hpc]; exact j.isLt⟩
+
+/-- **The soundness frame.**  The conditions under which the configuration's
+computable histogram budget is the budget of the *original-owner* physical
+certificate:
+
+* `pc` — the color index type is the pile index type (`cfg.c = cfg.p`), so the
+  certificate's `Fin p × Fin p` table products and the configuration's
+  `Fin cfg.p × Fin cfg.c` products coincide;
+* `sizes` — the configuration's color counts are the pile sizes, matching the
+  original-owner coloring's class sizes `(colorPartition SC j).card = nCap j`;
+* `diag` — the declared start table `t0` is the diagonal table, the observation
+  of the original-owner allocation for every start deck.
+
+`genFeasible` **enforces the frame as a conjunct** (operator review
+2026-12-11 §1): arbitrary colorings and start tables do not bound the
+full-deck TV of a deterministic start, so the public predicate only accepts
+frame-consistent configurations.  The frame is *extracted* from feasibility by
+`genFrame_of_genFrameBool` — never an external hypothesis. -/
+structure GenFrame (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat) : Prop where
+  pc : cfg.c = cfg.p
+  sizes : ∀ j : Fin cfg.p, genColorCount cfg (genFrameIdx pc j) = cfg.n j
+  diag : ∀ i j : Fin cfg.p,
+    t0 i (genFrameIdx pc j) = if i = j then cfg.n i else 0
+
+/-- The color-count half of the frame as a decidable Bool check: one finite
+universally quantified equation over `Fin cfg.p`; no domain scan. -/
+def genFrameSizes (cfg : GenConfig) (h : cfg.c = cfg.p) : Bool :=
+  decide (∀ j : Fin cfg.p, genColorCount cfg (genFrameIdx h j) = cfg.n j)
+
+/-- The diagonal half of the frame as a decidable Bool check. -/
+def genFrameDiag (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (h : cfg.c = cfg.p) : Bool :=
+  decide (∀ i j : Fin cfg.p, t0 i (genFrameIdx h j) = if i = j then cfg.n i else 0)
+
+/-- **The decidable frame check** used as the first conjunct of `genFeasible`
+(operator review 2026-12-11 §1): `true` exactly when `cfg.c = cfg.p` and both
+frame equations hold.  Two finite universally quantified equations over
+`Fin cfg.p` — no domain enumeration. -/
+def genFrameBool (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat) : Bool :=
+  if h : cfg.c = cfg.p then genFrameSizes cfg h && genFrameDiag cfg t0 h else false
+
+theorem genFrameSizes_eq_true (cfg : GenConfig) (h : cfg.c = cfg.p) :
+    (genFrameSizes cfg h = true) ↔
+      (∀ j : Fin cfg.p, genColorCount cfg (genFrameIdx h j) = cfg.n j) :=
+  decide_eq_true_iff
+
+theorem genFrameDiag_eq_true (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (h : cfg.c = cfg.p) :
+    (genFrameDiag cfg t0 h = true) ↔
+      (∀ i j : Fin cfg.p, t0 i (genFrameIdx h j) = if i = j then cfg.n i else 0) :=
+  decide_eq_true_iff
+
+/-- **Feasibility implies the frame**: the first conjunct of `genFeasible` is
+the decidable frame check, so the operational soundness theorems extract
+`GenFrame cfg t0` from any feasible candidate — no external frame hypothesis. -/
+theorem genFrame_of_genFrameBool (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (h : genFrameBool cfg t0 = true) : GenFrame cfg t0 := by
+  by_cases hpc : cfg.c = cfg.p
+  · have hfb : genFrameBool cfg t0 = (genFrameSizes cfg hpc && genFrameDiag cfg t0 hpc) := by
+      simp only [genFrameBool, dite_eq_left hpc]
+    rw [hfb] at h
+    rw [Bool.and_eq_true] at h
+    exact ⟨hpc, (genFrameSizes_eq_true cfg hpc).mp h.1,
+      (genFrameDiag_eq_true cfg t0 hpc).mp h.2⟩
+  · have hfb : genFrameBool cfg t0 = false := by
+      simp only [genFrameBool, dite_eq_right hpc]
+    rw [hfb] at h
+    exact absurd h (by decide)
+
+/-- The converse: a frame-consistent configuration passes the decidable check. -/
+theorem genFrameBool_of_genFrame (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (hf : GenFrame cfg t0) : genFrameBool cfg t0 = true := by
+  have hfb : genFrameBool cfg t0 = (genFrameSizes cfg hf.pc && genFrameDiag cfg t0 hf.pc) := by
+    simp only [genFrameBool, dite_eq_left hf.pc]
+  rw [hfb, Bool.and_eq_true]
+  exact ⟨(genFrameSizes_eq_true cfg hf.pc).mpr hf.sizes,
+    (genFrameDiag_eq_true cfg t0 hf.pc).mpr hf.diag⟩
+
 /-- The stationary histogram mass of a table under the uniform named-card
 allocation, in the computable factorial form of
 `feasibleTable_stationary_mass`: `[∏ i, (n i)! · ∏ j, (count j)!] /
@@ -787,33 +872,67 @@ def genCertifiedBudget (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
     (c : GenCandidate cfg.p) : Rat :=
   genTelescope cfg.n c.r + genHistTVExec cfg t0 c.seq
 
-/-- The repaired feasibility predicate: cutoff bounds on the candidate plus its
-per-candidate certified budget below `eps`.  **No domain-membership scan** (the
-evaluability constraint of the acceptance contract): domain membership is
-supplied by the fold over `genDomain`, not re-checked here — the operational
-cutoff domain has ≈4.4e13 candidates, so any membership re-scan would be
-non-evaluable. -/
+/-- The repaired feasibility predicate — five conjuncts, all locally checkable:
+
+1. `genFrameBool cfg t0 = true` — the **soundness frame** (operator review
+   2026-12-11 §1): arbitrary colorings and start tables do **not** bound the
+   full-deck TV of a deterministic start (the coarse one-color counterexample
+   has budget `0` against deck TV `1/2`; the mixed non-diagonal table has
+   budget `11/24` against deck TV `≥ 5/6`).  The predicate therefore enforces
+   that the configuration's color counts and start table agree with the
+   original-owner certificate — the decidable check `genFrameBool` over
+   `Fin cfg.p`, no domain scan.
+2. `c.seq.length ≤ maxLen` — the exchange-length cutoff.
+3. `∀ t ∈ c.seq, genStepLegal cfg.n t = true ∧ t.2.2 ≤ maxK` — **per-step
+   legality and exchange-size cutoff** (operator review §2): O(length), not a
+   domain scan.  Illegal or over-cutoff steps would otherwise be silently
+   dropped by `genTableSteps`/`genExecTableLaw` while the declared cost still
+   counted them, and the Python oracle `histogram_protocol.propagate` raises
+   on them.
+4. `∀ i, c.r i ≤ maxR` — the riffle-count cutoff.
+5. `genCertifiedBudget cfg t0 c < eps` — the candidate's own certified budget
+   below the threshold.
+
+**No domain-membership scan** (the evaluability constraint of the acceptance
+contract): domain membership is supplied by the fold over `genDomain`, not
+re-checked here — the operational cutoff domain has ≈4.4e13 candidates, so any
+membership re-scan would be non-evaluable.  Feasibility implies `GenFrame cfg
+t0` via `genFrame_of_genFrameBool`: the soundness theorems obtain the frame
+from the predicate itself, **without an additional externally supplied
+assumption**. -/
 def genFeasible (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat)
-    (maxLen _maxK maxR : Nat) (eps : Rat) (c : GenCandidate cfg.p) : Prop :=
-  c.seq.length ≤ maxLen ∧ (∀ i, c.r i ≤ maxR) ∧ genCertifiedBudget cfg t0 c < eps
+    (maxLen maxK maxR : Nat) (eps : Rat) (c : GenCandidate cfg.p) : Prop :=
+  genFrameBool cfg t0 = true ∧ c.seq.length ≤ maxLen ∧
+    (∀ t ∈ c.seq, genStepLegal cfg.n t = true ∧ t.2.2 ≤ maxK) ∧
+    (∀ i, c.r i ≤ maxR) ∧ genCertifiedBudget cfg t0 c < eps
 
 instance genFeasible_decidable (cfg : GenConfig)
-    (t0 : Fin cfg.p → Fin cfg.c → Nat) (maxLen _maxK maxR : Nat) (eps : Rat)
+    (t0 : Fin cfg.p → Fin cfg.c → Nat) (maxLen maxK maxR : Nat) (eps : Rat)
     (c : GenCandidate cfg.p) :
-    Decidable (genFeasible cfg t0 maxLen _maxK maxR eps c) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+    Decidable (genFeasible cfg t0 maxLen maxK maxR eps c) :=
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _))
 
 instance genFeasible_decidablePred (cfg : GenConfig)
-    (t0 : Fin cfg.p → Fin cfg.c → Nat) (maxLen _maxK maxR : Nat) (eps : Rat) :
-    DecidablePred (genFeasible cfg t0 maxLen _maxK maxR eps) := fun _ =>
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+    (t0 : Fin cfg.p → Fin cfg.c → Nat) (maxLen maxK maxR : Nat) (eps : Rat) :
+    DecidablePred (genFeasible cfg t0 maxLen maxK maxR eps) := fun _ =>
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _))
 
-/-- The budget components of a feasible candidate, packaged. -/
+/-- The components of a feasible candidate, packaged. -/
 theorem genFeasible_bounds {t0 : Fin cfg.p → Fin cfg.c → Nat}
-    {maxLen _maxK maxR : Nat} {eps : Rat} {c : GenCandidate cfg.p}
-    (hc : genFeasible cfg t0 maxLen _maxK maxR eps c) :
-    c.seq.length ≤ maxLen ∧ (∀ i, c.r i ≤ maxR) ∧
-      genCertifiedBudget cfg t0 c < eps := hc
+    {maxLen maxK maxR : Nat} {eps : Rat} {c : GenCandidate cfg.p}
+    (hc : genFeasible cfg t0 maxLen maxK maxR eps c) :
+    genFrameBool cfg t0 = true ∧ c.seq.length ≤ maxLen ∧
+      (∀ t ∈ c.seq, genStepLegal cfg.n t = true ∧ t.2.2 ≤ maxK) ∧
+      (∀ i, c.r i ≤ maxR) ∧ genCertifiedBudget cfg t0 c < eps := hc
+
+/-- **Feasibility implies the frame**: `genFrameBool` is the first conjunct of
+`genFeasible`, so the operational soundness theorems extract `GenFrame cfg t0`
+from the predicate itself — no external hypothesis (operator review
+2026-12-11 §1). -/
+theorem genFeasible_frame {t0 : Fin cfg.p → Fin cfg.c → Nat}
+    {maxLen maxK maxR : Nat} {eps : Rat} {c : GenCandidate cfg.p}
+    (hc : genFeasible cfg t0 maxLen maxK maxR eps c) : GenFrame cfg t0 :=
+  genFrame_of_genFrameBool cfg t0 hc.1
 
 end Budget
 
@@ -948,8 +1067,9 @@ The bridge has three moving parts, all reuse of established mathematics:
    its own owner `SC = A0.val`.  Because `ownerCell SC A0 x = (A0.val x,
    A0.val x)` is the diagonal, `histObserve SC A0` is the table observation of
    the diagonal table — for **every** start deck `d0` (the value is
-   `d0`-independent).  The frame hypothesis `diag` identifies the candidate's
-   declared start table `t0` with this diagonal.
+   `d0`-independent).  The frame's `diag` conjunct — supplied by `genFeasible`
+   itself, not an external hypothesis — identifies the candidate's declared
+   start table `t0` with this diagonal.
 
 2. **Run correspondence.**  The candidate's exchange list, built at the block
    capacities `nCap = genBlockCap cfg.N cfg.p cfg.n`, maps to the typed table
@@ -959,7 +1079,7 @@ The bridge has three moving parts, all reuse of established mathematics:
    (`gen_execTableLaw_represents` + `representsTables_pointMass`).
 
 3. **Stationary match + conversion.**  The certificate's stationary margin is
-   the factorial formula `feasibleTable_stationary_mass`; the frame hypotheses
+   the factorial formula `feasibleTable_stationary_mass`; the frame conjuncts
    `pc` (color index type = pile index type) and `sizes` (color counts = pile
    sizes) identify it with `genStatMass cfg`.  The carrier-form total variation
    then equals the LIST form `genHistTVExec` by an induction on the sparse law
@@ -969,11 +1089,15 @@ The bridge has three moving parts, all reuse of established mathematics:
 TV is computed in the *original-owner* coloring, whose color-class sizes are
 automatically the pile sizes `nCap`, and starts at the diagonal.  A generic
 `GenConfig` with an arbitrary coloring and an arbitrary start table need not
-match: e.g. an all-one-color coloring has `genColorCount = (N, 0, …, 0)`, for
-which `genHistTVExec` can be `0` while the true deck TV is `≥ 89/90`.  The
-frame `{pc, sizes, diag}` is exactly the condition that the configuration's
-color counts and start table agree with the original-owner certificate; it is
-discharged for the six-card instance (`genFrame_sixCard`). -/
+match — the operator's two counterexamples (review 2026-12-11 §1) are exactly
+such pairs: a coarse one-color configuration has budget `0` against deck TV
+`1/2`, and a mixed non-diagonal start table has budget `11/24` against deck TV
+`≥ 5/6`.  The frame `{pc, sizes, diag}` is exactly the condition that the
+configuration's color counts and start table agree with the original-owner
+certificate, so **`genFeasible` enforces it as its first conjunct** (the
+decidable check `genFrameBool`, no domain scan) and the soundness theorems
+extract it from feasibility via `genFrame_of_genFrameBool` — never an external
+assumption.  It holds computationally for the six-card instance. -/
 
 section ListSumConversion
 
@@ -1097,32 +1221,6 @@ theorem genBlockCap_card (N p : Nat) (n : Fin p → Nat) (hsum : (∑ i, n i) = 
     (i : Fin p) :
     genBlockCap N p n i = n i :=
   blockCap_card N p n hsum i
-
-/-- Transport a pile index into the color index type along a frame equality
-`cfg.c = cfg.p`.  After the equality is substituted this is definitionally the
-identity on `Fin cfg.p` (structure eta + proof irrelevance). -/
-def genFrameIdx {cfg : GenConfig} (hpc : cfg.c = cfg.p) (j : Fin cfg.p) : Fin cfg.c :=
-  ⟨j.val, by rw [hpc]; exact j.isLt⟩
-
-/-- **The soundness frame.**  The conditions under which the configuration's
-computable histogram budget is the budget of the *original-owner* physical
-certificate:
-
-* `pc` — the color index type is the pile index type (`cfg.c = cfg.p`), so the
-  certificate's `Fin p × Fin p` table products and the configuration's
-  `Fin cfg.p × Fin cfg.c` products coincide;
-* `sizes` — the configuration's color counts are the pile sizes, matching the
-  original-owner coloring's class sizes `(colorPartition SC j).card = nCap j`;
-* `diag` — the declared start table `t0` is the diagonal table, the observation
-  of the original-owner allocation for every start deck.
-
-These are hypotheses of the soundness theorems, **not** axioms: they are
-discharged by computation for the six-card instance (`genFrame_sixCard`). -/
-structure GenFrame (cfg : GenConfig) (t0 : Fin cfg.p → Fin cfg.c → Nat) : Prop where
-  pc : cfg.c = cfg.p
-  sizes : ∀ j : Fin cfg.p, genColorCount cfg (genFrameIdx pc j) = cfg.n j
-  diag : ∀ i j : Fin cfg.p,
-    t0 i (genFrameIdx pc j) = if i = j then cfg.n i else 0
 
 /-- The candidate's exchange list as typed `PairExchange`s at the block
 capacities `genBlockCap N p n` — the exact capacity parameter of the
