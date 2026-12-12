@@ -1022,6 +1022,16 @@ def zeroExchangeCandidate : GenCandidate 3 := { seq := [], r := zeRiffles }
 sequence, hence a different certified budget). -/
 def oneExchangeCandidate : GenCandidate 3 := { seq := [(0, 1, 1)], r := zeRiffles }
 
+/-- **Frame positive control.**  The six-card configuration with the diagonal
+start table satisfies the soundness frame: the decidable frame check accepts
+it (color counts `(2,2,2)` are the pile sizes; the start table is the
+diagonal).  Together with the zero-exchange rejection below, this pins the
+frame mechanism in both directions on the instance the operational
+soundness theorems are consumed at. -/
+theorem gen_sixCard_frame : genFrameBool sixCardGenConfig wT0 = true := by
+  rw [← genWT0_eq_wT0]
+  native_decide
+
 /-- **P1 / C3 — the zero-exchange regression.**  The operator's counterexample
 is rejected: the empty exchange sequence with riffles `(13,13,14)` has certified
 budget `telescope(13,13,14) + actualHistTV(empty) = 5/16384 + 89/90 =
@@ -1366,6 +1376,353 @@ theorem gen_histObserve_obsAlloc (N p : Nat) (n : Fin p → Nat)
     have hT : genDiagTable N p n a b = 0 := by simp [genDiagTable, hab]
     rw [hT]
     simp
+
+/-- The color-class sizes of the original-owner coloring of `obsAlloc d0` are
+the block capacities: pile `j` of `obsAlloc d0` is the image `(blockCap N p n j).image d0`
+of a bijection, so its color class has exactly `genBlockCap N p n j` cards. -/
+theorem gen_colorPartition_obsAlloc_card (N p : Nat) (n : Fin p → Nat)
+    (hsum : (∑ i, n i) = N) (d0 : Deck N) (j : Fin p) :
+    (colorPartition (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val j).card
+      = genBlockCap N p n j := by
+  have hcol := (genDiagTable_feas N p n hsum d0).2 j
+  have hdiag : (∑ i : Fin p, genDiagTable N p n i j) = genBlockCap N p n j := by
+    show ∑ i : Fin p, (if i = j then genBlockCap N p n i else 0) = genBlockCap N p n j
+    exact (Finset.sum_eq_single j (fun b _ hb => ite_eq_right hb)
+      (fun h => absurd (Finset.mem_univ j) h)).trans (ite_eq_left rfl)
+  exact hcol.symm.trans hdiag
+
+/-- **The certificate↔budget bridge** (operator review 2026-12-11 §1).  At the
+block capacities of a size-sum configuration, the original-owner histogram TV of
+the physical certificate run from `obsAlloc d0` along a schedule equals the
+configuration's executable budget histogram term `genHistTVExec`, whenever the
+configuration's color counts are the pile sizes (the frame's `sizes` half,
+through `hsz`) and its start table is the diagonal (the frame's `diag` half,
+through `hdiag`).  The statement is written with the certificate's inline terms
+so that the rewrite chain in the soundness theorems matches syntactically. -/
+theorem gen_histTV_cert_eq (N p : Nat) (n : Fin p → Nat) (hsum : (∑ i, n i) = N)
+    (color : Fin N → Fin p) (t0 : Fin p → Fin p → Nat)
+    (d0 : Deck N)
+    (seq : List (Fin p × Fin p × Nat))
+    [FI : Fintype (@GenericQuotient.ReachObs
+      (Allocation N p (fun i => (blockCap N p n i).card))
+      (Fin p × Fin p → Int)
+      (signedHist (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val))]
+    [DEQ : DecidableEq (@GenericQuotient.ReachObs
+      (Allocation N p (fun i => (blockCap N p n i).card))
+      (Fin p × Fin p → Int)
+      (signedHist (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val))]
+    (hsz : ∀ j : Fin p,
+      genColorCount { N := N, p := p, n := n, c := p, color := color, hsum := hsum } j = n j)
+    (hdiag : ∀ i j : Fin p, t0 i j = if i = j then n i else 0) :
+    Dist.tv
+      (FiniteKernel.apply
+        (Dist.pointMass (histObserve N p p (fun i => (blockCap N p n i).card)
+          (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val
+          (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0)))
+        (compList ((genPairExchanges N p n seq).map
+          fun s => PairExchange.quotient
+            (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val s)))
+      (histStationary N p p (fun i => (blockCap N p n i).card)
+        (blockCapSum N p n hsum)
+        (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val)
+    = genHistTVExec { N := N, p := p, n := n, c := p, color := color, hsum := hsum } t0 seq := by
+  classical
+  -- Fold the certificate's inline terms into named fvars using `let` (NOT
+  -- `set`): `set` reverts and re-introduces any hypothesis whose type mentions
+  -- the folded term, which renames the `Dist.tv` instance argument in the goal
+  -- to an inaccessible fvar that no later pattern can match.  `let` creates a
+  -- zeta-reducible fvar without touching hypotheses.  `rw` re-checks its
+  -- pattern at `implicit` transparency, where `Allocation` does not unfold to
+  -- its subtype, so any pattern containing a `Subtype.val` projection through
+  -- `Allocation` fails to type-check; the goal is therefore restated with
+  -- `show` (term-level defeq, which is reliable) in fvar form, and every
+  -- subsequent pattern is a plain fvar/constant application.
+  let A0 : Allocation N p (genBlockCap N p n) :=
+    obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0
+  let SC : Fin N → Fin p := A0.val
+  let cfgN : GenConfig :=
+    { N := N, p := p, n := n, c := p, color := color, hsum := hsum }
+  -- Instances at the `genBlockCap` capacity form used by the table-law helpers;
+  -- transported from the statement's `FI`/`DEQ` by term-level defeq.  `hFI_G`
+  -- is a `letI` (zeta-defeq to `FI`) so the `show` below can restate the goal at
+  -- the `genBlockCap` capacity without changing the `Dist.tv` instance argument;
+  -- `hDEQ_G`/`hNE_G` must be found by TC.
+  set_option linter.style.haveILetI false in
+  letI hFI_G : Fintype (@GenericQuotient.ReachObs
+      (Allocation N p (genBlockCap N p n))
+      (Fin p × Fin p → Int) (signedHist SC)) := FI
+  set_option linter.style.haveILetI false in
+  haveI hDEQ_G : DecidableEq (@GenericQuotient.ReachObs
+      (Allocation N p (genBlockCap N p n))
+      (Fin p × Fin p → Int) (signedHist SC)) := DEQ
+  set_option linter.style.haveILetI false in
+  haveI hNE_G : Nonempty (Allocation N p (genBlockCap N p n)) :=
+    nonemptyOfSumCapacities N p (genBlockCap N p n) (blockCapSum N p n hsum)
+  -- Restate the goal at the `genBlockCap` capacity so that `genPairExchanges`
+  -- (whose `PairExchange` type carries `genBlockCap`) and `histObserve`/
+  -- `histStationary` share one capacity; otherwise every `rw` re-check fails,
+  -- since `genBlockCap` is semireducible and the mixed F/G goal is not
+  -- type-correct at `implicit` transparency.  Defeq by zeta (`SC`, `A0`, `cfgN`)
+  -- and delta (`genBlockCap = fun i => (blockCap N p n i).card`).
+  show Dist.tv
+      (FiniteKernel.apply
+        (Dist.pointMass (histObserve N p p (genBlockCap N p n) SC A0))
+        (compList ((genPairExchanges N p n seq).map
+          fun s => PairExchange.quotient SC s)))
+      (histStationary N p p (genBlockCap N p n)
+        (blockCapSum N p n hsum) SC)
+    = genHistTVExec cfgN t0 seq
+  -- Step 1: the quotient run is the table schedule's run, i.e. the table law.
+  have h1 : FiniteKernel.apply
+      (Dist.pointMass (histObserve N p p (genBlockCap N p n) SC A0))
+      (compList ((genPairExchanges N p n seq).map
+        fun s => PairExchange.quotient SC s))
+    = tableLaw (genTableSteps (genBlockCap N p n) seq)
+      (Dist.pointMass (histObserve N p p (genBlockCap N p n) SC A0)) := by
+    have hq : (genPairExchanges N p n seq).map (fun s => PairExchange.quotient SC s)
+      = (genTableSteps (genBlockCap N p n) seq).map
+        (fun s => fixedPairQuotient SC s.i s.j s.k s.hij s.hki s.hkj) := by
+      simp only [genPairExchanges, List.map_map]
+      congr 1
+    rw [hq]
+    exact w_compList_tableLaw (genTableSteps (genBlockCap N p n) seq)
+      (Dist.pointMass (histObserve N p p (genBlockCap N p n) SC A0))
+  rw [h1]
+  -- Step 2: the run starts at the diagonal table observation.
+  have hstart : histObserve N p p (genBlockCap N p n) SC A0
+      = tableObs (genDiagTable_feas N p n hsum d0) :=
+    gen_histObserve_obsAlloc N p n hsum d0
+  rw [hstart]
+  -- Step 3: the LIST law represents the table law from the point mass.
+  have hrep : RepresentsTables
+      (genExecTableLaw (genBlockCap N p n) seq [(genDiagTable N p n, 1)])
+      (@tableLaw N p p (genBlockCap N p n) SC
+        (genTableSteps (genBlockCap N p n) seq)
+        (Dist.pointMass (tableObs (genDiagTable_feas N p n hsum d0)))) :=
+    gen_execTableLaw_represents (FI := hFI_G) (DEQ := hDEQ_G)
+      [(genDiagTable N p n, 1)]
+      (Dist.pointMass (tableObs (genDiagTable_feas N p n hsum d0)))
+      (representsTables_pointMass (DEQ := hDEQ_G) (genDiagTable_feas N p n hsum d0))
+  -- Step 4: the stationary margin is `genStatMass` at the observation table.
+  have hsz' : ∀ j : Fin p, genColorCount cfgN j = n j := hsz
+  have hstatmass : ∀ x : @GenericQuotient.ReachObs
+      (Allocation N p (genBlockCap N p n))
+      (Fin p × Fin p → Int) (signedHist SC),
+      Dist.mass (histStationary N p p (genBlockCap N p n)
+        (blockCapSum N p n hsum) SC) x
+        = genStatMass cfgN (tableOf x) := by
+    intro x
+    have hchain : Dist.mass (histStationary N p p (genBlockCap N p n)
+        (blockCapSum N p n hsum) SC) x
+        = (∏ i : Fin p, Nat.factorial (genBlockCap N p n i) : Rat) *
+            (∏ j : Fin p, Nat.factorial ((colorPartition SC j).card) : Rat) /
+            ((Nat.factorial N : Rat) *
+              ∏ z : Fin p × Fin p, Nat.factorial (tableOf x z.1 z.2) : Rat) := by
+      have hstat : histStationary N p p (genBlockCap N p n)
+          (blockCapSum N p n hsum) SC
+          = (GSR.uniformDist (Allocation N p (genBlockCap N p n))).map
+            (histObserve N p p (genBlockCap N p n) SC) := rfl
+      rw [hstat, GenericPairObservation.uniformMap_mass_card
+        (histObserve N p p (genBlockCap N p n) SC) x]
+      have hpred : ∀ A : Allocation N p (genBlockCap N p n),
+          histObserve N p p (genBlockCap N p n) SC A = x
+            ↔ signedHist SC A = x.val := by
+        intro A
+        constructor
+        · intro h
+          exact congrArg Subtype.val h
+        · intro h
+          exact Subtype.ext h
+      rw [Finset.filter_congr (fun A _ => hpred A), ← Fintype.card_subtype]
+      have hcast : x.val = signedHist SC
+          (feasibleAlloc (genBlockCap N p n) SC (tableOf x)
+            (tableFeasible_tableOf x).2 (tableFeasible_tableOf x).1) :=
+        (cast_tableOf_eq_val x).symm.trans
+          (feasibleAlloc_signedHist (genBlockCap N p n) SC (tableOf x)
+            (tableFeasible_tableOf x).2 (tableFeasible_tableOf x).1).symm
+      rw [hcast]
+      exact feasibleTable_stationary_mass (genBlockCap N p n) SC (tableOf x)
+        (tableFeasible_tableOf x).2 (tableFeasible_tableOf x).1
+        (blockCapSum N p n hsum)
+    rw [hchain, genStatMass_eq_stationaryForm cfgN (tableOf x)]
+    have e1 : (∏ i : Fin p, (Nat.factorial (genBlockCap N p n i) : Rat))
+        = ∏ i : Fin p, (Nat.factorial (cfgN.n i) : Rat) := by
+      refine Finset.prod_congr rfl (fun i _ => ?_)
+      rw [genBlockCap_card N p n hsum i]
+    have e2 : (∏ j : Fin p, (Nat.factorial ((colorPartition SC j).card) : Rat))
+        = ∏ j : Fin p, (Nat.factorial ((colorPartition cfgN.color j).card) : Rat) := by
+      refine Finset.prod_congr rfl (fun j _ => ?_)
+      have e2a : (colorPartition SC j).card = genBlockCap N p n j :=
+        gen_colorPartition_obsAlloc_card N p n hsum d0 j
+      rw [e2a, genBlockCap_card N p n hsum j]
+      have e : (colorPartition cfgN.color j).card = n j :=
+        (genColorCount_eq_colorPartition cfgN j).symm.trans (hsz' j)
+      rw [e]
+    rw [e1, e2]
+  -- Step 5: pointwise, the readout minus the stationary margin.
+  have hpoint : ∀ x : @GenericQuotient.ReachObs
+      (Allocation N p (genBlockCap N p n))
+      (Fin p × Fin p → Int) (signedHist SC),
+      |Dist.mass
+          (@tableLaw N p p (genBlockCap N p n) SC
+            (genTableSteps (genBlockCap N p n) seq)
+            (Dist.pointMass (tableObs (genDiagTable_feas N p n hsum d0)))) x -
+        Dist.mass (histStationary N p p (genBlockCap N p n)
+          (blockCapSum N p n hsum) SC) x| =
+        |tableProb (genExecTableLaw (genBlockCap N p n) seq [(genDiagTable N p n, 1)]) x -
+          genStatMass cfgN (tableOf x)| := by
+    intro x
+    rw [← hrep.2.2 x, hstatmass x]
+  -- Step 6: the carrier TV equals the half-sum form.  The LHS carries the
+  -- goal's stored `Dist.tv` carrier (the `genBlockCap` capacity) and the goal's
+  -- stored instance (`hFI_G`) and `tableLaw` color (`SC`), all explicit, so the
+  -- rewrite matches the restated goal.
+  have htv : @Dist.tv
+      (@GenericQuotient.ReachObs
+        (Allocation N p (genBlockCap N p n))
+        (Fin p × Fin p → Int) (signedHist SC))
+      hFI_G
+      (@tableLaw N p p (genBlockCap N p n) SC
+        (genTableSteps (genBlockCap N p n) seq)
+        (Dist.pointMass (tableObs (genDiagTable_feas N p n hsum d0))))
+      (histStationary N p p (genBlockCap N p n)
+        (blockCapSum N p n hsum) SC)
+      = (1 / 2 : Rat) * ∑ x : @GenericQuotient.ReachObs
+          (Allocation N p (genBlockCap N p n))
+          (Fin p × Fin p → Int) (signedHist SC),
+        |tableProb (genExecTableLaw (genBlockCap N p n) seq [(genDiagTable N p n, 1)]) x -
+          genStatMass cfgN (tableOf x)| := by
+    simp only [Dist.tv, vectorTV]
+    congr 1
+    exact Finset.sum_congr rfl (fun x _ => hpoint x)
+  -- Step 7: the stationary masses sum to 1.
+  have hnorm : ∑ x : @GenericQuotient.ReachObs
+      (Allocation N p (genBlockCap N p n))
+      (Fin p × Fin p → Int) (signedHist SC),
+      genStatMass cfgN (tableOf x) = 1 := by
+    have h1 : ∑ x : @GenericQuotient.ReachObs
+        (Allocation N p (genBlockCap N p n))
+        (Fin p × Fin p → Int) (signedHist SC),
+        genStatMass cfgN (tableOf x)
+        = ∑ x : @GenericQuotient.ReachObs
+          (Allocation N p (genBlockCap N p n))
+          (Fin p × Fin p → Int) (signedHist SC),
+          Dist.mass (histStationary N p p (genBlockCap N p n)
+            (blockCapSum N p n hsum) SC) x :=
+      Finset.sum_congr rfl (fun x _ => (hstatmass x).symm)
+    rw [h1]
+    exact Dist.sum_mass _
+  -- Step 8: carrier→LIST conversion.
+  have hcarrier : ∑ x : @GenericQuotient.ReachObs
+      (Allocation N p (genBlockCap N p n))
+      (Fin p × Fin p → Int) (signedHist SC),
+      |tableProb (genExecTableLaw (genBlockCap N p n) seq [(genDiagTable N p n, 1)]) x -
+        genStatMass cfgN (tableOf x)|
+      = ((genExecTableLaw (genBlockCap N p n) seq [(genDiagTable N p n, 1)]).map
+          (fun row => |row.2 - genStatMass cfgN row.1|)).sum
+        + 1 - ((genExecTableLaw (genBlockCap N p n) seq [(genDiagTable N p n, 1)]).map
+          (fun row => genStatMass cfgN row.1)).sum :=
+    gen_listSum_carrier_eq (FI := hFI_G) (DEQ := hDEQ_G)
+      (genStatMass cfgN)
+      (genExecTableLaw (genBlockCap N p n) seq [(genDiagTable N p n, 1)])
+      hrep.1 hrep.2.1 (fun T => genStatMass_nonneg cfgN T) hnorm
+  -- Step 9: identify the start table with the diagonal, then assemble.
+  have ht0 : t0 = genDiagTable N p n := by
+    funext i j
+    rw [hdiag i j]
+    simp only [genDiagTable]
+    rw [← genBlockCap_card N p n hsum i]
+  rw [htv, hcarrier]
+  simp only [genHistTVExec, ht0]
+  rw [show cfgN.n = n from rfl]
+  rw [← gen_execTableLaw_congr_cap (genBlockCap_card N p n hsum)
+    seq [(genDiagTable N p n, 1)]]
+
+/-- **Operational soundness** (repair directive 1, operator review 2026-12-11
+§1): for **every** candidate that passes the repaired feasibility predicate,
+the deck-level total variation of the candidate's *literal* physical kernel
+`genPhysicalKernel` — its ordered exchange list followed by its terminal
+riffles, from the declared start deck — is at most the candidate's own
+certified budget.  The soundness frame is extracted from `genFeasible` itself
+(`genFeasible_frame`), the certificate's ReachObs instances are constructed
+locally, the deck certificate is instantiated at the candidate's actual
+exchanges, and the bridge `gen_histTV_cert_eq` rewrites its histogram term to
+the executable budget term `genHistTVExec`.  No externally supplied budget,
+frame hypothesis, or axiom enters: the bound is the candidate-specific
+`genCertifiedBudget`. -/
+theorem gen_feasible_tv_le_budget (cfg : GenConfig)
+    (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (d0 : Deck cfg.N) (c : GenCandidate cfg.p) {maxLen maxK maxR : Nat} {eps : Rat}
+    (hc : genFeasible cfg t0 maxLen maxK maxR eps c) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d0) (genPhysicalKernel cfg c))
+      (GSR.uniformDist (Deck cfg.N)) ≤ genCertifiedBudget cfg t0 c := by
+  obtain ⟨N, p, n, cCol, color, hsum⟩ := cfg
+  -- The frame's `pc` half identifies the color index type with the pile index
+  -- type; substitute (with `cCol` on the right, the side `subst` eliminates) so
+  -- the certificate's `Fin p × Fin p` table products and the configuration's
+  -- coincide syntactically.
+  have hpc : p = cCol := ((genFeasible_frame hc).pc).symm
+  subst hpc
+  -- The frame's other two halves, transported off `genFrameIdx` by structure
+  -- eta (`genFrameIdx _ j` is definitionally `j` once `pc` is substituted).
+  have hsz : ∀ j : Fin p,
+      genColorCount { N := N, p := p, n := n, c := p, color := color, hsum := hsum } j = n j :=
+    fun j => (genFeasible_frame hc).sizes j
+  have hdiag : ∀ i j : Fin p, t0 i j = if i = j then n i else 0 :=
+    fun i j => (genFeasible_frame hc).diag i j
+  classical
+  -- The certificate's ReachObs instances at the block capacities, constructed
+  -- locally — no external assumptions.
+  set_option linter.style.haveILetI false in
+  letI hNE : Nonempty (Allocation N p (fun i => (blockCap N p n i).card)) :=
+    nonemptyOfSumCapacities N p (fun i => (blockCap N p n i).card) (blockCapSum N p n hsum)
+  set_option linter.style.haveILetI false in
+  letI hFI : Fintype (@GenericQuotient.ReachObs
+      (Allocation N p (fun i => (blockCap N p n i).card))
+      (Fin p × Fin p → Int)
+      (signedHist (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val)) :=
+    Fintype.ofSurjective
+      (histObserve N p p (fun i => (blockCap N p n i).card)
+        (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val)
+      (GenericQuotient.observe_surjective
+        (signedHist (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val))
+  set_option linter.style.haveILetI false in
+  letI hDEQ : DecidableEq (@GenericQuotient.ReachObs
+      (Allocation N p (fun i => (blockCap N p n i).card))
+      (Fin p × Fin p → Int)
+      (signedHist (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d0).val)) :=
+    fun a b => Classical.propDecidable (a = b)
+  -- The deck certificate instantiated at the candidate's literal exchanges.
+  have hcert := arbitraryPile_deck_certificate N p n hsum c.r (fun _ => 1)
+    (fun _ => zero_le_one) 1 zero_le_one d0 (genPairExchanges N p n c.seq)
+  -- The bridge: the certificate's histogram term is the executable budget term.
+  have hbridge := gen_histTV_cert_eq N p n hsum color t0 d0 c.seq hsz hdiag
+  -- Term-level composition (no `rw` against the mixed certificate term, whose
+  -- goal would not be type-correct at implicit transparency).
+  have hfinal : Dist.tv
+      (FiniteKernel.apply (Dist.pointMass d0)
+        (genPhysicalKernel { N := N, p := p, n := n, c := p, color := color, hsum := hsum } c))
+      (GSR.uniformDist (Deck N))
+      ≤ pileTelescopeBound p n (fun i => 2 ^ c.r i) +
+        genHistTVExec { N := N, p := p, n := n, c := p, color := color, hsum := hsum } t0 c.seq :=
+    hcert.trans (add_le_add le_rfl hbridge.le)
+  rw [show genCertifiedBudget { N := N, p := p, n := n, c := p, color := color, hsum := hsum } t0 c
+      = genTelescope n c.r
+        + genHistTVExec { N := N, p := p, n := n, c := p, color := color, hsum := hsum } t0 c.seq
+      from rfl]
+  rw [genTelescope_eq]
+  exact hfinal
+
+/-- **Operational soundness, strict form** (C4): every feasible candidate's
+literal physical kernel drives the deck from any start to total variation
+strictly below the threshold `eps`. -/
+theorem gen_feasible_tv_lt (cfg : GenConfig)
+    (t0 : Fin cfg.p → Fin cfg.c → Nat)
+    (d0 : Deck cfg.N) (c : GenCandidate cfg.p) {maxLen maxK maxR : Nat} {eps : Rat}
+    (hc : genFeasible cfg t0 maxLen maxK maxR eps c) :
+    Dist.tv (FiniteKernel.apply (Dist.pointMass d0) (genPhysicalKernel cfg c))
+      (GSR.uniformDist (Deck cfg.N)) < eps :=
+  (gen_feasible_tv_le_budget cfg t0 d0 c hc).trans_lt hc.2.2.2.2
 
 end PhysicalSoundness
 
