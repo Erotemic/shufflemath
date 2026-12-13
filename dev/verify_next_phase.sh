@@ -151,6 +151,8 @@ lake build \
   Shufflemath.FiniteDeck.HistogramProtocol \
   Shufflemath.FiniteDeck.WitnessSixCard \
   Shufflemath.FiniteDeck.WitnessSelection \
+  Shufflemath.FiniteDeck.GeneralOptimizer \
+  Shufflemath.FiniteDeck.GeneralSearch \
   Shufflemath.FiniteDeck.HeterogeneousSchedule \
   Shufflemath.FiniteDeck.SignedPairSpectrum \
   Shufflemath.FiniteDeck.SignedPairEigenfunction \
