@@ -154,6 +154,7 @@ lake build \
   Shufflemath.FiniteDeck.GeneralOptimizer \
   Shufflemath.FiniteDeck.GeneralSearch \
   Shufflemath.FiniteDeck.BalancedPeriodic \
+  Shufflemath.FiniteDeck.PositiveMinorization \
   Shufflemath.FiniteDeck.HeterogeneousSchedule \
   Shufflemath.FiniteDeck.SignedPairSpectrum \
   Shufflemath.FiniteDeck.SignedPairEigenfunction \

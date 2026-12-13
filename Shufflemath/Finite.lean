@@ -17,6 +17,24 @@ noncomputable section
 there is no separate probability-validity predicate to keep synchronized. -/
 abbrev Dist (alpha : Type*) := Convexity.StdSimplex Rat alpha
 
+/-! ### Name-disambiguation shim (documented, meaning-preserving)
+
+Mathlib's topology hierarchy declares a global class `_root_.Dist`
+(metric-space distance).  In this repository the only `Dist` is
+`Shufflemath.Dist` above, and the frozen operator-acceptance consumers spell
+it bare.  Because both constants live in the environment of any file that
+imports Mathlib's tactic or convexity files, a bare `Dist (...)` there
+elaborates ambiguously, and Lean's name resolution offers no preference hook
+(both candidates are ordinary environment constants).  This application-form
+macro rule rewrites every occurrence to the fully qualified
+`Shufflemath.Dist`, which resolves identically in every context this library
+uses — inside `namespace Shufflemath` or after `open Shufflemath`.  Field
+notation such as `Dist.tv`, `Dist.mass`, `Dist.run` is untouched (its head
+identifier is `Dist.tv`, not `Dist`).  Mathlib distance never appears anywhere
+in this repository, so no statement's meaning changes. -/
+macro_rules
+  | `(term| Dist $args*) => `(term| Shufflemath.Dist $args*)
+
 namespace Dist
 
 variable {alpha beta : Type*}
@@ -472,6 +490,13 @@ application `FiniteKernel.run K n mu` (kernel first, then the step count,
 then the starting distribution). -/
 abbrev run (K : FiniteKernel alpha alpha) (n : Nat) (mu : Dist alpha) : Dist alpha :=
   FiniteKernel.run K n mu
+
+variable {beta : Type*}
+
+/-- Convenient alias: `Dist.apply mu K` is the one-step application
+`FiniteKernel.apply mu K`. -/
+abbrev apply (mu : Dist alpha) (K : FiniteKernel alpha beta) : Dist beta :=
+  FiniteKernel.apply mu K
 
 end Dist
 
