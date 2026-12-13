@@ -153,6 +153,7 @@ lake build \
   Shufflemath.FiniteDeck.WitnessSelection \
   Shufflemath.FiniteDeck.GeneralOptimizer \
   Shufflemath.FiniteDeck.GeneralSearch \
+  Shufflemath.FiniteDeck.BalancedPeriodic \
   Shufflemath.FiniteDeck.HeterogeneousSchedule \
   Shufflemath.FiniteDeck.SignedPairSpectrum \
   Shufflemath.FiniteDeck.SignedPairEigenfunction \

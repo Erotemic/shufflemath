@@ -463,6 +463,18 @@ theorem run_compPow (n : Nat) (K : FiniteKernel alpha alpha) (mu : Dist alpha) :
 
 end FiniteKernel
 
+namespace Dist
+
+variable {alpha : Type*}
+
+/-- Convenient dot-notation alias: `Dist.run K n mu` is the iterated
+application `FiniteKernel.run K n mu` (kernel first, then the step count,
+then the starting distribution). -/
+abbrev run (K : FiniteKernel alpha alpha) (n : Nat) (mu : Dist alpha) : Dist alpha :=
+  FiniteKernel.run K n mu
+
+end Dist
+
 /-- The independent (tensor) product distribution: draw `a` from `μ`, then `b`
 from `ν`.  A valid probability law (total mass 1) because the total factors as
 `(∑_a μ a)·(∑_b ν b) = 1·1`.  This is the missing F4.2/F4.3 machinery for

@@ -76,6 +76,7 @@ public import Shufflemath.FiniteDeck.WitnessSixCard
 public import Shufflemath.FiniteDeck.WitnessSelection
 public import Shufflemath.FiniteDeck.GeneralOptimizer
 public import Shufflemath.FiniteDeck.GeneralSearch
+public import Shufflemath.FiniteDeck.BalancedPeriodic
 public import Shufflemath.FiniteDeck.FiberTransposition
 public import Shufflemath.FiniteDeck.HeterogeneousSchedule
 public import Shufflemath.FiniteDeck.UniformExchange
