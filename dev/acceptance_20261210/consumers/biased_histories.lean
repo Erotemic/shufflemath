@@ -47,7 +47,7 @@ machinery, so no value of this type can be compiled; the type, value, and
 contract are unchanged. -/
 noncomputable example (pList : List (Fin a → Rat))
     (hp : ∀ p ∈ pList, (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1) (N : Nat) (hn : 0 < N) :
-    Dist (Equiv.Perm (Fin N)) :=
+    Shufflemath.Dist (Equiv.Perm (Fin N)) :=
   biasedMultiRankLaw ha pList hp N hn
 
 /-- **O1 — collision product.**  The pair-collision probability is the product

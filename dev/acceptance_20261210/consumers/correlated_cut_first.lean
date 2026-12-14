@@ -46,7 +46,7 @@ def w1010 : Fin 4 → Fin 2 := fun i => if i.val % 2 = 0 then 1 else 0
 def w0101 : Fin 4 → Fin 2 := fun i => if i.val % 2 = 1 then 1 else 0
 
 /-- The 2+2 instance of the correlated cut-first word law. -/
-def cf22Law : Dist (Fin 4 → Fin 2) :=
+def cf22Law : Shufflemath.Dist (Fin 4 → Fin 2) :=
   cutFirstWordLaw 2 2 (1 / 2) (3 / 4) (by decide) (by decide)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 

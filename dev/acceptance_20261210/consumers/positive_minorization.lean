@@ -64,7 +64,7 @@ theorem c_kernel_ge (N a : Nat) (hn : 0 < N) (ha : N ≤ a) (eta : Rat)
 /-- **O3 — TV contraction.**  Repeated blocks contract the TV distance to the
 uniform at rate `(1 - alpha)`. -/
 theorem c_contraction (N a : Nat) (hn : 0 < N) (ha : N ≤ a) (eta : Rat)
-    (heta : 0 < eta ∧ eta ≤ 1) (t : Nat) (mu : Dist (Deck N)) :
+    (heta : 0 < eta ∧ eta ≤ 1) (t : Nat) (mu : Shufflemath.Dist (Deck N)) :
     Dist.tv (Dist.run (minorizationMixture N a eta hn ha heta) t mu)
         (GSR.uniformDist (Deck N)) ≤
       (1 - minorizationAlpha N a eta) ^ t *
