@@ -78,6 +78,7 @@ public import Shufflemath.FiniteDeck.GeneralOptimizer
 public import Shufflemath.FiniteDeck.GeneralSearch
 public import Shufflemath.FiniteDeck.BalancedPeriodic
 public import Shufflemath.FiniteDeck.PositiveMinorization
+public import Shufflemath.FiniteDeck.RobustControl
 public import Shufflemath.FiniteDeck.FiberTransposition
 public import Shufflemath.FiniteDeck.HeterogeneousSchedule
 public import Shufflemath.FiniteDeck.UniformExchange
