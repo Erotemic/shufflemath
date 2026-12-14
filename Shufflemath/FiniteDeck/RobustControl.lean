@@ -8,9 +8,12 @@ module
 public import Shufflemath.Finite
 public import Shufflemath.GSR
 public import Shufflemath.TotalVariation
+public import Shufflemath.KernelReset
 public import Shufflemath.FiniteDeck.TwoPile
 public import Shufflemath.FiniteDeck.PositionAction
 public import Shufflemath.FiniteDeck.ExactTV
+public import Shufflemath.FiniteDeck.EulerianBridge
+public import Shufflemath.FiniteDeck.BinaryStableSort
 public import Mathlib.Tactic
 
 @[expose] public section
@@ -28,8 +31,13 @@ a small positive-size nontrivial physical control with `N=4`, split `2/2`,
 `2/2` split, then `r=s=4` binary riffles per pile.
 
 The ACTUAL TV is pinned at its exact oracle-confirmed value `1/3` (not a
-bound), and the product certificate is `1123/3072 < 2/5`.  Recovery by
-appended direct full-deck fair GSR gives a uniform row bound.
+bound), and the product certificate is `1123/3072 < 2/5`.  Recovery appends an
+**actual finite fair GSR** — the permutation-action kernel of
+`BinaryStableSort.pullLaw 4 2` — whose rows sit at exact TV `1/2` from
+uniform (the independently verified N=4 pins `1/2`, `9/32`, `37/256`,
+`149/2048` at `a = 2, 4, 8, 16`); the recovery bound `δ = 1/2` goes through
+`KernelReset.apply_tv_of_row_bound`, and a typed control forbids
+re-substituting the old perfect uniform reset.
 
 ### Design notes
 
@@ -107,9 +115,19 @@ noncomputable def robustFourCardKernel : FiniteKernel (Deck 4) (Deck 4) :=
   fun x => FiniteKernel.run (robustRiffleKernel 1) 4
     (FiniteKernel.run (robustRiffleKernel 0) 4 (robustExchangeKernel x))
 
-/-- The full-deck fair GSR for `N=4` (used for recovery). -/
+/-- **The `a`-label fair full-deck GSR family for `N=4`** (repaired kernel):
+the permutation-action kernel of the `a`-label stable-sort pull law
+`BinaryStableSort.pullLaw 4 a`.  This applies an actual finite GSR shuffle to
+the *current* deck arrangement — it is not a reset to a fresh uniform sample. -/
+noncomputable def fairFullDeckGSR4Labels (a : Nat) (ha : 0 < a) :
+    FiniteKernel (Deck 4) (Deck 4) :=
+  permutationActionKernel (BinaryStableSort.pullLaw 4 a ha (by norm_num))
+
+/-- **The full-deck fair GSR for `N=4`** (used for recovery): the fair binary
+(`a = 2`) instance of `fairFullDeckGSR4Labels` — an actual finite GSR
+permutation-action kernel, not the perfect uniform reset it replaces. -/
 noncomputable def fairFullDeckGSR4 : FiniteKernel (Deck 4) (Deck 4) :=
-  permutationActionKernel (GSR.uniformDist (Deck 4))
+  fairFullDeckGSR4Labels 2 (by norm_num)
 
 /-- The product TV for the two independent pile-riffle chains (Eulerian-bridge
 value). -/
@@ -156,28 +174,25 @@ theorem robust_certificate_valid : (1 / 3 : Rat) ≤ robustProductCertificate :=
   norm_num
 
 /-!
-### Recovery by appended direct full-deck fair GSR
+### Recovery by appended actual finite fair GSR (defect repair)
 
-The recovery theorem states that there is a uniform row bound `δ < 1` for the
-appended fair GSR, and hence a one-step certified TV bound for the composed
-protocol from every start.
+The recovery kernel previously used here,
+`permutationActionKernel (GSR.uniformDist (Deck 4))`, was a **perfect uniform
+reset**: left multiplication by the fixed deck is a bijection, so every row was
+exactly the uniform law and the "recovery" TV was `0`.  A perfect uniform
+reset does not certify a physical GSR operation, so per the operator directive
+it has been replaced by an actual finite GSR permutation-action kernel built
+from `BinaryStableSort.pullLaw`.
 
-The fair full-deck GSR `fairFullDeckGSR4 y` is the pushforward of the uniform
-law on `Deck 4` under left multiplication `p ↦ y * p`, which is a bijection;
-hence every row is exactly the uniform law (mass `1/24`), giving TV `0`.
+The repaired `fairFullDeckGSR4` is the permutation-action kernel of the fair
+binary (`a = 2`) stable-sort pull law.  Its rows are at exact positive TV from
+uniform — the independently verified N=4 pins are `1/2` at `a = 2`, `9/32` at
+`a = 4`, `37/256` at `a = 8`, and `149/2048` at `a = 16`, established through
+`EulerianBridge.localTV_eq_tv_pullLaw` and `decide`-verified scalar pins.  The
+recovery bound `δ = 1/2` goes through `KernelReset.apply_tv_of_row_bound`, and
+the typed control `fairFullDeckGSR4_ne_uniform_reset` makes re-substituting a
+perfect uniform reset fail the build.
 -/
-
-/-- **The fair full-deck GSR row is exactly the uniform law.**  Left
-multiplication by a fixed permutation is a bijection, so pushing the uniform
-law through it returns the uniform law. -/
-theorem fairFullDeckGSR4_apply_eq_uniform (y : Deck 4) :
-    fairFullDeckGSR4 y = GSR.uniformDist (Deck 4) := by
-  simp only [fairFullDeckGSR4, permutationActionKernel]
-  have hfun : (fun p : Deck 4 => Equiv.trans p y) = (Equiv.mulLeft y : Deck 4 → Deck 4) := by
-    funext p
-    rfl
-  rw [hfun]
-  exact GSR.map_bijective_uniformDist (Equiv.mulLeft y)
 
 /-- **The cardinality of `Deck 4`.** -/
 theorem card_deck_four : Fintype.card (Deck 4) = 24 := by
@@ -193,22 +208,117 @@ theorem mass_uniformDist_deck4 (σ : Deck 4) :
   rw [GSR.mass_uniformDist, card_deck_four]
   norm_num
 
-/-- **Every row of the fair full-deck GSR has uniform mass `1/24`.** -/
-theorem mass_fairFullDeckGSR4 (y σ : Deck 4) :
-    Dist.mass (fairFullDeckGSR4 y) σ = 1 / 24 := by
-  rw [fairFullDeckGSR4_apply_eq_uniform]
-  exact mass_uniformDist_deck4 σ
+/-- **Row TV invariance for the repaired kernel.**  Right multiplication by a
+fixed deck is a bijection of `Deck 4`, so the row TV of the permutation-action
+kernel equals the pull-law TV against the uniform law. -/
+theorem fair_gsr_row_tv_eq_pullLaw_tv (a : Nat) (ha : 0 < a) (y : Deck 4) :
+    Dist.tv (fairFullDeckGSR4Labels a ha y) (GSR.uniformDist (Deck 4))
+      = Dist.tv (BinaryStableSort.pullLaw 4 a ha (by norm_num))
+          (GSR.uniformDist (Deck 4)) := by
+  have hfun : (fun p : Deck 4 => Equiv.trans p y)
+      = (Equiv.mulLeft y : Deck 4 → Deck 4) := by
+    funext p
+    rfl
+  have hrow : fairFullDeckGSR4Labels a ha y
+      = (BinaryStableSort.pullLaw 4 a ha (by norm_num)).map
+          (Equiv.mulLeft y : Deck 4 → Deck 4) := by
+    simp only [fairFullDeckGSR4Labels, permutationActionKernel, hfun]
+  have hinv := Dist.tv_map_eq_injective
+    (BinaryStableSort.pullLaw 4 a ha (by norm_num))
+    (GSR.uniformDist (Deck 4))
+    (Equiv.mulLeft y : Deck 4 → Deck 4)
+    (Equiv.mulLeft y).injective
+  rw [GSR.map_bijective_uniformDist (Equiv.mulLeft y)] at hinv
+  rw [hrow]
+  exact hinv
 
-/-- **Applying any distribution to the (constant) fair full-deck GSR kernel
-yields the uniform law's mass profile:** every mass is `1/24`. -/
-theorem mass_apply_fairFullDeckGSR4 (μ : Dist (Deck 4)) (σ : Deck 4) :
-    Dist.mass (Dist.apply μ fairFullDeckGSR4) σ = 1 / 24 := by
-  rw [FiniteKernel.apply_mass]
-  simp only [mass_fairFullDeckGSR4]
-  rw [← Finset.sum_mul, Dist.sum_mass]
-  norm_num
+/-- **E.4 bridge instantiation.**  The row TV of the repaired kernel is the
+executable scalar `localTVNum 4 a / localTVDen 4 a`. -/
+theorem fair_gsr_row_tv_scalars (a : Nat) (ha : 0 < a) (y : Deck 4) :
+    Dist.tv (fairFullDeckGSR4Labels a ha y) (GSR.uniformDist (Deck 4))
+      = (localTVNum 4 a : Rat) / localTVDen 4 a := by
+  rw [fair_gsr_row_tv_eq_pullLaw_tv a ha y]
+  exact (localTV_eq_tv_pullLaw 4 a ha (by norm_num)).symm
 
-/-- **O4 — recovery by appended direct full-deck fair GSR.** -/
+/-! The `decide`-verified executable scalar pins behind the N=4 row-TV values. -/
+
+theorem localTVNum_four_two : localTVNum 4 2 = 384 := by decide
+theorem localTVDen_four_two : localTVDen 4 2 = 768 := by decide
+theorem localTVNum_four_four : localTVNum 4 4 = 3456 := by decide
+theorem localTVDen_four_four : localTVDen 4 4 = 12288 := by decide
+theorem localTVNum_four_eight : localTVNum 4 8 = 28416 := by decide
+theorem localTVDen_four_eight : localTVDen 4 8 = 196608 := by decide
+theorem localTVNum_four_sixteen : localTVNum 4 16 = 228864 := by decide
+theorem localTVDen_four_sixteen : localTVDen 4 16 = 3145728 := by decide
+
+/-- **O4 — exact row TV of the deployed appended fair GSR** (operator-verified
+pin `1/2` at `a = 2`). -/
+theorem fair_gsr_row_tv_a2 (y : Deck 4) :
+    Dist.tv (fairFullDeckGSR4 y) (GSR.uniformDist (Deck 4)) = 1 / 2 := by
+  have h := fair_gsr_row_tv_scalars 2 (by norm_num) y
+  rw [localTVNum_four_two, localTVDen_four_two] at h
+  norm_num at h
+  exact h
+
+/-- **O4 — exact row TV pin at `a = 4`** (operator-verified `9/32`). -/
+theorem fair_gsr_row_tv_a4 (y : Deck 4) :
+    Dist.tv (fairFullDeckGSR4Labels 4 (by norm_num) y)
+      (GSR.uniformDist (Deck 4)) = 9 / 32 := by
+  have h := fair_gsr_row_tv_scalars 4 (by norm_num) y
+  rw [localTVNum_four_four, localTVDen_four_four] at h
+  norm_num at h
+  exact h
+
+/-- **O4 — exact row TV pin at `a = 8`** (operator-verified `37/256`). -/
+theorem fair_gsr_row_tv_a8 (y : Deck 4) :
+    Dist.tv (fairFullDeckGSR4Labels 8 (by norm_num) y)
+      (GSR.uniformDist (Deck 4)) = 37 / 256 := by
+  have h := fair_gsr_row_tv_scalars 8 (by norm_num) y
+  rw [localTVNum_four_eight, localTVDen_four_eight] at h
+  norm_num at h
+  exact h
+
+/-- **O4 — exact row TV pin at `a = 16`** (operator-verified `149/2048`). -/
+theorem fair_gsr_row_tv_a16 (y : Deck 4) :
+    Dist.tv (fairFullDeckGSR4Labels 16 (by norm_num) y)
+      (GSR.uniformDist (Deck 4)) = 149 / 2048 := by
+  have h := fair_gsr_row_tv_scalars 16 (by norm_num) y
+  rw [localTVNum_four_sixteen, localTVDen_four_sixteen] at h
+  norm_num at h
+  exact h
+
+/-- **Typed control — the appended fair GSR is NOT a perfect uniform reset.**
+A kernel equal to the constant uniform law has every row TV `0`, but the
+repaired `fairFullDeckGSR4` has exact row TV `1/2`.  This theorem is provable
+only because the kernel is an actual finite GSR shuffle: substituting
+`permutationActionKernel (GSR.uniformDist (Deck 4))` (the perfect reset)
+again would make the `1/2` pin false and fail the build. -/
+theorem fairFullDeckGSR4_ne_uniform_reset :
+    fairFullDeckGSR4 ≠ fun _ => GSR.uniformDist (Deck 4) := by
+  intro h
+  have h2 : fairFullDeckGSR4 (1 : Deck 4) = GSR.uniformDist (Deck 4) := by
+    rw [h]
+  have hy := fair_gsr_row_tv_a2 (1 : Deck 4)
+  rw [h2] at hy
+  have h0 : Dist.tv (GSR.uniformDist (Deck 4)) (GSR.uniformDist (Deck 4)) = 0 :=
+    (Dist.tv_eq_zero _ _).mpr (fun _ => rfl)
+  rw [h0] at hy
+  exact (by norm_num : (0 : Rat) ≠ 1 / 2) hy
+
+/-- **Typed control — no nonpositive row bound exists.**  The old
+perfect-reset certificate `δ = 0` cannot be reused for the repaired kernel. -/
+theorem fair_gsr_no_zero_row_bound :
+    ¬ (∀ y : Deck 4,
+      Dist.tv (fairFullDeckGSR4 y) (GSR.uniformDist (Deck 4)) ≤ 0) := by
+  intro h
+  have hle := h (1 : Deck 4)
+  rw [fair_gsr_row_tv_a2] at hle
+  exact (by norm_num : ¬((1 / 2 : Rat) ≤ 0)) hle
+
+/-- **O4 — recovery by appended actual finite fair GSR.**  The appended fair
+GSR is a real finite shuffle with exact row TV `1/2` from uniform (not the
+perfect-reset `0`), so `KernelReset.apply_tv_of_row_bound` gives the one-step
+certified TV bound `1/2 < 1` for the composed protocol from every start. -/
 theorem robust_recovery :
     ∃ δ : Rat, δ < 1 ∧
       (∀ y : Deck 4,
@@ -217,34 +327,44 @@ theorem robust_recovery :
         Dist.tv (Dist.apply (Dist.pointMass x)
             (FiniteKernel.comp robustFourCardKernel fairFullDeckGSR4))
           (GSR.uniformDist (Deck 4)) ≤ δ) := by
-  use 0
-  constructor
-  · norm_num
-  · constructor
-    · -- For the fair GSR, the row is exactly uniform, so TV = 0.
-      intro y
-      rw [fairFullDeckGSR4_apply_eq_uniform]
-      rw [(Dist.tv_eq_zero _ _).mpr (fun σ => rfl)]
-    · -- For the composed protocol, `apply (pointMass x) (comp K L) = apply (K x) L`,
-      -- and every row of the appended fair GSR is uniform (mass 1/24), so the
-      -- composed law has the uniform mass profile and TV = 0.
-      intro x
-      have hmass : ∀ σ : Deck 4,
-          Dist.mass (Dist.apply (Dist.pointMass x)
-              (FiniteKernel.comp robustFourCardKernel fairFullDeckGSR4)) σ
-            = Dist.mass (GSR.uniformDist (Deck 4)) σ := by
-        intro σ
-        have hcomp :
-            Dist.apply (Dist.pointMass x)
-              (FiniteKernel.comp robustFourCardKernel fairFullDeckGSR4)
-              = Dist.apply (robustFourCardKernel x) fairFullDeckGSR4 := by
-          show FiniteKernel.apply (Dist.pointMass x)
-              (FiniteKernel.comp robustFourCardKernel fairFullDeckGSR4)
-            = FiniteKernel.apply (robustFourCardKernel x) fairFullDeckGSR4
-          rw [← FiniteKernel.apply_comp, FiniteKernel.apply_pointMass]
-        rw [hcomp, mass_apply_fairFullDeckGSR4]
-        exact (mass_uniformDist_deck4 σ).symm
-      rw [(Dist.tv_eq_zero _ _).mpr hmass]
+  use 1 / 2
+  refine ⟨by norm_num, ?_, ?_⟩
+  · intro y
+    exact (fair_gsr_row_tv_a2 y).le
+  · intro x
+    show Dist.tv (FiniteKernel.apply (Dist.pointMass x)
+        (FiniteKernel.comp robustFourCardKernel fairFullDeckGSR4))
+      (GSR.uniformDist (Deck 4)) ≤ 1 / 2
+    have hcomp :
+        FiniteKernel.apply (Dist.pointMass x)
+            (FiniteKernel.comp robustFourCardKernel fairFullDeckGSR4)
+          = FiniteKernel.apply (robustFourCardKernel x) fairFullDeckGSR4 := by
+      rw [← FiniteKernel.apply_comp, FiniteKernel.apply_pointMass]
+    rw [hcomp]
+    -- The constant uniform kernel applied to any distribution is uniform.
+    have hconst : FiniteKernel.apply (robustFourCardKernel x)
+        (fun _ => GSR.uniformDist (Deck 4)) = GSR.uniformDist (Deck 4) := by
+      apply Convexity.StdSimplex.ext
+      apply Finsupp.ext
+      intro σ
+      show Dist.mass (FiniteKernel.apply (robustFourCardKernel x)
+          (fun _ => GSR.uniformDist (Deck 4))) σ
+        = Dist.mass (GSR.uniformDist (Deck 4)) σ
+      rw [FiniteKernel.apply_mass]
+      show Finset.sum Finset.univ
+          (fun j => Dist.mass (robustFourCardKernel x) j *
+            Dist.mass (GSR.uniformDist (Deck 4)) σ)
+        = Dist.mass (GSR.uniformDist (Deck 4)) σ
+      rw [← Finset.sum_mul, Dist.sum_mass, one_mul]
+    -- Uniform row bound at the exact TV `1/2`, then the reset lemma.
+    have hrow : ∀ y : Deck 4,
+        Dist.tv (fairFullDeckGSR4 y)
+            ((fun _ => GSR.uniformDist (Deck 4)) y) ≤ 1 / 2 :=
+      fun y => (fair_gsr_row_tv_a2 y).le
+    have hbound := apply_tv_of_row_bound fairFullDeckGSR4
+      (fun _ => GSR.uniformDist (Deck 4)) (robustFourCardKernel x) (1 / 2) hrow
+    rw [hconst] at hbound
+    exact hbound
 
 /-!
 ### Single-step and iterated riffle mass
