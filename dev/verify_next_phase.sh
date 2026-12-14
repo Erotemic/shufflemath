@@ -165,6 +165,7 @@ lake build \
   Shufflemath.FiniteDeck.BLTVBounds \
   Shufflemath.FiniteDeck.ImperfectMixture \
   Shufflemath.FiniteDeck.IdealListIdentity \
+  Shufflemath.FiniteDeck.CorrelatedCutFirst \
   Shufflemath.BernoulliLaplaceSpectrum
 
 if [[ "${1:-}" == "--pair" ]]; then
