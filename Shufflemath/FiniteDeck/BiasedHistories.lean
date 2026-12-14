@@ -1,0 +1,1185 @@
+module
+
+public import Shufflemath.Finite
+public import Shufflemath.GSR
+public import Shufflemath.TotalVariation
+public import Mathlib.Tactic
+
+@[expose] public section
+
+namespace Shufflemath.FiniteDeck
+
+/-!
+# O1 — biased independent histories: multi-pass rank law, composition, and the
+collision union bound
+
+This module certifies the finite-model obligation O1 of goal
+`20261203162023-wiz03m`: biased independent label histories over T passes of
+**actual** stable sorts.
+
+* `histNum` / `histKey` — the newest-first lexicographic key of a card's
+  history (per-pass labels, newest pass most significant, stable index
+  tie-break), and `keyRankVal` / `keyRankEquiv` — the rank machinery for an
+  arbitrary injective natural-key function;
+* `histFoldPos` — the position fold of the **actual** pass sequence: each
+  `List.foldl` stage applies one real stable-sort pass (sort the current
+  positions by the fresh per-pass labels);
+* `histFold_eq_keyRank` — the composition identity: the fold of actual passes
+  equals the single-shot newest-first lexicographic rank;
+* `biasedHistoryLaw` — the iid history product law (per-card product of
+  per-pass label laws);
+* `biasedMultiRankLaw` / `biasedHistoryRankLaw` — the multi-pass rank law via
+  the actual-pass fold, resp. the single-shot lexicographic rank;
+  `biasedHistories_comp_pullLaw` proves them equal;
+* `biasedCollisionProd` / `biasedPairCollisionProb` — the per-pass coincidence
+  product `∏_t Σ_a p_t(a)²`, including zero-probability labels;
+* `biasedPairCollision_prob` — the fixed-pair collision probability under the
+  history law is exactly the collision product (independence, fiber sum);
+* `biasedRankLaw_tv_le_collision` — `TV(biasedMultiRankLaw, uniform) ≤
+  min 1 (choose(N,2) · collision)`: the good part of the rank law is exactly
+  uniform (card-relabeling equivariance on distinct histories), so the TV
+  reduces to the bad mass, and the bad event is union-bounded by the pair
+  collisions.
+-/
+
+open Finset
+
+section Basic
+
+variable {N T a : Nat}
+
+/-- The base-`a` history number of a card's label timeline
+`h i : Fin T → Fin a`: `∑_t (h i t).val * a^t` — the **newest** pass (largest
+`t`) is the most significant digit. -/
+def histNum (h : Fin N → Fin T → Fin a) (i : Fin N) : Nat :=
+  ∑ t : Fin T, (h i t).val * a ^ t.val
+
+/-- The full multi-pass key of card `i`: history number times deck size plus
+the card index — newest-first lexicographic order with stable index
+tie-break. -/
+def histKey (h : Fin N → Fin T → Fin a) (i : Fin N) : Nat :=
+  histNum h i * N + i.val
+
+/-- The set of cards whose `key` is strictly below card `i`'s. -/
+def keyBelowSet (N : Nat) (key : Fin N → Nat) (i : Fin N) : Finset (Fin N) :=
+  (Finset.univ : Finset (Fin N)).filter (fun k => key k < key i)
+
+/-- The rank of card `i` under the key function `key`: how many cards have a
+strictly smaller key. -/
+def keyRankVal (N : Nat) (key : Fin N → Nat) (i : Fin N) : Nat :=
+  (keyBelowSet N key i).card
+
+/-- The key comparison for the low-digit tie-break: for `x, y < M`,
+`d * M + x < e * M + y` iff `d < e` or (`d = e` and `x < y`). -/
+theorem natKey_cmp (M d e x y : Nat) (hx : x < M) (hy : y < M) :
+    d * M + x < e * M + y ↔ d < e ∨ (d = e ∧ x < y) := by
+  constructor
+  · intro h
+    rcases lt_trichotomy d e with hde | hde | hde
+    · exact Or.inl hde
+    · refine Or.inr ⟨hde, ?_⟩
+      subst hde
+      omega
+    · exfalso
+      have h1 : d * M ≥ (e + 1) * M := Nat.mul_le_mul_right M (by omega)
+      nlinarith
+  · rintro (hde | ⟨hde, hxy⟩)
+    · have h1 : d * M + x < (e + 1) * M := by nlinarith
+      have h2 : (e + 1) * M = e * M + M := by ring
+      nlinarith
+    · subst hde; omega
+
+/-- For `x, y < M`, `d * M + x = e * M + y` iff `d = e` and `x = y`. -/
+theorem natKey_eq (M d e x y : Nat) (hx : x < M) (hy : y < M) :
+    d * M + x = e * M + y ↔ d = e ∧ x = y := by
+  constructor
+  · intro h
+    have h1 : ¬ (d < e) := by
+      intro hde
+      have h2 : d * M + x < e * M + y := by
+        have h3 : d + 1 ≤ e := by omega
+        have h4 : (d + 1) * M ≤ e * M := Nat.mul_le_mul_right M h3
+        have h5 : (d + 1) * M = d * M + M := by ring
+        have h6 : d * M + x < d * M + M := by omega
+        have h7 : d * M + x < e * M := by omega
+        have h8 : e * M ≤ e * M + y := by omega
+        omega
+      omega
+    have h2 : ¬ (e < d) := by
+      intro hed
+      have h3 : e * M + y < d * M + x := by
+        have h4 : e + 1 ≤ d := by omega
+        have h5 : (e + 1) * M ≤ d * M := Nat.mul_le_mul_right M h4
+        have h6 : (e + 1) * M = e * M + M := by ring
+        have h7 : e * M + y < e * M + M := by omega
+        have h8 : e * M + y < d * M := by omega
+        have h9 : d * M ≤ d * M + x := by omega
+        omega
+      omega
+    have hde : d = e := by omega
+    have hxy : x = y := by subst hde; omega
+    exact ⟨hde, hxy⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+/-- The rank of an injective key is strictly order-reflecting. -/
+theorem keyRankVal_lt_of_key_lt (N : Nat) {key : Fin N → Nat}
+    (i j : Fin N) (hk : key i < key j) :
+    keyRankVal N key i < keyRankVal N key j := by
+  have hsub : keyBelowSet N key i ⊆ keyBelowSet N key j := by
+    intro k hk'
+    simp only [keyBelowSet, Finset.mem_filter, Finset.mem_univ, true_and] at hk' ⊢
+    exact lt_trans hk' hk
+  have him : i ∈ keyBelowSet N key j := by
+    simp only [keyBelowSet, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact hk
+  have him2 : i ∉ keyBelowSet N key i := by
+    simp only [keyBelowSet, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact lt_irrefl _
+  have hssub : keyBelowSet N key i ⊂ keyBelowSet N key j :=
+    Finset.ssubset_iff_of_subset hsub |>.mpr ⟨i, him, him2⟩
+  exact Finset.card_lt_card hssub
+
+/-- An injective key has injective ranks. -/
+theorem keyRankVal_injective (N : Nat) {key : Fin N → Nat}
+    (hinj : Function.Injective key) (i j : Fin N)
+    (h : keyRankVal N key i = keyRankVal N key j) : i = j := by
+  by_contra hne
+  have hkey : key i ≠ key j := fun hh => hne (hinj hh)
+  rcases lt_trichotomy (key i) (key j) with hk | hk | hk
+  · have : keyRankVal N key i < keyRankVal N key j :=
+      keyRankVal_lt_of_key_lt N i j hk
+    omega
+  · exact hne (hinj hk)
+  · have : keyRankVal N key j < keyRankVal N key i :=
+      keyRankVal_lt_of_key_lt N j i hk
+    omega
+
+/-- The rank of an injective key is below `N`. -/
+theorem keyRankVal_lt (N : Nat) {key : Fin N → Nat} (i : Fin N) :
+    keyRankVal N key i < N := by
+  have him : i ∉ keyBelowSet N key i := by
+    simp only [keyBelowSet, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact lt_irrefl _
+  have hssub : keyBelowSet N key i ⊂ (Finset.univ : Finset (Fin N)) :=
+    Finset.ssubset_iff_of_subset (Finset.subset_univ _) |>.mpr
+      ⟨i, Finset.mem_univ i, him⟩
+  have hcardU : (Finset.univ : Finset (Fin N)).card = N := Finset.card_fin N
+  have hcard : (keyBelowSet N key i).card < (Finset.univ : Finset (Fin N)).card :=
+    Finset.card_lt_card hssub
+  have hcardN : (keyBelowSet N key i).card < N := by omega
+  exact hcardN
+
+/-- The sorted-key permutation of an injective natural key. -/
+noncomputable def keyRankEquiv (N : Nat) {key : Fin N → Nat}
+    (hinj : Function.Injective key) : Equiv.Perm (Fin N) :=
+  Equiv.ofBijective (fun i => Fin.mk (keyRankVal N key i) (keyRankVal_lt N i))
+    ⟨by
+      intro i j hij
+      exact keyRankVal_injective N hinj i j (congrArg Fin.val hij),
+      Finite.surjective_of_injective (by
+        intro i j hij
+        exact keyRankVal_injective N hinj i j (congrArg Fin.val hij))⟩
+
+end Basic
+
+section Helpers
+
+variable {N T a : Nat}
+
+/-- Product interchange over a pi type with per-coordinate factors:
+`∑_h ∏_i G i (h i) = ∏_i ∑_x G i x`. -/
+theorem sum_pi_factor {ι V : Type*} [Fintype ι] [DecidableEq ι] [Fintype V]
+    (G : ι → V → Rat) :
+    (∑ h : ι → V, ∏ i, G i (h i)) = ∏ i, ∑ x : V, G i x := by
+  have huniv : (Finset.univ : Finset (ι → V)) =
+      Fintype.piFinset (fun _ : ι ↦ Finset.univ) :=
+    (Finset.eq_univ_of_forall fun h =>
+      Fintype.mem_piFinset.mpr fun _ => Finset.mem_univ _)
+  rw [huniv]
+  rw [Finset.sum_prod_piFinset]
+
+/-- The diagonal indicator trick: `∑_g 1[x = g] * 1[y = g] = 1[x = y]`. -/
+theorem diag_indicator (V : Type*) [Fintype V] [DecidableEq V] (x y : V) :
+    (∑ g : V, (if x = g then (1 : Rat) else 0) * (if y = g then 1 else 0))
+      = (if x = y then 1 else 0) := by
+  by_cases h : x = y
+  · subst h
+    have hid : (∑ g : V, (if x = g then (1 : Rat) else 0) * (if x = g then 1 else 0))
+        = ∑ g : V, (if x = g then (1 : Rat) else 0) :=
+      Finset.sum_congr rfl (fun g _ => by
+        by_cases h1 : x = g <;> simp [h1])
+    rw [hid, Finset.sum_ite_eq Finset.univ x (fun _ => (1 : Rat))]
+    simp
+  · have hz : ∀ g : V, (if x = g then (1 : Rat) else 0) * (if y = g then 1 else 0) = 0 := by
+      intro g
+      by_cases h1 : x = g
+      · have h2 : ¬ (y = g) := fun hh => h (h1.trans hh.symm)
+        simp [h1, h2]
+      · simp [h1]
+    have hsum : (∑ g : V, (if x = g then (1 : Rat) else 0) * (if y = g then 1 else 0)) = 0 :=
+      Finset.sum_eq_zero (fun g _ => hz g)
+    rw [hsum]
+    by_cases hxy : x = y
+    · exact (h hxy).elim
+    · simp [hxy]
+
+/-- The count of `Fin N` elements with value below `i.val` is `i.val`
+(GSRF42 `rankVal_a1` pattern). -/
+theorem card_fin_lt (N : Nat) (i : Fin N) :
+    ((Finset.univ : Finset (Fin N)).filter (fun k => k.val < i.val)).card = i.val := by
+  have hinj : Function.Injective (Fin.val : Fin N → ℕ) := fun x y h => Fin.ext h
+  have himg : ((Finset.univ : Finset (Fin N)).filter (fun k => k.val < i.val)).image
+      Fin.val = Finset.range i.val := by
+    apply Finset.ext
+    intro k
+    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
+      Finset.mem_range]
+    constructor
+    · rintro ⟨j, hj, rfl⟩
+      exact hj
+    · rintro (hk : k < i.val)
+      exact ⟨⟨k, Nat.lt_trans hk i.isLt⟩, hk, rfl⟩
+  rw [← Finset.card_image_of_injective _ hinj, himg, Finset.card_range]
+
+/-- For an arbitrary key function, comparing ranks is the same as comparing keys. -/
+theorem keyRankVal_lt_iff (N : Nat) (key : Fin N → Nat) (i j : Fin N) :
+    keyRankVal N key i < keyRankVal N key j ↔ key i < key j := by
+  constructor
+  · intro h
+    by_contra hge
+    rcases lt_trichotomy (key i) (key j) with hk | hk | hk
+    · exact hge hk
+    · have hset : keyBelowSet N key i = keyBelowSet N key j := by
+        ext m
+        simp only [keyBelowSet, Finset.mem_filter, Finset.mem_univ, true_and]
+        rw [hk]
+      have hr : keyRankVal N key i = keyRankVal N key j := by
+        show (keyBelowSet N key i).card = (keyBelowSet N key j).card
+        rw [hset]
+      omega
+    · have : keyRankVal N key j < keyRankVal N key i := keyRankVal_lt_of_key_lt N j i hk
+      omega
+  · intro hk
+    exact keyRankVal_lt_of_key_lt N i j hk
+
+/-- Splitting the history number: the newest pass (index `Fin.last T`)
+contributes its digit at scale `a ^ T`, and the remaining passes form the
+history number of the restricted history. -/
+theorem histNum_succ (h : Fin N → Fin (T + 1) → Fin a) (i : Fin N) :
+    histNum h i = (h i (Fin.last T)).val * a ^ T
+      + histNum (fun j t => h j (Fin.castSucc t)) i := by
+  simp only [histNum]
+  rw [Fin.sum_univ_castSucc]
+  simp only [Fin.val_castSucc, Fin.val_last]
+  ring
+
+/-- The history number is strictly below `a ^ T` (base-`a` digit bound). -/
+theorem histNum_lt (ha : 0 < a) :
+    ∀ (M : Nat) (h : Fin N → Fin M → Fin a), ∀ i : Fin N, histNum h i < a ^ M := by
+  intro M
+  induction M with
+  | zero =>
+    intro h i
+    have hempty : (Finset.univ : Finset (Fin 0)) = ∅ :=
+      Finset.card_eq_zero.mp (by rw [Finset.card_univ, Fintype.card_fin])
+    rw [histNum, hempty, Finset.sum_empty]
+    simp
+  | succ M ih =>
+    intro h i
+    rw [histNum_succ h i]
+    calc (h i (Fin.last M)).val * a ^ M + histNum (fun j t => h j (Fin.castSucc t)) i
+        ≤ (a - 1) * a ^ M + histNum (fun j t => h j (Fin.castSucc t)) i := by
+          apply Nat.add_le_add_right
+          have hle : (h i (Fin.last M)).val ≤ a - 1 := by
+            have := (h i (Fin.last M)).isLt
+            omega
+          exact Nat.mul_le_mul_right _ hle
+      _ < (a - 1) * a ^ M + a ^ M := by
+          apply Nat.add_lt_add_left
+          exact ih _ _
+      _ = a * a ^ M := by
+          have h1 : (a - 1) * a ^ M + a ^ M = (a - 1 + 1) * a ^ M := by
+            rw [Nat.add_mul, Nat.one_mul]
+          have h2 : a - 1 + 1 = a := by omega
+          rw [h1, h2]
+      _ = a ^ (M + 1) := by
+          rw [Nat.mul_comm a (a ^ M), pow_succ]
+
+/-- The comparison step of the composition theorem: with the prefix rank
+comparison available (`hF1`), the pass-key comparison `dX * N + rk < dY * N + ri`
+is equivalent to the full-key comparison `(dX * a^M + Xk) * N + x < (dY * a^M + Xi) * N + y`,
+where `Xk, Xi < a^M` are the prefix history numbers. -/
+theorem histCmp_step (N M a : Nat) (x y rk ri Xk Xi dX dY : Nat)
+    (hx : x < N) (hy : y < N) (hrk : rk < N) (hri : ri < N)
+    (hXk : Xk < a ^ M) (hXi : Xi < a ^ M)
+    (hF1 : (rk < ri ↔ Xk * N + x < Xi * N + y)) :
+    (dX * N + rk < dY * N + ri)
+      ↔ ((dX * a ^ M + Xk) * N + x < (dY * a ^ M + Xi) * N + y) := by
+  have h1 : (dX * N + rk < dY * N + ri)
+      ↔ (dX < dY ∨ (dX = dY ∧ Xk * N + x < Xi * N + y)) := by
+    rw [natKey_cmp N dX dY rk ri hrk hri, hF1]
+  have h2 : ((dX * a ^ M + Xk) * N + x < (dY * a ^ M + Xi) * N + y)
+      ↔ ((dX * a ^ M + Xk < dY * a ^ M + Xi)
+        ∨ (dX * a ^ M + Xk = dY * a ^ M + Xi ∧ x < y)) :=
+    natKey_cmp N (dX * a ^ M + Xk) (dY * a ^ M + Xi) x y hx hy
+  have h3 : (dX * a ^ M + Xk < dY * a ^ M + Xi)
+      ↔ (dX < dY ∨ (dX = dY ∧ Xk < Xi)) :=
+    natKey_cmp (a ^ M) dX dY Xk Xi hXk hXi
+  have h4 : (dX * a ^ M + Xk = dY * a ^ M + Xi) ↔ (dX = dY ∧ Xk = Xi) :=
+    natKey_eq (a ^ M) dX dY Xk Xi hXk hXi
+  have h5 : (Xk * N + x < Xi * N + y) ↔ (Xk < Xi ∨ (Xk = Xi ∧ x < y)) :=
+    natKey_cmp N Xk Xi x y hx hy
+  rw [h1, h5, h2, h3, h4]
+  constructor
+  · rintro (hde | ⟨hde, hrest⟩)
+    · exact Or.inl (Or.inl hde)
+    · rcases hrest with hxk | ⟨hxk, hxy⟩
+      · exact Or.inl (Or.inr ⟨hde, hxk⟩)
+      · exact Or.inr ⟨⟨hde, hxk⟩, hxy⟩
+  · rintro (h | ⟨⟨hde, hxk⟩, hxy⟩)
+    · rcases h with hde | ⟨hde, hxk⟩
+      · exact Or.inl hde
+      · exact Or.inr ⟨hde, Or.inl hxk⟩
+    · exact Or.inr ⟨hde, Or.inr ⟨hxk, hxy⟩⟩
+
+end Helpers
+
+section Fold
+
+variable {N T a : Nat}
+
+/-- One actual stable-sort pass: sort the current positions `s` by the fresh
+per-pass labels `ℓ`. The new position of card `i` is the number of cards `j`
+whose pass key `(ℓ j).val * N + s j` is strictly smaller. -/
+def histPassStep (N : Nat) (ℓ : Fin N → Fin a) (s : Fin N → Nat) : Fin N → Nat :=
+  fun i => keyRankVal N (fun j => (ℓ j).val * N + s j) i
+
+/-- The pass key is injective when the current positions are injective and
+bounded by `N`. -/
+theorem histPassKey_injective (N : Nat) {ℓ : Fin N → Fin a} {s : Fin N → Nat}
+    (hs : ∀ i, s i < N) (hsinj : Function.Injective s) :
+    Function.Injective (fun j => (ℓ j).val * N + s j) := by
+  intro j j' hj
+  have h5 := (natKey_eq N (ℓ j).val (ℓ j').val (s j) (s j') (hs j) (hs j')).mp hj
+  exact hsinj h5.2
+
+/-- The position fold of the actual pass sequence: recursion on the number of
+passes, where each stage applies one real stable-sort pass with that pass's
+fresh labels. -/
+def histFoldPos (N a : Nat) : (T : Nat) → (Fin N → Fin T → Fin a) → Fin N → Nat
+  | 0, _h => fun i => i.val
+  | T + 1, h =>
+    histPassStep N (fun j => h j (Fin.last T))
+      (histFoldPos N a T (fun i t => h i (Fin.castSucc t)))
+
+/-- The folded positions are bounded by `N`. -/
+theorem histFoldPos_lt (N a : Nat) :
+    ∀ (M : Nat) (h : Fin N → Fin M → Fin a) (i : Fin N), histFoldPos N a M h i < N := by
+  intro M
+  induction M with
+  | zero => intro h i; exact i.isLt
+  | succ M ih =>
+    intro h i
+    simp only [histFoldPos, histPassStep]
+    exact keyRankVal_lt N i
+
+/-- The actual-pass fold is injective: each pass sorts by an injective key. -/
+theorem histFoldPos_injective (N a : Nat) :
+    ∀ (M : Nat) (h : Fin N → Fin M → Fin a),
+      Function.Injective (histFoldPos N a M h) := by
+  intro M
+  induction M with
+  | zero => intro h; exact fun i j hij => Fin.ext hij
+  | succ M ih =>
+    intro h
+    have hinj : Function.Injective (histFoldPos N a M (fun i t => h i (Fin.castSucc t))) :=
+      ih _
+    have hlt : ∀ i, histFoldPos N a M (fun i t => h i (Fin.castSucc t)) i < N :=
+      fun i => histFoldPos_lt N a M _ i
+    have hkey : Function.Injective (fun j => (h j (Fin.last M)).val * N
+        + histFoldPos N a M (fun i t => h i (Fin.castSucc t)) j) :=
+      histPassKey_injective N hlt hinj
+    intro i j hij
+    simp only [histFoldPos, histPassStep] at hij
+    exact keyRankVal_injective N hkey i j hij
+
+/-- Splitting the full key: the newest pass contributes its digit at scale
+`a ^ T`, and the remaining passes form the prefix key. -/
+theorem histKey_succ (h : Fin N → Fin (T + 1) → Fin a) (i : Fin N) :
+    histKey h i = ((h i (Fin.last T)).val * a ^ T
+      + histNum (fun j t => h j (Fin.castSucc t)) i) * N + i.val := by
+  simp only [histKey, histNum_succ h i]
+
+/-- The full multi-pass key is injective (history comparison or index
+tie-break). -/
+theorem histKey_injective (h : Fin N → Fin T → Fin a) :
+    Function.Injective (histKey h) := by
+  intro i j hij
+  have h1 := (natKey_eq N (histNum h i) (histNum h j) i.val j.val i.isLt j.isLt).mp hij
+  exact Fin.ext h1.2
+
+/-- **The composition identity**: the fold of the actual stable-sort passes
+equals the single-shot newest-first lexicographic rank. -/
+theorem histFold_eq_keyRank (ha : 0 < a) :
+    ∀ (M : Nat) (h : Fin N → Fin M → Fin a) (i : Fin N),
+      histFoldPos N a M h i = keyRankVal N (histKey h) i := by
+  intro M
+  induction M with
+  | zero =>
+    intro h i
+    have hnum0 : ∀ j : Fin N, histNum h j = 0 := by
+      intro j
+      have hempty : (Finset.univ : Finset (Fin 0)) = ∅ :=
+        Finset.card_eq_zero.mp (by rw [Finset.card_univ, Fintype.card_fin])
+      rw [histNum, hempty, Finset.sum_empty]
+    have hkey : histKey h = fun j => j.val := by
+      funext j
+      simp [histKey, hnum0]
+    rw [show histFoldPos N a 0 h = fun i => i.val from rfl, hkey]
+    show i.val = ((Finset.univ : Finset (Fin N)).filter (fun k => k.val < i.val)).card
+    exact (card_fin_lt N i).symm
+  | succ M ih =>
+    intro h i
+    have hfold : histFoldPos N a (M + 1) h i
+        = keyRankVal N (fun j => (h j (Fin.last M)).val * N
+            + keyRankVal N (histKey (fun i t => h i (Fin.castSucc t))) j) i := by
+      simp only [histFoldPos, histPassStep]
+      have hih : ∀ j, histFoldPos N a M (fun i t => h i (Fin.castSucc t)) j
+          = keyRankVal N (histKey (fun i t => h i (Fin.castSucc t))) j :=
+        fun j => ih _ j
+      simp only [hih]
+    rw [hfold]
+    have hset : keyBelowSet N (fun j => (h j (Fin.last M)).val * N
+        + keyRankVal N (histKey (fun i t => h i (Fin.castSucc t))) j) i
+        = keyBelowSet N (histKey h) i := by
+      ext k
+      simp only [keyBelowSet, Finset.mem_filter, Finset.mem_univ, true_and]
+      have hF1 : keyRankVal N (histKey (fun i t => h i (Fin.castSucc t))) k
+          < keyRankVal N (histKey (fun i t => h i (Fin.castSucc t))) i
+          ↔ histKey (fun i t => h i (Fin.castSucc t)) k
+            < histKey (fun i t => h i (Fin.castSucc t)) i :=
+        keyRankVal_lt_iff N _ k i
+      have hsplit : ∀ x : Fin N, histKey h x
+          = ((h x (Fin.last M)).val * a ^ M
+            + histNum (fun i t => h i (Fin.castSucc t)) x) * N + x.val :=
+        histKey_succ h
+      simp only [hsplit]
+      exact histCmp_step N M a k.val i.val
+        (keyRankVal N (histKey (fun i t => h i (Fin.castSucc t))) k)
+        (keyRankVal N (histKey (fun i t => h i (Fin.castSucc t))) i)
+        (histNum (fun i t => h i (Fin.castSucc t)) k)
+        (histNum (fun i t => h i (Fin.castSucc t)) i)
+        (h k (Fin.last M)).val (h i (Fin.last M)).val
+        k.isLt i.isLt (keyRankVal_lt N k) (keyRankVal_lt N i)
+        (histNum_lt ha M _ k) (histNum_lt ha M _ i) hF1
+    show (keyBelowSet N (fun j => (h j (Fin.last M)).val * N
+        + keyRankVal N (histKey (fun i t => h i (Fin.castSucc t))) j) i).card
+        = (keyBelowSet N (histKey h) i).card
+    rw [hset]
+
+end Fold
+
+section Laws
+
+variable {N T a : Nat}
+
+/-- The product law on histories: each card's history is drawn independently
+from the per-pass label laws, so the weight of a history table is
+`∏_i ∏_t laws t (h i t)`. -/
+def histLawMass (laws : Fin T → Fin a → Rat) (h : Fin N → Fin T → Fin a) : Rat :=
+  ∏ i : Fin N, ∏ t : Fin T, laws t (h i t)
+
+theorem histLawMass_nonneg (laws : Fin T → Fin a → Rat) (hnonneg : ∀ t x, 0 ≤ laws t x)
+    (h : Fin N → Fin T → Fin a) : 0 ≤ histLawMass laws h :=
+  Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun t _ => hnonneg t (h i t)
+
+/-- The history product law is normalized: the double interchange
+`∑_h ∏_i = ∏_i ∑_x` and `∑_x ∏_t = ∏_t ∑_y` collapses every factor to one. -/
+theorem histLawMass_total (laws : Fin T → Fin a → Rat) (htotal : ∀ t, ∑ x, laws t x = 1) :
+    ∑ h : Fin N → Fin T → Fin a, histLawMass laws h = 1 := by
+  have hfold : (∑ h : Fin N → Fin T → Fin a, histLawMass laws h)
+      = ∑ h : Fin N → Fin T → Fin a, ∏ i : Fin N, ∏ t : Fin T, laws t (h i t) :=
+    Finset.sum_congr rfl fun h _ => rfl
+  have h1 : (∑ h : Fin N → Fin T → Fin a, ∏ i : Fin N, ∏ t : Fin T, laws t (h i t))
+      = ∏ i : Fin N, ∑ x : Fin T → Fin a, ∏ t : Fin T, laws t (x t) :=
+    @sum_pi_factor (Fin N) (Fin T → Fin a) _ _ _ (fun i x => ∏ t : Fin T, laws t (x t))
+  rw [hfold, h1]
+  have h2 : (∑ x : Fin T → Fin a, ∏ t : Fin T, laws t (x t)) = 1 := by
+    have h3 : (∑ x : Fin T → Fin a, ∏ t : Fin T, laws t (x t))
+        = ∏ t : Fin T, ∑ y : Fin a, laws t y :=
+      @sum_pi_factor (Fin T) (Fin a) _ _ _ (fun t y => laws t y)
+    rw [h3]
+    simp [htotal]
+  rw [h2]
+  simp
+
+/-- The history product law as a `Dist`. -/
+noncomputable def histLaw (laws : Fin T → Fin a → Rat) (hnonneg : ∀ t x, 0 ≤ laws t x)
+    (htotal : ∀ t, ∑ x, laws t x = 1) : Dist (Fin N → Fin T → Fin a) :=
+  Dist.ofFun (histLawMass laws) (fun h => histLawMass_nonneg laws hnonneg h)
+    (histLawMass_total laws htotal)
+
+theorem mass_histLaw (laws : Fin T → Fin a → Rat) (hnonneg : ∀ t x, 0 ≤ laws t x)
+    (htotal : ∀ t, ∑ x, laws t x = 1) (h : Fin N → Fin T → Fin a) :
+    Dist.mass (histLaw laws hnonneg htotal) h = histLawMass laws h :=
+  Dist.mass_ofFun _ _ _ _
+
+/-- The permutation that the actual stable-sort fold applies: card `i` moves to
+its folded position. -/
+noncomputable def histPermOfFold (h : Fin N → Fin T → Fin a) : Equiv.Perm (Fin N) :=
+  Equiv.ofBijective (fun i => Fin.mk (histFoldPos N a T h i) (histFoldPos_lt N a T h i))
+    ⟨fun _i _j hij => histFoldPos_injective N a T h (congrArg Fin.val hij),
+     Finite.surjective_of_injective
+       (fun _i _j hij => histFoldPos_injective N a T h (congrArg Fin.val hij))⟩
+
+/-- The single-shot newest-first lexicographic rank permutation. -/
+noncomputable def histPermOfKey (h : Fin N → Fin T → Fin a) : Equiv.Perm (Fin N) :=
+  keyRankEquiv N (histKey_injective h)
+
+/-- **The composition identity at the permutation level**: the actual fold and
+the single-shot lexicographic rank are the same permutation. -/
+theorem histPermOfFold_eq (ha : 0 < a) (h : Fin N → Fin T → Fin a) :
+    histPermOfFold h = histPermOfKey h := by
+  apply Equiv.ext
+  intro i
+  have h1 : (histPermOfFold h) i
+      = Fin.mk (histFoldPos N a T h i) (histFoldPos_lt N a T h i) := rfl
+  have h2 : (histPermOfKey h) i
+      = Fin.mk (keyRankVal N (histKey h) i) (keyRankVal_lt N i) := rfl
+  rw [h1, h2]
+  refine Fin.val_injective ?_
+  exact histFold_eq_keyRank ha T h i
+
+end Laws
+
+section GoodPart
+
+variable {N T a : Nat}
+
+/-- A history is **good** when distinct cards have distinct label timelines.
+On good histories the stable-sort order depends only on the history numbers
+(the index tie-break never fires), and card relabeling acts equivariantly. -/
+def histGood (h : Fin N → Fin T → Fin a) : Prop :=
+  ∀ i j : Fin N, i ≠ j → h i ≠ h j
+
+/-- Goodness is invariant under card relabeling. -/
+theorem histGood_comp (S : Equiv.Perm (Fin N)) (h : Fin N → Fin T → Fin a) :
+    histGood (h ∘ S) ↔ histGood h := by
+  constructor
+  · intro hG i j hij hh
+    have hh' : (h ∘ S) (S.symm i) = (h ∘ S) (S.symm j) := by
+      show h (S (S.symm i)) = h (S (S.symm j))
+      rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+      exact hh
+    exact hG (S.symm i) (S.symm j) (S.symm.injective.ne hij) hh'
+  · intro hG i j hij
+    exact hG (S i) (S j) (S.injective.ne hij)
+
+/-- Card relabeling by a permutation, as an equivalence of history tables
+(mirroring `BinaryStableSort.precompEquiv`). -/
+noncomputable def histRelabelEquiv (S : Equiv.Perm (Fin N)) :
+    (Fin N → Fin T → Fin a) ≃ (Fin N → Fin T → Fin a) where
+  toFun := fun h => h ∘ S
+  invFun := fun h => h ∘ S.symm
+  left_inv := fun h => by
+    funext i
+    show h (S (S.symm i)) = h i
+    rw [Equiv.apply_symm_apply]
+  right_inv := fun h => by
+    funext i
+    show h (S.symm (S i)) = h i
+    rw [Equiv.symm_apply_apply]
+
+/-- Histories with equal history numbers agree (uniqueness of base-`a`
+positional representation, digits `< a`). -/
+theorem histNum_inj (ha : 0 < a) :
+    ∀ (M : Nat) (h : Fin N → Fin M → Fin a) (i j : Fin N),
+      histNum h i = histNum h j → h i = h j := by
+  intro M
+  induction M with
+  | zero =>
+    intro h i j _
+    funext t
+    exact absurd t.isLt (Nat.not_lt_zero _)
+  | succ M ih =>
+    intro h i j hij
+    rw [histNum_succ h i, histNum_succ h j] at hij
+    have hde := (natKey_eq (a ^ M) (h i (Fin.last M)).val (h j (Fin.last M)).val
+        (histNum (fun k t => h k (Fin.castSucc t)) i)
+        (histNum (fun k t => h k (Fin.castSucc t)) j)
+        (histNum_lt ha M _ i) (histNum_lt ha M _ j)).mp hij
+    have hlast : h i (Fin.last M) = h j (Fin.last M) := Fin.val_injective hde.1
+    have hpre : histNum (fun k t => h k (Fin.castSucc t)) i
+        = histNum (fun k t => h k (Fin.castSucc t)) j := hde.2
+    funext t
+    have htv : t.val < M ∨ t.val = M := by omega
+    rcases htv with htv | htv
+    · have hcast : t = Fin.castSucc ⟨t.val, htv⟩ := Fin.ext rfl
+      rw [hcast]
+      exact congrFun (ih (fun k t' => h k (Fin.castSucc t')) i j hpre) ⟨t.val, htv⟩
+    · have hlastt : t = Fin.last M := Fin.ext htv
+      rw [hlastt]
+      exact hlast
+
+/-- Under a good history, key order is history-number order: the index
+tie-break in `histKey` never fires. -/
+theorem histKey_lt_iff_histNum_lt_of_good (ha : 0 < a) {h : Fin N → Fin T → Fin a}
+    (hG : histGood h) (i j : Fin N) :
+    histKey h i < histKey h j ↔ histNum h i < histNum h j := by
+  simp only [histKey]
+  rw [natKey_cmp N (histNum h i) (histNum h j) i.val j.val i.isLt j.isLt]
+  constructor
+  · rintro (hlt | ⟨heq, hij⟩)
+    · exact hlt
+    · exfalso
+      have hid : h i = h j := histNum_inj ha T h i j heq
+      by_cases hv : i = j
+      · subst hv
+        exact lt_irrefl _ hij
+      · exact hG i j hv hid
+  · intro hlt
+    exact Or.inl hlt
+
+/-- On good histories, relabeling by `S` shifts the actual fold: the folded
+position of card `i` under `h ∘ S` is the folded position of `S i` under `h`. -/
+theorem histFoldPos_comp_of_good (ha : 0 < a) {h : Fin N → Fin T → Fin a}
+    (hG : histGood h) (S : Equiv.Perm (Fin N)) (i : Fin N) :
+    histFoldPos N a T (h ∘ S) i = histFoldPos N a T h (S i) := by
+  have hGS : histGood (h ∘ S) := (histGood_comp S h).mpr hG
+  rw [histFold_eq_keyRank ha, histFold_eq_keyRank ha]
+  have himg : (keyBelowSet N (histKey (h ∘ S)) i).image S
+      = keyBelowSet N (histKey h) (S i) := by
+    ext m
+    simp only [Finset.mem_image, keyBelowSet, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨k, hk, hkm⟩
+      rw [← hkm, histKey_lt_iff_histNum_lt_of_good ha hG]
+      exact (histKey_lt_iff_histNum_lt_of_good ha hGS k i).mp hk
+    · rintro hm
+      refine ⟨S.symm m, ?_, Equiv.apply_symm_apply S m⟩
+      rw [histKey_lt_iff_histNum_lt_of_good ha hGS]
+      have hm' := (histKey_lt_iff_histNum_lt_of_good ha hG m (S i)).mp hm
+      have h1 : histNum (h ∘ S) (S.symm m) = histNum h m := by
+        show histNum h (S (S.symm m)) = histNum h m
+        rw [Equiv.apply_symm_apply]
+      rw [h1]
+      exact hm'
+  simp only [keyRankVal]
+  rw [← himg, Finset.card_image_of_injective _ S.injective]
+
+/-- Equivariance of the fold permutation on good histories. -/
+theorem histPermOfFold_comp_of_good (ha : 0 < a) {h : Fin N → Fin T → Fin a}
+    (hG : histGood h) (S : Equiv.Perm (Fin N)) :
+    histPermOfFold (h ∘ S) = histPermOfFold h * S := by
+  have hpt : ∀ i : Fin N, histPermOfFold (h ∘ S) i = histPermOfFold h (S i) := by
+    intro i
+    have e1 : histPermOfFold (h ∘ S) i
+        = Fin.mk (histFoldPos N a T (h∘S) i) (histFoldPos_lt N a T (h∘S) i) := rfl
+    have e2 : histPermOfFold h (S i)
+        = Fin.mk (histFoldPos N a T h (S i)) (histFoldPos_lt N a T h (S i)) := rfl
+    rw [e1, e2]
+    refine Fin.val_injective ?_
+    exact histFoldPos_comp_of_good ha hG S i
+  apply Equiv.ext
+  intro i
+  rw [Equiv.Perm.mul_apply]
+  exact hpt i
+
+/-- The product law is invariant under card relabeling. -/
+theorem histLawMass_comp (laws : Fin T → Fin a → Rat) (S : Equiv.Perm (Fin N))
+    (h : Fin N → Fin T → Fin a) : histLawMass laws (h ∘ S) = histLawMass laws h := by
+  simp only [histLawMass]
+  exact Equiv.prod_comp S (fun i => ∏ t : Fin T, laws t (h i t))
+
+end GoodPart
+
+section FiberUniform
+
+variable {N T a : Nat}
+
+noncomputable local instance (priority := 1000) (p : Prop) : Decidable p :=
+  Classical.propDecidable _
+
+/-- Total mass of good histories. -/
+noncomputable def histGMass (laws : Fin T → Fin a → Rat) : Rat :=
+  ∑ h : Fin N → Fin T → Fin a,
+    if histGood h then histLawMass laws h else 0
+
+/-- Total mass of bad histories. -/
+noncomputable def histBadMass (laws : Fin T → Fin a → Rat) : Rat :=
+  ∑ h : Fin N → Fin T → Fin a,
+    if histGood h then 0 else histLawMass laws h
+
+/-- The mass of good histories whose fold permutation is `τ`. -/
+noncomputable def histGoodFiberMass (laws : Fin T → Fin a → Rat)
+    (τ : Equiv.Perm (Fin N)) : Rat :=
+  ∑ h : Fin N → Fin T → Fin a,
+    if histGood h ∧ histPermOfFold h = τ then histLawMass laws h else 0
+
+/-- **Transport**: relabeling cards by `S` moves the fiber condition
+`σ_h = τ` to `σ_h * S = τ`, preserving goodness and the product law. -/
+theorem histGoodFiberMass_transport (ha : 0 < a) (laws : Fin T → Fin a → Rat)
+    (τ S : Equiv.Perm (Fin N)) :
+    histGoodFiberMass laws τ
+    = ∑ h : Fin N → Fin T → Fin a,
+      if histGood h ∧ histPermOfFold h * S = τ then histLawMass laws h else 0 := by
+  have hpoint : ∀ g : Fin N → Fin T → Fin a,
+      (if histGood (g ∘ S) ∧ histPermOfFold (g ∘ S) = τ
+        then histLawMass laws (g ∘ S) else 0)
+      = (if histGood g ∧ histPermOfFold g * S = τ then histLawMass laws g else 0) := by
+    intro g
+    by_cases hG : histGood g
+    · have hgood : histGood (g ∘ S) := (histGood_comp S g).mpr hG
+      have hcomp : histPermOfFold (g ∘ S) = histPermOfFold g * S :=
+        histPermOfFold_comp_of_good ha hG S
+      have hmass : histLawMass laws (g ∘ S) = histLawMass laws g :=
+        histLawMass_comp laws S g
+      by_cases hτ : histPermOfFold g * S = τ
+      · simp [hG, hgood, hcomp, hmass, hτ]
+      · simp [hG, hgood, hcomp, hτ]
+    · have hgood' : ¬ histGood (g ∘ S) := fun hh => hG ((histGood_comp S g).mp hh)
+      simp [hG, hgood']
+  calc histGoodFiberMass laws τ
+      = ∑ g : Fin N → Fin T → Fin a,
+        (if histGood (g ∘ S) ∧ histPermOfFold (g ∘ S) = τ
+          then histLawMass laws (g ∘ S) else 0) :=
+        (Equiv.sum_comp (histRelabelEquiv S)
+          (fun h => if histGood h ∧ histPermOfFold h = τ
+            then histLawMass laws h else 0)).symm
+    _ = ∑ h : Fin N → Fin T → Fin a,
+        (if histGood h ∧ histPermOfFold h * S = τ then histLawMass laws h else 0) :=
+        Finset.sum_congr rfl fun g _ => hpoint g
+
+/-- One-step form of the transport: multiplying on the right by `R` replaces
+the fiber target `τ` by `τ * R⁻¹`. -/
+theorem histGoodFiberMass_mul (ha : 0 < a) (laws : Fin T → Fin a → Rat)
+    (τ R : Equiv.Perm (Fin N)) :
+    histGoodFiberMass laws τ
+    = ∑ h : Fin N → Fin T → Fin a,
+      if histGood h ∧ histPermOfFold h = τ * R then histLawMass laws h else 0 := by
+  rw [histGoodFiberMass_transport ha laws τ R⁻¹]
+  refine Finset.sum_congr rfl fun h _ => ?_
+  by_cases hG : histGood h
+  · by_cases hσ : histPermOfFold h = τ * R
+    · simp [hG, hσ]
+    · have hbad : ¬ (histPermOfFold h * R⁻¹ = τ) := by
+        intro hh
+        apply hσ
+        rw [← hh, mul_assoc, inv_mul_cancel, mul_one]
+      simp [hG, hσ, hbad]
+  · simp [hG]
+
+/-- The good-fiber mass is constant across all target permutations. -/
+theorem histGoodFiberMass_const (ha : 0 < a) (laws : Fin T → Fin a → Rat)
+    (τ τ' : Equiv.Perm (Fin N)) :
+    histGoodFiberMass laws τ = histGoodFiberMass laws τ' := by
+  have hred : τ * (τ⁻¹ * τ') = τ' := by
+    rw [← mul_assoc, mul_inv_cancel, one_mul]
+  calc histGoodFiberMass laws τ
+      = ∑ h : Fin N → Fin T → Fin a,
+        (if histGood h ∧ histPermOfFold h = τ * (τ⁻¹ * τ')
+          then histLawMass laws h else 0) :=
+        histGoodFiberMass_mul ha laws τ (τ⁻¹ * τ')
+    _ = ∑ h : Fin N → Fin T → Fin a,
+        (if histGood h ∧ histPermOfFold h = τ' then histLawMass laws h else 0) :=
+        Finset.sum_congr rfl fun h _ => by simp [hred]
+    _ = histGoodFiberMass laws τ' := rfl
+
+/-- Summing the good-fiber masses over all targets recovers the total good mass. -/
+theorem histGoodFiberMass_sum (laws : Fin T → Fin a → Rat) :
+    ∑ τ : Equiv.Perm (Fin N), histGoodFiberMass laws τ = histGMass (N := N) laws := by
+  simp only [histGoodFiberMass, histGMass]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun h _ => ?_
+  by_cases hG : histGood h
+  · calc (∑ τ : Equiv.Perm (Fin N),
+        (if histGood h ∧ histPermOfFold h = τ then histLawMass laws h else 0))
+        = ∑ τ : Equiv.Perm (Fin N),
+          (if histPermOfFold h = τ then histLawMass laws h else 0) :=
+          Finset.sum_congr rfl fun τ _ => by simp [hG]
+      _ = histLawMass laws h := by
+          rw [Finset.sum_ite_eq]
+          simp
+      _ = if histGood h then histLawMass laws h else 0 := by simp [hG]
+  · simp [hG]
+
+/-- The mass of bad histories whose fold permutation is `τ`. -/
+noncomputable def histBadFiberMass (laws : Fin T → Fin a → Rat)
+    (τ : Equiv.Perm (Fin N)) : Rat :=
+  ∑ h : Fin N → Fin T → Fin a,
+    if ¬ histGood h ∧ histPermOfFold h = τ then histLawMass laws h else 0
+
+theorem histBadFiberMass_nonneg (laws : Fin T → Fin a → Rat)
+    (hnonneg : ∀ t x, 0 ≤ laws t x) (τ : Equiv.Perm (Fin N)) :
+    0 ≤ histBadFiberMass laws τ :=
+  Finset.sum_nonneg fun h _ => by
+    by_cases hc : ¬ histGood h ∧ histPermOfFold h = τ
+    · rw [ite_eq_left hc]; exact histLawMass_nonneg laws hnonneg h
+    · rw [ite_eq_right hc]
+
+theorem histBadFiberMass_sum (laws : Fin T → Fin a → Rat) :
+    ∑ τ : Equiv.Perm (Fin N), histBadFiberMass laws τ
+        = histBadMass (N := N) laws := by
+  simp only [histBadFiberMass, histBadMass]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun h _ => ?_
+  by_cases hG : histGood h
+  · simp [hG]
+  · calc (∑ τ : Equiv.Perm (Fin N),
+        (if ¬ histGood h ∧ histPermOfFold h = τ then histLawMass laws h else 0))
+        = ∑ τ : Equiv.Perm (Fin N),
+          (if histPermOfFold h = τ then histLawMass laws h else 0) :=
+          Finset.sum_congr rfl fun τ _ => by simp [hG]
+      _ = histLawMass laws h := by
+          rw [Finset.sum_ite_eq]
+          simp
+      _ = if histGood h then 0 else histLawMass laws h := by simp [hG]
+
+theorem histGMass_add_histBadMass (laws : Fin T → Fin a → Rat)
+    (htotal : ∀ t, ∑ x, laws t x = 1) :
+    histGMass (N := N) laws + histBadMass (N := N) laws = 1 := by
+  have hpt : ∀ h ∈ (Finset.univ : Finset (Fin N → Fin T → Fin a)),
+      (if histGood h then histLawMass laws h else 0)
+        + (if histGood h then 0 else histLawMass laws h)
+      = histLawMass laws h := by
+    intro h _
+    by_cases hG : histGood h <;> simp [hG]
+  have hkey : (∑ h : Fin N → Fin T → Fin a,
+        ((if histGood h then histLawMass laws h else 0)
+          + (if histGood h then 0 else histLawMass laws h)))
+      = 1 := by
+    rw [Finset.sum_congr rfl hpt, histLawMass_total laws htotal]
+  have hsplit : (∑ h : Fin N → Fin T → Fin a,
+        ((if histGood h then histLawMass laws h else 0)
+          + (if histGood h then 0 else histLawMass laws h)))
+      = histGMass (N := N) laws + histBadMass (N := N) laws := by
+    simp only [histGMass, histBadMass]
+    exact Finset.sum_add_distrib
+  rw [← hsplit]
+  exact hkey
+
+/-- By exchangeability, the good-fiber mass is the same for every target
+permutation, so it equals the total good mass spread uniformly over the
+`N!` permutations. -/
+theorem histGoodFiberMass_eq_div (ha : 0 < a) (laws : Fin T → Fin a → Rat)
+    (τ : Equiv.Perm (Fin N)) :
+    histGoodFiberMass laws τ
+      = histGMass (N := N) laws * (Nat.factorial N : Rat)⁻¹ := by
+  have h1 : histGMass (N := N) laws
+      = (Nat.factorial N : Rat) * histGoodFiberMass laws τ := by
+    calc histGMass (N := N) laws
+        = ∑ u : Equiv.Perm (Fin N), histGoodFiberMass laws u :=
+          (histGoodFiberMass_sum laws).symm
+      _ = ∑ u : Equiv.Perm (Fin N), histGoodFiberMass laws τ :=
+          Finset.sum_congr rfl fun u _ => histGoodFiberMass_const ha laws u τ
+      _ = Fintype.card (Equiv.Perm (Fin N)) • histGoodFiberMass laws τ := by
+          rw [Finset.sum_const, Finset.card_univ]
+      _ = (Fintype.card (Equiv.Perm (Fin N)) : Rat) * histGoodFiberMass laws τ := by
+          rw [nsmul_eq_mul]
+      _ = (Nat.factorial N : Rat) * histGoodFiberMass laws τ := by
+          rw [Fintype.card_perm, Fintype.card_fin]
+  have hne : (Nat.factorial N : Rat) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  calc histGoodFiberMass laws τ
+      = (Nat.factorial N : Rat)⁻¹ * histGMass (N := N) laws := by
+        rw [h1, inv_mul_cancel_left₀ hne]
+    _ = histGMass (N := N) laws * (Nat.factorial N : Rat)⁻¹ := mul_comm _ _
+
+end FiberUniform
+
+section PairCollision
+
+variable {N T a : Nat}
+
+-- Classical decidability fallback for this section.  NOTE: with a *targeted*
+-- `Decidable (histGood h)` instance instead, Mathlib's real Pi-decidability
+-- instance for `h i = h j` (Fintype-based, containing `Finset.univ : Finset
+-- (Fin T)`) wins for equality conditions, and `simp`'s `decide` path then
+-- tries to evaluate that univ for a symbolic `T` — an unbounded whnf loop.
+-- The blanket classical instance keeps `decide` failing fast.
+noncomputable local instance (priority := 1000) (p : Prop) : Decidable p :=
+  Classical.propDecidable _
+
+/-- Splitting a product over `Fin N` off the two distinguished indices. -/
+theorem histProd_split_offdiag (f : Fin N → Rat) (i j : Fin N) (hij : i ≠ j) :
+    (∏ k : Fin N, f k)
+      = (∏ k ∈ (Finset.univ : Finset (Fin N)) \ {i, j}, f k) * (f i * f j) := by
+  rw [← Finset.prod_sdiff (Finset.subset_univ ({i, j} : Finset (Fin N))),
+    Finset.prod_pair hij]
+
+/-- The modified per-card law used in the pair-marginalization: cards `i` and
+`j` are pinned to the label sequence `ℓ`, all other cards keep law `m`. -/
+def histPinLaw (m : (Fin T → Fin a) → Rat) (i j : Fin N) (ℓ : Fin T → Fin a)
+    (k : Fin N) (x : Fin T → Fin a) : Rat :=
+  if i = k ∨ j = k then (if x = ℓ then m ℓ else 0) else m x
+
+theorem histPinLaw_sum_i (m : (Fin T → Fin a) → Rat) (i j : Fin N) (ℓ : Fin T → Fin a) :
+    ∑ x : Fin T → Fin a, histPinLaw m i j ℓ i x = m ℓ := by
+  have hpt : ∀ x ∈ (Finset.univ : Finset (Fin T → Fin a)),
+      histPinLaw m i j ℓ i x = if x = ℓ then m ℓ else 0 := by
+    intro x _
+    show (if i = i ∨ j = i then (if x = ℓ then m ℓ else (0:Rat)) else m x)
+        = (if x = ℓ then m ℓ else 0)
+    rw [ite_eq_left (Or.inl rfl)]
+  rw [Finset.sum_congr rfl hpt, Finset.sum_ite_eq']
+  simp
+
+theorem histPinLaw_sum_j (m : (Fin T → Fin a) → Rat) (i j : Fin N) (ℓ : Fin T → Fin a) :
+    ∑ x : Fin T → Fin a, histPinLaw m i j ℓ j x = m ℓ := by
+  have hpt : ∀ x ∈ (Finset.univ : Finset (Fin T → Fin a)),
+      histPinLaw m i j ℓ j x = if x = ℓ then m ℓ else 0 := by
+    intro x _
+    show (if i = j ∨ j = j then (if x = ℓ then m ℓ else (0:Rat)) else m x)
+        = (if x = ℓ then m ℓ else 0)
+    rw [ite_eq_left (Or.inr rfl)]
+  rw [Finset.sum_congr rfl hpt, Finset.sum_ite_eq']
+  simp
+
+theorem histPinLaw_sum_eq (m : (Fin T → Fin a) → Rat) (hm1 : ∑ x : Fin T → Fin a, m x = 1)
+    (i j : Fin N) (ℓ : Fin T → Fin a) (k : Fin N) (hki : i ≠ k) (hkj : j ≠ k) :
+    ∑ x : Fin T → Fin a, histPinLaw m i j ℓ k x = 1 := by
+  have hnd : ¬ (i = k ∨ j = k) := fun hh => by
+    rcases hh with h1 | h2
+    · exact hki h1
+    · exact hkj h2
+  have hpt : ∀ x ∈ (Finset.univ : Finset (Fin T → Fin a)),
+      histPinLaw m i j ℓ k x = m x := by
+    intro x _
+    show (if i = k ∨ j = k then (if x = ℓ then m ℓ else (0:Rat)) else m x) = m x
+    rw [ite_eq_right hnd]
+  rw [Finset.sum_congr rfl hpt, hm1]
+
+theorem histPinLaw_prod (m : (Fin T → Fin a) → Rat) (hm1 : ∑ x : Fin T → Fin a, m x = 1)
+    (i j : Fin N) (hij : i ≠ j) (ℓ : Fin T → Fin a) :
+    ∏ k : Fin N, ∑ x : Fin T → Fin a, histPinLaw m i j ℓ k x = m ℓ * m ℓ := by
+  have hrest : (∏ k ∈ (Finset.univ : Finset (Fin N)) \ {i, j},
+      ∑ x : Fin T → Fin a, histPinLaw m i j ℓ k x) = 1 := by
+    have hpt : ∀ k ∈ (Finset.univ : Finset (Fin N)) \ {i, j},
+        (∑ x : Fin T → Fin a, histPinLaw m i j ℓ k x) = 1 := by
+      intro k hk
+      have hknd : k ∉ ({i, j} : Finset (Fin N)) := (Finset.mem_sdiff.mp hk).2
+      exact histPinLaw_sum_eq m hm1 i j ℓ k
+        (fun hh => hknd (by simp [hh.symm])) (fun hh => hknd (by simp [hh.symm]))
+    rw [Finset.prod_congr rfl hpt]
+    simp
+  rw [histProd_split_offdiag (fun k => ∑ x : Fin T → Fin a, histPinLaw m i j ℓ k x) i j hij,
+    histPinLaw_sum_i m i j ℓ, histPinLaw_sum_j m i j ℓ, hrest, one_mul]
+
+/-- **Pair marginalization**: for distinct cards `i`, `j`, the mass of histories
+in which they share a label sequence is the product of the per-pass collision
+probabilities `∑_x laws t x * laws t x`. -/
+theorem histPairCollision_eq (laws : Fin T → Fin a → Rat)
+    (htotal : ∀ t, ∑ x, laws t x = 1) (i j : Fin N) (hij : i ≠ j) :
+    ∑ h : Fin N → Fin T → Fin a,
+      (if h i = h j then histLawMass laws h else 0)
+    = ∏ t : Fin T, ∑ x : Fin a, laws t x * laws t x := by
+  have hm1 : (∑ ℓ : Fin T → Fin a, ∏ t : Fin T, laws t (ℓ t)) = 1 := by
+    have h3 : (∑ ℓ : Fin T → Fin a, ∏ t : Fin T, laws t (ℓ t))
+        = ∏ t : Fin T, ∑ y : Fin a, laws t y :=
+      @sum_pi_factor (Fin T) (Fin a) _ _ _ (fun t y => laws t y)
+    rw [h3]
+    simp [htotal]
+  calc (∑ h : Fin N → Fin T → Fin a,
+        (if h i = h j then histLawMass laws h else 0))
+      = ∑ h : Fin N → Fin T → Fin a,
+        ∑ ℓ : Fin T → Fin a,
+          (if h i = ℓ then (1:Rat) else 0) * (if h j = ℓ then 1 else 0)
+            * histLawMass laws h := by
+        refine Finset.sum_congr rfl fun h _ => ?_
+        have hd : (∑ ℓ : Fin T → Fin a,
+            (if h i = ℓ then (1:Rat) else 0) * (if h j = ℓ then 1 else 0))
+            = (if h i = h j then (1:Rat) else 0) :=
+          diag_indicator (Fin T → Fin a) (h i) (h j)
+        rw [← Finset.sum_mul, hd]
+        by_cases h2 : h i = h j <;> simp [h2]
+    _ = ∑ ℓ : Fin T → Fin a,
+        ∑ h : Fin N → Fin T → Fin a,
+          (if h i = ℓ then (1:Rat) else 0) * (if h j = ℓ then 1 else 0)
+            * histLawMass laws h := Finset.sum_comm
+    _ = ∑ ℓ : Fin T → Fin a,
+        ∑ h : Fin N → Fin T → Fin a,
+        ∏ k : Fin N, histPinLaw (fun ℓ' => ∏ t : Fin T, laws t (ℓ' t)) i j ℓ k (h k) := by
+        refine Finset.sum_congr rfl fun ℓ _ => ?_
+        have hM : ∀ hhh : Fin N → Fin T → Fin a,
+            (if hhh i = ℓ then (1:Rat) else 0) * (if hhh j = ℓ then 1 else 0)
+              * histLawMass laws hhh
+            = ∏ k : Fin N,
+              histPinLaw (fun ℓ' => ∏ t : Fin T, laws t (ℓ' t)) i j ℓ k (hhh k) := by
+          intro hhh
+          have hlaw : histLawMass laws hhh
+              = ∏ k : Fin N, ∏ t : Fin T, laws t (hhh k t) := rfl
+          have hrestp : (∏ k ∈ (Finset.univ : Finset (Fin N)) \ {i, j},
+                ∏ t : Fin T, laws t (hhh k t))
+              = ∏ k ∈ (Finset.univ : Finset (Fin N)) \ {i, j},
+                histPinLaw (fun ℓ' => ∏ t : Fin T, laws t (ℓ' t)) i j ℓ k (hhh k) := by
+            refine Finset.prod_congr rfl fun k hk => ?_
+            have hknd : k ∉ ({i, j} : Finset (Fin N)) := (Finset.mem_sdiff.mp hk).2
+            have hki : i ≠ k := fun hh => hknd (by simp [hh.symm])
+            have hkj : j ≠ k := fun hh => hknd (by simp [hh.symm])
+            have hnd2 : ¬ (i = k ∨ j = k) := fun hh => by
+              rcases hh with h1 | h2
+              · exact hki h1
+              · exact hkj h2
+            show (∏ t : Fin T, laws t (hhh k t))
+                = (if i = k ∨ j = k
+                    then (if hhh k = ℓ then ∏ t : Fin T, laws t (ℓ t) else (0:Rat))
+                    else ∏ t : Fin T, laws t (hhh k t))
+            rw [ite_eq_right hnd2]
+          have hpi : histPinLaw (fun ℓ' => ∏ t : Fin T, laws t (ℓ' t)) i j ℓ i (hhh i)
+              = (if hhh i = ℓ then ∏ t : Fin T, laws t (ℓ t) else (0:Rat)) := by
+            show (if i = i ∨ j = i
+                  then (if hhh i = ℓ then ∏ t : Fin T, laws t (ℓ t) else (0:Rat))
+                  else _)
+                = (if hhh i = ℓ then ∏ t : Fin T, laws t (ℓ t) else (0:Rat))
+            rw [ite_eq_left (Or.inl rfl)]
+          have hpj : histPinLaw (fun ℓ' => ∏ t : Fin T, laws t (ℓ' t)) i j ℓ j (hhh j)
+              = (if hhh j = ℓ then ∏ t : Fin T, laws t (ℓ t) else (0:Rat)) := by
+            show (if i = j ∨ j = j
+                  then (if hhh j = ℓ then ∏ t : Fin T, laws t (ℓ t) else (0:Rat))
+                  else _)
+                = (if hhh j = ℓ then ∏ t : Fin T, laws t (ℓ t) else (0:Rat))
+            rw [ite_eq_left (Or.inr rfl)]
+          rw [histProd_split_offdiag
+            (fun k => histPinLaw (fun ℓ' => ∏ t : Fin T, laws t (ℓ' t)) i j ℓ k (hhh k))
+            i j hij, ← hrestp, hlaw,
+            histProd_split_offdiag (fun k => ∏ t : Fin T, laws t (hhh k t)) i j hij,
+            hpi, hpj]
+          by_cases hi : hhh i = ℓ
+          · by_cases hj : hhh j = ℓ
+            · simp [hi, hj]
+            · simp [hj]
+          · simp [hi]
+        rw [Finset.sum_congr rfl fun hhh _ => hM hhh]
+    _ = ∑ ℓ : Fin T → Fin a,
+        ∏ k : Fin N, ∑ x : Fin T → Fin a,
+          histPinLaw (fun ℓ' => ∏ t : Fin T, laws t (ℓ' t)) i j ℓ k x := by
+        refine Finset.sum_congr rfl fun ℓ _ => ?_
+        exact @sum_pi_factor (Fin N) (Fin T → Fin a) _ _ _
+          (fun k x => histPinLaw (fun ℓ' => ∏ t : Fin T, laws t (ℓ' t)) i j ℓ k x)
+    _ = ∑ ℓ : Fin T → Fin a,
+        (∏ t : Fin T, laws t (ℓ t)) * (∏ t : Fin T, laws t (ℓ t)) := by
+        refine Finset.sum_congr rfl fun ℓ _ => ?_
+        rw [histPinLaw_prod _ hm1 i j hij]
+    _ = ∏ t : Fin T, ∑ x : Fin a, laws t x * laws t x := by
+        have h5 : (∑ ℓ : Fin T → Fin a,
+            (∏ t : Fin T, laws t (ℓ t)) * (∏ t : Fin T, laws t (ℓ t)))
+            = ∑ ℓ : Fin T → Fin a, ∏ t : Fin T, laws t (ℓ t) * laws t (ℓ t) := by
+          refine Finset.sum_congr rfl fun ℓ _ => ?_
+          rw [← Finset.prod_mul_distrib]
+        rw [h5]
+        exact @sum_pi_factor (Fin T) (Fin a) _ _ _ (fun t x => laws t x * laws t x)
+
+/-- **Union bound**: the bad mass is at most `C(N,2)` times the product of the
+per-pass collision probabilities.
+
+The pair set is written as a product of two `Fin N` universes rather than as a
+filter of `Finset.univ : Finset (Fin N × Fin N)`: with a symbolic `N`, whnf of
+the product-type `Fintype` instance churns far past the heartbeat budget during
+unification, while `Finset.product` needs no such instance. -/
+theorem histBadMass_le_pair_collision (laws : Fin T → Fin a → Rat)
+    (hnonneg : ∀ t x, 0 ≤ laws t x) (htotal : ∀ t, ∑ x, laws t x = 1) :
+    histBadMass (N := N) laws
+      ≤ (Nat.choose N 2 : Rat) * ∏ t : Fin T, ∑ x : Fin a, laws t x * laws t x := by
+  have hcard : (((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+      (fun p => p.1 < p.2)).card = Nat.choose N 2 := by
+    have h := Finset.card_product_filter_lt (s := (Finset.univ : Finset (Fin N)))
+    rwa [Finset.card_univ, Fintype.card_fin] at h
+  have hpoint : ∀ h : Fin N → Fin T → Fin a,
+      (if histGood h then (0:Rat) else histLawMass laws h)
+      ≤ ∑ p ∈ ((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+          (fun p => p.1 < p.2),
+        (if h p.1 = h p.2 then histLawMass laws h else 0) := by
+    intro h
+    have hnn : ∀ p ∈ ((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+        (fun p => p.1 < p.2),
+        (0:Rat) ≤ (if h p.1 = h p.2 then histLawMass laws h else 0) := by
+      intro p _
+      by_cases hc : h p.1 = h p.2
+      · rw [ite_eq_left hc]
+        exact histLawMass_nonneg laws hnonneg h
+      · rw [ite_eq_right hc]
+    by_cases hG : histGood h
+    · rw [ite_eq_left hG]
+      exact Finset.sum_nonneg hnn
+    · have hcoll : ∃ u v : Fin N, u ≠ v ∧ h u = h v := by
+        by_contra hnc
+        apply hG
+        intro a_ b hab hh
+        exact hnc ⟨a_, b, hab, hh⟩
+      obtain ⟨u, v, huv, heq⟩ := hcoll
+      rw [ite_eq_right hG]
+      rcases lt_or_lt_iff_ne.mpr huv with hlt | hlt
+      · have hmem : (u, v) ∈ ((Finset.univ : Finset (Fin N)) ×ˢ
+            (Finset.univ : Finset (Fin N))).filter (fun p => p.1 < p.2) :=
+          Finset.mem_filter.mpr
+            ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, hlt⟩
+        have hsingle : (if h u = h v then histLawMass laws h else 0)
+            = ∑ p ∈ ({(u, v)} : Finset (Fin N × Fin N)),
+              (if h p.1 = h p.2 then histLawMass laws h else 0) := by
+          rw [Finset.sum_singleton]
+        have hstep : (∑ p ∈ ({(u, v)} : Finset (Fin N × Fin N)),
+              (if h p.1 = h p.2 then histLawMass laws h else 0))
+            ≤ ∑ p ∈ ((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+              (fun p => p.1 < p.2),
+              (if h p.1 = h p.2 then histLawMass laws h else 0) :=
+          Finset.sum_le_sum_of_subset_of_nonneg
+            (Finset.singleton_subset_iff.mpr hmem)
+            (fun p hp _ => hnn p hp)
+        calc (histLawMass laws h)
+            = (if h u = h v then histLawMass laws h else 0) := (ite_eq_left heq).symm
+          _ = ∑ p ∈ ({(u, v)} : Finset (Fin N × Fin N)),
+              (if h p.1 = h p.2 then histLawMass laws h else 0) := hsingle
+          _ ≤ ∑ p ∈ ((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+              (fun p => p.1 < p.2),
+              (if h p.1 = h p.2 then histLawMass laws h else 0) := hstep
+      · have hmem : (v, u) ∈ ((Finset.univ : Finset (Fin N)) ×ˢ
+            (Finset.univ : Finset (Fin N))).filter (fun p => p.1 < p.2) :=
+          Finset.mem_filter.mpr
+            ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, hlt⟩
+        have hsingle : (if h v = h u then histLawMass laws h else 0)
+            = ∑ p ∈ ({(v, u)} : Finset (Fin N × Fin N)),
+              (if h p.1 = h p.2 then histLawMass laws h else 0) := by
+          rw [Finset.sum_singleton]
+        have hstep : (∑ p ∈ ({(v, u)} : Finset (Fin N × Fin N)),
+              (if h p.1 = h p.2 then histLawMass laws h else 0))
+            ≤ ∑ p ∈ ((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+              (fun p => p.1 < p.2),
+              (if h p.1 = h p.2 then histLawMass laws h else 0) :=
+          Finset.sum_le_sum_of_subset_of_nonneg
+            (Finset.singleton_subset_iff.mpr hmem)
+            (fun p hp _ => hnn p hp)
+        calc (histLawMass laws h)
+            = (if h v = h u then histLawMass laws h else 0) := (ite_eq_left heq.symm).symm
+          _ = ∑ p ∈ ({(v, u)} : Finset (Fin N × Fin N)),
+              (if h p.1 = h p.2 then histLawMass laws h else 0) := hsingle
+          _ ≤ ∑ p ∈ ((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+              (fun p => p.1 < p.2),
+              (if h p.1 = h p.2 then histLawMass laws h else 0) := hstep
+  calc histBadMass (N := N) laws
+      = ∑ h : Fin N → Fin T → Fin a,
+        (if histGood h then (0:Rat) else histLawMass laws h) := rfl
+    _ ≤ ∑ h : Fin N → Fin T → Fin a,
+        ∑ p ∈ ((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+          (fun p => p.1 < p.2),
+          (if h p.1 = h p.2 then histLawMass laws h else 0) :=
+        Finset.sum_le_sum fun h _ => hpoint h
+    _ = ∑ p ∈ ((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+        (fun p => p.1 < p.2),
+        ∑ h : Fin N → Fin T → Fin a,
+          (if h p.1 = h p.2 then histLawMass laws h else 0) := Finset.sum_comm
+    _ = ∑ p ∈ ((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+        (fun p => p.1 < p.2),
+        ∏ t : Fin T, ∑ x : Fin a, laws t x * laws t x := by
+        refine Finset.sum_congr rfl fun p hp => ?_
+        have hpl : p.1 < p.2 := (Finset.mem_filter.mp hp).2
+        exact histPairCollision_eq laws htotal p.1 p.2 (ne_of_lt hpl)
+    _ = (((Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N))).filter
+        (fun p => p.1 < p.2)).card
+        • ∏ t : Fin T, ∑ x : Fin a, laws t x * laws t x := Finset.sum_const _
+    _ = (Nat.choose N 2 : Rat) * ∏ t : Fin T, ∑ x : Fin a, laws t x * laws t x := by
+        rw [hcard, nsmul_eq_mul]
+
+end PairCollision
+
+end Shufflemath.FiniteDeck
