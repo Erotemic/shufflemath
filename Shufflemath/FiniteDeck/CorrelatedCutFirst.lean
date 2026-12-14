@@ -1073,5 +1073,537 @@ theorem cutFirst_kernel_tv_to_fullUniform22 :
   rw [key]
   norm_num
 
+/-! ### The sequential remaining-count reference process (O2 connection)
+
+The uniform fixed-cut interleaving reference word law used above is stated
+*explicitly*: every legal word carries `1/C(l+r,l)`.  This section connects it
+to the **sequential remaining-count reference process** — the forced-tail
+reference source that, with `l'` LEFT and `r'` RIGHT cards remaining, draws
+LEFT with probability `l'/(l'+r')` (never a constant `p`).  The main theorem
+`refWordMass_eq` evaluates the process fold in closed form: every word whose
+LEFT count is `lcount` gets mass `lcount!·(n-lcount)!/n! = 1/C(n,lcount)`,
+and every count-mismatched word gets mass `0`.  Then
+`refWordLaw_eq_uniformInterleaving` and
+`referenceProcessKernel_eq_referenceKernel` identify the resulting word law
+and ordered-deck kernel with the explicit uniform fixed-cut reference
+objects. -/
+
+/-- The sequential remaining-count reference source probability: with `lp`
+LEFT and `rp` RIGHT cards remaining, draw LEFT with probability
+`lp/(lp+rp)`. -/
+def refPl (lp rp : Nat) : Rat := (lp : Rat) / ((lp + rp : Nat) : Rat)
+
+/-- `refPl` lies in `[0,1]`. -/
+theorem refPl_mem (lp rp : Nat) : 0 ≤ refPl lp rp ∧ refPl lp rp ≤ 1 := by
+  by_cases h : lp + rp = 0
+  · have h0 : refPl lp rp = 0 := by
+      simp only [refPl, h, Nat.cast_zero, div_zero]
+    rw [h0]
+    exact ⟨by norm_num, by norm_num⟩
+  · have hpos : (0 : Rat) < ((lp + rp : Nat) : Rat) :=
+      Nat.cast_pos.mpr (Nat.pos_of_ne_zero h)
+    constructor
+    · simp only [refPl]
+      exact div_nonneg (Nat.cast_nonneg _) (le_of_lt hpos)
+    · simp only [refPl]
+      rw [div_le_one hpos]
+      exact_mod_cast Nat.le_add_right lp rp
+
+/-- With `l ≤ n` cards total, the remaining-count LEFT probability is
+`l/n`. -/
+theorem refPl_eq (l n : Nat) (hl : l ≤ n) : refPl l (n - l) = (l : Rat) / (n : Rat) := by
+  rw [refPl, show l + (n - l) = n from Nat.add_sub_of_le hl]
+
+/-- The sequential remaining-count reference word mass: the forced-tail
+recursion with remaining-count LEFT probability `l'/(l'+r')`, defined by
+well-founded recursion on the word length. -/
+def refWordMass (n l : Nat) : (Fin n → Fin 2) → Rat :=
+  if hn : n = 0 then
+    fun w => if l = 0 then 1 else 0
+  else if hl0 : l = 0 then
+    fun w => if w = allZero n then 1 else 0
+  else if hln : l = n then
+    fun w => if w = allOne n then 1 else 0
+  else
+    fun w =>
+      if w ⟨0, by omega⟩ = 1 then
+        refPl l (n - l) * refWordMass (n - 1) (l - 1) (dropHead n (by omega) w)
+      else
+        (1 - refPl l (n - l)) * refWordMass (n - 1) l (dropHead n (by omega) w)
+termination_by n
+decreasing_by
+  · exact Nat.sub_lt (Nat.pos_of_ne_zero hn) Nat.one_pos
+  · exact Nat.sub_lt (Nat.pos_of_ne_zero hn) Nat.one_pos
+
+theorem refWordMass_succ (m l : Nat) (hl0 : ¬l = 0) (hln : ¬l = m + 1)
+    (w : Fin (m + 1) → Fin 2) :
+    refWordMass (m + 1) l w =
+      if w ⟨0, by omega⟩ = 1 then
+        refPl l (m + 1 - l) * refWordMass m (l - 1) (dropHead (m + 1) (by omega) w)
+      else
+        (1 - refPl l (m + 1 - l)) * refWordMass m l (dropHead (m + 1) (by omega) w) := by
+  by_cases hw : w ⟨0, by omega⟩ = 1
+  · conv_lhs => unfold refWordMass
+    split
+    · omega
+    · simp only []
+      rw [ite_eq_left hw]
+      rfl
+  · conv_lhs => unfold refWordMass
+    split
+    · omega
+    · simp only []
+      rw [ite_eq_right hw]
+      rfl
+
+theorem refWordMass_lzero (m : Nat) (w : Fin (m + 1) → Fin 2) :
+    refWordMass (m + 1) 0 w = if w = allZero (m + 1) then 1 else 0 := by
+  unfold refWordMass
+  simp
+
+theorem refWordMass_lfull (m : Nat) (w : Fin (m + 1) → Fin 2) :
+    refWordMass (m + 1) (m + 1) w = if w = allOne (m + 1) then 1 else 0 := by
+  unfold refWordMass
+  simp
+
+/-- A word with zero LEFT (`1`) bits is all-zero. -/
+theorem allZero_of_card_filter_eq_zero (n : Nat) (v : Fin n → Fin 2)
+    (hc : (Finset.univ.filter (fun i : Fin n => v i = 1)).card = 0) :
+    v = allZero n := by
+  funext i
+  have hi : v i ≠ 1 := by
+    intro h1
+    have hpos : 0 < (Finset.univ.filter (fun i : Fin n => v i = 1)).card :=
+      Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, h1⟩⟩
+    omega
+  rcases fin2_eq_zero_or_one (v i) with h | h
+  · exact h
+  · exact absurd h hi
+
+/-- A word whose LEFT-bit count is the full length is all-one. -/
+theorem allOne_of_card_filter_eq (n : Nat) (v : Fin n → Fin 2)
+    (hc : (Finset.univ.filter (fun i : Fin n => v i = 1)).card = n) :
+    v = allOne n := by
+  cases n with
+  | zero =>
+    funext i
+    exact Fin.elim0 i
+  | succ k =>
+    funext i
+    by_contra hne
+    have hi0 : v i = 0 := by
+      rcases fin2_eq_zero_or_one (v i) with h | h
+      · exact h
+      · exact absurd h hne
+    have hsub : (Finset.univ.filter (fun j : Fin (k + 1) => v j = 1))
+        ⊆ Finset.univ.erase i := by
+      intro j hj
+      have hj1 : v j = 1 := (Finset.mem_filter.mp hj).2
+      rw [Finset.mem_erase]
+      exact ⟨fun hji => by
+        have hvi1 : v i = 1 := by rw [← hji]; exact hj1
+        rw [hi0] at hvi1
+        exact absurd hvi1 (by decide), Finset.mem_univ j⟩
+    have hle : (Finset.univ.filter (fun j : Fin (k + 1) => v j = 1)).card
+        ≤ (Finset.univ.erase i).card := Finset.card_le_card hsub
+    have herase : (Finset.univ.erase i).card = k := by
+      rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
+      omega
+    omega
+
+/-- The reference path probability identity: `l!·r!/(l+r)! = 1/C(l+r,l)`. -/
+theorem ref_factorial_eq_invChoose (l r : Nat) :
+    (Nat.factorial l : Rat) * (Nat.factorial r : Rat) / (Nat.factorial (l + r) : Rat)
+      = 1 / (Nat.choose (l + r) l : Rat) := by
+  have hcm : Nat.choose (l + r) l * Nat.factorial l * Nat.factorial r = Nat.factorial (l + r) := by
+    have h := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right l r)
+    have hsub : l + r - l = r := Nat.add_sub_cancel_left l r
+    rw [hsub] at h
+    exact h
+  have hneC : (Nat.choose (l + r) l : Rat) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (Nat.choose_pos (Nat.le_add_right l r)))
+  have hneF : (Nat.factorial (l + r) : Rat) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  rw [div_eq_div_iff hneF hneC]
+  have hcmR : (Nat.factorial l : Rat) * (Nat.factorial r : Rat) * (Nat.choose (l + r) l : Rat)
+      = (Nat.factorial (l + r) : Rat) := by
+    have h' : ((Nat.choose (l + r) l * Nat.factorial l * Nat.factorial r : Nat) : Rat)
+        = ((Nat.factorial (l + r) : Nat) : Rat) := by exact_mod_cast hcm
+    push_cast at h'
+    have hre : (Nat.factorial l : Rat) * (Nat.factorial r : Rat) * (Nat.choose (l + r) l : Rat)
+        = (Nat.choose (l + r) l : Rat) * (Nat.factorial l : Rat) * (Nat.factorial r : Rat) := by
+      ring
+    rw [hre, h']
+  rw [hcmR]
+  ring
+
+/-- **Closed form of the sequential remaining-count reference process.**  With
+`lcount` LEFT cards among `n`, the process assigns each word whose LEFT count
+is `lcount` the mass `lcount!·(n-lcount)!/n!` — the reference path
+probability `1/C(n,lcount)` — and every count-mismatched word mass `0`. -/
+theorem refWordMass_eq :
+    ∀ (n lcount : Nat), lcount ≤ n → ∀ (w : Fin n → Fin 2),
+      refWordMass n lcount w =
+        if (Finset.univ.filter (fun i : Fin n => w i = 1)).card = lcount
+          then (Nat.factorial lcount : Rat) * (Nat.factorial (n - lcount) : Rat)
+            / (Nat.factorial n : Rat)
+          else 0 := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro lcount hle w
+    cases n with
+    | zero =>
+      have hl : lcount = 0 := Nat.le_zero.mp hle
+      subst hl
+      have heq : refWordMass 0 0 w = if (0 : Nat) = 0 then (1:Rat) else 0 := by
+        unfold refWordMass
+        simp
+      have hcount : (Finset.univ.filter (fun i : Fin 0 => w i = 1)).card = 0 := by
+        simp
+      rw [heq, hcount]
+      simp
+    | succ m =>
+      by_cases hl0 : lcount = 0
+      · subst hl0
+        rw [refWordMass_lzero m w]
+        by_cases hw : w = allZero (m + 1)
+        · rw [ite_eq_left hw]
+          have h0 : (Finset.univ.filter (fun i : Fin (m + 1) => w i = 1)).card = 0 := by
+            rw [hw]
+            simp [allZero]
+          rw [ite_eq_left h0]
+          have hne : (Nat.factorial (m + 1) : Rat) ≠ 0 :=
+            Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+          have h01 : (Nat.factorial 0 : Rat) = 1 := by simp
+          have hsub0 : m + 1 - 0 = m + 1 := by omega
+          rw [h01, hsub0, one_mul]
+          exact (div_self hne).symm
+        · rw [ite_eq_right hw]
+          have hne : (Finset.univ.filter (fun i : Fin (m + 1) => w i = 1)).card ≠ 0 := by
+            intro h
+            apply hw
+            exact allZero_of_card_filter_eq_zero (m + 1) w h
+          rw [ite_eq_right hne]
+      · by_cases hln : lcount = m + 1
+        · subst hln
+          rw [refWordMass_lfull m w]
+          by_cases hw : w = allOne (m + 1)
+          · rw [ite_eq_left hw]
+            have h1 : (Finset.univ.filter (fun i : Fin (m + 1) => w i = 1)).card = m + 1 := by
+              rw [hw]
+              simp [allOne]
+            rw [ite_eq_left h1]
+            have hne : (Nat.factorial (m + 1) : Rat) ≠ 0 :=
+              Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+            have hsub : m + 1 - (m + 1) = 0 := by omega
+            have h01 : (Nat.factorial 0 : Rat) = 1 := by simp
+            rw [hsub, h01, mul_one]
+            exact (div_self hne).symm
+          · rw [ite_eq_right hw]
+            have hne : (Finset.univ.filter (fun i : Fin (m + 1) => w i = 1)).card ≠ m + 1 := by
+              intro h
+              apply hw
+              exact allOne_of_card_filter_eq (m + 1) w h
+            rw [ite_eq_right hne]
+        · -- generic case: `0 < lcount < m + 1`; recurse on the tail word
+          have hpos : 0 < lcount := Nat.pos_of_ne_zero hl0
+          rw [refWordMass_succ m lcount hl0 hln w]
+          have hfeq : Finset.univ.filter (fun j : Fin m => dropHead (m + 1) (by omega) w j = 1)
+              = Finset.univ.filter (fun j : Fin m => w (Fin.succ j) = 1) := by
+            ext j
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+            rw [dropHead_eq_succ m w j]
+          have hsplit := onesCount_split_head m w
+          have hm1 : ((m + 1 : Nat) : Rat) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+          by_cases hw0 : w ⟨0, by omega⟩ = 1
+          · -- head LEFT: draw probability `lcount/(m+1)`, tail count `lcount - 1`
+            have hw0' : w (0 : Fin (m + 1)) = 1 := by
+              have h0 : (⟨0, by omega⟩ : Fin (m + 1)) = 0 := by
+                apply Fin.ext
+                simp
+              rw [h0] at hw0
+              exact hw0
+            have hite : (if w (0 : Fin (m + 1)) = 1 then (1:Nat) else 0) = 1 :=
+              ite_eq_left hw0'
+            rw [hite] at hsplit
+            rw [← hfeq] at hsplit
+            rw [ite_eq_left hw0]
+            rw [refPl_eq lcount (m + 1) (by omega)]
+            have ihL := ih m (by omega) (lcount - 1) (by omega)
+              (dropHead (m + 1) (by omega) w)
+            rw [ihL]
+            by_cases hw : (Finset.univ.filter (fun i : Fin (m + 1) => w i = 1)).card = lcount
+            · have hct :
+                  (Finset.univ.filter
+                    (fun j : Fin m => dropHead (m + 1) (by omega) w j = 1)).card
+                    = lcount - 1 := by omega
+              rw [ite_eq_left hct, ite_eq_left hw]
+              -- algebra: `(lcount/(m+1)) · ((lcount-1)!·(m-(lcount-1))!/m!)`
+              --        = `(lcount!·(m+1-lcount)!)/(m+1)!`
+              have h1 : (Nat.factorial lcount : Rat)
+                  = (lcount : Rat) * (Nat.factorial (lcount - 1) : Rat) := by
+                cases lcount with
+                | zero => omega
+                | succ k =>
+                  have hf : Nat.factorial (k + 1) = (k + 1) * Nat.factorial k :=
+                    Nat.factorial_succ k
+                  have hsub : k + 1 - 1 = k := by omega
+                  rw [hsub, hf, ← Nat.cast_mul]
+              have h2 : (Nat.factorial (m + 1) : Rat)
+                  = ((m + 1 : Nat) : Rat) * (Nat.factorial m : Rat) := by
+                rw [Nat.factorial_succ, ← Nat.cast_mul]
+              have hexp : m + 1 - lcount = m - (lcount - 1) := by omega
+              have hmfact : (Nat.factorial m : Rat) ≠ 0 :=
+                Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+              rw [hexp, h1, h2]
+              field_simp
+            · have hct :
+                  (Finset.univ.filter
+                    (fun j : Fin m => dropHead (m + 1) (by omega) w j = 1)).card
+                    ≠ lcount - 1 := by omega
+              rw [ite_eq_right hct, ite_eq_right hw]
+              simp
+          · -- head RIGHT: draw probability `(m+1-lcount)/(m+1)`, tail count `lcount`
+            rw [ite_eq_right hw0]
+            rw [refPl_eq lcount (m + 1) (by omega)]
+            have ihR := ih m (by omega) lcount (by omega)
+              (dropHead (m + 1) (by omega) w)
+            rw [ihR]
+            have hw0' : w (0 : Fin (m + 1)) = 0 := by
+              have h0 : (⟨0, by omega⟩ : Fin (m + 1)) = 0 := by
+                apply Fin.ext
+                simp
+              rw [h0] at hw0
+              rcases fin2_eq_zero_or_one (w 0) with hz | hz
+              · exact hz
+              · exact absurd hz hw0
+            have hite : (if w (0 : Fin (m + 1)) = 1 then (1:Nat) else 0) = 0 :=
+              ite_eq_right (by rw [hw0']; decide)
+            rw [hite] at hsplit
+            rw [← hfeq] at hsplit
+            by_cases hw : (Finset.univ.filter (fun i : Fin (m + 1) => w i = 1)).card = lcount
+            · have hct :
+                  (Finset.univ.filter
+                    (fun j : Fin m => dropHead (m + 1) (by omega) w j = 1)).card
+                    = lcount := by omega
+              rw [ite_eq_left hct, ite_eq_left hw]
+              -- algebra: `((m+1-lcount)/(m+1)) · (lcount!·(m-lcount)!/m!)`
+              --        = `(lcount!·(m+1-lcount)!)/(m+1)!`
+              have hcast : ((m + 1 - lcount : Nat) : Rat)
+                  = ((m + 1 : Nat) : Rat) - (lcount : Rat) := by
+                have h1 : lcount + (m + 1 - lcount) = m + 1 := by
+                  have := Nat.sub_add_cancel (show lcount ≤ m + 1 by omega)
+                  omega
+                have h2 : ((lcount : Rat) + ((m + 1 - lcount : Nat) : Rat))
+                    = ((m + 1 : Nat) : Rat) := by
+                  exact_mod_cast h1
+                linarith
+              have hsub : (1 : Rat) - (lcount : Rat) / ((m + 1 : Nat) : Rat)
+                  = ((m + 1 - lcount : Nat) : Rat) / ((m + 1 : Nat) : Rat) := by
+                rw [hcast, sub_div, div_self hm1]
+              have hfac : (Nat.factorial (m + 1 - lcount) : Rat)
+                  = ((m + 1 - lcount : Nat) : Rat) * (Nat.factorial (m - lcount) : Rat) := by
+                have hmx : m + 1 - lcount = (m - lcount) + 1 := by omega
+                rw [hmx, Nat.factorial_succ, ← Nat.cast_mul]
+              have h2 : (Nat.factorial (m + 1) : Rat)
+                  = ((m + 1 : Nat) : Rat) * (Nat.factorial m : Rat) := by
+                rw [Nat.factorial_succ, ← Nat.cast_mul]
+              have hmfact : (Nat.factorial m : Rat) ≠ 0 :=
+                Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+              rw [hsub, hfac, h2]
+              field_simp
+            · have hct :
+                  (Finset.univ.filter
+                    (fun j : Fin m => dropHead (m + 1) (by omega) w j = 1)).card
+                    ≠ lcount := by omega
+              rw [ite_eq_right hct, ite_eq_right hw]
+              simp
+
+/-- Every `refWordMass` value is nonnegative. -/
+theorem refWordMass_nonneg (n l : Nat) (hle : l ≤ n) (w : Fin n → Fin 2) :
+    0 ≤ refWordMass n l w := by
+  rw [refWordMass_eq n l hle w]
+  split <;> positivity
+
+/-- The sequential remaining-count reference word masses sum to one. -/
+theorem refWordMass_sum (l r : Nat) :
+    ∑ w : Fin (l + r) → Fin 2, refWordMass (l + r) l w = 1 := by
+  have hconv : ∀ w : Fin (l + r) → Fin 2,
+      refWordMass (l + r) l w
+        = (if legalWord l r w
+            then (Nat.factorial l : Rat) * (Nat.factorial r : Rat)
+              / (Nat.factorial (l + r) : Rat)
+            else 0) := by
+    intro w
+    by_cases hw : legalWord l r w
+    · rw [ite_eq_left hw]
+      have hcard : (Finset.univ.filter (fun i : Fin (l + r) => w i = 1)).card = l := hw
+      rw [refWordMass_eq (l + r) l (Nat.le_add_right l r) w, ite_eq_left hcard,
+        Nat.add_sub_cancel_left]
+    · rw [ite_eq_right hw]
+      have hcard : (Finset.univ.filter (fun i : Fin (l + r) => w i = 1)).card ≠ l := hw
+      rw [refWordMass_eq (l + r) l (Nat.le_add_right l r) w, ite_eq_right hcard]
+  calc ∑ w : Fin (l + r) → Fin 2, refWordMass (l + r) l w
+      = ∑ w : Fin (l + r) → Fin 2,
+          (if legalWord l r w
+            then (Nat.factorial l : Rat) * (Nat.factorial r : Rat)
+              / (Nat.factorial (l + r) : Rat)
+            else 0) := by
+        apply Finset.sum_congr rfl
+        intro w _
+        exact hconv w
+  _ = ((Finset.univ.filter (fun w : Fin (l + r) → Fin 2 => legalWord l r w)).card : Rat)
+      * ((Nat.factorial l : Rat) * (Nat.factorial r : Rat) / (Nat.factorial (l + r) : Rat)) := by
+    rw [← Finset.sum_filter]
+    rw [Finset.sum_const, nsmul_eq_mul]
+  _ = (Nat.choose (l + r) l : Rat)
+      * ((Nat.factorial l : Rat) * (Nat.factorial r : Rat) / (Nat.factorial (l + r) : Rat)) := by
+    rw [card_legalWords l r]
+  _ = 1 := by
+    have hneC : (Nat.choose (l + r) l : Rat) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (Nat.choose_pos (Nat.le_add_right l r)))
+    rw [ref_factorial_eq_invChoose l r]
+    field_simp
+
+/-- The legal-word-restricted sequential reference masses still sum to one
+(illegal words carry zero mass anyway). -/
+theorem sum_legalWord_refWordMass (l r : Nat) :
+    ∑ w : Fin (l + r) → Fin 2,
+      (if legalWord l r w then refWordMass (l + r) l w else 0) = 1 := by
+  calc ∑ w : Fin (l + r) → Fin 2,
+        (if legalWord l r w then refWordMass (l + r) l w else 0)
+      = ∑ w : Fin (l + r) → Fin 2, refWordMass (l + r) l w := by
+        apply Finset.sum_congr rfl
+        intro w _
+        by_cases hw : legalWord l r w
+        · rw [ite_eq_left hw]
+        · rw [ite_eq_right hw]
+          have hcard : (Finset.univ.filter (fun i : Fin (l + r) => w i = 1)).card ≠ l := hw
+          rw [refWordMass_eq (l + r) l (Nat.le_add_right l r) w, ite_eq_right hcard]
+    _ = 1 := refWordMass_sum l r
+
+/-- The sequential remaining-count reference word law (computable): the
+forced-tail process with remaining-count LEFT probability. -/
+def refWordLaw (l r : Nat) (_hl : 0 < l) (_hr : 0 < r) :
+    Dist (Fin (l + r) → Fin 2) :=
+  distOfFun (refWordMass (l + r) l)
+    (fun w => refWordMass_nonneg (l + r) l (Nat.le_add_right l r) w)
+    (refWordMass_sum l r)
+
+/-- The mass function of the sequential reference word law. -/
+theorem refWordLaw_mass (l r : Nat) (hl : 0 < l) (hr : 0 < r)
+    (w : Fin (l + r) → Fin 2) :
+    Dist.mass (refWordLaw l r hl hr) w =
+      if legalWord l r w then (1 : Rat) / (Nat.choose (l + r) l : Rat) else 0 := by
+  show refWordMass (l + r) l w =
+      if legalWord l r w then (1 : Rat) / (Nat.choose (l + r) l : Rat) else 0
+  by_cases hw : legalWord l r w
+  · rw [ite_eq_left hw]
+    have hcard : (Finset.univ.filter (fun i : Fin (l + r) => w i = 1)).card = l := hw
+    rw [refWordMass_eq (l + r) l (Nat.le_add_right l r) w, ite_eq_left hcard,
+      Nat.add_sub_cancel_left]
+    exact ref_factorial_eq_invChoose l r
+  · rw [ite_eq_right hw]
+    have hcard : (Finset.univ.filter (fun i : Fin (l + r) => w i = 1)).card ≠ l := hw
+    rw [refWordMass_eq (l + r) l (Nat.le_add_right l r) w, ite_eq_right hcard]
+
+/-- **The O2 connection.**  The sequential remaining-count reference process
+generates exactly the uniform fixed-cut interleaving reference word law: with
+remaining-count LEFT probability `l'/(l'+r')`, every complete legal
+interleaving has probability `1/C(l+r,l)`, matching the explicit uniform
+fixed-cut reference. -/
+theorem refWordLaw_eq_uniformInterleaving (l r : Nat) (hl : 0 < l) (hr : 0 < r) :
+    refWordLaw l r hl hr = uniformInterleavingWordLaw l r hl hr := by
+  apply Convexity.StdSimplex.ext
+  apply Finsupp.ext
+  intro w
+  show Dist.mass (refWordLaw l r hl hr) w =
+      Dist.mass (uniformInterleavingWordLaw l r hl hr) w
+  rw [refWordLaw_mass l r hl hr w]
+  rfl
+
+/-- **The sequential remaining-count reference ordered-deck kernel.**  From a
+start deck `x`, draw a word from the sequential remaining-count reference
+process and output `x ∘ posMap w`; the process assigns zero mass to every
+count-mismatched word, so each row is supported on legal interleavings. -/
+def referenceProcessKernel (l r : Nat) (hl : 0 < l) (_hr : 0 < r) :
+    FiniteKernel (Deck (l + r)) (Deck (l + r)) :=
+  fun x => distOfFun
+    (fun z => ∑ w : Fin (l + r) → Fin 2,
+      if interleaveFun l r hl x w = ⇑z
+        then (if legalWord l r w then refWordMass (l + r) l w else 0)
+        else 0)
+    (fun _ => Finset.sum_nonneg (fun w _ => by
+      split
+      · split
+        · exact refWordMass_nonneg (l + r) l (Nat.le_add_right l r) w
+        · exact le_refl 0
+      · exact le_refl 0))
+    (by
+      rw [Finset.sum_comm]
+      have inner : ∀ w : Fin (l + r) → Fin 2,
+          ∑ z : Deck (l + r),
+            (if interleaveFun l r hl x w = ⇑z
+              then (if legalWord l r w then refWordMass (l + r) l w else 0)
+              else 0)
+          = (if legalWord l r w then refWordMass (l + r) l w else 0) := by
+        intro w
+        by_cases hw : legalWord l r w
+        · rw [ite_eq_left hw]
+          exact sum_fiber_interleave l r hl x w hw _
+        · have h0 : (if legalWord l r w
+              then refWordMass (l + r) l w else (0:Rat)) = 0 :=
+            ite_eq_right hw
+          rw [h0]
+          exact Finset.sum_eq_zero (fun _ _ => by split <;> rfl)
+      simp only [inner]
+      exact sum_legalWord_refWordMass l r)
+
+/-- **The sequential reference kernel is the uniform fixed-cut reference
+kernel.**  The remaining-count reference process and the explicit uniform
+fixed-cut interleaving kernel are the same ordered-deck kernel: each legal
+word carries `1/C(l+r,l)` under both, and every illegal word carries zero. -/
+theorem referenceProcessKernel_eq_referenceKernel (l r : Nat) (hl : 0 < l) (hr : 0 < r) :
+    referenceProcessKernel l r hl hr = referenceKernel l r hl hr := by
+  funext x
+  apply Convexity.StdSimplex.ext
+  apply Finsupp.ext
+  intro z
+  show (∑ w : Fin (l + r) → Fin 2,
+        if interleaveFun l r hl x w = ⇑z
+          then (if legalWord l r w then refWordMass (l + r) l w else 0)
+          else 0)
+      = (∑ w : Fin (l + r) → Fin 2,
+        if interleaveFun l r hl x w = ⇑z
+          then (if legalWord l r w then (1 : Rat) / (Nat.choose (l + r) l : Rat) else 0)
+          else 0)
+  apply Finset.sum_congr rfl
+  intro w _
+  by_cases hz : interleaveFun l r hl x w = ⇑z
+  · rw [ite_eq_left hz, ite_eq_left hz]
+    by_cases hw : legalWord l r w
+    · rw [ite_eq_left hw, ite_eq_left hw]
+      have hcard : (Finset.univ.filter (fun i : Fin (l + r) => w i = 1)).card = l := hw
+      rw [refWordMass_eq (l + r) l (Nat.le_add_right l r) w, ite_eq_left hcard,
+        Nat.add_sub_cancel_left]
+      exact ref_factorial_eq_invChoose l r
+    · rw [ite_eq_right hw, ite_eq_right hw]
+  · rw [ite_eq_right hz, ite_eq_right hz]
+
+/-- **2+2 sanity pin (computable).**  The sequential remaining-count process
+at `l = r = 2` assigns each of the six legal words mass `1/6 = 1/C(4,2)`, and
+zero to count-mismatched words. -/
+theorem ref_word_pin22 :
+    refWordMass 4 2 cf22w1100 = 1 / 6 ∧
+    refWordMass 4 2 cf22w0011 = 1 / 6 ∧
+    refWordMass 4 2 cf22w1001 = 1 / 6 ∧
+    refWordMass 4 2 cf22w0110 = 1 / 6 ∧
+    refWordMass 4 2 cf22w1010 = 1 / 6 ∧
+    refWordMass 4 2 cf22w0101 = 1 / 6 ∧
+    refWordMass 4 2 (fun _ => 0) = 0 ∧
+    refWordMass 4 2 (allOne 4) = 0 := by
+  native_decide
+
 end FiniteDeck
 end Shufflemath
