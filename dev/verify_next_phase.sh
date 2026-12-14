@@ -119,6 +119,7 @@ lake build \
   Shufflemath.FiniteDeck.Optimizer \
   Shufflemath.FiniteDeck.PreResetProjection \
   Shufflemath.FiniteDeck.BiasedRankLaw \
+  Shufflemath.FiniteDeck.BiasedHistories \
   Shufflemath.FiniteDeck.BoundaryBlock \
   Shufflemath.FiniteDeck.ConditionalTV \
   Shufflemath.FiniteDeck.BoundaryExpectation \

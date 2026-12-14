@@ -39,8 +39,13 @@ variable {a : Nat} (ha : 0 < a)
 
 /-- **O1 — multi-pass biased rank law.**  The rank law after T passes of
 actual stable sorts with per-pass label laws `pList` (each normalized and
-nonnegative). -/
-example (pList : List (Fin a → Rat))
+nonnegative).
+
+`noncomputable` is a codegen annotation only: every `Dist` (= `StdSimplex`)
+construction in the pinned Mathlib routes through noncomputable `Finsupp`
+machinery, so no value of this type can be compiled; the type, value, and
+contract are unchanged. -/
+noncomputable example (pList : List (Fin a → Rat))
     (hp : ∀ p ∈ pList, (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1) (N : Nat) (hn : 0 < N) :
     Dist (Equiv.Perm (Fin N)) :=
   biasedMultiRankLaw ha pList hp N hn

@@ -1182,4 +1182,232 @@ theorem histBadMass_le_pair_collision (laws : Fin T → Fin a → Rat)
 
 end PairCollision
 
+section TVBound
+
+variable {N T a : Nat}
+
+-- Classical decidability fallback for this section (same rationale as in
+-- `FiberUniform`/`PairCollision`: a *targeted* `Decidable (histGood h)`
+-- instance lets Mathlib's real Pi-decidability instance win for equality
+-- conditions, and `simp`'s `decide` path then evaluates
+-- `Finset.univ : Finset (Fin T)` for symbolic `T` — an unbounded whnf loop).
+noncomputable local instance (priority := 1000) (p : Prop) : Decidable p :=
+  Classical.propDecidable _
+
+theorem histGMass_nonneg (laws : Fin T → Fin a → Rat)
+    (hnonneg : ∀ t x, 0 ≤ laws t x) : 0 ≤ histGMass (N := N) laws := by
+  simp only [histGMass]
+  refine Finset.sum_nonneg fun h _ => ?_
+  by_cases hc : histGood h
+  · rw [ite_eq_left hc]
+    exact histLawMass_nonneg laws hnonneg h
+  · rw [ite_eq_right hc]
+
+theorem histBadMass_nonneg (laws : Fin T → Fin a → Rat)
+    (hnonneg : ∀ t x, 0 ≤ laws t x) : 0 ≤ histBadMass (N := N) laws := by
+  simp only [histBadMass]
+  refine Finset.sum_nonneg fun h _ => ?_
+  by_cases hc : histGood h
+  · rw [ite_eq_left hc]
+  · rw [ite_eq_right hc]
+    exact histLawMass_nonneg laws hnonneg h
+
+/-- Fiber split: the mass of histories whose fold permutation is `τ` is the sum
+of the good and bad fiber masses. -/
+theorem histFiberMass_split (laws : Fin T → Fin a → Rat)
+    (τ : Equiv.Perm (Fin N)) :
+    (∑ h : Fin N → Fin T → Fin a,
+      if histPermOfFold h = τ then histLawMass laws h else 0)
+    = histGoodFiberMass laws τ + histBadFiberMass laws τ := by
+  have hpt : ∀ h : Fin N → Fin T → Fin a,
+      (if histPermOfFold h = τ then histLawMass laws h else 0)
+      = (if histGood h ∧ histPermOfFold h = τ then histLawMass laws h else 0)
+        + (if ¬ histGood h ∧ histPermOfFold h = τ then histLawMass laws h else 0) := by
+    intro h
+    by_cases hG : histGood h <;> simp [hG]
+  rw [Finset.sum_congr rfl (fun h _ => hpt h)]
+  simp only [histGoodFiberMass, histBadFiberMass]
+  exact Finset.sum_add_distrib
+
+/-- **TV bound**: the rank law of the history product pushed through the actual
+stable-sort fold is within the bad mass of the uniform law on `Perm (Fin N)`.
+The good part of the law is exactly uniform (fiber exchangeability), so only
+the bad histories contribute. -/
+theorem histRankLaw_tv_le_badMass (ha : 0 < a) (laws : Fin T → Fin a → Rat)
+    (hnonneg : ∀ t x, 0 ≤ laws t x) (htotal : ∀ t, ∑ x, laws t x = 1) :
+    Dist.tv ((histLaw laws hnonneg htotal).map histPermOfFold)
+        (GSR.uniformDist (Equiv.Perm (Fin N))) ≤ histBadMass (N := N) laws := by
+  have hmassp : ∀ τ : Equiv.Perm (Fin N),
+      Dist.mass ((histLaw laws hnonneg htotal).map histPermOfFold) τ
+        = histGoodFiberMass laws τ + histBadFiberMass laws τ := by
+    intro τ
+    rw [Dist.map_mass_eq_univ_fiber]
+    simp only [mass_histLaw]
+    rw [histFiberMass_split]
+  have hmassu : ∀ τ : Equiv.Perm (Fin N),
+      Dist.mass (GSR.uniformDist (Equiv.Perm (Fin N))) τ = (Nat.factorial N : Rat)⁻¹ := by
+    intro τ
+    rw [GSR.mass_uniformDist, Fintype.card_perm, Fintype.card_fin]
+  have hpoint : ∀ τ : Equiv.Perm (Fin N),
+      abs (Dist.mass ((histLaw laws hnonneg htotal).map histPermOfFold) τ
+        - Dist.mass (GSR.uniformDist (Equiv.Perm (Fin N))) τ)
+      ≤ histBadFiberMass laws τ
+        + histBadMass (N := N) laws * (Nat.factorial N : Rat)⁻¹ := by
+    intro τ
+    have hB : 0 ≤ histBadFiberMass laws τ := histBadFiberMass_nonneg laws hnonneg τ
+    have hc : (0 : Rat) ≤ histBadMass (N := N) laws * (Nat.factorial N : Rat)⁻¹ :=
+      mul_nonneg (histBadMass_nonneg laws hnonneg)
+        (inv_nonneg.mpr (Nat.cast_nonneg _))
+    have hkey : histGoodFiberMass laws τ + histBadFiberMass laws τ
+        - (Nat.factorial N : Rat)⁻¹
+        = histBadFiberMass laws τ - histBadMass (N := N) laws * (Nat.factorial N : Rat)⁻¹ := by
+      rw [histGoodFiberMass_eq_div ha laws τ]
+      have hsum : histGMass (N := N) laws + histBadMass (N := N) laws = 1 :=
+        histGMass_add_histBadMass laws htotal
+      have h2 : histGMass (N := N) laws - 1 = -histBadMass (N := N) laws := by
+        linarith
+      calc histGMass (N := N) laws * (Nat.factorial N : Rat)⁻¹
+            + histBadFiberMass laws τ - (Nat.factorial N : Rat)⁻¹
+          = histBadFiberMass laws τ
+            + (histGMass (N := N) laws - 1) * (Nat.factorial N : Rat)⁻¹ := by ring
+        _ = histBadFiberMass laws τ + (-histBadMass (N := N) laws)
+            * (Nat.factorial N : Rat)⁻¹ := by rw [h2]
+        _ = histBadFiberMass laws τ - histBadMass (N := N) laws
+            * (Nat.factorial N : Rat)⁻¹ := by ring
+    rw [hmassp τ, hmassu τ, hkey]
+    rcases le_total (histBadFiberMass laws τ)
+        (histBadMass (N := N) laws * (Nat.factorial N : Rat)⁻¹) with hle | hle
+    · rw [abs_of_nonpos (sub_nonpos.mpr hle)]
+      linarith
+    · rw [abs_of_nonneg (sub_nonneg.mpr hle)]
+      linarith
+  have hne : (Nat.factorial N : Rat) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  calc Dist.tv ((histLaw laws hnonneg htotal).map histPermOfFold)
+        (GSR.uniformDist (Equiv.Perm (Fin N)))
+      = (1 / 2 : Rat) * ∑ τ : Equiv.Perm (Fin N),
+        abs (Dist.mass ((histLaw laws hnonneg htotal).map histPermOfFold) τ
+          - Dist.mass (GSR.uniformDist (Equiv.Perm (Fin N))) τ) := rfl
+    _ ≤ (1 / 2 : Rat) * ∑ τ : Equiv.Perm (Fin N),
+        (histBadFiberMass laws τ
+          + histBadMass (N := N) laws * (Nat.factorial N : Rat)⁻¹) :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun τ _ => hpoint τ)
+          (by norm_num)
+    _ = (1 / 2 : Rat) * (∑ τ : Equiv.Perm (Fin N), histBadFiberMass laws τ
+        + ∑ τ : Equiv.Perm (Fin N),
+          histBadMass (N := N) laws * (Nat.factorial N : Rat)⁻¹) := by
+        rw [Finset.sum_add_distrib]
+    _ = (1 / 2 : Rat) * (histBadMass (N := N) laws
+        + Fintype.card (Equiv.Perm (Fin N)) •
+          (histBadMass (N := N) laws * (Nat.factorial N : Rat)⁻¹)) := by
+        rw [histBadFiberMass_sum, Finset.sum_const, Finset.card_univ]
+    _ = (1 / 2 : Rat) * (histBadMass (N := N) laws + histBadMass (N := N) laws) := by
+        rw [Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul, mul_left_comm,
+          mul_inv_cancel₀ hne, mul_one]
+    _ = histBadMass (N := N) laws := by ring
+
+end TVBound
+
+section Consumers
+
+variable {a : Nat}
+
+/-- The per-pass label laws of a list of pass laws, indexed by pass. -/
+def histLaws (pList : List (Fin a → Rat)) : Fin pList.length → Fin a → Rat :=
+  fun t x => pList.get t x
+
+theorem histLaws_nonneg (pList : List (Fin a → Rat))
+    (hp : ∀ p ∈ pList, (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1)
+    (t : Fin pList.length) (x : Fin a) : 0 ≤ histLaws pList t x :=
+  (hp (pList.get t) (by
+    rw [List.get_eq_getElem]
+    exact List.getElem_mem t.isLt)).1 x
+
+theorem histLaws_total (pList : List (Fin a → Rat))
+    (hp : ∀ p ∈ pList, (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1)
+    (t : Fin pList.length) : ∑ x : Fin a, histLaws pList t x = 1 :=
+  (hp (pList.get t) (by
+    rw [List.get_eq_getElem]
+    exact List.getElem_mem t.isLt)).2
+
+/-- **O1** — the multi-pass biased rank law: the iid history-product law pushed
+forward through the fold permutation of the actual stable sorts. -/
+noncomputable def biasedMultiRankLaw (_ha : 0 < a) (pList : List (Fin a → Rat))
+    (hp : ∀ p ∈ pList, (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1) (N : Nat) (_hn : 0 < N) :
+    Dist (Equiv.Perm (Fin N)) :=
+  (histLaw (histLaws pList) (histLaws_nonneg pList hp) (histLaws_total pList hp)).map
+    histPermOfFold
+
+/-- The totalized rank law of the iid history product: the same pushforward,
+defined without a normalization hypothesis (the history law is totalized on the
+list hypothesis, falling back to a point mass otherwise). -/
+noncomputable def biasedHistoryRankLaw (_ha : 0 < a) (pList : List (Fin a → Rat))
+    (N : Nat) (_hn : 0 < N) : Dist (Equiv.Perm (Fin N)) :=
+  if hhp : ∀ p ∈ pList, (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1 then
+    (histLaw (histLaws pList) (histLaws_nonneg pList hhp)
+      (histLaws_total pList hhp)).map histPermOfFold
+  else
+    Dist.pointMass (1 : Equiv.Perm (Fin N))
+
+/-- **O1** — the pair-collision product `∏_t Σ_a p_t(a)²`, including
+zero-probability labels. -/
+def biasedCollisionProd (pList : List (Fin a → Rat)) : Rat :=
+  ∏ t : Fin pList.length, ∑ x : Fin a, histLaws pList t x * histLaws pList t x
+
+/-- **O1** — the fixed-pair collision probability: the mass of history
+timelines that coincide in every pass. -/
+def biasedPairCollisionProb (pList : List (Fin a → Rat)) : Rat :=
+  ∑ ℓ : Fin pList.length → Fin a,
+    ∏ t : Fin pList.length, histLaws pList t (ℓ t) * histLaws pList t (ℓ t)
+
+/-- **O1** — the fixed-pair collision probability equals the collision product
+(independence across passes, including zero-probability labels). -/
+theorem biasedCollision_prob {pList : List (Fin a → Rat)} :
+    biasedPairCollisionProb pList = biasedCollisionProd pList :=
+  @sum_pi_factor (Fin pList.length) (Fin a) _ _ _
+    (fun t x => histLaws pList t x * histLaws pList t x)
+
+/-- **O1** — composition identity: the multi-pass rank law obtained by
+iterating the ACTUAL stable sorts equals the rank law of the iid history
+product. -/
+theorem biasedHistories_comp_pullLaw (_ha : 0 < a) (pList : List (Fin a → Rat))
+    (hp : ∀ p ∈ pList, (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1) (N : Nat) (_hn : 0 < N) :
+    biasedMultiRankLaw _ha pList hp N _hn = biasedHistoryRankLaw _ha pList N _hn := by
+  have hred : biasedHistoryRankLaw _ha pList N _hn
+      = (histLaw (histLaws pList) (histLaws_nonneg pList hp)
+        (histLaws_total pList hp)).map histPermOfFold :=
+    dite_eq_left hp
+  rw [hred]
+  rfl
+
+/-- **O1** — TV bound by the collision union bound: `TV ≤ bad mass ≤
+min(1, choose(N,2) · ∏_t Σ_a p_t(a)²)`. -/
+theorem biasedRankLaw_tv_le_collision (ha : 0 < a) (pList : List (Fin a → Rat))
+    (hp : ∀ p ∈ pList, (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1) (N : Nat) (_hn : 0 < N) :
+    Dist.tv (biasedMultiRankLaw ha pList hp N _hn)
+        (GSR.uniformDist (Equiv.Perm (Fin N)))
+      ≤ min (1 : Rat) ((N.choose 2 : Rat) * biasedCollisionProd pList) := by
+  have hlaw : biasedMultiRankLaw ha pList hp N _hn
+      = (histLaw (histLaws pList) (histLaws_nonneg pList hp)
+        (histLaws_total pList hp)).map histPermOfFold := rfl
+  have hprod : biasedCollisionProd pList
+      = ∏ t : Fin pList.length, ∑ x : Fin a, histLaws pList t x * histLaws pList t x := rfl
+  rw [hlaw]
+  refine le_min ?_ ?_
+  · exact Dist.tv_le_one _ _
+  · calc Dist.tv ((histLaw (histLaws pList) (histLaws_nonneg pList hp)
+          (histLaws_total pList hp)).map histPermOfFold)
+          (GSR.uniformDist (Equiv.Perm (Fin N)))
+        ≤ histBadMass (N := N) (histLaws pList) :=
+          histRankLaw_tv_le_badMass ha (histLaws pList)
+            (histLaws_nonneg pList hp) (histLaws_total pList hp)
+      _ ≤ (Nat.choose N 2 : Rat) * ∏ t : Fin pList.length,
+          ∑ x : Fin a, histLaws pList t x * histLaws pList t x :=
+          histBadMass_le_pair_collision (histLaws pList)
+            (histLaws_nonneg pList hp) (histLaws_total pList hp)
+      _ = (N.choose 2 : Rat) * biasedCollisionProd pList := by
+          rw [hprod]
+
+end Consumers
+
 end Shufflemath.FiniteDeck
