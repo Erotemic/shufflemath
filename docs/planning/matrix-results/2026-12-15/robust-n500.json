@@ -1,0 +1,64 @@
+[
+ {
+  "objective": "nominal_time",
+  "n": 500,
+  "eps": "1/1000",
+  "delta": "1/5",
+  "elapsed_s": 590.9,
+  "status": "BOUNDED",
+  "sizes": [
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50
+  ],
+  "r": 18,
+  "macros": 64,
+  "riffles": 23040,
+  "tv_upper": "~9.887382e-04 [exact: numerator 533751 bits / denominator 533761 bits]",
+  "tv_upper_exact_bits": [
+   533751,
+   533761
+  ],
+  "canonical_seconds": "128036",
+  "expected_seconds": "128036",
+  "note": "robust minorization certificate: beta=~1.024717e-01 [exact: numerator 8337 bits / denominator 8341 bits], TV <= (1-beta)^64 = ~9.887382e-04 [exact: numerator 533751 bits / denominator 533761 bits]; objective=nominal_time"
+ },
+ {
+  "objective": "retry_expected_time",
+  "n": 500,
+  "eps": "1/1000",
+  "delta": "1/5",
+  "elapsed_s": 21.4,
+  "status": "BOUNDED",
+  "sizes": [
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50,
+   50
+  ],
+  "r": 24,
+  "macros": 1,
+  "riffles": 480,
+  "tv_upper": "~7.298911e-04 [exact: numerator 11290 bits / denominator 11301 bits]",
+  "tv_upper_exact_bits": [
+   11290,
+   11301
+  ],
+  "canonical_seconds": "2396",
+  "expected_seconds": "2756",
+  "note": "robust minorization certificate: beta=~9.992701e-01 [exact: numerator 11300 bits / denominator 11301 bits], TV <= (1-beta)^1 = ~7.298911e-04 [exact: numerator 11290 bits / denominator 11301 bits]; objective=retry_expected_time; expected retry factor 5/4/pass"
+ }
+]
