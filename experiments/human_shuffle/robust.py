@@ -101,6 +101,22 @@ def robust_time_lower_bound(
             "support knapsack with defect-pattern factor (defect model)")
 
 
+def fraction_display(x: Fraction, *, bit_limit: int = 64) -> str:
+    """Human display of an exact rational.
+
+    Rationals arising from ``(1-beta)^t`` or ``((1-delta)*alpha)^p`` at
+    large pile counts carry 10**4-10**5-bit integers, beyond Python's
+    default 4300-digit string-conversion limit.  The exact value is never
+    lost (it stays a ``Fraction`` in the certificate); only the display
+    degrades to a declared float approximation with bit sizes.
+    """
+    if (x.numerator.bit_length() <= bit_limit
+            and x.denominator.bit_length() <= bit_limit):
+        return str(x)
+    return (f"~{float(x):.6e} [exact: numerator {x.numerator.bit_length()} "
+            f"bits / denominator {x.denominator.bit_length()} bits]")
+
+
 def riffle_minorization(delta: Fraction, alpha: Fraction) -> Fraction:
     """Per-pass deck minorization weight ``(1-delta) * alpha``."""
     return (1 - delta) * alpha
@@ -240,7 +256,7 @@ def plan_robust_routing(
                     canonical_seconds=ex.total_seconds,
                     expected_seconds=seconds, worst_seconds=None,
                     note=("robust single-pile minorization certificate: "
-                          f"beta={beta}, TV <= (1-beta)^{t}; "
+                          f"beta={fraction_display(beta)}, TV <= (1-beta)^{t}; "
                           f"objective={objective}"))
                 best = RoutingPlan(cert=cert, actions=actions)
             else:
@@ -254,8 +270,9 @@ def plan_robust_routing(
                     tv_upper=(1 - beta) ** t,
                     expected_seconds=seconds,
                     worst_seconds=None,  # retries have no finite worst case
-                    note=(f"robust minorization certificate: beta={beta}, "
-                          f"TV <= (1-beta)^{t} = {(1 - beta) ** t}; "
+                    note=(f"robust minorization certificate: "
+                          f"beta={fraction_display(beta)}, "
+                          f"TV <= (1-beta)^{t} = {fraction_display((1 - beta) ** t)}; "
                           f"objective={objective}"
                           + (f"; expected retry factor {retry_factor}/pass"
                              if retry_factor is not None else "")),
