@@ -105,10 +105,22 @@ def main(argv=None) -> int:
         rows = [r for r in rows if args.only in r[0]]
     os.makedirs(args.out, exist_ok=True)
 
+    # Quick mode shrinks family searches; note that at N=500 the reference
+    # witness needs r=16, so quick rows there legitimately report
+    # NO_PLAN_WITHIN_BUDGET (the shrunken domain contains no feasible plan)
+    # rather than a weak incumbent.
     r_max = args.r_max or (8 if args.quick else 24)
     p_max = args.p_max or (14 if args.quick else None)
 
     results = []
+    json_path = os.path.join(args.out, "matrix.json")
+
+    def dump():
+        # Incremental evidence: the JSON is complete-so-far after every row,
+        # so an interrupted run still leaves honest partial results.
+        with open(json_path, "w") as fh:
+            json.dump(results, fh, indent=1)
+
     for label, key, n, eps, model in rows:
         t0 = time.time()
         try:
@@ -123,14 +135,13 @@ def main(argv=None) -> int:
                   + (f"  U={doc['incumbent_seconds_float']:.3f}s"
                      if doc["incumbent_seconds_float"] else "")
                   + (f"  L={doc['lower_bound_seconds']}"
-                     if doc["lower_bound_seconds"] is not None else ""))
+                     if doc["lower_bound_seconds"] is not None else ""),
+                  flush=True)
         except Exception as exc:  # keep the matrix going; record honestly
             results.append({"label": label, "status": "ERROR",
                             "error": f"{type(exc).__name__}: {exc}"})
-            print(f"[error] {label}: {type(exc).__name__}: {exc}")
-
-    with open(os.path.join(args.out, "matrix.json"), "w") as fh:
-        json.dump(results, fh, indent=1)
+            print(f"[error] {label}: {type(exc).__name__}: {exc}", flush=True)
+        dump()
 
     lines = ["# Human-time planner matrix — 2026-12-15", "",
              "| row | status | model | U (s) | TV upper | L (s) | gap |",
