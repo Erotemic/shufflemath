@@ -134,6 +134,81 @@ def deck_beta(sizes: Sequence[int], r: int, delta: Fraction) -> Fraction:
     return riffle_minorization(delta, alpha_min) ** len(sizes)
 
 
+def macro_count_floor(beta: Fraction, eps: Fraction,
+                      max_t: int = 1 << 20) -> Optional[int]:
+    """Cheap exact-ish LOWER bound on the minimal ``t`` with ``(1-beta)^t <= eps``.
+
+    Returns ``None`` when ``t`` is *proved* to exceed ``max_t`` (no macro
+    count within the cap can certify), otherwise an integer ``f >= 1`` with
+    ``f <= t*``, where ``t*`` is the true minimal count.  Both directions are
+    rigorous despite floating-point intermediates, via the series bound
+
+        beta <= -ln(1-beta) <= beta/(1-beta)      (0 < beta < 1),
+
+    with ``L = ln(1/eps)``:
+
+    * ``t* >= L (1-beta)/beta`` — a lower bound (pruning input);
+    * ``(1-beta)^max_t >= exp(-beta*max_t/(1-beta))`` — if the exponent is
+      already ``< L``, then ``(1-beta)^max_t > eps`` and ``t* > max_t``.
+
+    Float margins (2**-39 on ``L``, 2**-41 on ``beta``) over-cover the
+    2**-53 rounding of ``float(beta)`` and the correctly-rounded logs, so the
+    returned floor never exceeds ``t*`` and the infeasibility verdict never
+    fires on a feasible family.  The bound is used to prune families whose
+    (monotone-in-t) seconds cannot beat an incumbent BEFORE any exact
+    ``(1-beta)^t`` power is computed: for large pile counts that power carries
+    billions of bits and would dominate the search.
+    """
+    if not (0 < eps <= 1):
+        raise ValueError("eps must be in (0, 1]")
+    if not (0 <= beta <= 1):
+        raise ValueError("beta must be in [0, 1]")
+    if beta == 0:
+        return None  # (1-0)^t = 1 > eps for every t (eps < 1)
+    if beta == 1:
+        return None if eps < 1 else 0
+    m_l = 2.0 ** -39   # margin on ln(1/eps)
+    m_b = 2.0 ** -41   # margin on beta
+    eps_f = float(eps)
+    log_eps = math.log(eps_f) if eps_f > 0.0 else math.log(sys.float_info.min)
+    fb = float(beta)
+    if fb >= 1.0:
+        # beta rounds to 1 but is < 1: (1-beta) is ~0, so t=1 certifies
+        # whenever 1-beta <= eps; the exact loop in robust_macro_count
+        # decides.  t* >= 1 always, so 1 is a valid floor.
+        return 1
+    if fb == 0.0:
+        # beta < ~5e-324: beta*max_t/(1-beta) < L (float L >= 0.7 for any
+        # representable eps), so the infeasibility test below fires exactly.
+        return None
+    # Infeasibility test: beta*max_t/(1-beta) < ln(1/eps)  =>  t* > max_t.
+    # Upper-bound the ratio: beta <= fb*(1+m_b) is NOT needed -- we need an
+    # UPPER bound on the ratio to conclude it is < L.  The ratio is increasing
+    # in beta and beta <= fb*(1+2**-52), 1-beta >= (1-fb)*(1-2**-51) for
+    # fb <= 1/2 (and 1-beta >= 1-fb-... in general); m_b >= 2**-51 covers it.
+    if fb <= 0.5:
+        ratio_hi = fb * (1.0 + m_b) * max_t / ((1.0 - fb) * (1.0 - m_b))
+        if ratio_hi < -log_eps * (1.0 - m_l):
+            return None
+    else:
+        # beta > 1/2: ratio > 0.5*max_t = 2**19 >> ln(1/eps) for any
+        # representable eps, so the family is feasible within max_t; skip the
+        # test (the floor below is 1 anyway).
+        pass
+    # Lower bound: t* >= L*(1-beta)/beta.  Build an upper bound q on that
+    # quotient:  L_hat*(1-2*m_l) <= L (covers the float-eps and log rounding
+    # plus the quotient's beta-ratio slack 1+2*m_b);  (1-fb)*(1+m_b) <=
+    # 1-beta whenever fb <= 1-2**-11 (else q < 1 and the floor is 1, which
+    # is trivially <= t*);  fb*(1-m_b) <= beta.
+    q = (-log_eps) * (1.0 - 2.0 * m_l) * (1.0 - fb) * (1.0 + m_b) \
+        / (fb * (1.0 - m_b))
+    floor_t = max(1, int(math.ceil(q)))
+    if floor_t > max_t:
+        # The floor itself proves t* > max_t.
+        return None
+    return floor_t
+
+
 def robust_macro_count(beta: Fraction, eps: Fraction,
                        max_t: int = 1 << 20) -> Optional[int]:
     """Smallest ``t`` with ``(1-beta)^t <= eps``, verified exactly.
@@ -217,6 +292,23 @@ def plan_robust_routing(
             else:
                 beta = deck_beta(sizes, r,
                                  Fraction(0) if retry_factor else delta)
+            # Cheap exact floor on the macro count: prune families whose
+            # monotone-in-t seconds cannot beat the incumbent BEFORE any
+            # exact (1-beta)^t power is computed (those carry billions of
+            # bits at large pile counts and would dominate the search).
+            floor_t = macro_count_floor(beta, eps)
+            if floor_t is None:
+                continue  # proved t* > max_t: no robust plan in this family
+            try:
+                if single_pile:
+                    floor_seconds = floor_t * r * profile.cost("riffle", s=n)
+                else:
+                    floor_seconds = _overlap_plan_seconds(
+                        profile, n, sizes, table, r, floor_t)
+            except ProfileError:
+                continue  # a price is missing or a capacity blocks this family
+            if best_cost is not None and floor_seconds >= best_cost:
+                continue
             t = robust_macro_count(beta, eps)
             if t is None:
                 continue

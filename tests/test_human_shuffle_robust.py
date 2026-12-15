@@ -11,8 +11,8 @@ from experiments.human_shuffle.bounds import (
 )
 from experiments.human_shuffle.defects import DefectSpec
 from experiments.human_shuffle.robust import (
-    deck_beta, plan_robust_routing, riffle_minorization, robust_macro_count,
-    robust_time_lower_bound,
+    deck_beta, macro_count_floor, plan_robust_routing, riffle_minorization,
+    robust_macro_count, robust_time_lower_bound,
 )
 from experiments.human_shuffle.routing import (
     plan_deterministic_routing, uniform_component,
@@ -53,6 +53,37 @@ class TestCertificates(unittest.TestCase):
         self.assertEqual(robust_macro_count(F(3, 10), F(1, 1000)), 20)
         with self.assertRaises(ValueError):
             robust_macro_count(F(1, 2), F(0))
+
+    def test_macro_count_floor_is_a_valid_lower_bound(self):
+        # For a grid of (beta, eps): the floor never exceeds the exact
+        # minimal count, and its infeasibility verdict agrees exactly with
+        # the exact search's None.
+        import random
+        rng = random.Random(20261215)
+        cases = [(F(1, 2), F(1, 8)), (F(1, 2), F(1, 9)), (F(3, 10), F(1, 1000)),
+                 (F(1, 10**20), F(1, 10)), (F(1) - F(1, 10**20), F(1, 1000)),
+                 (F(8, 10) ** 10 * F(1, 10) ** 100, F(1, 1000)),  # ~1e-137
+                 (F(1, 10**5), F(1, 1000)), (F(4, 10**6), F(1, 1000))]
+        for _ in range(60):
+            num = rng.randrange(1, 10**6)
+            cases.append((F(num, rng.randrange(num, 10**7)),
+                          F(1, rng.choice([10, 100, 1000]))))
+        for beta, eps in cases:
+            floor = macro_count_floor(beta, eps)
+            exact = robust_macro_count(beta, eps)
+            if exact is None:
+                self.assertIsNone(floor, f"beta={beta}, eps={eps}")
+            else:
+                self.assertIsNotNone(floor, f"beta={beta}, eps={eps}")
+                self.assertLessEqual(floor, exact)
+
+    def test_macro_count_floor_pathological_betas_are_fast(self):
+        # The N=500 search shapes that motivated the floor: tiny beta must
+        # be rejected without any exact power, and beta ~ 1 must floor at 1.
+        self.assertIsNone(macro_count_floor(F(8, 10) ** 10 * F(1, 10) ** 100,
+                                            F(1, 1000)))
+        self.assertEqual(macro_count_floor(F(1) - F(1, 10**20), F(1, 1000)), 1)
+        self.assertEqual(macro_count_floor(F(0), F(1, 1000)), None)
 
     def test_beta_monotone_in_delta(self):
         prev = None
