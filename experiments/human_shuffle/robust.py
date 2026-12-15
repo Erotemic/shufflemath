@@ -133,18 +133,21 @@ def robust_macro_count(beta: Fraction, eps: Fraction,
         return None
     if beta == 1:
         return 0 if eps >= 1 else None
-    # Float estimate (never a decision): t ~ ln(eps)/ln(1-beta).  If beta is
-    # so close to 1 that the float contraction vanishes, start from t=1 and
-    # let the exact loop decide.
-    fb = 1.0 - float(beta)
-    log_fb = math.log(fb) if fb > 0.0 else 0.0
-    if log_fb < 0.0:
-        est = math.log(float(eps)) / log_fb
-        t = max(1, int(math.ceil(est)))
-    else:
-        # beta underflows to 0 in float (or equals 1): the exact loop below
-        # decides, honestly bounded by max_t.
+    # Float estimate (never a decision): t ~ ln(eps)/ln(1-beta).  log1p is
+    # essential here: for small beta, `1.0 - float(beta)` rounds to exactly
+    # 1.0 and the estimate would collapse, starting the exact loop at t=1
+    # and crawling toward max_t one exact Fraction power at a time.
+    fb = float(beta)
+    eps_f = float(eps)
+    log_eps = math.log(eps_f) if eps_f > 0.0 else math.log(sys.float_info.min)
+    if fb >= 1.0:
+        # beta rounds to 1 (beta >= 1 - 2^-54): the exact loop from t=1
+        # decides; (1-beta) is then ~0 so it terminates almost immediately.
         t = 1
+    else:
+        log_om = math.log1p(-fb)  # in (-inf, 0) for 0 < beta < 1
+        est = log_eps / log_om if log_om < 0.0 else 0.0
+        t = max(1, int(math.ceil(est)))
     one_minus = 1 - beta
     while t <= max_t and one_minus ** t > eps:
         t += 1
