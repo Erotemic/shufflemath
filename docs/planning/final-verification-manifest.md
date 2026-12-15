@@ -5,21 +5,24 @@ Reproducible record of the final acceptance verification for goal
 `docs/planning/goals/2026-12-03-repository-final-completion.md`, finish plan
 `docs/planning/proof-strategies/2026-12-09-finish-after-9181298.md` §5).
 Every row lists the exact command run, the observed result, and the evidence
-location. **Regenerated 2026-12-10 at the final candidate revision**; this
-supersedes the old 2026-12-07 manifest, which predated the epsilon-semantics
-documentation (`623cb2f`), the g9 refresh (`b964038`), the ledger witness
-recording (`ea7c40d`), and the compiled typed consumer (`05d5258`).
+location. **Regenerated 2026-12-15 at the repaired final candidate revision
+`36b58db`**; this supersedes the 2026-12-10 manifest at `05d5258`, which
+predated the full repair campaign (the operator-rejection optimizer repair,
+obligations O1–O5, the O2 reference-process connection, and the O1 sequential
+bridge — 27 commits `73971f3`..`36b58db`), the 2026-12-11 operator frame and
+optimizer-legality acceptance checks (`68297a2`), and the two subsequent
+operator acceptance reviews.
 
 ## 1. Revisions and pins
 
 | Item | Value | Verification |
 |---|---|---|
-| Gate-execution revision | `05d525807271d8f2111e8b3d279c0166f3be0431` — every gate below ran at this revision; the manifest and evidence docs finalize in the immediately following docs commit (no `Shufflemath/**` change since `b964038`) | `git rev-parse HEAD`; `git diff --stat b964038 05d5258 -- Shufflemath/` empty |
-| Lean toolchain | `leanprover/lean4:v4.37.0-rc1` | `lean-toolchain` |
-| Tau Ceti pin | `6a08df592dbe16c29dca320a9e3ee2425e573d66` (official repo `https://github.com/TauCetiProject/TauCeti` only) | `lake-manifest.json`; `dev/tauceti-integration/prepare_probe.py` `REVIEWED` |
+| Gate-execution revision | `36b58db7425af29c4f806a08140f49d177c3a53f` — every gate below ran at this revision; the manifest and evidence docs finalize in the immediately following docs commit (no `Shufflemath/**` change since) | `git rev-parse HEAD`; `git log --oneline 05d5258..HEAD` |
+| Lean toolchain | `leanprover/lean4:v4.37.0-rc1` | `lean-toolchain` (unchanged since `05d5258`) |
+| Tau Ceti pin | `6a08df592dbe16c29dca320a9e3ee2425e573d66` (official repo `https://github.com/TauCetiProject/TauCeti` only) | `lake-manifest.json` (unchanged since `05d5258`); `dev/tauceti-integration/prepare_probe.py` `REVIEWED` |
 | Mathlib pin | `9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52` | `lake-manifest.json` |
 | Formalization-tools submodule | `c19148227fb6319e6d88ef0ca6cf79931efba6d0` | `git submodule status` |
-| Operator fixture baselines | `5f4dcb1` (original criteria), `484598e` (2026-12-05 additive suite), `8ced998` (2026-12-07 pack — created there, never modified since) | `git log`/`git diff` on fixture paths (§2) |
+| Operator fixture baselines | `5f4dcb1` (original criteria), `484598e` (2026-12-05 additive suite), `8ced998` (2026-12-07 pack), `68297a2` (2026-12-11 frame/legality pack) | `git log`/`git diff` on fixture paths (§2) |
 
 ## 2. Fixture integrity (operator-owned; contract §10/§12)
 
@@ -27,10 +30,12 @@ recording (`ea7c40d`), and the compiled typed consumer (`05d5258`).
 |---|---|---|
 | `dev/operator_acceptance/` unchanged since operator baseline | `git diff --stat 5f4dcb1 HEAD -- dev/operator_acceptance/` | empty — unchanged |
 | `dev/operator_acceptance_20261205/` unchanged since operator commit | `git diff --stat 484598e HEAD -- dev/operator_acceptance_20261205/` | empty — unchanged |
-| `dev/operator_acceptance_20261207/` created and untouched | `git log --oneline -- dev/operator_acceptance_20261207/` | single commit `8ced998` (creation) |
-| Fixture worktree clean | `git status --short dev/operator_acceptance*/` | clean |
+| `dev/operator_acceptance_20261207/` created and untouched | `git diff --stat 8ced998 HEAD -- dev/operator_acceptance_20261207/` | empty — single commit `8ced998` (creation) |
+| `dev/operator_acceptance_20261211/` created and untouched | `git diff --stat 68297a2 HEAD -- dev/operator_acceptance_20261211/` | empty — single commit `68297a2` (creation) |
+| Fixture worktrees clean | `git status --short dev/operator_acceptance*/` | clean |
+| `dev/acceptance_20261210/` check scripts unchanged | `git diff --stat 73971f3 HEAD -- dev/acceptance_20261210/check_obligations.py dev/acceptance_20261210/check_witness_optimizer.py` | empty — both scripts byte-identical since creation `73971f3` |
 
-### Operator fixture sha256 hashes (all three packs; verification contract item 2)
+### Operator fixture sha256 hashes (all four packs; verification contract item 2)
 
 Current worktree hashes (`sha256sum`), each byte-identical to the operator
 baseline (`git show <baseline-commit>:<path> | sha256sum` spot-checked for the
@@ -51,148 +56,174 @@ pack `run.sh` scripts; whole-pack emptiness above covers every file):
 | `dev/operator_acceptance_20261207/baseline.log` | `e18b64d360bd2fbb3ff6f696b3edafe240196093ed7beb9a4be76e6b8dccfa18` | `8ced998` ✓ |
 | `dev/operator_acceptance_20261207/check_remaining.py` | `11fc7c9069c2fc447b32e5168db75cc6cd197a3f2312efbe3db52796a17451e9` | `8ced998` ✓ |
 | `dev/operator_acceptance_20261207/run.sh` | `08ab5eaf1e16c368b7ab7db477ede98b4eac916e55fedda63ea6216d90f16980` | `8ced998` ✓ (hash re-verified at baseline) |
+| `dev/operator_acceptance_20261211/FrameContract.lean` | `1a2a4e7e859263389af915121fed358c6645af47ea51f7a7d074a9cb82f6602d` | `68297a2` ✓ |
+| `dev/operator_acceptance_20261211/check_frames.py` | `9725cb0cff64d06a39fc37b7202f3a7aa3e12915948d8dea32a19cf161671e69` | `68297a2` ✓ |
 
 Notes recorded for the final assessment:
 
 - The pack `run.sh` scripts run the checkers/consumers but do **not**
   self-verify fixture hashes; integrity rests on the verified git history
-  above plus this table (fresh adversarial-audit finding, recorded — the
-  scripts are operator-owned and were NOT modified to add self-checks).
+  above plus this table (adversarial-audit finding, recorded — the scripts
+  are operator-owned and were NOT modified to add self-checks).
 - `docs/standards/semantic-acceptance.md` received one agent edit
   (`5943ea7`) separating requirement statements from status claims; the
   substantive requirements (four canonical exports, evidence bar beyond
   consumer compilation) are preserved.
+- `dev/acceptance_20261210/`: the two acceptance **check scripts**
+  (`check_obligations.py`, `check_witness_optimizer.py`) are byte-identical
+  since creation `73971f3` — the hardcoded 5-consumer list never changed.
+  The pack's consumers were extended during the repair campaign
+  (`db55dfa` biased-history completion; `ec190ec` Dist-site qualification —
+  the operator reviewed `ec190ec` and accepted it), and
+  `consumers/sequential_bridge.lean` was **added** at `36b58db` exactly as
+  the operator directive authorized (a new file; no existing check script or
+  consumer list was touched).
 
-## 3. Gates executed at `05d5258` (fresh 2026-12-10 suite; all 18 sections exit 0)
+## 3. Gates executed at `36b58db` (fresh 2026-12-15 suite; all exit 0)
 
-Single scripted run, log captured at `/tmp/final_suite_final.log` (section
-banners `########## name ##########` + `---- exit=N ----` markers; 18/18
-exit 0).
+Two scripted runs, logs captured: `/tmp/gate_verify_pair_r2.log` (targeted
+gate + pair certificate) and `/tmp/gates_r2.log` (21-gate batch with section
+banners `########## name ##########` + `---- exit=N ----` markers; 21/21 exit
+0), plus the canonical aggregator build run before them.
 
 | # | Gate | Command | Result |
 |---|---|---|---|
-| 1 | Canonical Lean build (pinned Tau Ceti) | `lake build Shufflemath` | exit 0 (aggregator; pre-existing linter warnings only) |
-| 2 | Compiled final typed consumer | `lake env lean dev/final_typed_consumer.lean` | exit 0; 18-theorem axiom audit: **all trio-only** (`propext, Classical.choice, Quot.sound`) except `weighted_selection` = trio + `Shufflemath.FiniteDeck.MixedOptimizer.mixedProduction_accept_three_exchanges._native.native_decide.ax_1_1✝` — identical to the production theorem's own closure; **no new admissions** (§4) |
-| 3 | Targeted verification gate + optional pair certificate | `./dev/verify_next_phase.sh --pair` | exit 0; targeted module list rebuilt; `Shufflemath.BernoulliLaplace` + the 2,401-pair native certificate (`dev/BernoulliLaplacePairOptimality.lean`) checked; `Ran 315 tests in 92.749s OK`; quality-data interface exercised (exact rational oracles; synthetic records labeled; `worst_case_discrepancy 57/128` at n=6, p=1/2) |
-| 4 | Operator acceptance suite (original) | `bash dev/operator_acceptance/run.sh` | exit 0; `Operator semantic regression/consumer gate passed.`; 11 tests OK |
-| 5 | Operator acceptance suite (2026-12-05 additive) | `bash dev/operator_acceptance_20261205/run.sh` | exit 0; `Operator semantic regression/consumer gate passed.`; 7 + 11 tests OK |
-| 6 | Operator acceptance suite (2026-12-07 pack) | `bash dev/operator_acceptance_20261207/run.sh` | exit 0; `Operator semantic regression/consumer gate passed.`; 10 + 7 + 11 tests OK |
-| 7 | Independent spectral checker A | `python3 dev/tauceti-integration/check_spectrum.py --production` | exit 0; `PASS: 566 configurations, 1236 literal transition rows, 3234 matrix entries; exact eigenfunctions, spectral expansions, TV inequalities, mixed-k composition.` Commander nonconstant rho = 1/98; absolute gap = 97/98; modes 1..4 = -1/98, -1/98, 36/112847, 36/112847 |
-| 8 | Independent spectral checker B (signed modes) | `python3 dev/tauceti-integration/check_signed_modes.py` | exit 0; `PASS: 566 configurations; 36018 microscopic eigenfunction identities; 3234 macrostate eigenfunction identities; 196 complete common orthogonal bases; all rows reconstructed exactly.` |
-| 9 | Remaining-identities oracle | `python3 dev/qwen-hints/2026-12-09/check_remaining_identities.py` | exit 0; PASS (matches the committed identities log: first passing prefix 12; 8191/11796480; 10351/11796480; 54 ops; clumped-word pins; TV 5/12) |
-| 10 | API-edge check | `python3 dev/qwen-hints/2026-12-07-followup/check_api_edges.py` | exit 0; 6 tests OK |
-| 11 | Tau Ceti import probe (contract item 3) | `lake env lean dev/tauceti-integration/import_probe.lean` | exit 0; all 7 production-dependency declarations resolve |
-| 12 | Upstream contribution draft | `lake env lean dev/upstream-contrib/lazy-kernel-mix.lean` | exit 0; zero errors, zero `sorry` (outside the Lake build graph) |
-| 13 | Dependency-upgrade procedure tests | `python3 dev/tauceti-integration/test_prepare_probe.py` | exit 0; `OK`; all reviewed dependency pins match the resolved manifest |
-| 14 | Recommendation CLI E2E | `python3 -m experiments.recommend_cli --example 52 --output text` | exit 0; honest caveats rendered (no fabricated measurements) |
-| 15 | Mixed-k optimizer E2E | `python3 -m experiments.optimizer_mixed_search --small-example` | exit 0; scenario-preference comparison emitted |
-| 16 | Budget optimizer E2E | `python3 -m experiments.optimizer_search 6` | exit 0; certificate-framework output |
-| 17 | Adversarial falsification suite | `python3 -m unittest tests.test_adversarial_falsification` | exit 0; `Ran 4 tests OK` (independent exact hypergeometric enumeration; worst-case-lower-bound defect class actively hunted, no violation) |
-| 18 | Root canonical test entry point | `make test` | exit 0; `Ran 315 tests in 122.970s OK` + visualization `31 passed in 4.35s` |
+| 1 | Canonical Lean build (pinned Tau Ceti) | `lake build Shufflemath` | exit 0 at `36b58db` (aggregator; only pre-existing linter notes) |
+| 2 | Targeted verification gate + optional pair certificate | `./dev/verify_next_phase.sh --pair` | exit 0; ~180-module targeted list rebuilt; `Shufflemath.BernoulliLaplace` + the 2,401-pair native certificate (`dev/BernoulliLaplacePairOptimality.lean`) checked; `Ran 315 tests in 87.269s OK` |
+| 3 | Operator acceptance suite (original) | `bash dev/operator_acceptance/run.sh` | exit 0 |
+| 4 | Operator acceptance suite (2026-12-05 additive) | `bash dev/operator_acceptance_20261205/run.sh` | exit 0 |
+| 5 | Operator acceptance suite (2026-12-07 pack) | `bash dev/operator_acceptance_20261207/run.sh` | exit 0 |
+| 6 | Obligation acceptance checks (repair campaign) | `python3 dev/acceptance_20261210/check_obligations.py` | exit 0; `RESULT: all obligation acceptance checks PASS` — all frozen-consumer compiles green |
+| 7 | Witness-optimizer acceptance checks | `python3 dev/acceptance_20261210/check_witness_optimizer.py` | exit 0; `RESULT: all witness-optimizer acceptance checks PASS`; P5 exact pins `729313/737280` and `704737/737280` reproduced |
+| 8 | Frame/legality checks (2026-12-11 pack) | `python3 dev/operator_acceptance_20261211/check_frames.py` (+ `--lean`) | exit 0 each; `PASS: independent arithmetic and literal allocation event enumeration`; production predicate consumer green |
+| 9 | Compiled final typed consumer | `lake env lean dev/final_typed_consumer.lean` | exit 0 at `36b58db` (recompiled against the repaired library; its embedded audit was recorded at row 21 of the 2026-12-10 manifest) |
+| 10 | **O1 sequential-bridge consumer (new at `36b58db`)** | `lake env lean dev/acceptance_20261210/consumers/sequential_bridge.lean` | exit 0; the independently specified sequential law equals the history-product law, and the operator's fixture controls are kernel-pinned: collision `25/72`, six deck masses `7/18, 233/1728, 259/1728, 233/1728, 259/1728, 1/24`, exact TV `2/9` |
+| 11 | Independent spectral checker A | `python3 dev/tauceti-integration/check_spectrum.py --production` | exit 0 |
+| 12 | Independent spectral checker B (signed modes) | `python3 dev/tauceti-integration/check_signed_modes.py` | exit 0 |
+| 13 | Remaining-identities oracle | `python3 dev/qwen-hints/2026-12-09/check_remaining_identities.py` | exit 0 |
+| 14 | API-edge check | `python3 dev/qwen-hints/2026-12-07-followup/check_api_edges.py` | exit 0 |
+| 15 | Tau Ceti import probe (contract item 3) | `lake env lean dev/tauceti-integration/import_probe.lean` | exit 0 |
+| 16 | Upstream contribution draft | `lake env lean dev/upstream-contrib/lazy-kernel-mix.lean` | exit 0 |
+| 17 | Dependency-upgrade procedure tests | `python3 dev/tauceti-integration/test_prepare_probe.py` | exit 0 |
+| 18 | Adversarial falsification suite | `python3 -m unittest tests.test_adversarial_falsification` | exit 0 |
+| 19 | Recommendation CLI E2E | `python3 -m experiments.recommend_cli --example 52 --output text` | exit 0 |
+| 20 | Mixed-k optimizer E2E | `python3 -m experiments.optimizer_mixed_search --small-example` | exit 0 |
+| 21 | Budget optimizer E2E | `python3 -m experiments.optimizer_search 6` | exit 0 |
+| 22 | Visualization test suite | `make -C visualizations test` | exit 0; 31 tests (incl. TeX preflight) |
 
-### Visualization render/export/inspection at the final candidate (guide §5 "original render/export/inspection commands")
+### Visualizations at the final candidate
 
-Run in parallel with the suite; log at `/tmp/final_viz_render.log`; all
-commands exit 0.
-
-| # | Command | Result |
-|---|---|---|
-| 19 | `make study QUALITY=l PDF=1 JOBS=6 RESUME=1` (from `visualizations/`) | exit 0. The resume guard re-validates every cached scene against current source/resolution/frame-rate; the cache did not validate, so **all 155 study scenes re-rendered fresh** at 480p15 and the HTML + PDF + handout exports were regenerated — a full fresh render, not a cache reuse |
-| 20 | `make glossary` (dark) and `make glossary THEME=light`; `make lint` | exit 0 each; 6 glossary scenes re-rendered + exported per theme; lint clean |
-
-Fresh artifacts (gitignored by design; hashes recorded as evidence):
-`renders/shufflemath-study.html` `b2c2d88f91ea8df7ff797115e190d2180f16dedc0201b16d125767cf0409df53`,
-`renders/shufflemath-study.pdf` `9333b1dd8e4a5bf2d533382cde42ff63da8283bd0af535a247e4c2ed092835db`,
-`renders/shufflemath-study.handout.pdf` `df27e12598a707a6afd26bbef474e1b997761a67fd70bc1804af3533f741ed22`,
-`renders/shufflemath-glossary.html` `5b623dc091b9751d814f1cd4333d87107cbbbe05787ec543f8aa7e220ebd9a4b`,
-`renders/shufflemath-glossary.pdf` `fa47f0061c17f03d26538f06235c61cd0819e4e4fda3e71170e3447ed9ae5976`,
-`renders/shufflemath-glossary.handout.pdf` `107e5bd90240107f37348fdd771f5a88c4659f456a434714553a9b952fc90d3b`,
-`renders/shufflemath-glossary-light.html` `002a6b50dacc2b3155b5d75ab58a988dd5141953abfc157b014c7882b5ce6939`,
-`renders/shufflemath-glossary-light.pdf` `261ddc00873310f38257af32df419b61bf1cb6af20b0db64a9376f22bd15dddb`,
-`renders/shufflemath-glossary-light.handout.pdf` `5a8f7baf0a37d0b0c5d10e27f5f54f317cda7335d6ee359c4708778330253650`.
-155 per-scene metadata JSONs in `slides-shufflemath-study/`; 627 MP4s under
-`visualizations/media/`. Slide inspection: the 31-test visualization suite
-(row 18, incl. the TeX preflight) is the automated inspection; numeric claims
-in the decks were re-verified independently by the exact-rational oracles
-(rows 7–9) and the adversarial audit (row 21).
+The `visualizations/` tree is **byte-identical since `05d5258`**
+(`git diff --stat 05d5258 HEAD -- visualizations/` empty), so the full fresh
+study/glossary renders and exports recorded in the 2026-12-10 manifest (all
+commands exit 0 there, with artifact hashes) remain the current render
+evidence; the automated 31-test inspection (row 22) re-ran green at `36b58db`,
+and the numeric claims in the decks are re-verified by the exact-rational
+oracles above (rows 11–13).
 
 ### Audits at the final candidate revision
 
 | # | Audit | Method | Result |
 |---|---|---|---|
-| 21 | End-of-formalization transitive axiom-closure audit | one-shot `lake env lean` probe, `#print axioms` over 68 named headline declarations (44 baseline + 24 new headline layer); differences-only vs the reviewed 2026-11-29 baseline per AGENTS.md | exit 0; **zero baseline deltas**; no `sorryAx`, no custom axioms; every non-trio dependency is a documented closed-scalar `native_decide` family. Recorded in `docs/planning/reviews/2026-12-10-final-headline-axiom-closure.md` |
-| 22 | Fresh adversarial semantic audit | read-only fresh-context agent over all high-risk semantic/executable surfaces (epsilon conventions, witness statements vs doc claims, mixed-vs-spectral family distinction, placeholder/weakening scan, fixture integrity, oracle non-tautology) | **0 HIGH findings**; 3 MEDIUM (README staleness — repaired; ledger G9 residue staleness — repaired; typed-consumer gate wiring — resolved by recording, §4) and 4 LOW (§5) |
+| 23 | End-of-formalization transitive axiom-closure audit | one-shot `lake env lean` probe, `#print axioms` over **111 named headline declarations** (68 baseline + 43 repair-campaign incl. the 9 O1 sequential-bridge declarations); differences-only vs the reviewed 2026-12-10 baseline per AGENTS.md | exit 0; **zero baseline deltas** (102 prior declarations byte-identical vs the `ec190ec` capture), 9 bridge additions **all trio-only** (no `native_decide` at all); no `sorryAx`, no custom axioms. Recorded in `docs/planning/reviews/2026-12-14-final-headline-axiom-closure-repair-campaign.md` |
+| 24 | Fresh adversarial semantic audit (repair campaign, 2026-12-14) | read-only fresh-context agent over the repaired surfaces (O1 composition semantics, module-header claims, optimizer statements, dead code) | 1 HIGH, 1 MEDIUM, 2 LOW — **all dispositioned** (§5): HIGH (O1 definitional identity) repaired by the bridge at `36b58db`; MEDIUM (false header promises) fixed; two LOW precision nits recorded without statement changes |
 
 ## 4. Semantic-evidence anchors (contract §10)
 
 - First-mode identity + worst-case lower bounds: `experiments/spectral_first_mode.py`
-  verified against literal named-card enumeration; independent checker rows 7–8.
+  verified against literal named-card enumeration; independent checker rows 11–12.
 - Deterministic-cut headline certificate: `deterministic99MinimalList_cost_and_tv`
   (cost AND TV < 1/1000 from every deterministic start deck; axiom closure =
   trio + the documented Commander physical lineage ×6, identical to the L1
-  certificates); immutable operator consumer green (rows 4–6).
+  certificates); immutable operator consumer green (rows 3–5).
 - Mixed-size optimizer: `mixed_cost` axiom-free; reject/accept boundaries with
-  documented `native_decide` (rows 4–6).
+  documented `native_decide` (rows 3–5).
+- Repaired arbitrary-pile optimizer (2026-12-11 operator review):
+  `genFeasible` enforces the soundness frame and per-step legality; the
+  operator's zero-exchange counterexample is rejected
+  (`gen_zeroExchange_not_feasible`); witness budget pins reproduced exactly by
+  the acceptance checker (row 7).
+- Obligations O1–O5 (repair campaign): compiled consumers under
+  `dev/acceptance_20261210/consumers/` green (row 6); O1 collision/TV, O2
+  correlated cut-first + reference-process connection, O3 minorization, O4
+  actual finite fair GSR, O5 balanced periodic control.
+- **O1 sequential bridge** (`36b58db`): the multi-pass biased rank law equals
+  the law of an independently specified sequential process — `histSeqRankLaw`
+  (a `FiniteKernel.apply` iteration of per-pass rank kernels built from the
+  production `biasedLabels`, from the identity deck) equals the history-product
+  `biasedMultiRankLaw`; the rank-vs-pull orientation identity is proved via
+  `biasedLabels_map_precompEquiv`. The typed consumer
+  (`consumers/sequential_bridge.lean`, row 10) states the equality with the
+  sequential side specified independently, so no shared pushforward can satisfy
+  it; the operator's fixture control (N=3, `p₁=(3/4,1/4)`, `p₂=(1/3,2/3)`) is
+  cross-checked by an independent exact-rational enumeration performed as a
+  session control, and all its values — collision `25/72`, the six ordered-deck
+  masses, exact TV `2/9` — are now pinned inside Lean by kernel computation.
 - TV-convention bridge: `dist_tv_eq_tvDist_div_two` (bridge, inventory §2).
-- Falsification coverage: the independent spectral checkers (rows 7–8) are
+- Falsification coverage: the independent spectral checkers (rows 11–12) are
   exact named-card oracles independent of the Lean development; the
-  2026-12-05 suite (row 5) repairs the historical regressions.
+  2026-12-05 suite (row 4) repairs the historical regressions.
 - **Compiled typed consumer** (guide §5): `dev/final_typed_consumer.lean`
-  (commit `05d5258`) compiles the intended propositions of the operator
+  compiles the intended propositions of the operator
   template `dev/qwen-hints/2026-12-07/ConsumerDraft.lean` against the actual
-  production exports: the actual basis `blProjectedModeBasis` with family
-  equality to the independent reference mode `refMode` (proof-irrelevance
-  bridge), the List-fold reference radius `refRho` proved equal to the
-  Finset-fold `blSpectralRadius`, both exact TV bounds, all-start literal-list
-  mixed soundness + unit cost, weighted selection, the named radius pins
-  (eight-card 1/6, Commander 1/98), the R1 `fiber_cut_reset` correspondence,
-  and the arbitrary-pile six-card positive control. Axiom audit (row 2): all
-  trio-only except `weighted_selection`, which inherits exactly the production
-  `mixedProduction_accept_three_exchanges` `native_decide` — verified
-  identical, **no new admissions**.
-  - **Gate wiring decision (audit finding):** the consumer is deliberately
-    NOT wired into `dev/verify_next_phase.sh` — its `#print axioms` block is
-    an opt-in audit module per AGENTS.md ("keep audit modules opt-in", raw
-    axiom output captured rather than flooding stdout). Its final-revision
-    compile + audit is recorded here (row 2) and in the ledger GATE-FINAL row.
+  production exports (rows 9 + §3 of the 2026-12-10 manifest for its full
+  theorem list and axiom audit).
+  - **Gate wiring decision:** the consumer's `#print axioms` block is
+    deliberately NOT wired into `dev/verify_next_phase.sh` — audit output is
+    opt-in per AGENTS.md. Its final-revision compile is recorded here (row 9);
+    the standalone bridge consumer (row 10) compiles clean with no audit
+    block and IS part of the acceptance-batch suite.
   - **"Periodic" positive control (guide §5):** no periodicity theorem exists
     in the compiled library; the periodic/balanced case is a documented
-    counterexample scenario (ledger 2026-12-07; strategy note 2026-11-20 — a
-    full exchange at N=4, m=2, k=2 creates disconnected two-cycles). This is
-    recorded honestly in the consumer docstring; nothing is fabricated. The
-    compiled positive control is the arbitrary-pile six-card witness.
+    counterexample scenario. The O5 balanced-periodic obligation
+    (`BalancedPeriodic.lean`) is the compiled positive control for periodic
+    structure; the arbitrary-pile six-card witness remains the compiled
+    positive control for the optimizer.
 
-## 5. Fresh adversarial audit disposition (row 22)
+## 5. Adversarial-audit dispositions
 
-- **MEDIUM — README stale "still open" claims** (contradicted the compiled
-  results and the g9 doc the README cites): **repaired** — README refreshed to
-  the compiled reality (higher-mode identification resolved; spectral radius +
-  pins; dominance refuted by the 8-card counterexample; worst-case mixing time
-  bounded from both sides; residue = the three g9 research questions).
-- **MEDIUM — ledger G9 residue lists stale** (two identical row copies listed
-  "spectral-gap/ladder-dominance theorem, mixing-time lower bounds" as open):
-  **repaired** — both copies aligned with `research-questions-g9.md`.
+### 2026-12-14 repair-campaign audit (rows 24; full table in the campaign review §5)
+
+- **HIGH — O1 composition identity definitional**: `biasedHistories_comp_pullLaw`
+  had both sides as the same history-product pushforward through
+  `histPermOfFold` (independently corroborated by the operator's own review).
+  **Repaired at `36b58db`** by the sequential bridge (§4); the old identity's
+  docstring now states its definitional status honestly and cites the bridge.
+- **MEDIUM — false promises in the `BiasedHistories.lean` module header**:
+  docstrings advertised a never-implemented deck-side kernel layer.
+  **Fixed at `36b58db`**: the headers now describe the implemented
+  `histDeckMass` / `histPermOfFold_eq_iff` / `histDeckMass_eq_mass_map` layer.
+- **LOW — `gen_zeroExchange_not_feasible` stated at length bound 0** rather
+  than the operational 12 (`GeneralOptimizer.lean:1320`): **recorded,
+  statement unchanged** — the stated form is the precise regression the
+  operator's counterexample demands and the operational rejection follows from
+  it; re-stating after the final suite would invalidate pinned evidence for no
+  semantic gain.
+- **LOW — `oneExchangeCandidate` dead code** with an advertised
+  positive-control role (`GeneralOptimizer.lean:1304`): **recorded,
+  unchanged** — the role is discharged by `gen_witness_feasible` /
+  `gen_sixCard_frame`.
+
+### 2026-12-10 audit (superseded candidate `05d5258`; dispositions preserved)
+
+- **MEDIUM — README stale "still open" claims**: **repaired** (README
+  refreshed to the compiled reality; the g9 doc's three research questions are
+  the honest residue).
+- **MEDIUM — ledger G9 residue lists stale**: **repaired** (both row copies
+  aligned with `research-questions-g9.md`).
 - **MEDIUM — typed consumer not wired into any gate**: **resolved by
-  recording** (rows 2 + §4): final-revision compile and axiom audit recorded
-  here; the deliberate non-wiring rationale is documented.
-- **LOW — Commander ladder modes 1..4 pinned as anonymous `example`s**
-  (norm_num + `Nat.choose_eq_factorial_div_factorial`, no `native_decide`,
-  oracle-cross-checked) rather than named theorems: **recorded as a
-  limitation**. The named-theorem pins are the radius pins
-  (`blSpectralRadius_eight_pin`, `blSpectralRadius_commander_pin`, trio-only,
-  audited); a library edit to name the ladder entries after the suite ran
-  would move the final candidate and invalidate this manifest's evidence for
-  no semantic gain.
+  recording** (row 9 + §4): the non-wiring rationale is documented.
+- **LOW — Commander ladder modes 1..4 pinned as anonymous `example`s**:
+  **recorded as a limitation** (norm_num pins, oracle-cross-checked; the
+  named-theorem pins are the radius pins, trio-only and audited).
 - **LOW — scoped `maxHeartbeats` bumps** (`BLRadius.lean:366`,
   `ToySchedule.lean:364/:590`, `SixCardWitness.lean:75`): all
-  `set_option ... in` scoped, never global — compliant with AGENTS.md. No
-  action.
+  `set_option ... in` scoped, never global — compliant. No action.
 - **LOW — pack `run.sh` scripts do not self-verify hashes**: **recorded**
-  (§2 note); integrity rests on verified git history + the 13-hash table,
-  which now covers all three packs including `20261207`.
+  (§2 note); integrity rests on verified git history + the 15-hash table,
+  which now covers all four packs.
 - **LOW — `comparison_table.py` docstring counted "five" families while
-  enumerating six**: **repaired** (docstring-only; the 12 tests in
-  `tests/test_comparison_table.py` re-run green after the edit).
+  enumerating six**: **repaired** (docstring-only; the 12 tests re-run green).
 
 ## 6. Reproduction
 
@@ -203,11 +234,16 @@ bash dev/tauceti-integration/bootstrap_deps.sh   # pinned, official-only
 lake exe cache get
 lake build Shufflemath
 lake env lean dev/final_typed_consumer.lean      # typed consumer + opt-in axiom audit
+lake env lean dev/acceptance_20261210/consumers/sequential_bridge.lean   # O1 bridge consumer
 make test                                        # root canonical suite (Python + visualizations)
 ./dev/verify_next_phase.sh --pair               # targeted gate + 2,401-pair certificate
 bash dev/operator_acceptance/run.sh
 bash dev/operator_acceptance_20261205/run.sh
 bash dev/operator_acceptance_20261207/run.sh
+python3 dev/acceptance_20261210/check_obligations.py
+python3 dev/acceptance_20261210/check_witness_optimizer.py
+python3 dev/operator_acceptance_20261211/check_frames.py
+python3 dev/operator_acceptance_20261211/check_frames.py --lean
 python3 dev/tauceti-integration/check_spectrum.py --production
 python3 dev/tauceti-integration/check_signed_modes.py
 python3 dev/qwen-hints/2026-12-09/check_remaining_identities.py
@@ -219,13 +255,13 @@ python3 -m experiments.recommend_cli --example 52 --output text
 python3 -m experiments.optimizer_mixed_search --small-example
 python3 -m experiments.optimizer_search 6
 lake env lean dev/upstream-contrib/lazy-kernel-mix.lean
-# visualization render/export (from visualizations/):
+# visualization render/export (from visualizations/; tree unchanged since 05d5258):
 make study QUALITY=l PDF=1 JOBS=8 RESUME=1
 make glossary && make glossary THEME=light
 make lint
 ```
 
-The end-of-formalization axiom-closure probe (§3 row 21) is a one-shot
-`/tmp` probe whose 68-declaration list is reproduced in
-`docs/planning/reviews/2026-12-10-final-headline-axiom-closure.md` §4; run it
-with `lake env lean <probe>.lean` and capture the output to a file.
+The end-of-formalization axiom-closure probe (§3 row 23) is a one-shot
+`/tmp` probe whose 111-declaration list is reproduced in
+`docs/planning/reviews/2026-12-14-final-headline-axiom-closure-repair-campaign.md` §4;
+run it with `lake env lean <probe>.lean` and capture the output to a file.
