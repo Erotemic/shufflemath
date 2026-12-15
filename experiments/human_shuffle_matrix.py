@@ -97,6 +97,13 @@ def main(argv=None) -> int:
                     help="substring filter on row labels")
     ap.add_argument("--r-max", type=int, default=None)
     ap.add_argument("--p-max", type=int, default=None)
+    ap.add_argument("--exact-max-n", type=int, default=None,
+                    help="override the exact-oracle deck-size cutoff "
+                         "(default: planner's; e.g. 3 keeps eps=1/1000 "
+                         "rows on the scalable family search)")
+    ap.add_argument("--resume", action="store_true",
+                    help="keep rows already present in <out>/matrix.json "
+                         "and only compute the missing ones")
     args = ap.parse_args(argv)
 
     profiles = build_profiles()
@@ -105,15 +112,25 @@ def main(argv=None) -> int:
         rows = [r for r in rows if args.only in r[0]]
     os.makedirs(args.out, exist_ok=True)
 
+    json_path = os.path.join(args.out, "matrix.json")
+    results = []
+    if args.resume and os.path.exists(json_path):
+        with open(json_path) as fh:
+            results = json.load(fh)
+        have = {d["label"] for d in results}
+        rows = [r for r in rows if r[0] not in have]
+        print(f"resume: {len(results)} rows kept, {len(rows)} to compute",
+              flush=True)
+
     # Quick mode shrinks family searches; note that at N=500 the reference
     # witness needs r=16, so quick rows there legitimately report
     # NO_PLAN_WITHIN_BUDGET (the shrunken domain contains no feasible plan)
     # rather than a weak incumbent.
     r_max = args.r_max or (8 if args.quick else 24)
     p_max = args.p_max or (14 if args.quick else None)
-
-    results = []
-    json_path = os.path.join(args.out, "matrix.json")
+    exact_kwargs = {}
+    if args.exact_max_n is not None:
+        exact_kwargs["exact_max_n"] = args.exact_max_n
 
     def dump():
         # Incremental evidence: the JSON is complete-so-far after every row,
@@ -125,7 +142,7 @@ def main(argv=None) -> int:
         t0 = time.time()
         try:
             res = plan(profiles[key], n, eps, model=model,
-                       r_max=r_max, p_max=p_max)
+                       r_max=r_max, p_max=p_max, **exact_kwargs)
             doc = res.to_json()
             doc.pop("actions", None)  # keep the JSON compact; reruns replay
             doc["label"] = label
