@@ -6,9 +6,13 @@ from fractions import Fraction as F
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from experiments.human_shuffle.bounds import (
+    profile_time_lower_bound, support_riffle_lower,
+)
 from experiments.human_shuffle.defects import DefectSpec
 from experiments.human_shuffle.robust import (
     deck_beta, plan_robust_routing, riffle_minorization, robust_macro_count,
+    robust_time_lower_bound,
 )
 from experiments.human_shuffle.routing import (
     plan_deterministic_routing, uniform_component,
@@ -123,6 +127,55 @@ class TestRobustPlans(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan_robust_routing(REFERENCE, delta, 6, F(1, 100),
                                 objective="worst_case")
+
+
+class TestRobustLowerBound(unittest.TestCase):
+    """The defect-pattern factor weakens (never strengthens) the knapsack."""
+
+    def test_trivial_threshold(self):
+        lb, note = robust_time_lower_bound(REFERENCE, 6, F(1))
+        self.assertEqual(lb, F(0))
+        self.assertIn("trivial", note)
+
+    def test_pattern_factor_counts(self):
+        # n=4, eps=1/8: ideal target (7/8)*24 = 21 > support 12 of one
+        # riffle, so the ideal count is 2; the doubled (defect-pattern)
+        # support 24 already reaches 21, so the robust count is 1.
+        prof = synthetic_profile("lb_ctl", 4,
+                                 {"riffle": "3", "cut": "1", "stack": "1"})
+        ideal = support_riffle_lower(4, 4, F(1, 8))
+        self.assertEqual(ideal, 2)
+        # Robust knapsack seconds: one 3s riffle beats the ideal 6s.
+        lb, note = robust_time_lower_bound(prof, 4, F(1, 8))
+        self.assertIsNotNone(lb)
+        self.assertLessEqual(lb, F(6))
+        self.assertIn("defect-pattern", note)
+
+    def test_robust_never_stronger_than_ideal(self):
+        # Same instance priced by the reference-style profile: the
+        # defect-model bound must be <= the ideal-model bound (weaker or
+        # equal), never above it.
+        prof = synthetic_profile("lb_mono", 12,
+                                 {"riffle": "3", "cut": "2", "stack": "2"})
+        eps = F(1, 100)
+        r_lb, r_note = robust_time_lower_bound(prof, 12, eps)
+        i_lb, i_note = profile_time_lower_bound(prof, 12, eps)
+        self.assertIsNotNone(r_lb)
+        self.assertIsNotNone(i_lb)
+        self.assertLessEqual(r_lb, i_lb)
+        self.assertIn("defect model", r_note)
+        self.assertIn("ideal model", i_note)
+
+    def test_feasible_robust_plan_respects_bound(self):
+        # A robust plan's canonical time must be >= the robust lower bound.
+        prof = synthetic_profile("lb_plan", 8,
+                                 {"riffle": "3", "cut": "2", "stack": "2"})
+        delta = DefectSpec(F(1, 5), "estimate")
+        plan = plan_robust_routing(prof, delta, 8, F(1, 100), r_max=8)
+        self.assertIsNotNone(plan)
+        lb, _ = robust_time_lower_bound(prof, 8, F(1, 100))
+        self.assertIsNotNone(lb)
+        self.assertGreaterEqual(plan.cert.canonical_seconds, lb)
 
 
 if __name__ == "__main__":

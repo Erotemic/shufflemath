@@ -56,12 +56,49 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))))
 
 from experiments.human_shuffle.actions import Action, PlanError, interpret
+from experiments.human_shuffle.bounds import (
+    budget_support_lower, profile_action_tick_costs,
+)
 from experiments.human_shuffle.defects import DefectSpec, retry_expected_attempts
 from experiments.human_shuffle.profile import HumanProfile, ProfileError
 from experiments.human_shuffle.routing import (
     RoutingCertificate, RoutingPlan, _build_overlap_plan, _candidate_families,
     _overlap_plan_seconds, balanced_overlap, uniform_component,
 )
+
+
+def robust_time_lower_bound(
+    profile: HumanProfile, n: int, eps: Fraction, *,
+    cap: Optional[int] = None,
+) -> Tuple[Optional[Fraction], str]:
+    """Exact defect-model time lower bound from the support knapsack.
+
+    A physical script with ``t`` riffle passes produces a law that is a
+    mixture over defect patterns ``P`` (each pattern fixes which passes
+    degenerate to the identity): ``mu = sum_P w_P mu_P`` with every
+    ``mu_P`` a deterministic routing law carrying at most ``t`` riffles
+    (a failed pass contributes the identity permutation, support factor
+    1).  Hence ``|supp mu| <= 2**t * S_t`` where ``S_t`` is the ideal
+    support bound, and robust feasibility ``TV <= eps`` forces
+    ``|supp mu| >= (1-eps) n!`` by the overlap identity.  Folding the
+    ``2**t`` pattern factor into every pass — doubling each riffle's
+    support multiplier — turns the ideal knapsack into a valid lower
+    bound on the time of any plan robustly feasible against the declared
+    defect set.  Exact rational/integer arithmetic throughout.
+    """
+    if eps >= 1:
+        return Fraction(0), "threshold trivial"
+    cap_eff = profile.max_riffle_cards if cap is None else min(cap, n)
+    try:
+        actions, unit = profile_action_tick_costs(profile, n, cap_eff)
+    except OverflowError as exc:
+        return None, f"tick conversion failed: {exc}"
+    ticks = budget_support_lower(n, eps, [(c, 2 * s) for c, s in actions])
+    if ticks is None:
+        return None, ("even unlimited riffles below the capacity cannot reach "
+                      "(1-eps)*n! support; no defect-model plan is feasible")
+    return (ticks * unit,
+            "support knapsack with defect-pattern factor (defect model)")
 
 
 def riffle_minorization(delta: Fraction, alpha: Fraction) -> Fraction:
