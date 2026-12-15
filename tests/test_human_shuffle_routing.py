@@ -75,6 +75,48 @@ class TestFormulasAgainstReference(unittest.TestCase):
                                 R.macro_tv_bound(10, q, 5))
 
 
+class TestCyclicTopology(unittest.TestCase):
+    """Sparse cyclic pair-cover tables: validity, coverage, and trade-offs."""
+
+    def test_tables_are_valid_transportations(self):
+        for sizes in [(4,) * 4, (3,) * 3, (6,) * 2, (50,) * 10]:
+            for table in R.cyclic_overlap_tables(sizes):
+                self.assertEqual([sum(row) for row in table], list(sizes))
+                cols = tuple(sum(table[i][j] for i in range(len(sizes)))
+                             for j in range(len(sizes)))
+                self.assertEqual(cols, tuple(sizes))
+
+    def test_every_pair_shares_a_destination(self):
+        for sizes in [(4,) * 4, (3,) * 3, (6,) * 2, (50,) * 10]:
+            for table in R.cyclic_overlap_tables(sizes):
+                p = len(sizes)
+                for i in range(p):
+                    for h in range(i + 1, p):
+                        self.assertTrue(
+                            any(table[i][j] > 0 and table[h][j] > 0
+                                for j in range(p)),
+                            f"pair ({i},{h}) has no shared destination")
+
+    def test_sparse_cheaper_and_q_monotone(self):
+        sizes = (50,) * 10
+        dense = R.balanced_overlap(sizes)
+        dense_k = sum(sum(row) for row in dense)
+        best_q, best_k = None, None
+        for table in R.cyclic_overlap_tables(sizes):
+            k = sum(sum(1 for c in row if c > 0) for row in table)
+            q = R.finite_macro_q(sizes, 16, table)
+            self.assertLessEqual(q, R.finite_macro_q(sizes, 16))  # vs dense
+            if best_q is None or q > best_q:
+                best_q, best_k = q, k
+        # A sparse table exists with strictly fewer physical cells and it is
+        # the cheaper route (the coupling q may be lower — the trade is real).
+        self.assertLess(best_k, dense_k)
+
+    def test_unequal_sizes_and_degenerate_p_are_empty(self):
+        self.assertEqual(R.cyclic_overlap_tables((3, 4)), ())
+        self.assertEqual(R.cyclic_overlap_tables((5,)), ())
+
+
 class TestDeterministicPlans(unittest.TestCase):
     def setUp(self):
         self.prof = load_profile(

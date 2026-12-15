@@ -156,21 +156,88 @@ def uniform_component(s: int, r: int) -> Fraction:
     return Fraction(num, a ** s)
 
 
-def finite_macro_q(sizes: Sequence[int], r: int) -> Fraction:
-    """Exact uniform-component coalescence lower bound for two block rounds."""
+def finite_macro_q(sizes: Sequence[int], r: int,
+                   table: Optional[Sequence[Sequence[int]]] = None) -> Fraction:
+    """Exact uniform-component coalescence lower bound for two block rounds.
+
+    ``table`` is the routing transportation table (rows/columns summing to
+    ``sizes``); the default is :func:`balanced_overlap`.  The scaffold's
+    derivation is table-generic: same-pile pairs coalesce at ``alpha_i`` in
+    the first round, cross-pile pairs meet in a shared destination with
+    probability ``c_ij c_hj/(n_i n_h)`` and coalesce there at ``beta_j``.
+    """
     if sum(sizes) == 1:
         return Fraction(1)
     a = [uniform_component(s, r) for s in sizes]
     vals = [a[i] for i, s in enumerate(sizes) if s >= 2]
     if len(sizes) == 1:
         return min(vals, default=Fraction(1))
-    table = balanced_overlap(sizes)
+    if table is None:
+        table = balanced_overlap(sizes)
     for i in range(len(sizes)):
         for j in range(i + 1, len(sizes)):
             cross = sum(Fraction(table[i][k] * table[j][k], sizes[i] * sizes[j])
                         * a[k] for k in range(len(sizes)))
             vals.append(a[i] * a[j] * cross)
     return min(vals, default=Fraction(1))
+
+
+def cyclic_overlap_tables(sizes: Sequence[int], *, max_p: int = 20,
+                          max_subsets: int = 200_000
+                          ) -> Tuple[Tuple[Tuple[int, ...], ...], ...]:
+    """Sparse cyclic routing tables covering every pile pair (equal sizes).
+
+    For equal pile sizes ``s`` and a degree ``d`` dividing ``s``, source
+    ``i`` sends one cell of ``s/d`` cards to each destination ``(i + sm)
+    mod p`` for ``sm`` in a subset ``S`` of size ``d``.  Cyclic symmetry
+    makes every column sum exactly ``s`` automatically.  ``S`` is accepted
+    only when its difference set ``S - S`` covers all nonzero residues, so
+    every pair of source piles shares at least one destination — the
+    positivity the coupling bound needs for cross-pile pairs.  Fewer nonzero
+    cells than the dense balanced table means a cheaper physical route
+    ((k-p) cuts + (k-p) stacks + k moves); the trade is a smaller per-pair
+    overlap in ``finite_macro_q``.  Returns deduplicated tables (cyclic
+    shifts of one ``S`` give the same q and route cost, so one
+    representative each), empty when sizes are unequal or ``p > max_p``.
+    """
+    from itertools import combinations
+    p = len(sizes)
+    if p < 2 or p > max_p or len(set(sizes)) != 1:
+        return ()
+    s = sizes[0]
+    seen = set()
+    out: List[Tuple[Tuple[int, ...], ...]] = []
+    for d in range(2, p):
+        if s % d:
+            continue
+        cell = s // d
+        # Enumeration budget: skip degrees whose subset count is too large
+        # (the dense table already covers the pair-coverage requirement).
+        from math import comb
+        if comb(p, d) > max_subsets:
+            continue
+        for S in combinations(range(p), d):
+            diffs = {(x - y) % p for x in S for y in S} - {0}
+            if len(diffs) < p - 1:
+                continue  # some pile pair would never share a destination
+            # row i puts `cell` at destinations (i+sm) % p for sm in S
+            table = []
+            for i in range(p):
+                row = [0] * p
+                for sm in S:
+                    row[(i + sm) % p] = cell
+                table.append(tuple(row))
+            table = tuple(table)
+            if tuple(map(sum, zip(*table))) != tuple(sizes):
+                continue  # safety net; cyclic symmetry should guarantee it
+            # canonical form: the lexicographically smallest cyclic shift
+            shifts = tuple(table[i:] + table[:i] for i in range(p))
+            canon = min(shifts)
+            if canon in seen:
+                continue
+            seen.add(canon)
+            out.append(table)
+    return tuple(out)
 
 
 def round_down_q(q: Fraction, ticks: int = 10 ** 6) -> Fraction:
@@ -386,11 +453,12 @@ def plan_deterministic_routing(
                                      < best.cert.canonical_seconds):
                 best = plan
             continue
-        table = balanced_overlap(sizes)
-        k = nonzero_cells(table)
-        # Exact rational lower bound on the per-route physical cost:
-        # (k - p) cuts and stacks at minimum legal prices, k moves at
-        # minimum chunk price.  Used only to prune the r-search.
+        # Candidate routing topologies for this family: the dense balanced
+        # table plus the sparse cyclic pair-covering tables (equal sizes
+        # only).  Fewer nonzero cells means a cheaper physical route and a
+        # smaller per-pair overlap; the search prices both exactly.
+        tables: List[Tuple[Tuple[int, ...], ...]] = [balanced_overlap(sizes)]
+        tables.extend(cyclic_overlap_tables(sizes))
         min_cut = (min(min(profile.cost("cut", s=s, k=kk)
                            for kk in range(1, s))
                        for s in sizes)
@@ -398,37 +466,43 @@ def plan_deterministic_routing(
         min_stack = (min(profile.cost("stack", s=sizes[i], t=sizes[i])
                          for i in range(p))
                      if profile.has_cost("stack") else Fraction(0))
-        min_move = min(profile.cost("move_chunk", s=c)
-                       for row in table for c in row if c > 0) \
-            if profile.has_cost("move_chunk") else Fraction(0)
-        route_floor = (k - p) * (min_cut + min_stack) + k * min_move
 
-        for r in range(1, r_max + 1):
-            # Cheap lower bound on t from the best single-pile component:
-            # q <= min_i alpha_i, so t >= t(alpha_min).
-            alpha_min = min(uniform_component(s, r)
-                            for s in sizes if s >= 2)
-            t_floor = min_macros(n, round_down_q(alpha_min), eps)
-            if t_floor is None:
-                continue
-            if best is not None and 2 * t_floor * route_floor >= best.cert.canonical_seconds:
-                continue
-            q_exact = finite_macro_q(sizes, r)
-            q_used = round_down_q(q_exact)
-            t = min_macros(n, q_used, eps)
-            if t is None:
-                continue
-            try:
-                seconds = _overlap_plan_seconds(profile, n, sizes, table,
-                                                r, t)
-            except ProfileError:
-                continue  # a price this family needs is missing
-            if best is not None and seconds >= best.cert.canonical_seconds:
-                continue
-            plan = _build_overlap_plan(profile, n, sizes, table, r, t,
-                                       verify=True)
-            if plan is not None:
-                best = plan
+        for table in tables:
+            k = nonzero_cells(table)
+            # Exact rational lower bound on the per-route physical cost:
+            # (k - p) cuts and stacks at minimum legal prices, k moves at
+            # minimum chunk price.  Used only to prune the r-search.
+            min_move = min(profile.cost("move_chunk", s=c)
+                           for row in table for c in row if c > 0) \
+                if profile.has_cost("move_chunk") else Fraction(0)
+            route_floor = (k - p) * (min_cut + min_stack) + k * min_move
+
+            for r in range(1, r_max + 1):
+                # Cheap lower bound on t from the best single-pile component:
+                # q <= min_i alpha_i, so t >= t(alpha_min).
+                alpha_min = min(uniform_component(s, r)
+                                for s in sizes if s >= 2)
+                t_floor = min_macros(n, round_down_q(alpha_min), eps)
+                if t_floor is None:
+                    continue
+                if best is not None and 2 * t_floor * route_floor >= best.cert.canonical_seconds:
+                    continue
+                q_exact = finite_macro_q(sizes, r, table)
+                q_used = round_down_q(q_exact)
+                t = min_macros(n, q_used, eps)
+                if t is None:
+                    continue
+                try:
+                    seconds = _overlap_plan_seconds(profile, n, sizes, table,
+                                                    r, t)
+                except ProfileError:
+                    continue  # a price this family needs is missing
+                if best is not None and seconds >= best.cert.canonical_seconds:
+                    continue
+                plan = _build_overlap_plan(profile, n, sizes, table, r, t,
+                                           verify=True)
+                if plan is not None:
+                    best = plan
     return best
 
 
@@ -460,9 +534,10 @@ def _build_overlap_plan(profile: HumanProfile, n: int,
                     "analytic overlap cost diverges from interpreter")
     except (ProfileError, PlanError):
         return None  # a price is missing or a capacity blocks this family
-    q_exact = finite_macro_q(sizes, r)
+    q_exact = finite_macro_q(sizes, r, table)
     q_used = round_down_q(q_exact)
     riffles = t * 2 * r * len(riffle_piles)
+    dense = tuple(table) == tuple(balanced_overlap(sizes))
     return RoutingPlan(
         cert=RoutingCertificate(
             model="ideal", n=n, sizes=sizes, table=table, r=r, macros=t,
@@ -471,7 +546,9 @@ def _build_overlap_plan(profile: HumanProfile, n: int,
             expected_chunks=None, worst_chunks=None,
             canonical_seconds=seconds,
             expected_seconds=None, worst_seconds=None,
-            note="two-round overlap routing, fixed transportation table"),
+            note=("two-round overlap routing, dense balanced table" if dense
+                  else "two-round overlap routing, sparse cyclic pair-cover "
+                       "table")),
         actions=tuple(actions))
 
 
