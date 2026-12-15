@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "reference_constant_time",
+  "provenance": "synthetic",
+  "provenance_notes": "operator scaffold fixture (dev/human_shuffle_planner/profiles.synthetic.json); synthetic, NOT a measurement",
+  "max_riffle_cards": 50,
+  "max_storage_piles": 1000000,
+  "max_stack_cards": null,
+  "costs_constant": {
+    "riffle": "3",
+    "cut": "2",
+    "stack": "2",
+    "move_chunk": "1",
+    "sample_counts": "5"
+  },
+  "costs_formula": {},
+  "objective": "expected_seconds",
+  "randomized_counts_enabled": false,
+  "notes": "arbitrary storage stack and sufficient table space; counted cuts included; no additional setup/fatigue"
+}

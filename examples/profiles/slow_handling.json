@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "slow_handling",
+  "provenance": "synthetic",
+  "provenance_notes": "operator scaffold fixture (dev/human_shuffle_planner/profiles.synthetic.json); synthetic, NOT a measurement",
+  "max_riffle_cards": 50,
+  "max_storage_piles": 1000000,
+  "max_stack_cards": null,
+  "costs_constant": {
+    "riffle": "2",
+    "cut": "12",
+    "stack": "8",
+    "move_chunk": "5",
+    "sample_counts": "20"
+  },
+  "costs_formula": {},
+  "objective": "expected_seconds",
+  "randomized_counts_enabled": false,
+  "notes": ""
+}

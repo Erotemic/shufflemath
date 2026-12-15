@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "size_dependent_example",
+  "provenance": "synthetic",
+  "provenance_notes": "operator scaffold fixture (dev/human_shuffle_planner/profiles.synthetic.json); synthetic, NOT a measurement",
+  "max_riffle_cards": 47,
+  "max_storage_piles": 1000000,
+  "max_stack_cards": null,
+  "costs_constant": {},
+  "costs_formula": {
+    "riffle": "1 + s/10",
+    "cut": "2 + min(k,s-k)/5",
+    "stack": "1 + (s+t)/50",
+    "move_chunk": "1 + s/30",
+    "sample_counts": "10"
+  },
+  "objective": "expected_seconds",
+  "randomized_counts_enabled": false,
+  "notes": ""
+}
