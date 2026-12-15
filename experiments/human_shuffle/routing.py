@@ -145,15 +145,28 @@ def expected_chunks(sizes: Sequence[int]) -> Fraction:
 # ---------------------------------------------------------------------------
 
 @lru_cache(maxsize=None)
-def uniform_component(s: int, r: int) -> Fraction:
-    """Falling-factorial uniform component ``(a)_s / a^s`` with ``a = 2**r``."""
-    a = 2 ** r
+def _uniform_parts(s: int, r: int) -> Tuple[int, int]:
+    """``uniform_component(s, r)`` as ``(num, shift)`` with value ``num / 2**shift``.
+
+    The denominator is always a power of two (``a = 2**r``), so cross-term
+    sums can be accumulated in exact INTEGER arithmetic on one shared
+    denominator — the profile showed per-term Fraction construction
+    dominating family searches at larger n.
+    """
+    a = 1 << r
     if a < s:
-        return Fraction(0)
+        return (0, 0)
     num = 1
     for i in range(s):
         num *= a - i
-    return Fraction(num, a ** s)
+    return (num, r * s)
+
+
+@lru_cache(maxsize=None)
+def uniform_component(s: int, r: int) -> Fraction:
+    """Falling-factorial uniform component ``(a)_s / a^s`` with ``a = 2**r``."""
+    num, shift = _uniform_parts(s, r)
+    return Fraction(num, 1 << shift)
 
 
 def finite_macro_q(sizes: Sequence[int], r: int,
@@ -165,20 +178,34 @@ def finite_macro_q(sizes: Sequence[int], r: int,
     derivation is table-generic: same-pile pairs coalesce at ``alpha_i`` in
     the first round, cross-pile pairs meet in a shared destination with
     probability ``c_ij c_hj/(n_i n_h)`` and coalesce there at ``beta_j``.
+
+    Cross terms are accumulated as integers over the shared power-of-two
+    denominator ``2**max_shift`` (exact, and much faster than per-term
+    Fraction arithmetic; the returned value is bit-identical).
     """
     if sum(sizes) == 1:
         return Fraction(1)
+    parts = [_uniform_parts(s, r) for s in sizes]
     a = [uniform_component(s, r) for s in sizes]
     vals = [a[i] for i, s in enumerate(sizes) if s >= 2]
     if len(sizes) == 1:
         return min(vals, default=Fraction(1))
     if table is None:
         table = balanced_overlap(sizes)
+    big = max(shift for _, shift in parts)
     for i in range(len(sizes)):
-        for j in range(i + 1, len(sizes)):
-            cross = sum(Fraction(table[i][k] * table[j][k], sizes[i] * sizes[j])
-                        * a[k] for k in range(len(sizes)))
-            vals.append(a[i] * a[j] * cross)
+        row_i = table[i]
+        for h in range(i + 1, len(sizes)):
+            row_h = table[h]
+            num = 0
+            for k in range(len(sizes)):
+                nk, sk = parts[k]
+                cij, chj = row_i[k], row_h[k]
+                if nk and cij and chj:
+                    num += cij * chj * nk * (1 << (big - sk))
+            if num:
+                vals.append(a[i] * a[h]
+                            * Fraction(num, (sizes[i] * sizes[h]) << big))
     return min(vals, default=Fraction(1))
 
 
