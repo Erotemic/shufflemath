@@ -72,7 +72,16 @@ class Action:
                              go to destination pile ``j``.  The action covers
                              the whole layout (all piles are sources, all
                              piles are destinations); destinations are formed
-                             by stacking chunks in fixed source order.
+                             by stacking chunks in fixed source order.  The
+                             table is a *sampled* realization: this action
+                             belongs to the priced ``randomized_counts``
+                             model and is charged the consultation.
+      ``route_fixed(table)`` the same deterministic repartition with a
+                             protocol-constant table (no sampling, no
+                             consultation charge).  This is the ideal model's
+                             overlap routing; its TV certificates come from
+                             the deterministic pair-coupling bound, never
+                             from the chi-square machinery.
     """
 
     kind: str
@@ -161,9 +170,10 @@ def apply_action(
         cost = Fraction(r) * profile.cost("riffle", s=size)
         return layout, cost  # stochastic: layout unchanged
 
-    if action.kind == "route":
+    if action.kind in ("route", "route_fixed"):
+        consult = action.kind == "route"
         if len(action.args) != 1 or not isinstance(action.args[0], tuple):
-            raise PlanError(f"route needs (table,), got {action!r}")
+            raise PlanError(f"{action.kind} needs (table,), got {action!r}")
         table = action.args[0]
         sizes = [len(pile) for pile in layout]
         if len(table) != len(layout):
@@ -212,16 +222,16 @@ def apply_action(
                 total += c
         for _, _, c in nonzero:
             cost += profile.cost("move_chunk", s=c)
-        if profile.randomized_counts_enabled:
+        if consult:
+            if not profile.randomized_counts_enabled:
+                raise PlanError(
+                    "route actions belong to the separately priced "
+                    "randomized-count model, which this profile disables")
             if not profile.has_cost("sample_counts"):
                 raise PlanError(
                     "randomized_counts model requires a priced sample_counts "
                     "consultation cost")
             cost += profile.cost("sample_counts")
-        else:
-            raise PlanError(
-                "route actions belong to the separately priced "
-                "randomized-count model, which this profile disables")
         # Realized destination layouts: chunks of each destination in source order.
         new: List[Tuple[int, ...]] = []
         flat = flat_deck(layout)

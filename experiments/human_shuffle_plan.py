@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Human-time shuffle planner CLI (H4).
+
+Usage examples::
+
+    python3 experiments/human_shuffle_plan.py --n 6 --epsilon 1/2 \
+        --profile examples/profiles/reference_constant_time.json
+    python3 experiments/human_shuffle_plan.py --n 500 --epsilon 1/1000 \
+        --profile examples/profiles/reference_constant_time.json \
+        --model ideal --output json > plan-500.json
+    python3 experiments/human_shuffle_plan.py --n 500 --epsilon 1/1000 \
+        --profile examples/profiles/reference_constant_time.json \
+        --model randomized_counts --output instructions
+
+The JSON output carries the status vocabulary (OPTIMAL / BOUNDED /
+NO_PLAN_WITHIN_BUDGET), the exact rational costs and TV bounds, the
+lower bound with its source, the gap, and the replayable action list.
+Exit code is 0 for OPTIMAL, 1 for BOUNDED, 2 for no plan found.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from fractions import Fraction
+
+sys.path.insert(0, __file__.rsplit("/", 2)[0])
+
+from experiments.human_shuffle.planner import plan  # noqa: E402
+from experiments.human_shuffle.profile import load_profile  # noqa: E402
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--n", type=int, required=True, help="deck size")
+    ap.add_argument("--epsilon", type=str, required=True,
+                    help="TV threshold, exact rational string like 1/1000")
+    ap.add_argument("--profile", type=str, required=True,
+                    help="path to a versioned profile JSON")
+    ap.add_argument("--model", choices=("ideal", "randomized_counts"),
+                    default="ideal")
+    ap.add_argument("--output", choices=("json", "instructions"),
+                    default="json")
+    ap.add_argument("--r-max", type=int, default=24,
+                    help="max GSR passes per pile per route in family search")
+    ap.add_argument("--p-max", type=int, default=None,
+                    help="cap on the pile-count search (default: adaptive)")
+    ap.add_argument("--exact-max-n", type=int, default=5)
+    args = ap.parse_args(argv)
+
+    eps = Fraction(args.epsilon)
+    if not (0 < eps <= 1):
+        ap.error("--epsilon must be in (0, 1]")
+    profile = load_profile(args.profile)
+    result = plan(profile, args.n, eps, model=args.model,
+                  r_max=args.r_max, p_max=args.p_max,
+                  exact_max_n=args.exact_max_n)
+
+    if args.output == "json":
+        doc = result.to_json()
+        doc["instructions"] = None
+        print(json.dumps(doc, indent=2))
+    else:
+        print(f"status: {result.status}  (model={result.model}, "
+              f"n={result.n}, eps={result.eps})")
+        print(f"profile: {result.profile_name} [{result.provenance}]")
+        if result.incumbent_seconds is None:
+            print("no feasible plan found in the searched domain")
+        else:
+            print(f"cost: {result.incumbent_seconds} s "
+                  f"(~{result.incumbent_seconds_float:.3f}s)")
+            print(f"TV upper bound: {result.tv_upper} "
+                  f"(~{float(result.tv_upper):.9g}); threshold {eps}")
+            if result.lower_bound_seconds is not None:
+                print(f"lower bound: {result.lower_bound_seconds} s "
+                      f"({result.lower_bound_source}); gap {result.gap}")
+            ex = None
+            from experiments.human_shuffle.actions import interpret
+            model_for_exec = result.model
+            if result.model == "randomized_counts" and \
+                    not profile.randomized_counts_enabled:
+                print("WARNING: profile disables the randomized-count model")
+            print("instructions:")
+            # Re-execute for the human-readable trace.
+            execution = interpret(profile, result.actions, args.n,
+                                  model=model_for_exec)
+            for line in execution.instruction_lines():
+                print("  " + line)
+        for note in result.notes:
+            if note:
+                print(f"note: {note}")
+
+    return {"OPTIMAL": 0, "BOUNDED": 1}.get(result.status, 2)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

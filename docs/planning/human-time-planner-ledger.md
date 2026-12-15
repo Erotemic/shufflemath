@@ -23,9 +23,9 @@ global support lower bound 76 riffles / 228 s.
 |---|---|---|---|
 | H0 | Action/profile/result schema + plan interpreter | DONE | `experiments/human_shuffle/{profile,actions}.py`; v1 profile schema with restricted exact expression language, provenance tags, never-zero costs; interpreter validates capacities/conservation/final layout and prices every suboperation exactly. 12 interpreter/profile tests in `tests/test_human_shuffle_planner.py` pass. |
 | H1 | Exact small-deck oracle + exact minimum-time search over full grammar | DONE | `experiments/human_shuffle/{tv,oracle}.py`; Dijkstra over (layout, full rational law) with literal forward-GSR semantics. 11 tests pass, including all goal-supplied tiny controls matched against `dev/human_shuffle_planner/reference.py` (fast 2s/1-3 control; slow crossover 3s/2-3; limit-2 exclusion control; cap-one; n=1; `<=`-at-eps; just-below-eps fallback 4s/7-48). `forward_noise` matches the reference for s=1..6. |
-| H2 | Scalable ideal feasible incumbents + compact certificate verifier | TODO | |
-| H3 | Scalable exclusion + anytime actual-TV optimizer | TODO | |
-| H4 | Usable CLI/API + large-deck matrix (§4 of the goal) | TODO | |
+| H2 | Scalable ideal feasible incumbents + compact certificate verifier | DONE | `experiments/human_shuffle/routing.py` + `route_fixed` ideal-model action. chi2 / macro-q / overlap-table / E[chunks] formulas match the reference exactly on the witness grid (13 tests). **N=500, eps=1/1000:** deterministic search over p=10..64, r=1..20 reproduces the reference witness as the family optimum (p=10, r=16, 133 macros, 42560 riffles, TV ≤ 0.000914944, 250076 s, interpreter-verified); randomized-count routing (opt-in) finds p=10, r=18, chi2 = 3.09e-6 → TV ≤ 0.0008792 (dyadic upper), expected 1579.23 s, worst 1581 s. Analytic exploration costs are interpreter-verified on the winning plans. |
+| H3 | Scalable exclusion + anytime actual-TV optimizer | IN_PROGRESS | `experiments/human_shuffle/bounds.py`: exact support/knapsack bounds match the reference (N=500, eps=1/1000: 76 ticks = 228 s); profile-priced knapsack gives 228 s (reference profile) and 2289/5 = 457.8 s (size-dependent profile) at N=500, eps=1/1000. Entropy bound implemented as an explicitly-auxiliary (inexact, margin-declared) diagnostic — exclusion claims use only exact bounds. `tv_interval` exact. 13 tests. Remaining: projection/marginal exclusion for gap closure. |
+| H4 | Usable CLI/API + large-deck matrix (§4 of the goal) | IN_PROGRESS | `experiments/human_shuffle/planner.py` + `experiments/human_shuffle_plan.py` CLI with OPTIMAL/BOUNDED/NO_PLAN_WITHIN_BUDGET vocabulary, exact rational JSON evidence, replayable actions. N=5 exact optimum 6 s TV 929/2560 (OPTIMAL). 10 tests. **Matrix (§4) not yet run.** |
 | H5 | Defect model: envelopes, retries, robust optimality | TODO | |
 | H6 | Profile input/measurement + human-facing examples | TODO | |
 
@@ -53,6 +53,13 @@ global support lower bound 76 riffles / 228 s.
 
 ## Executable examples log
 
+- 2026-12-15 — H2/H3 headline runs: deterministic N=500 eps=1/1000 search
+  (118 s) → p=10 r=16, 133 macros, 42560 riffles, TV ≤ 0.000914944,
+  250076 s (matches reference witness; family search over p=10..64,
+  r=1..20 found nothing cheaper). Randomized N=500 eps=1/1000 (3.2 s) →
+  p=10 r=18, chi2 = 3.09229e-6, TV ≤ 0.0008792, expected 1579.23 s,
+  worst 1581 s. Support knapsack lower bound for the same instance: 228 s
+  (ideal model) — the deterministic/ideal gap [228, 250076] stays OPEN.
 - 2026-12-15 — `python3 -m unittest tests.test_human_shuffle_planner`
   (23 tests): **OK**. Covers H0 schema/interpreter and H1 oracle against
   the reference controls. Notable observed values: ctl-fast optimum 2s with

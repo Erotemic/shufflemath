@@ -1,0 +1,655 @@
+"""Scalable feasible routing families with exact certificates (H2).
+
+Two families, kept strictly separate (goal §2/§3):
+
+* **Deterministic overlap routing** (``ideal`` model).  A fixed
+  transportation table :func:`balanced_overlap` regroups fixed contiguous
+  chunks; all randomness is GSR riffles inside piles.  The TV certificate is
+  the two-round macro coalescence bound ``TV <= min(1, (N-1)(1-q)^t)`` with
+  exact rational ``q`` from :func:`finite_macro_q`.  For the size-controlled
+  binary search ``q`` is rounded DOWN to 1e-6 ticks; rounding a lower bound
+  down only enlarges ``(1-q)^t``, so the certified bound stays valid.
+
+* **Randomized-count routing** (``randomized_counts`` model, opt-in).  Count
+  tables are sampled from the exact multinomial-like law
+  ``Pr(T=t) = (prod n_i! prod m_j!) / (N! prod t_ij!)``; the certificate is
+  the exact rational chi-square product bound ``chi2 = prod_s (1+chi2_local(s,r))^2 - 1``
+  with feasibility decided by the exact test ``chi2 <= 4 eps^2``.  The
+  deterministic support knapsack lower bound does NOT apply to this model.
+
+Every plan is emitted as an action list runnable through
+:func:`~.actions.interpret`, so reported seconds are exactly the
+interpreter's validated pricing.  The chi-square and coalescence
+certificates are independent of that pricing.  Formulas follow scaffold
+§D/§E and are cross-checked against ``dev/human_shuffle_planner/reference.py``
+in the test suite.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from fractions import Fraction
+from functools import lru_cache
+from math import comb
+from typing import Dict, List, Optional, Sequence, Tuple
+
+from .actions import Action, PlanError, PlanExecution, interpret
+from .profile import HumanProfile, ProfileError
+
+# ---------------------------------------------------------------------------
+# Size / table helpers
+# ---------------------------------------------------------------------------
+
+def balanced_sizes(n: int, cap: int) -> Tuple[int, ...]:
+    """Near-balanced pile sizes using the fewest piles that fit ``cap``."""
+    if n < 1 or cap < 1:
+        raise ValueError("n and cap must be >= 1")
+    p = (n + cap - 1) // cap
+    return balanced_sizes_p(n, p)
+
+
+def balanced_sizes_p(n: int, p: int) -> Tuple[int, ...]:
+    """Distribute ``n`` cards into exactly ``p`` near-equal piles."""
+    if p < 1 or n < p:
+        raise ValueError("need 1 <= p <= n")
+    q, r = divmod(n, p)
+    return (q + 1,) * r + (q,) * (p - r)
+
+
+def balanced_overlap(sizes: Sequence[int]) -> Tuple[Tuple[int, ...], ...]:
+    """Fixed near-balanced integer transportation table with matching margins.
+
+    Source ``i`` hands its cards to destinations ``(offset+i) mod p`` onward,
+    so every source spreads over at most ``min(len(sizes), size)``
+    destinations and column sums equal the row sums (destination pile sizes
+    are the same sequence ``sizes``, which keeps riffle capacity uniform
+    across the round trip).
+    """
+    from collections import Counter
+    p = len(sizes)
+    out: List[Tuple[int, ...]] = []
+    offset = 0
+    for s in sizes:
+        counts = Counter((offset + i) % p for i in range(s))
+        out.append(tuple(counts[j] for j in range(p)))
+        offset += s
+    assert tuple(map(sum, zip(*out))) == tuple(sizes)
+    return tuple(out)
+
+
+def nonzero_cells(table: Sequence[Sequence[int]]) -> int:
+    return sum(1 for row in table for c in row if c > 0)
+
+
+# ---------------------------------------------------------------------------
+# Exact chi-square machinery (randomized-count model certificate)
+# ---------------------------------------------------------------------------
+
+@lru_cache(maxsize=None)
+def eulerian(n: int) -> Tuple[int, ...]:
+    """Eulerian numbers ``A(n, d)``, d = 0..n-1 (``A(0) = (1,)``)."""
+    if n == 0:
+        return (1,)
+    old = eulerian(n - 1)
+    return tuple((d + 1) * (old[d] if d < len(old) else 0)
+                 + (n - d) * (old[d - 1] if d else 0)
+                 for d in range(n))
+
+
+def choose(n: int, k: int) -> int:
+    return comb(n, k) if 0 <= k <= n else 0
+
+
+@lru_cache(maxsize=None)
+def local_chi2(s: int, r: int) -> Fraction:
+    """Exact chi-square of r-pass forward GSR (a = 2**r words) vs uniform.
+
+    Eulerian-mass form of ``s! * sum_d A(s,d) C(a+s-1-d, s)^2 / a^(2s) - 1``
+    (s! cancels the inversion normalization; inversion preserves chi-square).
+    """
+    a = 2 ** r
+    total = sum(c * choose(a + s - 1 - d, s) ** 2
+                for d, c in enumerate(eulerian(s)))
+    from math import factorial
+    return Fraction(factorial(s) * total, a ** (2 * s)) - 1
+
+
+def routing_chi2(sizes: Sequence[int], r: int) -> Fraction:
+    """Source AND destination batches, independent noise coordinates."""
+    prod = Fraction(1)
+    for s in sizes:
+        prod *= (1 + local_chi2(s, r)) ** 2
+    return prod - 1
+
+
+def chi2_feasible(chi2: Fraction, eps: Fraction) -> bool:
+    """Exact test for the bound ``TV <= 1/2 sqrt(chi2) <= eps``.
+
+    Never takes a square root: ``1/2 sqrt(chi2) <= eps  <=>  chi2 <= 4 eps^2``
+    in exact rational arithmetic.
+    """
+    return chi2 <= 4 * eps * eps
+
+
+def expected_chunks(sizes: Sequence[int]) -> Fraction:
+    """E[number of nonempty chunks] under the model's count law."""
+    n = sum(sizes)
+    total = Fraction(0)
+    for s in sizes:
+        for t in sizes:
+            total += 1 - Fraction(choose(n - t, s), choose(n, s))
+    return total
+
+
+# ---------------------------------------------------------------------------
+# Pair-coupling / macro-coalescence machinery (ideal model certificate)
+# ---------------------------------------------------------------------------
+
+@lru_cache(maxsize=None)
+def uniform_component(s: int, r: int) -> Fraction:
+    """Falling-factorial uniform component ``(a)_s / a^s`` with ``a = 2**r``."""
+    a = 2 ** r
+    if a < s:
+        return Fraction(0)
+    num = 1
+    for i in range(s):
+        num *= a - i
+    return Fraction(num, a ** s)
+
+
+def finite_macro_q(sizes: Sequence[int], r: int) -> Fraction:
+    """Exact uniform-component coalescence lower bound for two block rounds."""
+    if sum(sizes) == 1:
+        return Fraction(1)
+    a = [uniform_component(s, r) for s in sizes]
+    vals = [a[i] for i, s in enumerate(sizes) if s >= 2]
+    if len(sizes) == 1:
+        return min(vals, default=Fraction(1))
+    table = balanced_overlap(sizes)
+    for i in range(len(sizes)):
+        for j in range(i + 1, len(sizes)):
+            cross = sum(Fraction(table[i][k] * table[j][k], sizes[i] * sizes[j])
+                        * a[k] for k in range(len(sizes)))
+            vals.append(a[i] * a[j] * cross)
+    return min(vals, default=Fraction(1))
+
+
+def round_down_q(q: Fraction, ticks: int = 10 ** 6) -> Fraction:
+    """Round a coalescence lower bound down; keeps ``(1-q)^t`` an upper bound."""
+    return Fraction(q * ticks // 1, ticks)
+
+
+def macro_tv_bound(n: int, q: Fraction, t: int) -> Fraction:
+    """TV <= min(1, (n-1)(1-q)^t) — exact rational."""
+    return min(Fraction(1), (n - 1) * (1 - q) ** t)
+
+
+def min_macros(n: int, q: Fraction, eps: Fraction,
+               *, max_t: int = 65536) -> Optional[int]:
+    """Smallest ``t`` with ``macro_tv_bound(n, q, t) <= eps``, or None."""
+    if q <= 0:
+        return None
+    if macro_tv_bound(n, q, 0) <= eps:
+        return 0
+    lo, hi = 0, 1
+    while macro_tv_bound(n, q, hi) > eps:
+        hi *= 2
+        if hi > max_t:
+            return None
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if macro_tv_bound(n, q, mid) <= eps:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+# ---------------------------------------------------------------------------
+# Plan certificates
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class RoutingCertificate:
+    """Everything a reviewer needs to re-check a routing incumbent.
+
+    ``model`` is ``"ideal"`` or ``"randomized_counts"``; certificates from
+    the two models are never mixed.  ``tv_upper`` is the exact rational TV
+    bound from this module's declared bound; ``q_used`` (ideal) is the
+    rounded-down ``q`` the bound was actually checked with.  For the
+    randomized model the seconds are protocol expectations: ``canonical``
+    prices the balanced realized table exactly through the interpreter;
+    ``expected_seconds``/``worst_seconds`` extend it linearly in the chunk
+    count at the canonical per-chunk marginal price (exact under constant
+    pricing; a declared linearization under size-dependent pricing — the TV
+    certificate is unaffected either way).
+    """
+
+    model: str
+    n: int
+    sizes: Tuple[int, ...]
+    table: Tuple[Tuple[int, ...], ...]
+    r: int
+    macros: int
+    riffles: int
+    tv_upper: Fraction
+    chi2: Optional[Fraction]
+    q: Optional[Fraction]
+    q_used: Optional[Fraction]
+    expected_chunks: Optional[Fraction]
+    worst_chunks: Optional[int]
+    canonical_seconds: Fraction
+    expected_seconds: Optional[Fraction]
+    worst_seconds: Optional[Fraction]
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class RoutingPlan:
+    cert: RoutingCertificate
+    actions: Tuple[Action, ...]
+
+    def execute(self, profile: HumanProfile) -> PlanExecution:
+        return interpret(profile, self.actions, self.cert.n,
+                         model=self.cert.model)
+
+
+# ---------------------------------------------------------------------------
+# Shared protocol builders
+# ---------------------------------------------------------------------------
+
+def _setup_cut_actions(sizes: Sequence[int]) -> List[Action]:
+    """Sequential cuts splitting one pile into ``sizes``.
+
+    ``cut(pile, k)`` leaves the first k cards as a fixed pile and the
+    remainder one index later, so pile ``i`` of the layout is the running
+    remainder and the relative offset is ``sizes[i]``.
+    """
+    return [Action("cut", (i, s)) for i, s in enumerate(sizes[:-1])]
+
+
+def _final_stack_actions(p: int) -> List[Action]:
+    return [Action("stack", (0, 1)) for _ in range(p - 1)]
+
+
+def _route_fixed_seconds(profile: HumanProfile,
+                         sizes: Sequence[int],
+                         table: Sequence[Sequence[int]]) -> Fraction:
+    """Exact interpreter-equivalent cost of one fixed-table repartition.
+
+    Mirrors ``apply_action("route_fixed")``: source cuts at realized
+    offsets, destination stacks at cumulative sizes, one move per nonzero
+    chunk, no consultation.
+    """
+    total = Fraction(0)
+    p = len(table)
+    for i, size_i in enumerate(sizes):
+        chunks = [table[i][j] for j in range(p) if table[i][j] > 0]
+        at = 0
+        for c in chunks[:-1]:
+            at += c
+            total += profile.cost("cut", s=size_i, k=at)
+    for j in range(p):
+        recv = [table[i][j] for i in range(p) if table[i][j] > 0]
+        run = 0
+        for c in recv[1:]:
+            total += profile.cost("stack", s=run, t=c)
+            run += c
+    for row in table:
+        for c in row:
+            if c > 0:
+                total += profile.cost("move_chunk", s=c)
+    return total
+
+
+def _overlap_plan_seconds(profile: HumanProfile, n: int,
+                          sizes: Sequence[int],
+                          table: Sequence[Sequence[int]],
+                          r: int, t: int) -> Fraction:
+    """Exact canonical seconds of the two-round overlap protocol.
+
+    Setup cuts + t macros (2 rounds of [riffles + fixed route]) + final
+    assembly stacks, all at exact profile prices.  The winning plan is
+    verified against the interpreter once; exploration uses this mirror.
+    """
+    total = Fraction(0)
+    remaining = n
+    for i, s in enumerate(sizes[:-1]):
+        total += profile.cost("cut", s=remaining, k=s)
+        remaining -= s
+    riffle_each = sum(profile.cost("riffle", s=s) for s in sizes if s >= 2)
+    route = _route_fixed_seconds(profile, sizes, table)
+    # Each macro is TWO rounds (A->B and B->A): two routes, two riffle rounds.
+    total += t * (2 * r * riffle_each + 2 * route)
+    cur = tuple(sizes)
+    while len(cur) > 1:
+        total += profile.cost("stack", s=cur[0], t=cur[1])
+        cur = (cur[0] + cur[1],) + cur[2:]
+    return total
+
+
+def _candidate_families(profile: HumanProfile, n: int,
+                        p_max: Optional[int]) -> List[Tuple[int, ...]]:
+    """Near-balanced families with every pile >= 2 (riffle-able), plus the
+    whole-deck single-pile family when ``n <= cap``."""
+    cap = profile.max_riffle_cards
+    families: List[Tuple[int, ...]] = []
+    if n <= cap:
+        families.append((n,))
+    # Any p >= p_lo keeps every pile within the riffle capacity; piles of
+    # size 1 can never be riffled, so they are excluded (their alpha is
+    # identically 1 and the coalescence bound would be vacuous).
+    p_lo = max(2, (n + cap - 1) // cap)
+    if p_lo <= n:
+        hi = p_max if p_max is not None else min(n // 2, 64)
+        for p in range(p_lo, hi + 1):
+            sizes = balanced_sizes_p(n, p)
+            if min(sizes) >= 2 and max(sizes) <= cap:
+                families.append(sizes)
+    return families
+
+
+# ---------------------------------------------------------------------------
+# Deterministic overlap routing (ideal model)
+# ---------------------------------------------------------------------------
+
+def plan_deterministic_routing(
+    profile: HumanProfile,
+    n: int,
+    eps: Fraction,
+    *,
+    r_max: int = 24,
+    p_max: Optional[int] = None,
+) -> Optional[RoutingPlan]:
+    """Best feasible deterministic overlap plan in the searched family.
+
+    Searches near-balanced pile families (all piles >= 2, plus the single
+    whole-deck family when ``n <= cap``) and ``r = 1..r_max`` passes per
+    pile per route.  For each family the macro count ``t`` is the smallest
+    ``t`` with ``(n-1)(1-q)^t <= eps`` for the rounded-down ``q``.  A cheap
+    per-single-pile lower bound on ``t`` prunes dominated ``(family, r)``
+    pairs before any exact cross-term computation.  Returns ``None`` when no
+    member of the family is feasible within the searched domain — that is
+    NOT a global infeasibility claim (see the H3 exclusion bounds).
+    """
+    if eps <= 0 or eps > 1:
+        raise ValueError("epsilon must be in (0, 1]")
+    if not profile.has_cost("riffle"):
+        raise ProfileError("deterministic routing needs a priced riffle")
+
+    best: Optional[RoutingPlan] = None
+    for sizes in _candidate_families(profile, n, p_max):
+        p = len(sizes)
+        if p == 1:
+            plan = _build_single_pile_plan(profile, n, sizes, eps, r_max)
+            if plan is not None and (best is None
+                                     or plan.cert.canonical_seconds
+                                     < best.cert.canonical_seconds):
+                best = plan
+            continue
+        table = balanced_overlap(sizes)
+        k = nonzero_cells(table)
+        # Exact rational lower bound on the per-route physical cost:
+        # (k - p) cuts and stacks at minimum legal prices, k moves at
+        # minimum chunk price.  Used only to prune the r-search.
+        min_cut = (min(min(profile.cost("cut", s=s, k=kk)
+                           for kk in range(1, s))
+                       for s in sizes)
+                   if profile.has_cost("cut") else Fraction(0))
+        min_stack = (min(profile.cost("stack", s=sizes[i], t=sizes[i])
+                         for i in range(p))
+                     if profile.has_cost("stack") else Fraction(0))
+        min_move = min(profile.cost("move_chunk", s=c)
+                       for row in table for c in row if c > 0) \
+            if profile.has_cost("move_chunk") else Fraction(0)
+        route_floor = (k - p) * (min_cut + min_stack) + k * min_move
+
+        for r in range(1, r_max + 1):
+            # Cheap lower bound on t from the best single-pile component:
+            # q <= min_i alpha_i, so t >= t(alpha_min).
+            alpha_min = min(uniform_component(s, r)
+                            for s in sizes if s >= 2)
+            t_floor = min_macros(n, round_down_q(alpha_min), eps)
+            if t_floor is None:
+                continue
+            if best is not None and 2 * t_floor * route_floor >= best.cert.canonical_seconds:
+                continue
+            q_exact = finite_macro_q(sizes, r)
+            q_used = round_down_q(q_exact)
+            t = min_macros(n, q_used, eps)
+            if t is None:
+                continue
+            try:
+                seconds = _overlap_plan_seconds(profile, n, sizes, table,
+                                                r, t)
+            except ProfileError:
+                continue  # a price this family needs is missing
+            if best is not None and seconds >= best.cert.canonical_seconds:
+                continue
+            plan = _build_overlap_plan(profile, n, sizes, table, r, t,
+                                       verify=True)
+            if plan is not None:
+                best = plan
+    return best
+
+
+def _build_overlap_plan(profile: HumanProfile, n: int,
+                        sizes: Tuple[int, ...],
+                        table: Tuple[Tuple[int, ...], ...],
+                        r: int, t: int, *,
+                        verify: bool = False) -> Optional[RoutingPlan]:
+    """Emit the overlap plan; ``canonical_seconds`` is exact analytic cost.
+
+    With ``verify=True`` the emitted action list is additionally executed
+    through the interpreter and its total required to match (used for the
+    winning plan, not during exploration)."""
+    actions: List[Action] = _setup_cut_actions(sizes)
+    p = len(sizes)
+    riffle_piles = [i for i, s in enumerate(sizes) if s >= 2]
+    for _macro in range(t):
+        for _round in range(2):  # A->B then B->A
+            for i in riffle_piles:
+                actions.append(Action("riffle", (i, r)))
+            actions.append(Action("route_fixed", (table,)))
+    actions.extend(_final_stack_actions(p))
+    try:
+        seconds = _overlap_plan_seconds(profile, n, sizes, table, r, t)
+        if verify:
+            ex = interpret(profile, actions, n, model="ideal")
+            if ex.total_seconds != seconds:
+                raise AssertionError(
+                    "analytic overlap cost diverges from interpreter")
+    except (ProfileError, PlanError):
+        return None  # a price is missing or a capacity blocks this family
+    q_exact = finite_macro_q(sizes, r)
+    q_used = round_down_q(q_exact)
+    riffles = t * 2 * r * len(riffle_piles)
+    return RoutingPlan(
+        cert=RoutingCertificate(
+            model="ideal", n=n, sizes=sizes, table=table, r=r, macros=t,
+            riffles=riffles, tv_upper=macro_tv_bound(n, q_used, t),
+            chi2=None, q=q_exact, q_used=q_used,
+            expected_chunks=None, worst_chunks=None,
+            canonical_seconds=seconds,
+            expected_seconds=None, worst_seconds=None,
+            note="two-round overlap routing, fixed transportation table"),
+        actions=tuple(actions))
+
+
+def _build_single_pile_plan(profile: HumanProfile, n: int,
+                            sizes: Tuple[int, ...], eps: Fraction,
+                            r_max: int) -> Optional[RoutingPlan]:
+    """Whole-deck repeated GSR (family ``sizes == (n,)``, ``n <= cap``)."""
+    best: Optional[RoutingPlan] = None
+    for r in range(1, r_max + 1):
+        q_exact = finite_macro_q(sizes, r)
+        q_used = round_down_q(q_exact)
+        t = min_macros(n, q_used, eps)
+        if t is None:
+            continue
+        actions = tuple(Action("riffle", (0, r)) for _ in range(t))
+        ex = interpret(profile, actions, n, model="ideal")
+        cand = RoutingPlan(
+            cert=RoutingCertificate(
+                model="ideal", n=n, sizes=sizes, table=((n,),), r=r,
+                macros=t, riffles=t * r, tv_upper=macro_tv_bound(n, q_used, t),
+                chi2=None, q=q_exact, q_used=q_used,
+                expected_chunks=None, worst_chunks=None,
+                canonical_seconds=ex.total_seconds,
+                expected_seconds=None, worst_seconds=None,
+                note="single-pile repeated whole-deck GSR"),
+            actions=actions)
+        if best is None or cand.cert.canonical_seconds < best.cert.canonical_seconds:
+            best = cand
+    return best
+
+
+# ---------------------------------------------------------------------------
+# Randomized-count routing (randomized_counts model, opt-in)
+# ---------------------------------------------------------------------------
+
+def plan_randomized_routing(
+    profile: HumanProfile,
+    n: int,
+    eps: Fraction,
+    *,
+    r_max: int = 40,
+    p_max: Optional[int] = None,
+) -> Optional[RoutingPlan]:
+    """Best feasible sampled-count routing plan in the searched family.
+
+    Restricts to near-balanced pile families and a common pass count ``r``
+    per pile per batch (source and destination), the same restriction the
+    reference witness uses — but searches the pile count too.  Requires the
+    profile to enable the model and price ``sample_counts``.  The deterministic
+    support lower bound does NOT apply here.
+    """
+    if eps <= 0 or eps > 1:
+        raise ValueError("epsilon must be in (0, 1]")
+    if not profile.randomized_counts_enabled:
+        raise ProfileError(
+            "randomized-count routing is an explicit opt-in; this profile "
+            "does not enable it")
+    if not profile.has_cost("sample_counts"):
+        raise ProfileError("randomized-count routing needs a priced "
+                           "sample_counts consultation")
+    if not profile.has_cost("riffle"):
+        raise ProfileError("randomized-count routing needs a priced riffle")
+
+    best: Optional[RoutingPlan] = None
+    for sizes in _candidate_families(profile, n, p_max):
+        if len(sizes) < 2:
+            continue  # the single-pile family belongs to the ideal model
+        table = balanced_overlap(sizes)
+        k = nonzero_cells(table)
+        # Smallest r with the exact chi-square certificate.
+        r = 1
+        while r <= r_max and not chi2_feasible(routing_chi2(sizes, r), eps):
+            r += 1
+        if r > r_max or not chi2_feasible(routing_chi2(sizes, r), eps):
+            continue
+        plan = _build_randomized_plan(profile, n, sizes, table, r, eps)
+        if plan is not None and (best is None
+                                 or plan.cert.expected_seconds
+                                 < best.cert.expected_seconds):
+            best = plan
+    return best
+
+
+def _build_randomized_plan(profile: HumanProfile, n: int,
+                           sizes: Tuple[int, ...],
+                           table: Tuple[Tuple[int, ...], ...],
+                           r: int, eps: Fraction) -> Optional[RoutingPlan]:
+    p = len(sizes)
+    actions: List[Action] = _setup_cut_actions(sizes)
+    riffle_piles = [i for i, s in enumerate(sizes) if s >= 2]
+    for i in riffle_piles:                      # source-batch riffles
+        actions.append(Action("riffle", (i, r)))
+    actions.append(Action("route", (table,)))   # sampled counts realization
+    for j in riffle_piles:                      # destination-batch riffles
+        actions.append(Action("riffle", (j, r)))
+    actions.extend(_final_stack_actions(p))
+    try:
+        ex = interpret(profile, actions, n, model="randomized_counts")
+    except ProfileError:
+        return None
+    # Linear chunk-count extension at the canonical per-chunk marginal price
+    # (exact under constant pricing; declared linearization otherwise).
+    k_repr = nonzero_cells(table)
+    marginal = _per_chunk_marginal(profile, table, sizes)
+    chi2 = routing_chi2(sizes, r)
+    k_expected = expected_chunks(sizes)
+    w_chunks = min(n, p * p)
+    return RoutingPlan(
+        cert=RoutingCertificate(
+            model="randomized_counts", n=n, sizes=sizes, table=table, r=r,
+            macros=1, riffles=2 * r * len(riffle_piles),
+            tv_upper=min(Fraction(1), Fraction(1, 2) * _sqrt_upper(chi2)),
+            chi2=chi2, q=None, q_used=None,
+            expected_chunks=k_expected, worst_chunks=w_chunks,
+            canonical_seconds=ex.total_seconds,
+            expected_seconds=ex.total_seconds + (k_expected - k_repr) * marginal,
+            worst_seconds=ex.total_seconds + (w_chunks - k_repr) * marginal,
+            note="sampled-count routing; canonical table = balanced overlap"),
+        actions=tuple(actions))
+
+
+def _per_chunk_marginal(profile: HumanProfile,
+                        table: Tuple[Tuple[int, ...], ...],
+                        sizes: Tuple[int, ...]) -> Fraction:
+    """Exact average (cut+stack+move) price of one chunk in the canonical
+    table: total route-phase chunk prices divided by the nonzero cell count.
+
+    Cuts: source i contributes (nonzero_i - 1) cuts priced at cumulative
+    offsets; stacks: destination j contributes (nonzero_j - 1) stacks at
+    cumulative sizes; moves: one per nonzero cell.
+    """
+    total = Fraction(0)
+    for i, size_i in enumerate(sizes):
+        chunks = [table[i][j] for j in range(len(table)) if table[i][j] > 0]
+        at = 0
+        for c in chunks[:-1]:
+            at += c
+            total += profile.cost("cut", s=size_i, k=at)
+    for j in range(len(table)):
+        recv = [table[i][j] for i in range(len(table)) if table[i][j] > 0]
+        run = 0
+        for c in recv[1:]:
+            total += profile.cost("stack", s=run, t=c)
+            run += c
+    for row in table:
+        for c in row:
+            if c > 0:
+                total += profile.cost("move_chunk", s=c)
+    k = nonzero_cells(table)
+    return Fraction(total, k)
+
+
+def _sqrt_upper(chi2: Fraction) -> Fraction:
+    """Smallest dyadic rational >= sqrt(chi2) via integer Newton iteration.
+
+    Exact rational certificate helper: keeps ``tv_upper`` a Fraction without
+    ever needing irrational arithmetic.  Overshoots by < 2^-bits, so the
+    feasibility claim ``chi2 <= 4 eps^2`` remains the authoritative test;
+    this only formats the bound for reporting.
+    """
+    if chi2 <= 0:
+        return Fraction(0)
+    # Integer square root scaled by 2^60, rounded up.
+    scale = 1 << 60
+    val = chi2.numerator * scale * scale // chi2.denominator
+    root = _isqrt_ceil(val)
+    return Fraction(root, scale)
+
+
+def _isqrt_ceil(m: int) -> int:
+    if m <= 0:
+        return 0
+    r, shift = 0, 1 << (m.bit_length() // 2 + 1)
+    while shift:
+        r |= shift
+        if r * r > m:
+            r ^= shift
+        shift >>= 1
+    if r * r < m:
+        r += 1
+    return r

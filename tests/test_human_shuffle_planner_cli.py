@@ -1,0 +1,112 @@
+"""H4 acceptance tests: planner status vocabulary + CLI."""
+import json
+import os
+import subprocess
+import sys
+import unittest
+from fractions import Fraction as F
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from experiments.human_shuffle.planner import plan
+from experiments.human_shuffle.actions import interpret, flat_deck
+from experiments.human_shuffle.profile import ProfileError, load_profile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROFILE = os.path.join(REPO, "examples", "profiles",
+                       "reference_constant_time.json")
+CLI = os.path.join(REPO, "experiments", "human_shuffle_plan.py")
+
+
+class TestPlanner(unittest.TestCase):
+    def setUp(self):
+        self.prof = load_profile(PROFILE)
+
+    def test_n1_optimal_trivial(self):
+        res = plan(self.prof, 1, F(1, 1000))
+        self.assertEqual(res.status, "OPTIMAL")
+        self.assertEqual(res.incumbent_seconds, F(0))
+        self.assertTrue(res.excluded)
+
+    def test_n5_exact_optimal(self):
+        res = plan(self.prof, 5, F(2, 3))
+        self.assertEqual(res.status, "OPTIMAL")
+        self.assertTrue(res.exact_oracle)
+        self.assertEqual(res.incumbent_seconds, F(6))
+        self.assertEqual(res.tv_upper, F(929, 2560))
+        self.assertEqual(res.gap, F(0))
+        # The reported action list re-executes to the same cost.
+        ex = interpret(self.prof, res.actions, 5)
+        self.assertEqual(ex.total_seconds, F(6))
+
+    def test_n6_bounded_with_knapsack_lower_bound(self):
+        res = plan(self.prof, 6, F(1, 100), r_max=8)
+        self.assertIn(res.status, ("OPTIMAL", "BOUNDED"))
+        self.assertIsNotNone(res.lower_bound_seconds)
+        self.assertIn("knapsack", res.lower_bound_source)
+        if res.status == "BOUNDED":
+            self.assertGreater(res.gap, 0)
+        # Incumbent executes end-to-end.
+        ex = interpret(self.prof, res.actions, 6)
+        self.assertEqual(sorted(flat_deck(ex.final_layout)), list(range(6)))
+
+    def test_randomized_model_needs_enabled_profile(self):
+        with self.assertRaises(ProfileError):
+            plan(self.prof, 50, F(1, 100), model="randomized_counts")
+
+    def test_randomized_model_bounded(self):
+        import dataclasses
+        prof = dataclasses.replace(self.prof, randomized_counts_enabled=True)
+        res = plan(prof, 8, F(1, 4), model="randomized_counts", r_max=20)
+        self.assertIn(res.status, ("OPTIMAL", "BOUNDED"))
+        self.assertIsNone(res.lower_bound_seconds)  # support bounds N/A
+        # The action list (canonical balanced-table realization) executes
+        # end-to-end; the reported incumbent cost is the protocol EXPECTED
+        # seconds under the count law, which may differ from the canonical
+        # realization's exact cost (declared linearization).
+        ex = interpret(prof, res.actions, 8, model="randomized_counts")
+        self.assertEqual(sorted(flat_deck(ex.final_layout)), list(range(8)))
+        self.assertGreater(res.incumbent_seconds, 0)
+
+    def test_trivial_eps_one(self):
+        res = plan(self.prof, 6, F(1), r_max=4)
+        self.assertIn(res.status, ("OPTIMAL", "BOUNDED"))
+        self.assertLessEqual(res.tv_upper, F(1))
+
+    def test_json_roundtrip(self):
+        res = plan(self.prof, 5, F(2, 3))
+        doc = res.to_json()
+        self.assertEqual(doc["status"], "OPTIMAL")
+        self.assertEqual(json.loads(json.dumps(doc))["gap"], "0")
+
+
+class TestCli(unittest.TestCase):
+    def test_cli_optimal_exit_zero(self):
+        proc = subprocess.run(
+            [sys.executable, CLI, "--n", "5", "--epsilon", "2/3",
+             "--profile", PROFILE],
+            capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        doc = json.loads(proc.stdout)
+        self.assertEqual(doc["status"], "OPTIMAL")
+        self.assertEqual(doc["incumbent_seconds"], "6")
+
+    def test_cli_instructions_output(self):
+        proc = subprocess.run(
+            [sys.executable, CLI, "--n", "5", "--epsilon", "2/3",
+             "--profile", PROFILE, "--output", "instructions"],
+            capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("status: OPTIMAL", proc.stdout)
+        self.assertIn("instructions:", proc.stdout)
+
+    def test_cli_rejects_bad_epsilon(self):
+        proc = subprocess.run(
+            [sys.executable, CLI, "--n", "5", "--epsilon", "0",
+             "--profile", PROFILE],
+            capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(proc.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

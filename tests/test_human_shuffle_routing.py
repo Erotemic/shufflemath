@@ -1,0 +1,161 @@
+"""H2 acceptance tests: routing families and their exact certificates.
+
+Cross-checks the chi-square, coalescence, and chunk-count formulas against
+the goal-supplied reference module, then verifies that emitted plans
+execute through the interpreter with matching exact seconds and that the
+certificate bounds recompute identically.
+"""
+import importlib.util
+import os
+import sys
+import unittest
+from fractions import Fraction as F
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from experiments.human_shuffle import routing as R
+from experiments.human_shuffle.actions import PlanError, flat_deck
+from experiments.human_shuffle.profile import ProfileError, load_profile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def load_reference():
+    spec = importlib.util.spec_from_file_location(
+        "hsp_reference_routing",
+        os.path.join(REPO, "dev", "human_shuffle_planner", "reference.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+REF = load_reference()
+
+
+class TestFormulasAgainstReference(unittest.TestCase):
+    def test_balanced_sizes_match(self):
+        for n, cap in ((1, 1), (4, 3), (50, 50), (100, 50), (503, 47),
+                       (1000, 50), (99, 50), (52, 50)):
+            self.assertEqual(R.balanced_sizes(n, cap), REF.balanced_sizes(n, cap))
+
+    def test_chi2_matches_reference_grid(self):
+        for n, cap in ((100, 50), (200, 50), (500, 50), (1000, 50)):
+            sizes = REF.balanced_sizes(n, cap)
+            for r in (5, 16, 18, 19):
+                self.assertEqual(R.routing_chi2(sizes, r),
+                                 REF.routing_chi2(sizes, r),
+                                 f"n={n} r={r}")
+
+    def test_expected_chunks_matches(self):
+        for n, cap in ((100, 50), (500, 50)):
+            sizes = REF.balanced_sizes(n, cap)
+            self.assertEqual(R.expected_chunks(sizes), REF.expected_chunks(sizes))
+
+    def test_macro_q_matches(self):
+        for n, cap in ((100, 50), (500, 50)):
+            sizes = REF.balanced_sizes(n, cap)
+            for r in (8, 16):
+                self.assertEqual(R.finite_macro_q(sizes, r),
+                                 REF.finite_macro_q(sizes, r),
+                                 f"n={n} r={r}")
+
+    def test_overlap_table_matches(self):
+        sizes = R.balanced_sizes_p(500, 10)
+        self.assertEqual(R.balanced_overlap(sizes),
+                         REF.balanced_overlap(sizes))
+
+    def test_round_down_and_bounds_valid(self):
+        q = F(3, 7)
+        qu = R.round_down_q(q)
+        self.assertLessEqual(qu, q)
+        self.assertGreater(q - qu, 0)
+        self.assertLessEqual(qu, F(3, 7))
+        # Rounding down must not shrink the bound.
+        self.assertGreaterEqual(R.macro_tv_bound(10, qu, 5),
+                                R.macro_tv_bound(10, q, 5))
+
+
+class TestDeterministicPlans(unittest.TestCase):
+    def setUp(self):
+        self.prof = load_profile(
+            os.path.join(REPO, "examples", "profiles", "reference_constant_time.json"))
+
+    def test_small_n_executes_and_certifies(self):
+        # N=6, cap=3: two 3-card piles; eps=1/2 is loose.
+        prof = self.prof
+        plan = R.plan_deterministic_routing(prof, 6, F(1, 2), r_max=6, p_max=3)
+        self.assertIsNotNone(plan)
+        ex = plan.execute(prof)
+        self.assertEqual(sorted(flat_deck(ex.final_layout)), list(range(6)))
+        self.assertEqual(len(ex.final_layout), 1)
+        c = plan.cert
+        self.assertEqual(c.model, "ideal")
+        self.assertLessEqual(c.tv_upper, F(1, 2))
+        self.assertEqual(ex.total_seconds, c.canonical_seconds)
+        # Certificate recomputes identically.
+        qu = R.round_down_q(R.finite_macro_q(c.sizes, c.r))
+        self.assertEqual(qu, c.q_used)
+        self.assertEqual(R.macro_tv_bound(6, qu, c.macros), c.tv_upper)
+
+    def test_single_pile_family_when_n_le_cap(self):
+        plan = R.plan_deterministic_routing(self.prof, 3, F(1, 2), r_max=6)
+        self.assertIsNotNone(plan)
+        c = plan.cert
+        self.assertEqual(c.sizes, (3,))
+        ex = plan.execute(self.prof)
+        self.assertEqual(ex.total_seconds, c.canonical_seconds)
+        self.assertLessEqual(c.tv_upper, F(1, 2))
+
+    def test_no_riffle_priced_is_error(self):
+        from experiments.human_shuffle.profile import synthetic_profile
+        prof = synthetic_profile("nocut", 5, {"cut": "1", "stack": "1"})
+        with self.assertRaises(ProfileError):
+            R.plan_deterministic_routing(prof, 6, F(1, 2))
+
+    def test_cap_one_ideal_infeasible_family(self):
+        from experiments.human_shuffle.profile import synthetic_profile
+        prof = synthetic_profile("cap1", 1, {"cut": "1", "stack": "1",
+                                             "riffle": "2", "move_chunk": "1"})
+        # No pile of size >= 2 can ever be riffled: the searched family is
+        # empty, so no feasible plan exists in this family search.
+        plan = R.plan_deterministic_routing(prof, 6, F(1, 2))
+        self.assertIsNone(plan)
+
+
+class TestRandomizedPlans(unittest.TestCase):
+    def setUp(self):
+        import dataclasses
+        base = load_profile(
+            os.path.join(REPO, "examples", "profiles", "reference_constant_time.json"))
+        self.prof = dataclasses.replace(base, randomized_counts_enabled=True)
+
+    def test_small_n_executes_and_certifies(self):
+        plan = R.plan_randomized_routing(self.prof, 6, F(1, 2))
+        self.assertIsNotNone(plan)
+        c = plan.cert
+        self.assertEqual(c.model, "randomized_counts")
+        self.assertLessEqual(c.chi2, 4 * F(1, 2) ** 2)
+        ex = plan.execute(self.prof)
+        self.assertEqual(ex.total_seconds, c.canonical_seconds)
+        self.assertEqual(sorted(flat_deck(ex.final_layout)), list(range(6)))
+        # Bound recomputes from chi2 exactly.
+        self.assertEqual(c.tv_upper,
+                         min(F(1), R._sqrt_upper(c.chi2) / 2))
+
+    def test_opt_in_required(self):
+        base = load_profile(
+            os.path.join(REPO, "examples", "profiles", "reference_constant_time.json"))
+        with self.assertRaises(ProfileError):
+            R.plan_randomized_routing(base, 6, F(1, 2))
+
+    def test_expected_bounds_ordering(self):
+        plan = R.plan_randomized_routing(self.prof, 8, F(1, 4))
+        c = plan.cert
+        # E[chunks] may fall below the balanced table's cell count for small
+        # n, so only the worst-case bound is guaranteed to dominate:
+        self.assertGreaterEqual(c.worst_seconds, c.canonical_seconds)
+        self.assertGreaterEqual(c.worst_seconds, c.expected_seconds)
+
+
+if __name__ == "__main__":
+    unittest.main()
