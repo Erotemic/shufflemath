@@ -15,14 +15,21 @@ Every agent-authored commit must carry a `Co-authored-by:` trailer naming the ex
 
 ## Active roadmap and next task
 
-- **Final completion contract:** `docs/planning/goals/2026-12-03-repository-final-completion.md`
-  is the binding verification contract for goal `20261203162023-wiz03m`. It supersedes all
-  earlier narrow goal boundaries and the old ProfileCount/A1.2 deferral. Do not create a
-  replacement goal, park obligations, or narrow scope.
-- **Living ledger:** `docs/planning/final-repository-acceptance.md` is the single completion
-  ledger (stable IDs, statuses, evidence). Update it as rows close; never edit it to hide work.
-- **Current working state:** see the task list in the active goal (`/list`/`/goal` state) and
-  the ledger; prior dated handoffs in `docs/agent_handoff.md` are history, not queue instructions.
+- **Active application goal (operator direction 2026-12-15):**
+  `docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md` is the
+  binding direction for new work: actual minimum elapsed human time at a
+  full-deck TV threshold, ideal physical model first, then per-operation
+  defects. Read the companion proof scaffold in
+  `docs/planning/proof-strategies/2026-12-15-human-time-planner.md` and run
+  `python dev/human_shuffle_planner/check_reference.py`.
+- **Accepted foundation campaign:** the December 3 completion contract and
+  `docs/planning/final-repository-acceptance.md` remain the historical
+  verification contract/ledger for the accepted foundation at `55face78f7e7`.
+  Preserve its evidence and fixtures; it is not the finish line for the
+  original application objective. Maintain a separate concise H0-H6 ledger
+  for the planner, including actual optimality gaps.
+- **Current working state:** use the new goal and actual executable results;
+  prior dated handoffs in `docs/agent_handoff.md` are history, not a queue.
 - **Standing operator direction:** read `docs/standards/autonomous-goal-execution.md`. Resolve
   false intermediate conjectures autonomously, continue independent open tasks instead of
   requesting routine decisions, and preserve the actual acceptance contract. This does not

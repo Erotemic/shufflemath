@@ -1,0 +1,45 @@
+{
+  "schema_status": "illustrative_not_production",
+  "provenance": "synthetic operator scaffolding; no measured data",
+  "deck_sizes": [1, 2, 3, 4, 6, 52, 99, 100, 200, 500, 1000, 503],
+  "epsilon_values": ["1/100", "1/1000"],
+  "profiles": [
+    {
+      "name": "reference_constant_time",
+      "max_riffle_cards": 50,
+      "cost_objective": "expected_seconds",
+      "seconds": {"riffle": "3", "cut": "2", "stack": "2", "move_chunk": "1", "sample_counts": "5"},
+      "handling_assumptions": "arbitrary storage stack and sufficient table space; counted cuts included; no additional setup/fatigue",
+      "randomized_counts_enabled": false,
+      "defect_model": "ideal"
+    },
+    {
+      "name": "slow_riffles",
+      "max_riffle_cards": 50,
+      "cost_objective": "expected_seconds",
+      "seconds": {"riffle": "8", "cut": "2", "stack": "2", "move_chunk": "1", "sample_counts": "5"},
+      "randomized_counts_enabled": false,
+      "defect_model": "ideal"
+    },
+    {
+      "name": "slow_handling",
+      "max_riffle_cards": 50,
+      "cost_objective": "expected_seconds",
+      "seconds": {"riffle": "2", "cut": "12", "stack": "8", "move_chunk": "5", "sample_counts": "20"},
+      "randomized_counts_enabled": false,
+      "defect_model": "ideal"
+    },
+    {
+      "name": "size_dependent_example",
+      "max_riffle_cards": 47,
+      "cost_objective": "expected_seconds",
+      "seconds_formula": {"riffle(s)": "1 + s/10", "cut(s,k)": "2 + min(k,s-k)/5", "stack(s,t)": "1 + (s+t)/50", "move_chunk(s)": "1 + s/30", "sample_counts": "10"},
+      "randomized_counts_enabled": false,
+      "defect_model": "ideal"
+    }
+  ],
+  "variants": {
+    "randomized_counts": "run separately with randomized_counts_enabled=true and explicit priced RNG/counting semantics; do not compare deterministic-only lower bounds",
+    "defects": "after ideal phase, supply per-operation conditional delta/beta or explicit kernel, and retry/abort time policy; include zero-defect and identity-failure controls"
+  }
+}

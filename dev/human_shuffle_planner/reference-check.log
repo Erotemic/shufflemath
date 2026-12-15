@@ -1,0 +1,12 @@
+forward support/mass, 91 exact marginal entries, local chi-square and minorization: PASS
+exact tiny cost crossover: direct 2 s; split/riffle/stack 3 s; cheaper domain excluded; equality accepted
+ideal pair survival: exact 1/2^(2t-1); literal full-deck TV below bound (six macros)
+finite two-round coupling lower bound: all six swap neighbors at three batch lengths PASS
+randomized count routing: ideal exact uniform; finite product chi-square upper (nine controls) PASS
+robust identity-failure control: 3 passes actual TV 27/250 vs nominal 1/16; target 1/10 requires 4 vs 3
+RNG routing N=100 r=17 riffles=68 TV upper=0.000786420466 expected seconds=225.000000 worst seconds<=225
+RNG routing N=200 r=18 riffles=144 TV upper=0.000556083077 expected seconds=512.999996 worst seconds<=513
+RNG routing N=500 r=18 riffles=360 TV upper=0.000879244953 expected seconds=1579.077222 worst seconds<=1581
+RNG routing N=1000 r=19 riffles=760 TV upper=0.00062171983 expected seconds=4137.046016 worst seconds<=4281
+fixed routing N=500 r=16 macros=133 riffles=42560 TV upper=0.000914943817 seconds=250076; global support lower 76 riffles / 228 seconds, NOT an optimum
+All exact reference controls passed; all times synthetic; no production or Lean claim.

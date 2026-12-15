@@ -6,20 +6,26 @@ The Gathering Commander deck: two piles of 50 and 49 cards are practical to
 riffle individually, but recombining and repartitioning them has a cost.
 Human cuts and riffles may also be biased or clumpy.
 
-The research objective is to find a finite protocol with a **certified
-full-deck total-variation bound** and an **explicit physical cost**, and
-ultimately to optimize cost within a stated protocol class. We combine
-literature, exact rational computation, and Lean 4 formalization.
+The research objective is to minimize actual elapsed human time for a
+specified deck size, physical capability/cost profile, and full-deck
+TV threshold. A feasible certified TV upper bound is necessary but is not
+by itself a proof of minimum time. We combine exact rational computation
+and Lean 4 formalization, first for ideal finite GSR and deterministic
+handling, then with per-operation human defects.
 
 ## Where work stands (December 2026)
 
-**Start new work at [docs/agent_handoff.md](docs/agent_handoff.md), then use
-the [final repository acceptance ledger](docs/planning/final-repository-acceptance.md)
-for the complete obligation-by-obligation status.** The binding contract for the
-current run-to-done campaign is
-[docs/planning/goals/2026-12-03-repository-final-completion.md](docs/planning/goals/2026-12-03-repository-final-completion.md)
-(F1–F5, G0–G8, C0–C8, L0–L6, R1–R5, G9). The older L0–L6 closure matrix is history,
-not the current queue.
+The December 3 mathematical-foundation campaign was accepted at `55face78f7e7`.
+Its [acceptance ledger](docs/planning/final-repository-acceptance.md) and
+[verification contract](docs/planning/goals/2026-12-03-repository-final-completion.md)
+remain the record of that milestone, not a claim that the large-deck time
+optimizer is complete. **New work starts with the
+[human-time-optimal shuffling goal](docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md)**
+and its [mathematical scaffold](docs/planning/proof-strategies/2026-12-15-human-time-planner.md).
+The application must deliver executable legal timed plans and actual-TV
+optimality certificates (or explicitly unresolved cost gaps), not simply
+optimize a sufficient TV budget. See `dev/human_shuffle_planner/` for
+independent reference calculations.
 
 The literature-informed L0–L6 campaign has landed, in canonical source:
 
@@ -215,7 +221,8 @@ unconditional full-deck or human-shuffle guarantees.
   current proof queue and acceptance rules for a new/less experienced
   agent.
 - **[docs/planning/final-repository-acceptance.md](docs/planning/final-repository-acceptance.md):** the single canonical living ledger — every obligation, its acceptance criterion, dependencies, status, and evidence.
-- **[docs/planning/goals/2026-12-03-repository-final-completion.md](docs/planning/goals/2026-12-03-repository-final-completion.md):** the binding verification contract for the current run-to-done goal.
+- **[Human-time-optimal shuffling](docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md):** the active application goal.
+- [December 3 foundation contract](docs/planning/goals/2026-12-03-repository-final-completion.md): the accepted mathematical-foundation campaign.
 - [docs/planning/2026-11-29-closure-acceptance-matrix.md](docs/planning/2026-11-29-closure-acceptance-matrix.md): the historical L0–L6 closure matrix (not the current queue).
 - **[docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md](docs/planning/proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md):** the current closure-order guide.
 - [docs/lean_plan.md](docs/lean_plan.md): historical theorem roadmap (F1-F5, older gate order); not the current queue.
