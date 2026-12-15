@@ -29,7 +29,7 @@ from itertools import count
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .profile import HumanProfile, ProfileError
-from .tv import Law, riffle_step, tv
+from .tv import Law, point_mass, riffle_step, tv
 
 State = Tuple[Tuple[Tuple[int, ...], ...], Tuple[Tuple[Tuple[int, ...], Fraction], ...]]
 Path = Tuple[Tuple[str, Tuple[int, ...]], ...]
@@ -39,6 +39,35 @@ def _apply_pile_swap(deck: Tuple[int, ...], start: int, s: int, t: int):
     """Position permutation exchanging adjacent spans of sizes s, t."""
     return (deck[:start] + deck[start + s:start + s + t]
             + deck[start:start + s] + deck[start + s + t:])
+
+
+def exact_single_pile_min_passes(n: int, eps: Fraction,
+                                 max_passes: int = 64
+                                 ) -> Optional[Tuple[int, Fraction]]:
+    """Minimal count of whole-deck forward-GSR passes with exact TV <= eps.
+
+    Starts from the point-mass law on ``n`` cards and applies ``t``
+    consecutive one-pass riffles over the whole deck (``tv.riffle_step``,
+    the literal forward binary GSR), returning ``(t, tv_value)`` at the
+    first ``t`` whose EXACT full-deck TV is ``<= eps``; ``None`` when no
+    ``t <= max_passes`` qualifies.  This is the exact-certified
+    single-pile incumbent path: the count is a pass count, and pricing is
+    the caller's job (``t`` passes at the profile's per-pass riffle price).
+    Ideal model only.
+    """
+    if n < 2:
+        raise ValueError("deck size must be >= 2")
+    if eps <= 0 or eps > 1:
+        raise ValueError("epsilon must be in (0, 1]")
+    if max_passes < 1:
+        raise ValueError("max_passes must be >= 1")
+    law = point_mass(tuple(range(n)))
+    for t in range(1, max_passes + 1):
+        law = riffle_step(law, 0, n)
+        value = tv(law, n)
+        if value <= eps:
+            return t, value
+    return None
 
 
 def exact_min_time(

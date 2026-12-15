@@ -107,6 +107,110 @@ class TestEntropyAuxiliary(unittest.TestCase):
         self.assertIn("no riffles", res[1])
 
 
+class TestDyadicGranularity(unittest.TestCase):
+    """Exact dyadic-granularity TV bound and the pass-count time exclusion."""
+
+    def _reference(self, n=6):
+        return load_profile(os.path.join(
+            REPO, "examples", "profiles", "reference_constant_time.json"))
+
+    def test_operator_control_n6_d4096(self):
+        # M = 720, D = 2**12 (two 6-card passes): r = 496 -> 217/5760.
+        self.assertEqual(B.dyadic_granularity_lower_bound(720, 4096),
+                         F(217, 5760))
+
+    def test_small_tight_controls(self):
+        self.assertEqual(B.dyadic_granularity_lower_bound(3, 4), F(1, 6))
+        self.assertEqual(B.dyadic_granularity_lower_bound(6, 8), F(1, 6))
+        self.assertEqual(B.dyadic_granularity_lower_bound(5, 5), F(0))
+        self.assertEqual(B.dyadic_granularity_lower_bound(720, 720), F(0))
+
+    def test_brute_force_tightness(self):
+        # For small (m, D) the bound EQUALS the minimal TV over all
+        # integer-mass laws: enumerate compositions of D into m parts.
+        def compositions(total, parts):
+            if parts == 1:
+                yield (total,)
+                return
+            for first in range(total + 1):
+                for rest in compositions(total - first, parts - 1):
+                    yield (first,) + rest
+
+        for m, D in ((3, 4), (6, 8), (4, 6), (5, 7), (2, 3), (6, 5), (3, 10),
+                     (4, 4)):
+            bound = B.dyadic_granularity_lower_bound(m, D)
+            best = None
+            for k in compositions(D, m):
+                tvv = sum((max(F(0), ki - F(D, m)) for ki in k), F(0)) / D
+                best = tvv if best is None else min(best, tvv)
+            self.assertEqual(best, bound, f"m={m}, D={D}")
+
+    def test_bound_is_valid_on_sampled_laws(self):
+        import random
+        rng = random.Random(20261216)
+        for m, D in ((6, 64), (10, 128), (5, 256)):
+            bound = B.dyadic_granularity_lower_bound(m, D)
+            for _ in range(200):
+                # random composition of D into m nonnegative parts
+                cuts = sorted(rng.randrange(0, D) for _ in range(m - 1))
+                ks, prev = [], 0
+                for c in cuts + [D]:
+                    ks.append(c - prev)
+                    prev = c
+                tvv = sum((max(F(0), ki - F(D, m)) for ki in ks), F(0)) / D
+                self.assertLessEqual(bound, tvv, f"m={m}, D={D}, ks={ks}")
+
+    def test_first_bad_bits(self):
+        # n=6, eps=1/100: B=13 still exceeds eps (0.0207), B=14 first passes.
+        self.assertEqual(B.dyadic_first_bad_bits(720, F(1, 100)), 14)
+        # n=6, eps=1/1000: B=15 fails (0.0055), B=16 first passes.
+        self.assertEqual(B.dyadic_first_bad_bits(720, F(1, 1000)), 16)
+        self.assertEqual(B.dyadic_first_bad_bits(720, F(1)), 0)
+
+    def test_pass_exclusion_values(self):
+        prof = self._reference()
+        # Operator's [9, 24] interval: two passes cannot certify eps=1/100,
+        # so >= 3 passes are needed: 3 * 3s = 9s.
+        sec, note = B.dyadic_pass_exclusion(prof, 6, F(1, 100))
+        self.assertEqual(sec, F(9))
+        self.assertIn("dyadic granularity", note)
+        sec, note = B.dyadic_pass_exclusion(prof, 6, F(1, 1000))
+        self.assertEqual(sec, F(9))
+        # N=4, eps=1/1000: three 4-bit passes (B <= 12) cannot certify,
+        # four passes are needed: 4 * 3s = 12s.
+        sec, _ = B.dyadic_pass_exclusion(prof, 4, F(1, 1000))
+        self.assertEqual(sec, F(12))
+        # N=2: a zero-pass (deterministic) law has TV 1/2 > eps, so >= 1
+        # pass is needed: 3s.
+        sec, _ = B.dyadic_pass_exclusion(prof, 2, F(1, 100))
+        self.assertEqual(sec, F(3))
+
+    def test_pass_exclusion_never_exceeds_a_feasible_plan(self):
+        # Sanity: the bound must stay below the cost of any certified
+        # feasible plan (it lower-bounds the optimum).
+        prof = self._reference()
+        for n, eps, plan_cost in ((6, F(1, 100), F(24)),
+                                  (6, F(1, 1000), F(33)),
+                                  (4, F(1, 1000), F(33))):
+            sec, _ = B.dyadic_pass_exclusion(prof, n, eps)
+            self.assertIsNotNone(sec)
+            self.assertLessEqual(sec, plan_cost)
+
+    def test_pass_exclusion_cap_one_is_none(self):
+        from experiments.human_shuffle.profile import synthetic_profile
+        prof = synthetic_profile("cap1_dyadic", 1,
+                                 {"riffle": "3", "cut": "2", "stack": "2"})
+        sec, note = B.dyadic_pass_exclusion(prof, 6, F(1, 100))
+        self.assertIsNone(sec)
+        self.assertIn("capacity < 2", note)
+
+    def test_pass_exclusion_trivial_eps(self):
+        prof = self._reference()
+        sec, note = B.dyadic_pass_exclusion(prof, 6, F(1))
+        self.assertIsNone(sec)
+        self.assertIn("trivial", note)
+
+
 class TestTvInterval(unittest.TestCase):
     def test_interval_collapses_for_exact_law(self):
         law = TV.point_mass((0, 1, 2))

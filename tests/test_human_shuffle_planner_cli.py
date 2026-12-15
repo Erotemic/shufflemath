@@ -39,15 +39,21 @@ class TestPlanner(unittest.TestCase):
         ex = interpret(self.prof, res.actions, 5)
         self.assertEqual(ex.total_seconds, F(6))
 
-    def test_n6_bounded_with_knapsack_lower_bound(self):
+    def test_n6_bounded_with_dyadic_lower_bound(self):
         res = plan(self.prof, 6, F(1, 100), r_max=8)
-        self.assertIn(res.status, ("OPTIMAL", "BOUNDED"))
-        self.assertIsNotNone(res.lower_bound_seconds)
-        self.assertIn("knapsack", res.lower_bound_source)
-        if res.status == "BOUNDED":
-            self.assertGreater(res.gap, 0)
+        self.assertEqual(res.status, "BOUNDED")
+        # The exact single-pile pass count (8 whole-deck GSR passes, 24 s,
+        # exact TV 17107658349/2199023255552) beats the loose-q family
+        # search, and the dyadic granularity bound (9 s: <= 2 passes cannot
+        # certify eps=1/100) beats the support knapsack (6 s).
+        self.assertEqual(res.incumbent_seconds, F(24))
+        self.assertEqual(res.lower_bound_seconds, F(9))
+        self.assertIn("dyadic granularity", res.lower_bound_source)
+        self.assertEqual(res.tv_upper, F(17107658349, 2199023255552))
+        self.assertGreater(res.gap, 0)
         # Incumbent executes end-to-end.
         ex = interpret(self.prof, res.actions, 6)
+        self.assertEqual(ex.total_seconds, F(24))
         self.assertEqual(sorted(flat_deck(ex.final_layout)), list(range(6)))
 
     def test_randomized_model_needs_enabled_profile(self):

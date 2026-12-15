@@ -22,7 +22,10 @@ from experiments.human_shuffle.actions import (
     Action, PlanError, interpret, initial_layout, flat_deck,
 )
 from experiments.human_shuffle import tv as TV
-from experiments.human_shuffle.oracle import exact_min_time
+from experiments.human_shuffle.oracle import (
+    exact_min_time, exact_single_pile_min_passes,
+)
+from experiments.human_shuffle.planner import plan
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -306,6 +309,113 @@ class TestOracleAgainstReferenceControls(unittest.TestCase):
         self.assertEqual(cost, F(4))
         self.assertLessEqual(actual, eps)
         self.assertEqual(actual, F(7, 48))
+
+
+class TestExactPassCount(unittest.TestCase):
+    """Whole-deck forward-GSR pass counting with EXACT TV certificates."""
+
+    def _reference(self):
+        return load_profile(os.path.join(
+            REPO, "examples", "profiles", "reference_constant_time.json"))
+
+    def test_n6_values_match_operator_evaluation(self):
+        # Operator-evaluated production GSR law (2026-12-15): eight
+        # full-deck riffles give exact TV 0.007779662314 (24 s at 3 s per
+        # pass), eleven give 0.000972492932 (33 s).  Both are minimal:
+        # t=7 gives 0.0156 > 1/100 and t=10 gives 0.00194 > 1/1000.
+        prof = self._reference()
+        t, v = exact_single_pile_min_passes(6, F(1, 100))
+        self.assertEqual(t, 8)
+        self.assertEqual(v, F(17107658349, 2199023255552))
+        self.assertAlmostEqual(float(v), 0.007779662314, places=12)
+        t, v = exact_single_pile_min_passes(6, F(1, 1000))
+        self.assertEqual(t, 11)
+        self.assertEqual(v, F(70075500881517, 72057594037927936))
+        self.assertAlmostEqual(float(v), 0.000972492932, places=12)
+        # Minimality: one pass fewer exceeds eps.
+        law = TV.riffle_steps(TV.point_mass(tuple(range(6))), 0, 6, 7)
+        self.assertGreater(TV.tv(law, 6), F(1, 100))
+        law = TV.riffle_steps(TV.point_mass(tuple(range(6))), 0, 6, 10)
+        self.assertGreater(TV.tv(law, 6), F(1, 1000))
+
+    def test_n2_closed_form(self):
+        # Two-card TV(t) = 2**-(t+1): eps=1/100 first at t=6 (TV 1/128),
+        # eps=1/1000 first at t=9 (TV 1/1024; t=8 gives 1/512 > 1/1000) —
+        # matching the oracle's 18 s / 27 s optima at 3 s per pass.
+        self.assertEqual(exact_single_pile_min_passes(2, F(1, 100)),
+                         (6, F(1, 128)))
+        self.assertEqual(exact_single_pile_min_passes(2, F(1, 1000)),
+                         (9, F(1, 1024)))
+
+    def test_n4_eps_1000(self):
+        # Eleven 4-card passes: exact TV 2446677/2**32 ~ 5.70e-4 <= 1/1000,
+        # ten passes give ~1.14e-3 > 1/1000.
+        t, v = exact_single_pile_min_passes(4, F(1, 1000))
+        self.assertEqual(t, 11)
+        self.assertEqual(v, F(2446677, 4294967296))
+
+    def test_input_validation(self):
+        with self.assertRaises(ValueError):
+            exact_single_pile_min_passes(1, F(1, 100))
+        with self.assertRaises(ValueError):
+            exact_single_pile_min_passes(4, F(0))
+
+
+class TestPlannerSmallDeckIntegration(unittest.TestCase):
+    """plan() merges the pass-count incumbent with the dyadic lower bound."""
+
+    def _reference(self):
+        return load_profile(os.path.join(
+            REPO, "examples", "profiles", "reference_constant_time.json"))
+
+    def test_n6_interval_9_24(self):
+        # The operator's [9, 24] optimality interval at eps=1/100.
+        prof = self._reference()
+        res = plan(prof, 6, F(1, 100))
+        self.assertEqual(res.status, "BOUNDED")
+        self.assertEqual(res.incumbent_seconds, F(24))
+        self.assertEqual(res.lower_bound_seconds, F(9))
+        self.assertIn("dyadic granularity", res.lower_bound_source)
+        self.assertEqual(res.tv_upper, F(17107658349, 2199023255552))
+        self.assertEqual(len(res.actions), 8)
+        self.assertTrue(all(a.kind == "riffle" and a.args == (0, 1)
+                            for a in res.actions))
+        # The eps=1/1000 row: U=33 (eleven passes), same dyadic L=9.
+        res = plan(prof, 6, F(1, 1000))
+        self.assertEqual(res.status, "BOUNDED")
+        self.assertEqual(res.incumbent_seconds, F(33))
+        self.assertEqual(res.lower_bound_seconds, F(9))
+        self.assertEqual(res.tv_upper, F(70075500881517, 72057594037927936))
+        self.assertEqual(len(res.actions), 11)
+
+    def test_n4_eps_1000_improves_to_33_12(self):
+        # Family search used to report 45 s (loose q bound); the exact
+        # pass count certifies 33 s, and the dyadic bound lifts L 6 -> 12.
+        prof = self._reference()
+        res = plan(prof, 4, F(1, 1000), exact_max_n=3)
+        self.assertEqual(res.status, "BOUNDED")
+        self.assertEqual(res.incumbent_seconds, F(33))
+        self.assertEqual(res.lower_bound_seconds, F(12))
+        self.assertEqual(res.tv_upper, F(2446677, 4294967296))
+
+    def test_oracle_rows_unchanged(self):
+        # The pass-count horizon must not disturb the oracle's OPTIMAL rows.
+        prof = self._reference()
+        for n, eps, cost in ((2, F(1, 100), F(18)), (3, F(1, 1000), F(27)),
+                             (4, F(1, 100), F(21))):
+            res = plan(prof, n, eps)
+            self.assertEqual(res.status, "OPTIMAL")
+            self.assertEqual(res.incumbent_seconds, cost)
+            self.assertEqual(res.lower_bound_seconds, cost)
+            self.assertTrue(res.exact_oracle)
+
+    def test_cap_one_still_honest_no_plan(self):
+        from experiments.human_shuffle.profile import synthetic_profile
+        prof = synthetic_profile("cap1_ctl", 1,
+                                 {"riffle": "3", "cut": "2", "stack": "2"})
+        res = plan(prof, 6, F(1, 100), exact_max_n=0)
+        self.assertEqual(res.status, "NO_PLAN_WITHIN_BUDGET")
+        self.assertIsNone(res.incumbent_seconds)
 
 
 if __name__ == "__main__":

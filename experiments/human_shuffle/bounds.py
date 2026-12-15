@@ -14,6 +14,10 @@ Contents
 * :func:`budget_support_lower` — relaxed knapsack in integer time ticks.
 * :func:`profile_time_lower_bound` — the knapsack generalization to an
   actual profile's exact rational costs, converted back to seconds.
+* :func:`dyadic_granularity_lower_bound` / :func:`dyadic_first_bad_bits` /
+  :func:`dyadic_pass_exclusion` — exact dyadic-granularity TV bound
+  ``r(m-r)/(mD)`` for ``1/D``-multiple laws and the time exclusion it
+  induces for pass-bounded ideal-model plans.
 * :func:`entropy_deficit_bits` / :func:`entropy_seconds_lower_bound` —
   auxiliary (information-theoretic) estimates with explicit error margins;
   NOT used as the sole basis of any exclusion claim.
@@ -26,7 +30,7 @@ from fractions import Fraction
 from math import factorial, lcm
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from .profile import HumanProfile
+from .profile import HumanProfile, ProfileError
 from .tv import Law
 
 # ---------------------------------------------------------------------------
@@ -184,6 +188,117 @@ def profile_time_lower_bound(
         return None, ("even unlimited riffles below the capacity cannot reach "
                       "(1-eps)*n! support; no ideal-model plan is feasible")
     return ticks * unit, "support knapsack (ideal model)"
+
+
+# ---------------------------------------------------------------------------
+# Dyadic-granularity bounds (ideal model; exact)
+# ---------------------------------------------------------------------------
+
+def dyadic_granularity_lower_bound(m: int, D: int) -> Fraction:
+    """TV lower bound for any law whose masses are multiples of ``1/D``.
+
+    For a distribution on ``m`` outcomes written ``p_i = k_i / D`` (integer
+    ``k_i >= 0``, ``sum k_i = D``) with ``r = D mod m``,
+
+        TV(p, uniform_m) >= r (m - r) / (m D).
+
+    Proof: with ``q = floor(D/m)``,
+    ``TV = 1 - (1/D) sum_i min(k_i, D/m) = (1/D) sum_i max(0, k_i - D/m)``.
+    The map ``k -> max(0, k - q - r/m)`` is convex, so
+    ``sum_i max(0, k_i - D/m)`` is minimized over the integer simplex
+    ``{k >= 0, sum k = D}`` by the balanced vector (``r`` entries ``q+1``,
+    ``m-r`` entries ``q``), whose value is ``r (1 - r/m) = r(m-r)/m``.
+    Hence ``TV >= r(m-r)/(mD)``, and the balanced vector shows tightness.
+    In particular the bound is ``0`` when ``m | D`` (uniform achievable).
+
+    Applies to every ideal-model plan whose final law consumes at most
+    ``log2 D`` fair bits — e.g. literal forward binary GSR, where one pass
+    on ``s`` cards consumes exactly ``s`` bits.  Ideal model only: the
+    randomized-count model injects non-dyadic randomness.
+    """
+    if m <= 0:
+        raise ValueError("m must be positive")
+    if D <= 0:
+        raise ValueError("D must be positive")
+    r = D % m
+    return Fraction(r * (m - r), m * D)
+
+
+# Safety cap for the granularity scans below; unreachable for any eps
+# representable as a Fraction with a sane denominator at n <= max_n.
+_DYADIC_SCAN_CAP = 1 << 16
+
+
+def dyadic_first_bad_bits(m: int, eps: Fraction) -> int:
+    """Smallest ``B`` with ``dyadic_granularity_lower_bound(m, 2**B) <= eps``.
+
+    Every ideal-model plan whose final law has TV ``<= eps`` consumes at
+    least this many fair bits: for every ``B`` below it the granularity
+    bound exceeds eps.  The scan always terminates because
+    ``r(m-r)/(m 2**B) <= m/(4 2**B) <= eps`` once ``2**B >= m/(4 eps)``.
+    """
+    if eps >= 1:
+        return 0
+    en, ed = eps.numerator, eps.denominator
+    B = 0
+    while True:
+        p = 1 << B
+        r = p % m
+        if r * (m - r) * ed <= en * m * p:
+            return B
+        B += 1
+        if B > _DYADIC_SCAN_CAP:
+            raise OverflowError("dyadic bit scan exceeded its safety cap")
+
+
+def dyadic_pass_exclusion(
+    profile: HumanProfile, n: int, eps: Fraction, *,
+    cap: Optional[int] = None, max_n: int = 2000,
+) -> Tuple[Optional[Fraction], str]:
+    """Exact ideal-model time lower bound from dyadic granularity exclusion.
+
+    One forward-GSR pass on an ``s``-card pile consumes exactly ``s`` fair
+    bits and deterministic actions consume none, so any plan of cost below
+    ``(T+1) * p_min`` (``p_min`` = cheapest legal per-pass riffle price)
+    contains at most ``T`` passes; its final law then has every mass an
+    integer multiple of ``1/2**B`` for some ``B <= T * cap_eff``.  If the
+    granularity bound ``r(m-r)/(m 2**B)`` exceeds eps for EVERY such ``B``,
+    those plans are infeasible and ``(T+1) * p_min`` is a valid time lower
+    bound.  Returns ``(seconds, note)`` (seconds ``None`` when this bound
+    cannot certify) or ``(None, reason)``.  Ideal model only.
+    """
+    if eps >= 1:
+        return None, "trivial threshold"
+    if n > max_n:
+        return None, "deck exceeds the dyadic scan size limit"
+    m = factorial(n)
+    if m < 2:
+        return None, "deck too small for a nontrivial granularity bound"
+    cap_eff = profile.max_riffle_cards if cap is None else min(cap, n)
+    cap_eff = min(cap_eff, n)
+    if cap_eff < 2:
+        return None, "no legal riffle pile (capacity < 2)"
+    try:
+        p_min = min(profile.cost("riffle", s=s) for s in range(2, cap_eff + 1))
+    except ProfileError:
+        return None, "riffle price missing for some legal pile size"
+    try:
+        B_bad = dyadic_first_bad_bits(m, eps)
+    except OverflowError as exc:
+        return None, str(exc)
+    if B_bad == 0:
+        # A zero-bit (deterministic) law can already meet eps: no exclusion.
+        return None, "deterministic laws can already meet eps at 0 bits"
+    # excluded(T) holds iff every B <= T*cap_eff passes; the first failure
+    # at B_bad limits T <= ceil(B_bad/cap_eff) - 1.
+    t_max = -(-B_bad // cap_eff) - 1
+    lb = (t_max + 1) * p_min
+    return lb, (f"dyadic granularity exclusion (ideal model): any plan with "
+                f"<= {t_max} riffle passes consumes <= {t_max * cap_eff} "
+                f"fair bits, and every law with B <= {t_max * cap_eff} bits "
+                f"on m = {n}! outcomes has TV >= r(m-r)/(m*2^B) > eps "
+                f"(first failing granularity B = {B_bad}); so >= {t_max + 1} "
+                f"passes are needed, costing >= ({t_max + 1}) * p_min")
 
 
 # ---------------------------------------------------------------------------
