@@ -53,6 +53,14 @@ global support lower bound 76 riffles / 228 s.
 
 ## Executable examples log
 
+- 2026-12-15 — **N=6 eps=1/100 limit-24 oracle search: stopped, interval
+  stays OPEN.** The rewritten integer-mass oracle ran 6430 s (1.84M pops,
+  2.44M states, heap 0.6M) without reaching a first feasible pop at cost
+  24, and was **stopped by the harness under system memory pressure** —
+  not by exhaustion.  No conclusion about optimality of the 24 s
+  incumbent follows: failure to certify within a budget is not a proof
+  of infeasibility, and the row remains BOUNDED [9, 24] s.  The search
+  was not restarted (memory may still be short).
 - 2026-12-15 — **Integer cross-term evaluation of the coupling
   certificate.** Profiling the N=100/eps=1/1000 family search showed
   `finite_macro_q` dominated its runtime (135 s of 156 s, 33M Fraction
@@ -98,10 +106,19 @@ global support lower bound 76 riffles / 228 s.
   enumeration of all physical word streams (new regression tests in
   `tests/test_overlap_tv_measurement.py` share no code with the tool);
   the routing mirror was also verified against
-  `actions.apply_action("route_fixed")` semantics.  A corrected sweep is
-  running; until it completes, bound quality at small n is unmeasured and
-  no claim in either direction about the certificate's tightness is
-  recorded.
+  `actions.apply_action("route_fixed")` semantics.  **Corrected
+  measurements (partial coverage — sweeps were stopped by harness memory
+  pressure before completion):** the coupling certificate is **not
+  refuted** at any measured instance, but it is **very loose**: exact TV
+  reaches 1/100 at t=3 where the `(n-1)(1-q)^t` certificate requires
+  t=33–187 (n=9 p=3 s=3 r=4: t*=3 vs 33, TV ratio ~129x at t*; n=8 p=2
+  s=4 r=3: 3 vs 187, ~660x; n=8 p=2 s=4 r=4: 3 vs 41, ~2090x).  The
+  n=10 p=2 s=5 instances hit the 500k support cap at t=1 (honestly
+  unresolved, not evidence).  Implication: the 500-card certified times
+  (190476/230496 s) are dominated by certificate looseness — measured
+  ~13x in macro count at small n — which quantifies the scaffold's
+  pair-DP-with-finite-kernels direction (§D) as the largest available
+  lever; measurement is evidence about looseness, never a certificate.
 - 2026-12-15 — **§4 matrix complete** (`docs/planning/matrix-results/2026-12-15/{matrix.json,matrix.md}`,
   40 rows, zero errors): OPTIMAL (exact oracle, gap 0) N=1..4 at eps=1/100
   and N=1..3 at eps=1/1000; BOUNDED with honest [L,U] gaps elsewhere.
