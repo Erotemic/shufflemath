@@ -1,0 +1,1 @@
+{"tag": "n4-eps1/1000-limit33", "n": 4, "epsilon": "1/1000", "limit": "33", "profile": "reference_constant_time", "allow_swap": true, "prune": true, "found": true, "cost": "33", "tv": "2446677/4294967296", "path_ops": 11, "elapsed_seconds": 1868.5, "note": "first feasible pop within the horizon; optimal if the horizon equals a certified feasible incumbent cost"}
