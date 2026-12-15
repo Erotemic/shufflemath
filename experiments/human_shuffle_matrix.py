@@ -107,7 +107,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     profiles = build_profiles()
-    rows = specs(args.quick)
+    all_rows = specs(args.quick)
+    rows = all_rows
     if args.only:
         rows = [r for r in rows if args.only in r[0]]
     os.makedirs(args.out, exist_ok=True)
@@ -121,6 +122,15 @@ def main(argv=None) -> int:
         rows = [r for r in rows if r[0] not in have]
         print(f"resume: {len(results)} rows kept, {len(rows)} to compute",
               flush=True)
+    elif args.only and os.path.exists(json_path):
+        # A filtered recompute must not clobber the other rows: start from
+        # the existing matrix and replace labels in place.
+        with open(json_path) as fh:
+            results = json.load(fh)
+        keep = {r[0] for r in rows}
+        results = [d for d in results if d.get("label") not in keep]
+        print(f"only: {len(results)} existing rows kept, "
+              f"{len(rows)} to recompute (replaced by label)", flush=True)
 
     # Quick mode shrinks family searches; note that at N=500 the reference
     # witness needs r=16, so quick rows there legitimately report

@@ -735,7 +735,7 @@
   "elapsed_s": 1.7
  },
  {
-  "status": "BOUNDED",
+  "status": "OPTIMAL",
   "model": "ideal",
   "n": 4,
   "epsilon": "1/1000",
@@ -744,18 +744,18 @@
   "incumbent_seconds": "33",
   "incumbent_seconds_float": 33.0,
   "tv_upper": "2446677/4294967296",
-  "lower_bound_seconds": "12",
-  "lower_bound_source": "dyadic granularity exclusion (ideal model): any plan with <= 3 riffle passes consumes <= 12 fair bits, and every law with B <= 12 bits on m = 4! outcomes has TV >= r(m-r)/(m*2^B) > eps (first failing granularity B = 13); so >= 4 passes are needed, costing >= (4) * p_min",
-  "gap": "21",
-  "ratio": "11/4",
-  "excluded": false,
-  "exact_oracle": false,
+  "lower_bound_seconds": "33",
+  "lower_bound_source": "exact oracle",
+  "gap": "0",
+  "ratio": "1",
+  "excluded": true,
+  "exact_oracle": true,
   "notes": [
-   "exact single-pile pass count: 11 whole-deck forward-GSR passes; EXACT TV certificate (no relaxation)",
-   "incumbent is a feasible upper bound; the gap to the lower bound is unresolved search, not closure"
+   "complete Dijkstra over the declared grammar; the first feasible pop is the global optimum",
+   "search horizon = exact single-pile pass-count cost (11 whole-deck GSR passes, 33s)"
   ],
   "label": "reference N=4 eps=1/1000",
-  "elapsed_s": 0.0
+  "elapsed_s": 1975.9
  },
  {
   "status": "OPTIMAL",

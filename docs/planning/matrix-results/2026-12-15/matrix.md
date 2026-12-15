@@ -34,7 +34,7 @@
 | reference_rng N=1000 eps=1/1000 | BOUNDED | randomized_counts | 4142.804 | 1433588322891939/2305843009213693952 | — | — |
 | reference N=6 eps=1/100 | BOUNDED | ideal | 24.000 | 17107658349/2199023255552 | 9 | 15 |
 | reference N=6 eps=1/1000 | BOUNDED | ideal | 33.000 | 70075500881517/72057594037927936 | 9 | 24 |
-| reference N=4 eps=1/1000 | BOUNDED | ideal | 33.000 | 2446677/4294967296 | 12 | 21 |
+| reference N=4 eps=1/1000 | OPTIMAL | ideal | 33.000 | 2446677/4294967296 | 33 | 0 |
 | reference N=4 eps=1/100 | OPTIMAL | ideal | 21.000 | 9557/1048576 | 21 | 0 |
 | reference N=3 eps=1/100 | OPTIMAL | ideal | 18.000 | 97/12288 | 18 | 0 |
 | reference N=3 eps=1/1000 | OPTIMAL | ideal | 27.000 | 769/786432 | 27 | 0 |
