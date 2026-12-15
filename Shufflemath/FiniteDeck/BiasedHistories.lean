@@ -3,6 +3,8 @@ module
 public import Shufflemath.Finite
 public import Shufflemath.GSR
 public import Shufflemath.TotalVariation
+public import Shufflemath.FiniteDeck.BiasedRankLaw
+public import Shufflemath.FiniteDeck.BinaryStableSort
 public import Mathlib.Tactic
 
 @[expose] public section
@@ -28,9 +30,24 @@ This module certifies the finite-model obligation O1 of goal
   equals the single-shot newest-first lexicographic rank;
 * `biasedHistoryLaw` — the iid history product law (per-card product of
   per-pass label laws);
-* `biasedMultiRankLaw` / `biasedHistoryRankLaw` — the multi-pass rank law via
-  the actual-pass fold, resp. the single-shot lexicographic rank;
-  `biasedHistories_comp_pullLaw` proves them equal;
+* `histSortStepPerm` / `histRankStepKernel` / `histSeqRankLaw` — the
+  **independently specified sequential construction**: a per-pass kernel that
+  draws fresh biased position-label vectors from the production one-pass law
+  `biasedLabels` and applies the actual stable-sort step to the current
+  permutation, iterated by `FiniteKernel.apply`; `biasedLabels_map_precompEquiv`
+  is the conditional-preservation lemma (a fresh label vector pulled back
+  through a fixed card-to-position permutation is again product law);
+* `histSeqRankLaw_eq_map_histPermOfFold` — the bridge theorem: the sequential
+  law equals the history-product law pushed through the fold permutation of
+  the actual stable sorts (induction over the passes; rank orientation);
+* `biasedMultiRankLaw` — the multi-pass rank law, the history-product
+  pushforward (definitionally equal to the sequential law by the bridge);
+* `histDeckMass` / `histPermOfFold_eq_iff` / `histDeckMass_eq_mass_map` — the
+  computable deck mass: the pushforward mass of a permutation, restated as a
+  pointwise sum over histories via `histFoldPos` (the condition
+  `∀ i, histFoldPos … = (π i).val` is equivalent to `histPermOfFold h = π`
+  but computable), which makes the fixture mass and total-variation pins in
+  the acceptance consumer kernel-computable;
 * `biasedCollisionProd` / `biasedPairCollisionProb` — the per-pass coincidence
   product `∏_t Σ_a p_t(a)²`, including zero-probability labels;
 * `biasedPairCollision_prob` — the fixed-pair collision probability under the
@@ -1367,9 +1384,15 @@ theorem biasedCollision_prob {pList : List (Fin a → Rat)} :
   @sum_pi_factor (Fin pList.length) (Fin a) _ _ _
     (fun t x => histLaws pList t x * histLaws pList t x)
 
-/-- **O1** — composition identity: the multi-pass rank law obtained by
-iterating the ACTUAL stable sorts equals the rank law of the iid history
-product. -/
+/-- **O1** — composition identity (totalized form): the multi-pass rank law
+equals the totalized rank law of the iid history product. This identity is
+*definitional* — both sides are the history-product pushforward — so on its own
+it carries no sequential content. The substantive correspondence to an
+*independently specified* sequential process (iterating the actual stable sorts
+with a fresh biased label draw per pass, via `histRankStepKernel`) is the bridge
+theorem `histSeqRankLaw_eq_map_histPermOfFold` in the `SequentialBridge`
+section: `histSeqRankLaw N a ha hn T laws hnn htot =
+(histLaw laws hnn htot).map (fun h => histPermOfFold h)`. -/
 theorem biasedHistories_comp_pullLaw (_ha : 0 < a) (pList : List (Fin a → Rat))
     (hp : ∀ p ∈ pList, (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1) (N : Nat) (_hn : 0 < N) :
     biasedMultiRankLaw _ha pList hp N _hn = biasedHistoryRankLaw _ha pList N _hn := by
@@ -1409,5 +1432,594 @@ theorem biasedRankLaw_tv_le_collision (ha : 0 < a) (pList : List (Fin a → Rat)
           rw [hprod]
 
 end Consumers
+
+section SequentialBridge
+/-! ## The independently specified sequential construction (O1 bridge)
+
+The `Consumers` section defines `biasedMultiRankLaw` as the history-product law
+pushed through the fold permutation. That pushforward is a *closed form*: the
+sequential content — iterating the actual stable sorts, drawing a fresh
+per-position label vector at each pass — was not independently specified, so
+any identity between a "sequential" side and this pushforward would be
+reflexivity. This section supplies the missing independent side:
+
+* `histSortStepPerm` — one actual stable-sort step as a permutation of cards,
+  given card-indexed fresh labels and the current card-to-position permutation;
+* `histSortStepPerm_eq_rankEquiv_mul` — the reindexing identity
+  `sortStep ℓ σ = rankEquiv (ℓ ∘ σ⁻¹) * σ`: substituting `j = σ⁻¹ q` in the
+  rank count turns the pass key into the production GSR key of the pulled-back
+  labels;
+* `biasedLabels_map_precompEquiv` — **conditional preservation**: for a fixed
+  card-to-position permutation `S`, the fresh position-label vector `L` induces
+  the card-label vector `L ∘ S = precompEquiv S L`, and this reindexing
+  preserves the biased product law (via `biasedLabels_mass` and permutation
+  reindexing of the finite product);
+* `histRankStepKernel` — the per-pass kernel: draw `L ~ biasedLabels`, pull it
+  back through the current permutation, apply the actual sort step;
+* `histSeqRankLaw` — the sequential law: `FiniteKernel.apply` iteration of the
+  per-pass kernels, starting from the identity deck permutation;
+* `histSeqRankLaw_eq_map_histPermOfFold` — the bridge: the sequential law
+  equals the history-product pushforward (induction over the passes);
+* `histDeckMass` / `histPermOfFold_eq_iff` / `histDeckMass_eq_mass_map` — the
+  computable deck mass: the pointwise reformulation of the pushforward mass
+  via `histFoldPos`, which makes the fixture mass and total-variation pins in
+  the acceptance consumer kernel-computable (the deck-level masses route
+  through the noncomputable fold permutation, so a computable restatement is
+  needed for evaluation).
+-/
+
+/-- **The actual one-pass sort step as a permutation.** Given card-indexed
+fresh labels `ℓ` and the current card-to-position permutation `σ`, the new
+position of card `i` is the rank of its pass key `(ℓ i).val * N + (σ i).val`
+(the actual stable-sort step of `histPassStep`, packaged as a permutation). -/
+noncomputable def histSortStepPerm (N a : Nat) (ℓ : Fin N → Fin a)
+    (σ : Equiv.Perm (Fin N)) : Equiv.Perm (Fin N) :=
+  Equiv.ofBijective
+    (fun i => Fin.mk (histPassStep N ℓ (fun j => (σ j).val) i) (keyRankVal_lt N i))
+    ⟨fun _i _j hij =>
+      keyRankVal_injective N
+        (histPassKey_injective N (fun i => (σ i).isLt)
+          (fun _ _ hij => σ.injective (Fin.val_injective hij)))
+        _i _j (congrArg Fin.val hij),
+     Finite.surjective_of_injective
+       (fun _i _j hij =>
+         keyRankVal_injective N
+           (histPassKey_injective N (fun i => (σ i).isLt)
+             (fun _ _ hij => σ.injective (Fin.val_injective hij)))
+           _i _j (congrArg Fin.val hij))⟩
+
+/-- Pointwise unfolding of the sort-step permutation. -/
+theorem histSortStepPerm_apply (N a : Nat) (ℓ : Fin N → Fin a) (σ : Equiv.Perm (Fin N))
+    (i : Fin N) :
+    histSortStepPerm N a ℓ σ i
+      = Fin.mk (histPassStep N ℓ (fun j => (σ j).val) i) (keyRankVal_lt N i) :=
+  rfl
+
+/-- **The reindexing identity.** The actual sort step with card-indexed labels
+`ℓ` and current positions `σ` equals the production GSR sorted-key permutation
+of the *pulled-back* labels `ℓ ∘ σ⁻¹`, postcomposed with `σ`: substituting
+`j = σ⁻¹ q` in the rank count, the pass key `(ℓ j).val * N + (σ j).val` becomes
+the GSR key `(ℓ (σ⁻¹ q)).val * N + q`. -/
+theorem histSortStepPerm_eq_rankEquiv_mul (N a : Nat) (hn : 0 < N) (ℓ : Fin N → Fin a)
+    (σ : Equiv.Perm (Fin N)) :
+    histSortStepPerm N a ℓ σ = rankEquiv N a hn (ℓ ∘ σ.symm) * σ := by
+  have hcard : ∀ i : Fin N,
+      (keyBelowSet N (fun j => (ℓ j).val * N + (σ j).val) i).card
+        = (keyBelow N a (ℓ ∘ σ.symm) (σ i)).card := by
+    intro i
+    apply Finset.card_bij (fun (j : Fin N) _ => σ j)
+    · intro j hj
+      have hj' : (ℓ j).val * N + (σ j).val < (ℓ i).val * N + (σ i).val := by
+        simp only [keyBelowSet, Finset.mem_filter, Finset.mem_univ, true_and] at hj
+        exact hj
+      simp only [keyBelow]
+      rw [Finset.mem_filter]
+      refine ⟨Finset.mem_univ _, ?_⟩
+      simp only [keyNat, Function.comp_apply, Equiv.symm_apply_apply]
+      exact hj'
+    · intro j₁ _ j₂ _ h
+      exact σ.injective h
+    · intro k hk
+      refine ⟨σ.symm k, ?_, Equiv.apply_symm_apply σ k⟩
+      have hk' : (ℓ (σ.symm k)).val * N + k.val < (ℓ i).val * N + (σ i).val := by
+        simp only [keyBelow] at hk
+        rw [Finset.mem_filter] at hk
+        obtain ⟨_, hk⟩ := hk
+        simp only [keyNat, Function.comp_apply, Equiv.symm_apply_apply] at hk
+        exact hk
+      simp only [keyBelowSet]
+      rw [Finset.mem_filter]
+      refine ⟨Finset.mem_univ _, ?_⟩
+      simp only [Equiv.apply_symm_apply]
+      exact hk'
+  apply Equiv.ext
+  intro i
+  have hL : histSortStepPerm N a ℓ σ i
+      = Fin.mk (keyRankVal N (fun j => (ℓ j).val * N + (σ j).val) i) (keyRankVal_lt N i) :=
+    rfl
+  have hR : (rankEquiv N a hn (ℓ ∘ σ.symm) * σ) i
+      = Fin.mk (rankVal N a (ℓ ∘ σ.symm) (σ i)) (rankVal_lt_n N a hn (ℓ ∘ σ.symm) (σ i)) := by
+    rw [perm_mul_eq_trans_flip, Equiv.trans_apply]
+    rfl
+  rw [hL, hR]
+  refine Fin.val_injective ?_
+  show (keyBelowSet N (fun j => (ℓ j).val * N + (σ j).val) i).card
+      = (keyBelow N a (ℓ ∘ σ.symm) (σ i)).card
+  exact hcard i
+
+/-- **Conditional preservation of the biased product law.** For a fixed
+card-to-position permutation `S`, the fresh position-label vector `L` induces
+the card-label vector `L ∘ S` (via `BinaryStableSort.precompEquiv`), and this
+reindexing preserves the biased product law: the pushforward of
+`biasedLabels` along `precompEquiv S` is `biasedLabels` itself. -/
+theorem biasedLabels_map_precompEquiv (p : Fin a → Rat) (ha : 0 < a) (hn : 0 < N)
+    (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) (S : Equiv.Perm (Fin N)) :
+    (biasedLabels p ha hn hp_nonneg hp_total).map
+        (BinaryStableSort.precompEquiv N a S)
+      = biasedLabels p ha hn hp_nonneg hp_total := by
+  ext ℓ'
+  change Dist.mass ((biasedLabels p ha hn hp_nonneg hp_total).map
+      (BinaryStableSort.precompEquiv N a S)) ℓ'
+    = Dist.mass (biasedLabels p ha hn hp_nonneg hp_total) ℓ'
+  rw [Dist.map_mass_eq_univ_fiber, biasedLabels_mass]
+  -- The fiber `{L | L ∘ S = ℓ'}` is the singleton `{ℓ' ∘ S⁻¹}`; collapse the sum.
+  have hcollapse : (∑ L : Fin N → Fin a,
+      (if BinaryStableSort.precompEquiv N a S L = ℓ'
+        then (∏ i, p (L i)) else 0))
+      = ∏ i, p (ℓ' i) := by
+    rw [Finset.sum_eq_single_of_mem (ℓ' ∘ S.symm) (Finset.mem_univ _)]
+    · -- value at L = ℓ' ∘ S⁻¹: precomp S (ℓ' ∘ S⁻¹) = ℓ', and the product reindexes
+      have hpre : BinaryStableSort.precompEquiv N a S (ℓ' ∘ S.symm) = ℓ' := by
+        funext j
+        show (ℓ' ∘ S.symm) (S j) = ℓ' j
+        rw [Function.comp_apply, Equiv.symm_apply_apply]
+      rw [ite_eq_left hpre]
+      -- ∏ i, p ((ℓ' ∘ S⁻¹) i) = ∏ i, p (ℓ' (S⁻¹ i)) = ∏ q, p (ℓ' q)
+      have hprod : (∏ i : Fin N, p ((ℓ' ∘ S.symm) i)) = ∏ i : Fin N, p (ℓ' i) := by
+        have := Equiv.prod_comp S.symm (fun i => p (ℓ' i))
+        -- ∏ i, f (S.symm i) = ∏ i, f i
+        simpa [Function.comp_apply] using this
+      exact hprod
+    · intro L _ hL
+      rw [ite_eq_right]
+      intro hpre
+      apply hL
+      -- L ∘ S = ℓ' → L = ℓ' ∘ S⁻¹ (evaluate at S⁻¹ j)
+      funext j
+      have h2 : (BinaryStableSort.precompEquiv N a S L) (S.symm j) = L j := by
+        show L (S (S.symm j)) = L j
+        rw [Equiv.apply_symm_apply]
+      rw [← h2, Function.comp_apply]
+      exact congrFun hpre (S.symm j)
+  exact hcollapse
+
+/-- **The per-pass rank kernel.** Given the current card-to-position permutation
+`σ`, draw a fresh position-label vector `L ~ biasedLabels(p)` (independent of
+the current deck), induce the card-label vector `L ∘ σ` (via
+`BinaryStableSort.precompEquiv`), and apply the actual stable-sort step
+`histSortStepPerm`. -/
+noncomputable def histRankStepKernel (N a : Nat) (ha : 0 < a) (hn : 0 < N)
+    (p : Fin a → Rat) (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1) :
+    FiniteKernel (Equiv.Perm (Fin N)) (Equiv.Perm (Fin N)) :=
+  fun σ => (biasedLabels p ha hn hp_nonneg hp_total).map
+    (fun L => histSortStepPerm N a (BinaryStableSort.precompEquiv N a σ L) σ)
+
+/-- **Card-label form of the per-pass kernel.** Equivalently: draw a fresh
+*card-indexed* label vector `u ~ biasedLabels(p)` and apply the sort step
+directly (no pullback through `σ`). The two forms agree because pulling labels
+back through a fixed permutation preserves the biased product law
+(`biasedLabels_map_precompEquiv`). -/
+theorem histRankStepKernel_eq_cardForm (N a : Nat) (ha : 0 < a) (hn : 0 < N)
+    (p : Fin a → Rat) (hp_nonneg : ∀ i, 0 ≤ p i) (hp_total : ∑ i, p i = 1)
+    (σ : Equiv.Perm (Fin N)) :
+    histRankStepKernel N a ha hn p hp_nonneg hp_total σ
+      = (biasedLabels p ha hn hp_nonneg hp_total).map (fun u => histSortStepPerm N a u σ) := by
+  show (biasedLabels p ha hn hp_nonneg hp_total).map
+      ((fun u => histSortStepPerm N a u σ) ∘ BinaryStableSort.precompEquiv N a σ)
+    = (biasedLabels p ha hn hp_nonneg hp_total).map (fun u => histSortStepPerm N a u σ)
+  rw [Convexity.StdSimplex.map_comp']
+  show ((biasedLabels p ha hn hp_nonneg hp_total).map (BinaryStableSort.precompEquiv N a σ)).map
+      (fun u => histSortStepPerm N a u σ)
+    = (biasedLabels p ha hn hp_nonneg hp_total).map (fun u => histSortStepPerm N a u σ)
+  rw [biasedLabels_map_precompEquiv p ha hn hp_nonneg hp_total σ]
+
+/-- **The sequential law of iterated rank shuffles.** Start from the identity
+deck permutation; at each pass `t`, draw a fresh position-label vector
+`L_t ~ biasedLabels(p_t)`, independently of the current deck, and apply the
+actual stable-sort step `histSortStepPerm`. This is the `FiniteKernel.apply`
+iteration of `histRankStepKernel` — an independently specified sequential
+process, not a pushforward of any history-product law. -/
+noncomputable def histSeqRankLaw (N a : Nat) (ha : 0 < a) (hn : 0 < N) :
+    (T : Nat) → (laws : Fin T → Fin a → Rat)
+      → (∀ t x, 0 ≤ laws t x) → (∀ t, ∑ x, laws t x = 1)
+      → Dist (Equiv.Perm (Fin N))
+  | 0, _, _, _ => Dist.pointMass 1
+  | T + 1, laws, hnn, htot =>
+    FiniteKernel.apply
+      (histSeqRankLaw N a ha hn T (fun t => laws (Fin.castSucc t))
+        (fun t x => hnn (Fin.castSucc t) x) (fun t => htot (Fin.castSucc t)))
+      (histRankStepKernel N a ha hn (laws (Fin.last T)) (fun x => hnn (Fin.last T) x)
+        (htot (Fin.last T)))
+
+/-- The sequential law with no passes is the identity deck permutation. -/
+theorem histSeqRankLaw_zero (N a : Nat) (ha : 0 < a) (hn : 0 < N)
+    (laws : Fin 0 → Fin a → Rat) (hnn : ∀ t x, 0 ≤ laws t x)
+    (htot : ∀ t, ∑ x, laws t x = 1) :
+    histSeqRankLaw N a ha hn 0 laws hnn htot = Dist.pointMass 1 := rfl
+
+/-- The sequential law unfolds one pass at a time. -/
+theorem histSeqRankLaw_succ (N a : Nat) (ha : 0 < a) (hn : 0 < N)
+    (T : Nat) (laws : Fin (T + 1) → Fin a → Rat)
+    (hnn : ∀ t x, 0 ≤ laws t x) (htot : ∀ t, ∑ x, laws t x = 1) :
+    histSeqRankLaw N a ha hn (T + 1) laws hnn htot
+      = FiniteKernel.apply
+          (histSeqRankLaw N a ha hn T (fun t => laws (Fin.castSucc t))
+            (fun t x => hnn (Fin.castSucc t) x) (fun t => htot (Fin.castSucc t)))
+          (histRankStepKernel N a ha hn (laws (Fin.last T)) (fun x => hnn (Fin.last T) x)
+            (htot (Fin.last T))) := rfl
+
+/-- **History split.** A history of `T+1` passes splits into its prefix (the
+first `T` passes) and the final-pass label vector; the inverse glues a prefix
+and a final vector back together coordinatewise. -/
+def histSplitEquiv (N T a : Nat) :
+    (Fin N → Fin (T + 1) → Fin a)
+      ≃ (Fin N → Fin T → Fin a) × (Fin N → Fin a) where
+  toFun h := (fun i => h i ∘ Fin.castSucc, fun i => h i (Fin.last T))
+  invFun uℓ i t :=
+    if hlt : t.val < T then uℓ.1 i ⟨t.val, hlt⟩ else uℓ.2 i
+  left_inv h := by
+    funext i t
+    show (if hlt : t.val < T
+        then (fun i => h i ∘ Fin.castSucc) i ⟨t.val, hlt⟩
+        else (fun i => h i (Fin.last T)) i) = h i t
+    split
+    · rename_i hlt
+      show h i (Fin.castSucc ⟨t.val, hlt⟩) = h i t
+      congr 1
+    · rename_i hneg
+      have ht : t = Fin.last T := by
+        refine Fin.ext ?_
+        show t.val = T
+        omega
+      rw [ht]
+  right_inv uℓ := by
+    refine Prod.ext ?_ ?_
+    · funext i t
+      show (if hlt : (Fin.castSucc t).val < T
+          then uℓ.1 i ⟨(Fin.castSucc t).val, hlt⟩ else uℓ.2 i) = uℓ.1 i t
+      split
+      · congr 1
+      · rename_i hneg
+        exfalso
+        exact absurd t.isLt hneg
+    · funext i
+      show (if hlt : (Fin.last T).val < T
+          then uℓ.1 i ⟨(Fin.last T).val, hlt⟩ else uℓ.2 i) = uℓ.2 i
+      split
+      · rename_i hneg
+        exfalso
+        have hval : (Fin.last T).val = T := rfl
+        omega
+      · rfl
+
+/-- The split inverse reads the prefix at `castSucc` coordinates. -/
+theorem histSplitEquiv_invFun_castSucc (N T a : Nat)
+    (uℓ : (Fin N → Fin T → Fin a) × (Fin N → Fin a)) (i : Fin N) (t : Fin T) :
+    (histSplitEquiv N T a).invFun uℓ i (Fin.castSucc t) = uℓ.1 i t := by
+  show (if hlt : (Fin.castSucc t).val < T
+      then uℓ.1 i ⟨(Fin.castSucc t).val, hlt⟩ else uℓ.2 i) = uℓ.1 i t
+  split
+  · congr 1
+  · rename_i hneg
+    exfalso
+    exact absurd t.isLt hneg
+
+/-- The split inverse reads the final pass at `Fin.last`. -/
+theorem histSplitEquiv_invFun_last (N T a : Nat)
+    (uℓ : (Fin N → Fin T → Fin a) × (Fin N → Fin a)) (i : Fin N) :
+    (histSplitEquiv N T a).invFun uℓ i (Fin.last T) = uℓ.2 i := by
+  show (if hlt : (Fin.last T).val < T
+      then uℓ.1 i ⟨(Fin.last T).val, hlt⟩ else uℓ.2 i) = uℓ.2 i
+  split
+  · rename_i hneg
+    exfalso
+    have hval : (Fin.last T).val = T := rfl
+    omega
+  · rfl
+
+/-- The split inverse reads the prefix at `castSucc` coordinates (statement in
+terms of `Equiv.symm`, for reindexing sums). -/
+theorem histSplitEquiv_symm_apply_castSucc (N T a : Nat)
+    (uℓ : (Fin N → Fin T → Fin a) × (Fin N → Fin a)) (i : Fin N) (t : Fin T) :
+    (histSplitEquiv N T a).symm uℓ i (Fin.castSucc t) = uℓ.1 i t :=
+  histSplitEquiv_invFun_castSucc N T a uℓ i t
+
+/-- The split inverse reads the final pass at `Fin.last` (statement in terms of
+`Equiv.symm`, for reindexing sums). -/
+theorem histSplitEquiv_symm_apply_last (N T a : Nat)
+    (uℓ : (Fin N → Fin T → Fin a) × (Fin N → Fin a)) (i : Fin N) :
+    (histSplitEquiv N T a).symm uℓ i (Fin.last T) = uℓ.2 i :=
+  histSplitEquiv_invFun_last N T a uℓ i
+
+/-- **Fold recursion across the split.** Peeling the final pass off a history
+and applying one sort step is the same as folding the prefix and then sorting
+by the final-pass labels: `fold(split⁻¹(u, ℓ)) = sortStep ℓ (fold u)`. -/
+theorem histPermOfFold_split (N a : Nat) (T : Nat)
+    (uℓ : (Fin N → Fin T → Fin a) × (Fin N → Fin a)) :
+    histPermOfFold ((histSplitEquiv N T a).symm uℓ)
+      = histSortStepPerm N a uℓ.2 (histPermOfFold uℓ.1) := by
+  apply Equiv.ext
+  intro i
+  refine Fin.val_injective ?_
+  show histFoldPos N a (T + 1) ((histSplitEquiv N T a).symm uℓ) i
+      = histPassStep N uℓ.2 (fun j => (histPermOfFold uℓ.1 j).val) i
+  rw [show (fun j => (histPermOfFold uℓ.1 j).val) = histFoldPos N a T uℓ.1 from by
+        funext j
+        rfl]
+  show histFoldPos N a (T + 1) ((histSplitEquiv N T a).invFun uℓ) i
+      = histPassStep N uℓ.2 (histFoldPos N a T uℓ.1) i
+  simp only [histFoldPos]
+  rw [show (fun j => (histSplitEquiv N T a).invFun uℓ j (Fin.last T)) = uℓ.2 from
+        funext fun j => histSplitEquiv_invFun_last N T a uℓ j]
+  rw [show (fun i t => (histSplitEquiv N T a).invFun uℓ i (Fin.castSucc t)) = uℓ.1 from
+        funext fun i => funext fun t => histSplitEquiv_invFun_castSucc N T a uℓ i t]
+
+/-- **Mass split across the history split.** The history-product mass of a
+glued history factors into the prefix mass times the final-pass label product. -/
+theorem histLawMass_split (N a : Nat) (T : Nat) (laws : Fin (T + 1) → Fin a → Rat)
+    (uℓ : (Fin N → Fin T → Fin a) × (Fin N → Fin a)) :
+    histLawMass laws ((histSplitEquiv N T a).symm uℓ)
+      = histLawMass (fun t => laws (Fin.castSucc t)) uℓ.1
+          * ∏ i : Fin N, laws (Fin.last T) (uℓ.2 i) := by
+  have hcard : ∀ i : Fin N,
+      (∏ t : Fin (T + 1), laws t ((histSplitEquiv N T a).symm uℓ i t))
+        = (∏ t : Fin T, laws (Fin.castSucc t) (uℓ.1 i t))
+            * laws (Fin.last T) (uℓ.2 i) := by
+    intro i
+    have hsplit : (∏ t : Fin (T + 1), laws t ((histSplitEquiv N T a).symm uℓ i t))
+        = (∏ t : Fin T, laws (Fin.castSucc t) ((histSplitEquiv N T a).symm uℓ i
+              (Fin.castSucc t)))
+            * laws (Fin.last T) ((histSplitEquiv N T a).symm uℓ i (Fin.last T)) :=
+      Fin.prod_univ_castSucc (fun t => laws t ((histSplitEquiv N T a).symm uℓ i t))
+    rw [hsplit,
+      show (fun t => laws (Fin.castSucc t) ((histSplitEquiv N T a).symm uℓ i
+            (Fin.castSucc t)))
+        = (fun t => laws (Fin.castSucc t) (uℓ.1 i t)) from
+        funext fun t => congrArg (laws (Fin.castSucc t))
+          (histSplitEquiv_symm_apply_castSucc N T a uℓ i t),
+      histSplitEquiv_symm_apply_last N T a uℓ i]
+  show (∏ i : Fin N, ∏ t : Fin (T + 1), laws t ((histSplitEquiv N T a).symm uℓ i t))
+      = (∏ i : Fin N, ∏ t : Fin T, laws (Fin.castSucc t) (uℓ.1 i t))
+          * ∏ i : Fin N, laws (Fin.last T) (uℓ.2 i)
+  rw [← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i _ => hcard i
+
+/-- **Zero-pass bridge.** With no passes, the sequential law is the identity
+deck permutation, and the history-product pushforward is too: the history type
+is a singleton, every history folds to the identity permutation, and the
+history-product mass is `1`. -/
+theorem histSeqRankLaw_zero_eq_map_histPermOfFold (N a : Nat) (ha : 0 < a) (hn : 0 < N)
+    (laws : Fin 0 → Fin a → Rat) (hnn : ∀ t x, 0 ≤ laws t x)
+    (htot : ∀ t, ∑ x, laws t x = 1) :
+    histSeqRankLaw N a ha hn 0 laws hnn htot
+      = (histLaw laws hnn htot).map (fun h => histPermOfFold h) := by
+  rw [histSeqRankLaw_zero N a ha hn laws hnn htot]
+  have hfold1 : ∀ h : Fin N → Fin 0 → Fin a, histPermOfFold h = 1 := by
+    intro h
+    apply Equiv.ext
+    intro i
+    have h1 : histPermOfFold h i
+        = Fin.mk (histFoldPos N a 0 h i) (histFoldPos_lt N a 0 h i) := rfl
+    rw [h1]
+    refine Fin.ext ?_
+    rfl
+  have hmass : ∀ h : Fin N → Fin 0 → Fin a,
+      Dist.mass (histLaw laws hnn htot) h = 1 := by
+    intro h
+    rw [mass_histLaw laws hnn htot h]
+    have hinner : ∀ i : Fin N, (∏ t : Fin 0, laws t (h i t)) = 1 := by
+      intro i
+      have hempty : (Finset.univ : Finset (Fin 0)) = ∅ :=
+        Finset.card_eq_zero.mp (by rw [Finset.card_univ, Fintype.card_fin])
+      rw [hempty, Finset.prod_empty]
+    show (∏ i : Fin N, ∏ t : Fin 0, laws t (h i t)) = 1
+    simp only [hinner, Finset.prod_const_one]
+  have hf : (fun h => histPermOfFold h) = fun _ => (1 : Equiv.Perm (Fin N)) :=
+    funext hfold1
+  rw [hf]
+  ext π
+  change Dist.mass (Dist.pointMass (1 : Equiv.Perm (Fin N))) π
+      = Dist.mass ((histLaw laws hnn htot).map (fun _ => (1 : Equiv.Perm (Fin N)))) π
+  rw [Dist.mass_pointMass, Dist.map_mass_eq_univ_fiber]
+  simp only [hmass]
+  rw [Finset.sum_const, Finset.card_univ]
+  have hcard : Fintype.card (Fin N → Fin 0 → Fin a) = 1 := by
+    rw [Fintype.card_eq_one_iff]
+    refine ⟨fun i => fun t => Fin.elim0 t, ?_⟩
+    intro y
+    funext i t
+    exfalso
+    exact absurd t.isLt (Nat.not_succ_le_zero t.val)
+  rw [hcard]
+  simp
+  by_cases h : π = (1 : Equiv.Perm (Fin N))
+  · rw [ite_eq_left h, ite_eq_left h.symm]
+  · rw [ite_eq_right h, ite_eq_right (fun h' => h h'.symm)]
+
+/-- **The bridge theorem.** The sequential law of iterated actual stable-sort
+steps equals the history-product pushforward. The mass at `π` is computed
+twice: once by unfolding the kernel iteration (induction hypothesis at the
+prefix, per-pass kernel fiber, collapse at `j = histPermOfFold h`), and once
+by splitting the history and folding — both computations meet at the
+split-indexed sum. -/
+theorem histSeqRankLaw_eq_map_histPermOfFold (N a : Nat) (ha : 0 < a) (hn : 0 < N) :
+    ∀ (T : Nat) (laws : Fin T → Fin a → Rat)
+      (hnn : ∀ t x, 0 ≤ laws t x) (htot : ∀ t, ∑ x, laws t x = 1),
+      histSeqRankLaw N a ha hn T laws hnn htot
+        = (histLaw laws hnn htot).map (fun h => histPermOfFold h) := by
+  intro T
+  induction T with
+  | zero =>
+      intro laws hnn htot
+      exact histSeqRankLaw_zero_eq_map_histPermOfFold N a ha hn laws hnn htot
+  | succ T ih =>
+      intro laws hnn htot
+      -- The two mass computations meet in the middle:
+      have key : ∀ (π : Equiv.Perm (Fin N)),
+          Dist.mass (histSeqRankLaw N a ha hn (T + 1) laws hnn htot) π
+            = ∑ h : Fin N → Fin T → Fin a,
+              ∑ ℓ : Fin N → Fin a,
+                (if histSortStepPerm N a ℓ (histPermOfFold h) = π
+                  then histLawMass (fun t => laws (Fin.castSucc t)) h
+                    * ∏ i : Fin N, laws (Fin.last T) (ℓ i)
+                  else 0) := by
+        intro π
+        rw [histSeqRankLaw_succ N a ha hn T laws hnn htot, FiniteKernel.apply_mass]
+        have ihw : ∀ σ : Equiv.Perm (Fin N),
+            Dist.mass (histSeqRankLaw N a ha hn T (fun t => laws (Fin.castSucc t))
+                (fun t x => hnn (Fin.castSucc t) x) (fun t => htot (Fin.castSucc t))) σ
+              = ∑ h : Fin N → Fin T → Fin a,
+                (if histPermOfFold h = σ
+                  then Dist.mass (histLaw (fun t => laws (Fin.castSucc t))
+                      (fun t x => hnn (Fin.castSucc t) x)
+                      (fun t => htot (Fin.castSucc t))) h
+                  else 0) := by
+          intro σ
+          rw [ih (fun t => laws (Fin.castSucc t)) (fun t x => hnn (Fin.castSucc t) x)
+            (fun t => htot (Fin.castSucc t)), Dist.map_mass_eq_univ_fiber]
+        have kw : ∀ σ : Equiv.Perm (Fin N),
+            Dist.mass (histRankStepKernel N a ha hn (laws (Fin.last T))
+                (fun x => hnn (Fin.last T) x) (htot (Fin.last T)) σ) π
+              = ∑ ℓ : Fin N → Fin a,
+                (if histSortStepPerm N a ℓ σ = π
+                  then Dist.mass (biasedLabels (laws (Fin.last T)) ha hn
+                      (fun x => hnn (Fin.last T) x) (htot (Fin.last T))) ℓ
+                  else 0) := by
+          intro σ
+          rw [histRankStepKernel_eq_cardForm N a ha hn (laws (Fin.last T))
+            (fun x => hnn (Fin.last T) x) (htot (Fin.last T)) σ,
+            Dist.map_mass_eq_univ_fiber]
+        simp only [ihw, kw]
+        have hz : ∀ (h : Fin N → Fin T → Fin a) (b : Equiv.Perm (Fin N)),
+            b ≠ histPermOfFold h →
+              (if histPermOfFold h = b
+                  then Dist.mass (histLaw (fun t => laws (Fin.castSucc t))
+                      (fun t x => hnn (Fin.castSucc t) x)
+                      (fun t => htot (Fin.castSucc t))) h
+                  else 0)
+                * (∑ ℓ : Fin N → Fin a,
+                  if histSortStepPerm N a ℓ b = π
+                    then Dist.mass (biasedLabels (laws (Fin.last T)) ha hn
+                        (fun x => hnn (Fin.last T) x) (htot (Fin.last T))) ℓ
+                    else 0) = 0 := by
+          intro h b hb
+          rw [ite_eq_right (Ne.symm hb), zero_mul]
+        have hcollapse : ∀ (h : Fin N → Fin T → Fin a),
+            (∑ j : Equiv.Perm (Fin N),
+              (if histPermOfFold h = j
+                  then Dist.mass (histLaw (fun t => laws (Fin.castSucc t))
+                      (fun t x => hnn (Fin.castSucc t) x)
+                      (fun t => htot (Fin.castSucc t))) h
+                  else 0)
+                * (∑ ℓ : Fin N → Fin a,
+                  if histSortStepPerm N a ℓ j = π
+                    then Dist.mass (biasedLabels (laws (Fin.last T)) ha hn
+                        (fun x => hnn (Fin.last T) x) (htot (Fin.last T))) ℓ
+                    else 0))
+              = Dist.mass (histLaw (fun t => laws (Fin.castSucc t))
+                  (fun t x => hnn (Fin.castSucc t) x)
+                  (fun t => htot (Fin.castSucc t))) h
+                * (∑ ℓ : Fin N → Fin a,
+                  if histSortStepPerm N a ℓ (histPermOfFold h) = π
+                    then Dist.mass (biasedLabels (laws (Fin.last T)) ha hn
+                        (fun x => hnn (Fin.last T) x) (htot (Fin.last T))) ℓ
+                    else 0) := by
+          intro h
+          have hsplit : (∑ j : Equiv.Perm (Fin N),
+              (if histPermOfFold h = j
+                  then Dist.mass (histLaw (fun t => laws (Fin.castSucc t))
+                      (fun t x => hnn (Fin.castSucc t) x)
+                      (fun t => htot (Fin.castSucc t))) h
+                  else 0)
+                * (∑ ℓ : Fin N → Fin a,
+                  if histSortStepPerm N a ℓ j = π
+                    then Dist.mass (biasedLabels (laws (Fin.last T)) ha hn
+                        (fun x => hnn (Fin.last T) x) (htot (Fin.last T))) ℓ
+                    else 0))
+              = (if histPermOfFold h = histPermOfFold h
+                  then Dist.mass (histLaw (fun t => laws (Fin.castSucc t))
+                      (fun t x => hnn (Fin.castSucc t) x)
+                      (fun t => htot (Fin.castSucc t))) h
+                  else 0)
+                * (∑ ℓ : Fin N → Fin a,
+                  if histSortStepPerm N a ℓ (histPermOfFold h) = π
+                    then Dist.mass (biasedLabels (laws (Fin.last T)) ha hn
+                        (fun x => hnn (Fin.last T) x) (htot (Fin.last T))) ℓ
+                    else 0) :=
+            Finset.sum_eq_single_of_mem (histPermOfFold h) (Finset.mem_univ _)
+              (fun b _ hne => hz h b hne)
+          rw [hsplit, ite_eq_left rfl]
+        simp only [Finset.sum_mul]
+        rw [Finset.sum_comm]
+        simp only [hcollapse]
+        simp only [Finset.mul_sum, mass_histLaw, biasedLabels_mass, mul_ite, mul_zero]
+
+      ext π
+      change Dist.mass (histSeqRankLaw N a ha hn (T + 1) laws hnn htot) π
+          = Dist.mass ((histLaw laws hnn htot).map (fun h => histPermOfFold h)) π
+      rw [key π]
+      rw [Dist.map_mass_eq_univ_fiber]
+      simp only [mass_histLaw laws hnn htot]
+      rw [← Equiv.sum_comp (histSplitEquiv N T a).symm]
+      simp only [histPermOfFold_split N a T, histLawMass_split N a T laws]
+      exact (Fintype.sum_prod_type (f := fun uℓ =>
+          (if histSortStepPerm N a uℓ.2 (histPermOfFold uℓ.1) = π
+            then histLawMass (fun t => laws (Fin.castSucc t)) uℓ.1
+              * ∏ i : Fin N, laws (Fin.last T) (uℓ.2 i)
+            else 0))).symm
+
+/-- **The computable deck mass.** The mass a permutation `π` carries under the
+history-product law, computed pointwise: the sum of `histLawMass laws h` over
+the histories `h` whose fold permutation agrees with `π` at every card. The
+pointwise condition `∀ i, histFoldPos N a T h i = (π i).val` is equivalent to
+`histPermOfFold h = π` (permutation extensionality; the pointwise value of
+`histPermOfFold` is definitionally `Fin.mk (histFoldPos …)`), but unlike the
+permutation comparison it is computable, so this mass can be evaluated by
+kernel computation. The fixture mass and total-variation pins in the
+acceptance consumer rely on it. -/
+def histDeckMass (N T a : Nat) (laws : Fin T → Fin a → Rat)
+    (π : Equiv.Perm (Fin N)) : Rat :=
+  ∑ h : Fin N → Fin T → Fin a,
+    if (∀ i, histFoldPos N a T h i = (π i).val) then histLawMass laws h else 0
+
+theorem histPermOfFold_eq_iff (N a T : Nat) (h : Fin N → Fin T → Fin a)
+    (π : Equiv.Perm (Fin N)) :
+    histPermOfFold h = π ↔ ∀ i, histFoldPos N a T h i = (π i).val := by
+  constructor
+  · intro hc i
+    have hpi : (histPermOfFold h) i = π i := by rw [hc]
+    exact congrArg Fin.val hpi
+  · intro hpoint
+    apply Equiv.ext
+    intro i
+    exact Fin.val_injective (hpoint i)
+
+theorem histDeckMass_eq_mass_map (N T a : Nat)
+    (laws : Fin T → Fin a → Rat) (hnonneg : ∀ t x, 0 ≤ laws t x)
+    (htotal : ∀ t, ∑ x, laws t x = 1) (π : Equiv.Perm (Fin N)) :
+    histDeckMass N T a laws π
+      = Dist.mass ((histLaw laws hnonneg htotal).map histPermOfFold) π := by
+  rw [Dist.map_mass_eq_univ_fiber]
+  simp only [mass_histLaw laws hnonneg htotal]
+  show (∑ h : Fin N → Fin T → Fin a,
+      if (∀ i, histFoldPos N a T h i = (π i).val) then histLawMass laws h else 0)
+    = ∑ x : Fin N → Fin T → Fin a,
+      if histPermOfFold x = π then histLawMass laws x else 0
+  refine Finset.sum_congr rfl fun h _ => ?_
+  by_cases hc : histPermOfFold h = π
+  · rw [ite_eq_left ((histPermOfFold_eq_iff N a T h π).mp hc), ite_eq_left hc]
+  · rw [ite_eq_right (mt (histPermOfFold_eq_iff N a T h π).mpr hc), ite_eq_right hc]
+
+end SequentialBridge
 
 end Shufflemath.FiniteDeck
