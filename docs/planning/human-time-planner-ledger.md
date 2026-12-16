@@ -218,4 +218,28 @@ global support lower bound 76 riffles / 228 s.
   TV 1/3; ctl-slow optimum 3s TV 2/3 via cut+riffle(2)+stack; eps=1/3-1/100
   optimum 4s TV 7/48 (two 3-pass riffles); reference `exact_tiny` limit-2
   control returns None and the production oracle agrees under matched
-  parameters.
+  parameters.- 2026-12-16 — **General integer-mass TV theorem landed**
+  (`Shufflemath/IntegerMassTV.lean`, in the `lake build Shufflemath`
+  aggregator): for any finite nonempty type `α` (`M = |α|`) and integer
+  masses `k : α → Nat` with positive total `D = ∑ x, k x`,
+  `tv_of_integer_masses` proves `Dist.tv (k/D) uniformDist
+  = (∑ x, |M·k x − D|) / (2·M·D)` via `HumanTime.tv_eq_sum_max`, the
+  pointwise rescaling `max 0 (k/D − M⁻¹) = (|M·k − D| + (M·k − D))/(2·M·D)`,
+  and the vanishing signed-deviation sum. This generalizes the pointwise
+  scalar algebra of `EulerianBridge.tv_pullLaw_uniform` to arbitrary `α`:
+  it is a bridge from any integer mass vector to `Dist.tv`, not an
+  identification of a vector with a physical shuffle law. Built quiet, no
+  sorry/new axioms.
+- 2026-12-16 — **Word-model descent structure (numerical, pre-Lean):**
+  the t-pass forward word law on `Perm (Fin s)` is descent-constant in
+  `des(π⁻¹)` (not `des(π)`) with masses `C(2^t + s − 1 − d, s) / 2^(ts)`,
+  verified for `(s,t) ∈ {(4,1),(4,2),(4,3),(4,5),(5,3),(6,2),(6,8)}` by
+  direct convolution; it is the inversion-pushforward of `pullLaw(2^t)`
+  (same mass multiset hence same TV, different distribution — the
+  pack-stable-sort identification is FALSE for s=4). Consequently the
+  executable scalars `ExactTV.localTVNum n (2^t)` reproduce the word-model
+  deviation for the pins: N=4 t=11 → 481036271616 (TV 2446677/2^32),
+  N=6 t=8 → 3153283586887680 (TV 17107658349/2^41), N=6 t=11 →
+  103330530579849707520 (TV 70075500881517/2^56). The open Lean content
+  is the correspondence theorem itself (descent-constancy with Eulerian
+  masses for the word law), which then feeds `tv_of_integer_masses`.
