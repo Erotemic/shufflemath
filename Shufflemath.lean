@@ -169,3 +169,4 @@ public import Shufflemath.FiniteDeck.DeterministicCutCertificate
 public import Shufflemath.FiniteDeck.ToySchedule
 public import Shufflemath.FiniteDeck.CorrelatedCutFirst
 public import Shufflemath.HumanTimeMinorization
+public import Shufflemath.HumanTimeDyadic
