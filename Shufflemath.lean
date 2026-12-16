@@ -140,6 +140,7 @@ public import Shufflemath.FiniteDeck.DirectBaseline
 public import Shufflemath.FiniteDeck.Redistribution
 public import Shufflemath.FiniteDeck.ExactTV
 public import Shufflemath.FiniteDeck.ExactPassTV
+public import Shufflemath.FiniteDeck.WordDestEquiv
 public import Shufflemath.FiniteDeck.LabelFiberCount
 public import Shufflemath.FiniteDeck.EulerianBridge
 public import Shufflemath.FiniteDeck.Optimizer

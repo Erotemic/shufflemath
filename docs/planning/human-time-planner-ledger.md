@@ -243,3 +243,16 @@ global support lower bound 76 riffles / 228 s.
   103330530579849707520 (TV 70075500881517/2^56). The open Lean content
   is the correspondence theorem itself (descent-constancy with Eulerian
   masses for the word law), which then feeds `tv_of_integer_masses`.
+- 2026-12-16 — **Word-destination permutation is a bijection at every deck
+  size** (`Shufflemath/FiniteDeck/WordDestEquiv.lean`, in the aggregator):
+  `wordDestFn_injective` proves injectivity by finite-set cardinality only —
+  prefix-count monotonicity (`card_filter_lt_mono`, `card_filter_lt_self`:
+  the i-prefix plus `i` sits inside the j-prefix) separates same-label
+  symbols, and opposite labels land on opposite sides of the cut;
+  `wordDestFn_bijective` gets bijectivity from finiteness and
+  `wordDestEquiv` packages it with `Equiv.ofBijective`.
+  `word_pass_mass_preserved`: the one-pass map `d ↦ d ∘ σ_w` on orderings is
+  right multiplication by a permutation, so **any** mass function's total is
+  preserved — structural mass conservation for every pass and deck size, no
+  enumeration, no sorry/new axioms. This is the structural foundation the
+  t-pass Eulerian correspondence (Task 3) can build on.
