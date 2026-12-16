@@ -19,13 +19,15 @@ from `0`; R-symbols from the cut point).
 **What is proved.**  For the four-card deck (`s = 4`, `24` permutations,
 `16` words) after `t = 11` whole-deck passes, the integer deviation
 
-`dev = ∑_p |M·k_p − D| + (M − |supp|)·D`,  with `D = 2^(s·t) = 2^44` and
-`M = s! = 24`,
+`dev = ∑_p |M·k_p − D|`,  with `D = 2^(s·t) = 2^44` and `M = s! = 24`
+(summed over all `s!` deck permutations; a zero-mass permutation
+contributes `D`, which is the missing-mass term, so none is added
+separately),
 
 of the pass law equals `481036271616`, by kernel `decide`.  Via the standard
 identity `TV = dev / (2·D·M)` (masses `k_p/D` against uniform masses `1/M`,
-summed as `|k_p/D − 1/M| = |M·k_p − D|/(D·M)` over the support plus the
-missing-mass term `(M − |supp|)/M`), this is exact total-variation distance
+with `|k_p/D − 1/M| = |M·k_p − D|/(D·M)` and `TV` half the `L1` distance),
+this is exact total-variation distance
 `2446677 / 2^32` from the uniform law — the value recorded in
 `docs/planning/human-time-planner-ledger.md` (H4) and independently computed
 by the planner's Python oracle.
@@ -180,15 +182,17 @@ denominator `D = 2^44`. -/
 def law11 : List Nat :=
   (List.range 11).foldl (fun m _ => pass4 m) mass0
 
-/-- The integer deviation `∑_p |M·k_p − D| + (M − |supp|)·D` of a mass
-vector, for `s = 4`, `t = 11` (`D = 2^44`, `M = 24`). -/
+/-- The integer deviation `∑_p |M·k_p − D|` of a mass vector, for `s = 4`,
+`t = 11` (`D = 2^44`, `M = 24`).  The sum runs over *all* `s!` deck
+permutations; a zero-mass permutation contributes `|0 − D| = D`, which is
+exactly the missing-mass term `(M − |supp|)·D`, so no separate support
+term is needed (and adding one would double-count).  This equals
+`2·D·M·TV` for every mass vector, at every support size. -/
 def dev4 (mass : List Nat) : Nat :=
   let D := 2^44
-  let supp := ((List.range 24).filter (fun i => mass[i]! > 0)).length
   sumN 24 (fun i =>
     let x := 24 * mass[i]!
     if D ≤ x then x - D else D - x)
-    + (24 - supp) * D
 
 /-! ### The kernel-checked identities -/
 
