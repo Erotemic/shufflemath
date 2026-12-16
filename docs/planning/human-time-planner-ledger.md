@@ -273,3 +273,17 @@ global support lower bound 76 riffles / 228 s.
   polynomially many arithmetic operations instead of per-word enumeration;
   the word-law→Eulerian correspondence theorem remains the open Lean
   content (documented in the previous entry).
+- 2026-12-16 — **One-pass cut/mash = GSR(2) rank shuffle, every deck size**
+  (`Shufflemath/FiniteDeck/WordSinglePassGSR.lean`, in the aggregator):
+  `word_single_pass_eq_rankEquiv (hn : 0 < s) (w : Fin s → Bool) :
+  wordDestEquiv s w = rankEquiv s 2 hn (wordLabel s w)`, where `wordLabel`
+  sends R-symbols to label 1 and L-symbols to 0. Proof: pointwise
+  `Equiv.ext`; per label case, `keyBelow` is a key-set identity — for an
+  R-symbol the disjoint union of all L-positions and the R-positions before
+  it (cardinalities `cutOf`, `rCount`), for an L-symbol exactly the L-
+  positions before it (`lCount`) — matching the two branches of
+  `wordDestFn_val`. This is the `t = 1` base case of the scalable Eulerian
+  program (the `t`-pass descent-constant mass formula is the `GSR(2^t)`
+  label law, numerically verified; the `t ≥ 2` pointwise correspondence
+  remains open — naive accumulated-label packings are numerically
+  falsified, see above). No sorry, no new axioms.
