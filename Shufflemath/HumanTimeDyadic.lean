@@ -371,6 +371,144 @@ theorem tv_eq_sum_max (p q : Dist alpha)
   rw [h1, Finset.sum_sub_distrib, h0, ← Finset.mul_sum]
   ring
 
+/-- Rescaling a positive part by `1/D`: the pointwise identity behind
+the dyadic bound. -/
+lemma max_zero_div_sub_inv (k D m : ℕ) (hD : 0 < D) (hm : 0 < m) :
+    max (0 : Rat) ((k : Rat) / D - (m : Rat)⁻¹)
+      = (1 / (D : Rat)) * posPart ((D : Rat) / m) (k : Rat) := by
+  have heq : (k : Rat) / D - (m : Rat)⁻¹
+      = (1 / (D : Rat)) * ((k : Rat) - (D : Rat) / m) := by
+    field_simp
+  rw [heq, posPart]
+  rcases le_total 0 ((k : Rat) - (D : Rat) / m) with hy | hy
+  · rw [max_eq_right (mul_nonneg (by positivity) hy), max_eq_right hy]
+  · have h1 : (1 / (D : Rat)) * ((k : Rat) - (D : Rat) / m) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith)
+    rw [max_eq_left h1, max_eq_left (by linarith), mul_zero]
+
+/-- The number of `i : Fin m` below `r` is `r` (for `r < m`). -/
+lemma card_fin_lt (m r : ℕ) (hr : r < m) :
+    (Finset.univ.filter (fun i : Fin m => (i : ℕ) < r)).card = r := by
+  have hIco : Finset.univ.filter (fun i : Fin m => (i:ℕ) < r)
+      = Finset.Ico (⟨0, Nat.zero_lt_of_lt hr⟩ : Fin m) ⟨r, hr⟩ := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ico,
+      Fin.le_def, Fin.lt_def]
+    show (i:ℕ) < r ↔ 0 ≤ (i:ℕ) ∧ (i:ℕ) < r
+    omega
+  rw [hIco, Fin.card_Ico]
+  simp
+
+/-- The balanced integer vector sums to `D`: `r` entries `D/m + 1` and
+`m - r` entries `D/m`, with `r = D % m < m`. -/
+lemma sum_balanced_eq (m D : ℕ) (hm : 0 < m) :
+    ∑ i : Fin m, (if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ) = D := by
+  have hr : D % m < m := Nat.mod_lt _ hm
+  have hpoint : ∀ i : Fin m,
+      (if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ)
+        = D / m + (if (i:ℕ) < D % m then (1:ℕ) else 0) := by
+    intro i
+    by_cases h : (i:ℕ) < D % m <;> simp [h]
+  have hboole : (∑ i : Fin m, (if (i:ℕ) < D % m then (1:ℕ) else 0)) = D % m := by
+    have hmem : ∀ i ∈ (Finset.univ : Finset (Fin m)),
+        (if (i:ℕ) < D % m then (1:ℕ) else 0)
+          = (if i ∈ Finset.univ.filter (fun i : Fin m => (i:ℕ) < D % m)
+              then (1:ℕ) else 0) := by
+      intro i _
+      by_cases h : (i:ℕ) < D % m <;> simp [h]
+    rw [Finset.sum_congr rfl hmem,
+        ← Finset.card_eq_sum_ite (Finset.filter_subset _ _)]
+    exact card_fin_lt m (D % m) hr
+  have h1 : ∑ i : Fin m, (D / m + (if (i:ℕ) < D % m then (1:ℕ) else 0))
+      = m * (D / m) + D % m := by
+    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+        Fintype.card_fin, hboole]
+    simp
+  rw [Finset.sum_congr rfl (fun i _ => hpoint i), h1, Nat.div_add_mod D m]
+
+/-- **The balanced vector attains the simplex minimum**: its positive-part
+sum about `D/m` is exactly `r(m-r)/m`. -/
+lemma sum_posPart_balanced (m D : ℕ) (hm : 0 < m) :
+    ∑ i : Fin m, posPart ((D : Rat) / m)
+      (((if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ)) : Rat)
+    = (((D % m : ℕ) : Rat) * ((m : Rat) - ((D % m : ℕ) : Rat))) / (m : Rat) := by
+  have hr : D % m < m := Nat.mod_lt _ hm
+  have hmR : (m : Rat) ≠ 0 := by exact_mod_cast hm.ne'
+  have hDc : (D : Rat)
+      = (m : Rat) * ((D / m : ℕ) : Rat) + ((D % m : ℕ) : Rat) := by
+    exact_mod_cast (Nat.div_add_mod D m).symm
+  have hsplit : (D : Rat) / m
+      = ((D / m : ℕ) : Rat) + ((D % m : ℕ) : Rat) / (m : Rat) := by
+    rw [hDc]; field_simp
+  have hpw : ∀ i : Fin m,
+      posPart ((D : Rat) / m)
+        (((if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ)) : Rat)
+        = (if (i:ℕ) < D % m
+            then ((m : Rat) - ((D % m : ℕ) : Rat)) / (m : Rat)
+            else 0) := by
+    intro i
+    by_cases h : (i:ℕ) < D % m
+    · -- Heavy coordinate: `posPart (D/m) (D/m + 1) = (m - r)/m`.
+      have h1 : ((if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ) : Rat)
+          = (((D / m + 1 : ℕ)) : Rat) := by simp [h]
+      rw [h1]
+      have heq : (((D / m + 1 : ℕ)) : Rat) - (D : Rat) / m
+          = ((m : Rat) - ((D % m : ℕ) : Rat)) / (m : Rat) := by
+        rw [hsplit]; push_cast; field_simp; ring
+      have hnn : 0 ≤ (((D / m + 1 : ℕ)) : Rat) - (D : Rat) / m := by
+        rw [heq]
+        apply div_nonneg
+        · have h2 : ((D % m : ℕ) : Rat) ≤ (m : Rat) := by
+            exact_mod_cast Nat.le_of_lt hr
+          linarith
+        · exact_mod_cast hm.le
+      rw [posPart, max_eq_right hnn, heq]
+      simp [h]
+    · -- Light coordinate: `posPart (D/m) (D/m) = 0`.
+      have h1 : ((if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ) : Rat)
+          = (((D / m : ℕ)) : Rat) := by simp [h]
+      rw [h1]
+      have heq : (((D / m : ℕ)) : Rat) - (D : Rat) / m
+          = -(((D % m : ℕ) : Rat) / (m : Rat)) := by rw [hsplit]; ring
+      have hnn : -(((D % m : ℕ) : Rat) / (m : Rat)) ≤ 0 := by
+        have h2 : (0 : Rat)
+            ≤ ((D % m : ℕ) : Rat) / (m : Rat) := by positivity
+        linarith
+      rw [posPart, heq, max_eq_left hnn]
+      simp [h]
+  have hboole : (∑ i : Fin m, (if (i:ℕ) < D % m then (1:ℕ) else 0)) = D % m := by
+    have hmem : ∀ i ∈ (Finset.univ : Finset (Fin m)),
+        (if (i:ℕ) < D % m then (1:ℕ) else 0)
+          = (if i ∈ Finset.univ.filter (fun i : Fin m => (i:ℕ) < D % m)
+              then (1:ℕ) else 0) := by
+      intro i _
+      by_cases h : (i:ℕ) < D % m <;> simp [h]
+    rw [Finset.sum_congr rfl hmem,
+        ← Finset.card_eq_sum_ite (Finset.filter_subset _ _)]
+    exact card_fin_lt m (D % m) hr
+  have hbooleR : (∑ i : Fin m, (if (i:ℕ) < D % m then (1:Rat) else 0))
+      = ((D % m : ℕ) : Rat) := by
+    have hpoint : ∀ i ∈ (Finset.univ : Finset (Fin m)),
+        (if (i:ℕ) < D % m then (1:Rat) else 0)
+          = ((if (i:ℕ) < D % m then (1:ℕ) else (0:ℕ) : ℕ) : Rat) := by
+      intro i _
+      by_cases h : (i:ℕ) < D % m <;> simp [h]
+    rw [Finset.sum_congr rfl hpoint, ← Nat.cast_sum, hboole]
+  calc ∑ i : Fin m, posPart ((D : Rat) / m)
+        (((if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ)) : Rat)
+      = ∑ i : Fin m, (if (i:ℕ) < D % m
+          then ((m : Rat) - ((D % m : ℕ) : Rat)) / (m : Rat)
+          else 0) := Finset.sum_congr rfl (fun i _ => hpw i)
+    _ = (∑ i : Fin m, (if (i:ℕ) < D % m then (1:Rat) else 0))
+          * (((m : Rat) - ((D % m : ℕ) : Rat)) / (m : Rat)) := by
+          rw [Finset.sum_mul]
+          apply Finset.sum_congr rfl
+          intro i _
+          by_cases h : (i:ℕ) < D % m <;> simp [h]
+    _ = (((D % m : ℕ) : Rat) * ((m : Rat) - ((D % m : ℕ) : Rat))) / (m : Rat) := by
+          rw [hbooleR]
+          ring
+
 /-- **Dyadic-granularity TV lower bound.** Any law on a space of `m`
 points whose masses are integer multiples of `1/D` is at total variation
 distance at least `r(m-r)/(mD)` from uniform, where `r = D mod m`.
@@ -398,19 +536,9 @@ theorem tv_ge_of_masses_dyadic (mu : Dist alpha) (D : ℕ) (hD : 0 < D)
       = (1 / (D : Rat))
         * max (0 : Rat) ((k x : Rat) - (D : Rat) / Fintype.card alpha) := by
     intro x
-    rw [hk, mass_uniformDist]
-    have heq : (k x : Rat) / D - (Fintype.card alpha : Rat)⁻¹
-        = (1 / (D : Rat))
-          * ((k x : Rat) - (D : Rat) / Fintype.card alpha) := by
-      field_simp
-    rw [heq]
-    rcases le_total 0 ((k x : Rat) - (D : Rat) / Fintype.card alpha)
-        with hy | hy
-    · rw [max_eq_right (mul_nonneg (by positivity) hy), max_eq_right hy]
-    · have h1 : (1 / (D : Rat))
-          * ((k x : Rat) - (D : Rat) / Fintype.card alpha) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith)
-      rw [max_eq_left h1, max_eq_left (by linarith), mul_zero]
+    rw [hk, mass_uniformDist,
+        max_zero_div_sub_inv (k x) D (Fintype.card alpha) hD hm]
+    rfl
   -- Transport the index set to `Fin (card alpha)` for the simplex bound.
   have htrans : ∑ x, max (0 : Rat)
         ((k x : Rat) - (D : Rat) / Fintype.card alpha)
@@ -466,6 +594,57 @@ theorem tv_ge_of_masses_dyadic (mu : Dist alpha) (D : ℕ) (hD : 0 < D)
           * ((Fintype.card alpha : Rat) - ((D % Fintype.card alpha : ℕ) : Rat)))
         / ((Fintype.card alpha : Rat) * D) := by
           field_simp
+
+/-- **The dyadic bound is sharp.** For every nonzero outcome count `m`
+and denominator `D` there is a law on `Fin m` whose masses are integer
+multiples of `1/D` and whose total variation distance from uniform is
+*exactly* `r(m-r)/(mD)`, `r = D % m`: the balanced mass vector with `r`
+heavy coordinates `D/m + 1` and `m - r` light coordinates `D/m`.
+Together with `tv_ge_of_masses_dyadic` this identifies the dyadic-
+granularity TV distance to uniform as an equality. -/
+theorem dyadic_bound_is_tight (m D : ℕ) [NeZero m] (hD : 0 < D) :
+    ∃ mu : Dist (Fin m), (∀ x, ∃ k : ℕ, mass mu x = (k : Rat) / D)
+      ∧ tv mu (uniformDist (Fin m))
+        = (((D % m : ℕ) : Rat) * ((m : Rat) - ((D % m : ℕ) : Rat)))
+          / ((m : Rat) * D) := by
+  classical
+  have hm : 0 < m := Nat.pos_of_neZero m
+  set f : Fin m → Rat := fun i =>
+    (((if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ)) : Rat) / D
+  have hnonneg : ∀ i : Fin m, 0 ≤ f i := by
+    intro i
+    show 0 ≤ (((if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ)) : Rat) / D
+    positivity
+  have htotal : ∑ i, f i = 1 := by
+    show ∑ i : Fin m,
+        (((if (i:ℕ) < D % m then D / m + 1 else D / m : ℕ)) : Rat) / D = 1
+    rw [← Finset.sum_div, ← Nat.cast_sum, sum_balanced_eq m D hm]
+    exact div_self (by exact_mod_cast hD.ne')
+  set mu : Dist (Fin m) := Dist.ofFun f hnonneg htotal
+  refine ⟨mu, ?_, ?_⟩
+  · intro x
+    exact ⟨if (x:ℕ) < D % m then D / m + 1 else D / m,
+      Dist.mass_ofFun f hnonneg htotal x⟩
+  · have hpw : ∀ x : Fin m,
+        max (0 : Rat) (mass mu x - mass (uniformDist (Fin m)) x)
+          = (1 / (D : Rat))
+            * posPart ((D : Rat) / m)
+              (((if (x:ℕ) < D % m then D / m + 1 else D / m : ℕ)) : Rat) := by
+      intro x
+      rw [mass_uniformDist, Fintype.card_fin]
+      show max (0 : Rat)
+          ((((if (x:ℕ) < D % m then D / m + 1 else D / m : ℕ)) : Rat) / D
+            - (m : Rat)⁻¹)
+        = (1 / (D : Rat))
+          * posPart ((D : Rat) / m)
+            (((if (x:ℕ) < D % m then D / m + 1 else D / m : ℕ)) : Rat)
+      exact max_zero_div_sub_inv
+        (if (x:ℕ) < D % m then D / m + 1 else D / m) D m hD hm
+    rw [tv_eq_sum_max mu (uniformDist (Fin m)) (sum_mass mu)
+        (sum_mass (uniformDist (Fin m))),
+        Finset.sum_congr rfl (fun x _ => hpw x), ← Finset.mul_sum,
+        sum_posPart_balanced m D hm]
+    ring
 
 end HumanTime
 end Shufflemath
