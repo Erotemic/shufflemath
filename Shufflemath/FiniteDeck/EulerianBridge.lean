@@ -619,6 +619,61 @@ theorem tv_pullLaw_uniform_range (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
       (Finset.sum_range (f := fun d => (semanticDescentCount n d : Rat) * |(n.factorial : Rat) * (Nat.choose (a + n - 1 - d) n : Rat) - (a ^ n : Rat)|)).symm] at h
   exact h
 
+/-- The semantic exact-TV identity for the GSR rank law itself (the law whose
+inversion-pushforward is `pullLaw`; both have the same descent-class mass
+multiset, and `pullLaw_mass`/`gsrPermutationLaw_mass` differ only by the
+`σ ↦ σ.symm` reindexing of `descentCount`). -/
+theorem tv_gsrPermutationLaw_uniform (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
+    Dist.tv (PermutationLaw.gsrPermutationLaw n a ha hn) (GSR.uniformDist (Equiv.Perm (Fin n))) =
+      (∑ j : Fin n, (semanticDescentCount n j.val : Rat) * |(n.factorial : Rat) * (Nat.choose (a + n - 1 - j.val) n : Rat) - (a ^ n : Rat)|) /
+        (2 * (n.factorial : Rat) * (a ^ n : Rat)) := by
+  have hmtp : ∀ p : Equiv.Perm (Fin n), Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) p =
+      (Nat.choose (a + n - 1 - descentCount n p.symm) n : Rat) / (a ^ n) := by
+    intro p; exact gsrPermutationLaw_mass n a ha hn p
+  have hmup : ∀ p : Equiv.Perm (Fin n), Dist.mass (GSR.uniformDist (Equiv.Perm (Fin n))) p = (n.factorial : Rat)⁻¹ := by
+    intro p
+    rw [GSR.mass_uniformDist]
+    have hcard : Fintype.card (Equiv.Perm (Fin n)) = n.factorial := by simp [Fintype.card_perm]
+    rw [hcard]
+  have habs : ∀ d : Nat, |(Nat.choose (a + n - 1 - d) n : Rat) / (a ^ n) - (n.factorial : Rat)⁻¹| =
+      |(n.factorial : Rat) * (Nat.choose (a + n - 1 - d) n : Rat) - (a ^ n : Rat)| / ((n.factorial : Rat) * (a ^ n : Rat)) := by
+    intro d
+    have hnum : (Nat.choose (a + n - 1 - d) n : Rat) / (a ^ n) - (n.factorial : Rat)⁻¹ =
+        ((n.factorial : Rat) * (Nat.choose (a + n - 1 - d) n : Rat) - (a ^ n : Rat)) / ((n.factorial : Rat) * (a ^ n : Rat)) := by
+      field_simp
+    rw [hnum, abs_div, abs_of_pos (by positivity : (0 : Rat) < (n.factorial : Rat) * (a ^ n : Rat))]
+  have hgroup : ∑ p : Equiv.Perm (Fin n),
+      |(n.factorial : Rat) * (Nat.choose (a + n - 1 - descentCount n p.symm) n : Rat) - (a ^ n : Rat)| =
+      ∑ j : Fin n, (semanticDescentCount n j.val : Rat) * |(n.factorial : Rat) * (Nat.choose (a + n - 1 - j.val) n : Rat) - (a ^ n : Rat)| := by
+    classical
+    have key := sum_fiber_constant_rat (fun σ : Equiv.Perm (Fin n) => descentCountF n hn σ.symm)
+      (fun j : Fin n => |(n.factorial : Rat) * (Nat.choose (a + n - 1 - j.val) n : Rat) - (a ^ n : Rat)|)
+    rw [show (fun σ : Equiv.Perm (Fin n) => |(n.factorial : Rat) * (Nat.choose (a + n - 1 - ↑(descentCountF n hn σ.symm)) n : Rat) - (a ^ n : Rat)|) =
+        (fun p : Equiv.Perm (Fin n) => |(n.factorial : Rat) * (Nat.choose (a + n - 1 - descentCount n p.symm) n : Rat) - (a ^ n : Rat)|) from rfl] at key
+    rw [key]
+    apply Finset.sum_congr rfl
+    intro j _
+    symm
+    have hsub : {σ : Equiv.Perm (Fin n) // descentCountF n hn σ.symm = j} ≃
+        {p : Equiv.Perm (Fin n) // descentCount n p = j.val} :=
+      { toFun := fun x => ⟨x.val.symm, Fin.ext_iff.mp x.2⟩
+        invFun := fun x => ⟨x.val.symm, Fin.ext x.2⟩
+        left_inv := fun x => Subtype.ext (Equiv.symm_symm x.val)
+        right_inv := fun x => Subtype.ext (Equiv.symm_symm x.val) }
+    rw [Fintype.card_congr hsub]
+    simp [semanticDescentCount]
+  unfold Dist.tv vectorTV
+  simp only [hmtp, hmup]
+  have hsimp : ∑ p : Equiv.Perm (Fin n),
+      |(Nat.choose (a + n - 1 - descentCount n p.symm) n : Rat) / (a ^ n) - (n.factorial : Rat)⁻¹| =
+      ∑ p : Equiv.Perm (Fin n),
+        |(n.factorial : Rat) * (Nat.choose (a + n - 1 - descentCount n p.symm) n : Rat) - (a ^ n : Rat)| / ((n.factorial : Rat) * (a ^ n : Rat)) := by
+    apply Finset.sum_congr rfl
+    intro p _
+    exact habs (descentCount n p.symm)
+  rw [hsimp, ← Finset.sum_div, hgroup]
+  field_simp
+
 /-- The E.4 exact-TV bridge: the executable scalar TV equals the Law-level TV. -/
 theorem localTV_eq_tv_pullLaw (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
     (localTVNum n a : Rat) / localTVDen n a =

@@ -287,3 +287,22 @@ global support lower bound 76 riffles / 228 s.
   label law, numerically verified; the `t ≥ 2` pointwise correspondence
   remains open — naive accumulated-label packings are numerically
   falsified, see above). No sorry, no new axioms.
+- 2026-12-16 — **Law-level t=1 correspondence to production `Dist.tv`**
+  (`Shufflemath/FiniteDeck/SingleRiffleLaw.lean`, in the aggregator; plus
+  `tv_gsrPermutationLaw_uniform` in `EulerianBridge.lean`):
+  `singleRiffleLaw s` (uniform-word-law pushforward through `wordDestEquiv`)
+  equals `PermutationLaw.gsrPermutationLaw s 2` as distributions — the label
+  map `wordLabel` is the pointwise `Bool ≃ Fin 2` bijection
+  (`Equiv.piCongrRight`, uniform-preserving via `map_bijective_uniformDist`),
+  and the maps agree pointwise by `word_single_pass_eq_rankEquiv`.
+  `tv_gsrPermutationLaw_uniform` gives the exact semantic TV of the GSR rank
+  law itself (descent-class masses grouped through `σ ↦ σ.symm`, the
+  inversion companion of `tv_pullLaw_uniform`). Chaining both with
+  `localTV_eq_tv_pullLaw` yields, for every `0 < s`,
+  `Dist.tv (singleRiffleLaw s) uniform = localTVNum s 2 / localTVDen s 2`,
+  and the numeric instance `tv_singleRiffleLaw_four : ... = 1/2`
+  (`localTVNum 4 2 = 384`, `localTVDen 4 2 = 768`, both `by decide`;
+  matches the hand-computed fiber masses 104+88+176+16). The one-riffle
+  word law is now tied end-to-end to the executable scalar bridge with no
+  sorry and no new axioms; `t ≥ 2` pointwise correspondence remains the
+  open content.
