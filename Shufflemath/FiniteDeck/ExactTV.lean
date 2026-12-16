@@ -124,6 +124,30 @@ theorem localTVNum_two_one : localTVNum 2 1 = 2 := by decide
 theorem productTVNum_2_3 : productTVNum 2 3 2 3 = 816 := by decide
 theorem productTVDen_2_3 : productTVDen 2 3 2 3 = 2592 := by decide
 
+/-! ### Scalable large-`a` pins via the `descFactorial` closed form
+
+`Nat.choose` unfolds to Pascal recursion, so plain kernel `decide` cannot
+evaluate `Nat.choose (a + n - 1 - d) n` once the first argument passes the
+recursion-depth budget (e.g. `a = 2048`).  Rewriting each fiber through
+`Nat.choose_eq_descFactorial_div_factorial` turns it into a depth-`n` product
+of GMP literals; the remaining scalars (Eulerian rows, `Finset.sum`, powers,
+`max`/`min`) are all kernel-cheap.  These are the large-deck exact-TV
+numerators of the Eulerian route: `localTVNum 4 2048` is the kernel-verified
+numerator matching `dev4_law11` in `ExactPassTV.lean`, and the two `N = 6`
+rows are the independent large-`a` checks. -/
+
+theorem localTVNum_4_2048 : localTVNum 4 2048 = 481036271616 := by
+  simp only [localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  decide
+
+theorem localTVNum_6_256 : localTVNum 6 256 = 3153283586887680 := by
+  simp only [localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  decide
+
+theorem localTVNum_6_2048 : localTVNum 6 2048 = 103330530579849707520 := by
+  simp only [localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  decide
+
 /-!
 ## E.2 planning primitives: cumulative required-increase masks
 

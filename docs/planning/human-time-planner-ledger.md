@@ -256,3 +256,20 @@ global support lower bound 76 riffles / 228 s.
   preserved — structural mass conservation for every pass and deck size, no
   enumeration, no sorry/new axioms. This is the structural foundation the
   t-pass Eulerian correspondence (Task 3) can build on.
+- 2026-12-16 — **Scalable exact-TV pins for large label alphabets**
+  (`ExactTV.lean`, regression section): `Nat.choose` unfolds to Pascal
+  recursion, so plain kernel `decide` cannot evaluate fibers
+  `choose(a+n-1-d, n)` past the recursion-depth budget (fails at
+  `choose 2053 6`). Rewriting each fiber through Mathlib's
+  `Nat.choose_eq_descFactorial_div_factorial` turns it into a depth-`n`
+  product of GMP literals, after which every remaining scalar (Eulerian
+  rows, `Finset.sum`, powers) is kernel-cheap: `localTVNum 4 2048 =
+  481036271616`, `localTVNum 6 256 = 3153283586887680`,
+  `localTVNum 6 2048 = 103330530579849707520` all compile by
+  `simp only [localTVNum, labelFiberNum,
+  Nat.choose_eq_descFactorial_div_factorial]` + `decide` in seconds,
+  independently re-verified against a closed-form Eulerian-number Python
+  computation. This is the scalable route the directive asked for:
+  polynomially many arithmetic operations instead of per-word enumeration;
+  the word-law→Eulerian correspondence theorem remains the open Lean
+  content (documented in the previous entry).
