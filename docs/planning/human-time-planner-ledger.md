@@ -751,3 +751,28 @@ one-transposition coupling route via `tv_maps_le_mismatch` remains for
 kernels without a clean uniform component.  No sorry, no new axioms;
 `lake build Shufflemath` quiet (zero new warnings); gate
 `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
+
+**Final D1 assembly, `min (1, (N-1) * s)` (2026-12-17, third increment)**
+(`Shufflemath/UniformAveraging.lean`, now importing
+`FiniteDeck.TranspositionDistance`) — the scaffold's headline full-deck
+upper bound, assembled from the three track pieces:
+`FiniteDeck.aShuffleKernel_tv_run_pointMass_le_min`: given an adjacent-pair
+bound `s` (any two decks `w`, `w * τ` with `τ.IsSwap` have `t`-step laws
+within `s`),
+
+`TV(ρ_x, U) <= min 1 ((N - 1) * s)`.
+
+Proof: the chain bound `TV(ρ_x, ρ_y) <= (N-1) * s` for every `y` via
+`exists_swap_chain` (`k <= N - 1` transposition steps), `tv_le_sum_chain`
+(telescoping), and the per-step adjacent bound; then averaging against the
+stationary uniform (`aShuffleKernel_tv_run_pointMass_le_avg`), sum
+estimation with `Fintype.card (Deck N) = N!`, and `le_min` with
+`Dist.tv_le_one` for the `min`.  With
+`aShuffleKernel_tv_pair_run_le_pow` supplying `s = (1 - α)^t` for all pairs,
+the a-shuffle track is closed end-to-end in Lean; the assembly's value is
+for kernels whose coupling only bounds adjacent pairs (finite GSR batch
+kernels via the pair-survival DP, where `s` is the DP survival maximum --
+matching `deterministic_routing`'s `bound(t) = (n-1)(1-q)^t` in
+`dev/human_shuffle_planner/reference.py`).  No sorry, no new axioms;
+`lake build Shufflemath` quiet (zero new warnings); gate
+`./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).

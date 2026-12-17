@@ -10,6 +10,8 @@ public import Shufflemath.GSR
 
 public import Shufflemath.FiniteDeck.UniformComponent
 
+public import Shufflemath.FiniteDeck.TranspositionDistance
+
 /-!
 # Uniform averaging against a stationary law (§D2 coupling track)
 
@@ -37,7 +39,9 @@ at the fair a-shuffle kernel on `Deck N`, with `card (Deck N) = N!`.
 Combined with the transposition chain (`TranspositionDistance`) and the
 one-transposition coupling inequality, this yields
 `TV(δ_d H_seq, U) ≤ min (1, (N-1) * s)` once the per-step bound `s` is
-established for decks one transposition apart.
+established for decks one transposition apart -- the assembly is
+`FiniteDeck.aShuffleKernel_tv_run_pointMass_le_min` below, which takes the
+adjacent-pair bound `s` as a hypothesis and produces the `min` form.
 -/
 
 @[expose] public section
@@ -166,6 +170,95 @@ theorem aShuffleKernel_tv_run_pointMass_le_avg (N a : Nat) (hn : 0 < N) (ha : N 
     aShuffleKernel_preserves_uniform
   rw [hcard] at h
   exact h
+
+/-- **Final D1 assembly: `min (1, (N-1) * s)`.**  If the `t`-step laws of any
+two decks differing by one transposition are within `s` in total variation,
+then the `t`-step a-shuffle law from any single deck is within `min (1,
+(N-1) * s)` of the uniform law.  The proof is the scaffold's D1 chain:
+averaging against the stationary uniform (`aShuffleKernel_tv_run_pointMass_le_avg`),
+a transposition chain of length at most `N - 1` from `x` to each `y`
+(`exists_swap_chain`), telescoping along the chain (`tv_le_sum_chain`), and
+the trivial `TV <= 1` for the `min`.
+
+For the fair a-shuffle, `FiniteDeck.aShuffleKernel_tv_pair_run_le_pow`
+supplies such an `s` for **all** pairs (with `s = (1 - α)^t`, recovering
+`TV(ρ_x, U) <= (1 - α)^t`); the value of this assembly is for kernels where
+the coupling only bounds adjacent pairs -- e.g. finite GSR batch kernels via
+the pair-survival DP, where `s` is the DP's survival maximum. -/
+theorem aShuffleKernel_tv_run_pointMass_le_min {N a : Nat} (hn : 0 < N)
+    (ha : N ≤ a) (x : Deck N) (t : Nat) (s : Rat) (hs : 0 ≤ s)
+    (hpair : ∀ (w τ : Deck N), τ.IsSwap →
+      Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t (Dist.pointMass w))
+        (FiniteKernel.run (aShuffleKernel N a hn ha) t (Dist.pointMass (w * τ))) ≤ s) :
+    Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t (Dist.pointMass x))
+        (GSR.uniformDist (Deck N))
+      ≤ min 1 (((N - 1 : Nat) : Rat) * s) := by
+  have hne : (Nat.factorial N : Rat) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero N)
+  -- Chain bound: for every `y`, `TV(ρ_x, ρ_y) <= (N - 1) * s`.
+  have hchain (y : Deck N) :
+      Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t (Dist.pointMass x))
+          (FiniteKernel.run (aShuffleKernel N a hn ha) t (Dist.pointMass y))
+        ≤ ((N - 1 : Nat) : Rat) * s := by
+    obtain ⟨k, z, hkle, hz0, hzend, hzstep⟩ := exists_swap_chain N x y
+    have hstep (i : Fin k) :
+        Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t
+            (Dist.pointMass (z i.castSucc)))
+          (FiniteKernel.run (aShuffleKernel N a hn ha) t
+            (Dist.pointMass (z i.succ))) ≤ s := by
+      obtain ⟨τ, hτ, hzeq⟩ := hzstep i
+      rw [hzeq]
+      exact hpair _ τ hτ
+    have htele :
+        Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t
+            (Dist.pointMass (z 0)))
+          (FiniteKernel.run (aShuffleKernel N a hn ha) t
+            (Dist.pointMass (z (Fin.last k))))
+      ≤ ∑ i : Fin k,
+          Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t
+              (Dist.pointMass (z i.castSucc)))
+            (FiniteKernel.run (aShuffleKernel N a hn ha) t
+              (Dist.pointMass (z i.succ))) :=
+      tv_le_sum_chain k (fun i => FiniteKernel.run (aShuffleKernel N a hn ha) t
+        (Dist.pointMass (z i)))
+    rw [hz0, hzend] at htele
+    calc Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t
+          (Dist.pointMass x))
+          (FiniteKernel.run (aShuffleKernel N a hn ha) t (Dist.pointMass y))
+        ≤ ∑ i : Fin k,
+            Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t
+                (Dist.pointMass (z i.castSucc)))
+              (FiniteKernel.run (aShuffleKernel N a hn ha) t
+                (Dist.pointMass (z i.succ))) := htele
+      _ ≤ ∑ i : Fin k, s := Finset.sum_le_sum (fun i _ => hstep i)
+      _ = (k : Rat) * s := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      _ ≤ ((N - 1 : Nat) : Rat) * s :=
+          mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hkle) hs
+  -- Average over all starts.
+  have havg := aShuffleKernel_tv_run_pointMass_le_avg N a hn ha x t
+  have hmain : Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t
+        (Dist.pointMass x)) (GSR.uniformDist (Deck N))
+      ≤ ((N - 1 : Nat) : Rat) * s := by
+    calc Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t
+          (Dist.pointMass x)) (GSR.uniformDist (Deck N))
+        ≤ (Nat.factorial N : Rat)⁻¹
+          * ∑ y : Deck N,
+            Dist.tv (FiniteKernel.run (aShuffleKernel N a hn ha) t
+                (Dist.pointMass x))
+              (FiniteKernel.run (aShuffleKernel N a hn ha) t
+                (Dist.pointMass y)) := havg
+      _ ≤ (Nat.factorial N : Rat)⁻¹
+          * ∑ y : Deck N, ((N - 1 : Nat) : Rat) * s := by
+          refine mul_le_mul_of_nonneg_left
+            (Finset.sum_le_sum (fun y _ => hchain y)) ?_
+          exact inv_nonneg.mpr (Nat.cast_nonneg _)
+      _ = ((N - 1 : Nat) : Rat) * s := by
+          rw [Finset.sum_const, Finset.card_univ,
+            show Fintype.card (Deck N) = Nat.factorial N from by
+              rw [Fintype.card_perm, Fintype.card_fin],
+            nsmul_eq_mul, inv_mul_cancel_left₀ hne]
+  exact le_min (Dist.tv_le_one _ _) hmain
 
 end FiniteDeck
 
