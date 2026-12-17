@@ -832,7 +832,13 @@ instances + the n=6 (2,2,2) r=2 negative control: `tv(1) = 41/45 >
 comparable (each stops at its own granularity below eps); the seconds
 comparison is the pointwise-tighter argument. `check_reference.py` passes
 with the all-pairs line; 58 tests across planner/routing/calibration files
-pass. No Lean changes in this increment. Evidence:
+pass. No Lean changes in this increment. **Structural reading of the
+transient:** the `t=1` violations show the event-analysis `q` is NOT a
+uniform per-macro coalescence floor for the worst starting pair (the D2
+coupled-pair DP still obeys `s_max <= (1-q)^t` at those horizons), so the
+chain-free rate cannot be proved by any single-macro coupling argument; if
+it holds for `t >= t_0` (measured: `t_0 = 2` at every instance checked),
+any proof must use a multi-macro mechanism. Evidence:
 `docs/planning/matrix-results/2026-12-17/plan-n500-allpairs-e1000.json`
 (121476 s) and `plan-n500-allpairs-e100.json` (81456 s), each with the
 replayable action list and the exact rational TV bound.
