@@ -333,3 +333,34 @@ global support lower bound 76 riffles / 228 s.
   481036271616` deviation of `ExactPassTV`. No sorry, no new axioms. The
   Eulerian route the operator prioritized is now complete for all `t`:
   exact TV of `t` riffles on any deck, closed form, no enumeration.
+- 2026-12-16 — **Kernel-verified pass-count minimality for the
+  single-pile riffle** (`Shufflemath/FiniteDeck/RifflePassOptimality.lean`,
+  in the aggregator). The oracle-verified pass counts of the H4 incumbent
+  row are now Lean theorems about the convolution law. Two structural
+  ingredients, both deck-size-free and noise-law-free:
+  **Haar stationarity** `conv_uniformDist_right : conv U W = U` for any law
+  `W` (via `convAsApply`, the uniform row mass, the kernel row mass
+  `mass (K W j) z = mass W (j⁻¹ * z)`, and a left-translation fiber
+  bijection `Finset.sum_bij`), and **uniform-target contraction**
+  `tv_conv_right_uniform_le : tv (conv P W) U ≤ tv P U` for any preceding
+  law (rewrite the target as `conv U W`, then the unconditional
+  `Dist.kernel_contraction` of the permutation-action kernel). Induction on
+  the pass count gives antitonicity `tv_powConv_singleRiffleLaw_antitone_of_le`
+  and its executable-scalar form `rifflePassTV_antitone`. The minimality
+  predicate `riffleMinPasses s t eps` is discharged from two boundary
+  scalars by `riffleMinPasses_of_boundary` (antitonicity propagates the
+  `t-1` failure to every smaller pass count). Three new large-`a` pins in
+  `ExactTV` (descFactorial closed form, kernel `decide`):
+  `localTVNum_6_128 = 98529259898880`, `localTVNum_6_1024 =
+  3229073524010926080`, `localTVNum_4_1024 = 60129509376`. Headlines:
+  `riffleMinPasses_six_eps100 : riffleMinPasses 6 8 (1/100)` (TV(8) =
+  0.0077797 ≤ 1/100 < TV(7) = 0.015558), `riffleMinPasses_six_eps1000 :
+  riffleMinPasses 6 11 (1/1000)` (TV(11) = 0.00097249, TV(10) = 0.0019450),
+  `riffleMinPasses_four_eps1000 : riffleMinPasses 4 11 (1/1000)` (TV(11) =
+  2446677/2^32 = 0.00056966, TV(10) = 0.0011393) — matching the oracle
+  pass counts and the operator's independently-evaluated production-law
+  values. This upgrades the H4 note that the s=6 8-pass deviation was
+  "kernel-infeasible with the flat gather representation, oracle-verified
+  only": through the Eulerian descFactorial route the boundary numerators
+  are kernel-cheap, so minimality itself is kernel-verified. No sorry, no
+  new axioms.

@@ -148,6 +148,25 @@ theorem localTVNum_6_2048 : localTVNum 6 2048 = 103330530579849707520 := by
   simp only [localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide
 
+/-! ### Boundary pass counts for the pass-minimality statements
+
+The three pins below are the `2^(t-1)` numerators of the minimal-pass instances
+in `RifflePassOptimality.lean`: the exact `a = 128` (7 passes) and `a = 1024`
+(10 passes) deviations that place each headline threshold strictly between two
+pass counts. -/
+
+theorem localTVNum_6_128 : localTVNum 6 128 = 98529259898880 := by
+  simp only [localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  decide
+
+theorem localTVNum_6_1024 : localTVNum 6 1024 = 3229073524010926080 := by
+  simp only [localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  decide
+
+theorem localTVNum_4_1024 : localTVNum 4 1024 = 60129509376 := by
+  simp only [localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  decide
+
 /-!
 ## E.2 planning primitives: cumulative required-increase masks
 
