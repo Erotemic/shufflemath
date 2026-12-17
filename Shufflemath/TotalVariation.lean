@@ -1587,6 +1587,29 @@ theorem mixtureTV_le {σ β : Type*} [DecidableEq σ] [DecidableEq β] (μ : Dis
           kernel_apply_lipschitz (FiniteKernel.run K n mu) (FiniteKernel.run K n nu) K
         _ ≤ tvFinsupp mu nu := ih mu nu
 
+  /-- **Geometric decay from a one-step contraction against a fixed law.**
+      If pushing *every* law through `K` brings it `q`-closer to `ν` in total
+      variation, then `t` steps bring it `q^t`-closer.  This factors the
+      iteration induction out of concrete contraction arguments (it is used by
+      the uniform-component contraction in `FiniteDeck.UniformContraction`)
+      and applies to any kernel with a certified one-step contraction toward a
+      fixed law. -/
+  theorem run_tv_le_pow_of_one_step_contraction {α : Type*} [Fintype α] [DecidableEq α]
+      (K : FiniteKernel α α) (ν : Dist α) (q : Rat) (hq : 0 ≤ q)
+      (h : ∀ μ : Dist α, Dist.tv (FiniteKernel.apply μ K) ν ≤ q * Dist.tv μ ν)
+      (t : Nat) (μ : Dist α) :
+      Dist.tv (FiniteKernel.run K t μ) ν ≤ q ^ t * Dist.tv μ ν := by
+    induction t with
+    | zero =>
+      rw [FiniteKernel.run_compPow, FiniteKernel.compPow_zero, FiniteKernel.apply_id_left,
+        pow_zero, one_mul]
+    | succ t ih =>
+      rw [FiniteKernel.run_succ]
+      calc Dist.tv (FiniteKernel.apply (FiniteKernel.run K t μ) K) ν
+          ≤ q * Dist.tv (FiniteKernel.run K t μ) ν := h _
+        _ ≤ q * (q ^ t * Dist.tv μ ν) := mul_le_mul_of_nonneg_left ih hq
+        _ = q ^ Nat.succ t * Dist.tv μ ν := by rw [Nat.succ_eq_add_one, pow_succ]; ring
+
 end Shufflemath
 
 

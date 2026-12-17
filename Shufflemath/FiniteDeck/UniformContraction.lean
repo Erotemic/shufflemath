@@ -29,8 +29,9 @@ and pushing through a kernel is TV-contractive (`Dist.kernel_contraction`),
 
 `tv (apply μ Q) U ≤ (1 - α) * tv μ U`.
 
-Iterating over the `run` recursion gives the D1 goal shape directly against
-the uniform law:
+Iterating the one-step bound (via the general
+`run_tv_le_pow_of_one_step_contraction` from `TotalVariation`) gives the D1
+goal shape directly against the uniform law:
 
 `tv (run (aShuffleKernel N a) t μ) U ≤ (1 - α)^t * tv μ U`,
 
@@ -133,35 +134,19 @@ theorem tv_apply_aShuffleKernel_le {N a : Nat} (hn2 : 2 ≤ N) (ha : N ≤ a)
 
 /-- **The t-step contraction bound (D1 goal shape, uniform-component route).**
 Running the fair a-shuffle from any law `μ` brings it `(1 - α)^t`-closer to
-the uniform law, where `α = uniformComponentAlpha N a`. -/
+the uniform law, where `α = uniformComponentAlpha N a`.  Instantiation of the
+general `run_tv_le_pow_of_one_step_contraction` at the one-step contraction
+`tv_apply_aShuffleKernel_le`. -/
 theorem aShuffleKernel_tv_run_le_smul {N a : Nat} (hn2 : 2 ≤ N) (ha : N ≤ a)
     (μ : Dist (Deck N)) (t : Nat) :
     Dist.tv (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t μ)
         (GSR.uniformDist (Deck N))
-      ≤ (1 - uniformComponentAlpha N a) ^ t * Dist.tv μ (GSR.uniformDist (Deck N)) := by
-  have hα1 : (0 : Rat) ≤ 1 - uniformComponentAlpha N a :=
-    sub_nonneg.mpr (uniformComponentAlpha_lt_one hn2 ha).le
-  induction t with
-  | zero =>
-    rw [pow_zero, one_mul, FiniteKernel.run_compPow, FiniteKernel.compPow_zero,
-      FiniteKernel.apply_id_left]
-  | succ t ih =>
-    rw [FiniteKernel.run_succ]
-    calc Dist.tv (FiniteKernel.apply
-          (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t μ)
-          (aShuffleKernel N a (by omega) ha)) (GSR.uniformDist (Deck N))
-        ≤ (1 - uniformComponentAlpha N a)
-          * Dist.tv (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t μ)
-            (GSR.uniformDist (Deck N)) :=
-          tv_apply_aShuffleKernel_le hn2 ha _
-      _ ≤ (1 - uniformComponentAlpha N a)
-          * ((1 - uniformComponentAlpha N a) ^ t
-            * Dist.tv μ (GSR.uniformDist (Deck N))) :=
-          mul_le_mul_of_nonneg_left ih hα1
-      _ = (1 - uniformComponentAlpha N a) ^ Nat.succ t
-          * Dist.tv μ (GSR.uniformDist (Deck N)) := by
-          rw [Nat.succ_eq_add_one, pow_succ]
-          ring
+      ≤ (1 - uniformComponentAlpha N a) ^ t * Dist.tv μ (GSR.uniformDist (Deck N)) :=
+  run_tv_le_pow_of_one_step_contraction
+    (aShuffleKernel N a (by omega) ha) (GSR.uniformDist (Deck N))
+    (1 - uniformComponentAlpha N a)
+    (sub_nonneg.mpr (uniformComponentAlpha_lt_one hn2 ha).le)
+    (fun ν => tv_apply_aShuffleKernel_le hn2 ha ν) t μ
 
 /-- **From a single deck.**  The `t`-step a-shuffle law started at any deck
 `x` is at most `(1 - α)^t` from uniform. -/

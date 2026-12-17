@@ -716,8 +716,13 @@ Iterating over `run_succ` gives the D1 goal shape directly against `U` with
 coupling constant `q = α`: `aShuffleKernel_tv_run_le_smul : tv (run Q t μ) U
 <= (1 - α)^t * tv μ U`, and from a single deck
 `aShuffleKernel_tv_run_pointMass_le_pow : TV(ρ_x, U) <= (1 - α)^t`.
-This is the uniform-component route of §D2 Route 2; the scaffold's refined
-pair-survival `q` can only improve the exponent's base, and the
+The iteration is factored into the general library lemma
+`Shufflemath.run_tv_le_pow_of_one_step_contraction` (`TotalVariation.lean`,
+next to `run_nonexpansive`): any kernel with a certified one-step
+contraction `tv (apply μ K) ν <= q * tv μ ν` for **all** `μ` satisfies
+`tv (run K t μ) ν <= q^t * tv μ ν` -- reusable for future physical and GSR
+kernels.  This is the uniform-component route of §D2 Route 2; the scaffold's
+refined pair-survival `q` can only improve the exponent's base, and the
 one-transposition coupling inequality remains the route for kernels without
 a clean uniform component.  No sorry, no new axioms; `lake build Shufflemath`
 quiet (new module zero warnings); gate `./dev/verify_next_phase.sh`
