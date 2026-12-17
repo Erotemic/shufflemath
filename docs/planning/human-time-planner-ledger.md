@@ -655,3 +655,37 @@ increments are the one-transposition coupling inequality (via
 against the stationary uniform. No sorry, no new axioms; `lake build
 Shufflemath` quiet (new module zero warnings); gate
 `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
+
+**Uniform averaging against a stationary law (§D2 coupling track, third
+Lean increment)** (`Shufflemath/UniformAveraging.lean`, new module +
+aggregator import) — the averaging step the scaffold's §D1 closes the chain
+with ("averaging the other start against U, which is stationary"). 
+`Dist.tv_apply_le_sum` is mixture convexity with the reference in the first
+slot, `tv ref (apply μ K) <= ∑ s, μ s * tv ref (K s)`, the mirror of
+`TotalVariation.mixtureTV_le` transported through `tv_eq_tvFinsupp` and
+`Dist.tv_comm`. `FiniteKernel.apply_compPow_eq_of_stationary` iterates
+stationarity: `apply ν K = ν -> apply ν (compPow K n) = ν` (induction over
+`compPow_succ` and `apply_comp`). `tv_run_pointMass_le_sum_avg` is the
+averaging step itself: for any stationary `ν`,
+
+`TV(run K t (δ_x), ν) <= ∑ y, ν y * TV(run K t (δ_x), run K t (δ_y))`,
+
+by rewriting `ν = apply ν (compPow K t)` (stationarity), applying
+first-slot convexity to `K := compPow K t`, and identifying
+`compPow K t y = run K t (δ_y)` via `run_compPow` + `apply_pointMass`.
+`tv_run_pointMass_le_avg_uniform` specializes the weights to
+`GSR.uniformDist` (`mass_uniformDist`: every point mass is
+`(Fintype.card α)⁻¹`), giving the plain average.
+`FiniteDeck.aShuffleKernel_tv_run_pointMass_le_avg` instantiates at the fair
+a-shuffle (`aShuffleKernel_preserves_uniform` supplies stationarity) with
+`Fintype.card (Deck N) = N!` (`Fintype.card_perm`, `Fintype.card_fin`):
+
+`TV(run (aShuffleKernel N a) t (δ_x), U) <= (N!)⁻¹ * ∑ y : Deck N, TV(ρ_x, ρ_y)`.
+
+With `exists_swap_chain` (`<= N - 1` transposition steps) and a
+one-transposition coupling bound `s`, the D1 chain now reduces to
+`TV(δ_d H_seq, U) <= min (1, (N-1) * s)`; the remaining increments are the
+one-transposition coupling inequality (via `tv_maps_le_mismatch` and the
+pair-survival DP), the `q` estimate, and the final assembly. No sorry, no
+new axioms; `lake build Shufflemath` quiet (new module zero warnings); gate
+`./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
