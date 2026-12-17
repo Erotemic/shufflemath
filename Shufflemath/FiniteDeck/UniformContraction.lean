@@ -35,9 +35,15 @@ goal shape directly against the uniform law:
 
 `tv (run (aShuffleKernel N a) t μ) U ≤ (1 - α)^t * tv μ U`,
 
-in particular `≤ (1 - α)^t` from a single-deck start `δ_x`.  This is the
-uniform-component route of §D2 Route 2 with coupling constant `q = α`; the
-scaffold's refined pair-survival `q` can only improve the exponent's base.
+in particular `≤ (1 - α)^t` from a single-deck start `δ_x`.  The same mass
+identity also gives the **pair** bounds through the general
+`tv_apply_pair_eq_of_mass_decomposition` / `tv_pair_run_le_pow_of_mass_decomposition`
+(`TotalVariation`): for any two laws, `tv (apply μ Q) (apply ν Q) =
+(1 - α) * tv (apply μ R) (apply ν R)` (the uniform part cancels in the
+difference), hence `TV(ρ_x, ρ_y) <= (1 - α)^t` for any two decks `x`, `y` --
+no adjacency hypothesis.  This is the uniform-component route of §D2 Route 2
+with coupling constant `q = α`; the scaffold's refined pair-survival `q` can
+only improve the exponent's base.
 -/
 
 @[expose] public section
@@ -82,9 +88,10 @@ theorem mass_aShuffleKernel_uniform_card_inv {N a : Nat} (hn2 : 2 ≤ N) (ha : N
 
 /-- **One-step contraction against the uniform law.**  Pushing any law through
 the a-shuffle brings it `(1 - α)`-closer to uniform: exactly,
-`tv (apply μ Q) U = (1 - α) * tv (apply μ R) U`, and the residual pushforward
-is no further from `U` than `μ` is, by `Dist.kernel_contraction` against the
-stationary `apply U R = U`. -/
+`tv (apply μ Q) U = (1 - α) * tv (apply μ R) U` (via the general pair
+decomposition lemma, with the uniform law as the second input), and the
+residual pushforward is no further from `U` than `μ` is, by
+`Dist.kernel_contraction` against the stationary `apply U R = U`. -/
 theorem tv_apply_aShuffleKernel_le {N a : Nat} (hn2 : 2 ≤ N) (ha : N ≤ a)
     (μ : Dist (Deck N)) :
     Dist.tv (FiniteKernel.apply μ (aShuffleKernel N a (by omega) ha))
@@ -93,44 +100,36 @@ theorem tv_apply_aShuffleKernel_le {N a : Nat} (hn2 : 2 ≤ N) (ha : N ≤ a)
         * Dist.tv μ (GSR.uniformDist (Deck N)) := by
   have hα1 : (0 : Rat) ≤ 1 - uniformComponentAlpha N a :=
     sub_nonneg.mpr (uniformComponentAlpha_lt_one hn2 ha).le
-  have hU (σ : Deck N) :
-      Dist.mass (GSR.uniformDist (Deck N)) σ = (Nat.factorial N : Rat)⁻¹ := by
-    rw [GSR.mass_uniformDist, card_deck]
-  have hdiff (σ : Deck N) :
-      Dist.mass (FiniteKernel.apply μ (aShuffleKernel N a (by omega) ha)) σ
-        - Dist.mass (GSR.uniformDist (Deck N)) σ
-      = (1 - uniformComponentAlpha N a)
-        * (Dist.mass (FiniteKernel.apply μ (aShuffleResidualKernel N a hn2 ha)) σ
-          - Dist.mass (GSR.uniformDist (Deck N)) σ) := by
-    rw [mass_aShuffleKernel_uniform_card_inv hn2 ha μ σ, hU σ]
-    ring
-  have htv : Dist.tv (FiniteKernel.apply μ (aShuffleKernel N a (by omega) ha))
-        (GSR.uniformDist (Deck N))
+  have h1 : Dist.tv (FiniteKernel.apply μ (aShuffleKernel N a (by omega) ha))
+        (FiniteKernel.apply (GSR.uniformDist (Deck N))
+          (aShuffleKernel N a (by omega) ha))
       = (1 - uniformComponentAlpha N a)
         * Dist.tv (FiniteKernel.apply μ (aShuffleResidualKernel N a hn2 ha))
-          (GSR.uniformDist (Deck N)) := by
-    simp only [Dist.tv, vectorTV]
-    rw [Finset.sum_congr rfl (fun σ _ => by
-      rw [hdiff σ, abs_mul, abs_of_nonneg hα1])]
-    have hpull : ∑ σ : Deck N, (1 - uniformComponentAlpha N a)
-        * |Dist.mass (FiniteKernel.apply μ (aShuffleResidualKernel N a hn2 ha)) σ
-          - Dist.mass (GSR.uniformDist (Deck N)) σ|
-        = (1 - uniformComponentAlpha N a)
-          * ∑ σ : Deck N, |Dist.mass (FiniteKernel.apply μ (aShuffleResidualKernel N a hn2 ha)) σ
-            - Dist.mass (GSR.uniformDist (Deck N)) σ| := by
-      rw [Finset.mul_sum]
-    rw [hpull]
-    ring
+          (FiniteKernel.apply (GSR.uniformDist (Deck N))
+            (aShuffleResidualKernel N a hn2 ha)) :=
+    tv_apply_pair_eq_of_mass_decomposition
+      (aShuffleKernel N a (by omega) ha) (aShuffleResidualKernel N a hn2 ha)
+      (fun σ => uniformComponentAlpha N a * (Nat.factorial N : Rat)⁻¹)
+      (uniformComponentAlpha N a) hα1
+      (fun ν σ => mass_aShuffleKernel_uniform_card_inv hn2 ha ν σ) _ _
+  have h2 : Dist.tv (FiniteKernel.apply μ (aShuffleResidualKernel N a hn2 ha))
+        (FiniteKernel.apply (GSR.uniformDist (Deck N))
+          (aShuffleResidualKernel N a hn2 ha))
+      ≤ Dist.tv μ (GSR.uniformDist (Deck N)) :=
+    Dist.kernel_contraction (aShuffleResidualKernel N a hn2 ha) μ
+      (GSR.uniformDist (Deck N))
   calc Dist.tv (FiniteKernel.apply μ (aShuffleKernel N a (by omega) ha))
         (GSR.uniformDist (Deck N))
-      = (1 - uniformComponentAlpha N a)
+      = Dist.tv (FiniteKernel.apply μ (aShuffleKernel N a (by omega) ha))
+          (FiniteKernel.apply (GSR.uniformDist (Deck N))
+            (aShuffleKernel N a (by omega) ha)) := by
+        rw [aShuffleKernel_preserves_uniform]
+    _ = (1 - uniformComponentAlpha N a)
         * Dist.tv (FiniteKernel.apply μ (aShuffleResidualKernel N a hn2 ha))
-          (GSR.uniformDist (Deck N)) := htv
-    _ ≤ (1 - uniformComponentAlpha N a) * Dist.tv μ (GSR.uniformDist (Deck N)) := by
-        refine mul_le_mul_of_nonneg_left ?_ hα1
-        have h := Dist.kernel_contraction (aShuffleResidualKernel N a hn2 ha) μ
-          (GSR.uniformDist (Deck N))
-        rwa [aShuffleResidualKernel_preserves_uniform] at h
+          (FiniteKernel.apply (GSR.uniformDist (Deck N))
+            (aShuffleResidualKernel N a hn2 ha)) := h1
+    _ ≤ (1 - uniformComponentAlpha N a) * Dist.tv μ (GSR.uniformDist (Deck N)) :=
+        mul_le_mul_of_nonneg_left h2 hα1
 
 /-- **The t-step contraction bound (D1 goal shape, uniform-component route).**
 Running the fair a-shuffle from any law `μ` brings it `(1 - α)^t`-closer to
@@ -166,6 +165,62 @@ theorem aShuffleKernel_tv_run_pointMass_le_pow {N a : Nat} (hn2 : 2 ≤ N) (ha :
         * Dist.tv (Dist.pointMass x) (GSR.uniformDist (Deck N)) := h1
     _ ≤ (1 - uniformComponentAlpha N a) ^ t * 1 :=
           mul_le_mul_of_nonneg_left h2 (pow_nonneg hα1 t)
+    _ = (1 - uniformComponentAlpha N a) ^ t := mul_one _
+
+/-- **One-step pair contraction for the fair a-shuffle.**  Two laws pushed
+through the a-shuffle kernel are pulled `(1 - α)`-closer in total variation,
+for **any** pair of input laws: the uniform component's mass cancels in the
+difference of the two pushforwards, so the residual carries the whole gap
+(`tv_apply_pair_eq_of_mass_decomposition`). -/
+theorem aShuffleKernel_tv_pair_le {N a : Nat} (hn2 : 2 ≤ N) (ha : N ≤ a)
+    (μ ν : Dist (Deck N)) :
+    Dist.tv (FiniteKernel.apply μ (aShuffleKernel N a (by omega) ha))
+        (FiniteKernel.apply ν (aShuffleKernel N a (by omega) ha))
+      ≤ (1 - uniformComponentAlpha N a) * Dist.tv μ ν := by
+  have hα1 : (0 : Rat) ≤ 1 - uniformComponentAlpha N a :=
+    sub_nonneg.mpr (uniformComponentAlpha_lt_one hn2 ha).le
+  calc Dist.tv (FiniteKernel.apply μ (aShuffleKernel N a (by omega) ha))
+        (FiniteKernel.apply ν (aShuffleKernel N a (by omega) ha))
+      = (1 - uniformComponentAlpha N a)
+        * Dist.tv (FiniteKernel.apply μ (aShuffleResidualKernel N a hn2 ha))
+          (FiniteKernel.apply ν (aShuffleResidualKernel N a hn2 ha)) :=
+        tv_apply_pair_eq_of_mass_decomposition
+          (aShuffleKernel N a (by omega) ha) (aShuffleResidualKernel N a hn2 ha)
+          (fun σ => uniformComponentAlpha N a * (Nat.factorial N : Rat)⁻¹)
+          (uniformComponentAlpha N a) hα1
+          (fun μ σ => mass_aShuffleKernel_uniform_card_inv hn2 ha μ σ) μ ν
+    _ ≤ (1 - uniformComponentAlpha N a) * Dist.tv μ ν :=
+        mul_le_mul_of_nonneg_left
+          (Dist.kernel_contraction (aShuffleResidualKernel N a hn2 ha) μ ν) hα1
+
+/-- **Pair decay over `t` a-shuffles, from single decks.**  The `t`-step
+a-shuffle laws started at any two decks `x`, `y` satisfy
+`TV(ρ_x, ρ_y) <= (1 - α)^t` -- no adjacency hypothesis is needed: the
+uniform component pulls every pair together at rate `α` per step.  With the
+averaging step (`UniformAveraging`) this recovers
+`TV(ρ_x, U) <= (1 - α)^t`, and in the scaffold's D1 chain it supplies the
+one-transposition coupling bound `s = (1 - α)^t`, giving
+`TV(delta_d H_seq, U) <= min (1, (N-1) * s)`. -/
+theorem aShuffleKernel_tv_pair_run_le_pow {N a : Nat} (hn2 : 2 ≤ N) (ha : N ≤ a)
+    (x y : Deck N) (t : Nat) :
+    Dist.tv (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t (Dist.pointMass x))
+        (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t (Dist.pointMass y))
+      ≤ (1 - uniformComponentAlpha N a) ^ t := by
+  have hα1 : (0 : Rat) ≤ 1 - uniformComponentAlpha N a :=
+    sub_nonneg.mpr (uniformComponentAlpha_lt_one hn2 ha).le
+  have h1 := tv_pair_run_le_pow_of_mass_decomposition
+    (aShuffleKernel N a (by omega) ha) (aShuffleResidualKernel N a hn2 ha)
+    (fun σ => uniformComponentAlpha N a * (Nat.factorial N : Rat)⁻¹)
+    (uniformComponentAlpha N a) hα1
+    (fun μ σ => mass_aShuffleKernel_uniform_card_inv hn2 ha μ σ)
+    t (Dist.pointMass x) (Dist.pointMass y)
+  calc Dist.tv (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t
+        (Dist.pointMass x))
+        (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t (Dist.pointMass y))
+      ≤ (1 - uniformComponentAlpha N a) ^ t
+        * Dist.tv (Dist.pointMass x) (Dist.pointMass y) := h1
+    _ ≤ (1 - uniformComponentAlpha N a) ^ t * 1 :=
+          mul_le_mul_of_nonneg_left (Dist.tv_le_one _ _) (pow_nonneg hα1 t)
     _ = (1 - uniformComponentAlpha N a) ^ t := mul_one _
 
 end FiniteDeck

@@ -727,3 +727,27 @@ one-transposition coupling inequality remains the route for kernels without
 a clean uniform component.  No sorry, no new axioms; `lake build Shufflemath`
 quiet (new module zero warnings); gate `./dev/verify_next_phase.sh`
 GATE_EXIT=0 (450 Python tests OK).
+
+**Pair contraction through the uniform component (2026-12-17, second
+increment)** (`TotalVariation.lean` + `Shufflemath/FiniteDeck/UniformContraction.lean`)
+-- the scaffold's one-transposition coupling bound, made algebraic for the
+a-shuffle.  The general pair lemma `Shufflemath.tv_apply_pair_eq_of_mass_decomposition`:
+if `K`'s pushforward masses decompose as `A σ + (1 - c) * mass (apply μ R) σ`
+with `A` independent of `μ`, then the `A`-part cancels in the difference of
+two pushforwards and exactly `tv (apply μ K) (apply ν K) = (1 - c) * tv
+(apply μ R) (apply ν R)`; iterating with `Dist.kernel_contraction` gives
+`Shufflemath.tv_pair_run_le_pow_of_mass_decomposition : tv (run K t μ) (run K
+t ν) <= (1 - c)^t * tv μ ν`.  Instantiated at `Q = alpha*H + (1-alpha)*R`
+(the mass identity `mass_aShuffleKernel_uniform_card_inv`, `A σ = α *
+(N!)⁻¹`), this yields `aShuffleKernel_tv_pair_le` (one step, any pair of
+laws) and `aShuffleKernel_tv_pair_run_le_pow : TV(ρ_x, ρ_y) <= (1 - α)^t`
+for **any** two decks -- no adjacency hypothesis, no explicit joint law:
+the merging mass is exactly the μ-independent uniform component.  This
+supplies the D1 chain's coupling bound `s = (1 - α)^t` directly, and
+`tv_apply_aShuffleKernel_le` was refactored to route through the pair
+lemma.  The scaffold's refined pair-survival `q` (two-round macro,
+intersection counts) can only improve the base below `1 - α`; the
+one-transposition coupling route via `tv_maps_le_mismatch` remains for
+kernels without a clean uniform component.  No sorry, no new axioms;
+`lake build Shufflemath` quiet (zero new warnings); gate
+`./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).

@@ -1610,6 +1610,73 @@ theorem mixtureTV_le {σ β : Type*} [DecidableEq σ] [DecidableEq β] (μ : Dis
         _ ≤ q * (q ^ t * Dist.tv μ ν) := mul_le_mul_of_nonneg_left ih hq
         _ = q ^ Nat.succ t * Dist.tv μ ν := by rw [Nat.succ_eq_add_one, pow_succ]; ring
 
+  /-- **Pair contraction through a mass decomposition with a `μ`-independent
+      part.**  If the pushforward mass of `K` decomposes as `A σ + (1 - c) *
+      mass (apply μ R) σ` with `A` independent of the input law `μ`, then the
+      `A`-part cancels in the difference of two pushforwards, and exactly
+      `tv (apply μ K) (apply ν K) = (1 - c) * tv (apply μ R) (apply ν R)`.
+      This is the algebraic substitute for the scaffold's one-transposition
+      coupling: the merging mass is exactly the `μ`-independent part, so two
+      laws are pulled `(1 - c)`-closer per step, with no joint law built. -/
+  theorem tv_apply_pair_eq_of_mass_decomposition {α : Type*} [Fintype α] [DecidableEq α]
+      (K R : FiniteKernel α α) (A : α → Rat) (c : Rat) (hc : 0 ≤ 1 - c)
+      (hrow : ∀ (μ : Dist α) (σ : α),
+        Dist.mass (FiniteKernel.apply μ K) σ
+          = A σ + (1 - c) * Dist.mass (FiniteKernel.apply μ R) σ)
+      (μ ν : Dist α) :
+      Dist.tv (FiniteKernel.apply μ K) (FiniteKernel.apply ν K)
+        = (1 - c) * Dist.tv (FiniteKernel.apply μ R) (FiniteKernel.apply ν R) := by
+    simp only [Dist.tv, vectorTV]
+    have hdiff (σ : α) :
+        Dist.mass (FiniteKernel.apply μ K) σ - Dist.mass (FiniteKernel.apply ν K) σ
+          = (1 - c) * (Dist.mass (FiniteKernel.apply μ R) σ
+            - Dist.mass (FiniteKernel.apply ν R) σ) := by
+      rw [hrow μ σ, hrow ν σ]
+      ring
+    rw [Finset.sum_congr rfl (fun σ _ => by
+      rw [hdiff σ, abs_mul, abs_of_nonneg hc])]
+    have hpull : ∑ σ : α, (1 - c)
+        * |Dist.mass (FiniteKernel.apply μ R) σ
+          - Dist.mass (FiniteKernel.apply ν R) σ|
+        = (1 - c)
+          * ∑ σ : α, |Dist.mass (FiniteKernel.apply μ R) σ
+            - Dist.mass (FiniteKernel.apply ν R) σ| := by
+      rw [Finset.mul_sum]
+    rw [hpull]
+    ring
+
+  /-- **Geometric pair decay.**  Iterating `tv_apply_pair_eq_of_mass_decomposition`
+      over the `run` recursion: two laws run through `K` stay within `(1 - c)^t`
+      times their starting distance, whenever `K`'s pushforward masses decompose
+      with a `μ`-independent part and nonnegative residual share `1 - c`. -/
+  theorem tv_pair_run_le_pow_of_mass_decomposition {α : Type*} [Fintype α]
+      [DecidableEq α]
+      (K R : FiniteKernel α α) (A : α → Rat) (c : Rat) (hc : 0 ≤ 1 - c)
+      (hrow : ∀ (μ : Dist α) (σ : α),
+        Dist.mass (FiniteKernel.apply μ K) σ
+          = A σ + (1 - c) * Dist.mass (FiniteKernel.apply μ R) σ)
+      (t : Nat) (μ ν : Dist α) :
+      Dist.tv (FiniteKernel.run K t μ) (FiniteKernel.run K t ν)
+        ≤ (1 - c) ^ t * Dist.tv μ ν := by
+    induction t with
+    | zero =>
+      simp only [FiniteKernel.run_compPow, FiniteKernel.compPow_zero,
+        FiniteKernel.apply_id_left, pow_zero, one_mul]
+      exact le_rfl
+    | succ t ih =>
+      rw [FiniteKernel.run_succ, FiniteKernel.run_succ]
+      calc Dist.tv (FiniteKernel.apply (FiniteKernel.run K t μ) K)
+            (FiniteKernel.apply (FiniteKernel.run K t ν) K)
+          = (1 - c)
+            * Dist.tv (FiniteKernel.apply (FiniteKernel.run K t μ) R)
+              (FiniteKernel.apply (FiniteKernel.run K t ν) R) :=
+            tv_apply_pair_eq_of_mass_decomposition K R A c hc hrow _ _
+        _ ≤ (1 - c) * ((1 - c) ^ t * Dist.tv μ ν) :=
+            mul_le_mul_of_nonneg_left
+              (le_trans (Dist.kernel_contraction R _ _) ih) hc
+        _ = (1 - c) ^ Nat.succ t * Dist.tv μ ν := by
+            rw [Nat.succ_eq_add_one, pow_succ]; ring
+
 end Shufflemath
 
 
