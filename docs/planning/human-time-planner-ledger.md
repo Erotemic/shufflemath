@@ -463,3 +463,27 @@ global support lower bound 76 riffles / 228 s.
   This is the exclusion side of increment 2; next is projected optimization as
   a lower-bound relaxation (infimum over legal continuations within the
   remaining budget), then the two-card / pile-membership projections.
+- 2026-12-17 — **Projected optimization as a lower-bound relaxation**
+  (`Shufflemath/FiniteDeck/ProjectedOptimization.lean`, new module + aggregator
+  import): turns the position projection into a lower-bound relaxation for the
+  minimum-time program via data processing. `posMarginal_tv_le_tv`: the position
+  marginal of a deck law is no closer to uniform than the deck law (data
+  processing under the "where did the card at position x end up?" observation).
+  `full_feasible_subset_projected`: the full-deck feasible set (deck law within
+  `eps`) is a subset of the projected feasible set (position marginal within
+  `eps`). `projected_min_time_le_full_min_time`: the minimum cost over the
+  projected-feasible protocols is a lower bound on the minimum cost over the
+  full-deck-feasible protocols — computing the cheaper projected minimum-time
+  certifies a valid lower bound on the full-deck minimum-time without solving
+  the full-deck problem. `cost_bounded_family_excluded`: the whole-family
+  exclusion — if every protocol in a family has a position marginal more than
+  `eps` from uniform, the entire (cost-bounded) family is infeasible at once.
+  `min_image_le_of_subset`: the minimum-cost monotonicity lemma under Finset
+  inclusion powering the relaxation. The docstring records the carried
+  rejection-vs-pruning distinction (per-family/per-law certificates; pruning a
+  partial protocol needs the infimum over legal continuations) and the
+  cyclic-rotation limitation (the projected minimum-time is a lower bound, not
+  an equality). No sorry, no new axioms; `lake build Shufflemath` quiet (new
+  module zero warnings); gate `./dev/verify_next_phase.sh` GATE_EXIT=0. Next:
+  the search-level relaxation (infimum over legal continuations within the
+  remaining budget), then two-card / pile-membership projections.

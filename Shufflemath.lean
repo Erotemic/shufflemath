@@ -149,6 +149,7 @@ public import Shufflemath.FiniteDeck.SingleRiffleMarginal
 public import Shufflemath.FiniteDeck.WordRiffleEuler
 public import Shufflemath.FiniteDeck.PositionKernel
 public import Shufflemath.FiniteDeck.ProjectionTVExclusion
+public import Shufflemath.FiniteDeck.ProjectedOptimization
 public import Shufflemath.FiniteDeck.RifflePassOptimality
 public import Shufflemath.FiniteDeck.Optimizer
 public import Shufflemath.FiniteDeck.PreResetProjection
