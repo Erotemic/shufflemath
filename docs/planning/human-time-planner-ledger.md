@@ -629,3 +629,29 @@ global support lower bound 76 riffles / 228 s.
   increments of the coupling-certificate track. No sorry, no new axioms;
   `lake build Shufflemath` quiet (new module zero warnings); gate
   `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
+
+**Transposition distance and chain telescoping (§D2 coupling track, second
+Lean increment)** (`Shufflemath/FiniteDeck/TranspositionDistance.lean`, new
+module + aggregator import) — the purely combinatorial half of the coupling
+chain the scaffold's §D1 triangle-inequality step needs.
+`swap_decomposition_aux` inducts on a support-cardinality bound: a
+permutation with `support.card <= m` is a product of at most `m - 1`
+transpositions (`Equiv.Perm.IsSwap`), the step peeling `swap i (σ i)` for a
+moved point `i` (the support of `swap i (σ i) * σ` is contained in
+`σ.support.erase i`; `σ ≠ 1` forces `2 <= σ.support.card` since `i` and
+`σ i` are both moved, which keeps the truncated-subtraction arithmetic
+honest at `m = 1`). `exists_swap_decomposition` specializes to
+`support.card <= N`, giving `<= N - 1` swaps for every permutation of
+`Fin N`. `exists_swap_chain_of_list` (list induction, `Fin.cons` chain) and
+`exists_swap_chain` then join any two permutations `x`, `y` by a chain
+`z 0 = x, …, z k = y`, `k <= N - 1`, every step a right-multiplication
+`z (i+1) = z i * τ` by one transposition — via `σ = x⁻¹ * y`.
+`tv_le_sum_chain` is the telescoping half: `Dist.tv (z 0) (z (last k)) <=
+∑ i, Dist.tv (z i.castSucc) (z i.succ)` by induction with `Dist.tv_triangle`
+along `Fin.sum_univ_castSucc`. These are exactly the D1 chain's triangle
+inequality and transposition-count lemmas in Lean form; the remaining
+increments are the one-transposition coupling inequality (via
+`tv_maps_le_mismatch`), the pair-survival `q` estimate, and the averaging
+against the stationary uniform. No sorry, no new axioms; `lake build
+Shufflemath` quiet (new module zero warnings); gate
+`./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
