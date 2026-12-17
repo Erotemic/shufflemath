@@ -594,3 +594,38 @@ global support lower bound 76 riffles / 228 s.
   small/mid regime; witness-regime scaling stays an open structural-kernel
   research step, and the dominant lever on the [228 s, 230496 s] gap remains
   elsewhere.  No Lean change; exact rational arithmetic throughout.
+- 2026-12-17 — **Uniform-component decomposition of the fair a-shuffle
+  (§D2 Route 2, first Lean increment)** (`Shufflemath/FiniteDeck/UniformComponent.lean`,
+  new module + aggregator import): the scaffold's named next step — "reuse
+  `PositiveMinorization` but strengthen its atom bound to `C(a,s)/a^s`" —
+  proved at full generality over deck size. `pullLaw_atom_bound_choose`:
+  every atom of the pullback stable-sort law is at least
+  `C(a,n)/a^n` (the Eulerian multiplicity `C(a+n-1-descents, n)` is weakest
+  at `n-1` descents; one `Nat.choose_le_choose` step past
+  `pullLaw_atom_bound`'s `1/a^n`). `uniformComponentAlpha n a =
+  (n!·C(a,n))/a^n = (a)_n/a^n` (`uniformComponentAlpha_eq_descFactorial`),
+  with `uniformComponentAlpha_lt_one` for `2 <= n <= a` (via a new
+  `descFactorial_lt_pow` induction). `residualComponent_row_mass`: every
+  residual row has constant mass `1/N!`, so
+  `uniformComponentAlpha_smul_residualComponent_row` gives the exact
+  decomposition identity `alpha·mass(H x) σ = C(a,N)/a^N`, and
+  `aShuffleKernel_atom_uniform` / `aShuffleKernel_ge_uniformComponent`
+  strengthen the row minorization to `mass(Q x) σ >= C(a,N)/a^N`.
+  `aShuffleResidualKernel` is the normalized residual `R = (Q − alpha·H)/
+  (1 − alpha)` as an honest `Dist.ofFun` kernel (nonnegativity from the row
+  bound above; row sums to one since `Q`, `H` rows each sum to one and
+  `alpha < 1`), with `aShuffleUniform_decomposition` recovering
+  `Q = alpha·H + (1−alpha)·R` pointwise. `aShuffleResidualBase` +
+  `aShuffleResidualKernel_row_eq_map` prove the scaffold's state-independence
+  claim: `R x` is the single base law `R(refl)` mapped by `p |-> p.trans x`
+  — exactly the property the cross-block coupling needs to draw the same
+  residual permutation on both decks. `aShuffleKernel_preserves_uniform`,
+  `residualComponent_preserves_uniform`, and
+  `aShuffleResidualKernel_preserves_uniform`: the uniform law is stationary
+  for all three kernels (the last by linearity over the two stationary
+  components). This is the scalar foundation the §D2 `q` expression
+  multiplies per block; the pair-survival DP, the `<= N-1` transposition
+  decomposition, and the final `TV <= min(1, (N-1)(1-q)^t)` remain future
+  increments of the coupling-certificate track. No sorry, no new axioms;
+  `lake build Shufflemath` quiet (new module zero warnings); gate
+  `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
