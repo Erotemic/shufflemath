@@ -446,6 +446,20 @@ global support lower bound 76 riffles / 228 s.
   pruning a partial protocol needs the infimum over legal continuations within
   the remaining budget — the next increment) and the carried cyclic-rotation
   limitation. No sorry, no new axioms; `lake build Shufflemath` quiet (new
-  module zero warnings); gate `./dev/verify_next_phase.sh` GATE_EXIT=0. Next:
-  exact-rational demonstration of the projected evaluator on small-`s` riffle
-  families, then projected optimization as a lower-bound relaxation.
+  module zero warnings); gate `./dev/verify_next_phase.sh` GATE_EXIT=0.
+- 2026-12-17 — **Projected-evaluator demonstration: certified riffle-pass
+  exclusion** (`experiments/human_shuffle/projection.py`, new module + package
+  registration): exact-rational implementation of the `ProjectionTVExclusion`
+  box. Builds the single-riffle position kernel `M[x,y] = C(x,y)/2^(x+1) +
+  C(s-1-x,s-1-y)/2^(s-x)` (row sums verified = 1), forms `M^t` by repeated
+  squaring, and evaluates `max_x (1/2) sum_y |(M^t)[x,y] - 1/s|` — all in
+  `fractions.Fraction`, never enumerating `s!` permutations. Result: the bound
+  halves per pass, so the projected evaluator certifies a minimum of **6 riffle
+  passes at eps=1/100** and **9 at eps=1/1000**, *uniformly across deck sizes
+  s = 4, 5, 6, 8* (the per-pass halving is local binomial structure, not deck
+  size). Consistent with data processing — weaker than full-deck TV (s=6, t=7:
+  bound 0.0039 vs. known full TV 0.0156) but still validly excludes low-pass
+  protocols, and it scales to deck sizes where full-deck TV is intractable.
+  This is the exclusion side of increment 2; next is projected optimization as
+  a lower-bound relaxation (infimum over legal continuations within the
+  remaining budget), then the two-card / pile-membership projections.

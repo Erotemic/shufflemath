@@ -9,6 +9,9 @@ Modules:
     randomized-count routing) with exact certificate arithmetic;
   * :mod:`~.bounds` — support/entropy/projection lower bounds and the
     interval TV verifier;
+  * :mod:`~.projection` — certified single-card marginal TV exclusion for the
+    riffle family (the exact-rational evaluator for the Lean
+    ``ProjectionTVExclusion`` box);
   * :mod:`~.planner` — incumbent/lower-bound orchestration and result
     statuses (OPTIMAL / BOUNDED / INFEASIBLE / NO_PLAN_WITHIN_BUDGET).
 
