@@ -41,7 +41,9 @@ one-transposition coupling inequality, this yields
 `TV(δ_d H_seq, U) ≤ min (1, (N-1) * s)` once the per-step bound `s` is
 established for decks one transposition apart -- the assembly is
 `FiniteDeck.aShuffleKernel_tv_run_pointMass_le_min` below, which takes the
-adjacent-pair bound `s` as a hypothesis and produces the `min` form.
+adjacent-pair bound `s` as a hypothesis and produces the `min` form.  For
+kernels whose coupling bounds **all** pairs, `tv_run_pointMass_le_of_pair_le`
+gives `TV(δ_d H_seq, U) ≤ s` directly -- no chain factor.
 -/
 
 @[expose] public section
@@ -145,6 +147,33 @@ theorem tv_run_pointMass_le_avg_uniform {α : Type*} [Fintype α] [DecidableEq �
   by rw [← Finset.mul_sum]
   exact le_trans h1 (le_of_eq (h2.trans h3))
 
+/-- **All-pairs assembly: no chain factor.**  If the `t`-step laws of *every*
+pair of starting points are within `s` in total variation, then the `t`-step
+law from a single start is within `s` of the stationary reference law: the
+pairwise bounds average again to `s`.  This is the assembly to use whenever a
+coupling bounds **all** pairs -- e.g. the uniform-component pair contraction
+`FiniteDeck.aShuffleKernel_tv_pair_run_le_pow` (`s = (1 - α)^t`, giving
+`TV(ρ_x, U) <= (1 - α)^t` with no `(N-1)`), or a verified finite-kernel
+pair-survival DP.  The transposition-chain assembly
+`aShuffleKernel_tv_run_pointMass_le_min` pays the `(N - 1)` chain factor
+only because a one-transposition coupling bounds *adjacent* pairs alone. -/
+theorem tv_run_pointMass_le_of_pair_le {α : Type*} [Fintype α] [DecidableEq α]
+    (K : FiniteKernel α α) (ν : Dist α) (x : α) (t : Nat) (s : Rat)
+    (hstat : FiniteKernel.apply ν K = ν)
+    (hpair : ∀ y : α, Dist.tv (FiniteKernel.run K t (Dist.pointMass x))
+        (FiniteKernel.run K t (Dist.pointMass y)) ≤ s) :
+    Dist.tv (FiniteKernel.run K t (Dist.pointMass x)) ν ≤ s := by
+  have h := tv_run_pointMass_le_sum_avg K ν x t hstat
+  calc Dist.tv (FiniteKernel.run K t (Dist.pointMass x)) ν
+      ≤ ∑ y : α, Dist.mass ν y *
+          Dist.tv (FiniteKernel.run K t (Dist.pointMass x))
+            (FiniteKernel.run K t (Dist.pointMass y)) := h
+    _ ≤ ∑ y : α, Dist.mass ν y * s :=
+        Finset.sum_le_sum (fun y _ =>
+          mul_le_mul_of_nonneg_left (hpair y) (Dist.mass_nonneg ν y))
+    _ = s := by
+        rw [← Finset.sum_mul, Dist.sum_mass, one_mul]
+
 namespace FiniteDeck
 
 /-- **The averaging step for the fair a-shuffle (D1/D2 coupling track).**
@@ -184,7 +213,9 @@ For the fair a-shuffle, `FiniteDeck.aShuffleKernel_tv_pair_run_le_pow`
 supplies such an `s` for **all** pairs (with `s = (1 - α)^t`, recovering
 `TV(ρ_x, U) <= (1 - α)^t`); the value of this assembly is for kernels where
 the coupling only bounds adjacent pairs -- e.g. finite GSR batch kernels via
-the pair-survival DP, where `s` is the DP's survival maximum. -/
+the pair-survival DP, where `s` is the DP's survival maximum.  When an
+all-pairs bound `s` is available instead, the chain factor is unnecessary:
+`tv_run_pointMass_le_of_pair_le` above applies directly. -/
 theorem aShuffleKernel_tv_run_pointMass_le_min {N a : Nat} (hn : 0 < N)
     (ha : N ≤ a) (x : Deck N) (t : Nat) (s : Rat) (hs : 0 ≤ s)
     (hpair : ∀ (w τ : Deck N), τ.IsSwap →

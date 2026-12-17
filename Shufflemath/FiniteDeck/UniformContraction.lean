@@ -6,6 +6,8 @@ public import Mathlib.Data.Fintype.Perm
 
 public import Shufflemath.TotalVariation
 
+public import Shufflemath.UniformAveraging
+
 public import Shufflemath.FiniteDeck.UniformComponent
 
 /-!
@@ -222,6 +224,27 @@ theorem aShuffleKernel_tv_pair_run_le_pow {N a : Nat} (hn2 : 2 ≤ N) (ha : N �
     _ ≤ (1 - uniformComponentAlpha N a) ^ t * 1 :=
           mul_le_mul_of_nonneg_left (Dist.tv_le_one _ _) (pow_nonneg hα1 t)
     _ = (1 - uniformComponentAlpha N a) ^ t := mul_one _
+
+/-- **Chain-free full-deck assembly for the fair a-shuffle.**  Any verified
+all-pairs bound `s` on the `t`-step laws assembles directly against the
+uniform law, with no `(N-1)` transposition-chain factor: the pairwise bounds
+average again to `s`.  Instantiation of `tv_run_pointMass_le_of_pair_le`
+(`UniformAveraging`) at the a-shuffle kernel with the stationary uniform
+reference.  For the a-shuffle itself the all-pairs bound is
+`(1 - α)^t` (`aShuffleKernel_tv_pair_run_le_pow`), recovering
+`aShuffleKernel_tv_run_pointMass_le_pow`; the value of this form is for
+substituting an externally verified pair-survival bound `s`. -/
+theorem aShuffleKernel_tv_run_pointMass_le_of_pair {N a : Nat} (hn2 : 2 ≤ N)
+    (ha : N ≤ a) (x : Deck N) (t : Nat) (s : Rat)
+    (hpair : ∀ y : Deck N,
+      Dist.tv (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t
+          (Dist.pointMass x))
+        (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t
+          (Dist.pointMass y)) ≤ s) :
+    Dist.tv (FiniteKernel.run (aShuffleKernel N a (by omega) ha) t
+        (Dist.pointMass x)) (GSR.uniformDist (Deck N)) ≤ s :=
+  tv_run_pointMass_le_of_pair_le (aShuffleKernel N a (by omega) ha)
+    (GSR.uniformDist (Deck N)) x t s aShuffleKernel_preserves_uniform hpair
 
 end FiniteDeck
 end Shufflemath

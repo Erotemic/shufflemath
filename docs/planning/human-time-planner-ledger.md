@@ -776,3 +776,24 @@ matching `deterministic_routing`'s `bound(t) = (n-1)(1-q)^t` in
 `dev/human_shuffle_planner/reference.py`).  No sorry, no new axioms;
 `lake build Shufflemath` quiet (zero new warnings); gate
 `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
+
+**All-pairs assembly, no chain factor (2026-12-17, fourth increment)**
+(`Shufflemath.tv_run_pointMass_le_of_pair_le`, `UniformAveraging.lean`;
+`FiniteDeck.aShuffleKernel_tv_run_pointMass_le_of_pair`,
+`FiniteDeck/UniformContraction.lean`, now importing
+`Shufflemath.UniformAveraging`): when the `t`-step laws of *every* pair of
+starting points are within `s` in total variation and the reference law is
+stationary for the kernel, the `t`-step law from a single start is within `s`
+of the reference -- the pairwise bounds average back to `s` (averaging step,
+`Finset.sum_le_sum`, `Dist.sum_mass`).  This is the assembly to use whenever
+a coupling bounds **all** pairs: for the a-shuffle,
+`aShuffleKernel_tv_pair_run_le_pow` supplies `s = (1 - α)^t` and the
+chain-free bound is recovered; more importantly it is the plug-in point for
+an externally verified pair-survival bound `s` (e.g. a finite GSR batch
+kernel from the pair-survival DP).  The transposition-chain assembly
+`aShuffleKernel_tv_run_pointMass_le_min` pays the `(N - 1)` chain factor
+only because a one-transposition coupling bounds *adjacent* pairs alone
+(scaffold §G1 caveat: neighbor-only coalescence `q` does NOT imply a global
+`1 - q` coefficient for a single macro).  No sorry, no new axioms;
+`lake build Shufflemath` quiet (zero new warnings); gate
+`./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
