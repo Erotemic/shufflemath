@@ -689,3 +689,36 @@ one-transposition coupling inequality (via `tv_maps_le_mismatch` and the
 pair-survival DP), the `q` estimate, and the final assembly. No sorry, no
 new axioms; `lake build Shufflemath` quiet (new module zero warnings); gate
 `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
+
+**Per-step contraction through the uniform component (§D2 Route 2, 2026-12-17)**
+(`Shufflemath/FiniteDeck/UniformContraction.lean`, new module + aggregator
+import) — a purely algebraic contraction that bypasses the coupling machinery
+for the fair a-shuffle.  Key observation: a common-randomness coupling never
+merges for the permutation-action kernel (`x_t = W∘x`, `y_t = W∘y`, equal iff
+`x = y`); all merging comes from the uniform component, whose rows are
+identical.  Concretely, `card_deck : Fintype.card (Deck N) = N!` plus the
+existing `residualComponent_row_mass` (uniform rows have mass `(N!)⁻¹`) give
+the exact mass identity, for **any** input law `μ`,
+
+`mass (apply μ Q) σ = α * (N!)⁻¹ + (1 - α) * mass (apply μ R) σ`,
+
+with `α = uniformComponentAlpha N a = (a)_N / a^N` and `R =
+aShuffleResidualKernel` (`mass_aShuffleKernel_uniform_card_inv`: decompose
+each row via `aShuffleUniform_decomposition`, distribute, use
+`Dist.sum_mass`).  The uniform mass cancels in differences, so exactly
+`tv (apply μ Q) U = (1 - α) * tv (apply μ R) U` (`htv`: `abs_mul` +
+`abs_of_nonneg` on `1 - α >= 0` from `uniformComponentAlpha_lt_one`, then
+`Finset.mul_sum`).  Since `U` is stationary for `R`
+(`aShuffleResidualKernel_preserves_uniform`) and pushing through a kernel is
+TV-contractive (`Dist.kernel_contraction`), the one-step contraction
+`tv_apply_aShuffleKernel_le : tv (apply μ Q) U <= (1 - α) * tv μ U` follows.
+Iterating over `run_succ` gives the D1 goal shape directly against `U` with
+coupling constant `q = α`: `aShuffleKernel_tv_run_le_smul : tv (run Q t μ) U
+<= (1 - α)^t * tv μ U`, and from a single deck
+`aShuffleKernel_tv_run_pointMass_le_pow : TV(ρ_x, U) <= (1 - α)^t`.
+This is the uniform-component route of §D2 Route 2; the scaffold's refined
+pair-survival `q` can only improve the exponent's base, and the
+one-transposition coupling inequality remains the route for kernels without
+a clean uniform component.  No sorry, no new axioms; `lake build Shufflemath`
+quiet (new module zero warnings); gate `./dev/verify_next_phase.sh`
+GATE_EXIT=0 (450 Python tests OK).

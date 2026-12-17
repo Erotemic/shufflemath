@@ -185,3 +185,4 @@ public import Shufflemath.IntegerMassTV
 public import Shufflemath.FiniteDeck.UniformComponent
 public import Shufflemath.FiniteDeck.TranspositionDistance
 public import Shufflemath.UniformAveraging
+public import Shufflemath.FiniteDeck.UniformContraction
