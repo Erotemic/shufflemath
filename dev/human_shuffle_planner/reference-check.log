@@ -9,4 +9,5 @@ RNG routing N=200 r=18 riffles=144 TV upper=0.000556083077 expected seconds=512.
 RNG routing N=500 r=18 riffles=360 TV upper=0.000879244953 expected seconds=1579.077222 worst seconds<=1581
 RNG routing N=1000 r=19 riffles=760 TV upper=0.00062171983 expected seconds=4137.046016 worst seconds<=4281
 fixed routing N=500 r=16 macros=133 riffles=42560 TV upper=0.000914943817 seconds=250076; global support lower 76 riffles / 228 seconds, NOT an optimum
+fixed routing all-pairs N=500 r=16 macros=70 riffles=22400 TV upper=0.000956491225 seconds=131636; DP-verified all-pairs certificate, chained bound stays the proven fallback
 All exact reference controls passed; all times synthetic; no production or Lean claim.
