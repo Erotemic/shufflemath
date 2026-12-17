@@ -74,6 +74,21 @@ class TestFormulasAgainstReference(unittest.TestCase):
         self.assertGreaterEqual(R.macro_tv_bound(10, qu, 5),
                                 R.macro_tv_bound(10, q, 5))
 
+    def test_all_pairs_bound_is_pointwise_tighter(self):
+        # The chain-free all-pairs rate (1-q)^t is pointwise <= the chained
+        # neighbor bound (n-1)(1-q)^t, and needs pointwise-fewer-or-equal
+        # macros (its empirical support is the pair-survival DP, not the
+        # neighbor-only event analysis; see macro_tv_bound docstring).
+        q = F(3, 7)
+        for n, t in [(6, 3), (10, 5), (500, 70)]:
+            self.assertLessEqual(R.macro_tv_bound(n, q, t, all_pairs=True),
+                                 R.macro_tv_bound(n, q, t))
+        for eps in (F(1, 100), F(1, 1000)):
+            t_all = R.min_macros(500, q, eps, all_pairs=True)
+            t_chain = R.min_macros(500, q, eps)
+            self.assertIsNotNone(t_all)
+            self.assertLessEqual(t_all, t_chain)
+
 
 class TestCyclicTopology(unittest.TestCase):
     """Sparse cyclic pair-cover tables: validity, coverage, and trade-offs."""

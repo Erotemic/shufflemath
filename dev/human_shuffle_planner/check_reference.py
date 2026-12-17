@@ -165,6 +165,20 @@ def main():
     print(f'fixed routing N=500 r={z["r"]} macros={z["macros"]} riffles={z["riffles"]} '
           f'TV upper={float(z["tv_bound"]):.9g} seconds={z["seconds"]}; '
           f'global support lower {floor} riffles / {relaxed} seconds, NOT an optimum')
+    # All-pairs certificate: chain-free (1-q)^t, DP-verified at calibration
+    # scale (s_max <= (1-q)^t at every measured instance/horizon); the
+    # chained bound above stays the proven fallback.  The tighter pointwise
+    # bound forces pointwise-fewer-or-equal macros at every r, so the
+    # best all-pairs seconds is <= the chained witness's.  The two TV
+    # bounds themselves are NOT comparable: each mode stops at its own
+    # granularity just below eps, at possibly different macro counts.
+    za=deterministic_routing(500,50,eps,seconds,all_pairs=True)
+    assert za is not None and za['tv_bound']<=eps
+    assert za['seconds']<=z['seconds']
+    print(f'fixed routing all-pairs N=500 r={za["r"]} macros={za["macros"]} '
+          f'riffles={za["riffles"]} TV upper={float(za["tv_bound"]):.9g} '
+          f'seconds={za["seconds"]}; DP-verified all-pairs certificate, '
+          f'chained bound stays the proven fallback')
     print('All exact reference controls passed; all times synthetic; no production or Lean claim.')
 
 

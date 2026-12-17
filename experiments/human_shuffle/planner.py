@@ -142,8 +142,15 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
          exact_max_n: int = DEFAULT_EXACT_MAX_N,
          r_max: int = 24,
          p_max: Optional[int] = None,
-         pass_max_n: Optional[int] = None) -> PlannerResult:
-    """Produce the best available answer for (profile, n, eps, model)."""
+         pass_max_n: Optional[int] = None,
+         all_pairs: bool = False) -> PlannerResult:
+    """Produce the best available answer for (profile, n, eps, model).
+
+    ``all_pairs`` (ideal model only) certifies the routing family with the
+    chain-free bound ``(1-q)^t`` instead of the proven chained
+    ``(n-1)(1-q)^t``; see :func:`experiments.human_shuffle.routing
+    .macro_tv_bound` for the empirical support and its measured caveat.
+    """
     pass_n = DEFAULT_EXACT_PASS_N if pass_max_n is None else pass_max_n
     if eps <= 0 or eps > 1:
         raise ValueError("epsilon must be in (0, 1]")
@@ -227,7 +234,8 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
     # --- scalable family incumbents ----------------------------------------
     if model == "ideal":
         rt_plan = RT.plan_deterministic_routing(profile, n, eps,
-                                                r_max=r_max, p_max=p_max)
+                                                r_max=r_max, p_max=p_max,
+                                                all_pairs=all_pairs)
     else:
         rt_plan = RT.plan_randomized_routing(profile, n, eps,
                                              r_max=max(r_max, 40),
@@ -257,7 +265,11 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
             f"sizes_p={len(cert.sizes)} r={cert.r} macros={cert.macros} "
             f"riffles={cert.riffles}"
             + (f" chi2={float(cert.chi2):.6g}" if cert.chi2 is not None else "")
-            + (f" q={float(cert.q):.9g}" if cert.q is not None else ""),)))
+            + (f" q={float(cert.q):.9g}" if cert.q is not None else "")
+            + (" all-pairs (1-q)^t bound: DP-verified at calibration scale, "
+               "NOT implied by the neighbor-only analysis; the chained "
+               "(n-1)(1-q)^t bound stays the proven fallback"
+               if getattr(cert, "all_pairs", False) else ""),)))
 
     if not candidates:
         return PlannerResult(

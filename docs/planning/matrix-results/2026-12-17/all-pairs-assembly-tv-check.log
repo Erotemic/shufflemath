@@ -1,0 +1,83 @@
+All-pairs assembly check (2026-12-17).
+Tool: /tmp/check_all_pairs.py (ad-hoc; same exact-TV propagator as
+dev/human_shuffle_planner/calibrate_pair_coupling.py, support_cap=10**6).
+Instances: n=9 (3,3,3) r=2,3,4; n=8 (4,4) r=3,4; T=10.
+Columns: tv = exact full-deck TV from point mass; s_max = pair-survival DP
+max over starting transposition pairs; (1-q)^t = chain-free all-pairs rate
+with q = finite_macro_q(sizes, r).
+Findings: tv <= (1-q)^t holds at every horizon EXCEPT t=1 for n=9 r=4
+(0.8714 > 0.8160); tv <= s_max fails at t=1 for all n=9 instances. Both
+failures are the far-from-uniform transient at the first macro; from t=2 on
+every instance satisfies tv <= (1-q)^t. Certificate horizons at N=500 are
+t >= 60, far past the transient. Chained (n-1)(1-q)^t holds everywhere.
+
+n=9 p=3 s=3 r=2 q=0.0175781
+  t= 0  tv=1.000e+00  s_max=1.000e+00  tv/s_max=1.000  chain_ok=True
+  t= 1  tv=8.772e-01  s_max=8.865e-01  tv/s_max=0.990  chain_ok=True
+  t= 2  tv=1.561e-01  s_max=7.236e-01  tv/s_max=0.216  chain_ok=True
+  t= 3  tv=3.234e-02  s_max=5.856e-01  tv/s_max=0.055  chain_ok=True
+  t= 4  tv=7.205e-03  s_max=4.736e-01  tv/s_max=0.015  chain_ok=True
+  t= 5  tv=1.688e-03  s_max=3.829e-01  tv/s_max=0.004  chain_ok=True
+  t= 6  tv=4.072e-04  s_max=3.096e-01  tv/s_max=0.001  chain_ok=True
+  t= 7  tv=9.971e-05  s_max=2.503e-01  tv/s_max=0.000  chain_ok=True
+  t= 8  tv=2.465e-05  s_max=2.023e-01  tv/s_max=0.000  chain_ok=True
+  t= 9  tv=6.128e-06  s_max=1.636e-01  tv/s_max=0.000  chain_ok=True
+  t=10  tv=1.526e-06  s_max=1.323e-01  tv/s_max=0.000  chain_ok=True
+  STRONG (tv <= s_max) holds for all t <= 10: True
+
+n=9 p=3 s=3 r=3 q=0.0942078
+  t= 0  tv=1.000e+00  s_max=1.000e+00  tv/s_max=1.000  chain_ok=True
+  t= 1  tv=8.714e-01  s_max=7.864e-01  tv/s_max=1.108  chain_ok=True  <-- STRONG FAILS
+  t= 2  tv=8.540e-02  s_max=5.187e-01  tv/s_max=0.165  chain_ok=True
+  t= 3  tv=1.027e-02  s_max=3.396e-01  tv/s_max=0.030  chain_ok=True
+  t= 4  tv=1.256e-03  s_max=2.223e-01  tv/s_max=0.006  chain_ok=True
+  t= 5  tv=1.556e-04  s_max=1.455e-01  tv/s_max=0.001  chain_ok=True
+  t= 6  tv=1.940e-05  s_max=9.523e-02  tv/s_max=0.000  chain_ok=True
+  t= 7  tv=2.425e-06  s_max=6.233e-02  tv/s_max=0.000  chain_ok=True
+  t= 8  tv=3.035e-07  s_max=4.080e-02  tv/s_max=0.000  chain_ok=True
+  t= 9  tv=3.802e-08  s_max=2.670e-02  tv/s_max=0.000  chain_ok=True
+  t=10  tv=4.763e-09  s_max=1.748e-02  tv/s_max=0.000  chain_ok=True
+  STRONG (tv <= s_max) holds for all t <= 10: False
+
+n=9 p=3 s=3 r=4 q=0.184
+  t= 0  tv=1.000e+00  s_max=1.000e+00  tv/s_max=1.000  chain_ok=True
+  t= 1  tv=8.714e-01  s_max=7.282e-01  tv/s_max=1.197  chain_ok=True  <-- STRONG FAILS
+  t= 2  tv=6.818e-02  s_max=4.081e-01  tv/s_max=0.167  chain_ok=True
+  t= 3  tv=7.752e-03  s_max=2.278e-01  tv/s_max=0.034  chain_ok=True
+  t= 4  tv=8.806e-04  s_max=1.272e-01  tv/s_max=0.007  chain_ok=True
+  t= 5  tv=1.003e-04  s_max=7.100e-02  tv/s_max=0.001  chain_ok=True
+  t= 6  tv=1.147e-05  s_max=3.964e-02  tv/s_max=0.000  chain_ok=True
+  t= 7  tv=1.312e-06  s_max=2.213e-02  tv/s_max=0.000  chain_ok=True
+  t= 8  tv=1.503e-07  s_max=1.235e-02  tv/s_max=0.000  chain_ok=True
+  t= 9  tv=1.722e-08  s_max=6.896e-03  tv/s_max=0.000  chain_ok=True
+  t=10  tv=1.974e-09  s_max=3.850e-03  tv/s_max=0.000  chain_ok=True
+  STRONG (tv <= s_max) holds for all t <= 10: False
+
+n=8 p=2 s=4 r=3 q=0.0344999
+  t= 0  tv=1.000e+00  s_max=1.000e+00  tv/s_max=1.000  chain_ok=True
+  t= 1  tv=4.895e-01  s_max=8.006e-01  tv/s_max=0.611  chain_ok=True
+  t= 2  tv=2.258e-02  s_max=5.373e-01  tv/s_max=0.042  chain_ok=True
+  t= 3  tv=1.516e-03  s_max=3.591e-01  tv/s_max=0.004  chain_ok=True
+  t= 4  tv=1.377e-04  s_max=2.399e-01  tv/s_max=0.001  chain_ok=True
+  t= 5  tv=1.352e-05  s_max=1.603e-01  tv/s_max=0.000  chain_ok=True
+  t= 6  tv=1.342e-06  s_max=1.071e-01  tv/s_max=0.000  chain_ok=True
+  t= 7  tv=1.329e-07  s_max=7.158e-02  tv/s_max=0.000  chain_ok=True
+  t= 8  tv=1.310e-08  s_max=4.783e-02  tv/s_max=0.000  chain_ok=True
+  t= 9  tv=1.286e-09  s_max=3.196e-02  tv/s_max=0.000  chain_ok=True
+  t=10  tv=1.258e-10  s_max=2.135e-02  tv/s_max=0.000  chain_ok=True
+  STRONG (tv <= s_max) holds for all t <= 10: True
+
+n=8 p=2 s=4 r=4 q=0.14804
+  t= 0  tv=1.000e+00  s_max=1.000e+00  tv/s_max=1.000  chain_ok=True
+  t= 1  tv=4.857e-01  s_max=6.691e-01  tv/s_max=0.726  chain_ok=True
+  t= 2  tv=1.523e-02  s_max=3.217e-01  tv/s_max=0.047  chain_ok=True
+  t= 3  tv=4.775e-04  s_max=1.541e-01  tv/s_max=0.003  chain_ok=True
+  t= 4  tv=1.539e-05  s_max=7.378e-02  tv/s_max=0.000  chain_ok=True
+  t= 5  tv=5.451e-07  s_max=3.533e-02  tv/s_max=0.000  chain_ok=True
+  t= 6  tv=2.217e-08  s_max=1.692e-02  tv/s_max=0.000  chain_ok=True
+  t= 7  tv=9.860e-10  s_max=8.101e-03  tv/s_max=0.000  chain_ok=True
+  t= 8  tv=4.559e-11  s_max=3.879e-03  tv/s_max=0.000  chain_ok=True
+  t= 9  tv=2.136e-12  s_max=1.858e-03  tv/s_max=0.000  chain_ok=True
+  t=10  tv=1.003e-13  s_max=8.895e-04  tv/s_max=0.000  chain_ok=True
+  STRONG (tv <= s_max) holds for all t <= 10: True
+

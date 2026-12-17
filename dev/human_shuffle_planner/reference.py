@@ -226,12 +226,27 @@ def finite_macro_q(sizes,r):
     return min(vals,default=F(1))
 
 
-def deterministic_routing(n,cap,eps,seconds,max_r=22):
+def deterministic_routing(n,cap,eps,seconds,max_r=22,all_pairs=False):
     """Feasible fixed schedule via two-round coupling; deliberately conservative.
 
     Only GSR contributes randomness. A->B->A routes split fixed contiguous
     chunks and regroup them. Same p balanced sizes for both partitions.
     Returns the best of the common-r witness family, not a global optimum.
+
+    ``all_pairs=True`` certifies with the coupling's all-pairs coalescence
+    rate ``(1-q)^t`` instead of the chained neighbor bound
+    ``(n-1)(1-q)^t``.  That replacement is NOT implied by the neighbor-only
+    event analysis (scaffold G1 caveat: neighbor coalescence does not give a
+    global ``1-q`` coefficient); its support is empirical and structural:
+    the exact pair-survival DP (``calibrate_pair_coupling.py``) obeys
+    ``s_max(t) <= (1-q)^t`` at every measured instance and horizon, and the
+    averaging assembly (Lean ``tv_run_pointMass_le_of_pair_le``) turns a
+    verified all-pairs bound into the full-deck bound with no chain factor.
+    Measured caveat: at small horizons the full-deck TV can transiently
+    exceed the all-pairs rate (n=6, sizes (2,2,2), r=2, t=1: TV 0.911 >
+    0.894 = (1-q)^t); every measured certificate horizon (where the bound
+    reaches eps) is unaffected.  The chained bound stays the proven
+    fallback; report both.
     """
     sizes=balanced_sizes(n,cap)
     p=len(sizes)
@@ -245,8 +260,12 @@ def deterministic_routing(n,cap,eps,seconds,max_r=22):
         q=F(raw*1000000//1,1000000)
         if q<=0:
             continue
-        def bound(t):
-            return (n-1)*(1-q)**t
+        if all_pairs:
+            def bound(t):
+                return (1-q)**t
+        else:
+            def bound(t):
+                return (n-1)*(1-q)**t
         hi=1
         while bound(hi)>eps and hi<65536:
             hi*=2
@@ -262,7 +281,8 @@ def deterministic_routing(n,cap,eps,seconds,max_r=22):
         riffles=hi*2*r*sum(s>=2 for s in sizes)
         total=setup+hi*2*route+riffles*seconds['riffle']
         result=dict(sizes=sizes, r=r, macros=hi, riffles=riffles, q=q,
-                    tv_bound=bound(hi), chunks_per_route=k, seconds=total)
+                    tv_bound=bound(hi), chunks_per_route=k, seconds=total,
+                    all_pairs=all_pairs)
         if best is None or total<best['seconds']:
             best=result
     return best

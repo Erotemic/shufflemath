@@ -272,26 +272,38 @@ def round_down_q(q: Fraction, ticks: int = 10 ** 6) -> Fraction:
     return Fraction(q * ticks // 1, ticks)
 
 
-def macro_tv_bound(n: int, q: Fraction, t: int) -> Fraction:
-    """TV <= min(1, (n-1)(1-q)^t) — exact rational."""
-    return min(Fraction(1), (n - 1) * (1 - q) ** t)
+def macro_tv_bound(n: int, q: Fraction, t: int,
+                   *, all_pairs: bool = False) -> Fraction:
+    """TV <= min(1, (n-1)(1-q)^t) — exact rational.
+
+    ``all_pairs=True`` drops the transposition-chain factor: the coupled
+    pair's all-pairs coalescence rate ``(1-q)^t`` certifies directly.  That
+    step is NOT implied by the neighbor-only event analysis (scaffold G1
+    caveat); it is supported by the exact pair-survival DP
+    (``dev/human_shuffle_planner/calibrate_pair_coupling.py``:
+    ``s_max(t) <= (1-q)^t`` at every measured instance) plus the averaging
+    assembly (Lean ``tv_run_pointMass_le_of_pair_le``) once an all-pairs
+    bound is verified.  The chained bound remains the proven fallback.
+    """
+    factor = 1 if all_pairs else (n - 1)
+    return min(Fraction(1), factor * (1 - q) ** t)
 
 
 def min_macros(n: int, q: Fraction, eps: Fraction,
-               *, max_t: int = 65536) -> Optional[int]:
+               *, max_t: int = 65536, all_pairs: bool = False) -> Optional[int]:
     """Smallest ``t`` with ``macro_tv_bound(n, q, t) <= eps``, or None."""
     if q <= 0:
         return None
-    if macro_tv_bound(n, q, 0) <= eps:
+    if macro_tv_bound(n, q, 0, all_pairs=all_pairs) <= eps:
         return 0
     lo, hi = 0, 1
-    while macro_tv_bound(n, q, hi) > eps:
+    while macro_tv_bound(n, q, hi, all_pairs=all_pairs) > eps:
         hi *= 2
         if hi > max_t:
             return None
     while lo + 1 < hi:
         mid = (lo + hi) // 2
-        if macro_tv_bound(n, q, mid) <= eps:
+        if macro_tv_bound(n, q, mid, all_pairs=all_pairs) <= eps:
             hi = mid
         else:
             lo = mid
@@ -334,6 +346,7 @@ class RoutingCertificate:
     canonical_seconds: Fraction
     expected_seconds: Optional[Fraction]
     worst_seconds: Optional[Fraction]
+    all_pairs: bool = False
     note: str = ""
 
 
@@ -453,17 +466,21 @@ def plan_deterministic_routing(
     *,
     r_max: int = 24,
     p_max: Optional[int] = None,
+    all_pairs: bool = False,
 ) -> Optional[RoutingPlan]:
     """Best feasible deterministic overlap plan in the searched family.
 
     Searches near-balanced pile families (all piles >= 2, plus the single
     whole-deck family when ``n <= cap``) and ``r = 1..r_max`` passes per
     pile per route.  For each family the macro count ``t`` is the smallest
-    ``t`` with ``(n-1)(1-q)^t <= eps`` for the rounded-down ``q``.  A cheap
-    per-single-pile lower bound on ``t`` prunes dominated ``(family, r)``
-    pairs before any exact cross-term computation.  Returns ``None`` when no
-    member of the family is feasible within the searched domain — that is
-    NOT a global infeasibility claim (see the H3 exclusion bounds).
+    ``t`` with ``(n-1)(1-q)^t <= eps`` for the rounded-down ``q`` (or, with
+    ``all_pairs=True``, with the chain-free ``(1-q)^t`` — see
+    :func:`macro_tv_bound`; the certificate records which bound was used).
+    A cheap per-single-pile lower bound on ``t`` prunes dominated
+    ``(family, r)`` pairs before any exact cross-term computation.  Returns
+    ``None`` when no member of the family is feasible within the searched
+    domain — that is NOT a global infeasibility claim (see the H3 exclusion
+    bounds).
     """
     if eps <= 0 or eps > 1:
         raise ValueError("epsilon must be in (0, 1]")
@@ -474,7 +491,8 @@ def plan_deterministic_routing(
     for sizes in _candidate_families(profile, n, p_max):
         p = len(sizes)
         if p == 1:
-            plan = _build_single_pile_plan(profile, n, sizes, eps, r_max)
+            plan = _build_single_pile_plan(profile, n, sizes, eps, r_max,
+                                           all_pairs=all_pairs)
             if plan is not None and (best is None
                                      or plan.cert.canonical_seconds
                                      < best.cert.canonical_seconds):
@@ -509,14 +527,15 @@ def plan_deterministic_routing(
                 # q <= min_i alpha_i, so t >= t(alpha_min).
                 alpha_min = min(uniform_component(s, r)
                                 for s in sizes if s >= 2)
-                t_floor = min_macros(n, round_down_q(alpha_min), eps)
+                t_floor = min_macros(n, round_down_q(alpha_min), eps,
+                                     all_pairs=all_pairs)
                 if t_floor is None:
                     continue
                 if best is not None and 2 * t_floor * route_floor >= best.cert.canonical_seconds:
                     continue
                 q_exact = finite_macro_q(sizes, r, table)
                 q_used = round_down_q(q_exact)
-                t = min_macros(n, q_used, eps)
+                t = min_macros(n, q_used, eps, all_pairs=all_pairs)
                 if t is None:
                     continue
                 try:
@@ -527,7 +546,8 @@ def plan_deterministic_routing(
                 if best is not None and seconds >= best.cert.canonical_seconds:
                     continue
                 plan = _build_overlap_plan(profile, n, sizes, table, r, t,
-                                           verify=True)
+                                           verify=True,
+                                           all_pairs=all_pairs)
                 if plan is not None:
                     best = plan
     return best
@@ -537,7 +557,8 @@ def _build_overlap_plan(profile: HumanProfile, n: int,
                         sizes: Tuple[int, ...],
                         table: Tuple[Tuple[int, ...], ...],
                         r: int, t: int, *,
-                        verify: bool = False) -> Optional[RoutingPlan]:
+                        verify: bool = False,
+                        all_pairs: bool = False) -> Optional[RoutingPlan]:
     """Emit the overlap plan; ``canonical_seconds`` is exact analytic cost.
 
     With ``verify=True`` the emitted action list is additionally executed
@@ -568,11 +589,13 @@ def _build_overlap_plan(profile: HumanProfile, n: int,
     return RoutingPlan(
         cert=RoutingCertificate(
             model="ideal", n=n, sizes=sizes, table=table, r=r, macros=t,
-            riffles=riffles, tv_upper=macro_tv_bound(n, q_used, t),
+            riffles=riffles,
+            tv_upper=macro_tv_bound(n, q_used, t, all_pairs=all_pairs),
             chi2=None, q=q_exact, q_used=q_used,
             expected_chunks=None, worst_chunks=None,
             canonical_seconds=seconds,
             expected_seconds=None, worst_seconds=None,
+            all_pairs=all_pairs,
             note=("two-round overlap routing, dense balanced table" if dense
                   else "two-round overlap routing, sparse cyclic pair-cover "
                        "table")),
@@ -581,13 +604,14 @@ def _build_overlap_plan(profile: HumanProfile, n: int,
 
 def _build_single_pile_plan(profile: HumanProfile, n: int,
                             sizes: Tuple[int, ...], eps: Fraction,
-                            r_max: int) -> Optional[RoutingPlan]:
+                            r_max: int, *,
+                            all_pairs: bool = False) -> Optional[RoutingPlan]:
     """Whole-deck repeated GSR (family ``sizes == (n,)``, ``n <= cap``)."""
     best: Optional[RoutingPlan] = None
     for r in range(1, r_max + 1):
         q_exact = finite_macro_q(sizes, r)
         q_used = round_down_q(q_exact)
-        t = min_macros(n, q_used, eps)
+        t = min_macros(n, q_used, eps, all_pairs=all_pairs)
         if t is None:
             continue
         actions = tuple(Action("riffle", (0, r)) for _ in range(t))
@@ -595,11 +619,13 @@ def _build_single_pile_plan(profile: HumanProfile, n: int,
         cand = RoutingPlan(
             cert=RoutingCertificate(
                 model="ideal", n=n, sizes=sizes, table=((n,),), r=r,
-                macros=t, riffles=t * r, tv_upper=macro_tv_bound(n, q_used, t),
+                macros=t, riffles=t * r,
+                tv_upper=macro_tv_bound(n, q_used, t, all_pairs=all_pairs),
                 chi2=None, q=q_exact, q_used=q_used,
                 expected_chunks=None, worst_chunks=None,
                 canonical_seconds=ex.total_seconds,
                 expected_seconds=None, worst_seconds=None,
+                all_pairs=all_pairs,
                 note="single-pile repeated whole-deck GSR"),
             actions=actions)
         if best is None or cand.cert.canonical_seconds < best.cert.canonical_seconds:

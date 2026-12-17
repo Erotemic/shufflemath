@@ -46,6 +46,10 @@ def main(argv=None) -> int:
     ap.add_argument("--p-max", type=int, default=None,
                     help="cap on the pile-count search (default: adaptive)")
     ap.add_argument("--exact-max-n", type=int, default=5)
+    ap.add_argument("--all-pairs", action="store_true",
+                    help="certify the routing family with the chain-free "
+                         "(1-q)^t bound (empirical/DP support at calibration "
+                         "scale; see routing.macro_tv_bound)")
     args = ap.parse_args(argv)
 
     eps = Fraction(args.epsilon)
@@ -54,7 +58,7 @@ def main(argv=None) -> int:
     profile = load_profile(args.profile)
     result = plan(profile, args.n, eps, model=args.model,
                   r_max=args.r_max, p_max=args.p_max,
-                  exact_max_n=args.exact_max_n)
+                  exact_max_n=args.exact_max_n, all_pairs=args.all_pairs)
 
     if args.output == "json":
         doc = result.to_json()

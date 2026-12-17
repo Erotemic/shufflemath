@@ -245,5 +245,51 @@ class TestCouplingChain(unittest.TestCase):
                     self.assertLessEqual(tv[t], (n - 1) * dp[t])
 
 
+class TestAllPairsRate(unittest.TestCase):
+    """The chain-free all-pairs rate ``(1-q)^t``: measured support + caveat.
+
+    The DP's all-pairs survival obeys ``s_max <= (1-q)^t`` at every measured
+    instance (``TestCouplingChain``).  The further step -- the exact
+    full-deck TV bounded directly by ``(1-q)^t``, with NO ``(n-1)`` chain
+    factor -- is NOT implied by the neighbor-only event analysis (scaffold
+    G1 caveat: neighbor coalescence does not give a global ``1-q``
+    coefficient).  Its support is empirical, measured here against literal
+    exact propagation:
+
+    * n=4 (2,2) r=1, n=6 (3,3) r=2, n=8 (4,4) r=3: ``tv[t] <= (1-q)^t``
+      for EVERY horizon ``t <= T``, with large margin at the certificate
+      horizons;
+    * negative control: n=6 (2,2,2) r=2 at ``t=1``: ``tv = 41/45 >
+      (1-q)^1 = 229/256`` (q = 27/256) -- the rate transiently FAILS while
+      the law is still far from uniform (and from ``t=2`` on it holds
+      again).  The chained ``(n-1)(1-q)^t`` bound is valid at every one of
+      these horizons, which is why it stays the proven fallback.
+    """
+
+    def test_all_pairs_rate_holds_at_measured_instances(self):
+        cases = [(4, (2, 2), 1, 4), (6, (3, 3), 2, 4), (8, (4, 4), 3, 4)]
+        for n, sizes, r, T in cases:
+            with self.subTest(n=n, sizes=sizes, r=r):
+                table = R.balanced_overlap(sizes)
+                q = R.finite_macro_q(sizes, r)
+                tv = TOOL.exact_tv_trajectory(n, sizes, table, r, T,
+                                              support_cap=10 ** 6)
+                for t in range(T + 1):
+                    self.assertLessEqual(tv[t], (1 - q) ** t)
+
+    def test_transient_failure_at_small_horizon_is_real(self):
+        # Negative control pinning the measured caveat: the all-pairs rate
+        # is NOT universally valid; at n=6 (2,2,2) r=2 it fails at t=1
+        # (far-from-uniform transient) and holds from t=2 on.
+        n, sizes, r, T = 6, (2, 2, 2), 2, 4
+        table = R.balanced_overlap(sizes)
+        q = R.finite_macro_q(sizes, r)
+        tv = TOOL.exact_tv_trajectory(n, sizes, table, r, T,
+                                      support_cap=10 ** 6)
+        self.assertGreater(tv[1], (1 - q) ** 1)
+        for t in range(2, T + 1):
+            self.assertLessEqual(tv[t], (1 - q) ** t)
+
+
 if __name__ == "__main__":
     unittest.main()
