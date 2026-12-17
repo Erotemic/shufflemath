@@ -545,3 +545,52 @@ global support lower bound 76 riffles / 228 s.
   `~1000x` N=500 gap `[228 s, 230496 s]` is not closed from this side — the
   live lever is the feasible upper bound. No sorry / no Lean change; Python
   arithmetic exact throughout.
+- 2026-12-17 — **§D2 first bounded step: exact finite-kernel pair-coupling
+  calibration** (`dev/human_shuffle_planner/calibrate_pair_coupling.py`, new
+  tool; `tests/test_pair_coupling_calibration.py`, 7 tests / 17 subtests;
+  evidence `docs/planning/matrix-results/2026-12-17/pair-coupling-calibration.json`).
+  Decomposes the coupling certificate's looseness into two measured factors:
+  (conservative formula vs exact-kernel survival DP) and (DP vs exact
+  full-deck TV).  For 12 instances (n=8..20, p=2..4, s=3..5, r=2..5) the
+  tool computes the exact survival DP of the scaffold's §D2 coupled pair —
+  shared per-pile mode coins, conjugated same-pile coalescence at
+  `alpha = (a)_s/a^s`, cross-pile shared uniform draws, residual moves
+  through exact card-map kernels `K1`/`K2` of
+  `R = (Q - alpha*H)/(1-alpha)` — alongside the closed-form
+  `(n-1)(1-q)^t` bound and, where `n! <= 500k`, the literal exact-TV
+  trajectory from an incremental propagator.  Kernel convention pinned by
+  test: the batch law `Q` is **not inverse-symmetric** at `s >= 4` (`s=4,
+  r=3`: `Q((2,0,3,1)) = 1/16` but `Q((1,3,0,2)) = 0`), so `K1`/`K2` are
+  read off `sigma^{-1}` marginals; reading them off `sigma` evolves the
+  pair with the wrong dynamics.  Soundness assertions pass at every
+  instance and horizon: pointwise `Q >= alpha/s!` (a-shuffle min-mass floor,
+  so `R` is a genuine law), kernel row normalization, and
+  `s_max(t) <= (1-q)^t` (the coupling implies the formula's coalescence
+  rate).  The tests pin kernel semantics against from-scratch word
+  enumeration sharing no code, `route_perm` against the protocol route, the
+  incremental TV propagator against `protocol_exact_tv`, and the chain
+  `exact_TV(t) <= (n-1)*s_max(t)` against literal TV.  **Decomposition
+  (eps=1/100; eps=1/1000 qualitatively identical):** the exact DP beats the
+  formula by **2.8x-11.8x** in macro count, with the gap widening as `q`
+  shrinks (`q=0.0021`, n=20: the formula demands 3646 macros while the DP
+  is unresolved at 48 — a >76x ratio lower bound; `q=0.0176`: 11.8x;
+  `q=0.184`: 2.8x) — no clean single-parameter law, which is why the DP is
+  instance-specific computation rather than a refined closed form.  The DP
+  remains **3.3x-8.0x** looser than exact TV wherever TV is measurable
+  (`n <= 9`): e.g. `n=9 p=3 s=3 r=3` t_dp=17, t_bound=68, t_exact=4;
+  `n=8 p=2 s=4 r=4` 10/41/3.  **§D scaling decision:** the DP is a real but
+  bounded UB improvement, not a gap-closer — the coupling family is
+  inherently several-fold looser than exact TV (survival decays ~0.6-0.67
+  per macro while exact TV decays ~2-3x faster per macro over the measured
+  window, plus the `(n-1)` triangle factor).  Scaling it to the N=500
+  witness (p=10, s=50, r=16, q=0.0756) is blocked by kernel computability:
+  `s=50` gives `Q` a `50!`-size support (enumeration infeasible; this run
+  covers `s <= 5`), and the tracked pair is not Markov on its own (each
+  pass's cut depends on every card's label), so the scaffold's "exact joint
+  movement" kernels have no identified closed form.  Projected payoff if
+  structural kernels ever become tractable: ~4-8x on the certified UB from
+  comparable-`q` ratios (230496 s -> ~3x10^4-5x10^4 s), still ~130-240x
+  above L=228 s.  Recorded as a quantified, verified instrument for the
+  small/mid regime; witness-regime scaling stays an open structural-kernel
+  research step, and the dominant lever on the [228 s, 230496 s] gap remains
+  elsewhere.  No Lean change; exact rational arithmetic throughout.
