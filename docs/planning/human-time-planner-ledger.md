@@ -509,3 +509,37 @@ global support lower bound 76 riffles / 228 s.
   zero warnings); gate `./dev/verify_next_phase.sh` GATE_EXIT=0. Next: evaluate
   practical impact on the small-deck exact controls and the 99/100/500-card
   instances (increment 5), and the search-level relaxation.
+- 2026-12-17 — **Practical-impact evaluation of the projection hierarchy
+  (increment 5)** (`experiments/human_shuffle/projection_impact.py`, new
+  module; no new theorem — it measures the increment-2/3/4 boxes with exact
+  rational arithmetic). For the `t`-pass forward-GSR riffle law from the ordered
+  deck it computes, at every `t`, the exact full-deck TV, the strongest order-1
+  (single-card) and order-2 (two-card) position-marginal bounds, and verifies
+  the data-processing chain `order-1 <= order-2 <= full-deck` at `s=4,5,6`
+  (all assertions pass). Measured findings: **(1)** the two-card box is strictly
+  stronger than the single-card box at every pass (e.g. `s=6, t=1`: 0.604 vs
+  0.432), confirming `TwoCardProjection` sees pair correlations; **(2)** of the
+  two order-1 observations — "where does card `c` go" (A) vs "what card sits at
+  position `x`" (B, the `posMatrix` convention) — A is uniformly the stronger,
+  and the committed `projection.py` kernel computes the *weaker* B (sound, but
+  not strongest); the strongest order-1 bound is `max(A,B)`, and A is just
+  `posMatrix` of the inverse deck law (derivable from existing theorems, so no
+  new Lean is needed); **(3)** kernel-only scaling (both order-1 observations
+  read off the `s x s` kernel power, no `s!` enumeration): the strongest
+  order-1 bound reaches `eps=1/1000` after **11 / 12 / 13 / 13 passes for
+  `s=8 / 16 / 32 / 64`** — essentially deck-size independent (`O(1)`), while the
+  full-deck certified lower bound grows with the deck (support/knapsack
+  reachability: 76 riffles / 228 s at `N=500`, cap 50); exact kernel powers are
+  feasible to `s=99` (~2 min) but not `s=500`; **(4)** on small decks the box is
+  nearly tight for *pure riffles* (`s=6, eps=1/1000`: box demands 10 passes,
+  full-deck needs 11). **Conclusion:** every position marginal is a pushforward,
+  so its TV is `<=` the full-deck TV — the boxes can only certify exclusion of a
+  complete riffle protocol whose marginal already exceeds `eps`, and can never
+  certify more than the full-deck TV itself. They therefore do **not** raise the
+  binding full-deck certified lower bound (the marginal mixes in `O(1)` passes
+  while the full deck needs support reachability that grows with `N`); the
+  projection machinery is a riffle-family exclusion / lower-bound-relaxation
+  device (`ProjectedOptimization.projected_min_time_le_full_min_time`), and the
+  `~1000x` N=500 gap `[228 s, 230496 s]` is not closed from this side — the
+  live lever is the feasible upper bound. No sorry / no Lean change; Python
+  arithmetic exact throughout.

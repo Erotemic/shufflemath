@@ -12,6 +12,9 @@ Modules:
   * :mod:`~.projection` — certified single-card marginal TV exclusion for the
     riffle family (the exact-rational evaluator for the Lean
     ``ProjectionTVExclusion`` box);
+  * :mod:`~.projection_impact` — practical-impact evaluation of the
+    single-/two-card projection boxes (increment 5): exact data-processing
+    chain, order-1 vs order-2 strength, and the deck-size scaling trend;
   * :mod:`~.planner` — incumbent/lower-bound orchestration and result
     statuses (OPTIMAL / BOUNDED / INFEASIBLE / NO_PLAN_WITHIN_BUDGET).
 
