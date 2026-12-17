@@ -306,3 +306,30 @@ global support lower bound 76 riffles / 228 s.
   word law is now tied end-to-end to the executable scalar bridge with no
   sorry and no new axioms; `t ≥ 2` pointwise correspondence remains the
   open content.
+- 2026-12-16 — **General t-pass correspondence: the t-fold riffle law is
+  GSR(2^t), every deck size, every pass count**
+  (`Shufflemath/FiniteDeck/WordRiffleEuler.lean`, in the aggregator):
+  `powConv_singleRiffleLaw_eq_gsrPermutationLaw (hn : 0 < s) (t : Nat) :
+  powConv (singleRiffleLaw s) t = PermutationLaw.gsrPermutationLaw s (2^t) _ hn`.
+  The composition engine is the law-level GSR convolution
+  `gsr_conv : conv (gsrLaw s b) (gsrLaw s a) = gsrLaw s (a*b)`, derived from
+  `BinaryStableSort.conv_pullLaw` by transporting through the `symm`
+  anti-homomorphism (`perm_symm_mul`, `mass_map_symm`,
+  `distProductFinsupp_map_symm_prod`, `conv_map_symm`) with injectivity of
+  the `symm` pushforward (`map_symm_injective`). The induction is then
+  trivial: base via `gsrPermutationLaw_a1`, step via `powConv_succ'` +
+  `gsr_conv` + `gsr_congr` (parameter congruence by `subst` and proof
+  irrelevance — needed because the anti-homomorphism forces the product
+  order `2 * 2^t`, which is not defeq to the pow-iota form `2^t * 2` of
+  `2^(t+1)`). Exact-TV corollaries at arbitrary pass count:
+  `tv_powConv_singleRiffleLaw_uniform` (the Eulerian descent sum at
+  parameter `2^t`, polynomially many arithmetic operations) and
+  `tv_powConv_singleRiffleLaw_eq_localTV`
+  (`Dist.tv = localTVNum s (2^t) / localTVDen s (2^t)`, the executable
+  scalar bridge). Numeric pin at production scale:
+  `tv_powConv_singleRiffleLaw_four_eleven :
+  Dist.tv (powConv (singleRiffleLaw 4) 11) uniform = 2446677 / 2^32`,
+  tying the convolution law to the kernel-checked `dev4_law11 =
+  481036271616` deviation of `ExactPassTV`. No sorry, no new axioms. The
+  Eulerian route the operator prioritized is now complete for all `t`:
+  exact TV of `t` riffles on any deck, closed form, no enumeration.

@@ -145,6 +145,7 @@ public import Shufflemath.FiniteDeck.WordSinglePassGSR
 public import Shufflemath.FiniteDeck.LabelFiberCount
 public import Shufflemath.FiniteDeck.EulerianBridge
 public import Shufflemath.FiniteDeck.SingleRiffleLaw
+public import Shufflemath.FiniteDeck.WordRiffleEuler
 public import Shufflemath.FiniteDeck.Optimizer
 public import Shufflemath.FiniteDeck.PreResetProjection
 public import Shufflemath.FiniteDeck.BiasedRankLaw
