@@ -487,3 +487,25 @@ global support lower bound 76 riffles / 228 s.
   module zero warnings); gate `./dev/verify_next_phase.sh` GATE_EXIT=0. Next:
   the search-level relaxation (infimum over legal continuations within the
   remaining budget), then two-card / pile-membership projections.
+- 2026-12-17 — **Two-card position projection and its TV exclusion box**
+  (`Shufflemath/FiniteDeck/TwoCardProjection.lean`, new module + aggregator
+  import): lifts the single-card position projection to the joint two-card level
+  — the next layer of the projection hierarchy, a strictly stronger necessary
+  condition with `N²`-ish state and no `N!` enumeration. `twoPosMass μ p q (c,c')
+  = Dist.mass (μ.map (fun σ => (σ p, σ q))) (c,c')` is the joint position marginal
+  of the cards at two distinct positions. `offDiagPairMass` packages the uniform
+  two-card target — uniform over ordered distinct pairs (mass `1/(N(N-1))`), zero
+  on the diagonal (an injective deck never repeats a card), reusing
+  `TwoPositionLaw.twoPositions_uniform_law` and `diag_fiber_empty`.
+  `uniformDeck_twoPos_mass`: the uniform deck's two-card marginal is exactly
+  `offDiagPairMass`. `twoPosMass_tv_ge`: the two-card TV exclusion box
+  `TV(μ, uniform) ≥ ½ Σ_{(c,c')} |twoPosMass μ p q (c,c') − offDiagPairMass N (c,c')|`
+  via the same data-processing route (`Dist.tv_map_contraction` on the
+  two-position observation) — stronger than the single-card box, since the
+  two-card marginal sees correlations the single-card marginal is blind to. The
+  docstring records the carried limitation (two-card marginals still cannot
+  characterize full-deck mixing; the cyclic-rotation limitation applies a
+  fortiori). No sorry, no new axioms; `lake build Shufflemath` quiet (new module
+  zero warnings); gate `./dev/verify_next_phase.sh` GATE_EXIT=0. Next: evaluate
+  practical impact on the small-deck exact controls and the 99/100/500-card
+  instances (increment 5), and the search-level relaxation.
