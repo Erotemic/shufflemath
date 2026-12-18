@@ -1050,3 +1050,37 @@ not 2 s), and `active_sets` holding original sizes across macros (fiction for
 non-size-preserving tables). Next: Lean confinement+forcing (certifies 246),
 the handling integer program (small-case validation first), and the still-open
 TV-decay rate lower bound.
+
+**Forcing core formalized in Lean: support lower bound, forcing inequality,
+merge monotonicity, and the confinement-form forcing theorem (2026-12-18,
+research increment).** New module `Shufflemath/HumanTimeForcing.lean` (in the
+aggregator; note: `docs/planning/2026-12-18-forcing-core-lean.md`). Four
+theorems, quiet builds: (A) `tv_ge_one_sub_support_card_div_card` — every
+exact finite distribution satisfies `tv mu uniform >= 1 - |supp mu|/card`, via
+the overlap identity plus the pointwise bound (mass off the support vanishes,
+minima are at most `1/card`; tight at a point mass); (B)
+`support_card_gt_factorial_pred_of_tv_le` — on `Equiv.Perm beta` with
+`N = card beta`, `tv <= eps < 1 - 1/N` forces `|supp| > (N-1)!` (Lemma A +
+`Fintype.card_perm` + `N! = N (N-1)!`); (C) merge monotonicity — for positive
+part sizes `a! b! <= (a+b-1)!` (induction on `b`), hence `prod n_j! <=
+(total-1)!` for any list of `k >= 2` positive parts (length induction; merge
+step `a! b! <= (a+b)!` from `Nat.factorial_mul_factorial_dvd_factorial_add`;
+extremal proper partition `(N-1, 1)`); (D) `forcing_of_proper_confinement` —
+a cap `|supp| <= prod n_j!` over a proper partition of `N` is incompatible
+with `tv <= eps < 1 - 1/N` (`False`). DESIGN: the confinement cap is an
+explicit hypothesis `hsupp`; the confinement theorem itself (pulled-back
+active sets -> component sizes) stays a paper theorem — its Lean formalization
+needs the position-map machinery and is the next target. GATES:
+`lake build Shufflemath.HumanTimeForcing` quiet, aggregator
+`lake build Shufflemath` builds, `./dev/verify_next_phase.sh` exit 0 with 453
+Python tests OK. API notes recorded: `Fintype (Equiv.Perm beta)` needs
+`[DecidableEq beta]` to synthesize in this toolchain (ProjectionTVExclusion
+pattern; `Fintype.card_perm` itself needs only `Fintype`);
+`Finsupp.notMem_support_iff` (camelCase); `mass_uniformDist` is sometimes
+already definitionally reduced in goals; `if_pos`/`if_neg` deprecated for
+`ite_eq_left`/`ite_eq_right`; `List.mem_cons_self` fully implicit. CERTIFIED
+INTERVAL UNCHANGED: [228, 230496] s proven, 121476 s conjectural; candidate
+`T >= 246 s` still a candidate (needs the cut-tree lemma in Lean, and the
+confinement theorem for the connectivity upgrade). Next: Lean confinement +
+cut-tree lemma, the handling integer program, the still-open TV-decay rate
+lower bound.
