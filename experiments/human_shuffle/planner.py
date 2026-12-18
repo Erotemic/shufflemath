@@ -270,6 +270,10 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
                "NOT implied by the neighbor-only analysis; the chained "
                "(n-1)(1-q)^t bound stays the proven fallback"
                if getattr(cert, "all_pairs", False) else ""),)))
+    # --- Lean-proved deterministic two-pile family (A1) --------------------
+    dex = RT.plan_deterministic_exchange(profile, n, eps, model=model)
+    if dex is not None:
+        candidates.append(dex)
 
     if not candidates:
         return PlannerResult(

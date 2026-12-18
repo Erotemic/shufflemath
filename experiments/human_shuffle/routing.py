@@ -783,3 +783,130 @@ def _isqrt_ceil(m: int) -> int:
     if r * r < m:
         r += 1
     return r
+
+
+# ---------------------------------------------------------------------------
+# Deterministic two-pile Bernoulli-Laplace family (A1, audit P1 2026-12-18)
+# ---------------------------------------------------------------------------
+#
+# The Lean-proved 99-card protocol of
+# ``Shufflemath/FiniteDeck/DeterministicCutCertificate.lean``
+# (``deterministic99MinimalList_cost_and_tv``): the (50, 49) two-pile split;
+# three phases of (24, 23) ideal binary GSR riffles interleaved with three
+# 25-card deterministic block swaps ``twoPileSwap 99 50 25``; final (23, 23)
+# phase.  187 riffles + 3 swaps, cost ``95*c0 + 92*c1 + 3*cCut``, and
+# ``TV(pointMass d, protocol) < 1/1000`` for EVERY start deck ``d``.
+#
+# Planner alignment (all three pieces are exact identities, not estimates):
+#
+# * ``cut(0, 50)`` realizes the (50, 49) split: pile 0 = flat[0:50],
+#   pile 1 = flat[50:99], flat deck unchanged.  The cut is a deterministic
+#   bijection of the flat deck, so it does not affect the full-deck TV.
+# * ``riffle(i, t)`` is ``t`` forward-GSR passes on pile ``i`` — the same
+#   law as ``t`` applications of ``physicalPileKernel i 2`` (the per-pile
+#   binary riffle) in the Lean protocol; ``physicalRiffleList`` repeats
+#   exactly that kernel ``t i`` times per pile and the two piles' kernels
+#   act on disjoint positions, so they commute.  Convention bridge (exact,
+#   not an estimate): the planner's forward GSR position permutation is
+#   the WORD-WISE INVERSE of the Lean stable-sort permutation —
+#   ``perm_A(w) = sigma(w)^-1`` for every word and pile size (a
+#   combinatorial identity; confirmed at every word for ``s <= 8`` in
+#   ``tests/test_deterministic99_planner.py``).  So one
+#   ``physicalPileKernel`` pass is the inverse kernel of one planner
+#   riffle.  This plan's phase pattern is palindromic (R,R,swap x3, R,R),
+#   so the plan laws satisfy ``law_P = inv#law_L`` (per-pass inversion +
+#   reversal invariance of the iid word factors) and TV to uniform is
+#   equal between conventions for EVERY start deck; the Lean ``1/1000``
+#   bound transfers verbatim.  For non-palindromic patterns the law
+#   identity can fail while TV equality still holds exactly (fixtures in
+#   the test).  The general structural proof and the Lean formalization
+#   of the bridge are A4's work; this candidate cites the theorem.
+# * ``route_fixed(((m-k, k), (k, N-m-k)))`` on the ``(m, N-m)`` layout
+#   extracts chunks at cumulative source offsets, so destination pile 0 =
+#   ``pile0[:m-k] ++ pile1[:k]`` and pile 1 = ``pile0[m-k:] ++ pile1[k:]``
+#   — exactly the content rearrangement of ``twoPileSwap N m k`` (the
+#   involution swapping flat blocks ``[m-k, m) <-> [m, m+k)``) for ANY
+#   within-pile order, before or after riffles.
+#
+# The TV certificate is therefore the Lean theorem's ``1/1000`` — no
+# pair-coupling relaxation, no q-bound.  The plan is offered only where the
+# theorem applies: ``n == 99``, ideal model, ``eps >= 1/1000``, and a
+# profile that can legally price the plan (riffle capacity >= 50).
+
+#: The certified protocol's parameters (exact Lean constants).
+DETERMINISTIC99_N = 99
+DETERMINISTIC99_SPLIT = (50, 49)           #: twoPileCap99
+DETERMINISTIC99_PHASES = ((24, 23),) * 3  #: minimalPhaseCounts, three times
+DETERMINISTIC99_FINAL_PHASE = (23, 23)    #: finalPhaseCounts
+DETERMINISTIC99_EXCHANGE_K = 25           #: the three size-25 block swaps
+#: Lean-proved full-deck TV bound from every start deck.
+DETERMINISTIC99_TV = Fraction(1, 1000)
+
+
+def deterministic99_exchange_actions() -> Tuple[Action, ...]:
+    """The certified 99-card protocol as an interpreter action list.
+
+    ``cut(0, 50)`` then, per phase, ``riffle(0, r0)``, ``riffle(1, r1)``
+    and (between phases only) the ``route_fixed`` block swap; the final
+    phase has no trailing swap.  Mirrors
+    ``deterministic99MinimalList`` = rifflePhase ++ [cut] ++ ... ++ [cut]
+    ++ rifflePhase ++ [cut] ++ ... ++ [cut] ++ finalPhase.
+    """
+    n = DETERMINISTIC99_N
+    m = DETERMINISTIC99_SPLIT[0]
+    k = DETERMINISTIC99_EXCHANGE_K
+    table = ((m - k, k), (k, n - m - k))  # ((25, 25), (25, 24))
+    actions: List[Action] = [Action("cut", (0, m))]
+    phases = list(DETERMINISTIC99_PHASES) + [DETERMINISTIC99_FINAL_PHASE]
+    for phase_no, (r0, r1) in enumerate(phases):
+        actions.append(Action("riffle", (0, r0)))
+        actions.append(Action("riffle", (1, r1)))
+        if phase_no < len(DETERMINISTIC99_PHASES):
+            actions.append(Action("route_fixed", (table,)))
+    return tuple(actions)
+
+
+def plan_deterministic_exchange(
+    profile: HumanProfile, n: int, eps: Fraction, *,
+    model: str = "ideal",
+) -> Optional[Tuple[Fraction, Fraction, Tuple[Action, ...], Tuple[str, ...]]]:
+    """Interpreter-verified incumbent from the Lean-proved 99-card protocol.
+
+    Returns ``(cost, tv_upper, actions, notes)`` — the cost is exactly the
+    interpreter's validated pricing — or ``None`` when the theorem does not
+    apply: ``n != 99``, non-ideal model, ``eps < 1/1000`` (the plan only
+    certifies TV < 1/1000, so it is feasible exactly at ``eps >= 1/1000``),
+    or a profile that cannot legally/priceably execute the plan.
+    """
+    if n != DETERMINISTIC99_N:
+        return None
+    if model != "ideal":
+        return None
+    if eps < DETERMINISTIC99_TV:
+        return None
+    if profile.max_riffle_cards < DETERMINISTIC99_SPLIT[0]:
+        return None  # piles are 50 and 49; riffles and routes need cap >= 50
+    actions = deterministic99_exchange_actions()
+    try:
+        ex = interpret(profile, actions, n, model=model,
+                       expect_final_single_pile=False)
+    except (PlanError, ProfileError):
+        return None
+    notes = (
+        "Lean-proved deterministic 99-card two-pile protocol: 187 ideal "
+        "binary GSR riffles (95 on the 50-pile, 92 on the 49-pile) + 3 "
+        "size-25 block swaps; full-deck TV < 1/1000 from EVERY start deck "
+        "(deterministic99MinimalList_cost_and_tv, "
+        "Shufflemath/FiniteDeck/DeterministicCutCertificate.lean). "
+        "Alignment: cut(0,50) = the (50,49) split; riffle(i,t) = t "
+        "physicalPileKernel-i-2 passes; route_fixed(((25,25),(25,24))) = "
+        "twoPileSwap 99 50 25 on the flat deck (tested). Convention "
+        "bridge: the planner's forward GSR permutation is the word-wise "
+        "inverse of the Lean stable-sort permutation (perm_A(w) = "
+        "sigma(w)^-1; tested for all words, pile sizes <= 8), so this "
+        "palindromic phase pattern has law_P = inv#law_L and equal TV to "
+        "uniform between conventions for every start deck (exact "
+        "rational fixtures at n=8 in the tests); the Lean TV bound "
+        "transfers verbatim. Machine-checked bridge in Lean: A4.",
+    )
+    return ex.total_seconds, DETERMINISTIC99_TV, actions, notes

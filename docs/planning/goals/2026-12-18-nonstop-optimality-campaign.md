@@ -23,7 +23,7 @@ gap is dominated by the **upper bound**:
 |---|---|---|---|---|
 | N=500, eps=1/1000 | 228 s | 230496 s | ~1011× | BOUNDED (121476 s conjectural, unproved) |
 | N=500, eps=1/100 | 228 s | 190476 s | ~835× | BOUNDED |
-| N=99, eps=1/1000 | 33 s | 3892 s | ~118× | BOUNDED (proved 187-riffle cert not wired in) |
+| N=99, eps=1/1000 | 33 s | 599 s | ~18× | BOUNDED (Lean-proved 187-riffle protocol wired in, A1 done 2026-12-18) |
 | N=52, eps=1/100 | 15 s | 2656 s | ~177× | BOUNDED |
 | N=6, eps=1/100 / 1/1000 | 9 s | 24 s / 33 s | ~2.7× / 3.7× | BOUNDED (exact oracle not completed) |
 | N≤4 | — | — | 1 | OPTIMAL |
@@ -207,9 +207,23 @@ approach, not goal. Refute false conjectures with counterexamples and keep going
 
 ## Current next step
 
-**A1** — wire the deterministic two-pile Bernoulli–Laplace family into the
-planner (`experiments/human_shuffle/routing.py` + `planner.py`), interpreter-
-verified against the Lean-proved `deterministic99MinimalList_cost_and_tv`, and
-update the N=99 headline row (U: 3892 s → ~567 s or lower). Then A2 (N=500 L²
-overlap-chain bound) as the long-lead research push, with B1 (per-card incidence
-lower bound) developed in parallel.
+**A2** — N=500 upper bound via the L² overlap chain (the long-lead research
+push): exact degree-k contraction from the k-card pile chains plus a rigorous
+high-degree tail bound, batch telescope with exact `d50(r)`, per-round
+riffle-count optimization. **Moves U at N=500: 230496 s → ~3600 s** if the
+3–4-routing-round estimate holds (report conjectural until the tail bound is
+proved). B1 (per-card incidence lower bound) developed in parallel. A4
+(production semantics in Lean) is the machine-checkability gate and now also
+owes the formalization of the riffle-convention bridge established in A1
+(`perm_A(w) = sigma(w)^-1` word-wise; palindromic plans get
+`law_P = inv#law_L`, hence equal TV between conventions).
+
+A1 is **complete** (2026-12-18): the deterministic two-pile family is wired
+in (`routing.plan_deterministic_exchange`, merged into `planner.plan`),
+interpreter-verified at 599 s for N=99 eps=1/1000 — the Lean theorem's own
+567 s export prices the three block swaps as primitive cuts, while the
+planner's grammar honestly prices the same permutation via `route_fixed`
+(2 cuts + 2 stacks + 4 moves = 12 s each). Headline row now [33, 599] s,
+U/L ≈ 18×. Tests: `tests/test_deterministic99_planner.py` (structure, cost,
+route_fixed ↔ twoPileSwap alignment, gating, planner merge, convention
+bridge, exact plan-law fixtures).

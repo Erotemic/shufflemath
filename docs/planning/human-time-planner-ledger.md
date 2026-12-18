@@ -13,7 +13,7 @@
 > |---|---|---|---|---|
 > | N=500, eps=1/1000 | 228 s | 230496 s | ~1011x | BOUNDED (121476 s conjectural, unproved) |
 > | N=500, eps=1/100 | 228 s | 190476 s | ~835x | BOUNDED |
-> | N=99, eps=1/1000 | 33 s | 3892 s | ~118x | BOUNDED; the Lean-proved deterministic 187-riffle certificate (`deterministic99MinimalList_cost_and_tv`) is not yet wired into the planner |
+> | N=99, eps=1/1000 | 33 s | 599 s | ~18x | BOUNDED; Lean-proved deterministic 187-riffle protocol wired in as planner family `plan_deterministic_exchange` (interpreter-verified 599 s; TV transfers via the word-wise riffle-convention bridge `perm_A(w) = sigma(w)^-1`, exact fixtures tested; Lean formalization of the bridge = A4) |
 > | N=52, eps=1/100 | 15 s | 2656 s | ~177x | BOUNDED |
 > | N=6, eps=1/100 | 9 s | 24 s | ~2.7x | BOUNDED (exact oracle not completed) |
 > | N<=4 | — | — | 1 | OPTIMAL |
@@ -1199,3 +1199,41 @@ power-sum evaluator stays verified and production-scalable; the D2 bridge
 (K1/K2 from marginals == enumeration, s = 4,5,6) stays verified. No
 bound/incumbent/certificate touched: certified interval unchanged [228,
 230496] s proven, 121476 s conjectural.
+
+**A1: Lean-proved deterministic 99-card protocol wired into the planner;
+N=99 eps=1/1000 upper bound 3892 s -> 599 s (2026-12-18).**
+Campaign item A1 (`goals/2026-12-18-nonstop-optimality-campaign.md`) done.
+New planner family `routing.plan_deterministic_exchange` realizes, at
+N=99, the Lean-proved `deterministic99MinimalList_cost_and_tv`
+(`Shufflemath/FiniteDeck/DeterministicCutCertificate.lean:841`; list def at
+`DeterministicFixedCut.lean:415`): initial cut(0,50) + three phases
+(riffle(0,24), riffle(1,23), 25-card block swap via `route_fixed`) + final
+(riffle(0,23), riffle(1,23)) = 12 actions, 187 ideal binary GSR riffle passes
+(95 on the 50-pile, 92 on the 49-pile), 3 block swaps. Interpreter-verified
+cost 599 s at the reference profile (187x3 + 1x2 + 3x12; `route_fixed` = 2
+cuts + 2 stacks + 4 moves = 12 s each under the honest grammar pricing, vs
+the Lean export 95c0+92c1+3cCut = 567 s which prices the swaps as primitive
+cuts; the 32 s delta is grammar, not mathematics). Full planner run at
+N=99, eps=1/1000: BOUNDED, incumbent 599 s, lb 33 s (support knapsack),
+U/L ~18x, was [33, 3892] (6m34s at r_max=2; the default-r_max routing
+certificate at 3892 s is dominated, so the incumbent is 599 either way).
+TV transfer via the convention bridge: the planner's forward-GSR position
+permutation is the WORD-WISE INVERSE of the Lean stable-sort permutation,
+perm_A(w) = sigma(w)^-1 for every word and every pile size (combinatorial
+identity; verified at every word for s <= 8, aggregated against production
+`tv.forward_noise`). This plan's phase pattern is palindromic ((R,R,swap)x3
++ R,R with identical swaps), so the plan laws satisfy law_P = inv#law_L and
+TV-to-uniform is equal between conventions for EVERY start deck (left-
+composition preserves uniform; inversion preserves uniform; iid word factors
+are reversal-invariant) — the Lean TV < 1/1000 bound transfers verbatim.
+For non-palindromic patterns the law identity can fail while TV equality
+still holds exactly (exact rational fixtures at n=8: 304976411/440401920 and
+468718426411/901943132160); the general structural proof and the Lean
+formalization of the bridge are A4's work. Tests: `tests/test_deterministic99_planner.py`
+(9 tests, OK in 14 s: action structure, interpreter cost/layout, initial
+split, route_fixed == twoPileSwap on 50 random decks, gating incl.
+n=98/100/eps=1/1001/cap49/randomized_counts, planner merge, pointwise and
+aggregated convention bridge, exact plan-law fixtures). Gate:
+`./dev/verify_next_phase.sh` ALL GREEN (EXIT 0, 462 tests OK). Other
+intervals unchanged; N=100/200/500/1000/503-cap47 remain on the routing
+certificate (the 99 theorem is size-specific; generalization is A3).
