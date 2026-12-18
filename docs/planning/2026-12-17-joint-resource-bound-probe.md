@@ -133,12 +133,26 @@ handling additive and disjoint:
      starts from one pile of `N`; a pile `> max_riffle_cards = 50` can be
      neither riffled nor routed (route legality checks input sizes,
      `actions.py:193-197`), so only `cut` acts on it.
-   * **Excess potential.** Let `Phi = sum_piles max(0, size − 50)`. Initially
-     `Phi = 450`; each cut reduces `Phi` by at most 50 (check both cases
-     `m <= 100` and `m > 100`); routes are illegal while `Phi > 0` and cannot
-     reduce it; stacks increase it. So reaching an all-piles-<=-50 state
-     (required for every card to be riffle-able) costs **>= 9 cuts = 18 s**.
-     The "coverage ⇒ Phi reaches 0" link is the step to firm up in Lean.
+   * **Forced splitting (cut-tree lemma).** Only `cut` splits a pile of size
+     > cap (a route requires all input piles <= cap, `actions.py:193-197`; a
+     stack only merges), and riffles are free for a cut count. Let `g(m)` be
+     the minimum cuts to get every card of an m-pile into a <= cap pile at
+     some point. Then `g(m) = 0` for `m <= cap`, and for `m > cap` the first
+     cut splits into two piles that then evolve independently (stacks never
+     help — verified), so `g(m) = min_k [1 + g(k) + g(m−k)]`. Induction with
+     ceiling superadditivity gives `g(m) = ceil(m/cap) − 1`: cutting off a
+     cap-chunk yields `g(m) <= 1 + g(m−cap) = ceil(m/cap) − 1`, while any
+     split yields `1 + g(k) + g(m−k) >= ceil(k/cap) + ceil((m−k)/cap) − 1 >=
+     ceil(m/cap) − 1`. So covering the single 500-pile costs **>=
+     ceil(500/50) − 1 = 9 cuts = 18 s**, disjoint from the 228 s of riffles.
+     Part (D) verifies `g = ceil(n/cap) − 1` by relaxed BFS (any covered-card
+     split + free immediate riffles, a valid lower bound on the grammar's)
+     for every `n <= 12, cap <= 5`, with and without zero-cost stacks — all
+     34 cases match, stacks never help. Every feasible schedule riffles all
+     500 cards (a never-riffled card fixes its position: TV >= 0.998 > eps),
+     so it pays these 9 cuts. Lean targets: the stack-monotonicity step and
+     the induction; the certain floor without them is just >= 1 cut (the
+     500-pile can be neither riffled nor routed).
 
 Since riffle time and handling time are disjoint action types,
 
@@ -166,8 +180,10 @@ census (only 4 of 14 tables iterable; connectivity premium 10 s/route;
 never-connecting tables have TV >= 0.95 forever).
 *Paper theorems (clean, not yet Lean):* the confinement theorem in general;
 the forcing theorem (feasible ⇒ connected for eps < 1 − 1/N); the 9-cut /
-18 s handling lower bound (the Phi-potential argument, with the coverage link
-flagged).
+18 s handling lower bound (the cut-tree lemma: DP induction
+`g(m) = ceil(m/cap) − 1` via ceiling superadditivity, and relaxed-BFS
+verification on all `n <= 12, cap <= 5` with and without stacks; the
+stack-monotonicity step is the Lean target).
 *Candidate, not certified:* `T >= 246 s` (228 + 18). The certified bound
 remains **228 s** until the handling argument is formalized. The certified
 interval is unchanged: **[228, 230496] s proven, 121476 s conjectural**.
@@ -177,7 +193,7 @@ lower bound (the real gap); Lean formalization of confinement + forcing.
 ## Next steps
 
 1. **Lean:** formalize the confinement theorem and the forcing theorem
-   (candidate `T >= 246` becomes certified 246 once the Phi argument is in).
+   (candidate `T >= 246` becomes certified 246 once the cut-tree lemma is in).
 2. **Solve the handling integer program** at (N=500, p=10, cap 50): minimum
    cuts+stacks+routes to make all cards riffle-able AND connect the
    hypergraph. Small-case validation first (single-pile start, N <= 12) to

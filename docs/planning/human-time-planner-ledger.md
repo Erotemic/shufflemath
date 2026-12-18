@@ -1037,12 +1037,13 @@ ignores legality/layout/handling (`bounds.py:83-85`); riffle time >= 228 s for
 every feasible schedule (support-product relaxation), and handling is forced
 and disjoint: all 500 cards must be riffled (a never-riffled card fixes its
 position: TV >= 0.998), the initial single 500-pile (`oracle.py:304`) can only
-be split by cuts (piles > cap 50 are neither riffleable nor routable), and the
-excess potential `Phi = sum max(0, size-50)` starts at 450, drops by <= 50 per
-cut, and routes are illegal while `Phi > 0` — so >= 9 cuts = 18 s. CANDIDATE
-`T >= 228 + 18 = 246 s` (paper argument; the coverage-=>-Phi link and the full
-merge pricing are the open integer program; true H likely 50-70 s, T closer to
-280-300 s). The certified bound REMAINS 228 s until Lean; the certified
+be split by cuts (piles > cap 50 are neither riffleable nor routable), and by
+the cut-tree lemma (`g(m) = ceil(m/cap) - 1` by DP induction with ceiling
+superadditivity; verified by relaxed BFS for every n <= 12, cap <= 5, with and
+without zero-cost stacks — 34/34 match) >= 9 cuts = 18 s. CANDIDATE
+`T >= 228 + 18 = 246 s` (cut-tree lemma paper-proved and small-case-verified;
+the Lean target is the stack-monotonicity step, and the full merge pricing is
+the open integer program; true H likely 50-70 s, T closer to 280-300 s). The certified bound REMAINS 228 s until Lean; the certified
 interval [228, 230496] s (121476 s conjectural) is unchanged. Two probe bugs
 were fixed before trusting the numbers: cuts priced at the riffle rate (3 s
 not 2 s), and `active_sets` holding original sizes across macros (fiction for

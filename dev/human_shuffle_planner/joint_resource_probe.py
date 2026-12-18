@@ -159,6 +159,76 @@ def table_mixes(n, sizes, table, n_macros):
     return len(components(n, sets)) == 1
 
 
+# ------------------------------------------------------- cut-tree lemma (D)
+def min_cuts_to_cover(n, cap, allow_stack):
+    """Minimum number of `cut` actions so that every card has been in a pile
+    of size <= cap at some point, starting from one pile of n.
+
+    This computes a RELAXATION whose minimum lower-bounds the real grammar's:
+      * state = sorted tuple of (pile size, number of covered cards);
+      * a cut splits (s,c) into (k,c1) + (s-k, c-c1) for ANY split of the
+        covered cards -- the grammar splits by layout prefix, so this only
+        adds strategies (relaxed min <= true min);
+      * after every action every card in a pile of size <= cap is covered
+        (riffles are free for the cut count and covering is monotone, so
+        riffling immediately is WLOG);
+      * stacks (optional) merge two piles at zero cut cost.
+
+    Claim checked here: the minimum is ceil(n/cap) - 1 (split into
+    ceil(n/cap) pieces of size <= cap).  By the cut-tree lemma only cuts
+    split piles above cap (routes need all input piles <= cap; stacks only
+    merge), so this quantity is exactly the forced handling of the joint
+    bound's 9-cut / 18 s term at N=500, cap=50.
+    """
+    import heapq
+    INF = float("inf")
+    if n <= cap:
+        return 0
+    start = ((n, 0),)
+    dist = {start: 0}
+    pq = [(0, start)]
+    while pq:
+        d, S = heapq.heappop(pq)
+        if d > dist.get(S, INF):
+            continue
+        if all(c == s for (s, c) in S):
+            return d
+        # cuts (cost 1): split one pile, any distribution of its covered cards
+        for idx, (s, c) in enumerate(S):
+            others = [p for t, p in enumerate(S) if t != idx]
+            for k in range(1, s):
+                lo = max(0, c - (s - k))
+                hi = min(c, k)
+                for c1 in range(lo, hi + 1):
+                    lst = others + [(k, c1), (s - k, c - c1)]
+                    # invariant: after an action, every <=cap pile is covered
+                    lst = [(s2, s2) if s2 <= cap else (s2, c2)
+                           for (s2, c2) in lst]
+                    lst = tuple(sorted(lst))
+                    nd = d + 1
+                    if nd < dist.get(lst, INF):
+                        dist[lst] = nd
+                        heapq.heappush(pq, (nd, lst))
+        # stacks (cost 0): merge two piles
+        if allow_stack:
+            for i in range(len(S)):
+                for j in range(i + 1, len(S)):
+                    (s1, c1), (s2, c2) = S[i], S[j]
+                    rest = [p for t, p in enumerate(S)
+                            if t != i and t != j]
+                    ms, mc = s1 + s2, c1 + c2
+                    if ms <= cap:
+                        ms = mc = ms
+                    lst = rest + [(ms, mc)]
+                    lst = [(s2, s2) if s2 <= cap else (s2, c2)
+                           for (s2, c2) in lst]
+                    lst = tuple(sorted(lst))
+                    if d < dist.get(lst, INF):
+                        dist[lst] = d
+                        heapq.heappush(pq, (d, lst))
+    return None
+
+
 # ------------------------------------------------------- main probe
 def main():
     # reference profile constants: cut=2, stack=2, move_chunk=1 (riffle=3 is
@@ -234,6 +304,23 @@ def main():
             else:
                 print(f"    table {table}: {price}; one-shot route only "
                       f"(sizes -> ({col0}, {col1}); cannot iterate as a fixed table)")
+
+    print("\n(D) cut-tree lemma: forced cuts to make every card riffle-able")
+    print("  relaxed BFS (any covered-card split + free immediate riffles) vs")
+    print("  the formula ceil(n/cap) - 1; 'stack' column allows zero-cost merges")
+    ok_all = True
+    for n in range(2, 13):
+        for cap in (2, 3, 4, 5):
+            if cap >= n:
+                continue
+            formula = -(-n // cap) - 1
+            plain = min_cuts_to_cover(n, cap, allow_stack=False)
+            stacked = min_cuts_to_cover(n, cap, allow_stack=True)
+            ok = (plain == formula == stacked)
+            ok_all &= ok
+            print(f"    n={n:2d} cap={cap}: formula={formula}  bfs={plain}  "
+                  f"bfs+stack={stacked}  {'OK' if ok else 'MISMATCH'}")
+    print(f"  (D) all match ceil(n/cap)-1 (stacks never help): {ok_all}")
 
     print("\n(C) what it takes to beat 228 s (analysis)")
     print("  The support knapsack's optimal solution uses riffles only; its")
