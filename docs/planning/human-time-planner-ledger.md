@@ -972,3 +972,36 @@ N=500 extrapolation), and the ~3.4 h "~10x below all-pairs" figure is an
 extrapolation from n=9 exact-TV looseness, not a certificate. Keep proven
 bounds, conjectural certificates, and empirical estimates separate. No Lean
 changes.
+
+**Inverse a-shuffle marginal evaluators, production-scale single card, and the
+D2 dependency closed (2026-12-17, research increment).** Operator-directed
+increment: the exact r-pass batch law `batch_law(s, r)` is the Bayer a-shuffle
+with `a = 2^r` (independent uniform labels, stable sort) in the inverse
+representation. Tool: `dev/human_shuffle_planner/ashuffle_marginal_probe.py`;
+note: `docs/planning/2026-12-17-ashuffle-marginal-evaluators.md`. VERIFIED
+(exact rationals, against literal deck enumeration): (i) the project's forward
+GSR kernel is the TRANSPOSE of the inverse a-shuffle kernel —
+`forward[i][y] = inverse[y][i]` (single card, s=2..6, r=1..3) and
+`forward[(i,j)][x][y] = inverse[(x,y)][i][j]` (two cards, s=3..5, r=1..2 plus
+a=8 spot checks); a direct untransposed match fails everywhere, forced by the
+gather convention `new[i] = old[perm[i]]`. (ii) GPT's single-card binomial
+convolution `P(Y=y|i) = (1/a) sum_ell [Bin(i,(ell+1)/a) * Bin(s-1-i,ell/a)](y)`
+matches exactly. (iii) The operator's power-sum route works: expanded summands
+are polynomials in `ell` of degree <= s-1 over `a^s`, so the label sum is exact
+integer power sums `S_j(a-1)` via a telescoping recurrence — cost polynomial in
+`s`, INDEPENDENT of `a`. The power-sum evaluator equals direct label
+enumeration exactly (s=2..6, a=2..64) and runs at PRODUCTION scale s=50,
+a=65536 in ~34 s with a doubly-stochastic kernel. (iv) The two-card marginal
+(condition on both labels; 4-category multinomial per position interval) is
+verified exactly but still enumerates `a^2` label pairs — the bivariate
+power-sum extension is the next increment. (v) D2 DEPENDENCY CLOSED:
+`residual_pair_kernels` consumes only the closed-form
+`alpha = (a)_s/a^s` plus the 1-slot and 2-slot CARD-MAP marginals; building
+K1/K2 purely from the a-shuffle formulas reproduces the enumeration-based
+kernels EXACTLY (s=4,5,6). At production parameters alpha = 0.98148 — 16
+passes on 50 cards leave a 98% uniform component; the residual R carries ~1.85%
+of the mass, which is where the pair-DP's contraction signal lives. No
+incumbent or bound changes; the certified interval [228, 230496] s (121476 s
+conjectural) stands. This is an enabling computation for the upper-bound side,
+not a bound improvement. Next: bivariate power-sum two-card evaluator (K2 at
+a=65536), then the §D2 pair-survival DP at (n=500, p=10, r=16), then Lean.
