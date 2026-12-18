@@ -1117,3 +1117,67 @@ CERTIFIED INTERVAL UNCHANGED: [228, 230496] s proven, 121476 s conjectural;
 candidate `T >= 246 s` still a candidate. Next: grammar-level cut-tree step
 (stack monotonicity) + confinement theorem (together certify 246), the
 handling integer program, the still-open TV-decay rate lower bound.
+
+**Chain cover+connect plan: H_conn <= 56 s at production, exact small-case
+minima (chain optimal for equal chunks), and the open handling IP (2026-12-18,
+research increment).** New probe
+`dev/human_shuffle_planner/handling_cost_probe.py` (exact rational arithmetic,
+interpreter-verified against `experiments.human_shuffle.actions`; note:
+`docs/planning/2026-12-18-handling-cost-chain-plan.md`). Operator direction 2
+("turn the information-theoretic bound into a physical handling cost bound").
+(A) CHAIN PLAN at (N=500, cap=50): cover (9 prefix cuts -> ten 50-chunks) +
+internal riffles (chunk cliques, created BEFORE the link cuts) + one halving
+cut per chunk + 9 chain stacks (hi_i + lo_{i+1}, each <= cap) + one riffle per
+chain pile. Interpreter: handling = 56 s (19 cuts + 9 stacks = 28 ops x 2 s),
+riffle time = 57 s (19 riffles x 3 s), total = 113 s; the pulled-back
+active-set hypergraph (10 chunk-clique + 9 chain-link edges = 19) is
+CONNECTED (union-find over all 500 cards); final layout 11 piles. So
+H_conn <= 56 s (cover 18 s + link 38 s). This REFUTES the 2026-12-17 note's
+"connect >= 9 merge events x 6 s = 54 s" conjecture as a lower bound: the
+chain links in 38 s because each chunk's single halving cut serves TWO links
+(per-merge pricing double-counts cuts). (B) EXACT SMALL-CASE MINIMA via a
+grammar-exact BFS over (canonical multiset of ORDERED piles, component
+partition): prefix cut P -> (P[:k], P[k:]) (NOT any split — an earlier relaxed
+BFS allowing any split was loose, giving (6,3)=6 against the true 8, via the
+non-prefix cut [0,2,3]|[1,4,5] of a pile ordered [0,1,2,3,4,5]); stack of any
+two piles in BOTH merge orders; immediate free riffles of every 2..cap pile
+(WLOG: riffles are knapsack-side, merges monotone); moves/routes dominated.
+Exact minima: (6,3)=8, (7,3)=12, (8,3)=12, (8,4)=8, (9,3)=14, (10,5)=8,
+(12,4)=14. PATTERN: for EQUAL chunks (n % cap == 0) the exact minimum EQUALS
+the equal-chunk chain cost 6G-4 (G = ceil(n/cap)) in every tested case — the
+chain is OPTIMAL when chunks are equal (the production shape, 500 = 10x50);
+UNEQUAL chunks come in BELOW the formula ((7,3)=12, (8,3)=12) because a chunk
+< cap needs no link cut (stacked whole with a fragment). (C) ROUTE COMPARISON:
+the banded route (25 to self + 25 to neighbour) needs the internal chunk-clique
+riffles FIRST (without them the spanning edges send disjoint halves, share no
+cards, leave 10 components), then connects at 60 s route handling = 78 s total
+with cover — worse than the chain's 56 s; the cheap cyclic route (10 s) NEVER
+connects (output pile = one relabelled chunk; components stay 10). (D) The
+exact production minimum — the HANDLING INTEGER PROGRAM — stays OPEN (state
+space astronomical): per-op charging fails because one stack can merge several
+components at once (the "caterpillar"), so "9 stacks" is not a per-op bound.
+PINNED: 18 s <= H_conn(500,50) <= 56 s. CERTIFIED INTERVAL UNCHANGED:
+[228, 230496] s proven, 121476 s conjectural; candidate `T >= 246 s` still a
+candidate (grammar-level cut-tree step + confinement theorem); a closed connect
+lower bound near 56 s would give T >= ~284 s. Next: the handling IP (close
+18 <= H_conn <= 56; equal-chunk optimality is the guiding conjecture), Lean
+grammar-level cut-tree + confinement, the still-open TV-decay rate lower bound.
+
+**Bivariate power-sum two-card evaluator: analyzed and deferred (2026-12-18,
+scoping note).** Companion to `2026-12-17-ashuffle-marginal-evaluators.md`
+(note: `docs/planning/2026-12-18-two-card-power-sum-deferral.md`). The two-card
+evaluator is verified but enumerates the a^2 label pairs (feasible a <~ 64, not
+a = 65536); the power-sum route extends in principle (summand piecewise
+polynomial in (ellA, ellB), thresholds piecewise linear, region case-split
+clean), but the cost is the TRIPLE CONVOLUTION of interval generating
+functions, which has no cheap organization at production dimension, and the
+production D2 DP needs its own reorganization (scaling-analysis estimate: K2
+tensor ~3e6 exact rationals, D2 DP ~1e10 exact rational ops — order-of-magnitude
+regime estimates, not measured runtimes). Decision: DEFER the bivariate
+power-sum two-card evaluator (and the §D2 pair-survival DP at production scale)
+in favor of the scalable multi-pass GSR marginals the operator prioritized;
+revisit only with a concrete organization of the triple convolution. Single-card
+power-sum evaluator stays verified and production-scalable; the D2 bridge
+(K1/K2 from marginals == enumeration, s = 4,5,6) stays verified. No
+bound/incumbent/certificate touched: certified interval unchanged [228,
+230496] s proven, 121476 s conjectural.
