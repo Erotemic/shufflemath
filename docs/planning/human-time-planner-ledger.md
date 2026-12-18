@@ -5,7 +5,9 @@
 > The definition of done is in [`docs/GOAL.md`](../GOAL.md): `OPTIMAL` (gap 0,
 > machine-checked against production semantics) for every N and profile,
 > demonstrated at the headline sizes including N = 500. Keep this headline table
-> current; it is the primary progress metric.
+> current; it is the primary progress metric. The complete nonstop work program
+> (phases A/B/C, deprioritized items, binding rules) is in
+> [`planning/goals/2026-12-18-nonstop-optimality-campaign.md`](planning/goals/2026-12-18-nonstop-optimality-campaign.md).
 >
 > | Headline (reference profile, ideal model) | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
