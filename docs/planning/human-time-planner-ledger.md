@@ -895,3 +895,34 @@ the 121476 s all-pairs incumbent; the sqrt(N!) assembly obstacle
 reappears as a support floor. Deterministic certificates must come from a
 coupling/pair mechanism. No incumbent or bound in the H2/H3 rows changes;
 no Lean changes.
+
+**Double-coset / coset-intersection spectrum probe (2026-12-17, research
+increment)** (`dev/human_shuffle_planner/double_coset_probe.py`; note
+`docs/planning/2026-12-17-double-coset-spectrum-probe.md`): exact rational
+verification of the ideal alternating-projection reduction for the pile
+partition A and route-transported B = T(A). The spectrum of
+K = P_A P_B P_A is computed by the normalized coset-intersection matrix
+M[a][b] = |xA_a cap yB_b|/sqrt(|H_A||H_B|) over the m = N!/prod s_i!
+membership-pattern cosets: (1) eig(K) = sigma(M)^2 + 0^(N!-m); (2) the
+combinatorial entry formula M[a][b] = prod d_{IJ}!/|H| when the pair is
+cell-compatible (n_{IJ} = d_{IJ} for all cells), else 0, with
+d_{IJ} = |A_I cap B_J| the route overlap and n_{IJ} the cross-label count
+(the val=1 initialization bug that scored incompatible pairs as 1 is fixed);
+(3) dim(V_A cap V_B) = N!/|<H_A,H_B>| = mult(eig 1 of K); (4) the
+alternating-projection law ||(P_B P_A)^t - P_U||_2 = c^(2t-1) with
+c = sigma_2(M), verified exactly (N=4 c=1/2; N=5 c=1/3 and c=2/3). M = v*J
+is the transition matrix of the compatibility walk on patterns (uniform
+stationary), giving the mixing dichotomy: a route mixes iff
+dim(V_A cap V_B) = 1 (<H_A,H_B> = S_N), iff exactly one singular value of M
+is 1, and then c < 1; a non-mixing route has c = 1 exactly. Confirmed on
+all 33 small tables (diagonal/block-swap/partial-block routes c = 1; mixing
+routes c in {1/4, 1/3, 1/2, 2/3}; all (2,2,2) cyclic tables c = 1/2).
+Structural observation: M commutes with the diagonal S_N action, so the
+spectrum organizes into isotypics; the card-level Q = d/s gives
+c >= |eig_2(Q)| (equality in 4 of 6 mixing families). SCALING OBSTRUCTION:
+at p=10, n=50 the coset space has m ~ 5*10^43 elements (m ~ 10^489 at
+n=500), so the verified reduction does not yet compute c at realistic scale;
+a scalable route would evaluate the isotypic eigenvalues lambda_lambda(d)
+(Hecke/spherical-function theory), for which no closed formula is
+established. No incumbent or bound in the H2/H3 rows changes; no Lean
+changes.
