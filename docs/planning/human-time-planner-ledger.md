@@ -842,3 +842,28 @@ any proof must use a multi-macro mechanism. Evidence:
 `docs/planning/matrix-results/2026-12-17/plan-n500-allpairs-e1000.json`
 (121476 s) and `plan-n500-allpairs-e100.json` (81456 s), each with the
 replayable action list and the exact rational TV bound.
+
+**Spectral contraction probe (2026-12-17, research increment)**
+(`dev/human_shuffle_planner/spectral_probe.py`; note
+`docs/planning/2026-12-17-spectral-contraction-probe.md`): exact rational
+L^2 probes of the subgroup-projection route for the operator's multi-macro
+direction, at N=4 sizes (2,2) dense table, cross-checked against
+`calibrate_pair_coupling.exact_tv_trajectory` (exact agreement for r=2,3,4).
+Verified: (i) the ideal round operator `K0 = R_T P_A` (route conjugated
+within-pile uniform averaging; protocol macro = two rounds) has
+`||(P_B P_A)^t - P_U||_2 = c^(2t-1)` EXACTLY with `c = 0.5` the Friedrichs
+cosine of the routed-partition subspaces (t=1..4), and the macro decays at
+`c^2` per macro (measured TV ratios approach 1/4); (ii) the single-riffle
+entropy formula `h_s = s - (s+1)log2(s+1)/2^s` matches the exact
+forward-noise entropy for s=1..8 (diff <= 4.4e-16) — first rigorous input
+to the entropy-knapsack direction; (iii) the finite-vs-ideal telescoping
+bound with `eta = ||K_r - K_0||_2 = 1` is vacuous, but the finite-macro
+norms track the ideal as r grows (m=4: 0.0191/0.0102/0.0084 vs 0.0078);
+(iv) the point-mass -> TV assembly pays `sqrt(N!)/2`
+(`TV <= (sqrt(N!)/2)||K^t - P_U||_2`; the naive `0.5||.||` is NOT a bound:
+0.2529 vs exact 0.3901 at N=4 m=1 r=2), so the spectral route supplies
+RATES, not 500-card certificates — a factorized chi-square or coupling
+assembly is the open bridge. Next: double-coset/coset-intersection spectrum
+of `P_A P_B P_A` (verified at N=5, then attempted at p=10 n=50), sharper
+perturbation analysis, word-level chi-square for the deterministic macro.
+No incumbent or bound in the H2/H3 rows changes; no Lean changes.
