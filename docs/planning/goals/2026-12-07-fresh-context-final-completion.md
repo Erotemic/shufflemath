@@ -1,5 +1,7 @@
 # Operator goal: finish Shufflemath from 7e0467602c71
 
+> **HISTORICAL — superseded.** This was a goal for an earlier campaign (the mathematical foundation, accepted at `55face78f7e7`). Its "completion" is not completion of the project. The project goal is [`docs/GOAL.md`](../../GOAL.md) (provably time-optimal shuffling planner; NOT COMPLETE).
+
 ## Authority and stopping condition
 
 Start a fresh session on the existing main trunk, preserving all history and

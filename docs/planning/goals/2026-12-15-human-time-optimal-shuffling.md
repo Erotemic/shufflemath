@@ -1,5 +1,7 @@
 # Active goal: human-time-optimal large-deck shuffling
 
+> This is the **detailed specification** of the canonical project goal in [`docs/GOAL.md`](../../GOAL.md), which also holds the definition of done and the rules against early stopping. Status: **NOT COMPLETE**.
+
 Operator direction, 2026-12-15. Baseline: `55face78f7e7` (accepted mathematical
 foundation). This is the original application objective in `docs/problem.md`
 §5, not another formalization-closure campaign. The previously accepted

@@ -1,5 +1,7 @@
 # Current execution prompt (optional replacement of live loop)
 
+> **HISTORICAL — superseded.** This was a goal for an earlier campaign (the mathematical foundation, accepted at `55face78f7e7`). Its "completion" is not completion of the project. The project goal is [`docs/GOAL.md`](../../GOAL.md) (provably time-optimal shuffling planner; NOT COMPLETE).
+
 > Historical draft; do not activate or replace the existing confirmed goal. The current queue is [closure handoff](../proof-strategies/2026-11-29-current-closure-after-ba7ae4a.md) and [acceptance matrix](../2026-11-29-closure-acceptance-matrix.md). The operator's confirmed L0–L6 goal supersedes this older prompt, including its C1-first ordering.
 
 

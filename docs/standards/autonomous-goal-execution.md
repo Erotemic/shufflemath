@@ -1,8 +1,11 @@
 # Standing operator direction: autonomous mathematical work to completion
 
-Applies to the active literature-informed L0–L6 / nondeferred G0–G8
-campaign. This supplements the confirmed run-to-done goal; it does not
-replace the goal or authorize unrelated actions. The operator's intent is
+Applies to the project goal in [`docs/GOAL.md`](../GOAL.md) (the provably
+time-optimal shuffling planner) and to any campaign serving it. It was
+originally written for the L0–L6 / G0–G8 foundation campaign, which is now
+historical. This supplements the goal; it does not replace the goal or
+authorize unrelated actions. Where this text says "contract" or "acceptance
+rows", read the definition of done in `docs/GOAL.md`. The operator's intent is
 that routine mathematical and proof-engineering decisions are delegated to
 the agent, including decisions about how to correct false intermediate
 conjectures. Do not interrupt the operator for a routine decision.
@@ -82,3 +85,20 @@ relax unrelated obligations. Never turn an agent-authored deferral, a test
 count, or a proof milestone into successful goal completion. Present the
 final acceptance matrix and audit together; only use the normal harness
 completion mechanism after the full contract has been satisfied.
+
+### Early stopping is the main failure mode to avoid
+
+- Finishing a work package, a ledger row, a probe, a Lean module or a
+  sub-campaign is **not** finishing the project. After each one, update the
+  ledger's [L, U] numbers and pick the next highest-value open lever. Do not
+  write a "final" handoff.
+- An honest, well-documented gap is good reporting. It is **not** a
+  completed requirement. "Documented limitation", "deferred",
+  "out of scope for this increment" and "fallback status" must never appear
+  as reasons the goal is done.
+- If every lever you can think of looks blocked, the project is still open.
+  Write down precisely what is blocking each one, try a materially different
+  mathematical approach (see the latest review in
+  `docs/planning/reviews/`), and work on independent open items such as the
+  defect model, other headline sizes or Lean links to production semantics.
+  Only the operator can declare the goal unattainable or narrow it.

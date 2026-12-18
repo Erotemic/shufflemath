@@ -1,4 +1,14 @@
-# Active agent handoff — final repository completion
+# HISTORICAL — this handoff is not the current goal
+
+> **Read [`docs/GOAL.md`](GOAL.md) instead.** Everything below records the
+> December 2026 *foundation* campaign (contracts of 2026-12-03 / 2026-12-07),
+> which was accepted as a milestone at `55face78f7e7`. That campaign's
+> "completion" is **not** completion of the project. The project goal is the
+> provably time-optimal shuffling planner in `docs/GOAL.md`, which is NOT
+> COMPLETE. Current status lives in
+> `docs/planning/human-time-planner-ledger.md`.
+
+# (Historical) Agent handoff — final repository completion
 
 **Contract:** `docs/planning/goals/2026-12-03-repository-final-completion.md` — the binding
 verification contract for the active run-to-done goal (goal `20261203162023-wiz03m`). It

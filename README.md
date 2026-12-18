@@ -1,5 +1,15 @@
 # shufflemath
 
+> **Goal ([`docs/GOAL.md`](docs/GOAL.md)):** given any deck size N, a
+> shuffler's cost profile (how long they take to split, riffle, stack and
+> move cards, and the largest pile they can riffle) and a randomness
+> threshold epsilon, find a strategy that gets the deck within total
+> variation epsilon of uniform in the **minimum total time**, and **prove it
+> is optimal**. The proof must show both that it reaches epsilon and that no
+> cheaper strategy does. **Status: NOT COMPLETE.** Large decks currently have
+> only a feasible plan and a far lower bound (see the
+> [ledger](docs/planning/human-time-planner-ledger.md)).
+
 `shufflemath` studies how to randomize cards when the available physical
 shuffle operations are constrained. The motivating case is a 99-card Magic:
 The Gathering Commander deck: two piles of 50 and 49 cards are practical to

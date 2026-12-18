@@ -1,5 +1,7 @@
 # Shufflemath: final repository completion contract
 
+> **HISTORICAL — superseded.** This was a goal for an earlier campaign (the mathematical foundation, accepted at `55face78f7e7`). Its "completion" is not completion of the project. The project goal is [`docs/GOAL.md`](../../GOAL.md) (provably time-optimal shuffling planner; NOT COMPLETE).
+
 Baseline reviewed: `23fd87663217` (2026-12-03). This is the overarching
 finish line, not a milestone, tranche, first release, or five-item closure
 campaign. Activate one run-to-done goal that refers to this document. The

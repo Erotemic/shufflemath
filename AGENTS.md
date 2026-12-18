@@ -1,13 +1,45 @@
 # AGENTS.md
 
+## THE GOAL — read `docs/GOAL.md` first
+
+**Given any deck size N, a shuffler's cost profile (split / riffle / stack /
+move / count times, possibly size-dependent, and the largest pile they can
+riffle) and a TV threshold epsilon, find a strategy that reaches full-deck
+TV <= epsilon in minimum total time, and prove it is optimal.** The proof must
+cover both directions: the strategy achieves epsilon, and every cheaper legal
+strategy does not. Ideal finite GSR comes first, then per-operation defects.
+
+[`docs/GOAL.md`](docs/GOAL.md) is the canonical statement and the
+**definition of done**. It overrides any other goal, contract, ledger or
+handoff in the repo. Hard rules:
+
+- **The project is NOT complete** until `docs/GOAL.md`'s definition of done
+  is met with evidence. That requires `OPTIMAL` (gap 0, machine-checked
+  against production semantics) at the headline sizes, including N = 500. A
+  `BOUNDED` row, small-N optima, a restricted-family optimum, conjectural
+  certificates or a well-documented gap do **not** complete it.
+- **Never stop, and never report completion, while the goal is open.** Every
+  handoff says `NOT COMPLETE`, gives [L, U] and U/L at the headline
+  instances, and names the next step.
+- **Measure progress by the optimality gap.** Before a task, state which
+  bound it moves and by roughly how much. Prefer structural mathematics and
+  reuse of proved foundation results over brute force or new probes.
+- **Only the operator may narrow the goal.** If you think part of it is
+  unattainable, argue it mathematically, keep working on the rest, and
+  raise it with the operator.
+- Current status and gaps: `docs/planning/human-time-planner-ledger.md`.
+  Latest audit and prioritized next steps:
+  `docs/planning/reviews/2026-12-18-acceptance-audit.md`.
+
 ## What this is
 
 `shufflemath` studies constrained physical card shuffling: which finite
-sequences of cuts, mashes, and exchanges drive a deck to uniform fastest.
-`README.md` has the motivation; `docs/` has the literature, the problem
-statement, and the Lean theorem ladder. Three tracks run in parallel:
-literature, exact finite computation (`experiments/`), and Lean
-formalization (library `Shufflemath`).
+sequences of cuts, riffles, stacks and exchanges drive a deck to uniform
+fastest, measured in a person's actual time. `README.md` has the motivation;
+`docs/` has the literature, the problem statement, and the Lean theorem
+ladder. Three tracks serve the goal above: literature, exact finite
+computation (`experiments/`), and Lean formalization (library
+`Shufflemath`).
 
 ## Commit attribution
 
@@ -17,7 +49,7 @@ Every agent-authored commit must carry a `Co-authored-by:` trailer naming the ex
 
 - **Active application goal (operator direction 2026-12-15):**
   `docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md` is the
-  binding direction for new work: actual minimum elapsed human time at a
+  detailed specification of `docs/GOAL.md` and the binding direction for new work: actual minimum elapsed human time at a
   full-deck TV threshold, ideal physical model first, then per-operation
   defects. Read the companion proof scaffold in
   `docs/planning/proof-strategies/2026-12-15-human-time-planner.md` and run
