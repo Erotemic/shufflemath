@@ -926,3 +926,42 @@ a scalable route would evaluate the isotypic eigenvalues lambda_lambda(d)
 (Hecke/spherical-function theory), for which no closed formula is
 established. No incumbent or bound in the H2/H3 rows changes; no Lean
 changes.
+
+**Redistribution-information / entropy-knapsack probe (2026-12-17, research
+increment)** (`dev/human_shuffle_planner/redistribution_info_probe.py`; note
+`docs/planning/2026-12-17-redistribution-information-probe.md`): operator
+direction 2 (lower-bound improvements), tested on small exact examples before
+any Lean investment. VERDICT: the information-theoretic lower-bound toolkit is
+exhausted at the incumbent 228 s support-knapsack bound. (A) The entropy
+continuity inequality H(mu) >= log2(m) - h(eps) - eps*log2(m-1) for
+TV(mu,U_m) <= eps (scaffold F1) holds on the extremal one-atom-raised family
+for m in {4,6,8,12} x eps in {1/10,1/100,1/1000}, tightest margin +1.3e-02.
+(B) ENTROPY-KNAPSACK ROUTE CLOSED: H <= log2(support) (equality iff uniform),
+the forward GSR noise entropy is h_s = s - (s+1)log2(s+1)/2^s (closed form
+matches the literal word law to <1e-30 for s=2..14), and h_s < log2(2^s - s)
+strictly for every s >= 2 (gap 1.89e-01 at s=2 -> 2.34e-03 at s=14, never 0).
+So the entropy knapsack is implied by, and strictly weaker than, the support
+knapsack at every deck size and profile: at N=500, eps=1/1000 it gives 225.8145
+s (deficit 3763.57 bits, log2(500!) ~ 3767, best size s=50) vs the support
+bound 228.0000 s (ratio 0.9904). The operator's "single-riffle entropy
+deficit is negligible at s=50" note is made exact (deficit ~5.7e-14 bits).
+(C) MEMBERSHIP ACCOUNTING: the pile-membership pattern is a projection of the
+deck, so TV(mem) <= TV(deck) — a redistribution bound is a necessary condition,
+never stronger than the deck bound. Exact composition of the cut-and-route
+macro (within-pile forward GSR, then the chunk-stack route) verifies all three
+caps on three tables: H(mem_m) <= log2(N!/prod n_j!); entropy accumulation
+H(mem_m) <= m * sum_i h_{n_i}; macro-1 reach <= min(riffle product, cell
+fiber) with the cell fiber (prod n_i!)/(prod c_ij!) (strategy doc D). The cell
+fiber recovers the direction-1 mixing dichotomy from the membership side: the
+(3,3) block swap has fiber 1, so membership NEVER spreads (H=0, TV(mem)=0.95
+constant over 3 macros while deck support grows 25 -> 36 << 720); mixing tables
+grow toward uniform ((2,2,2) cyclic fiber 8: H 2.4338 -> 3.4986 -> 4.3614
+toward 6.4919, TV(mem) 0.911 -> 0.732 -> 0.666). Routing is not the
+bottleneck: the operator's routing-exposure bound log2(n_i!/prod c_ij!) is
+LOOSER than the GSR injection h_{n_i} (10 piles of 5: 69.07 vs 45.15 bits per
+macro; h_50 = 50), so the riffle noise, not the route, sets the redistribution
+rate. (D) Deck-support macro counts dominate membership-fiber counts
+everywhere (N=6 (3,3): >=3 vs NON-MIXING; (2,2,2): >=4 vs >=3; N=4 (2,2): >=3
+vs >=2, both fiber counts optimistic). No incumbent or bound in the H2/H3 rows
+changes; the certified interval [228, 121476] s at N=500 is unchanged; no Lean
+changes.
