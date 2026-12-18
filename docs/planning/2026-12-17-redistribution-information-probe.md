@@ -9,14 +9,22 @@ runs in ~40 s). The candidate theorems are (A) entropy continuity, (B)
 entropy-by-support domination, (C) membership-pattern accounting for
 cut-and-route macros, and (D) the deck-vs-membership bound comparison.
 
-**Headline result: the information-theoretic lower-bound toolkit is exhausted
-at the incumbent 228 s support-knapsack bound.** Every quantity in direction 2
+**Headline result: the SCALAR information bounds of direction 2 cap at the
+incumbent 228 s support-knapsack bound.** Every scalar quantity tested
 (entropy knapsack, membership entropy, cell-fiber reach) is provably
 *dominated* by the deck-support count already in `bounds.py`. No improvement
-to the certified interval [228, 121476] s at N=500 from these bounds; two
-candidate improvement routes are closed with theorems, and the one genuinely
-new obstruction (the cell fiber) recovers direction 1's mixing dichotomy from
-the membership side.
+to the certified interval [228, 230496] s at N=500 (proven chained bound; the
+121476 s all-pairs figure is a DP-verified conjectural certificate, not proved
+at N=500) from these scalar bounds. **Scope caveat (operator feedback,
+2026-12-17):** domination of the *scalar entropy* knapsack does NOT exhaust
+information-theoretic lower bounds. Different projections can constrain
+*different physical resources*: e.g. `R >= 76` riffles from support and
+`C >= 20` cuts from a projection combine to `T >= 76 t_riffle + 20 t_cut`.
+The joint resource relaxation (riffles + cuts + stacks + transfers, via the
+pulled-back active-position hypergraph and its component-support bound)
+remains an open route — see the follow-up note. The one genuinely new
+obstruction found here (the cell fiber) recovers direction 1's mixing
+dichotomy from the membership side.
 
 ## (A) Entropy continuity — verified (scaffold F1 ingredient)
 
@@ -133,31 +141,44 @@ block swap; (D) deck-support dominance of the fiber counts.
 *Theorem-level facts (standard, used but not re-proved here):* `H <=
 log2(support)` with equality iff uniform; data processing under projection and
 post-composition; the multinomial cell-fiber count.
-*Closed routes:* the entropy knapsack (dominated by the support knapsack at
-every scale); membership/redistribution as a *stronger-than-deck* bound (it is
-a projection, strictly weaker); routing exposure as the binding constraint
-(looser than the GSR injection at every realistic size).
+*Closed routes (scalar form only):* the entropy knapsack (dominated by the
+support knapsack at every scale); membership/redistribution as a
+*stronger-than-deck TV* bound (it is a projection, strictly weaker in TV);
+routing exposure as the binding constraint (looser than the GSR injection at
+every realistic size). NOT closed: joint resource lower bounds, where a
+projection constrains a *cost* (cuts, stacks, transfers) rather than a
+scalar entropy — combined necessary inequalities over different operation
+counts can strengthen the total-time bound even when each is weaker in TV.
 *New obstruction, weaker than the incumbents:* the cell fiber
 `(prod n_i!)/(prod c_ij!)` is a real per-macro membership restriction that
 recovers the mixing dichotomy combinatorially (fiber 1 ⟺ relabeling route ⟺
 membership never spreads), but its bound on macro counts is dominated by the
 deck-support count everywhere tested.
-*Unchanged:* every incumbent and bound in the H2/H3 ledger rows. The
-information-theoretic lower-bound toolkit caps at the 228 s support knapsack;
-improving the certified interval requires a deck-level spectral/structural
-argument (direction 1's isotypic/Hecke route, the documented open problem),
-not more information counting. No Lean changes in this increment.
+*Unchanged:* every incumbent and bound in the H2/H3 ledger rows. The scalar
+information bounds cap at the 228 s support knapsack; the certified interval
+[228, 230496] s (proven chained bound; 121476 s conjectural) stands. No Lean
+changes in this increment.
 
 ## Next steps
 
-1. **Upper-bound side (standing direction):** the deterministic all-pairs
-   121476 s incumbent remains the only deterministic certificate; the gap
-   [228, 121476] s is open. Feasible-schedule improvements are not blocked by
-   any result here.
+1. **Upper-bound side (standing direction):** the proven certified interval is
+   [228, 230496] s; the 121476 s all-pairs figure is a DP-verified conjectural
+   certificate (unproved at N=500). Closing the conjectural gap needs a
+   multi-macro mechanism; the exact §D2 pair-survival DP at scale needs
+   multi-pass GSR marginals (inverse a-shuffle, `a = 2^r`), the prioritized
+   next increment.
 2. **Direction 1 continuation:** the isotypic/Hecke eigenvalue computation for
-   the coset-intersection matrix remains the leading open route to a
-   deck-level bound — and, per (B)/(C) above, the *only* remaining route to
-   improving the lower bound at N=500.
+   the coset-intersection matrix remains a leading open structural route;
+   pursue tractable special cases and bounds rather than gating all progress
+   on the full spectral problem.
+3. **Joint resource lower bound (open, operator-directed):** scalar domination
+   does not close information bounds on *cost*. Pull every local riffle's
+   active positions back through the deterministic routing into a common
+   coordinate system; the connected components bound the generated subgroup
+   (`|supp(mu)| <= prod n_i!`); then ask how many cuts/stacks/transfers are
+   *necessarily* required to connect all N positions under the capacity
+   constraint, and combine with the riffle knapsack as `T >= R t_riffle +
+   C t_cut + ...`.
 
 All numbers are synthetic-model computations on the ideal/finite-GSR models;
 none is a human-time claim or a Lean-certified theorem.

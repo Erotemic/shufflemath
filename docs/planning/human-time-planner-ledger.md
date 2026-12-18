@@ -963,5 +963,12 @@ macro; h_50 = 50), so the riffle noise, not the route, sets the redistribution
 rate. (D) Deck-support macro counts dominate membership-fiber counts
 everywhere (N=6 (3,3): >=3 vs NON-MIXING; (2,2,2): >=4 vs >=3; N=4 (2,2): >=3
 vs >=2, both fiber counts optimistic). No incumbent or bound in the H2/H3 rows
-changes; the certified interval [228, 121476] s at N=500 is unchanged; no Lean
+changes. Certificate status (corrected 2026-12-17, operator feedback): the
+CERTIFIED interval at N=500, eps=1/1000 is [228, 230496] s using the PROVEN
+chained `(n-1)(1-q)^t` bound — gap ~1011x. The 121476 s all-pairs figure is a
+DP-verified CONJECTURAL certificate (the chain-free `(1-q)^t` rate is not proved
+for the s=50 finite-GSR kernel; calibration-scale agreement does not certify the
+N=500 extrapolation), and the ~3.4 h "~10x below all-pairs" figure is an
+extrapolation from n=9 exact-TV looseness, not a certificate. Keep proven
+bounds, conjectural certificates, and empirical estimates separate. No Lean
 changes.

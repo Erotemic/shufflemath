@@ -115,8 +115,9 @@ macro; the word-level chi2 certificate route for the deterministic model
 per macro on N <= 6 models — motivating, not certifying, for the
 multi-macro direction.
 *Unchanged:* every incumbent and bound in the H2/H3 ledger rows; the
-deterministic all-pairs 121476 s incumbent remains the only deterministic
-certificate mechanism. No Lean changes in this increment.
+deterministic all-pairs 121476 s incumbent remains the leading
+DP-verified conjectural certificate (the proven certified upper bound is the
+chained 230496 s; see the ledger's epistemic-status entry) mechanism. No Lean changes in this increment.
 
 ## Next steps
 
