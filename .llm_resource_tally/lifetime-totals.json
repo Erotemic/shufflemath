@@ -19,16 +19,16 @@
     "non_committing_work": "requires_reconcile",
     "compaction_usage": "measured_signals_only_when_runtime_omits_usage"
   },
-  "through": "2026-12-18T07:47:06.936177+00:00",
-  "ledger_rows": 1857,
-  "commits_accounted": 1665,
-  "turns": 76923,
+  "through": "2026-12-18T19:15:08.162971+00:00",
+  "ledger_rows": 1859,
+  "commits_accounted": 1667,
+  "turns": 76976,
   "tokens": {
-    "input": 217337415,
-    "cache_write": 0,
-    "cache_read": 9155150060,
-    "output": 100267647,
-    "billable_input": 9372487475
+    "input": 217337940,
+    "cache_write": 143608,
+    "cache_read": 9161324787,
+    "output": 100336400,
+    "billable_input": 9378806335
   },
   "by_model": {
     "litellm/qwen3.8-27b-dbirks-hyperqwen-long": {
@@ -80,24 +80,30 @@
       "output": 2971597
     },
     "qwen4-35b-a3b-unsloth-iq4-xs-196k-f16-eager": {
-      "input": 32753434,
+      "input": 32753857,
       "cache_write": 0,
-      "cache_read": 734465047,
-      "output": 18808775
+      "cache_read": 734836590,
+      "output": 18810020
     },
     "<synthetic>": {
       "input": 0,
       "cache_write": 0,
       "cache_read": 0,
       "output": 0
+    },
+    "claude-opus-5-5": {
+      "input": 102,
+      "cache_write": 143608,
+      "cache_read": 5803184,
+      "output": 67508
     }
   },
   "by_activity": {
     "unlabeled": {
-      "input": 217337415,
-      "cache_write": 0,
-      "cache_read": 9155150060,
-      "output": 100267647
+      "input": 217337940,
+      "cache_write": 143608,
+      "cache_read": 9161324787,
+      "output": 100336400
     }
   },
   "by_agent": {
@@ -108,10 +114,10 @@
       "output": 81458872
     },
     "claude-code": {
-      "input": 32753434,
-      "cache_write": 0,
-      "cache_read": 734465047,
-      "output": 18808775
+      "input": 32753959,
+      "cache_write": 143608,
+      "cache_read": 740639774,
+      "output": 18877528
     }
   },
   "server_tool_calls": {
@@ -119,7 +125,7 @@
     "web_fetch": 0
   },
   "time": {
-    "wall_clock_s": 3871117.3
+    "wall_clock_s": 3872307.1
   },
   "compaction_signals": {
     "events": 187,
