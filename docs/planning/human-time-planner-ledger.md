@@ -1005,3 +1005,47 @@ incumbent or bound changes; the certified interval [228, 230496] s (121476 s
 conjectural) stands. This is an enabling computation for the upper-bound side,
 not a bound improvement. Next: bivariate power-sum two-card evaluator (K2 at
 a=65536), then the §D2 pair-survival DP at (n=500, p=10, r=16), then Lean.
+
+**Joint resource lower bounds: component confinement via pulled-back active
+sets — verified and tight; a forcing theorem; handling forced but unpriced
+(2026-12-17, research increment).** Operator direction 3 (GPT feedback): scalar
+domination does not exhaust information bounds on *cost*. Tool:
+`dev/human_shuffle_planner/joint_resource_probe.py`; note:
+`docs/planning/2026-12-17-joint-resource-bound-probe.md`. Mechanism: pull every
+riffle's active positions back through the deterministic routing into initial
+coordinates; the hypergraph of active sets has connected components `C_j` of
+sizes `n_j`. CONFINEMENT THEOREM (schedule-general, proof sketch in note): at
+any fixed time `|supp| <= prod n_j!` and `TV >= 1 - prod n_j!/N!`, because a
+block's membership is deterministic, each block's active set lies inside one
+component, and component `j`'s cards occupy exactly `n_j` positions. VERIFIED
+by exact deck-law enumeration on four (N=6) plans, and TIGHT: the (3,3)
+block-swap plan's support saturates at exactly 36 = 3!·3! and its TV equals the
+floor 0.95 exactly, forever; the three connected plans reach full or near-full
+support yet TV stays 0.36-0.69 at macro 4 — connectivity is not mixing (the
+support-vs-mass gap the knapsack's free-composition assumption ignores).
+FIXED-TABLE CENSUS (3,3): a fixed table iterates legally only when its column
+sums equal its row sums; of 14 legal tables only 4 are iterable — block swap
+and identity (2.0 s/route, NEVER connect, TV >= 0.95 forever) and the two
+split swaps (12.0 s/route, connect after 2 macros). Connectivity premium
+10 s/route; the cheapest handling is exactly the non-mixing one. The other 10
+tables are one-shot routes in size-changing schedules. FORCING THEOREM: a
+schedule reaching TV <= eps with eps < 1 - 1/N must have a fully connected
+hypergraph (max `prod n_j!` over proper partitions is `(N-1)!`, since merging
+strictly increases the product; `(1-eps)N! > N!/N` then contradicts the cap).
+JOINT BOUND PROGRAM: the certified 228 s is a riffles-only knapsack that
+ignores legality/layout/handling (`bounds.py:83-85`); riffle time >= 228 s for
+every feasible schedule (support-product relaxation), and handling is forced
+and disjoint: all 500 cards must be riffled (a never-riffled card fixes its
+position: TV >= 0.998), the initial single 500-pile (`oracle.py:304`) can only
+be split by cuts (piles > cap 50 are neither riffleable nor routable), and the
+excess potential `Phi = sum max(0, size-50)` starts at 450, drops by <= 50 per
+cut, and routes are illegal while `Phi > 0` — so >= 9 cuts = 18 s. CANDIDATE
+`T >= 228 + 18 = 246 s` (paper argument; the coverage-=>-Phi link and the full
+merge pricing are the open integer program; true H likely 50-70 s, T closer to
+280-300 s). The certified bound REMAINS 228 s until Lean; the certified
+interval [228, 230496] s (121476 s conjectural) is unchanged. Two probe bugs
+were fixed before trusting the numbers: cuts priced at the riffle rate (3 s
+not 2 s), and `active_sets` holding original sizes across macros (fiction for
+non-size-preserving tables). Next: Lean confinement+forcing (certifies 246),
+the handling integer program (small-case validation first), and the still-open
+TV-decay rate lower bound.
