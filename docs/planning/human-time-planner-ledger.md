@@ -1084,3 +1084,36 @@ INTERVAL UNCHANGED: [228, 230496] s proven, 121476 s conjectural; candidate
 confinement theorem for the connectivity upgrade). Next: Lean confinement +
 cut-tree lemma, the handling integer program, the still-open TV-decay rate
 lower bound.
+
+**Cut-tree lemma arithmetic core formalized in Lean: `g(m) = ceil(m/cap) - 1`,
+the DP solves-and-uniqueness pair, and the 9-cut term (2026-12-18, research
+increment).** New module `Shufflemath/HumanTimeCutTree.lean` (in the
+aggregator; note: `docs/planning/2026-12-18-cut-tree-lean.md`). With
+`chunkCount cap m = (m + cap - 1) / cap` and `1 <= cap`: covering property
+`m <= chunkCount cap m * cap` (via `Nat.mod_add_div`/`Nat.mod_lt`); base
+facts `chunkCount_pos`, `chunkCount_le_cap`; superadditivity (the ceiling
+inequality) `chunkCount cap (a+b) <= chunkCount cap a + chunkCount cap b`;
+chunk-step identity `chunkCount cap m = chunkCount cap (m-cap) + 1` for
+`m > cap`; split minimum `min_{1<=k<m} (chunkCount cap k - 1) + (chunkCount
+cap (m-k) - 1) = chunkCount cap m - 2` (superadditivity from below, attained
+at `k = cap`); `cover_dp_solves` — the closed form satisfies the cut DP
+(base `g m = 0` for `m <= cap`; recursion `g m = 1 + min_{1<=k<m}(g k + g
+(m-k))` for `m > cap`); `cover_dp_unique` — any `g` satisfying those DP
+equations equals `chunkCount cap m - 1` (strong induction); and
+`forced_cuts_500_cap_50 : chunkCount 50 500 - 1 = 9` — the 9-cut / 18 s
+handling term of the candidate `T >= 246 s`. STILL PAPER: the grammar-level
+reduction (only cuts split, stacks only merge, routes need all input piles
+`<= cap`) — the stack-monotonicity step is the flagged Lean target; plus the
+confinement theorem for the connectivity upgrade. GATES: `lake build
+Shufflemath.HumanTimeCutTree` quiet, aggregator builds,
+`./dev/verify_next_phase.sh` exit 0 with 453 Python tests OK. API notes:
+omega drops `%` hypotheses with non-constant modulus (`set r := ... % cap`
+first); omega/linarith do not identify `a*b` with `b*a` atoms (bridge with
+`Nat.mul_comm` or generalize the product via `suffices ∀ X, ...`); linarith
+chokes on nested Nat truncated subtraction (restructure subtraction-free);
+`rw` chains auto-close via rfl (numeral identities) but not for variable
+`x + 0 = x`; `push_neg` deprecated (`replace hk : cap < k := by omega`).
+CERTIFIED INTERVAL UNCHANGED: [228, 230496] s proven, 121476 s conjectural;
+candidate `T >= 246 s` still a candidate. Next: grammar-level cut-tree step
+(stack monotonicity) + confinement theorem (together certify 246), the
+handling integer program, the still-open TV-decay rate lower bound.

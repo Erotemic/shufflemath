@@ -182,6 +182,7 @@ public import Shufflemath.FiniteDeck.CorrelatedCutFirst
 public import Shufflemath.HumanTimeMinorization
 public import Shufflemath.HumanTimeDyadic
 public import Shufflemath.HumanTimeForcing
+public import Shufflemath.HumanTimeCutTree
 public import Shufflemath.IntegerMassTV
 public import Shufflemath.FiniteDeck.UniformComponent
 public import Shufflemath.FiniteDeck.TranspositionDistance
