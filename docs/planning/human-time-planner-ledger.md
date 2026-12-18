@@ -867,3 +867,31 @@ assembly is the open bridge. Next: double-coset/coset-intersection spectrum
 of `P_A P_B P_A` (verified at N=5, then attempted at p=10 n=50), sharper
 perturbation analysis, word-level chi-square for the deterministic macro.
 No incumbent or bound in the H2/H3 rows changes; no Lean changes.
+
+**Chi-square fixed-table and randomized-certificate probe (2026-12-17,
+research increment)** (`dev/human_shuffle_planner/chi2_probe.py`; note
+`docs/planning/2026-12-17-chi2-fixed-table-probe.md`): exact rational
+verification of the committed randomized-counts certificate at N=4 (2,2)
+r=2 — noise-product chi2 == `routing_chi2` exactly (0.274429, with the
+full-product-space normalization `S = prod_i (s_i!)^2`), the uniform
+fiber-count pushforward is exactly uniform on all 24 states, and the
+table-sampled plan law has chi2 = 0.185562 <= routing_chi2 with
+TV = 0.148275 <= 0.26193 (data processing through the plan map): the
+randomized certificate is SOUND for its declared model. The candidate
+uniform "m >= 2" chi2 bound for the fixed-table deterministic macro is
+REFUTED — (2,2,2) violates it for m=1..3 at every r, (2,2) violates at
+m=1 at every r, and only (3,3) r=1 stays below routing_chi2 from the
+start, so no family-uniform m-threshold certificate exists. On all 27
+trajectories chi2(delta K^m) decays geometrically with ratio
+rho in [0.041, 0.41]/macro — much faster than the pair-coupling
+1-q = 0.924 suggests, consistent with the structural reading that the
+event-analysis q is not a uniform per-macro coalescence floor (evidence
+motivating the multi-macro direction; not a certificate). The word-level
+chi-square bridge (spectral-probe next step 3) is CLOSED as a deterministic
+certificate route by dominance: chi2 >= N!/2^(2rp) - 1 (Cauchy-Schwarz
+support floor; ~10^1025 at n=500 r=18) needs ~744-951 macros even at the
+measured decay rates — ~7.2e5-1.0e6 s of riffle time, ~6-8x WORSE than
+the 121476 s all-pairs incumbent; the sqrt(N!) assembly obstacle
+reappears as a support floor. Deterministic certificates must come from a
+coupling/pair mechanism. No incumbent or bound in the H2/H3 rows changes;
+no Lean changes.
