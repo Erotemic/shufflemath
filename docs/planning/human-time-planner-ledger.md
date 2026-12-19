@@ -1237,3 +1237,61 @@ aggregated convention bridge, exact plan-law fixtures). Gate:
 `./dev/verify_next_phase.sh` ALL GREEN (EXIT 0, 462 tests OK). Other
 intervals unchanged; N=100/200/500/1000/503-cap47 remain on the routing
 certificate (the 99 theorem is size-specific; generalization is A3).
+
+**A2 increment 1: L^2 overlap-chain machinery — verified production position
+kernel, exact membership-chain rationals, chain-based N=500 estimate of 2 macros
+(CONJECTURAL) (2026-12-18).** New probe
+`dev/human_shuffle_planner/l2_overlap_chain.py` plus
+`tests/test_l2_overlap_chain.py` (7 tests, OK) build the exact-rational core of
+campaign item A2, all numbers reproduced at the headline instance N=500.
+(1) **Production position kernel resolved and verified.** The `tv.forward_noise`
+word map `pi_w` is the old→new assignment, but `tv.riffle_positions` applies a
+permutation as a NEW→OLD selector, so the effective card motion is
+`u ↦ pi_w^{-1}(u)` — the stable-sort/Lean convention, consistent with the A1
+bridge `perm_A(w) = sigma(w)^{-1}`. The one-pass kernel is the transpose
+`K[u][v] = P(pi_w(v) = u) = C(v,u)/2^{v+1}` (u ≤ v) `+ C(s−v−1,u−v)/2^{s−v}`
+(u ≥ v), verified entrywise against `riffle_step` point-mass pushforward at all
+positions for every `s ≤ 6` (91 checks). K is **doubly stochastic** (rows: the
+motion is a permutation; columns: `Σ_u P(pi_w(v)=u) = 1`), hence so is `K^r`;
+this is the structural reason the uniform-position cross-pile average equals the
+idealized `b` exactly, for any `r`. The r-pass kernel uses repeated squaring on
+exact `Fraction`s with identity accumulator — a test caught an init bug that had
+been computing `K^{r+1}`. (2) **Exact membership chain** for the dense balanced
+10×50 table: `a = P(same|same) = 10·C(5,2)/C(50,2) = 4/49`,
+`b = P(same|diff) = 10·25/2500 = 1/10`, `λ₂ = a − b = −9/490 ≈ −0.018367` per
+routing round — the audit's measured degree-2 contraction (0.0816 / 0.100 /
+0.018) reproduced as exact rationals. (3) **Exact cross-pile sweep** (p=10,
+r=16): `P(same destination | diff piles) = 1/10 ± 5×10^{-9}` over all 45 pile
+pairs × 2500 position pairs (global min 0.099999995, max 0.100000005; the
+uniform average is exactly `1/10`) — cross-pile pairs get independent noise, so
+the product law is exact and the position dependence is negligible at r=16.
+(4) **Chain assembly estimate at N=500** (bound `TV ≤ (n−1)·|λ₂|^{2t}`, t =
+macros, 2t = rounds): ε=1/1000 needs exactly **4 rounds = 2 macros**
+(499·(9/490)^4 ≈ 5.68×10^{-5} ≤ 10^{-3}; 3 rounds gives 3.09×10^{-3} > 10^{-3});
+ε=1/100 also lands on 2 macros (3 rounds: 499·(9/490)^3 ≈ 3.09×10^{-3} ≤ 10^{-2};
+2 rounds: 499·(9/490)^2 ≈ 0.168 > 10^{-2}). Interpreter-verified-mirror seconds:
+t=2 gives 2836 s (r=8), 3316 s (r=12), 3796 s (r=16), 4276 s (r=20); with one
+macro of safety margin (t=3): 4236–6396 s. The incumbent coupling certificate
+needs t=133 macros at r=16 (current certified U = 230496 s), so the chain
+estimate is **36–81× lower** and brackets the audit's ~3600 s estimate.
+(5) **Exact TV decay trajectories** (production semantics via
+`calibrate_pair_coupling.exact_tv_trajectory`, t_max=8): per-macro ratios
+asymptote to ≈0.114 (n=9,p=3,r=4) vs degree-2 prediction λ₂²=1/9≈0.111, and
+0.031–0.046 (n=8,p=2,r=4) vs 1/36≈0.028, but only 0.099 (n=8,p=2,r=3) and 0.125
+(n=9,p=3,r=3) — at low r a within-pile residual mode dominates and the pure
+geometric bound is optimistic at small t (first-macro transient ratios 0.49–0.87).
+The coupling survival rate 1−q = 0.82–0.97 is 7–27× too conservative. Chain-t is
+within ±1 macro of the exact TV-t at all four small instances. Earlier
+calibration (`dev/human_shuffle_planner/calibrate_pair_coupling.py`): coupling
+formula vs §D2 DP survival 2.8–11×, DP vs exact TV 3.3–5.8× — two-layer
+looseness now quantified. Two real bugs were caught by the new tests during
+development (kernel accumulation index; power identity init). **Status:
+CONJECTURAL, not yet a certificate** — the same-pile correlated joint position
+law (two cards in one pile share riffle noise, so the independence behind `b`
+breaks within a pile; exact `a` transition) is increment 2, and the rigorous
+certificate additionally needs the within-pile residual telescope
+`R_{j+1} ≤ γR_j + δ` with exact `δ = d_s(r)` (available as
+`literature_model_checks.single_tv`) plus a high-degree tail bound — increment 3.
+Certified intervals UNCHANGED: N=500 [228, 230496] s (ε=1/1000) and
+[228, 190476] s (ε=1/100); N=99 [33, 599] s; N=52 [15, 2656] s; N=6 [9, 24] /
+[9, 33] s; N≤4 OPTIMAL. Next: A2 increment 2.
