@@ -576,6 +576,158 @@ def degree2_sector_report(sizes: Sequence[int],
 
 
 # ---------------------------------------------------------------------------
+# 2d. Labeled degree-k chains: sector structure (A2 increment 4)
+# ---------------------------------------------------------------------------
+# LABELED SECTOR THEOREM (degrees 3-4, exact divisibility + float margin).
+# For uniform sizes (s,)*p with identical rows (cnts = (m,)*p, s >= k), the
+# LABELED k-card membership chain on ORDERED pile k-tuples (p^k states,
+# tracking (pile(card_1), ..., pile(card_k)) for k specific cards) has
+# transition: group the source cards by pile; each group of g cards from a
+# pile draws its destinations by the falling-factorial law
+#   prod_j (m)_{t_j} / (s)_g,  (s)_g = s(s-1)...(s-g+1),
+# t_j = #group cards going to destination j, groups INDEPENDENT.  Then:
+#   (i)  chi(shape M_k) | chi(labeled) EXACTLY (zero remainder over Q);
+#   (ii) lambda_2 = -(s-m)/(s(s-1)) is a root of EXACT multiplicity
+#        C(k, 2) -- one pair-collision mode per pair of tracked cards
+#        (each pair's marginal is the pile-pair chain, whose unique
+#        nontrivial eigenvalue is lambda_2, by the degree-2 sector
+#        theorem); verified (x-lam2)^{C(k,2)} | chi and
+#        (x-lam2)^{C(k,2)+1} does NOT divide, for k=3 (mult 3) and k=4
+#        (mult 6);
+#   (iii) every other root has modulus strictly below |lambda_2| (Durand-
+#        Kerner float diagnostic with huge margin: k=3 next is 2/9 vs 1/3;
+#        k=4 next is ~0.042 vs 2/15).
+# CONSEQUENCE: the pair mode remains the exact RATE bottleneck at every
+# degree <= 4 -- the shape chain does not understate the rate; the extra
+# labeled sectors only raise the MULTIPLICITY of lambda_2 (constants, not
+# rates).  The constant assembly (how C(k,2)-fold multiplicity per k cards
+# combines into the deck TV constant) is the remaining open piece.
+
+def labeled_k_chain(sizes: Sequence[int],
+                    table: Sequence[Sequence[int]],
+                    k: int) -> List[List[Fraction]]:
+    """Exact labeled k-card membership chain on ordered pile k-tuples.
+
+    Requires uniform sizes ``(s,)*p``, identical rows ``cnts = (m,)*p``,
+    and ``s >= k`` (a group of k cards must fit in one pile).  States are
+    ordered k-tuples of pile indices in lexicographic order; rows sum to 1
+    exactly (asserted by the caller-facing report).
+    """
+    from itertools import product as _product
+    p = len(sizes)
+    cnts = tuple(table[0])
+    s = sizes[0]
+    m = s // p
+    if not all(x == s for x in sizes):
+        raise ValueError("labeled_k_chain requires uniform sizes")
+    if not all(tuple(row) == cnts for row in table):
+        raise ValueError("labeled_k_chain requires identical rows")
+    if not all(p * c == s for c in cnts):
+        raise ValueError("table columns must fill the destinations")
+    if s < k:
+        raise ValueError("labeled_k_chain requires s >= k")
+    states = list(_product(range(p), repeat=k))
+    idx = {st: i for i, st in enumerate(states)}
+    N = len(states)
+    M = [[Fraction(0)] * N for _ in range(N)]
+    for src in states:
+        r = idx[src]
+        groups: Dict[int, List[int]] = {}
+        for c, v in enumerate(src):
+            groups.setdefault(v, []).append(c)
+        for dst in states:
+            num = Fraction(1)
+            for cards in groups.values():
+                g = len(cards)
+                ff = 1
+                for t in range(g):
+                    ff *= (s - t)
+                tcount: Dict[int, int] = {}
+                for c in cards:
+                    tcount[dst[c]] = tcount.get(dst[c], 0) + 1
+                for t in tcount.values():
+                    for u in range(t):
+                        num *= (m - u)
+                num /= Fraction(ff, 1)
+            M[r][idx[dst]] = num
+    return M
+
+
+def _poly_pow_x_minus_r(r: Fraction, mult: int) -> List[Fraction]:
+    """Exact coefficients of (x - r)^mult, monic, descending."""
+    b = [Fraction(1)]
+    for _ in range(mult):
+        nb = [Fraction(0)] * (len(b) + 1)
+        for i, c in enumerate(b):
+            nb[i] += c
+            nb[i + 1] += c * (-r)
+        b = nb
+    return b
+
+
+def _divpoly_exact(a: List[Fraction], b: List[Fraction]):
+    """Exact polynomial division; returns (quotient, remainder)."""
+    n, m = len(a) - 1, len(b) - 1
+    q = [Fraction(0)] * (n - m + 1)
+    r = list(a)
+    for i in range(n - m + 1):
+        coef = r[i] / b[0]
+        q[i] = coef
+        for j in range(m + 1):
+            r[i + j] -= coef * b[j]
+    return q, r[n - m + 1:]
+
+
+def labeled_sector_report(sizes: Sequence[int],
+                          table: Sequence[Sequence[int]],
+                          k: int) -> Dict[str, object]:
+    """Verify the labeled sector structure at degree k exactly.
+
+    Checks: rows sum to 1; ``chi(shape M_k) | chi(labeled)`` (zero
+    remainder over Q); lambda_2 has exact multiplicity ``C(k,2)`` (the
+    ``C(k,2)``-th power divides, the ``(+1)``-st does not); and the
+    Durand-Kerner diagnostic for the next-largest root modulus after
+    removing the lambda_2 factor (float, margin-checked against
+    ``|lambda_2|``).  For k >= 4 the char poly is expensive (~80 s at
+    p^k = 81); callers should prefer k <= 3 in tests.
+    """
+    from math import comb
+    p = len(sizes)
+    s = sizes[0]
+    m = s // p
+    M = labeled_k_chain(sizes, table, k)
+    for row in M:
+        assert sum(row) == 1, "labeled chain rows must sum to 1"
+    shapes, smat = membership_chain_shapes(sizes, table, k)
+    cp = _char_poly(M)
+    scp = _char_poly(smat)
+    _, rem_shape = _divpoly_exact(cp, scp)
+    shape_divides = all(x == 0 for x in rem_shape)
+    lam2 = Fraction(-(s - m), s * (s - 1))
+    mult_target = comb(k, 2)
+    _, rem_t = _divpoly_exact(cp, _poly_pow_x_minus_r(lam2, mult_target))
+    _, rem_t1 = _divpoly_exact(cp, _poly_pow_x_minus_r(lam2, mult_target + 1))
+    lam2_mult = mult_target if (all(x == 0 for x in rem_t)
+                                and not all(x == 0 for x in rem_t1)) else None
+    q, rem_stat = _divpoly_exact(cp, _poly_pow_x_minus_r(lam2, mult_target))
+    q2, rem_stat2 = _divpoly_exact(q, _poly_pow_x_minus_r(Fraction(1), 1))
+    stationary_simple = all(x == 0 for x in rem_stat2)
+    roots = _durand_kerner(q2)
+    next_mod = max((abs(z) for z in roots), default=0.0)
+    return {
+        "k": k, "p": p, "s": s, "states": p ** k,
+        "lambda_2": str(lam2),
+        "chi_shape_divides": shape_divides,
+        "lambda_2_multiplicity": lam2_mult,
+        "lambda_2_multiplicity_expected": mult_target,
+        "stationary_eigenvalue_simple": stationary_simple,
+        "next_root_modulus_float": f"{next_mod:.10f}",
+        "next_below_lambda_2": next_mod < float(abs(lam2)) - 1e-6,
+        "status": "EXACT divisibility + float root diagnostic",
+    }
+
+
+# ---------------------------------------------------------------------------
 # 3. Exact cross-pile same-destination probability under r riffle passes
 # ---------------------------------------------------------------------------
 

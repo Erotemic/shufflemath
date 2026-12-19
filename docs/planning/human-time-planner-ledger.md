@@ -1465,3 +1465,68 @@ fully rigorous chain certificate at N=500); parallel concrete certified levers
 if that stalls: audit P1 (wire the proved deterministic 99-card certificate
 into the planner, U: 599 → ~500 s) and P3/B1 (per-card incidence LB, L: 228 →
 ~246 s).
+
+**A2 increment 4 step 1: labeled degree-k sector structure — C(k,2)
+multiplicity law, rate bottleneck confirmed through degree 4 (EXACT
+divisibility) (2026-12-18).**
+
+(1) **Labeled degree-k chains** (`l2_overlap_chain.labeled_k_chain`,
+`labeled_sector_report`): for uniform sizes `(s,)*p`, identical rows
+`cnts = (m,)*p`, `s >= k`, the LABELED k-card membership chain on ordered
+pile k-tuples (p^k states, tracking `(pile(card_1), …, pile(card_k))` for k
+specific cards). Transition: group the source cards by pile; each group of g
+cards draws its destinations by the falling-factorial law
+`prod_j (m)_{t_j} / (s)_g` (`(s)_g = s(s−1)···(s−g+1)`, `t_j` = #group cards
+to destination j), groups INDEPENDENT. Rows sum to 1 exactly (asserted).
+
+(2) **Sector structure results** (exact divisibility over ℚ + Durand–Kerner
+float margins; degree-4 char poly ~90 s at p^k = 81, recorded not pinned):
+- **k=2** (= increment 3's pile-pair chain): rank 2, spectrum `{1, λ₂} ⊎
+  {0}^{p²−2}` — λ₂ multiplicity 1 = C(2,2) ✓.
+- **k=3** ((3,)*3 and (6,)*3, 27 states): `χ(shape M₃) | χ(labeled)` EXACT;
+  `λ₂ = −(s−m)/(s(s−1))` has exact multiplicity **3 = C(3,2)** (`(x−λ₂)³ | χ`
+  with zero remainder, `(x−λ₂)⁴` does NOT divide); stationary eigenvalue
+  simple; every other root strictly below `|λ₂|` (next: 2/9 vs 1/3; 1/45 vs
+  2/15).
+- **k=4** ((6,)*3, 81 states): λ₂ = −2/15 exact multiplicity **6 = C(4,2)**
+  (`⁶ | χ`, `⁷ ∤`); `χ(shape M₄) | χ(labeled)`; the DK cluster {0.1337 …
+  0.1330} near |λ₂| is exactly six copies of −2/15 (numerical smearing, NO
+  true excess — exact divisibility settles it); next root ~0.042 < 2/15.
+- **C(k,2) multiplicity law**: λ₂ occurs with exact multiplicity C(k,2) —
+  one pair-collision mode per pair of tracked cards. Structural reason: the
+  2-card marginal of any pair (a,b) in the labeled chain is exactly the
+  pile-pair chain (hypergeometric marginals of group draws are
+  hypergeometric; distinct-pile groups are independent), whose unique
+  nontrivial eigenvalue is λ₂ (degree-2 sector theorem); the lifted
+  eigenfunctions `f_{ab} = 1[s_a = s_b] − π` are linearly independent, giving
+  multiplicity ≥ C(k,2); exact divisibility shows equality for k = 3, 4.
+  (Degree 5 predicts multiplicity 10 — unverified, p^5 = 243 states at p=3.)
+
+(3) **Consequence — rate bottleneck through degree 4**: every nontrivial
+mode of the labeled chain contracts at rate ≤ γ = |λ₂|; the extra labeled
+sectors raise the MULTIPLICITY of λ₂ (constants), never the rate. The shape
+chain does NOT understate the rate at any degree ≤ 4. This resolves
+increments 2–3's "labeled sectors need their own bounds" concern through
+degree 4: the fiber counterexample (`(i,i,j)` vs `(i,j,i)` rows differ at
+k=3) produces same-rate or slower modes, never faster ones.
+
+(4) **OPEN pieces for the rigorous certificate** (increment 4 remainder):
+(a) degree ≥ 5 labeled sectors (C(k,2) law unverified beyond k=4; char-poly
+cost grows); (b) the CONSTANT assembly — how the C(k,2)-fold λ₂ multiplicity
+per k cards combines into the deck TV constant (audit's `(n−1) ~ √(dim
+degree-2) ~ N`; the multiplicity-vs-dimension tension must be resolved
+rigorously); (c) rigorous residual decay (the telescope's `R_{j+1} ≤ γR_j + δ`
+is unproved; flat assembly is the safe fallback); (d) rigorous root isolation
+/ eigenvalue BOUNDS (current "next root < |λ₂|" statements are float + margin;
+the divisibility facts are exact rational); (e) rigorous high-degree tail.
+
+(5) **Tests**: 25 OK (`tests/test_l2_overlap_chain.py`; +3 labeled-sector:
+degree-3 structure on two instances, λ₂ values, input rejection). Full suite
+exit 0.
+
+**Status: CONJECTURAL — not yet a certificate.** Certified intervals UNCHANGED:
+N=500 [228, 230496] s (ε=1/1000) and [228, 190476] s (ε=1/100); N=99 [33, 599] s;
+N=52 [15, 2656] s; N=6 [9, 24] / [9, 33] s; N≤4 OPTIMAL. Next: A2 increment 4
+step 2 (constant assembly + rigorous residual decay → first fully rigorous
+chain certificate at N=500); parallel concrete certified levers: audit P1
+(N=99 U: 599 → ~500 s) and P3/B1 (N=500 L: 228 → ~246 s).

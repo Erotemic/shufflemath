@@ -329,5 +329,46 @@ class TestResidualAwareEstimate(unittest.TestCase):
         self.assertGreater(d["16"], d["24"])
 
 
+class TestLabeledSector(unittest.TestCase):
+    """A2 increment 4: labeled degree-k chain sector structure.
+
+    For uniform sizes (s,)*p with identical rows, the labeled k-card
+    membership chain on ordered pile k-tuples satisfies: chi(shape M_k)
+    divides chi(labeled) exactly; lambda_2 = -(s-m)/(s(s-1)) has exact
+    multiplicity C(k,2) (one pair-collision mode per tracked pair); and
+    every other root has modulus strictly below |lambda_2|.  So the pair
+    mode is the exact RATE bottleneck at every degree <= 4 -- the extra
+    labeled sectors raise multiplicity (constants), never rates.  Degree 4
+    (p^k = 81 states, ~80 s char poly) is recorded in the ledger, not
+    pinned here for runtime.
+    """
+
+    def test_degree3_structure(self):
+        for sizes in [(3, 3, 3), (6, 6, 6)]:
+            sizes = tuple(sizes)
+            table = RT.balanced_overlap(sizes)
+            rep = L.labeled_sector_report(sizes, table, 3)
+            self.assertTrue(rep["chi_shape_divides"], sizes)
+            self.assertEqual(rep["lambda_2_multiplicity"], 3, sizes)
+            self.assertEqual(rep["lambda_2_multiplicity_expected"], 3, sizes)
+            self.assertTrue(rep["stationary_eigenvalue_simple"], sizes)
+            self.assertTrue(rep["next_below_lambda_2"], sizes)
+
+    def test_lambda_two_values(self):
+        for sizes, expected in [((3, 3, 3), "-1/3"), ((6, 6, 6), "-2/15")]:
+            rep = L.labeled_sector_report(tuple(sizes),
+                                          RT.balanced_overlap(tuple(sizes)), 3)
+            self.assertEqual(rep["lambda_2"], expected, sizes)
+
+    def test_rejects_bad_inputs(self):
+        table = RT.balanced_overlap((3, 3, 3))
+        with self.assertRaises(ValueError):
+            # s < k: a group of 4 cards cannot sit in a pile of 3
+            L.labeled_k_chain((3, 3, 3), table, 4)
+        with self.assertRaises(ValueError):
+            # non-uniform sizes
+            L.labeled_k_chain((6, 2, 4), [[3, 1, 2]] * 3, 3)
+
+
 if __name__ == "__main__":
     unittest.main()
