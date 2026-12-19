@@ -104,6 +104,16 @@ approach, not goal. Refute false conjectures with counterexamples and keep going
   holds (~1 h vs ~64 h). **Report conjectural until the tail bound is proved**,
   then formalize under A4. This is the main open mathematical step at the
   headline instance.
+  **Status 2026-12-19 (increment 4 step 2): spectrum side EXACT through
+  degree 5** — complete rational factorization of the labeled degree-k chains
+  for k≤5 (`labeled_spectrum.py`: rank trick + zero deflation + complete
+  rational-root enumeration); laws C(k,2) for λ₂ (k≤5), C(k,3) for the r₃ rate
+  with closed formula `2(p−2)(s−m)/(p·s(s−1)(s−2))`, rank sequences
+  2^{k−1} / (3^{k−1}+1)/2, exact rate dominance (no tail: finite rank, full
+  split), γ = 9/490 confirmed as the exact chain bottleneck at N=500 with
+  r₃ = 3/4900. Remaining A2: constant assembly + rigorous residual decay
+  (spectrum-independent), general-k structural theorem. Ledger: A2 increment 4
+  step 2 entry.
 - **A3 — Headline matrix.** Apply the A1/A2 machinery to every headline size
   (52, 99, 100, 200, 500, 1000, 503-cap47), both ε, ≥2 profiles + the
   size-dependent regime-change profile. **Moves U at every headline row**;

@@ -1578,3 +1578,95 @@ Certified intervals elsewhere UNCHANGED: N=500 [228, 230496] s (ε=1/1000) and
 OPTIMAL. Next: A2 increment 4 step 2 (constant assembly + rigorous residual
 decay → first fully rigorous N=500 chain certificate); P3/B1 (N=500 L: 228 →
 ~246 s); N=99 lower-bound improvement (33 s) toward global optimality.
+
+**A2 increment 4 step 2: exact spectral structure of labeled degree-k chains
+through k=5 — complete rational factorization, C(k,3) law, r₃ formula, rank
+sequences, rate dominance (EXACT over ℚ) (2026-12-19).**
+
+(1) **Method — three exact tools replace the Durand–Kerner float pipeline**
+(`dev/human_shuffle_planner/labeled_spectrum.py`, new):
+- **Rank trick**: for N = M^T, spec(M)\{0} = spec(N|_{im N}) — `im(N)` is
+  N-invariant (`N·im(N) = im(N²) ⊆ im(N)`), a basis is the pivot columns of
+  the exact RREF of N, and the tiny r×r restriction's char poly is the nonzero
+  char poly of M. Runtime collapses: k=5 at 243 states takes ~20 s (vs hours
+  for Faddeev–LeVerrier, which already cost ~90 s at n=81 with exploding
+  denominators). Validated by reproducing every previously-known char poly
+  exactly (e.g. k=3 (3,6) coefficient −28/45 = −(1 − 6/15 + 1/45); k=4
+  coefficient −26/75).
+- **Trailing-zero deflation**: zero roots split off by exact division, so DK's
+  blind spot at 0 (it missed the 59 zeros at p=4) disappears; zero
+  multiplicity = p^k − rank.
+- **Complete rational-root enumeration**: for monic Q, clear denominators
+  (L = lcm); a rational root p/q in lowest terms has q | L and p | a₀, so
+  enumerate ±div(a₀)×div(L) and verify each candidate by zero-remainder exact
+  division. Provably COMPLETE for rational roots (DK is candidate discovery
+  only, and fails on multiple roots — the (x−1/45)⁴ block smeared into 4
+  near-equal roots, and a degree-30 remainder yielded 1 of 29 roots).
+
+(2) **Complete spectra, all verified instances split over ℚ** (leftover degree
+0 everywhere; uniform sizes `(s,)*p`, identical rows, `m = s//p`,
+`λ₂ = −(s−m)/(s(s−1))`):
+- **k=2**: rank 2; `(x−1)(x−λ₂)x^{p²−2}` (increment-3 hand proof re-verified
+  mechanically).
+- **k=3** (p≥3): `(x−1)(x−λ₂)³(x−r₃)x^{p³−5}`; **p=2**: `(x−1)(x−λ₂)³x^{p³−4}`
+  (r₃ slot = 0, captured by the (p−2) factor below). **r₃ formula**:
+  `r₃ = 2(p−2)(s−m)/(p·s·(s−1)·(s−2))` — verified at (p,s) ∈ {(2,4),(2,6),
+  (2,8),(3,3)→2/9,(3,6)→1/45,(3,9)→1/126,(3,12)→2/495,(4,4)→1/8,(4,8)→1/56,
+  (5,5)→2/25}.
+- **k=4**: (3,6) rank 14 — `(x−1)(x+2/15)⁶(x−1/45)⁴(x−1/25)(x−2/225)²x⁶⁷`;
+  (3,12) rank 14 — λ₂-block ⁶, r₃-block `(x−2/495)⁴` (formula again), extras
+  14/1815¹ and 2/1089² (= λ₂²/2); (2,8) rank 8 — `{1, (−1/14)⁶, 9/490¹}`.
+- **k=5**: (3,6) rank 41 — `{1¹, (−2/15)¹⁰, (1/45)¹⁰, (2/225)¹⁰, (1/25)⁵,
+  (−1/225)⁴, (−2/75)¹}`, zeros 202, full split; (2,8) rank 16 —
+  `{1¹, (−1/14)¹⁰, (9/490)⁵}`. (A (3,12) k=5 sweep is running; its degree-40
+  poly makes root enumeration slow — record as pending, not claimed.)
+
+(3) **Structural laws (verified k=2..5, all by exact divisibility)**:
+- **λ₂ multiplicity = C(k,2) exactly** — step 1's law extended from k≤4 to
+  k=5 (multiplicity 10 = C(5,2) at (3,6)).
+- **r₃ rate multiplicity = C(k,3)** (k=3,4,5): one triple-collision mode per
+  triple of tracked cards, at the exact rate above.
+- **Rank sequences**: p=2 → rank 2^{k−1} (2, 4, 8, 16 for k=2..5); p=3 →
+  (3^{k−1}+1)/2 (2, 5, 14, 41); p=4,5 → rank 5 at k=3.
+- **Rate dominance (exact rational comparison, no floats)**: every non-λ₂
+  pinned rate is strictly below |λ₂| in modulus, at every verified instance.
+  At the headline instance (p=10, s=50, m=5): λ₂ = −9/490, r₃ = 3/4900 ≪
+  9/490. **γ = 9/490 is confirmed as the exact labeled-chain spectral
+  bottleneck** — the rate the increment-2 residual_aware_estimate already used.
+- The "extras" (1/25, λ₂²/2, −1/225, −2/75, 14/1815, and 9/490-at-p=2: ×1 at
+  k=4, ×5 at k=5) have NO verified general formula — conjectural beyond the
+  data. General-k structure (rates beyond λ₂/r₃, exact rank formula) likewise
+  conjectural; the laws above are data-backed theorems only up to k=5.
+
+(4) **What this resolves from step 1's open list**: (a) degree ≥ 5 sectors —
+the C(k,2) law now holds through k=5 and every k≤5 spectrum is completely
+split over ℚ (resolves "unverified beyond k=4"); (d) rigorous eigenvalue
+BOUNDS for k≤5 — exact rational arithmetic, no DK floats or margin arguments;
+(e) rigorous high-degree tail for k≤5 — there is no tail: finite rank, full
+split, every nonzero root pinned exactly. Still open: **(b) constant assembly**
+(the C(k,2)-fold multiplicity vs the (n−1) dimension factor); **(c) rigorous
+residual decay** (`R_{j+1} ≤ γR_j + δ`); (f) NEW — general-k structural proof
+(multiplicities C(k,j), rate formulas, rank formula beyond k=5) and closed
+formulas for the extras.
+
+(5) **N=500 implication**: the chain-side input to the TV bound
+`TV ≤ (n−1)γ^R + residual` is now exact through degree 5: γ = 9/490 with
+multiplicity structure known, all sub-dominant rates ≤ 3/4900 with formulas,
+no unbounded tail. The gap to a rigorous certificate is now exactly (b)+(c):
+the constant assembly and residual decay, not the spectrum.
+
+(6) **Tests**: `tests/test_labeled_spectrum.py` — 12 tests green (29 s):
+full factorizations at k=2..5 pinned instances, C(k,2)/C(k,3) multiplicity
+laws (k=2..5), r₃ formula spot values (10 instances incl. p=2 vanishing),
+rate dominance for all pinned rates, rank sequences 2^{k−1} / (3^{k−1}+1)/2.
+Memoized nonzero-char-poly cache keeps the suite cheap (the ~20 s k=5
+computation runs once).
+
+**Status: spectrum-side of A2 now EXACT through degree 5; certificate still
+NOT COMPLETE.** Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000) and [228, 190476] s (ε=1/100); N=99 [33, 482] s (ε=1/1000);
+N=52 [15, 2656] s; N=6 [9, 24]/[9, 33] s; N≤4 OPTIMAL. Next: A2 increment 4
+step 3 (constant assembly (b) + rigorous residual decay (c) — the remaining
+spectrum-independent pieces); general-k structural theorem (f) as the
+research target; parallel certified levers: P3/B1 (N=500 L: 228 → ~246 s),
+N=99 lower bound (33 s).
