@@ -1670,3 +1670,100 @@ step 3 (constant assembly (b) + rigorous residual decay (c) — the remaining
 spectrum-independent pieces); general-k structural theorem (f) as the
 research target; parallel certified levers: P3/B1 (N=500 L: 228 → ~246 s),
 N=99 lower bound (33 s).
+
+**A2 increment 4 step 3 (planning + strategic narrowing): the pair-coupling
+route is rate-limited by the 1/p meeting bottleneck while the TRUE process hits
+the ideal γ² rate at small n; the γ chain is the only large-U lever and its
+three gaps are now named (EXACT measurements) (2026-12-19).**
+
+(1) **k=5 (3,12) full spectrum completed** (the pending sweep from step 2):
+rank 41, full split over ℚ, leftover degree 0 — **identical multiplicity
+pattern to (3,6)**: `{1¹, λ₂¹⁰, r₃¹⁰, (λ₂²/2)¹⁰, (−λ₂²/(s−2))⁴, e₅⁵, e₁¹}`
+with λ₂ = −2/33, r₃ = 2/495, λ₂²/2 = 2/1089, −λ₂²/(s−2) = −2/5445, and the
+two unexplained extras 14/1815 (×5) and −7/5445 (×1). This **confirms the
+λ₂²/2 and −λ₂²/(s−2) eigenvalue laws at s=12** (both predicted from the (3,6)
+data), extending the verified structural laws to a second pile size. The
+multiplicity-C(k,2)/C(k,3) laws and the rank sequence (3^{k−1}+1)/2 = 41 are
+re-confirmed; the mult-5 and mult-1 extras remain formula-free.
+
+(2) **Pair coupling is rate-limited; the proven bound is 2.4–4.1× loose even
+against the pair object's own true decay; and the TRUE process hits the ideal
+γ² rate at small n.** Exact §D2 pair-survival trajectories
+(`pair_survival_trajectory`) across the p≥6 calibration family
+(r = 3–10, p = 6–12, n = 30–64) show a
+clean geometric ratio ρ_∞ per instance with **ρ_∞/(1−q) ∈ [0.83, 0.94] and no
+trend toward 1 as r grows** (r=8–10: 0.8516 (40,8,10), 0.8706 (48,8,8),
+0.8953 (60,12,8)). Because both rates sit near 1, the t_min consequence is
+amplified: proving the EXACT s_max decay instead of `(1−q)^t` would cut t_min
+by **ln(1/ρ)/ln(1/(1−q)) ≈ 2.4–4.1×** (measured: 2.42 (48,8,8), 2.99
+(40,8,10), 3.44 (50,10,4), 4.06 (60,12,8)) — i.e. a Lyapunov/profile proof of
+the tight s_max rate at s=50 is a REAL in-architecture lever, extrapolating to
+U ≈ 56–96 k s. But the pair-coupling OBJECT is itself fundamentally slow: the
+cross-pile meeting probability is `Σ_k c_ik c_hk/(s_i s_h) ≤ 1/p` by
+Cauchy–Schwarz (rows sum to s), so no pair-based certificate can reach the
+ideal spectral rate. **The true process does reach it at small n:** exact TV
+trajectories (`tv_decay`) converge to ratios **0.1145 ((9,3,4)) and 0.1252
+((9,3,3)) vs γ² = 0.1111 — within 1.03–1.13×**, and at (8,2,4) the ratio
+drifts 0.031→0.046 vs γ² = 0.0278 (1.1–1.7×, residual transport visible).
+Moreover the conjectural chain form `(n−1)γ^{2t}` **tracks true TV within
+~1.3× for all t = 1..6 at (9,3,4)** but is VIOLATED at t=1 at (8,2,4)
+(0.486 > 0.194) — the residual term of gap (b) is necessary, not merely
+technical. Conclusion: the ceiling is not pair-coupling tightness; it is a
+deck-level assembly that captures the γ² rate the true process demonstrably
+achieves.
+
+(3) **The γ chain is the only large-U lever, with three named gaps.** The
+ideal spectral rate (γ = |λ₂| = 9/490 per round, equivalently c²/macro with
+c = σ₂(M) the coset-intersection second singular value) is ~50× faster than
+the coupling rate (1−q ≈ 0.905/macro at r=16). The residual-aware bound
+`TV ≤ (n−1)γ^R + residual` predicts **R=4 rounds (2 macros), r=19–21, 4156–
+4396 s** at ε=1/1000 — a ~55× improvement over the 230496 s chained incumbent.
+It is CONJECTURAL with exactly three gaps: **(a)** the constant assembly —
+the `(n−1)` as an L² dimension factor (the audit's `(n−1) ~ √dim(degree-2)`);
+**(b)** rigorous residual decay `R_{j+1} ≤ γR_j + δ` (flat assembly is the
+proven-at-99 fallback); **(c)** the ideal rate being γ at N=500 — the double-
+coset probe's scaling obstruction (coset space m ~ 10⁴⁸⁹ at n=500) means
+`c = σ₂(M)` cannot be computed directly; it equals γ iff rate dominance
+extends to all card degrees k (λ₂ slowest), which step 2 verified for k ≤ 5
+but is unproved for k ≥ 6. Gap (c) is now the leading research target: the
+exact labeled-chain spectra (step 2) give the 2-card marginal rate γ exactly,
+and the k≤5 rate dominance supports c = γ, but a general-k proof (or a
+Hecke/isotypic eigenvalue formula `λ_λ(d)`) is needed to close it.
+
+(4) **Assembly landscape (what is proved vs open).** Lean-proved: the
+all-pairs assembly `tv_run_pointMass_le_of_pair_le` (no `(n−1)` factor, when
+EVERY pair's t-step law is within s) and the transposition assembly
+`aShuffleKernel_tv_run_pointMass_le_min` (pays `(n−1)`, when only adjacent
+pairs are bounded). The all-pairs RATE `(1-q)^t` (121476 s incumbent) is
+DP-verified for t ≥ 2 but NOT proved — the t=1 transient (`tv(1) > (1-q)^1`
+at every n=9 instance) refutes any single-macro coupling proof, so a
+multi-macro mechanism is required (2026-12-17 entry). The point-mass → TV
+spectral assembly pays `√(N!)/2` (fatal at N=500); the word-level chi2 route
+is closed by the `N!/2^(2rp)` support floor (~10^1025). **The open bridge is
+therefore: a coupling/pair assembly that achieves the ideal spectral rate
+without the (1−q) looseness and without the √(N!) obstruction.** This is the
+main open mathematical step at N=500 and subsumes gaps (a)–(c).
+
+(5) **Strategic consequence (corrected).** Three in-architecture U-levers
+ranked by size, plus the one large lever: **(i)** the s_max Lyapunov
+tightening — prove `s_max ≤ ρ^t` with the measured tight ρ at s=50 (2.4–4.1×,
+U → ~56–96 k s extrapolated); **(ii)** the multi-macro all-pairs proof
+(1.9×, U → 121476 s); **(iii)** P3/B1 (L: 228 → ~246 s). The large lever
+remains the γ chain (~55×, U → ~4200 s), now with direct empirical support:
+the true TV process hits γ²/macro at small n and the chain form tracks it
+within ~1.3× where it holds at all. (i) and (ii) are the nearest proved-bound
+targets and compose multiplicatively if both land; everything at the ~4200 s
+scale routes through the γ-chain assembly bridge. The next highest-value work
+is the general-k rate-dominance proof (closing gap (c): does the measured
+small-n γ² rate persist at n=500?), then the s_max Lyapunov tightening, then
+the multi-macro all-pairs proof.
+
+**Status: spectrum side EXACT through degree 5; pair-coupling measured
+1/p-rate-limited with the proven bound 2.4–4.1× loose against it; true TV
+measured at the ideal γ² rate at small n; γ-chain assembly is the named open
+bridge with empirical form-tracking. Certificate NOT COMPLETE.** Certified
+intervals UNCHANGED: N=500 [228, 230496] s (ε=1/1000) and [228, 190476] s
+(ε=1/100); N=99 [33, 482] s; N=52 [15, 2656] s; N=6 [9, 24]/[9, 33] s; N≤4
+OPTIMAL. Next: general-k rate-dominance proof (gap (c)); s_max Lyapunov
+tightening at s=50 (2.4–4.1×); multi-macro all-pairs coupling proof (1.9×);
+P3/B1 and N=99 lower bound as parallel concrete levers.

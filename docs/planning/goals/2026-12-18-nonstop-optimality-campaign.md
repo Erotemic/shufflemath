@@ -114,6 +114,16 @@ approach, not goal. Refute false conjectures with counterexamples and keep going
   r₃ = 3/4900. Remaining A2: constant assembly + rigorous residual decay
   (spectrum-independent), general-k structural theorem. Ledger: A2 increment 4
   step 2 entry.
+  **Status 2026-12-19 (increment 4 step 3): lever structure measured.** Pair
+  coupling is 1/p-rate-limited (Cauchy–Schwarz meeting bound) and the proven
+  `(1−q)^t` bound is 2.4–4.1× loose in t_min against the pair object's own
+  true decay ρ_∞ (measured r=3–10, p=6–12) — an s_max Lyapunov tightening at
+  s=50 is a real in-architecture lever (U → ~56–96 k s extrapolated). The
+  TRUE TV process hits the ideal γ² rate at small n (0.1145/0.1252 vs
+  γ²=0.1111 at (9,3,4)/(9,3,3)), and the chain form `(n−1)γ^{2t}` tracks it
+  within ~1.3× at (9,3,4) but fails at t=1 at (8,2,4) — the residual term is
+  necessary. Ranked levers: s_max Lyapunov (2.4–4.1×), multi-macro all-pairs
+  (1.9×), γ chain (~55×, gaps a/b/c). Ledger: A2 increment 4 step 3 entry.
 - **A3 — Headline matrix.** Apply the A1/A2 machinery to every headline size
   (52, 99, 100, 200, 500, 1000, 503-cap47), both ε, ≥2 profiles + the
   size-dependent regime-change profile. **Moves U at every headline row**;
