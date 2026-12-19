@@ -228,6 +228,106 @@ class TestShapeChain(unittest.TestCase):
                 r[i + j] -= coef * b[j]
         return q, r[n - m + 1:]
 
+    def test_spectrum_nesting_k6(self):
+        # increment 3: exact nesting extends to k=6 (11 shapes); the new
+        # factor has degree p(6)-p(5) = 4 and its roots stay far below the
+        # pair bottleneck 9/490 (Durand-Kerner diagnostic, huge margin).
+        sizes10 = self.sizes10
+        _, mat5 = L.membership_chain_shapes(sizes10, self.table10, 5)
+        _, mat6 = L.membership_chain_shapes(sizes10, self.table10, 6)
+        cp5, cp6 = L._char_poly(mat5), L._char_poly(mat6)
+        q, rem = self._divpoly(cp6, cp5)
+        self.assertEqual(rem, [Fraction(0)] * len(rem))
+        self.assertEqual(len(q) - 1, 4)
+        roots = L._durand_kerner(q)
+        self.assertLess(max(abs(z) for z in roots), Fraction(9, 490) / 100)
+
+
+class TestDegree2Sector(unittest.TestCase):
+    """A2 increment 3: the labeled degree-2 sector has NO hidden modes.
+
+    For uniform sizes ``(s,)*p`` with identical rows (cnts = (m,)*p) the
+    labeled pile-pair chain on ordered pile pairs has exact rank 2:
+    spectrum {1, lambda_2} union {0}^{p^2-2} with
+    lambda_2 = -(s-m)/(s(s-1)) = trace - 1.  Hand proof: the antisymmetric
+    sector, the diagonal fiber, and the off-diagonal fiber are all in the
+    kernel (source-independent rows), and the symmetric sector lumps to the
+    2-state shape chain.  This makes the pair-collision rate the exact and
+    COMPLETE degree-2 contraction for the L^2 assembly.
+    """
+
+    def test_rank_two_and_lambda_two(self):
+        for sizes in [(2, 2), (4, 4), (6, 6), (5, 5, 5, 5, 5),
+                      (10, 10, 10, 10, 10), (50,) * 10]:
+            sizes = tuple(sizes)
+            table = RT.balanced_overlap(sizes)
+            rep = L.degree2_sector_report(sizes, table)
+            self.assertEqual(rep["rank"], 2, sizes)
+            self.assertTrue(rep["lambda_2_matches_trace"], sizes)
+            self.assertTrue(rep["antisymmetric_in_kernel"], sizes)
+            p, s = len(sizes), sizes[0]
+            m = s // p
+            self.assertEqual(rep["lambda_2"],
+                             str(Fraction(-(s - m), s * (s - 1))), sizes)
+
+    def test_headline_lambda_two_is_9_490(self):
+        sizes = tuple([50] * 10)
+        rep = L.degree2_sector_report(sizes, RT.balanced_overlap(sizes))
+        self.assertEqual(rep["lambda_2"], "-9/490")
+        self.assertEqual(rep["trace_minus_1"], "-9/490")
+
+    def test_rejects_nonuniform_tables(self):
+        with self.assertRaises(ValueError):
+            # non-uniform sizes
+            L.pile_pair_chain((6, 2), [[3, 1], [3, 1]])
+        with self.assertRaises(ValueError):
+            # identical rows but columns don't fill (cnts != sizes/p)
+            L.pile_pair_chain(tuple([50] * 10),
+                              [[8, 8, 6, 6, 4, 4, 4, 4, 3, 3]] * 10)
+
+
+class TestResidualAwareEstimate(unittest.TestCase):
+    """A2 increment 3: residual-aware chain bound at the headline instance.
+
+    Pins the CONJECTURAL (R, r, seconds) results of
+    ``residual_aware_estimate``: TV <= (n-1) gamma^R + residual(R, r) with
+    gamma = 9/490 exact and two residual assemblies (flat R*p*d_s(r),
+    telescope p*d_s(r)/(1-gamma)).  These pin the mirror numbers, not a
+    certificate -- the residual decay and the (n-1) constant are open.
+    """
+
+    def test_eps_1_1000(self):
+        rep = L.residual_aware_estimate(500, Fraction(1, 1000))
+        self.assertEqual(rep["R_rounds"], 4)
+        self.assertEqual(rep["gamma"], "9/490")
+        a = rep["assemblies"]
+        self.assertEqual(a["flat"]["r"], 21)
+        self.assertEqual(a["flat"]["seconds"], "4396")
+        self.assertTrue(a["flat"]["total_le_eps"])
+        self.assertEqual(a["telescope"]["r"], 19)
+        self.assertEqual(a["telescope"]["seconds"], "4156")
+        self.assertTrue(a["telescope"]["total_le_eps"])
+
+    def test_eps_1_100(self):
+        rep = L.residual_aware_estimate(500, Fraction(1, 100))
+        self.assertEqual(rep["R_rounds"], 4)
+        a = rep["assemblies"]
+        self.assertEqual(a["flat"]["r"], 18)
+        self.assertEqual(a["flat"]["seconds"], "4036")
+        self.assertTrue(a["flat"]["total_le_eps"])
+        self.assertEqual(a["telescope"]["r"], 16)
+        self.assertEqual(a["telescope"]["seconds"], "3796")
+        self.assertTrue(a["telescope"]["total_le_eps"])
+
+    def test_delta_table_spot_values(self):
+        rep = L.residual_aware_estimate(500, Fraction(1, 1000))
+        d = rep["delta_table"]
+        # exact a-shuffle TV at s=50: halving per extra pass at large r
+        self.assertAlmostEqual(d["16"], 0.0006343519883450761, places=15)
+        self.assertAlmostEqual(d["8"], 0.1582415, places=6)
+        self.assertGreater(d["8"], d["16"])
+        self.assertGreater(d["16"], d["24"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -451,6 +451,131 @@ def shape_chain_contraction(sizes: Sequence[int],
 
 
 # ---------------------------------------------------------------------------
+# 2c. Labeled degree-2 sector: the pile-pair chain (A2 increment 3)
+# ---------------------------------------------------------------------------
+# DEGREE-2 SECTOR THEOREM (rigorous, uniform sizes + identical rows).
+# For a uniform table (sizes = (s,)*p, cnts = (m,)*p, s = p*m) the labeled
+# 2-card membership chain on ORDERED pile pairs (states (i,j) in p x p,
+# tracking pile(a), pile(b) for two specific cards a != b) has transition
+#   P((i,i) -> (k,k)) = cnts[k](cnts[k]-1) / (s(s-1)),
+#   P((i,i) -> (k,l)) = cnts[k]cnts[l]     / (s(s-1))   (k != l),
+#   P((i,j) -> (k,l)) = cnts[k]cnts[l]     / s^2        (i != j),
+# i.e. the hypergeometric group-of-2 law inside a pile and the independent
+# product law across piles.  Its spectrum is exactly
+#   {1, lambda_2} union {0}^{p^2 - 2},  lambda_2 = -(s-m)/(s(s-1)),
+# PROOF (hand, exact): (i) every antisymmetric vector e_(i,j) - e_(j,i)
+# lies in the kernel, because all off-diagonal sources share the same
+# product-law row (independent of (i,j)); (ii) the diagonal fiber
+# e_(i,i) - e_(j,j) lies in the kernel (same-pile rows are identical);
+# (iii) the off-diagonal fiber (sum-zero combinations) lies in the kernel;
+# (iv) the symmetric sector lumps to the 2-state shape chain M_2 (same /
+# different classes), whose non-trivial eigenvalue is lambda_2.  Kernel
+# dimension C(p,2) + (p-1) + (C(p,2)-1) = p^2 - 2, so rank(M) = 2 and
+# lambda_2 = trace(M) - 1.  CONSEQUENCE: the pair-collision rate is the
+# exact and COMPLETE degree-2 contraction -- there are no hidden degree-2
+# modes for the L^2 assembly.  (For k >= 3 the same-shape labeled states no
+# longer share card-level rows -- e.g. (i,i,j) vs (i,j,i) for k=3 -- so the
+# labeled higher sectors need their own analysis; open, increment 4.)
+
+def pile_pair_chain(sizes: Sequence[int],
+                    table: Sequence[Sequence[int]]
+                    ) -> List[List[Fraction]]:
+    """Exact labeled degree-2 membership chain on ordered pile pairs.
+
+    Requires uniform sizes ``(s,)*p`` with identical table rows and uniform
+    counts ``cnts = (m,)*p`` (the dense balanced family; the headline
+    instance is ``(50,)*10``).  States are ordered pairs ``(i, j)`` of pile
+    indices (row index ``i*p + j``); rows sum to 1 exactly.
+    """
+    p = len(sizes)
+    cnts = tuple(table[0])
+    s = sizes[0]
+    if not all(x == s for x in sizes):
+        raise ValueError("pile_pair_chain requires uniform sizes")
+    if not all(tuple(row) == cnts for row in table):
+        raise ValueError("pile_pair_chain requires identical rows")
+    if not all(p * c == s for c in cnts):
+        raise ValueError("table columns must fill the destinations "
+                         "(identical rows force cnts = sizes/p)")
+    M = [[Fraction(0)] * (p * p) for _ in range(p * p)]
+    for i in range(p):
+        for j in range(p):
+            r = i * p + j
+            for k in range(p):
+                for l in range(p):
+                    if i == j:
+                        num = (cnts[k] * (cnts[k] - 1) if k == l
+                               else cnts[k] * cnts[l])
+                        M[r][k * p + l] = Fraction(num, s * (s - 1))
+                    else:
+                        M[r][k * p + l] = Fraction(cnts[k] * cnts[l],
+                                                   s * s)
+    return M
+
+
+def rank_over_q(M: List[List[Fraction]]) -> int:
+    """Exact rank of a Fraction matrix by Gaussian elimination (RREF)."""
+    A = [row[:] for row in M]
+    n = len(A)
+    row = 0
+    for col in range(n):
+        piv = next((r for r in range(row, n) if A[r][col] != 0), None)
+        if piv is None:
+            continue
+        A[row], A[piv] = A[piv], A[row]
+        pv = A[row][col]
+        A[row] = [x / pv for x in A[row]]
+        for r in range(n):
+            if r != row and A[r][col] != 0:
+                f = A[r][col]
+                A[r] = [x - f * y for x, y in zip(A[r], A[row])]
+        row += 1
+        if row == n:
+            break
+    return row
+
+
+def degree2_sector_report(sizes: Sequence[int],
+                          table: Sequence[Sequence[int]]
+                          ) -> Dict[str, object]:
+    """Verify the degree-2 sector theorem exactly on one uniform table.
+
+    Checks: rows sum to 1; exact rank == 2; ``trace - 1 == lambda_2``
+    (the closed form ``-(s-m)/(s(s-1))``); and every antisymmetric basis
+    vector ``e_(i,j) - e_(j,i)`` is in the kernel (exact, over Fractions).
+    """
+    p = len(sizes)
+    s = sizes[0]
+    m = s // p
+    M = pile_pair_chain(sizes, table)
+    for row in M:
+        assert sum(row) == 1, "pile-pair rows must sum to 1"
+    rank = rank_over_q(M)
+    trace = sum(M[i][i] for i in range(p * p))
+    lam2 = Fraction(-(s - m), s * (s - 1))
+    kernel_ok = True
+    for i in range(p):
+        for j in range(i + 1, p):
+            v = [Fraction(0)] * (p * p)
+            v[i * p + j] = Fraction(1)
+            v[j * p + i] = Fraction(-1)
+            if any(sum(M[r][c] * v[c] for c in range(p * p)) != 0
+                   for r in range(p * p)):
+                kernel_ok = False
+                break
+    return {
+        "p": p, "s": s, "m": m,
+        "rank": rank, "rank_expected": 2,
+        "trace_minus_1": str(trace - 1),
+        "lambda_2": str(lam2),
+        "lambda_2_matches_trace": trace - 1 == lam2,
+        "antisymmetric_in_kernel": kernel_ok,
+        "kernel_dim_expected": p * p - 2,
+        "status": "RIGOROUS (hand proof + exact verification)",
+    }
+
+
+# ---------------------------------------------------------------------------
 # 3. Exact cross-pile same-destination probability under r riffle passes
 # ---------------------------------------------------------------------------
 
@@ -590,6 +715,94 @@ def assembly_estimate(n: int = 500, eps: Fraction = Fraction(1, 1000)
     return out
 
 
+def residual_aware_estimate(n: int = 500,
+                            eps: Fraction = Fraction(1, 1000),
+                            r_max: int = 40) -> Dict[str, object]:
+    """A2 increment 3: residual-aware chain bound at the headline instance.
+
+    Bound:  ``TV <= (n-1) * gamma^R  +  residual(R, r)`` with the EXACT
+    ``gamma = |lambda_2| = 9/490`` (increments 1-2) and R = routing rounds
+    (R even: a macro is two rounds A->B, B->A).
+
+    Two residual assemblies, both CONJECTURAL until the residual decay is
+    proved (the flat one mirrors the Lean-proved 99-card bound
+    ``q_X + (X+1)(d50(r) + d49(r))``):
+
+      flat       residual = R * p * d_s(r)   -- per-round per-pile riffle
+                 bias injected every round, no decay assumed;
+      telescope  residual = p * d_s(r)/(1-gamma)
+                 -- geometric accumulation IF the residual itself decays at
+                 gamma per round (the sharper target architecture).
+
+    ``d_s(r) = single_tv(s, r)`` is the EXACT a-shuffle TV (Eulerian/ballot
+    formula, ``experiments/literature_model_checks.py``): the per-round
+    per-pile riffle bias, exact rational, halving per extra pass at large r.
+
+    Reports, per assembly, the minimal executable (R, r) with exact total
+    bound <= eps and the canonical seconds via the interpreter-verified
+    mirror.  OPEN pieces (increment 3 remainder): the constant (n-1) as an
+    L^2 dimension factor, the labeled (non-shape) sectors, the rigorous
+    residual decay, and the high-degree tail.
+    """
+    from experiments.human_shuffle.profile import load_profile
+    from experiments.literature_model_checks import single_tv
+    profile = load_profile(os.path.join(
+        REPO, "examples", "profiles", "reference_constant_time.json"))
+    sizes = RT.balanced_sizes(n, profile.max_riffle_cards)
+    table = RT.balanced_overlap(sizes)
+    p = len(sizes)
+    s = sizes[0]
+    _, _, lam2 = membership_chain(sizes, table)
+    gamma = abs(lam2)
+    out: Dict[str, object] = {
+        "n": n, "eps": str(eps), "p": p, "s": s,
+        "gamma": str(gamma), "gamma_float": float(gamma),
+    }
+    # minimal EVEN round count with (n-1) gamma^R <= eps (chain term alone)
+    R = 2
+    while Fraction(n - 1) * gamma ** R > eps and R <= 20:
+        R += 2
+    chain = Fraction(n - 1) * gamma ** R
+    budget = eps - chain
+    out["R_rounds"] = R
+    out["chain_term"] = str(chain)
+    out["chain_term_float"] = float(chain)
+    out["residual_budget"] = str(budget)
+
+    def min_r(residual_fn) -> Optional[int]:
+        for r in range(1, r_max + 1):
+            if residual_fn(r) <= budget:
+                return r
+        return None
+
+    d = lambda r: single_tv(s, r)  # noqa: E731
+    flat_r = min_r(lambda r: R * p * d(r))
+    teles_r = min_r(lambda r: p * d(r) / (1 - gamma))
+    t_macros = R // 2
+    secs: Dict[str, object] = {}
+    for name, r in (("flat", flat_r), ("telescope", teles_r)):
+        if r is None:
+            continue
+        residual = (R * p * d(r) if name == "flat"
+                    else p * d(r) / (1 - gamma))
+        total = chain + residual
+        secs[name] = {
+            "r": r,
+            "d_s_r": str(d(r)),
+            "d_s_r_float": float(d(r)),
+            "residual": str(residual),
+            "residual_float": float(residual),
+            "total_bound": str(total),
+            "total_le_eps": total <= eps,
+            "seconds": str(RT._overlap_plan_seconds(
+                profile, n, sizes, table, r, t_macros)),
+        }
+    out["assemblies"] = secs
+    out["delta_table"] = {str(r): float(d(r)) for r in range(8, 25)}
+    out["status"] = "CONJECTURAL"
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--skip-verify", action="store_true")
@@ -600,6 +813,9 @@ def main() -> int:
     ap.add_argument("--shapes", default=None,
                     help="comma-separated k values for the exact shape-chain "
                          "spectra at the dense 10x50 table (e.g. 2,3,4,5)")
+    ap.add_argument("--residual", default=None,
+                    help="comma-separated eps values (e.g. 1/100,1/1000) for "
+                         "the residual-aware chain bound (A2 increment 3)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -630,6 +846,11 @@ def main() -> int:
         report["shape_chains"] = [
             shape_chain_contraction(sizes10, table10, int(k))
             for k in args.shapes.split(",")
+        ]
+    if args.residual:
+        report["residual_aware"] = [
+            residual_aware_estimate(500, Fraction(*map(int, e.split("/"))))
+            for e in args.residual.split(",")
         ]
     print(json.dumps(report, indent=1, default=str))
     if args.out:

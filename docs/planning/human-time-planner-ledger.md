@@ -1381,3 +1381,87 @@ is missing) are also increment 3.
 N=500 [228, 230496] s (ε=1/1000) and [228, 190476] s (ε=1/100); N=99 [33, 599] s;
 N=52 [15, 2656] s; N=6 [9, 24] / [9, 33] s; N≤4 OPTIMAL. Next: A2 increment 3
 (residual telescope + rigorous per-degree/labeled-sector bounds + tail).
+
+**A2 increment 3: residual-aware assembly, RIGOROUS degree-2 sector theorem,
+nesting extended to k=8 — conjectural bound refined to 4156–4396 s at ε=1/1000
+(CONJECTURAL) (2026-12-18).**
+
+(1) **Residual-aware assembly** (`l2_overlap_chain.residual_aware_estimate`,
+CLI `--residual`): bound `TV <= (n−1)·γ^R + residual(R, r)` with the EXACT
+`γ = |λ₂| = 9/490` and R even (a macro is two rounds). Two residual assemblies,
+both CONJECTURAL until residual decay is proved: **flat** `R·p·d_s(r)` (mirrors
+the Lean-proved 99-card bound `q_X + (X+1)(d50(r)+d49(r))`; per-round per-pile
+riffle bias, no decay assumed) and **telescope** `p·d_s(r)/(1−γ)` (geometric
+accumulation IF the residual itself decays at γ per round — the sharper target
+architecture). `d_s(r) = single_tv(s, r)` is the exact a-shuffle TV
+(Eulerian/ballot formula), halving per extra pass at large r; δ-table r=8..24
+in code (δ(16) = 6.3435×10⁻⁴, δ(21) = 1.9824×10⁻⁵). Results (R = 4 rounds =
+2 macros for BOTH ε; the chain term alone is 5.679×10⁻⁵):
+ε=1/1000 → flat r=21 (residual 7.929×10⁻⁴, total ≤ ε, **4396 s**), telescope
+r=19 (8.078×10⁻⁴, **4156 s**); ε=1/100 → flat r=18 (6.344×10⁻³, **4036 s**),
+telescope r=16 (6.462×10⁻³, **3796 s**). KEY HONEST REFINEMENT: the residual
+floor pushes r ABOVE increment 1's naive chain choice — r=16 is NOT enough at
+ε=1/1000 (flat residual 2.5×10⁻² > budget 9.4×10⁻⁴), so the residual-aware
+conjectural bound is 4156–4396 s, not 3796 s: 52–55× below certified U =
+230496 s but 2–8% above the naive estimate. The residual, not the chain, sets
+the plan's r.
+
+(2) **Degree-2 sector theorem — RIGOROUS** (`pile_pair_chain`,
+`degree2_sector_report`, `rank_over_q`). For uniform sizes `(s,)*p` with
+identical rows (`cnts = (m,)*p`, the dense balanced family), the LABELED
+2-card membership chain on ORDERED pile pairs (p² states, tracking
+`(pile(a), pile(b))` for two specific cards; same-pile hypergeometric group-of-2
+law, cross-pile independent product law) has exact spectrum
+`{1, λ₂} ⊎ {0}^{p²−2}` with `λ₂ = trace(M) − 1 = −(s−m)/(s(s−1))`. Hand proof
+(exact, no floats): (i) every antisymmetric vector `e_(i,j) − e_(j,i)` is in the
+kernel — all off-diagonal sources share the same product-law row, independent
+of `(i,j)`; (ii) the diagonal fiber `e_(i,i) − e_(j,j)` is in the kernel —
+same-pile rows are identical; (iii) the off-diagonal fiber (sum-zero
+combinations) is in the kernel; (iv) the symmetric sector lumps to the 2-state
+shape chain M₂. Kernel dimension `C(p,2) + (p−1) + (C(p,2)−1) = p² − 2`, so
+rank(M) = 2. Verified exactly (Gaussian elimination over ℚ + antisymmetric
+kernel membership + `λ₂ = trace−1`) on (2,2), (4,4), (6,6), (5,)*5, (10,)*5,
+and the headline (50,)*10 (λ₂ = −9/490 = trace − 1 = 481/490 − 1).
+CONSEQUENCE: the pair-collision rate is the exact and COMPLETE degree-2
+contraction — there are NO hidden degree-2 modes for the L² assembly. This
+closes increment 2's "labeled sectors need their own bounds" concern at k=2.
+CAVEAT for k ≥ 3: same-shape labeled states no longer share card-level rows
+(for k=3, `(i,i,j)` vs `(i,j,i)` give rows `G₂(k,k)γ_l` vs `G₂(k,l)γ_k`, which
+differ), so the higher labeled sectors do NOT collapse to zero automatically —
+their analysis is increment 4.
+
+(3) **Nesting extended to k=8** (dense 10×50): `χ_{k−1} | χ_k` with ZERO
+remainder exactly for k = 3..8 (char polys via Faddeev–LeVerrier over ℚ), and
+each quotient degree equals `p(k) − p(k−1)`: 1, 2, 2, 4, 4, 7 (= 2−1, 5−3,
+7−5, 11−7, 15−11, 22−15 ✓ partition numbers). All new eigenvalues stay FAR
+below the bottleneck — max moduli: k=4: 4.10×10⁻⁴, k=5: 1.84×10⁻⁵, k=6:
+1.08×10⁻⁵, k=7: 6.16×10⁻⁷, k=8: 3.25×10⁻⁷ (vs γ = 9/490 ≈ 1.84×10⁻²). Tail
+control at R=4: crude `dim_k·ρ_k^R` for degree 4 is ~2.6×10⁹·(4.1×10⁻⁴)⁴ ≈
+7×10⁻⁵ — the same order as the degree-2 chain term, far below the residual
+budget; degree ≥ 5 negligible. So the residual still dominates the bound and
+the rate bottleneck is exactly the pair mode. (k=7, k=8 computed once, ~6 s /
+~24 s; only k=6 pinned in tests for runtime.)
+
+(4) **Tests**: 22 OK (`tests/test_l2_overlap_chain.py`; +7: degree-2 sector
+rank/λ₂/rejection ×3, residual-aware (R, r, seconds) for both ε + δ-table
+spots ×3, k=6 nesting ×1). Full suite exit 0.
+
+(5) **OPEN pieces for a rigorous certificate** (increment 4): (a) the constant
+`(n−1)` as an L² dimension factor — the degree-2 sector theorem gives the rate
+but the constant assembly (`TV ≤ C·γ^R` with C explicit, audit: `(n−1) ~
+√(dim degree-2) ~ N`) is open; (b) labeled sectors for k ≥ 3 (the fiber
+counterexample above — need their spectra or a bound); (c) rigorous residual
+decay (the telescope's `R_{j+1} ≤ γR_j + δ` assumption is unproved; the flat
+assembly is the safe fallback and mirrors the proved 99-card structure); (d)
+the high-degree tail bound; (e) exact root isolation / eigenvalue BOUNDS (the
+nesting and bottleneck facts are exact rational statements, but a certificate
+needs rigorous modulus bounds, not Durand–Kerner floats).
+
+**Status: CONJECTURAL — not yet a certificate.** Certified intervals UNCHANGED:
+N=500 [228, 230496] s (ε=1/1000) and [228, 190476] s (ε=1/100); N=99 [33, 599] s;
+N=52 [15, 2656] s; N=6 [9, 24] / [9, 33] s; N≤4 OPTIMAL. Next: A2 increment 4
+(rigorous assembly: labeled sectors k≥3 + residual decay + constant → first
+fully rigorous chain certificate at N=500); parallel concrete certified levers
+if that stalls: audit P1 (wire the proved deterministic 99-card certificate
+into the planner, U: 599 → ~500 s) and P3/B1 (per-card incidence LB, L: 228 →
+~246 s).
