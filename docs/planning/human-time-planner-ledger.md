@@ -1295,3 +1295,89 @@ certificate additionally needs the within-pile residual telescope
 Certified intervals UNCHANGED: N=500 [228, 230496] s (ε=1/1000) and
 [228, 190476] s (ε=1/100); N=99 [33, 599] s; N=52 [15, 2656] s; N=6 [9, 24] /
 [9, 33] s; N≤4 OPTIMAL. Next: A2 increment 2.
+
+**A2 increment 2: exact k-card membership SHAPE chains — exact spectra for
+k=2..5, exact spectral nesting, λ₂ closed form, degree-2 bottleneck confirmed
+(CONJECTURAL) (2026-12-18).**
+
+Route pivot: instead of the same-pile correlated joint POSITION law named at
+the end of increment 1, increment 2 builds the campaign's "exact degree-k
+contraction from k-card pile chains" in position-free form, which also avoids
+the deferred two-card position evaluator (`docs/planning/2026-12-18-two-card-power-sum-deferral.md`:
+the (ℓ_A, ℓ_B) triple convolution blocks production scale; the shape chain
+needs no positions at all).
+
+(1) **Exact shape chain** (`l2_overlap_chain.membership_chain_shapes`): state
+= partition shape of k specific cards' pile memberships; one transition = one
+routing round under the batch's uniform component — each same-pile group of g
+cards draws its destination-count vector from the multivariate-hypergeometric
+law `prod_j C(cnt_j, d_j)/C(s, g)`, INDEPENDENTLY across groups (distinct
+piles carry independent riffle noise), and the new shape is the partition of
+the summed destination counts. Exact rationals throughout; rows sum to 1
+(asserted). Identical rows + equal sizes + column feasibility force
+`cnts = (s/p, …, s/p)`, all enforced (ValueError otherwise) — so this covers
+exactly the dense balanced tables, which is where the headline bound lives.
+The k=2 case reduces EXACTLY to increment 1's chain `[[4/49, 45/49],
+[1/10, 9/10]]`; the k=3 `(3,)` row is hand-verified
+`[1/196, 45/196, 75/98]` (`10·C(5,3)/C(50,3)` etc.), and the `(1,1,1)` row
+is the exact i.i.d.-uniform law `[1/100, 27/100, 18/25]` (singleton groups
+are independent, each card uniform over the p destinations). 15 tests OK
+(`tests/test_l2_overlap_chain.py`, `python3 -I -m unittest discover -s tests`).
+
+(2) **Exact spectra and nesting** (dense balanced 10×50). Char polys via
+Faddeev–LeVerrier over Fractions (exact); roots via Durand–Kerner as float
+diagnostics only. Results, all verified by exact evaluation and exact
+polynomial division (zero remainder), pinned in tests:
+`spec(M₂) = {1, −9/490}`; `spec(M₃) = {1, −9/490, 3/4900}` (the new root is
+the exact rational 3/4900 ≈ 6.12×10⁻⁴); `spec(M₄) = spec(M₃) ⊎ roots(x² −
+(5436/14105875)x − 81/7899290000) ≈ {4.10×10⁻⁴, −2.50×10⁻⁵}`; `spec(M₅) =
+spec(M₄) ⊎ roots(x² + (226503/12977405000)x − 81/4542091750000) ≈ {−1.84×10⁻⁵,
+9.68×10⁻⁷}`. So `χ_{k−1} | χ_k` EXACTLY for k = 3, 4, 5 — the lumped spectra
+nest, and the quotient degree is forced to be `p(k) − p(k−1)` (partition
+numbers). The nesting also holds on the 5×25 table (`χ₃ = χ₂·(x − 1/575)`,
+`χ₄/χ₃ = x² − (401/253000)x − 1/7590000`, exact), so it is structural, not a
+coincidence of the headline table. MECHANISM OPEN: no obvious intertwiner
+`M_{k+1}T = TM_k` found (the M₃ eigenvector for −9/490 is
+`(−1350, −352, 147)/147`, not an extension of the M₂ eigenvector `(−9, 1)`);
+increment 3.
+
+(3) **λ₂ closed form**: `λ₂ = −(s−m)/(s(s−1))` with `m = s/p`, from the exact
+pair-collision rates `a = (m−1)/(s−1)` (same pile) and `b = m/s` (different
+piles). Verified: (50,)*10 → −45/2450 = −9/490; (25,)*5 → −20/600 = −1/30.
+Sanity limits: m = s (p=1, no routing) → λ₂ = 0; p → ∞ → −1/(s−1).
+
+(4) **Degree-2 bottleneck confirmed**: every new eigenvalue at k ≥ 3 is
+strictly smaller in modulus than 9/490 (6.12×10⁻⁴ at k=3, then decreasing).
+In the lumped chain the pair mode is the RATE bottleneck: no higher degree
+contracts faster, so the chain-bound rate γ = 9/490 per round is rate-tight
+within this family and higher degrees only shrink constants/dimensions.
+Consistent with increment 1's measured asymptotic per-macro decay ≈ 0.114 vs
+λ₂² = 1/9 ≈ 0.111, and with the audit's measured 0.018/round.
+
+(5) **Route landscape (why this object)**: (i) χ²-from-point-mass is DEAD —
+support floor `χ² ≥ N!/support − 1` with `support ≤ 2^{2rp}` gives ~10^1025
+at N=500, r=18, p=10 (`chi2_probe` finding C); (ii) the coupling route is
+proved but loose — survival `1−q ≈ 0.92`/round vs measured 0.018, because
+cross-pile pairs meet only ~1/p per round, so coupling survival CANNOT decay
+like γ^{2t}: the `(n−1)` in `(n−1)γ^t` must come from an L²/degree
+decomposition where `(n−1) ~ √(dim of the degree-2 subspace) ~ N`; (iii) the
+two-card position evaluator is deferred (triple convolution; a ≤ ~64) — the
+shape chain avoids it; (iv) the ideal coset-spectral route is verified at
+small sizes but the production coset space is infeasible and its relation to
+γ is unresolved.
+
+(6) **Architecture hypothesis for increment 3** (the certificate target):
+`TV ≤ Σ_k √(dim_k)·λ_k^{rounds}·C` with λ₂ = 9/490 the bottleneck rate,
+`dim_k ~ N^k/k!` growth controlled by a rigorous high-degree tail bound, and
+the residual `(1−α ≈ 1.85% at s=50, r=16)` handled by the within-pile
+telescope `R_{j+1} ≤ γR_j + δ`, `δ = d_s(r)`. The unlabeled shape chain is a
+QUOTIENT of the labeled degree-k chain by card permutations: the labeled
+sectors (in particular the anti-symmetric ones, invisible to shapes) need
+their own rigorous bounds — increment 3. Rigorous eigenvalue BOUNDS (current
+roots are float diagnostics; exact char polys are rational but root isolation
+is missing) are also increment 3.
+
+**Status: CONJECTURAL — not yet a certificate.** Certified intervals UNCHANGED:
+N=500 [228, 230496] s (ε=1/1000) and [228, 190476] s (ε=1/100); N=99 [33, 599] s;
+N=52 [15, 2656] s; N=6 [9, 24] / [9, 33] s; N≤4 OPTIMAL. Next: A2 increment 3
+(residual telescope + rigorous per-degree/labeled-sector bounds + tail).

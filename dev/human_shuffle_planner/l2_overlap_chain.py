@@ -56,6 +56,18 @@ chain-based estimate:
     bound are the open parts (A2 increments 2-3); nothing here is yet a
     certificate.
 
+6.  A2 increment 2 -- ``membership_chain_shapes(sizes, table, k)``: the
+    EXACT k-card membership SHAPE chain.  State = partition shape of k
+    specific cards' pile memberships; one transition = one routing round
+    under the batch's uniform component, each same-pile group of g cards
+    drawing its destination counts from the multivariate-hypergeometric law
+    prod_j C(cnt_j, d_j)/C(s, g) independently across groups.  k=2
+    reproduces item 2's chain exactly (lambda_2 = -9/490); k>=3 gives the
+    degree-k contraction inputs of the L^2 bound.  Plus eigenvalue
+    diagnostics (``shape_chain_contraction``: exact char poly via
+    Faddeev-LeVerrier, Durand-Kerner float roots).  Rigorous eigenvalue
+    bounds and the high-degree tail are increment-3 work.
+
 All arithmetic exact (``fractions.Fraction``); measurements are evidence
 about bound quality, never certificates at large n.
 """
@@ -242,6 +254,203 @@ def membership_chain(sizes: Sequence[int],
 
 
 # ---------------------------------------------------------------------------
+# 2b. Exact k-card membership SHAPE chain (A2 increment 2: degree-k
+#     contraction from k-card pile chains)
+# ---------------------------------------------------------------------------
+
+def _partitions(k: int) -> List[Tuple[int, ...]]:
+    """All partitions of ``k`` as non-increasing tuples (deterministic order).
+
+    A shape records which of ``k`` specific cards share a pile: parts are
+    the group sizes.  Groups always sit in DISTINCT piles (a part is a
+    maximal same-pile group), so under the batch's uniform component the
+    groups' destination draws are independent.
+    """
+    def rec(rem: int, maxg: int, acc: List[int]):
+        if rem == 0:
+            yield tuple(acc)
+            return
+        for g in range(min(rem, maxg), 0, -1):
+            yield from rec(rem - g, g, acc + [g])
+    return list(rec(k, k, []))
+
+
+def _group_dest_dist(s: int, cnts: Sequence[int], g: int
+                     ) -> Dict[Tuple[int, ...], Fraction]:
+    """Multivariate-hypergeometric destination law for one pile group.
+
+    A pile of ``s`` cards sends ``cnts[j]`` cards to destination ``j``.
+    Under the batch's uniform component (within-pile positions uniform),
+    the ``g`` cards of one pile have destination-count vector ``d`` with
+
+        P(d) = prod_j C(cnts[j], d_j) / C(s, g),
+
+    the standard multivariate hypergeometric law (a uniform assignment of
+    the s cards with the fixed counts, read off the g specified cards).
+    """
+    p = len(cnts)
+    denom = comb(s, g)
+    out: Dict[Tuple[int, ...], Fraction] = {}
+
+    def rec(j: int, rem: int, comp: List[int], num: int) -> None:
+        if j == p:
+            if rem == 0:
+                out[tuple(comp)] = Fraction(num, denom)
+            return
+        for d in range(min(rem, cnts[j]), -1, -1):
+            c = comb(cnts[j], d)
+            if c:
+                rec(j + 1, rem - d, comp + [d], num * c)
+
+    rec(0, g, [], 1)
+    return out
+
+
+def membership_chain_shapes(sizes: Sequence[int],
+                            table: Sequence[Sequence[int]],
+                            k: int) -> Tuple[List[Tuple[int, ...]],
+                                             List[List[Fraction]]]:
+    """EXACT k-card membership shape chain for ONE routing round.
+
+    State: the partition shape of ``k`` specific cards' pile memberships.
+    Transition: one routing round under the balanced table with the batch's
+    uniform component -- each group of ``g`` cards (one part of the shape,
+    one pile) draws its destination-count vector from
+    :func:`_group_dest_dist`, independently across groups (distinct piles,
+    independent noise), and the new shape is the partition of the summed
+    destination counts.  Homogeneous tables with identical rows only.
+
+    Returns ``(shapes, matrix)``: ``shapes`` the ordered partition list,
+    ``matrix[i][j]`` the exact P(shape_i -> shape_j); rows sum to 1.
+
+    The k=2 case reproduces :func:`membership_chain` exactly:
+    ``[[a, 1-a], [b, 1-b]]`` with ``a = 4/49``, ``b = 1/10`` for the dense
+    balanced 10x50 table and second eigenvalue ``lam2 = a - b = -9/490``.
+    The k>=3 cases are the degree-k contraction inputs the campaign's A2
+    L^2 bound needs ("exact degree-k contraction from k-card pile chains");
+    CAVEAT: exact under the batch's uniform component only -- the residual
+    (mass 1-alpha ~ 1.85% at s=50, r=16) is the telescope term of
+    increment 3, not covered here.
+    """
+    p = len(sizes)
+    s = sizes[0]
+    if any(x != s for x in sizes):
+        raise ValueError("membership_chain_shapes expects equal pile sizes")
+    cnts = tuple(table[0])
+    if any(tuple(row) != cnts for row in table):
+        raise ValueError("membership_chain_shapes expects identical rows")
+    if sum(cnts) != s:
+        raise ValueError("table row must sum to the pile size")
+    if any(p * cnts[j] != sizes[j] for j in range(p)):
+        raise ValueError("table columns must fill the destination piles "
+                         "(identical rows force cnts = sizes/p)")
+    shapes = _partitions(k)
+    idx = {sh: i for i, sh in enumerate(shapes)}
+    group_dist = {g: _group_dest_dist(s, cnts, g) for g in range(1, k + 1)}
+    mat: List[List[Fraction]] = [[Fraction(0)] * len(shapes)
+                                 for _ in shapes]
+    for i, shape in enumerate(shapes):
+        # DP over summed destination-count vectors (deduplicated: far
+        # fewer vectors than composition products).
+        dist: Dict[Tuple[int, ...], Fraction] = {tuple([0] * p): Fraction(1)}
+        for g in shape:
+            new: Dict[Tuple[int, ...], Fraction] = {}
+            for counts, prob in dist.items():
+                for comp, pr in group_dist[g].items():
+                    key = tuple(counts[j] + comp[j] for j in range(p))
+                    new[key] = new.get(key, Fraction(0)) + prob * pr
+            dist = new
+        for counts, prob in dist.items():
+            nshape = tuple(sorted((c for c in counts if c > 0), reverse=True))
+            mat[i][idx[nshape]] += prob
+        assert sum(mat[i]) == 1, (k, shape)
+    return shapes, mat
+
+
+def _char_poly(mat: List[List[Fraction]]) -> List[Fraction]:
+    """Characteristic polynomial coefficients (exact), Faddeev-LeVerrier.
+
+    Returns ``[1, c_1, ..., c_n]`` for ``lambda^n + c_1 lambda^{n-1} + ...
+    + c_n = det(lambda I - M)``.
+    """
+    n = len(mat)
+    coeffs: List[Fraction] = [Fraction(1)]
+    M: List[List[Fraction]] = [[Fraction(int(i == j)) for j in range(n)]
+                               for i in range(n)]
+    for kk in range(1, n + 1):
+        AM = [[sum(mat[i][t] * M[t][j] for t in range(n)) for j in range(n)]
+              for i in range(n)]
+        ck = -sum(AM[i][i] for i in range(n)) / kk
+        coeffs.append(ck)
+        M = [[AM[i][j] + (ck if i == j else Fraction(0)) for j in range(n)]
+             for i in range(n)]
+    return coeffs
+
+
+def _durand_kerner(coeffs: List[Fraction], iters: int = 200,
+                   tol: float = 1e-14) -> List[complex]:
+    """Roots of a real polynomial (float diagnostic; exact matrix is the
+    rigorous object).  Durand-Kerner from spread initial guesses."""
+    n = len(coeffs) - 1
+    if n <= 0:
+        return []
+    if n == 1:
+        return [complex(-float(coeffs[1]), 0.0)]
+    zs = [complex(0.4 + 0.9j) ** (i + 1) for i in range(n)]
+    cf = [float(c) for c in coeffs]
+
+    def pv(z: complex) -> complex:
+        acc = 0j
+        for c in cf:
+            acc = acc * z + c
+        return acc
+
+    for _ in range(iters):
+        new = list(zs)
+        for i in range(n):
+            denom = 1 + 0j
+            for j in range(n):
+                if i != j:
+                    denom *= (zs[i] - zs[j])
+            if denom == 0:
+                continue
+            new[i] = zs[i] - pv(zs[i]) / denom
+        if max(abs(new[i] - zs[i]) for i in range(n)) < tol:
+            zs = new
+            break
+        zs = new
+    return zs
+
+
+def shape_chain_contraction(sizes: Sequence[int],
+                            table: Sequence[Sequence[int]],
+                            k: int) -> Dict[str, object]:
+    """Degree-k per-round contraction diagnostic for the shape chain.
+
+    Reports the exact transition matrix (as strings) and the eigenvalues of
+    :func:`membership_chain_shapes`: the characteristic polynomial is exact
+    (Faddeev-LeVerrier over Fractions); the roots are Durand-Kerner float
+    diagnostics.  ``lam_k`` = the second-largest modulus eigenvalue, to be
+    compared with ``|lam_2| = 9/490`` and the measured TV decay.  Rigorous
+    eigenvalue BOUNDS (needed for a certificate) are increment-3 work.
+    """
+    shapes, mat = membership_chain_shapes(sizes, table, k)
+    coeffs = _char_poly(mat)
+    roots = _durand_kerner(coeffs)
+    moduli = sorted((abs(z) for z in roots), reverse=True)
+    lam_k = moduli[1] if len(moduli) > 1 else 0.0
+    return {
+        "k": k,
+        "shapes": [list(sh) for sh in shapes],
+        "matrix": [[str(mat[i][j]) for j in range(len(shapes))]
+                   for i in range(len(shapes))],
+        "char_poly": [str(c) for c in coeffs],
+        "eigenvalue_moduli": [f"{m:.10f}" for m in moduli],
+        "lam_k": f"{lam_k:.10f}",
+    }
+
+
+# ---------------------------------------------------------------------------
 # 3. Exact cross-pile same-destination probability under r riffle passes
 # ---------------------------------------------------------------------------
 
@@ -388,6 +597,9 @@ def main() -> int:
                     help="run the exact small-instance TV decay sweep")
     ap.add_argument("--cross", action="store_true",
                     help="run the exact cross-pile kernel sweep at p=10")
+    ap.add_argument("--shapes", default=None,
+                    help="comma-separated k values for the exact shape-chain "
+                         "spectra at the dense 10x50 table (e.g. 2,3,4,5)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -413,6 +625,11 @@ def main() -> int:
         report["decay"] = [
             tv_decay(9, 3, 4), tv_decay(9, 3, 3), tv_decay(8, 2, 4),
             tv_decay(8, 2, 3),
+        ]
+    if args.shapes:
+        report["shape_chains"] = [
+            shape_chain_contraction(sizes10, table10, int(k))
+            for k in args.shapes.split(",")
         ]
     print(json.dumps(report, indent=1, default=str))
     if args.out:
