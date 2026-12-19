@@ -86,6 +86,14 @@ approach, not goal. Refute false conjectures with counterexamples and keep going
   ~567 s** (proved plan) or lower (auditor estimates ~152 riffles certify
   ε=1/1000). Reuses proved foundation instead of re-deriving; validates the
   per-round optimization machinery A2 needs.
+  **Status 2026-12-19: family protocol DONE — U(99) 599 → 482 s certified.**
+  The exact-`rifflePassTV` telescope (not the counting bound) certifies the
+  148-riffle four-phase `(19,18)×4` family
+  (`deterministic99Family148_cost_and_tv`, opaque-finTwo bridge; ledger entry
+  2026-12-19). Wired as `plan_deterministic_exchange` (482 s, 11 tests green).
+  Remaining A1 scope: per-round count optimization for arbitrary splits/exchange
+  counts X (the family case is the DP optimum of this restricted family,
+  exploration-grade).
 - **A2 — N=500 upper bound via the L² overlap chain (audit P2).** The deck law
   reduces to the overlap-table (double-coset) chain. Establish an **L² bound**:
   exact degree-k contraction from the k-card pile chains, plus a rigorous bound

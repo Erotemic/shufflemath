@@ -4,13 +4,16 @@ planner's forward-GSR production semantics.
 
 Pieces:
 
-1. Action structure of ``deterministic99_exchange_actions``: 12 actions,
-   187 riffle passes (95 on the 50-pile + 92 on the 49-pile), 3
+1. Action structure of the certified 99-card protocols: the 187-riffle
+   ``deterministic99_exchange_actions`` (12 actions, 95 + 92 passes, 3
    ``route_fixed`` block swaps, 1 initial cut — mirroring
-   ``deterministic99MinimalList`` (3 phases of (24, 23) riffles with a
-   25-card block swap between them, final (23, 23) phase).
-2. Interpreter verification: 599 s at the reference profile
-   (187*3 + 1*2 + 3*12), final layout (50, 49).
+   ``deterministic99MinimalList``) and the cheaper 148-riffle family
+   ``deterministic99_family148_actions`` (12 actions, four identical
+   (19, 18) phases = 76 + 72 passes — mirroring
+   ``deterministic99Family148List``, the planner's incumbent).
+2. Interpreter verification: 599 s for the 187-riffle protocol and 482 s
+   for the family protocol at the reference profile
+   (148*3 + 1*2 + 3*12), final layout (50, 49).
 3. ``route_fixed`` <-> ``twoPileSwap`` alignment: the deterministic
    repartition equals the flat-deck block swap ``[m-k,m) <-> [m,m+k)``
    on random within-pile orders.
@@ -171,6 +174,7 @@ class TestDeterministic99Actions(unittest.TestCase):
             os.path.join(REPO, "examples", "profiles",
                          "reference_constant_time.json"))
         self.actions = RT.deterministic99_exchange_actions()
+        self.family_actions = RT.deterministic99_family148_actions()
 
     def test_action_structure(self):
         # 1 cut + 3 phases x (2 riffles + 1 route) + 2 final riffles = 12
@@ -204,6 +208,37 @@ class TestDeterministic99Actions(unittest.TestCase):
         self.assertEqual(ex.total_seconds, F(599))
         self.assertEqual([len(p) for p in ex.final_layout], [50, 49])
 
+    def test_family148_action_structure(self):
+        fam = self.family_actions
+        # 1 cut + 4 phases x (2 riffles) + 3 inter-phase routes = 12
+        self.assertEqual(len(fam), 12)
+        self.assertEqual(fam[0], Action("cut", (0, M)))
+        cuts = [a for a in fam if a.kind == "cut"]
+        riffles = [a for a in fam if a.kind == "riffle"]
+        routes = [a for a in fam if a.kind == "route_fixed"]
+        self.assertEqual((len(cuts), len(riffles), len(routes)), (1, 8, 3))
+        p0 = sum(a.args[1] for a in riffles if a.args[0] == 0)
+        p1 = sum(a.args[1] for a in riffles if a.args[0] == 1)
+        self.assertEqual((p0, p1), (76, 72))   # 4 x (19, 18)
+        self.assertEqual(p0 + p1, 148)
+        # four identical phases (19, 18); swap table constant
+        self.assertEqual([a.args for a in riffles], [(0, 19), (1, 18)] * 4)
+        table = ((M - K, K), (K, N - M - K))  # ((25, 25), (25, 24))
+        self.assertTrue(all(a.args == (table,) for a in routes))
+        # swaps sit between the four phases only (after riffle pairs 2, 4, 6)
+        kinds = [a.kind for a in fam]
+        self.assertEqual(kinds, ["cut", "riffle", "riffle", "route_fixed",
+                                 "riffle", "riffle", "route_fixed",
+                                 "riffle", "riffle", "route_fixed",
+                                 "riffle", "riffle"])
+
+    def test_family148_interpreter_cost_and_layout(self):
+        ex = interpret(self.profile, self.family_actions, N, model="ideal",
+                       expect_final_single_pile=False)
+        # 148 riffles * 3 s + 1 cut * 2 s + 3 routes * 12 s = 482 s
+        self.assertEqual(ex.total_seconds, F(482))
+        self.assertEqual([len(p) for p in ex.final_layout], [50, 49])
+
     def test_initial_cut_is_the_split(self):
         ex = interpret(self.profile, (Action("cut", (0, M)),), N,
                        model="ideal", expect_final_single_pile=False)
@@ -235,13 +270,14 @@ class TestDeterministic99Actions(unittest.TestCase):
         self.assertIsNone(RT.plan_deterministic_exchange(prof, N, F(1, 1001)))
         res = RT.plan_deterministic_exchange(prof, N, F(1, 1000))
         self.assertIsNotNone(res)
-        self.assertEqual(res[0], F(599))
+        # the planner presents the cheaper 148-riffle family protocol
+        self.assertEqual(res[0], F(482))
         self.assertEqual(res[1], F(1, 1000))
-        self.assertEqual(len(res[2]), 12)
+        self.assertEqual(res[2], RT.deterministic99_family148_actions())
         # eps = 1/100 >= 1/1000: the plan still certifies (TV < 1/1000)
         res2 = RT.plan_deterministic_exchange(prof, N, F(1, 100))
         self.assertIsNotNone(res2)
-        self.assertEqual(res2[0], F(599))
+        self.assertEqual(res2[0], F(482))
         # riffle capacity below the 50-pile: not offered
         lowcap = replace(prof, max_riffle_cards=49)
         self.assertIsNone(
@@ -262,12 +298,12 @@ class TestDeterministic99Actions(unittest.TestCase):
         finally:
             RT.plan_deterministic_routing = orig
         self.assertEqual(r.status, "BOUNDED")
-        self.assertEqual(r.incumbent_seconds, F(599))
+        self.assertEqual(r.incumbent_seconds, F(482))
         self.assertEqual(r.lower_bound_seconds, F(33))
         self.assertEqual(r.tv_upper, F(1, 1000))
         self.assertEqual(len(r.actions), 12)
-        self.assertEqual(r.gap, F(566))
-        self.assertEqual(r2.incumbent_seconds, F(599))
+        self.assertEqual(r.gap, F(449))
+        self.assertEqual(r2.incumbent_seconds, F(482))
         self.assertEqual(r2.tv_upper, F(1, 1000))
 
 
@@ -305,6 +341,9 @@ class TestRiffleConventionBridge(unittest.TestCase):
             (((2, 1), (1, 2)), F(304976411, 440401920), False),
             (((3, 2), (2, 3)), F(468718426411, 901943132160), False),
             (((2, 2),), F(4069825, 4128768), True),
+            # the 148-riffle family shape: four identical palindromic phases
+            (((1, 2), (1, 2), (1, 2), (1, 2)),
+             F(1002966934088003, 5541538603991040), True),
         )
         n, m, k = 8, 4, 2
         for phases, tv_exact, law_id in fixtures:

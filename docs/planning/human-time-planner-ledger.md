@@ -13,7 +13,7 @@
 > |---|---|---|---|---|
 > | N=500, eps=1/1000 | 228 s | 230496 s | ~1011x | BOUNDED (121476 s conjectural, unproved) |
 > | N=500, eps=1/100 | 228 s | 190476 s | ~835x | BOUNDED |
-> | N=99, eps=1/1000 | 33 s | 599 s | ~18x | BOUNDED; Lean-proved deterministic 187-riffle protocol wired in as planner family `plan_deterministic_exchange` (interpreter-verified 599 s; TV transfers via the word-wise riffle-convention bridge `perm_A(w) = sigma(w)^-1`, exact fixtures tested; Lean formalization of the bridge = A4) |
+> | N=99, eps=1/1000 | 33 s | 482 s | ~14.6x | BOUNDED; Lean-proved 148-riffle family protocol (four (19,18) phases + three size-25 block swaps on the (50,49) split), exact `rifflePassTV` telescope scalar kernel-certified (`deterministic99Family148_cost_and_tv`, 2026-12-19); planner family `plan_deterministic_exchange` returns 482 s; supersedes the 187-riffle 599 s protocol |
 > | N=52, eps=1/100 | 15 s | 2656 s | ~177x | BOUNDED |
 > | N=6, eps=1/100 | 9 s | 24 s | ~2.7x | BOUNDED (exact oracle not completed) |
 > | N<=4 | — | — | 1 | OPTIMAL |
@@ -1530,3 +1530,51 @@ N=52 [15, 2656] s; N=6 [9, 24] / [9, 33] s; N≤4 OPTIMAL. Next: A2 increment 4
 step 2 (constant assembly + rigorous residual decay → first fully rigorous
 chain certificate at N=500); parallel concrete certified levers: audit P1
 (N=99 U: 599 → ~500 s) and P3/B1 (N=500 L: 228 → ~246 s).
+
+**A1/P1 increment: 148-riffle certified family protocol at N=99 — U: 599 → 482 s
+(EXACT, Lean-certified) (2026-12-19).**
+
+(1) **Exact per-row telescope** (`Shufflemath/FiniteDeck/DeterministicFamily99.lean`):
+the pair-collision counting bound `choose(n,2)/2^t` cannot certify r = 19
+(≈6.8e-3 per phase ≫ ε; ×4 phases ≈ 0.027). Replaced by the exact
+Eulerian-descent scalar `rifflePassTV s t = localTVNum s (2^t) / localTVDen s (2^t)`
+with kernel-pinned production-scale values (`localTVNum_50_524288`,
+`localTVNum_49_262144` via `simp`+`decide` over descFactorial; denominators by
+`rfl`), composed through the exact telescope `pileTelescopeBoundExact` and the
+Dobrushin/cut-invariance descent `deterministic99Family148_physical_vs_ideal_tv_le`.
+
+(2) **Kernel-feasibility fix (the bridge)**: every inline route to the Fin-2
+telescope equality kernel-timed-out (six probe rounds, `dev/probe_bridge_*.lean`,
+untracked): `rifflePassTV 50 19` whnf's into a `Finset`-sum over
+`Nat.choose ~524337 50` and `2^950` terms, far beyond kernel budget. Resolution:
+`pileTelescopeBoundExact_finTwo` proved by `rfl` with the pile/count functions
+**opaque** (the kernel reduces only `finRange`/`map`/`sum`; instantiation at use
+sites is syntactic substitution), then cheap Nat-level index rewrites
+(`twoPileCap99 0 = 50`, `family99PhaseCounts 0 = 19`, … by `rfl`) and
+`add_zero`. This is the only route that kernel-checks; simp/decide/rfl/heartbeat
+escalation routes all deterministically time out.
+
+(3) **The protocol**: four identical `(19, 18)` phases interleaved with three
+size-25 deterministic block swaps on the certified (50, 49) split — 148 binary
+riffles. `deterministic99Family148_cost_and_tv`: cost `76·c₀ + 72·c₁ + 3·cCut`
+(480 s kernel + 2 s layout cut = **482 s** at the reference profile) and
+full-deck TV < 1/1000 from **every** start deck. Exact scalar budget
+`4·(rifflePassTV 50 19 + rifflePassTV 49 18) + q3 = 9.4015e-4 < 1/1000`
+(margin 5.98e-5), kernel-checked by `family148_collision_scalar`.
+
+(4) **Planner wiring + tests**: `plan_deterministic_exchange` presents the
+family protocol (482 s) and cites the Lean theorem; the 187 builder is retained
+as fallback. `tests/test_deterministic99_planner.py`: 11 tests green (action
+structure, interpreter cost F(482), layout [50,49], gating on n=98/100 and
+eps=1/1001, planner merge, exact rational law fixtures). Module + aggregator
+build green (`lake build Shufflemath`, 2026-12-19); full gate
+`./dev/verify_next_phase.sh` recorded in the commit message.
+
+**Status: U(99) moves 599 → 482 s, Lean-certified.** The family's DP optimality
+(147 riffles infeasible under the exact bound) is exploration-grade, NOT proved
+— global optimality at N=99 remains open; this is an upper-bound move only.
+Certified intervals elsewhere UNCHANGED: N=500 [228, 230496] s (ε=1/1000) and
+[228, 190476] s (ε=1/100); N=52 [15, 2656] s; N=6 [9, 24]/[9, 33] s; N≤4
+OPTIMAL. Next: A2 increment 4 step 2 (constant assembly + rigorous residual
+decay → first fully rigorous N=500 chain certificate); P3/B1 (N=500 L: 228 →
+~246 s); N=99 lower-bound improvement (33 s) toward global optimality.

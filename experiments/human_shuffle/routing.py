@@ -842,6 +842,17 @@ DETERMINISTIC99_EXCHANGE_K = 25           #: the three size-25 block swaps
 #: Lean-proved full-deck TV bound from every start deck.
 DETERMINISTIC99_TV = Fraction(1, 1000)
 
+#: The certified family protocol (P1): four identical (19, 18) phases — the
+#: exact-telescope optimum over the certified (50, 49) split found by the P1
+#: dynamic program (148 riffles).  Same split, same size-25 block swaps, same
+#: 1/1000 certificate; cost ``76*c0 + 72*c1 + 3*cCut`` (482 s at the
+#: reference profile), strictly below the 187-riffle protocol above.  The
+#: exact per-phase budget is the ``rifflePassTV`` row bound
+#: ``q3 + 4 * (rifflePassTV 50 19 + rifflePassTV 49 18) < 1/1000``
+#: (``family148_collision_scalar``), NOT the pair-collision counting bound
+#: (which cannot certify r = 19).
+DETERMINISTIC99_FAMILY_PHASES = ((19, 18),) * 4
+
 
 def deterministic99_exchange_actions() -> Tuple[Action, ...]:
     """The certified 99-card protocol as an interpreter action list.
@@ -866,17 +877,43 @@ def deterministic99_exchange_actions() -> Tuple[Action, ...]:
     return tuple(actions)
 
 
+def deterministic99_family148_actions() -> Tuple[Action, ...]:
+    """The certified 148-riffle family protocol as an interpreter action list.
+
+    ``cut(0, 50)`` then, per phase, ``riffle(0, 19)``, ``riffle(1, 18)``
+    and (between phases only) the ``route_fixed`` block swap; four identical
+    ``(19, 18)`` phases, three swaps, no trailing swap.  Mirrors
+    ``deterministic99Family148List`` = phase ++ [cut] ++ phase ++ [cut]
+    ++ phase ++ [cut] ++ phase with four identical phases.
+    """
+    n = DETERMINISTIC99_N
+    m = DETERMINISTIC99_SPLIT[0]
+    k = DETERMINISTIC99_EXCHANGE_K
+    table = ((m - k, k), (k, n - m - k))  # ((25, 25), (25, 24))
+    actions: List[Action] = [Action("cut", (0, m))]
+    phases = list(DETERMINISTIC99_FAMILY_PHASES)
+    for phase_no, (r0, r1) in enumerate(phases):
+        actions.append(Action("riffle", (0, r0)))
+        actions.append(Action("riffle", (1, r1)))
+        if phase_no < len(phases) - 1:
+            actions.append(Action("route_fixed", (table,)))
+    return tuple(actions)
+
+
 def plan_deterministic_exchange(
     profile: HumanProfile, n: int, eps: Fraction, *,
     model: str = "ideal",
 ) -> Optional[Tuple[Fraction, Fraction, Tuple[Action, ...], Tuple[str, ...]]]:
-    """Interpreter-verified incumbent from the Lean-proved 99-card protocol.
+    """Interpreter-verified incumbent from the certified 99-card protocols.
 
-    Returns ``(cost, tv_upper, actions, notes)`` — the cost is exactly the
-    interpreter's validated pricing — or ``None`` when the theorem does not
-    apply: ``n != 99``, non-ideal model, ``eps < 1/1000`` (the plan only
-    certifies TV < 1/1000, so it is feasible exactly at ``eps >= 1/1000``),
-    or a profile that cannot legally/priceably execute the plan.
+    Presents the cheapest certified protocol the interpreter can price: the
+    148-riffle family protocol (482 s at the reference profile) when its
+    gating applies, else the 187-riffle protocol (599 s).  Returns
+    ``(cost, tv_upper, actions, notes)`` — the cost is exactly the
+    interpreter's validated pricing — or ``None`` when no theorem applies:
+    ``n != 99``, non-ideal model, ``eps < 1/1000`` (the plans only certify
+    TV < 1/1000, so they are feasible exactly at ``eps >= 1/1000``), or a
+    profile that cannot legally/priceably execute the plan.
     """
     if n != DETERMINISTIC99_N:
         return None
@@ -886,27 +923,33 @@ def plan_deterministic_exchange(
         return None
     if profile.max_riffle_cards < DETERMINISTIC99_SPLIT[0]:
         return None  # piles are 50 and 49; riffles and routes need cap >= 50
-    actions = deterministic99_exchange_actions()
+    actions = deterministic99_family148_actions()
     try:
         ex = interpret(profile, actions, n, model=model,
                        expect_final_single_pile=False)
     except (PlanError, ProfileError):
         return None
     notes = (
-        "Lean-proved deterministic 99-card two-pile protocol: 187 ideal "
-        "binary GSR riffles (95 on the 50-pile, 92 on the 49-pile) + 3 "
-        "size-25 block swaps; full-deck TV < 1/1000 from EVERY start deck "
-        "(deterministic99MinimalList_cost_and_tv, "
-        "Shufflemath/FiniteDeck/DeterministicCutCertificate.lean). "
-        "Alignment: cut(0,50) = the (50,49) split; riffle(i,t) = t "
-        "physicalPileKernel-i-2 passes; route_fixed(((25,25),(25,24))) = "
-        "twoPileSwap 99 50 25 on the flat deck (tested). Convention "
-        "bridge: the planner's forward GSR permutation is the word-wise "
-        "inverse of the Lean stable-sort permutation (perm_A(w) = "
-        "sigma(w)^-1; tested for all words, pile sizes <= 8), so this "
-        "palindromic phase pattern has law_P = inv#law_L and equal TV to "
-        "uniform between conventions for every start deck (exact "
-        "rational fixtures at n=8 in the tests); the Lean TV bound "
-        "transfers verbatim. Machine-checked bridge in Lean: A4.",
+        "Lean-proved deterministic 99-card two-pile family protocol: 148 "
+        "ideal binary GSR riffles (76 on the 50-pile, 72 on the 49-pile, "
+        "four identical (19,18) phases) + 3 size-25 block swaps; full-deck "
+        "TV < 1/1000 from EVERY start deck "
+        "(deterministic99Family148_cost_and_tv, "
+        "Shufflemath/FiniteDeck/DeterministicFamily99.lean).  Exact "
+        "telescope budget q3 + 4*(rifflePassTV 50 19 + rifflePassTV 49 18) "
+        "< 1/1000 (family148_collision_scalar) — the P1 dynamic-program "
+        "optimum over the (50,49) split under the exact row bound; cost 147 "
+        "is infeasible.  Alignment: cut(0,50) = the (50,49) split; "
+        "riffle(i,t) = t physicalPileKernel-i-2 passes; "
+        "route_fixed(((25,25),(25,24))) = twoPileSwap 99 50 25 on the flat "
+        "deck (tested).  Convention bridge: the planner's forward GSR "
+        "permutation is the word-wise inverse of the Lean stable-sort "
+        "permutation (perm_A(w) = sigma(w)^-1; tested for all words, pile "
+        "sizes <= 8), so this palindromic four-phase pattern has law_P = "
+        "inv#law_L and equal TV to uniform between conventions for every "
+        "start deck (exact rational fixtures at n=8 in the tests); the Lean "
+        "TV bound transfers verbatim.  Machine-checked bridge in Lean: A4.  "
+        "The 187-riffle protocol (deterministic99MinimalList, 599 s) remains "
+        "the counting-bound certificate and a strict fallback.",
     )
     return ex.total_seconds, DETERMINISTIC99_TV, actions, notes
