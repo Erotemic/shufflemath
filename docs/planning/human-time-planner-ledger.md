@@ -1810,3 +1810,26 @@ intervals UNCHANGED: N=500 [228, 230496] s (ε=1/1000) and [228, 190476] s
 OPTIMAL. Next: general-k rate-dominance proof (gap (c)); s_max Lyapunov
 tightening at s=50 (2.4–4.1×); multi-macro all-pairs coupling proof (1.9×);
 P3/B1 and N=99 lower bound as parallel concrete levers.
+
+**A2 increment 4 step 5 (k=7 law extension, PARTIAL — exact division;
+ledger-only, the 90.5 s rank-64 charpoly is too slow to pin) (2026-12-19).**
+The labeled-chain structural laws extend to k=7 at the cheap p=2 instance
+(8,8): rank 64 = 2^6 (the p=2 rank sequence 2^{k−1}) and λ₂ = −1/14
+multiplicity exactly C(7,2) = 21 (divides at 21, not 22) — both verified by
+zero-remainder exact division. Full rational split did NOT complete: the
+rational-root enumerator hit its candidate cap (17,339,904 > 2,000,000),
+leaving a degree-42 leftover (64 − 1 − 21) UNEXAMINED, so rate dominance at
+k=7 is NOT confirmed. The C(k,2) [λ₂] multiplicity law and the 2^{k−1} rank
+sequence now hold for every k = 2..7; the combinatorial reading (λ₂'s
+eigenspace indexed by the C(k,2) card pairs) SUGGESTS — does not prove — the
+isotypic structure underlying the general-k rate-dominance proof (gap (c)).
+The k≥6 leftovers (degree 32 at p=3 k=6, degree 42 at p=2 k=7) remain the
+unexamined core.
+
+**Status: k=7 rank + λ₂-multiplicity laws EXACT (ledger-only); k=7 full
+spectrum / rate dominance OPEN (leftover 42 unexamined). Certificate NOT
+COMPLETE.** Certified intervals UNCHANGED: N=500 [228, 230496] s (ε=1/1000)
+and [228, 190476] s (ε=1/100); N=99 [33, 482] s; N=52 [15, 2656] s; N=6
+[9,24]/[9,33] s; N≤4 OPTIMAL. Next: general-k rate-dominance proof (gap (c));
+s_max Lyapunov tightening at s=50 (2.4–4.1×); multi-macro all-pairs coupling
+proof (1.9×); P3/B1 and N=99 lower bound as parallel concrete levers.
