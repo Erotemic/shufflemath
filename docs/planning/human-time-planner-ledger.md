@@ -1833,3 +1833,58 @@ and [228, 190476] s (ε=1/100); N=99 [33, 482] s; N=52 [15, 2656] s; N=6
 [9,24]/[9,33] s; N≤4 OPTIMAL. Next: general-k rate-dominance proof (gap (c));
 s_max Lyapunov tightening at s=50 (2.4–4.1×); multi-macro all-pairs coupling
 proof (1.9×); P3/B1 and N=99 lower bound as parallel concrete levers.
+
+**B1 per-card incidence lower bound — whole-deck relaxation assessed; single-riffle
+kernel convention CORRECTED (2026-12-20).** Audit P3 / campaign Phase B1.
+
+*Kernel correction (verified by brute force).* The true forward single-card position
+kernel of the physical GSR model (`forward_noise` + `local_step`, reference.py) is
+**P(old x → new y) = C(y,x)/2^(y+1) + C(s−1−y, s−1−x)/2^(s−y)** — i.e. `one_card_gsr`
+(reference.py:311), the **K-form**. Brute force over all 2^s words at s=3,4 confirms
+K_true == one_card_gsr and K_true ≠ the M-form. The Lean marginal
+`singleRiffleLaw_singleCard_position_marginal` / `posMatrix_singleRiffleLaw`
+(PositionKernel.lean:252) states the **M-form** C(x,y)/2^(x+1) +
+C(s−1−x,s−1−y)/2^(s−x), which is exactly the **transpose** (backward distribution,
+P(old · → new y)). Since `posMatrix μ x y = mass(μ.map (σ ↦ σ x)) y` reads "old x →
+new y", the Lean `singleRiffleLaw` permutation convention is the **inverse** of the
+Python `forward_noise` word→perm map (or vice versa). **This orientation must be
+reconciled before B1 or A4 formalizes anything on `SingleRiffleMarginal`/
+`PositionKernel` for a forward marginal.** An earlier "r_min = 9" computed from the
+M-form was the wrong (backward) direction and is void; the campaign's "r_min ≥ 8"
+expectation appears to rest on that backward value.
+
+*Whole-deck r_min profile (exact Fractions s=4..64; floats s=128,256 — float
+validated against exact at s=64: mean 4.812/sum 308 both ways).* Per-x r_min = min
+riffles for K_s^t[x][·] to reach TV ≤ ε over s positions. Structure: **edges slowest
+(≈ 8+log₂ s), center fastest (≈ 3–4)**. Mean r_min: 7.50 (s=4), 6.00 (s=8), 5.12
+(s=16), 4.62 (s=32), 4.81 (s=64), 4.86 (s=128), **5.41 (s=256)** — the mean is
+**RISING after s=32**, not plateauing. Min r_min ≈ 4–5 at s=64..256.
+
+*Threshold arithmetic.* The per-card sum bound (total participations Σ_x r_min(x) ≤
+cap·riffles) beats 228 s iff Σ_x r_min(x) > 228·cap/3 = **3800** at cap=50, i.e. mean
+r_min > **7.6** at s=500. The uniform bound (min_x r_min(x)) is strictly weaker.
+
+*Verdict — whole-deck route CLOSED (insufficient).* Whole-deck GSR mixes a card
+*faster* than any cap-confined strategy, so r_min(whole-deck) is a valid but WEAK
+lower bound on the true r_min. At the rising trend (5.41 at s=256), extrapolating to
+s=500 gives mean ≈ 5.5–6 < 7.6 ⇒ Σ ≈ 2750–3000 < 3800 ⇒ time ≥ 3·Σ/cap ≈ 165–180 s
+< 228 s. **The whole-deck relaxation does NOT move L(500).** A weak entropy variant
+(each cap riffle adds ≤ log₂ cap ≈ 5.6 bits, need ≈ log₂ 500 ≈ 9 bits ⇒ t ≥ 2) is
+also insufficient.
+
+*Remaining B1 route — cap-pile r_min OPEN.* The campaign's r_min is defined "using
+cap-sized piles": a card confined to ≤ cap-card windows, spread across N only through
+many windows. A coverage/support-growth heuristic (support must reach ≥ (1−ε)N; each
+riffle adds ≤ cap positions) would give r_min ≥ N/cap = 10 ⇒ 300 s > 228, but the
+support-growth bound is **NOT rigorous** (moves are permutations; window-overlap
+dynamics under free deterministic rearrangement are unresolved). Whether cap-pile
+r_min ≥ 8 is the open question; it is a genuinely harder projection than the
+whole-deck kernel and likely needs the `ProjectionTVExclusion` machinery.
+
+**Status: B1 whole-deck relaxation CLOSED (mean r_min ~5.4 < 7.6, does not move L);
+cap-pile r_min ≥ 8 OPEN; kernel orientation (forward=K-form vs Lean M-form transpose)
+flagged for A4/B1 formalization.** Certified intervals UNCHANGED: N=500 [228, 230496]
+s (ε=1/1000) and [228, 190476] s (ε=1/100); N=99 [33, 482] s; N=52 [15, 2656] s;
+N=6 [9,24]/[9,33] s; N≤4 OPTIMAL. Next: rigorous cap-pile r_min (coverage bound) or
+pivot to A2 (U) / A4 (production semantics, now doubly important given the kernel
+orientation finding).
