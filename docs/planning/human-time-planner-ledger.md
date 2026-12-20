@@ -1767,3 +1767,46 @@ intervals UNCHANGED: N=500 [228, 230496] s (ε=1/1000) and [228, 190476] s
 OPTIMAL. Next: general-k rate-dominance proof (gap (c)); s_max Lyapunov
 tightening at s=50 (2.4–4.1×); multi-macro all-pairs coupling proof (1.9×);
 P3/B1 and N=99 lower bound as parallel concrete levers.
+
+**A2 increment 4 step 4 (k=6 labeled spectrum: p=2 full split EXACT and pinned;
+p=3 law-roots EXACT at two s-independent rank-122 instances, degree-32 leftover
+under enumeration) (2026-12-19).**
+
+Extends the labeled-chain spectral results from degree 5 to degree 6.
+
+(1) **p=2 instance (8,8), k=6 — full exact spectrum, pinned in tests.** Rank
+32 = 2^5 (the p=2 rank sequence 2^{k−1} holds at k=6). Nonzero spectrum splits
+completely over ℚ: `{1¹, (−1/14)¹⁵, (9/490)¹⁵, (−1/98)¹}`, zeros 64−32.
+λ₂ = −1/14 with multiplicity C(6,2) = 15 exactly (divides at 15, not 16) — the
+C(k,2) law holds at k=6. Extras: 9/490 ×15 — numerically equal to the headline
+γ = |λ₂(10,50,m=5)| = 9/490, a coincidence of two different formulas, NOT a law
+(its multiplicity is 1, 5, 15 at k=4,5,6, not C(k,2)) — and a NEW extra −1/98
+×1. Every non-stationary rate is strictly below |λ₂| = 1/14 (rate dominance at
+k=6). The 9/490 and λ₂ multiplicities coincidentally agree at k=6 (both 15) but
+not at k=4,5 (1 vs 6, 5 vs 10), so the agreement is not a law.
+
+(2) **p=3 instances (6,6,6) and (12,12,12), k=6 — law-roots EXACT, rank 122 at
+both (s-independent), leftover degree 32.** Both have rank 122 = (3⁵+1)/2,
+confirming the p=3 rank sequence depends only on (p,k), not pile size s. Law
+roots divide exactly in both: λ₂ ×15 = C(6,2), r₃ ×20 = C(6,3), λ₂²/2 ×30,
+−λ₂²/(s−2) ×24, all strictly below |λ₂| (rate dominance for the law roots).
+Values: (6,6,6): λ₂=−2/15, r₃=1/45, λ₂²/2=2/225, −λ₂²/(s−2)=−1/225;
+(12,12,12): λ₂=−2/33, r₃=2/495, λ₂²/2=2/1089, −λ₂²/(s−2)=−2/5445. Leftover
+degree 32 (122 − 90) in both; complete rational-root enumeration of the
+(6,6,6) leftover was attempted but hit the candidate-set cap (2,344,320 >
+2,000,000), so the leftover remains UNEXAMINED — whether any leftover rate
+dominates |λ₂|, i.e. whether rate dominance extends to the full p=3 k=6
+spectrum, is open. Follow-up: rerun with a raised candidate cap, or compute
+root moduli directly (sympy) on a cached leftover for a definitive verdict. The
+(12,12,12) leftover is not separately enumerated. The k=5
+instances had leftover 0 (full split); the degree-32 leftover is new at k=6, so
+full rational split is NOT expected to hold at k=6 for p=3.
+
+**Status: k=6 EXACT at p=2 (full split, rank 32, C(6,2) law, rate dominance,
+pinned); p=3 law-roots EXACT at two s-independent rank-122 instances, degree-32
+leftover UNEXAMINED (enumeration hit candidate cap). Certificate NOT COMPLETE.** Certified
+intervals UNCHANGED: N=500 [228, 230496] s (ε=1/1000) and [228, 190476] s
+(ε=1/100); N=99 [33, 482] s; N=52 [15, 2656] s; N=6 [9,24]/[9,33] s; N≤4
+OPTIMAL. Next: general-k rate-dominance proof (gap (c)); s_max Lyapunov
+tightening at s=50 (2.4–4.1×); multi-macro all-pairs coupling proof (1.9×);
+P3/B1 and N=99 lower bound as parallel concrete levers.

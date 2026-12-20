@@ -196,6 +196,23 @@ class TestK5Spectrum(unittest.TestCase):
         self.assertEqual(rep["zeros"], 243 - 41)
 
 
+class TestK6Spectrum(unittest.TestCase):
+    """k=6 extension (increment 4 step 4): rank sequence, C(k,2) law, and
+    rate dominance all extend to degree 6 at the p=2 instance.  Exact
+    spectrum of the (2,8) labeled 6-chain: rank 32 = 2^5, lam2 = -1/14 with
+    multiplicity 15 = C(6,2), extras 9/490 x15 (the p=2 extra eigenvalue,
+    numerically equal to the headline gamma = |lam2(10,50,m=5)| = 45/2450 --
+    coincidence of two different formulas) and a NEW extra -1/98 x1.  Every
+    non-stationary rate is strictly below |lam2| = 1/14 (rate dominance)."""
+
+    def test_p2_s8_full(self):
+        rep = spec_of((8, 8), 6)
+        self.assertEqual(rep["rank"], 32)
+        self.assertEqual(rep["spectrum"], {"1": 1, "-1/14": 15,
+                                           "9/490": 15, "-1/98": 1})
+        self.assertEqual(rep["zeros"], 64 - 32)
+
+
 class TestStructuralLaws(unittest.TestCase):
     def test_c_k_2_multiplicity_law(self):
         # exact multiplicity of lam2 is C(k,2): divides at C(k,2), not above
@@ -209,12 +226,21 @@ class TestStructuralLaws(unittest.TestCase):
             _, rem2 = L._divpoly_exact(
                 cp, L._poly_pow_x_minus_r(lam2, comb(k, 2) + 1))
             self.assertTrue(any(x != 0 for x in rem2), (k, sizes))
+        # k=6 at the cheap p=2 instance: multiplicity C(6,2) = 15 exactly
+        cp, _ = nz_poly((8, 8), 6)
+        lam2 = lam2_of((8, 8))
+        _, rem = L._divpoly_exact(
+            cp, L._poly_pow_x_minus_r(lam2, comb(6, 2)))
+        self.assertTrue(all(x == 0 for x in rem), (6, (8, 8)))
+        _, rem2 = L._divpoly_exact(
+            cp, L._poly_pow_x_minus_r(lam2, comb(6, 2) + 1))
+        self.assertTrue(any(x != 0 for x in rem2), (6, (8, 8)))
 
     def test_rate_dominance_all_pinned(self):
         # every non-lam2 pinned rate is strictly below |lam2| (exact)
         pinned = {
             (6, 6, 6): {"1/45", "1/25", "2/225", "-1/225", "-2/75"},
-            (8, 8): {"9/490"},
+            (8, 8): {"9/490", "-1/98"},
             (12, 12, 12): {"14/1815", "2/1089", "2/495"},
             (3, 3, 3): {"2/9"},
             (4, 4, 4, 4): {"1/8"},
@@ -228,12 +254,17 @@ class TestStructuralLaws(unittest.TestCase):
 
     def test_rank_sequences(self):
         # p = 2: rank = 2^{k-1} (instances (8,8), fast: p^k = 2^k states);
-        # p = 3: rank = (3^{k-1}+1)/2 (instance (6,6,6), p^k = 3^k states)
+        # p = 3: rank = (3^{k-1}+1)/2 (instance (6,6,6), p^k = 3^k states).
+        # k=6 pinned for p=2 (rank 32); the p=3 k=6 rank (predicted 122) is
+        # measured separately (increment 4 step 4 probe) -- too slow to pin
+        # here (729-state RREF).
         for k in (2, 3, 4, 5):
             _, r2 = nz_poly((8, 8), k)
             self.assertEqual(r2, 2 ** (k - 1), ("p2", k))
             _, r3 = nz_poly((6, 6, 6), k)
             self.assertEqual(r3, (3 ** (k - 1) + 1) // 2, ("p3", k))
+        _, r2_6 = nz_poly((8, 8), 6)
+        self.assertEqual(r2_6, 32, ("p2", 6))
 
 
 if __name__ == "__main__":

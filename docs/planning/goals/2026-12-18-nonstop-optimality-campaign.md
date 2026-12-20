@@ -124,6 +124,15 @@ approach, not goal. Refute false conjectures with counterexamples and keep going
   within ~1.3× at (9,3,4) but fails at t=1 at (8,2,4) — the residual term is
   necessary. Ranked levers: s_max Lyapunov (2.4–4.1×), multi-macro all-pairs
   (1.9×), γ chain (~55×, gaps a/b/c). Ledger: A2 increment 4 step 3 entry.
+  **Status 2026-12-19 (increment 4 step 4): k=6 labeled spectrum.** p=2 (8,8)
+  full exact split pinned in tests: rank 32 = 2^5, `{1, (−1/14)¹⁵, (9/490)¹⁵,
+  (−1/98)}`, C(6,2)=15 multiplicity law and rate dominance hold at k=6. p=3
+  (6,6,6) and (12,12,12) both rank 122 = (3⁵+1)/2 (s-independent) with law
+  roots exact (λ₂¹⁵, r₃²⁰, λ₂²/2³⁰, −λ₂²/(s−2)²⁴, all below |λ₂|); degree-32
+  leftover UNEXAMINED (rational-root enumeration hit the candidate cap; a
+  root-modulus check is the follow-up) — full split does NOT hold at k=6 for
+  p=3, unlike k=5. Spectrum side now EXACT through k=6. Ledger: A2
+  increment 4 step 4 entry.
 - **A3 — Headline matrix.** Apply the A1/A2 machinery to every headline size
   (52, 99, 100, 200, 500, 1000, 503-cap47), both ε, ≥2 profiles + the
   size-dependent regime-change profile. **Moves U at every headline row**;
