@@ -1955,3 +1955,61 @@ pricing; the TV bound is exact rational arithmetic mirroring the proven assembly
 U 3892→305 s (ε=1/100) / 482 s (ε=1/1000); N=99 ε=1/100 U 482→296 s. Headline N=500
 UNCHANGED [228, 230496] s (ε=1/1000). Next: general Lean theorem over (n,m,k,X,r)
 (A3 certification), then A2 general theorem (priority 2).**
+
+---
+
+## 2026-12-21 — A2 general theorem (priority 2): the single-round labeled chain does NOT test ρ_k ≤ (c/√s)^k (negative result; conjecture must target the R-round cluster operator)
+
+**Task (review priority 2):** state ρ_k ≤ (c/√s)^k, test against existing data, prove
+for the cluster regime, isolate/attack k > K. "Stop toy-instance spectra that test no
+stated conjecture."
+
+**Existing exact data tested (the pinned labeled-chain spectra, `tests/test_labeled_spectrum.py`
++ `dev/human_shuffle_planner/labeled_spectrum.py`, recomputed live — no new toy
+instances).** The single-round labeled-chain degree-k sector spectral radius ρ_k:
+
+*Two-pile (p=2) family, exact:* **λ₂ = −1/(2(s−1))** verified at s = 4, 6, 8, 10, 20,
+50 (each `match=True`). This is the degree-2 (pair) rate; it is **s-dependent but
+k-INDEPENDENT**: at s=8, ρ_k = 0.0714286 for **every** k = 2, 3, 4, 5 (the 2-card pair
+rate propagates unchanged through higher degrees — the dominant eigenvector is the pair
+marginal, not a k-cluster).
+
+**Conjecture test (p=2, s=8, fit c from k=2: c = √(|λ₂|·s) = 0.7559 ≈ 1/√2 = 0.7071):**
+
+| k | ρ_k (single-round) | (c/√s)^k | ρ_k ≤ bound? |
+|---|---|---|---|
+| 2 | 0.0714 | 0.0714 | equality (fit) |
+| 3 | 0.0714 | 0.0191 | **NO** |
+| 4 | 0.0714 | 0.0051 | **NO** |
+| 5 | 0.0714 | 0.00136 | **NO** |
+
+**Negative result.** The single-round labeled-chain ρ_k is k-independent (= |λ₂| =
+1/(2(s−1))), so ρ_k ≤ (c/√s)^k **fails for k ≥ 3** on this object. The toy single-round
+spectra therefore test NO stated conjecture — confirming the review's diagnosis. The
+conjecture ρ_k ≤ (c/√s)^k is about a **different object**: the **R-round macro operator
+P^R restricted to the degree-k sector W_k** (equivalently, the cumulative cluster-mixing
+rate), NOT the single-round chain. Mechanism (from increment-4-step-3): cards travel in
+clusters ≥2 sharing a source pile; the sampling-without-replacement cumulant for an
+a-card cluster is s^{−(a−1)}; pairs dominate ⇒ the R-round cluster rate ρ_k ≲ C_k·s^{−k/2}
+= (√C_k/√s)^k, i.e. the conjecture with c = √C_k. The single-round chain measures only
+the k=2 marginal and misses the cluster cumulant entirely.
+
+**What the conjecture must say (restated precisely).** For the R-round ideal macro
+operator P^R (the composition the γ-chain uses) on the degree-k labeled sector W_k:
+**ρ_k(P^R) ≤ (c/√s)^{kR}** (or per-round (c/√s)^k composed R times), with c an explicit
+constant, for s ≥ s_0 and k ≤ K; the k > K regime is isolated separately. The existing
+exact data (λ₂ ladder, rate dominance k ≤ 5, the C(k,2)/C(k,3) multiplicity laws) is
+consistent with c ≈ 1/√2 at the pair level but does NOT directly test the R-round
+cluster rate — that requires either (i) an exact R-round spectral computation at a
+calibration instance (forbidden as a toy instance unless it tests the stated conjecture),
+or (ii) a structural cumulant/Schur-test proof of the cluster regime.
+
+**Status: A2 conjecture RESTATED for the R-round cluster operator; single-round labeled
+chain confirmed to test no conjecture (ρ_k k-independent = 1/(2(s−1))). The cluster-regime
+proof (cumulant expansion + Schur test) and the k > K isolation remain the open research
+core (gap (c) / rate dominance). Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482] s (ε=1/1000), [33, 296] s
+(ε=1/100); N=52 [15, 269] s (ε=1/100), [15, 434] s (ε=1/1000); N=100 [—, 305] s
+(ε=1/100), [—, 482] s (ε=1/1000); N=6 [9,24]/[9,33] s; N≤4 OPTIMAL. Next: cluster-regime
+proof of ρ_k ≤ (c/√s)^k for the R-round operator, or pivot to the A2 residual telescope
+(priority 3) which is the nearer bound-moving route at N=500.**
