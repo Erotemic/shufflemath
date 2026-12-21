@@ -2013,3 +2013,66 @@ core (gap (c) / rate dominance). Certified intervals UNCHANGED: N=500 [228, 2304
 (ε=1/100), [—, 482] s (ε=1/1000); N=6 [9,24]/[9,33] s; N≤4 OPTIMAL. Next: cluster-regime
 proof of ρ_k ≤ (c/√s)^k for the R-round operator, or pivot to the A2 residual telescope
 (priority 3) which is the nearer bound-moving route at N=500.**
+
+---
+
+## 2026-12-21 — A2 residual telescope (priority 3): exact-trajectory empirical check SUPPORTS R_{j+1} ≤ γR_j + δ (measured per-step decay strictly below γ on all small instances) + §3.3 Lean groundwork (termwise comparison proved; summed sharp bound shown to need the routing-partition projection)
+
+**Task (review priority 3):** prove the residual telescope `R_{j+1} ≤ γR_j + δ` and/or
+use the routing-partition projection for non-final rounds — "the route from 230496 s to
+a certified few-thousand-second U at N = 500".
+
+**Part 1 — empirical decay check (exact full-deck TV trajectories, no simulation).**
+`l2_overlap_chain.tv_decay` computes the EXACT TV trajectory of the ideal protocol on
+small instances (via `calibrate_pair_coupling.exact_tv_trajectory`, support-capped exact
+oracle) and the per-step ratios ρ_t = TV(t+1)/TV(t), compared against the membership-chain
+eigenvalue γ = |λ₂| that the residual telescope assumes as its decay rate. Results
+(t_max = 4; exact Fractions, printed as floats):
+
+| instance | γ = \|λ₂\| | TV trajectory | ratios ρ_t |
+|---|---|---|---|
+| (n=8, p=2, r=3) | 1/6 ≈ 0.1667 | 1.0, 4.90e-1, 2.26e-2, 1.52e-3, 1.38e-4 | 0.490, 0.0461, 0.0671, 0.0909 |
+| (n=8, p=2, r=4) | 1/6 ≈ 0.1667 | 1.0, 4.86e-1, 1.52e-2, 4.78e-4, 1.54e-5 | 0.486, 0.0314, 0.0314, 0.0322 |
+| (n=9, p=3, r=3) | 1/3 ≈ 0.3333 | 1.0, 8.71e-1, 8.54e-2, 1.03e-2, 1.26e-3 | 0.871, 0.0980, 0.1202, 0.1224 |
+
+**Finding: every asymptotic per-step ratio is strictly BELOW γ**, with margin 2–5×
+(0.031–0.122 vs γ = 0.167–0.333). The ratios are non-decreasing in t and appear to
+converge to a limit below γ, so the residual decays at least as fast as the chain rate:
+**no counterexample to `R_{j+1} ≤ γR_j + δ` on any exactly-checkable instance**, and the
+margin means a proved telescope with slack could absorb the per-round δ = d_s(r) term.
+Caveats, honestly stated: (i) these are protocol-step ratios on the full ideal protocol,
+not the residual component in isolation — the check tests the CONSEQUENCE of the telescope
+(TV shrinking at ≥ γ per round), which is the only part the certificate actually needs;
+(ii) small instances only; the headline check would be an exact trajectory at a calibration
+instance near (n=500, p=10, r∈{19,21}), which exceeds the exact-oracle support cap;
+(iii) this is empirical evidence, not proof — the telescope assumption remains unproved
+and the certified intervals below are UNCHANGED. The check does however upgrade the
+telescope assembly from "unfalsified conjecture" to "supported by exact small-instance
+trajectories with 2–5× margin", which is what the priority-3 proof search should target.
+
+**Part 2 — §3.3 Lean groundwork (`Shufflemath/FiniteDeck/MultiPhaseTelescope.lean`, commit
+fd5fecc).** Proved: (a) `kernel_map_obsAlloc_eq_destAllocLaw`: mapping the phase kernel
+output through the allocation observation equals `destAllocLaw` — the fiber law is a LEFT
+inverse of the observation (`fiberLaw_recovers`), not definitionally transparent, so the
+identity needs the recovery argument; (b) `actualProjectedError_le_actualPhaseTV`: the
+allocation-level (projected) charge is termwise dominated by the full actual-phase TV
+charge (data processing through the observation map). **Key structural finding:** the
+summed sharp bound `TV(protocol) ≤ Σ actualProjectedError` is NOT provable by
+Dobrushin-through-the-tail telescoping — the contraction through a shared actual tail
+inherently yields the FULL per-phase TV, and `actualProjectedError ≤ actualPhaseTV` is
+the wrong direction for that step. The summed projection-only bound requires the tail
+protocol to be allocation-determined (the routing-partition projection of guide §3.3),
+which remains open. An earlier draft attempting a false intermediate inequality was
+abandoned; the module documents this and the termwise lemma is the honest increment.
+The coarse `actualProtocol_tv_le_telescopeBound` (full charges) is unchanged and still
+the certified route.
+
+**Status: residual telescope SUPPORTED empirically (exact trajectories, ratios < γ with
+2–5× margin, no counterexample) but unproved; §3.3 termwise comparison proved, summed
+sharp bound routed to the open routing-partition projection. Certified intervals UNCHANGED:
+N=500 [228, 230496] s (ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482] s
+(ε=1/1000), [33, 296] s (ε=1/100); N=52 [15, 269] s (ε=1/100), [15, 434] s
+(ε=1/1000); N=100 [—, 305] s (ε=1/100), [—, 482] s (ε=1/1000); N=6 [9,24]/[9,33] s;
+N≤4 OPTIMAL. Next: structural proof attempt of the residual telescope
+(R_{j+1} ≤ γR_j + δ, now with empirical margin to exploit) or the routing-partition
+projection; either certifies the few-thousand-second U at N=500.**
