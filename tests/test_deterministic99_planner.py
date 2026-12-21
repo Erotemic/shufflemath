@@ -272,7 +272,10 @@ class TestDeterministic99Actions(unittest.TestCase):
         self.assertIsNotNone(res)
         # the planner presents the cheaper 148-riffle family protocol
         self.assertEqual(res[0], F(482))
-        self.assertEqual(res[1], F(1, 1000))
+        # tv_upper is the EXACT certified scalar q3 + 4*(d50(19)+d49(18))
+        # ~ 9.4015e-4, not the rounded 1/1000 gating threshold
+        self.assertEqual(res[1], RT.deterministic99_certified_tv())
+        self.assertLess(res[1], F(1, 1000))
         self.assertEqual(res[2], RT.deterministic99_family148_actions())
         # eps = 1/100 >= 1/1000: the plan still certifies (TV < 1/1000)
         res2 = RT.plan_deterministic_exchange(prof, N, F(1, 100))
@@ -288,23 +291,28 @@ class TestDeterministic99Actions(unittest.TestCase):
 
     def test_planner_merge(self):
         """The family candidate is merged into plan() and wins the
-        incumbent at N=99 (routing family stubbed for speed)."""
+        incumbent at N=99 (routing family and the general two-pile family
+        stubbed for speed; the general family is tested separately in
+        test_two_pile_family_planner.py)."""
         from experiments.human_shuffle import planner as PL
         orig = RT.plan_deterministic_routing
+        orig_tpf = RT.plan_two_pile_family
         RT.plan_deterministic_routing = lambda *a, **k: None
+        RT.plan_two_pile_family = lambda *a, **k: None
         try:
             r = PL.plan(self.profile, N, F(1, 1000), r_max=2)
             r2 = PL.plan(self.profile, N, F(1, 100), r_max=2)
         finally:
             RT.plan_deterministic_routing = orig
+            RT.plan_two_pile_family = orig_tpf
         self.assertEqual(r.status, "BOUNDED")
         self.assertEqual(r.incumbent_seconds, F(482))
         self.assertEqual(r.lower_bound_seconds, F(33))
-        self.assertEqual(r.tv_upper, F(1, 1000))
+        self.assertEqual(r.tv_upper, RT.deterministic99_certified_tv())
         self.assertEqual(len(r.actions), 12)
         self.assertEqual(r.gap, F(449))
         self.assertEqual(r2.incumbent_seconds, F(482))
-        self.assertEqual(r2.tv_upper, F(1, 1000))
+        self.assertEqual(r2.tv_upper, RT.deterministic99_certified_tv())
 
 
 class TestRiffleConventionBridge(unittest.TestCase):

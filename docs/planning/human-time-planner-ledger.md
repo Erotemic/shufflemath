@@ -14,7 +14,11 @@
 > | N=500, eps=1/1000 | 228 s | 230496 s | ~1011x | BOUNDED (121476 s conjectural, unproved) |
 > | N=500, eps=1/100 | 228 s | 190476 s | ~835x | BOUNDED |
 > | N=99, eps=1/1000 | 33 s | 482 s | ~14.6x | BOUNDED; Lean-proved 148-riffle family protocol (four (19,18) phases + three size-25 block swaps on the (50,49) split), exact `rifflePassTV` telescope scalar kernel-certified (`deterministic99Family148_cost_and_tv`, 2026-12-19); planner family `plan_deterministic_exchange` returns 482 s; supersedes the 187-riffle 599 s protocol |
-> | N=52, eps=1/100 | 15 s | 2656 s | ~177x | BOUNDED |
+> | N=99, eps=1/100 | 33 s | 296 s | ~9x | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,49), k=25, X=2, three (15,15) phases, exact TV 0.00987 <= 1/100; interpreter-priced 296 s; general Lean theorem pending |
+> | N=52, eps=1/100 | 15 s | 269 s | ~18x | BOUNDED; general two-pile family (A3, 2026-12-21): split (8,44), k=7, X=2, r=(11,16), exact TV 0.00908 <= 1/100; interpreter-priced 269 s (was 2656 s); general Lean theorem pending |
+> | N=52, eps=1/1000 | 15 s | 434 s | ~29x | BOUNDED; general two-pile family (A3, 2026-12-21): split (7,45), k=6, X=3, r=(14,19), exact TV 0.00092 <= 1/1000; interpreter-priced 434 s; general Lean theorem pending |
+> | N=100, eps=1/100 | — | 305 s | — | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=2, r=(15,16), exact TV 0.00819 <= 1/100; interpreter-priced 305 s (was 3892 s at eps=1/1000); general Lean theorem pending |
+> | N=100, eps=1/1000 | — | 482 s | — | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=3, r=(18,19), exact TV 0.000977 <= 1/1000; interpreter-priced 482 s (was 3892 s); general Lean theorem pending |
 > | N=6, eps=1/100 | 9 s | 24 s | ~2.7x | BOUNDED (exact oracle not completed) |
 > | N<=4 | — | — | 1 | OPTIMAL |
 
@@ -1888,3 +1892,66 @@ s (ε=1/1000) and [228, 190476] s (ε=1/100); N=99 [33, 482] s; N=52 [15, 2656] 
 N=6 [9,24]/[9,33] s; N≤4 OPTIMAL. Next: rigorous cap-pile r_min (coverage bound) or
 pivot to A2 (U) / A4 (production semantics, now doubly important given the kernel
 orientation finding).
+
+---
+
+## 2026-12-21 — A3 quick win: general two-pile family for N ≤ 2·cap (review priority 1)
+
+**Task (from `reviews/2026-12-21-progress-review.md`, priority 1):** generalize the
+Lean-proved 99-card two-pile protocol to every N ≤ 2·cap, moving the N=52 and N=100
+upper bounds. Implemented `plan_two_pile_family` in
+`experiments/human_shuffle/routing.py` + `two_pile_family_actions` /
+`two_pile_family_tv_bound`, wired into `planner.py` candidates, new test file
+`tests/test_two_pile_family_planner.py` (9 tests).
+
+**Family protocol.** `cut(0, m)` then, per phase (X+1 phases), `riffle(0, r0)`,
+`riffle(1, r1)`, and (between phases only) `route_fixed(table)` with table
+`((m−k, k), (k, o−k))`, o = n−m. Search over `max(1, n−cap) ≤ m ≤ min(n−1, cap)`,
+`1 ≤ k < min(m, o)`, `1 ≤ X ≤ 4`, `1 ≤ r0, r1 ≤ 45`. **Exact rational TV bound**
+`q_X + Σ_phases (d_m(r0) + d_o(r1))` with `q_X = fixed_exchange_tv(n, m, k, X)`
+(original-pile count chain, hypergeometric target) and `d_s(r) = single_tv(s, r)`
+(exact a-shuffle TV, Eulerian/ballot) — the same telescoping assembly proved for the
+99-card family in `DeterministicFamily99.lean`; the general Lean theorem over
+(n, m, k, X, r) is the pending certification. Cost is the interpreter's validated
+pricing (not the formula); the search ranks by formula cost with a deterministic
+tie-break (cheaper, then larger m — the certified 99 family is the m=50 split — then
+tighter bound, then smaller k).
+
+**Validation.** The 99-card instance reproduces the certified family148 plan exactly
+(482 s, `cut(0,50)`, 12 actions, exact TV 0.0009401503924218058 < 1/1000 — the
+Python mirror matches the Lean-certified scalar). All four reviewer parameter points
+(N=52/100 at both ε) certify ≤ ε with the exact rational bound.
+
+**Headline results (interpreter-priced, exact rational TV bound ≤ ε):**
+
+| Instance | Split | k | X | r | Exact TV | Cost | Prior U |
+|---|---|---|---|---|---|---|---|
+| N=52, ε=1/100 | (8,44) | 7 | 2 | (11,16) | 0.00908 | **269 s** | 2656 s |
+| N=52, ε=1/1000 | (7,45) | 6 | 3 | (14,19) | 0.00092 | **434 s** | — |
+| N=99, ε=1/100 | (50,49) | 25 | 2 | (15,15) | 0.00987 | **296 s** | 482 s |
+| N=100, ε=1/100 | (50,50) | 25 | 2 | (15,16) | 0.00819 | **305 s** | 3892 s |
+| N=100, ε=1/1000 | (50,50) | 25 | 3 | (18,19) | 0.000977 | **482 s** | 3892 s |
+
+Asymmetric splits beat the reviewer's balanced estimates at N=52 (the small pile mixes
+fast, so fewer riffles are needed there); N=100 matches the reviewer's balanced point.
+The reviewer's ~284/~476 s estimates used 6-s swaps; actual `route_fixed` 2×2 pricing
+is 2 cuts + 2 stacks + 4 moves = 12 s, giving 296/482 s for the balanced points.
+
+**Minor fixes (review §5):** (a) planner note "cost 147 is infeasible" → "a cost-147
+plan is not certified by this family bound (the bound, not the grammar, is what fails —
+NOT a proof of infeasibility)"; (b) `plan_deterministic_exchange` now reports the EXACT
+certified TV scalar `q3 + 4*(d50(19)+d49(18))` ~ 9.4015e−4 via
+`deterministic99_certified_tv()` instead of the rounded 1/1000 (gating stays at
+1/1000, the theorem's stated bound); CLI prints the float first (the exact fraction
+has a ~2^950-scale denominator); (c) deleted 13 untracked `dev/probe_*.lean` scratch
+files (content captured in committed modules/tests).
+
+**Caveat.** These non-99 upper bounds mirror the Lean-proved 99 structure but are NOT
+yet machine-checked in Lean for general (n, m, k, X, r) — the general Lean theorem is
+the pending certification (campaign item A3). The interpreter verifies legality and
+pricing; the TV bound is exact rational arithmetic mirroring the proven assembly.
+
+**Status: A3 planner piece DONE for N ≤ 2·cap; N=52 U 2656→269 s (ε=1/100), N=100
+U 3892→305 s (ε=1/100) / 482 s (ε=1/1000); N=99 ε=1/100 U 482→296 s. Headline N=500
+UNCHANGED [228, 230496] s (ε=1/1000). Next: general Lean theorem over (n,m,k,X,r)
+(A3 certification), then A2 general theorem (priority 2).**

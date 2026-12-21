@@ -73,8 +73,9 @@ def main(argv=None) -> int:
         else:
             print(f"cost: {result.incumbent_seconds} s "
                   f"(~{result.incumbent_seconds_float:.3f}s)")
-            print(f"TV upper bound: {result.tv_upper} "
-                  f"(~{float(result.tv_upper):.9g}); threshold {eps}")
+            print(f"TV upper bound: {float(result.tv_upper):.9g} "
+                  f"(exact rational, {len(str(result.tv_upper.denominator))}-digit "
+                  f"denominator); threshold {eps}")
             if result.lower_bound_seconds is not None:
                 print(f"lower bound: {result.lower_bound_seconds} s "
                       f"({result.lower_bound_source}); gap {result.gap}")

@@ -274,6 +274,10 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
     dex = RT.plan_deterministic_exchange(profile, n, eps, model=model)
     if dex is not None:
         candidates.append(dex)
+    # --- General two-pile family for n <= 2*cap (A3, review priority 1) ----
+    tpf = RT.plan_two_pile_family(profile, n, eps, model=model)
+    if tpf is not None:
+        candidates.append(tpf)
 
     if not candidates:
         return PlannerResult(

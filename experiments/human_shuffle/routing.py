@@ -839,8 +839,31 @@ DETERMINISTIC99_SPLIT = (50, 49)           #: twoPileCap99
 DETERMINISTIC99_PHASES = ((24, 23),) * 3  #: minimalPhaseCounts, three times
 DETERMINISTIC99_FINAL_PHASE = (23, 23)    #: finalPhaseCounts
 DETERMINISTIC99_EXCHANGE_K = 25           #: the three size-25 block swaps
-#: Lean-proved full-deck TV bound from every start deck.
+#: Lean-proved full-deck TV bound from every start deck.  The theorem states
+#: ``TV < 1/1000``; the EXACT certified scalar is
+#: ``q3 + 4*(rifflePassTV 50 19 + rifflePassTV 49 18)`` ~ 9.4015e-4, reported
+#: as ``tv_upper`` by :func:`plan_deterministic_exchange` (the rounded 1/1000
+#: is the gating threshold, not the tightest certificate).
 DETERMINISTIC99_TV = Fraction(1, 1000)
+_DETERMINISTIC99_EXACT_TV = None  #: lazily computed exact certified scalar
+
+
+def deterministic99_certified_tv() -> Fraction:
+    """Exact certified full-deck TV scalar for the 99-card family148 plan.
+
+    ``q3 + 4*(single_tv(50, 19) + single_tv(49, 18))`` — the same exact
+    rational telescope budget proved ``< 1/1000`` in
+    ``DeterministicFamily99.lean`` (``family148_collision_scalar``).  Computed
+    live from :mod:`experiments.literature_model_checks` and cached.
+    """
+    global _DETERMINISTIC99_EXACT_TV
+    if _DETERMINISTIC99_EXACT_TV is None:
+        fixed_exchange_tv, single_tv = _two_pile_exact_scalars()
+        m, o = DETERMINISTIC99_SPLIT
+        q3 = fixed_exchange_tv(DETERMINISTIC99_N, m, DETERMINISTIC99_EXCHANGE_K, 3)
+        _DETERMINISTIC99_EXACT_TV = (
+            q3 + 4 * (single_tv(m, 19) + single_tv(o, 18)))
+    return _DETERMINISTIC99_EXACT_TV
 
 #: The certified family protocol (P1): four identical (19, 18) phases — the
 #: exact-telescope optimum over the certified (50, 49) split found by the P1
@@ -938,8 +961,10 @@ def plan_deterministic_exchange(
         "Shufflemath/FiniteDeck/DeterministicFamily99.lean).  Exact "
         "telescope budget q3 + 4*(rifflePassTV 50 19 + rifflePassTV 49 18) "
         "< 1/1000 (family148_collision_scalar) — the P1 dynamic-program "
-        "optimum over the (50,49) split under the exact row bound; cost 147 "
-        "is infeasible.  Alignment: cut(0,50) = the (50,49) split; "
+        "optimum over the (50,49) split under the exact row bound; a cost-147 "
+        "plan is not certified by this family bound (the bound, not the "
+        "grammar, is what fails — this is NOT a proof of infeasibility).  "
+        "Alignment: cut(0,50) = the (50,49) split; "
         "riffle(i,t) = t physicalPileKernel-i-2 passes; "
         "route_fixed(((25,25),(25,24))) = twoPileSwap 99 50 25 on the flat "
         "deck (tested).  Convention bridge: the planner's forward GSR "
@@ -952,4 +977,196 @@ def plan_deterministic_exchange(
         "The 187-riffle protocol (deterministic99MinimalList, 599 s) remains "
         "the counting-bound certificate and a strict fallback.",
     )
-    return ex.total_seconds, DETERMINISTIC99_TV, actions, notes
+    return ex.total_seconds, deterministic99_certified_tv(), actions, notes
+
+
+# ---------------------------------------------------------------------------
+# General two-pile family for N <= 2*cap (review priority 1, A3 quick win)
+# ---------------------------------------------------------------------------
+
+TWO_PILE_X_MAX = 4
+TWO_PILE_R_MAX = 45
+_fixed_exchange_tv_cached = None  # lazily wrapped in _two_pile_exact_scalars
+
+
+def _two_pile_exact_scalars():
+    """Exact finite-arithmetic TV scalars from literature_model_checks.
+
+    ``fixed_exchange_tv(n, m, k, X)`` is the original-pile count-chain TV
+    (hypergeometric target, exact rational transitions) and ``single_tv(s, r)``
+    is the exact a-shuffle TV of one pile under r full riffle passes.  Both
+    are exact ``Fraction`` values; the import follows the same
+    repo-root ``sys.path`` pattern used elsewhere in ``experiments/``.
+    """
+    import os
+    import sys
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from experiments.literature_model_checks import fixed_exchange_tv, single_tv
+    # fixed_exchange_tv is not cached upstream; wrap it at MODULE level so the
+    # search does not recompute the same (n, m, k, X) chain across calls and
+    # r0 scans.  single_tv is already lru_cached upstream.
+    global _fixed_exchange_tv_cached
+    if _fixed_exchange_tv_cached is None:
+        _fixed_exchange_tv_cached = lru_cache(maxsize=None)(fixed_exchange_tv)
+    return _fixed_exchange_tv_cached, single_tv
+
+
+def two_pile_family_actions(m: int, o: int, k: int, X: int,
+                            phases: Sequence[Tuple[int, int]]) -> Tuple[Action, ...]:
+    """The general two-pile family protocol: ``cut(0, m)`` then, per phase,
+    ``riffle(0, r0)``, ``riffle(1, r1)`` and (between phases only) the
+    ``route_fixed`` block swap with table ``((m-k, k), (k, o-k))``.
+
+    This mirrors ``deterministic99_family148_actions`` for arbitrary
+    ``(n, m, o, k, X, phases)``; the 99-card instance is
+    ``m=50, o=49, k=25, X=3, phases=((19,18),)*4``.
+    """
+    n = m + o
+    table = ((m - k, k), (k, o - k))
+    actions: List[Action] = [Action("cut", (0, m))]
+    for phase_no, (r0, r1) in enumerate(phases):
+        actions.append(Action("riffle", (0, r0)))
+        actions.append(Action("riffle", (1, r1)))
+        if phase_no < len(phases) - 1:
+            actions.append(Action("route_fixed", (table,)))
+    return tuple(actions)
+
+
+def two_pile_family_tv_bound(n: int, m: int, k: int, X: int,
+                             phases: Sequence[Tuple[int, int]]) -> Fraction:
+    """Exact rational full-deck TV bound for the two-pile family protocol.
+
+    ``q_X + sum_phases (d_m(r0) + d_o(r1))`` where ``q_X`` is the
+    original-pile count-chain TV (ideal exchange mixing) and each
+    ``d_s(r) = single_tv(s, r)`` is the exact per-pass pile TV.  There are
+    ``X+1`` phases, so with uniform phases ``(r0, r1)`` this is
+    ``q_X + (X+1)*(d_m(r0) + d_o(r1))`` — the same telescoping assembly
+    proved for the 99-card family in ``DeterministicFamily99.lean``; the
+    general Lean theorem over ``(n, m, k, X, r)`` is the pending certification
+    for non-99 instances.
+    """
+    fixed_exchange_tv, single_tv = _two_pile_exact_scalars()
+    o = n - m
+    q = fixed_exchange_tv(n, m, k, X)
+    return q + sum(
+        single_tv(m, r0) + single_tv(o, r1) for r0, r1 in phases)
+
+
+def plan_two_pile_family(
+    profile: HumanProfile, n: int, eps: Fraction, *,
+    model: str = "ideal",
+    x_max: int = TWO_PILE_X_MAX,
+    r_max: int = TWO_PILE_R_MAX,
+) -> Optional[Tuple[Fraction, Fraction, Tuple[Action, ...], Tuple[str, ...]]]:
+    """Cheapest certified two-pile family plan for ``n <= 2*cap``.
+
+    Searches the family ``cut(0, m)`` + X+1 phases of ``riffle(0, r0)``,
+    ``riffle(1, r1)`` + X block swaps with table ``((m-k, k), (k, o-k))``
+    over ``max(1, n-cap) <= m <= min(n-1, cap)``, ``1 <= k < min(m, o)``,
+    ``1 <= X <= x_max``, ``1 <= r0, r1 <= r_max``.  For each ``(m, k, X)``
+    the exact rational count-chain TV ``q_X`` is computed once; then the
+    cheapest feasible ``(r0, r1)`` is found by scanning ``r0`` ascending and
+    taking the minimal ``r1`` that keeps ``(X+1)*(d_m(r0) + d_o(r1)) <= eps -
+    q_X``.  The search ranks candidates by formula cost and exact TV bound
+    (deterministic tie-break: cheaper cost, then larger ``m`` — the certified
+    99-card family is the ``m=50`` split — then tighter bound, then smaller
+    ``k``); only the winning plan is priced through the interpreter, and the
+    returned ``cost`` is the interpreter's validated pricing.  The returned
+    ``tv_upper`` is the exact rational bound
+    ``q_X + (X+1)*(d_m(r0) + d_o(r1))``.
+
+    Returns ``(cost, tv_upper, actions, notes)`` or ``None`` when no family
+    plan meets ``eps`` within the search grid, or when the profile cannot
+    legally execute the plan.  This family generalizes the Lean-proved
+    99-card two-pile protocol (``DeterministicFamily99.lean``) to every
+    ``n <= 2*cap``; the general Lean theorem over ``(n, m, k, X, r)`` is the
+    pending certification (campaign item A3).
+    """
+    if model != "ideal":
+        return None
+    cap = profile.max_riffle_cards
+    if n < 2 or n > 2 * cap:
+        return None
+    fixed_exchange_tv, single_tv = _two_pile_exact_scalars()
+    # Search by exact rational TV bound and formula cost (fast); price only
+    # the final winner through the interpreter (authoritative).  Formula cost
+    # for the family: initial cut + X route_fixed 2x2 swaps +
+    # (X+1)*(riffle(0,r0) + riffle(1,r1)).  The interpreter's pricing is the
+    # reported cost; the formula is only the search heuristic.
+    best = None  # (formula_cost, tv, m, k, X, phases, actions, q)
+    best_key = None
+    m_lo = max(1, n - cap)
+    m_hi = min(n - 1, cap)
+    for m in range(m_lo, m_hi + 1):
+        o = n - m
+        # k ranges over 1..min(m,o)-1 (full swap k=min(m,o) gives no mixing)
+        for k in range(1, min(m, o)):
+            for X in range(1, x_max + 1):
+                q = fixed_exchange_tv(n, m, k, X)
+                if q > eps:
+                    continue
+                budget_phases = eps - q
+                for r0 in range(1, r_max + 1):
+                    dm = single_tv(m, r0)
+                    rem = budget_phases - (X + 1) * dm
+                    if rem < 0:
+                        continue
+                    r1 = None
+                    for rr in range(1, r_max + 1):
+                        if (X + 1) * single_tv(o, rr) <= rem:
+                            r1 = rr
+                            break
+                    if r1 is None:
+                        continue
+                    tv = q + (X + 1) * (dm + single_tv(o, r1))
+                    assert tv <= eps
+                    # formula cost (search heuristic; interpreter prices the
+                    # winner): initial cut + X route_fixed 2x2 swaps +
+                    # (X+1)*(r0 + r1) riffle passes, each priced by the
+                    # profile's per-pass riffle cost (size-independent at the
+                    # reference profile, but the formula stays general).
+                    fcost = profile.cost("cut") + X * (
+                        2 * profile.cost("cut") + 2 * profile.cost("stack")
+                        + 4 * profile.cost("move_chunk")) + (
+                        (X + 1) * (r0 * profile.cost("riffle", s=m)
+                                   + r1 * profile.cost("riffle", s=o)))
+                    phases = ((r0, r1),) * (X + 1)
+                    actions = two_pile_family_actions(m, o, k, X, phases)
+                    # Deterministic tie-break: cheapest formula cost; among
+                    # equal-cost plans prefer the LARGER pile m (the certified
+                    # 99-card family is the m=50 split, not the mirror m=49
+                    # split — same q_X, tighter d_m + d_o), then the tighter
+                    # TV bound, then smaller k.
+                    key = (fcost, -m, tv, k)
+                    if best is None or key < best_key:
+                        best = (fcost, tv, m, k, X, phases, actions, q)
+                        best_key = key
+    if best is None:
+        return None
+    fcost, tv, m, k, X, phases, actions, q = best
+    # price the winning plan through the interpreter (authoritative)
+    try:
+        ex = interpret(profile, actions, n, model=model,
+                       expect_final_single_pile=False)
+    except (PlanError, ProfileError):
+        return None
+    cost = ex.total_seconds
+    o = n - m
+    r0, r1 = phases[0]
+    notes = (
+        f"General two-pile family plan for n={n}: split=({m},{o}), "
+        f"exchange k={k}, X={X} block swaps, {X + 1} identical phases "
+        f"riffle(0,{r0}) + riffle(1,{r1}).  Exact rational TV bound "
+        f"q{X} + ({X + 1})*(d_{m}({r0}) + d_{o}({r1})) = {float(tv):.6g} "
+        f"<= eps={float(eps):.6g}.  This mirrors the Lean-proved 99-card "
+        f"family (DeterministicFamily99.lean: family148_collision_scalar, "
+        f"q3 + 4*(rifflePassTV 50 19 + rifflePassTV 49 18) < 1/1000); the "
+        f"general Lean theorem over (n, m, k, X, r) is the pending "
+        f"certification for non-99 instances (campaign item A3).  Cost "
+        f"{float(cost):.6g}s is the interpreter's validated pricing "
+        f"(initial cut + {X} route_fixed 2x2 swaps + "
+        f"{X + 1}*(riffle(0,{r0}) + riffle(1,{r1}))).",
+    )
+    return cost, tv, actions, notes
