@@ -19,16 +19,16 @@
     "non_committing_work": "requires_reconcile",
     "compaction_usage": "measured_signals_only_when_runtime_omits_usage"
   },
-  "through": "2026-12-20T17:47:41.565984+00:00",
-  "ledger_rows": 1911,
-  "commits_accounted": 1693,
-  "turns": 77905,
+  "through": "2026-12-21T15:17:54.987829+00:00",
+  "ledger_rows": 1913,
+  "commits_accounted": 1695,
+  "turns": 77926,
   "tokens": {
-    "input": 220473713,
-    "cache_write": 145291,
-    "cache_read": 9250161584,
-    "output": 102946822,
-    "billable_input": 9470780588
+    "input": 220473968,
+    "cache_write": 335523,
+    "cache_read": 9253537157,
+    "output": 102966803,
+    "billable_input": 9474346648
   },
   "by_model": {
     "litellm/qwen3.8-27b-dbirks-hyperqwen-long": {
@@ -80,10 +80,10 @@
       "output": 2971597
     },
     "qwen4-35b-a3b-unsloth-iq4-xs-196k-f16-eager": {
-      "input": 35889626,
+      "input": 35889845,
       "cache_write": 0,
-      "cache_read": 823335280,
-      "output": 21419333
+      "cache_read": 823542818,
+      "output": 21419830
     },
     "<synthetic>": {
       "input": 0,
@@ -92,18 +92,18 @@
       "output": 0
     },
     "claude-opus-5-5": {
-      "input": 106,
-      "cache_write": 145291,
-      "cache_read": 6141291,
-      "output": 68617
+      "input": 142,
+      "cache_write": 335523,
+      "cache_read": 9309326,
+      "output": 88101
     }
   },
   "by_activity": {
     "unlabeled": {
-      "input": 220473713,
-      "cache_write": 145291,
-      "cache_read": 9250161584,
-      "output": 102946822
+      "input": 220473968,
+      "cache_write": 335523,
+      "cache_read": 9253537157,
+      "output": 102966803
     }
   },
   "by_agent": {
@@ -114,10 +114,10 @@
       "output": 81458872
     },
     "claude-code": {
-      "input": 35889732,
-      "cache_write": 145291,
-      "cache_read": 829476571,
-      "output": 21487950
+      "input": 35889987,
+      "cache_write": 335523,
+      "cache_read": 832852144,
+      "output": 21507931
     }
   },
   "server_tool_calls": {
@@ -125,7 +125,7 @@
     "web_fetch": 0
   },
   "time": {
-    "wall_clock_s": 4079566.7
+    "wall_clock_s": 4324473.1
   },
   "compaction_signals": {
     "events": 213,
