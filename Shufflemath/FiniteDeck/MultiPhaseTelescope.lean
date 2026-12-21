@@ -431,8 +431,11 @@ prefix law.  Proved by the same triangle decomposition as
 (both sides apply the identical actual kernel chain), so it contracts under
 the Dobrushin coefficient; the phase-1 difference is the full TV between the
 actual phase kernel and the ideal reference kernel.  The sharper
-projection-only bound (earlier phases charged the allocation-level TV) is
-the remaining §3.3 item. -/
+projection-only bound (earlier phases charged the allocation-level TV) would
+require the tail protocol to be allocation-determined (the routing-partition
+projection of guide §3.3); the termwise comparison
+`actualProjectedError_le_actualPhaseTV` is proved below, but the summed
+sharper bound remains open. -/
 
 /-- The coarse per-phase full-TV charge for the actual schedule. -/
 noncomputable def actualPhaseTV (ph : LocalPhase N)
@@ -463,6 +466,7 @@ theorem actualProtocol_tv_le_telescopeBound
     Dist.tv (FiniteKernel.apply μ (actualProtocolKernel phis Fs))
       (FiniteKernel.apply μ (idealProtocolKernel phis Fs))
       ≤ actualTelescopeBound phis Fs μ := by
+  classical
   induction phis generalizing Fs μ with
   | nil =>
     cases Fs with
@@ -544,5 +548,122 @@ theorem actualProtocol_tv_le_telescopeBound
               (FiniteKernel.apply μ K_ideal) := by
             apply add_le_add h_contract h_bound
         _ = actualTelescopeBound (ph :: rest) (K :: restK) μ := rfl
+
+/-! ### Actual-schedule projection-only charge (§3.3 groundwork)
+
+The allocation-level charge for the actual schedule and the termwise
+comparison against the coarse full-order charge.  The *summed* sharper bound
+(TV ≤ Σ allocation-level charges) is **not** proved here: the Dobrushin
+contraction through the actual tail yields the full per-phase TV, and
+downgrading it to the allocation-level charge for every phase would require
+the tail protocol to be allocation-determined (the routing-partition
+projection of guide §3.3), which is open.  What is proved is the building
+block `actualProjectedError_le_actualPhaseTV`: each allocation-level charge
+is no larger than its full-order counterpart. -/
+
+/-- The actual-schedule projection-only charge: the allocation-level TV
+between the actual phase kernel's destination allocation and the ideal
+pre-reset kernel's destination allocation, both at the shared prefix law. -/
+noncomputable def actualProjectedError (ph : LocalPhase N)
+    (K : FiniteKernel (Deck N) (Deck N)) (μ : Dist (Deck N)) : Rat :=
+  Dist.tv
+    ((FiniteKernel.apply μ (actualPhaseKernel ph K)).map (obsAlloc ph.Q ph.hQ))
+    (LocalPhase.destAllocLaw ph (idealPreResetKernel ph.P ph.hP) μ)
+
+/-- The actual-schedule projected telescope: the sum of the per-phase
+allocation-level projected errors, each evaluated with the ideal prefix law. -/
+noncomputable def actualProjectedTelescopeBound
+    (phis : List (LocalPhase N))
+    (Fs : List (FiniteKernel (Deck N) (Deck N))) (μ : Dist (Deck N)) : Rat :=
+  match phis, Fs with
+  | [], [] => 0
+  | ph :: rest, K :: restK =>
+      actualProjectedError ph K μ +
+        actualProjectedTelescopeBound rest restK
+          (FiniteKernel.apply μ (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP)))
+  | _, _ => 0
+
+/-- The ideal phase kernel, observed through the destination partition, has
+allocation law exactly `destAllocLaw`: the kernel applies `K`, then the
+deterministic cut-then-observe map, then the ideal fiber law on the
+allocation.  The fiber law is a left inverse of the deterministic observation
+(`fiberLaw_recovers`), so mapping the observed law back through the fiber
+recovers the post-cut allocation law. -/
+theorem kernel_map_obsAlloc_eq_destAllocLaw
+    (ph : LocalPhase N) (K : FiniteKernel (Deck N) (Deck N))
+    (μ : Dist (Deck N)) :
+    (FiniteKernel.apply μ (LocalPhase.kernel ph K)).map (obsAlloc ph.Q ph.hQ) =
+      LocalPhase.destAllocLaw ph K μ := by
+  -- The cut-then-observe map and the fiber law.
+  set f : Deck N → Allocation N ph.q (fun j => (ph.Q j).card) :=
+    fun e => obsAlloc ph.Q ph.hQ (ph.D.trans e) with hf_def
+  set fiber := FiberDisintegration.fiberLaw (obsAlloc ph.Q ph.hQ)
+    (obsAlloc_surj ph.Q ph.hQ) with hfiber_def
+  -- fiberLaw_recovers: comp fiber (deterministic obsAlloc) = identity.
+  have hrec' : FiniteKernel.comp fiber
+      (FiniteKernel.deterministic (obsAlloc ph.Q ph.hQ)) =
+      FiniteKernel.identity :=
+    FiberDisintegration.fiberLaw_recovers (obsAlloc ph.Q ph.hQ)
+      (obsAlloc_surj ph.Q ph.hQ)
+  -- kernel = comp K (comp (deterministic f) fiber)  (definitional)
+  have hkernel : LocalPhase.kernel ph K =
+      FiniteKernel.comp K (FiniteKernel.comp (FiniteKernel.deterministic f) fiber) := rfl
+  -- destAllocLaw = (apply μ K).map f  (definitional)
+  have hdest : LocalPhase.destAllocLaw ph K μ =
+      (FiniteKernel.apply μ K).map f := by
+    unfold LocalPhase.destAllocLaw LocalPhase.destMap
+    rfl
+  -- The fiber-lift isometry on the observed allocation: for ν : Dist Allocation,
+  -- map obsAlloc (apply ν fiber) = ν.
+  have hstep (ν : Dist (Allocation N ph.q (fun j => (ph.Q j).card))) :
+      (FiniteKernel.apply ν fiber).map (obsAlloc ph.Q ph.hQ) = ν := by
+    -- apply (apply ν fiber) (det obsAlloc) = apply ν (comp fiber (det obsAlloc))
+    have h1 : FiniteKernel.apply (FiniteKernel.apply ν fiber)
+        (FiniteKernel.deterministic (obsAlloc ph.Q ph.hQ)) =
+        FiniteKernel.apply ν
+          (FiniteKernel.comp fiber
+            (FiniteKernel.deterministic (obsAlloc ph.Q ph.hQ))) :=
+      FiniteKernel.apply_comp ν fiber
+        (FiniteKernel.deterministic (obsAlloc ph.Q ph.hQ))
+    have h2 : FiniteKernel.apply (FiniteKernel.apply ν fiber)
+        (FiniteKernel.deterministic (obsAlloc ph.Q ph.hQ)) = ν := by
+      rw [h1, hrec', FiniteKernel.apply_id_left]
+    rw [← FiniteKernel.apply_deterministic_eq_map]
+    exact h2
+  -- The phase law: apply μ (comp K (comp det fiber))
+  --   = apply (apply μ K) (comp det fiber)                [apply_comp]
+  --   = apply ((apply μ K).map f) fiber                   [apply_comp + det=map]
+  have hphase2 : FiniteKernel.apply μ (LocalPhase.kernel ph K) =
+      FiniteKernel.apply ((FiniteKernel.apply μ K).map f) fiber := by
+    rw [hkernel]
+    -- apply μ (comp K (comp det fiber)) = apply (apply μ K) (comp det fiber)
+    rw [(FiniteKernel.apply_comp μ K
+      (FiniteKernel.comp (FiniteKernel.deterministic f) fiber)).symm]
+    -- apply (apply μ K) (comp det fiber)
+    --   = apply (apply (apply μ K) det) fiber            [apply_comp backwards]
+    rw [(FiniteKernel.apply_comp (FiniteKernel.apply μ K)
+      (FiniteKernel.deterministic f) fiber).symm]
+    -- apply (apply (apply μ K) det) fiber
+    --   = apply ((apply μ K).map f) fiber                [det = map]
+    rw [FiniteKernel.apply_deterministic_eq_map]
+  rw [hphase2, hdest]
+  exact hstep _
+
+/-- The projection-only charge is no larger than the coarse full-order charge:
+the destination-allocation observation is a deterministic map, so mapping both
+sides of the actual-phase difference through it contracts (data processing). -/
+theorem actualProjectedError_le_actualPhaseTV
+    (ph : LocalPhase N) (K : FiniteKernel (Deck N) (Deck N))
+    (μ : Dist (Deck N)) :
+    actualProjectedError ph K μ ≤ actualPhaseTV ph K μ := by
+  unfold actualProjectedError actualPhaseTV
+  -- The ideal side's destAllocLaw is the observed ideal-phase law.
+  have hid : LocalPhase.destAllocLaw ph (idealPreResetKernel ph.P ph.hP) μ =
+      (FiniteKernel.apply μ
+        (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP))).map
+        (obsAlloc ph.Q ph.hQ) :=
+    (kernel_map_obsAlloc_eq_destAllocLaw ph (idealPreResetKernel ph.P ph.hP) μ).symm
+  rw [hid]
+  exact Dist.tv_map_contraction _ _ _
 
 end Shufflemath.FiniteDeck
