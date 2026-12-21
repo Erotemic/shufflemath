@@ -19,16 +19,16 @@
     "non_committing_work": "requires_reconcile",
     "compaction_usage": "measured_signals_only_when_runtime_omits_usage"
   },
-  "through": "2026-12-21T15:17:54.987829+00:00",
-  "ledger_rows": 1913,
-  "commits_accounted": 1695,
-  "turns": 77926,
+  "through": "2026-12-21T20:28:01.189122+00:00",
+  "ledger_rows": 1916,
+  "commits_accounted": 1697,
+  "turns": 78081,
   "tokens": {
-    "input": 220473968,
-    "cache_write": 335523,
-    "cache_read": 9253537157,
-    "output": 102966803,
-    "billable_input": 9474346648
+    "input": 220750682,
+    "cache_write": 335964,
+    "cache_read": 9267027966,
+    "output": 103078375,
+    "billable_input": 9488114612
   },
   "by_model": {
     "litellm/qwen3.8-27b-dbirks-hyperqwen-long": {
@@ -80,10 +80,10 @@
       "output": 2971597
     },
     "qwen4-35b-a3b-unsloth-iq4-xs-196k-f16-eager": {
-      "input": 35889845,
+      "input": 36166557,
       "cache_write": 0,
-      "cache_read": 823542818,
-      "output": 21419830
+      "cache_read": 836825052,
+      "output": 21523573
     },
     "<synthetic>": {
       "input": 0,
@@ -92,18 +92,18 @@
       "output": 0
     },
     "claude-opus-5-5": {
-      "input": 142,
-      "cache_write": 335523,
-      "cache_read": 9309326,
-      "output": 88101
+      "input": 144,
+      "cache_write": 335964,
+      "cache_read": 9517901,
+      "output": 95930
     }
   },
   "by_activity": {
     "unlabeled": {
-      "input": 220473968,
-      "cache_write": 335523,
-      "cache_read": 9253537157,
-      "output": 102966803
+      "input": 220750682,
+      "cache_write": 335964,
+      "cache_read": 9267027966,
+      "output": 103078375
     }
   },
   "by_agent": {
@@ -114,10 +114,10 @@
       "output": 81458872
     },
     "claude-code": {
-      "input": 35889987,
-      "cache_write": 335523,
-      "cache_read": 832852144,
-      "output": 21507931
+      "input": 36166701,
+      "cache_write": 335964,
+      "cache_read": 846342953,
+      "output": 21619503
     }
   },
   "server_tool_calls": {
@@ -125,11 +125,11 @@
     "web_fetch": 0
   },
   "time": {
-    "wall_clock_s": 4324473.1
+    "wall_clock_s": 4420334.4
   },
   "compaction_signals": {
-    "events": 213,
-    "peak_context_tokens": 33217973,
+    "events": 214,
+    "peak_context_tokens": 33375465,
     "summary_chars": 7172423
   },
   "modeled_post_hoc": "inference_seconds, energy_kwh, carbon_gco2e, usd — derived from the measurements above by `estimate`; not stored here."
