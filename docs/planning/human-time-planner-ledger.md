@@ -2191,3 +2191,82 @@ membership-level residual into the increment-3 assembly (flat R·p·d_s(r) →
 membership charges for rounds 1..R-1 + d_s(r) final) and re-estimate the
 certified-U route toward the 4156–4396 s conjectural band; (3) cluster-regime
 ρ_k ≤ (c/√s)^k (A2 research core).**
+
+## 2026-12-21 — A2 priority 3 lever 1 RESOLVED (paper proof): the residual does NOT accumulate — ideal-uniform preservation + data processing give TV(actual, ideal) ≤ (round-1 injection), provable WITHOUT the conjectured γ-contraction
+
+**Task:** review priority 3 lever 1 — "prove the residual is contracted by later
+rounds (telescope R_{j+1} ≤ γR_j + δ)," the conjectural gap (b).  The conjectured
+telescope would give residual ≤ p·d_s(r)/(1-γ).  This entry resolves the residual
+*without* any γ-contraction hypothesis: it is provably **non-accumulating**.
+
+**Finding.**  For the routing/pile-family protocol (rounds of [within-pile riffle,
+routing]; ideal comparison = [uniform within-pile mix, routing]), the actual-vs-ideal
+deviation satisfies
+
+    TV(actual_R, ideal_R)  ≤  TV(actual_1, ideal_1)  ≤  Σ_piles d_s(r) = p·d_s(r),
+
+i.e. it does **not accumulate across rounds**.  Proof mechanism (all ingredients
+exist in the library):
+1. The ideal kernel resets each pile to uniform every phase — `pileIdealKernel i =
+   permutationActionKernel (pileIdealNoise i)` with `pileIdealNoise` the **uniform**
+   per-pile law (`EmbedRowBound.lean:22-35`).  So the ideal state I_j is
+   uniform-within-piles for every j ≥ 1 (cuts preserve this: a slice of a uniform
+   arrangement is uniform).
+2. The within-pile riffle preserves uniformity (uniform is stationary for finite
+   GSR), so the physical kernel K_j *fixes* the ideal state: I_j·K_j = I_j.
+3. Data processing (`Dobrushin.dobrushin_contraction`, `dobrushinCoeff_le_one`,
+   `Dobrushin.lean:285`): TV(A_{j-1}·K_j, I_{j-1}·K_j) ≤ coeff·TV(A_{j-1}, I_{j-1})
+   ≤ TV(A_{j-1}, I_{j-1}).
+4. Triangle split at phase j: TV(A_j, I_j) ≤ TV(A_{j-1}·K_j, I_{j-1}·K_j)
+   + TV(I_{j-1}·K_j, I_{j-1}·J_j).  The second term is **zero** because
+   I_{j-1}·K_j = I_{j-1} = I_{j-1}·J_j (step 2 + ideal reset).  So
+   TV(A_j, I_j) ≤ TV(A_{j-1}, I_{j-1}) — the deviation is injected once (round 1,
+   from the ordered start, ≤ p·d_s(r) by product sub-additivity) and contracts
+   (or at worst persists) thereafter.
+
+**Contrast with the proved telescope.**  `pileTelescope_list`
+(`PileTelescope.lean:48`) proves TV ≤ `Σ_i bound_i` by charging each phase a fresh
+*worst-case row bound* `∀ i d, tv (K i d) (Js i d) ≤ bound i`.  At phases ≥ 2 the
+actual input is not worst-case — it is the contracted deviation — and evaluated at
+the uniform ideal state the row-bound term is 0, not `bound i`.  Hence the summed
+telescope is conservative by ≈ the number of phases.  Concretely the Lean-proved
+99-family bound `q3 + 4·pileTelescopeBoundExact`
+(`DeterministicFamily99.lean:214`) is ~4× loose; the sharp bound is
+`q3 + 1·pileTelescopeBoundExact`.  (The 99 cost is protocol-fixed at 148 riffles,
+so this does not move the certified 99 U unless the family is redesigned with fewer
+passes — but it removes 4× of unnecessary slack from the residual analysis.)
+
+**Impact on the N=500 certificate.**
+- The residual in `TV ≤ (n-1)γ^R + residual` is the round-1 injection `p·d_s(r)`,
+  **provable** — this resolves the review's lever 1 without the conjectured
+  γ-contraction.  The review's telescope value `p·d/(1-γ) ≈ 1.019·p·d` is within
+  1.8% of the sharp `p·d`; the practical r is unchanged.
+- Assembly: residual `10·d_50(r) ≤ budget 9.432e-4` → **r ≥ 19**
+  (d_50(19)=7.93e-5 ≤ 9.43e-5 < d_50(18)=1.586e-4), the same r as the telescope
+  assembly.  The conjectured U (4156 s, r=19, 2 macros) is unchanged, but its
+  residual leg is now provable; **only the chain term `(n-1)γ^R` (gaps a: the
+  (n-1) constant, c: ideal rate / general-k dominance) remains conjectural.**
+- The flat assembly `R·p·d_s(r)` (r=21) is now seen to be ~R× conservative.
+- Consistent with the empirical decay check (89343a6): TV(actual, uniform)
+  converges to the ideal rate rather than to a constant residual floor.
+
+**Caveats.**  The proof is on paper (this entry); the Lean formalization — a sharper
+"single-injection telescope" replacing the summed `pileTelescope_list`, or the
+key lemma `TV(A·K, I·J) ≤ TV(A, I)` for uniform-preserving K and reset J at a
+uniform I — is a named follow-up.  The derivation assumes the ideal state stays
+uniform-within-piles through the deterministic cuts (slices of uniform are uniform);
+verified informally, to be machine-checked.  If the assembly's "residual" is instead
+the *labeled-sector* deviation rather than TV(actual, ideal), a short separate
+comparison is needed (the labeled deviation is bounded by the deck-level
+actual-vs-ideal TV up to the membership projection).
+
+**Status: NOT COMPLETE.  Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482]/[33, 296]; N=52
+[15, 269]/[15, 434]; N=100 [—, 305]/[—, 482]; N=6 [9,24]/[9,33]; N≤4 OPTIMAL.
+The residual leg of the N=500 chain certificate is now provable (non-accumulating);
+the chain term (n-1)γ^R remains the sole conjectural gap.  Next: (1) machine-check
+the single-injection telescope in Lean (sharp residual, removes the 4× telescope
+slack); (2) attack the chain-term gaps — (c) cluster-regime ρ_k ≤ (c/√s)^k and
+(a) the (n-1) constant assembly — the genuine research core; (3) the membership
+probe's round-1 transient and the rigorous N=500 membership bounds remain supportive
+context for the projection leg.**
