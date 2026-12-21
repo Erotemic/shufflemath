@@ -2076,3 +2076,63 @@ N=500 [228, 230496] s (ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482] s
 N≤4 OPTIMAL. Next: structural proof attempt of the residual telescope
 (R_{j+1} ≤ γR_j + δ, now with empirical margin to exploit) or the routing-partition
 projection; either certifies the few-thousand-second U at N=500.**
+
+## 2026-12-21 — A2 residual telescope (priority 3): §3.3 routing-partition projection bound PROVED in Lean (`actualProtocol_tv_le_projectedTelescopeBound`) — non-final rounds charged at the allocation level; only δ_final at full order
+
+**Task (review priority 3, lever 2):** "use the routing-partition projection for
+non-final rounds" — the route from 230496 s to a certified few-thousand-second U at
+N = 500.  **LANDED** in `Shufflemath/FiniteDeck/MultiPhaseTelescope.lean`:
+
+```
+theorem actualProtocol_tv_le_projectedTelescopeBound (phis Fs μ) (hlen : phis.length = Fs.length) :
+  TV(apply μ (actualProtocolKernel phis Fs), apply μ (idealProtocolKernel phis Fs))
+    ≤ actualProjectedTelescopeBound phis Fs μ
+```
+
+where `actualProjectedTelescopeBound` charges each NON-final phase with
+`actualProjectedCharge ph next K μ` — the allocation-level TV between the actual
+(`actualPhaseKernel`) and ideal (`LocalPhase.kernel` with `idealPreResetKernel`)
+phase outputs at the shared prefix law, observed through the NEXT phase's source
+partition — each evaluated with the ACTUAL prefix law entering it; the FINAL phase
+carries the full `actualPhaseTV` (the guide's δ_final; an empty tail is not
+allocation-determined).  Under the chained routing layout (`next.P = ph.Q`) the
+charge is exactly `LocalPhase.projectedError` (via `actualPhaseKernel_destAlloc` +
+`kernel_map_obsAlloc_eq_destAllocLaw`).
+
+**Proof mechanism (resolves the fd5fecc tension honestly).**  The earlier negative
+result stands: Dobrushin-through-the-SHARED-ACTUAL-tail inherently yields the full
+per-phase TV.  The sharp bound uses a different hybrid: peel phase 1 by the triangle
+inequality at the mixed middle law (actual prefix ν₁ / ideal prefix ν₂), then
+
+* Term 1 (tail): induction hypothesis at ν₁ — recursion on the actual prefix law;
+* Term 2 (phase-1 difference through the IDEAL tail): `idealPreResetKernel` has rows
+  constant on source-allocation fibers (`idealPreResetKernel_eq_comp_deterministic_
+  fiberLaw`: H = comp (det obs) fiberLaw), so an ideal protocol tail over a nonempty
+  phase list FACTORS, as a map on input laws, through the first phase's source
+  allocation observation (`idealProtocolKernel_cons_apply_factor`), and a single
+  Dobrushin contraction (coefficient ≤ 1) bounds the tail difference by the observed
+  allocation TV (`idealProtocolKernel_cons_tv_le_map_sourceObs`).
+
+No chained-layout hypothesis is needed for the raw bound; chaining only identifies
+charges with `projectedError`.  Build evidence: `lake build Shufflemath.FiniteDeck.
+MultiPhaseTelescope` and the full `lake build Shufflemath` aggregator both clean.
+
+**What this moves and what it does not.**  The certified intervals are UNCHANGED —
+the theorem is the structural half of lever 2, not yet a numeric U recomputation.
+For context, the residual-aware assembly (A2 increment 3 tool, run fresh at N=500,
+ε=1/1000: chain term (n-1)γ^R = 5.68e-5 at R=4 with γ=9/490, residual budget
+9.43e-4) gives CONJECTURAL totals **flat: r=21, 4396.0 s** and **telescope: r=19,
+4156.0 s** — the few-thousand-second U.  The remaining open pieces to certify it:
+(a) the structural residual telescope R_{j+1} ≤ γR_j + δ (lever 1; empirically
+supported with 2–5× margin per the 2026-12-21 decay check, commit 89343a6), (b)
+bounding the projection charges themselves at N=500 (lever 2's numeric half — the
+review expects them "at most d_s(r) and likely far smaller"), (c) the labeled
+sectors / (n-1) constant / high-degree tail of increment 3.
+
+**Status: NOT COMPLETE.  Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482] s (ε=1/1000), [33, 296] s
+(ε=1/100); N=52 [15, 269] s (ε=1/100), [15, 434] s (ε=1/1000); N=100 [—, 305] s
+(ε=1/100), [—, 482] s (ε=1/1000); N=6 [9,24]/[9,33] s; N≤4 OPTIMAL.  Next: (1)
+numeric projection-charge computation for the certified N=500 routing plan (does
+the allocation-level charge beat d_s(r)?); (2) structural proof of the residual
+telescope; either moves the certified U toward the 4156–4396 s conjectural band.**

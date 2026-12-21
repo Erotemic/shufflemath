@@ -33,9 +33,8 @@ and its projection lower bound (`actualProtocol_tv_ge_projection`) live in the
 same file as the physical-direction anchor for guide §3.2/§3.3: the telescope
 bounds above compare the ideal-reset path to its counterpart, while the actual
 path carries the same projection lower bound with the supplied kernels.  The
-actual-schedule upper bound (triangle `TV ≤ δ_post + Σ_k wK(k)·δ_pre(k)` over
-the actual finite pre/post phases) is not yet landed — that is the remaining
-L2d piece.
+actual-schedule upper bounds (triangle over the actual finite phases) are now
+landed, at both coarse and projection-only sharpness, below.
 
 The physical phase composition laws are also landed: `actualPhaseKernel_map`
 (mapping the actual phase's output through an observation equals mapping the
@@ -50,9 +49,19 @@ protocol and the ideal reference is at most the sum of the per-phase full TV
 charges (`actualPhaseTV`), each evaluated with the ideal prefix law
 (`actualTelescopeBound`) — the same triangle + Dobrushin-contraction
 structure as `protocol_tv_le_telescopeBound`, with the actual phase kernel
-in place of the ideal-reset kernel. The sharper projection-only bound (earlier
-phases charged the allocation-level TV, `projectedError`) is the remaining
-§3.3 item.
+in place of the ideal-reset kernel.
+
+The sharper projection-only bound (guide §3.3, the routing-partition projection
+for non-final rounds) is landed as
+`actualProtocol_tv_le_projectedTelescopeBound`: every non-final phase is
+charged at the allocation level, through the NEXT phase's source partition, at
+the actual prefix laws (`actualProjectedCharge`); only the final phase carries
+its full full-order charge.  The proof peels phase 1 by the triangle
+inequality, recurses on the tail at the actual prefix law, and bounds the
+phase-1 difference through the IDEAL tail: `idealPreResetKernel` has rows
+constant on source-allocation fibers, so the ideal tail factors through the
+first phase's source observation, and one Dobrushin contraction (coefficient
+≤ 1) turns the tail difference into the observed allocation TV.
 -/
 
 namespace Shufflemath.FiniteDeck
@@ -549,17 +558,28 @@ theorem actualProtocol_tv_le_telescopeBound
             apply add_le_add h_contract h_bound
         _ = actualTelescopeBound (ph :: rest) (K :: restK) μ := rfl
 
-/-! ### Actual-schedule projection-only charge (§3.3 groundwork)
+/-! ### Actual-schedule projection-only charge (§3.3, routing-partition projection)
 
-The allocation-level charge for the actual schedule and the termwise
-comparison against the coarse full-order charge.  The *summed* sharper bound
-(TV ≤ Σ allocation-level charges) is **not** proved here: the Dobrushin
-contraction through the actual tail yields the full per-phase TV, and
-downgrading it to the allocation-level charge for every phase would require
-the tail protocol to be allocation-determined (the routing-partition
-projection of guide §3.3), which is open.  What is proved is the building
-block `actualProjectedError_le_actualPhaseTV`: each allocation-level charge
-is no larger than its full-order counterpart. -/
+The allocation-level charge for the actual schedule, the termwise comparison
+against the coarse full-order charge, and — the main result of this section —
+the **summed projection-only bound** `actualProtocol_tv_le_projectedTelescopeBound`:
+every NON-final round is charged at the allocation level (observed through the
+NEXT phase's source partition — the routing-partition projection of guide §3.3),
+and only the final round carries the full full-order charge (the guide's
+`δ_final`).  The mechanism: an ideal protocol tail over a nonempty phase list
+factors, as a map on input laws, through the first phase's SOURCE allocation
+observation (`idealProtocolKernel_cons_apply_factor`), because the ideal
+pre-reset kernel's rows are constant on source-allocation fibers; a single
+Dobrushin contraction then bounds the tail difference by the observed
+allocation-level TV (`idealProtocolKernel_cons_tv_le_map_sourceObs`).
+
+Under the chained routing layout (the next phase's source partition IS this
+phase's destination partition, `next.P = ph.Q` with matching indices),
+`actualProjectedCharge ph next K μ` is exactly the phase's
+`LocalPhase.projectedError`: the actual side rewrites by
+`actualPhaseKernel_destAlloc` and the ideal side by
+`kernel_map_obsAlloc_eq_destAllocLaw` (the fiber law is a left inverse of the
+observation). -/
 
 /-- The actual-schedule projection-only charge: the allocation-level TV
 between the actual phase kernel's destination allocation and the ideal
@@ -570,17 +590,34 @@ noncomputable def actualProjectedError (ph : LocalPhase N)
     ((FiniteKernel.apply μ (actualPhaseKernel ph K)).map (obsAlloc ph.Q ph.hQ))
     (LocalPhase.destAllocLaw ph (idealPreResetKernel ph.P ph.hP) μ)
 
-/-- The actual-schedule projected telescope: the sum of the per-phase
-allocation-level projected errors, each evaluated with the ideal prefix law. -/
+/-- The **routing-partition projection charge** of a non-final phase: the
+allocation-level TV between the actual and ideal phase outputs at the shared
+prefix law, observed through the NEXT phase's source partition.  In the chained
+routing layout (`next.P = ph.Q`) this is exactly `LocalPhase.projectedError`. -/
+noncomputable def actualProjectedCharge (ph : LocalPhase N)
+    (next : LocalPhase N) (K : FiniteKernel (Deck N) (Deck N))
+    (μ : Dist (Deck N)) : Rat :=
+  Dist.tv
+    ((FiniteKernel.apply μ (actualPhaseKernel ph K)).map (obsAlloc next.P next.hP))
+    ((FiniteKernel.apply μ
+      (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP))).map
+      (obsAlloc next.P next.hP))
+
+/-- The **projection-only actual-schedule telescope** (guide §3.3): non-final
+phases are charged at the allocation level through the next phase's source
+partition, each evaluated with the ACTUAL prefix law entering it; the final
+phase carries the full full-order charge `actualPhaseTV` (the guide's
+`δ_final` — an empty tail is not allocation-determined). -/
 noncomputable def actualProjectedTelescopeBound
     (phis : List (LocalPhase N))
     (Fs : List (FiniteKernel (Deck N) (Deck N))) (μ : Dist (Deck N)) : Rat :=
   match phis, Fs with
   | [], [] => 0
-  | ph :: rest, K :: restK =>
-      actualProjectedError ph K μ +
-        actualProjectedTelescopeBound rest restK
-          (FiniteKernel.apply μ (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP)))
+  | [ph], [K] => actualPhaseTV ph K μ
+  | ph :: next :: rest, K :: nextK :: restK =>
+      actualProjectedCharge ph next K μ +
+        actualProjectedTelescopeBound (next :: rest) (nextK :: restK)
+          (FiniteKernel.apply μ (actualPhaseKernel ph K))
   | _, _ => 0
 
 /-- The ideal phase kernel, observed through the destination partition, has
@@ -665,5 +702,285 @@ theorem actualProjectedError_le_actualPhaseTV
     (kernel_map_obsAlloc_eq_destAllocLaw ph (idealPreResetKernel ph.P ph.hP) μ).symm
   rw [hid]
   exact Dist.tv_map_contraction _ _ _
+
+/-! ### The routing-partition projection: ideal tails are allocation-determined
+
+The key structural fact behind the summed projection-only bound: the ideal
+pre-reset kernel `H_P = idealPreResetKernel P hP` has rows constant on
+source-allocation fibers (`H_P e` depends on `e` only through
+`obsAlloc P hP e`), so `H_P = comp (deterministic obs) (fiberLaw obs)` and any
+ideal protocol tail over a nonempty phase list factors, as a map on input
+laws, through the first phase's source-allocation observation.  A single
+Dobrushin contraction then bounds the tail's effect on two input laws by the
+TV of their observed allocation laws — the projection step of guide §3.3. -/
+
+/-- The ideal pre-reset kernel is the deterministic source observation followed
+by the uniform fiber law. -/
+theorem idealPreResetKernel_eq_comp_deterministic_fiberLaw
+    {p : Nat} (P : Fin p → Finset (Fin N)) (hP : IsPartition P) :
+    idealPreResetKernel P hP =
+      FiniteKernel.comp (FiniteKernel.deterministic (obsAlloc P hP))
+        (FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP)) := by
+  funext e
+  show FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP)
+      (obsAlloc P hP e) =
+    FiniteKernel.apply (FiniteKernel.deterministic (obsAlloc P hP) e)
+      (FiberDisintegration.fiberLaw (obsAlloc P hP) (obsAlloc_surj P hP))
+  exact (FiniteKernel.apply_pointMass _ _).symm
+
+/-- **Ideal-tail factorization** (routing-partition projection): the ideal
+protocol kernel over a nonempty phase list factors through the first phase's
+source-allocation observation:
+
+`apply μ (protocolKernel (ph₂ :: rest) Ks true)
+  = apply (μ.map (obsAlloc P₂)) (fiberLaw ∘ (cut; observe) ∘ restTail)`.
+
+The head kernel entry is irrelevant in the `true` branch (the ideal pre-reset
+kernel replaces it), which is why the statement quantifies over it. -/
+theorem idealProtocolKernel_cons_apply_factor
+    (ph2 : LocalPhase N) (rest' : List (LocalPhase N))
+    (K2 : FiniteKernel (Deck N) (Deck N))
+    (restK' : List (FiniteKernel (Deck N) (Deck N)))
+    (μ : Dist (Deck N)) :
+    FiniteKernel.apply μ
+        (protocolKernel (ph2 :: rest') (K2 :: restK') true) =
+      FiniteKernel.apply μ
+        (FiniteKernel.comp
+          (FiniteKernel.deterministic (obsAlloc ph2.P ph2.hP))
+          (FiniteKernel.comp
+            (FiberDisintegration.fiberLaw (obsAlloc ph2.P ph2.hP)
+              (obsAlloc_surj ph2.P ph2.hP))
+            (FiniteKernel.comp
+              (FiniteKernel.comp
+                (FiniteKernel.deterministic (LocalPhase.destMap ph2))
+                (FiberDisintegration.fiberLaw (obsAlloc ph2.Q ph2.hQ)
+                  (obsAlloc_surj ph2.Q ph2.hQ)))
+              (protocolKernel rest' restK' true)))) := by
+  -- The `true` branch ignores the head kernel entry.
+  have hhead : protocolKernel (ph2 :: rest') (K2 :: restK') true =
+      protocolKernel (ph2 :: rest')
+        (idealPreResetKernel ph2.P ph2.hP :: restK') true := by
+    simp only [protocolKernel]
+  rw [hhead]
+  simp only [protocolKernel]
+  -- LocalPhase.kernel ph₂ H = comp H (comp (det destMap) fiber_dest), and
+  -- H = comp (det obs_src) fiber_src.
+  have hlk :
+      LocalPhase.kernel ph2 (idealPreResetKernel ph2.P ph2.hP) =
+        FiniteKernel.comp
+          (FiniteKernel.comp
+            (FiniteKernel.deterministic (obsAlloc ph2.P ph2.hP))
+            (FiberDisintegration.fiberLaw (obsAlloc ph2.P ph2.hP)
+              (obsAlloc_surj ph2.P ph2.hP)))
+          (FiniteKernel.comp
+            (FiniteKernel.deterministic (LocalPhase.destMap ph2))
+            (FiberDisintegration.fiberLaw (obsAlloc ph2.Q ph2.hQ)
+              (obsAlloc_surj ph2.Q ph2.hQ))) := by
+    show FiniteKernel.comp (idealPreResetKernel ph2.P ph2.hP)
+        (FiniteKernel.comp
+          (FiniteKernel.deterministic (LocalPhase.destMap ph2))
+          (FiberDisintegration.fiberLaw (obsAlloc ph2.Q ph2.hQ)
+            (obsAlloc_surj ph2.Q ph2.hQ))) = _
+    rw [idealPreResetKernel_eq_comp_deterministic_fiberLaw]
+  rw [hlk, FiniteKernel.comp_assoc, FiniteKernel.comp_assoc]
+
+/-- **Ideal-tail contraction to the source observation**: the TV between two
+ideal protocol tails over a nonempty phase list is at most the TV of the two
+input laws observed through the FIRST phase's source partition. -/
+theorem idealProtocolKernel_cons_tv_le_map_sourceObs
+    (ph2 : LocalPhase N) (rest' : List (LocalPhase N))
+    (K2 : FiniteKernel (Deck N) (Deck N))
+    (restK' : List (FiniteKernel (Deck N) (Deck N)))
+    (μ ν : Dist (Deck N)) :
+    Dist.tv (FiniteKernel.apply μ (protocolKernel (ph2 :: rest') (K2 :: restK') true))
+      (FiniteKernel.apply ν (protocolKernel (ph2 :: rest') (K2 :: restK') true))
+    ≤ Dist.tv (μ.map (obsAlloc ph2.P ph2.hP)) (ν.map (obsAlloc ph2.P ph2.hP)) := by
+  classical
+  haveI : Nonempty (Allocation N ph2.p (fun i => (ph2.P i).card)) :=
+    Allocation.nonemptyOfPartition ph2.P ph2.hP
+  -- The factorized tail kernel, on the source-allocation carrier.
+  set Fk : FiniteKernel (Allocation N ph2.p (fun i => (ph2.P i).card)) (Deck N) :=
+    FiniteKernel.comp
+      (FiberDisintegration.fiberLaw (obsAlloc ph2.P ph2.hP)
+        (obsAlloc_surj ph2.P ph2.hP))
+      (FiniteKernel.comp
+        (FiniteKernel.comp
+          (FiniteKernel.deterministic (LocalPhase.destMap ph2))
+          (FiberDisintegration.fiberLaw (obsAlloc ph2.Q ph2.hQ)
+            (obsAlloc_surj ph2.Q ph2.hQ)))
+        (protocolKernel rest' restK' true)) with hFk_def
+  have hfac (lam : Dist (Deck N)) :
+      FiniteKernel.apply lam (protocolKernel (ph2 :: rest') (K2 :: restK') true) =
+        FiniteKernel.apply (lam.map (obsAlloc ph2.P ph2.hP)) Fk := by
+    rw [idealProtocolKernel_cons_apply_factor,
+        (FiniteKernel.apply_comp lam _ _).symm,
+        FiniteKernel.apply_deterministic_eq_map, ← hFk_def]
+  rw [hfac μ, hfac ν]
+  have hcon := Dobrushin.dobrushin_contraction Fk
+    (μ.map (obsAlloc ph2.P ph2.hP)) (ν.map (obsAlloc ph2.P ph2.hP))
+  have h1 := Dobrushin.dobrushinCoeff_le_one Fk
+  have h2 : 0 ≤ Dist.tv (μ.map (obsAlloc ph2.P ph2.hP))
+      (ν.map (obsAlloc ph2.P ph2.hP)) := Dist.tv_nonneg _ _
+  calc Dist.tv (FiniteKernel.apply (μ.map (obsAlloc ph2.P ph2.hP)) Fk)
+        (FiniteKernel.apply (ν.map (obsAlloc ph2.P ph2.hP)) Fk)
+      ≤ Dobrushin.dobrushinCoeff Fk *
+          Dist.tv (μ.map (obsAlloc ph2.P ph2.hP))
+            (ν.map (obsAlloc ph2.P ph2.hP)) := hcon
+    _ ≤ 1 * Dist.tv (μ.map (obsAlloc ph2.P ph2.hP))
+          (ν.map (obsAlloc ph2.P ph2.hP)) :=
+        mul_le_mul_of_nonneg_right h1 h2
+    _ = Dist.tv (μ.map (obsAlloc ph2.P ph2.hP))
+          (ν.map (obsAlloc ph2.P ph2.hP)) := by ring
+
+/-- **The projection-only actual-schedule telescope** (guide §3.3, the
+routing-partition projection for non-final rounds): the TV between the actual
+finite protocol and the ideal reference is at most the sum of the per-phase
+routing-partition projection charges (allocation-level, through the next
+phase's source partition, at the actual prefix laws) plus the final phase's
+full full-order charge.  Every non-final round is charged at the allocation
+level; only `δ_final` is charged at full order. -/
+theorem actualProtocol_tv_le_projectedTelescopeBound
+    (phis : List (LocalPhase N)) (Fs : List (FiniteKernel (Deck N) (Deck N)))
+    (μ : Dist (Deck N)) (hlen : phis.length = Fs.length) :
+    Dist.tv (FiniteKernel.apply μ (actualProtocolKernel phis Fs))
+      (FiniteKernel.apply μ (idealProtocolKernel phis Fs))
+      ≤ actualProjectedTelescopeBound phis Fs μ := by
+  classical
+  induction phis generalizing Fs μ with
+  | nil =>
+    cases Fs with
+    | nil =>
+      simp [actualProtocolKernel, idealProtocolKernel, protocolKernel,
+        actualProjectedTelescopeBound]
+    | cons x xs =>
+      simp only [List.length_cons, List.length_nil] at hlen
+      omega
+  | cons ph rest ih =>
+    cases Fs with
+    | nil =>
+      simp only [List.length_cons, List.length_nil] at hlen
+      omega
+    | cons K restK =>
+      have hlen' : rest.length = restK.length := by
+        have h := hlen
+        simp only [List.length_cons] at h
+        omega
+      cases restK with
+      | nil =>
+        -- Single phase: the empty tail is not allocation-determined, so the
+        -- bound charges the full full-order TV.
+        cases rest with
+        | nil =>
+          -- `apply μ (comp A identity) = apply μ A` needs the rewrite lemmas
+          -- (not definitional), so expose the comp by iota first.
+          have h1 : FiniteKernel.apply μ (actualProtocolKernel [ph] [K]) =
+              FiniteKernel.apply μ (actualPhaseKernel ph K) := by
+            show FiniteKernel.apply μ
+                (FiniteKernel.comp (actualPhaseKernel ph K) FiniteKernel.identity) =
+              FiniteKernel.apply μ (actualPhaseKernel ph K)
+            rw [(FiniteKernel.apply_comp _ _ _).symm,
+              FiniteKernel.apply_id_left]
+          have h2 : FiniteKernel.apply μ (idealProtocolKernel [ph] [K]) =
+              FiniteKernel.apply μ
+                (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP)) := by
+            show FiniteKernel.apply μ
+                (FiniteKernel.comp
+                  (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP))
+                  FiniteKernel.identity)
+              = FiniteKernel.apply μ
+                (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP))
+            rw [(FiniteKernel.apply_comp _ _ _).symm,
+              FiniteKernel.apply_id_left]
+          rw [h1, h2]
+          exact le_of_eq rfl
+        | cons ph2 rest2 =>
+          simp only [List.length_cons, List.length_nil] at hlen'
+          omega
+      | cons nextK restK' =>
+        -- Two or more phases: peel phase 1 at the projection level.
+        cases rest with
+        | nil =>
+          simp only [List.length_cons, List.length_nil] at hlen'
+          omega
+        | cons ph2 rest' =>
+          have hlen'' : (ph2 :: rest').length = (nextK :: restK').length := by
+            have h := hlen'
+            simp only [List.length_cons] at h
+            omega
+          -- Prefix laws after phase 1 (actual and ideal).
+          set ν1 : Dist (Deck N) :=
+            FiniteKernel.apply μ (actualPhaseKernel ph K) with hν1
+          set ν2 : Dist (Deck N) :=
+            FiniteKernel.apply μ
+              (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP)) with hν2
+          -- The actual protocol = prefix law ν₁ composed with the actual tail.
+          have hA : FiniteKernel.apply μ
+              (actualProtocolKernel (ph :: ph2 :: rest') (K :: nextK :: restK')) =
+              FiniteKernel.apply ν1
+                (actualProtocolKernel (ph2 :: rest') (nextK :: restK')) := by
+            rw [actualProtocol_apply_cons]
+          -- The ideal protocol = prefix law ν₂ composed with the ideal tail.
+          have hI : FiniteKernel.apply μ
+              (idealProtocolKernel (ph :: ph2 :: rest') (K :: nextK :: restK')) =
+              FiniteKernel.apply ν2
+                (protocolKernel (ph2 :: rest') (nextK :: restK') true) :=
+            (FiniteKernel.apply_comp μ
+              (LocalPhase.kernel ph (idealPreResetKernel ph.P ph.hP))
+              (protocolKernel (ph2 :: rest') (nextK :: restK') true)).symm
+          -- Triangle through the mixed middle law.
+          have h_tri := Dist.tv_triangle
+            (FiniteKernel.apply ν1
+              (actualProtocolKernel (ph2 :: rest') (nextK :: restK')))
+            (FiniteKernel.apply ν1
+              (protocolKernel (ph2 :: rest') (nextK :: restK') true))
+            (FiniteKernel.apply ν2
+              (protocolKernel (ph2 :: rest') (nextK :: restK') true))
+          -- Term 1: the tail difference at the shared ACTUAL prefix law ν₁.
+          have h_tail := ih (nextK :: restK') ν1 hlen''
+          -- Term 2: the phase-1 difference contracts to the source-observation
+          -- TV — the routing-partition projection charge.
+          have h_charge := idealProtocolKernel_cons_tv_le_map_sourceObs
+            ph2 rest' nextK restK' ν1 ν2
+          have h_charge_obs : Dist.tv
+              (ν1.map (obsAlloc ph2.P ph2.hP))
+              (ν2.map (obsAlloc ph2.P ph2.hP))
+              = actualProjectedCharge ph ph2 K μ := by
+            simp only [actualProjectedCharge, ← hν1, ← hν2]
+          have h_charge_le : Dist.tv
+              (FiniteKernel.apply ν1
+                (protocolKernel (ph2 :: rest') (nextK :: restK') true))
+              (FiniteKernel.apply ν2
+                (protocolKernel (ph2 :: rest') (nextK :: restK') true))
+              ≤ actualProjectedCharge ph ph2 K μ := by
+            rw [← h_charge_obs]
+            exact h_charge
+          rw [hA, hI]
+          calc Dist.tv
+                (FiniteKernel.apply ν1
+                  (actualProtocolKernel (ph2 :: rest') (nextK :: restK')))
+                (FiniteKernel.apply ν2
+                  (protocolKernel (ph2 :: rest') (nextK :: restK') true))
+              ≤ Dist.tv
+                  (FiniteKernel.apply ν1
+                    (actualProtocolKernel (ph2 :: rest') (nextK :: restK')))
+                  (FiniteKernel.apply ν1
+                    (protocolKernel (ph2 :: rest') (nextK :: restK') true))
+                + Dist.tv
+                  (FiniteKernel.apply ν1
+                    (protocolKernel (ph2 :: rest') (nextK :: restK') true))
+                  (FiniteKernel.apply ν2
+                    (protocolKernel (ph2 :: rest') (nextK :: restK') true)) := h_tri
+            _ ≤ actualProjectedTelescopeBound (ph2 :: rest') (nextK :: restK') ν1
+                  + actualProjectedCharge ph ph2 K μ :=
+                add_le_add h_tail h_charge_le
+            _ = actualProjectedTelescopeBound
+                  (ph :: ph2 :: rest') (K :: nextK :: restK') μ := by
+              show actualProjectedTelescopeBound (ph2 :: rest') (nextK :: restK') ν1
+                  + actualProjectedCharge ph ph2 K μ
+                = actualProjectedCharge ph ph2 K μ
+                  + actualProjectedTelescopeBound (ph2 :: rest') (nextK :: restK')
+                    (FiniteKernel.apply μ (actualPhaseKernel ph K))
+              rw [← hν1]
+              exact add_comm _ _
 
 end Shufflemath.FiniteDeck
