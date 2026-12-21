@@ -2136,3 +2136,58 @@ sectors / (n-1) constant / high-degree tail of increment 3.
 numeric projection-charge computation for the certified N=500 routing plan (does
 the allocation-level charge beat d_s(r)?); (2) structural proof of the residual
 telescope; either moves the certified U toward the 4156–4396 s conjectural band.**
+
+## 2026-12-21 — A2 priority 3 lever 2 (numeric half): routing-partition projection charges MEASURED for the first time — membership TV decays 0.10–0.39/round, drops below d_s(r) by rounds 3–4, and once within-pile mixing catches up the residual TV is ENTIRELY membership-level
+
+**Task:** test the review's lever-2 estimate that "earlier rounds need only the
+projection onto the routing partition (which cards go to which cell), whose TV is
+at most d_s(r) and likely far smaller" — the numeric half of the projection-only
+telescope proved in Lean earlier today (`actualProtocol_tv_le_projectedTelescopeBound`).
+
+**Probe** (/tmp script, exact integer masses, `measure_overlap_tv` semantics —
+riffles preserve pile spans as sets; the fixed-table route moves cards between
+spans): per round t, push the exact deck law through the card→pile membership map
+and compute TV against the uniform-membership reference (each of the
+n!/∏s_i! membership tuples equally likely).  Instances (8,2,3), (8,2,4), (9,3,3),
+(9,3,4); 4 rounds each; full-TV trajectory reproduces the 89343a6 decay check
+exactly (same oracle semantics).  Results (mem = membership TV, d = d_s(r)):
+
+| instance | d_s(r) | round 1 mem/d | round 2 mem/d | round 3 mem/d | round 4 mem/d | mem decay ratios |
+|---|---|---|---|---|---|---|
+| (8,2,3) | 1.445e-1 | 3.36 | 0.596 | 0.147 | 0.0501 | 0.177/0.247/0.340 |
+| (8,2,4) | 7.275e-2 | 6.68 | 0.700 | 0.209 | 0.0298 | 0.105/0.299/0.142 |
+| (9,3,3) | 6.771e-2 | 12.9 | 3.57 | 1.20 | 0.467 | 0.278/0.336/0.389 |
+| (9,3,4) | 3.255e-2 | 26.8 | 5.90 | 2.07 | 0.657 | 0.220/0.351/0.318 |
+
+**Findings.** (1) Data processing verified: mem_TV ≤ full_TV at every round of
+every instance.  (2) **Round 1 is a transient**: mem_TV ≈ full_TV and 3–27× LARGER
+than d_s(r) — the estimate "projection TV ≤ d_s(r)" does NOT hold at round 1
+(round-1 membership reflects the global non-uniformity of the ordered start deck,
+not the per-pile riffle bias); round 1 is the chain term's (n-1)γ^R territory, not
+the residual's.  (3) **From round 2 on, membership TV decays 0.10–0.39 per round**
+and falls below d_s(r) by rounds 3–4 (instance-dependent).  (4) **Striking
+identity**: at (8,2,4) round 3, full_TV = mem_TV EXACTLY (5.0962e-2) — the
+within-span law is conditionally uniform, so the residual TV is entirely at the
+routing-partition level.  At (8,2,3) round 3 and (9,3,3) round 4, full and mem are
+within 5% of each other.  Once within-pile mixing catches up, the residual is
+membership-driven — precisely the regime the projection-only telescope charges at
+the allocation level.
+
+**Caveats.** Small instances (n ≤ 9), 4 rounds — transient-dominated; the probe
+measures projection-vs-UNIFORM (the exclusion side), not the Lean charge's
+actual-vs-ideal comparison at the shared actual prefix law (the structural bound
+charge ≤ prefix-membership discrepancy ≤ full TV still dominates it); N=500
+membership supports are astronomical, so the headline instance needs bound
+arguments, not exact computation.
+
+**Status: NOT COMPLETE.  Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482]/[33, 296]; N=52
+[15, 269]/[15, 434]; N=100 [—, 305]/[—, 482]; N=6 [9,24]/[9,33]; N≤4 OPTIMAL.
+The projection telescope is proved (structural) and its charges measured
+(supportive, small instances).  Next: (1) bound the N=500 membership charges
+rigorously (does the membership decay persist at scale?  — pair with the residual
+telescope R_{j+1} ≤ γR_j + δ, empirically supported per 89343a6); (2) wire the
+membership-level residual into the increment-3 assembly (flat R·p·d_s(r) →
+membership charges for rounds 1..R-1 + d_s(r) final) and re-estimate the
+certified-U route toward the 4156–4396 s conjectural band; (3) cluster-regime
+ρ_k ≤ (c/√s)^k (A2 research core).**
