@@ -1,7 +1,8 @@
 # Labeled-sector isotypic decomposition: the shape⊎fiber accounting law (2026-12-22)
 
-**Status: data-backed structural law (k=4,5 at (p,s)=(3,6)); general-k proof is
-the A2 research core (review priority 2).**
+**Status: fiber mechanism CONSTRUCTED (pair-collision modes, theorem below,
+verified to n=625); rate dominance and the extras' fiber content remain the
+A2 research core (review priority 2).**
 
 ## The object the certificate needs
 
@@ -65,9 +66,63 @@ k=5: 1+10+10+10+5+4+1 = 41 ✓; fiber 9+9+10+4+4+200 = 236 = 243−1−6 ✓.
    λ₂ at every verified degree (rate dominance, ledger), and its multiplicity
    C(k,2) is now DECOMPOSED: one shape mode + C(k,2)−1 fiber modes. The
    fiber modes are the S_k-isotypic content invisible to the shape quotient;
-   a general-k proof must construct them (candidate mechanism: pair-collision
-   modes, one per card pair, from the 2-card marginal chain — the ledger's
-   degree-2 sector theorem is the k=2 case).
+   **the construction is now a theorem (next section)** — pair-collision
+   indicators, one per card pair.
+
+## The fiber mechanism: pair-collision modes (THEOREM, verified 2026-12-22)
+
+Deck split into p uniform piles of s cards, s = pm; M_lab the labeled k-card
+membership chain on ordered pile k-tuples (k ≤ s). For each pair {a,b} ⊆ [k]
+let v_{ab}(τ) = 1[τ_a = τ_b]. Then, with
+
+- **λ₂ = −m(p−1) / (s(s−1))**,  **c = m/s**,  **β = c/(1−λ₂) = m(s−1) / (s(s−1) + m(p−1))**:
+
+1. **M_lab v_{ab} = λ₂ v_{ab} + c·1** exactly, for every τ and every pair.
+2. **f_{ab} := v_{ab} − β·1** is an exact eigenvector: M_lab f_{ab} = λ₂ f_{ab}.
+3. **dim ker(M_lab − λ₂ I) = C(k,2)** and {f_{ab}} is a basis of it.
+
+**Proof of 1 (three lines).** Case τ_a = τ_b: the two cards form ONE group of
+size 2 in their source pile; the source pile sends exactly m cards to each
+destination pile, so P(both cards → pile w) = m(m−1)/(s(s−1)); summing over
+the p destinations gives p·m(m−1)/(s(s−1)). Case τ_a ≠ τ_b: two independent
+size-1 groups, P(a→u)·P(b→u) = (m/s)², summed over p: p·m²/s² = m/s (using
+s = pm). The difference of the two case values is
+p·m(m−1)/(s(s−1)) − m/s = m[pm − p − s + 1]/(s(s−1)) = m(1−p)/(s(s−1)) = λ₂.
+∎ (2) follows since M(v − β1) = λ₂v + c1 − β1 = λ₂(v − β1) ⟺ β = c/(1−λ₂).
+(3) is the computational content: the eigenspace is exactly the pair span, no
+extra λ₂ modes.
+
+**Verification (exact Fractions, 2026-12-22).** Formula (1)+(2) holds at all
+seven instances tested, including headline-scale:
+
+| (p,s,k) | n | λ₂ | c | β | formula+eigen | dim ker = C(k,2) |
+|---|---|---|---|---|---|---|
+| (3,6,3) | 27 | −2/15 | 1/3 | 5/17 | ✓ | ✓ (3) |
+| (3,6,4) | 81 | −2/15 | 1/3 | 5/17 | ✓ | ✓ (6) |
+| (3,6,5) | 243 | −2/15 | 1/3 | 5/17 | ✓ | ✓ (10) |
+| (2,8,4) | 16 | −1/14 | 1/2 | 7/15 | ✓ | ✓ (6) |
+| (2,6,5) | 32 | −1/10 | 1/2 | 5/11 | ✓ | ✓ (10) |
+| (5,10,3) | 125 | −4/45 | 1/5 | 9/49 | ✓ | ✓ (3) |
+| (5,10,4) | 625 | −4/45 | 1/5 | 9/49 | ✓ | (kernel O(n³) infeasible; formula exact) |
+
+λ₂ = −2/15 at (3,6) matches the ledger's shape-chain value exactly — the
+pair modes are consistent with the universal factor (x−λ₂) of χ_k.
+
+**Isotypic accounting falls out.** The symmetric combination
+Σ_{a<b} f_{ab} = (#colliding pairs) − C(k,2)β is S_k-invariant, hence a
+function of shape only (it depends on τ only through the pile-occupancy
+counts n_u(τ)) — it IS the pullback of the shape λ₂ mode. The quotient
+span{f_{ab}}/⟨sym⟩ has dimension C(k,2)−1: **the ledger's fiber multiplicity
+C(k,2)−1 is now constructed, not merely counted.**
+
+**r₃ sector (bonus, (3,6) k=4,5 — both verified).** The r₃ eigenspace has
+dim C(k,3) (4 at k=4, 10 at k=5) and **every r₃ eigenvector lies in the span
+of the triple-collision indicators w_{abc} = 1[τ_a=τ_b=τ_c], the pair
+indicators v_{ab}, and 1** (11 functions at k=4, 21 at k=5; exact projection
+residuals zero). So the r₃ sector is also constructive (triangular: collision
+indicators span an M-invariant flag containing the r₃ modes). The general r₃
+fiber construction should follow the same pattern: w-modes modulo the lower
+flag.
 
 ## Why this matters for the research core
 
@@ -77,10 +132,14 @@ law above is the STRUCTURAL skeleton it must prove:
 - **Step 1 (shape side, DONE up to k=12):** χ_k = (x−1)(x−λ₂)(x−r₃)Q_k,
   ladder Q_{k−1}|Q_k with the proved removal-kernel mechanism (e987d03),
   ρ_k = top root of R_k = Q_k/Q_{k−1} certified to k=12 (fast path, 38 s).
-- **Step 2 (fiber side, NEW target):** construct the C(k,2)−1 fiber λ₂ modes
-  and bound the remaining fiber spectrum. The degree-2 sector theorem
-  (antisymmetric kernel, rank 2, hand proof) is the template; the general
-  construction should ride the removal-kernel exchangeability argument.
+- **Step 2 (fiber side, λ₂ sector DONE — pair-collision modes above):** the
+  C(k,2)−1 fiber λ₂ modes are constructed in closed form for every k (the
+  theorem's f_{ab}), and the r₃ sector is contained in the collision-indicator
+  flag at (3,6) k=4,5. REMAINING: (a) rate dominance — prove no eigenvalue of
+  M_lab exceeds |λ₂| outside the trivial sector (empirical k≤5 small-p, ledger;
+  structural proof open — this is the actual bottleneck now); (b) the extras
+  (λ₂²/2, 1/25, −1/225, ...) fiber content; (c) general r₃ fiber basis beyond
+  the (3,6) flag observation.
 - **Step 3 (assembly):** C(k,2)-fold λ₂ multiplicity vs the (n−1) constant —
   resolved in order via TV ≤ √χ²; exact constant tracking still open.
 
@@ -102,5 +161,29 @@ for k in (4,5):
     print(k, _char_poly(mat))   # DESCENDING coefficients
 "
 ```
+
+Pair-mode theorem check (exact; formula part is O(n²) per pair, kernel-dim
+part is O(n³) — feasible to n≈243, infeasible at n=625):
+
+```
+python3 -c "
+from fractions import Fraction as F
+from itertools import product, combinations
+from l2_overlap_chain import labeled_k_chain
+s,p,k = 6,3,4; m = s//p
+M = labeled_k_chain((s,)*p, [[m]*p for _ in range(p)], k)
+states = list(product(range(p), repeat=k)); n = len(M)
+lam2 = -F(m*(p-1), s*(s-1)); c = F(m, s); beta = c/(1-lam2)
+for a,b in combinations(range(k),2):
+    v = [F(1 if t[a]==t[b] else 0) for t in states]
+    Mv = [sum(M[i][j]*v[j] for j in range(n)) for i in range(n)]
+    assert Mv == [lam2*v[i]+c for i in range(n)]          # theorem (1)
+    f = [v[i]-beta for i in range(n)]
+    Mf = [sum(M[i][j]*f[j] for j in range(n)) for i in range(n)]
+    assert all(Mf[i]==lam2*f[i] for i in range(n))        # theorem (2)
+print('pair modes OK')
+"
+```
+
 (Labeled spectra: ledger entries 2026-12-21, "complete spectra" section;
 rank sequences and rate formulas therein.)

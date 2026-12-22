@@ -2895,3 +2895,51 @@ labeled-sector/cluster-regime theorem (research core, now with the feasibility
 boundary mapped); (2) k=13 data build + fast certification (the wall is broken,
 the data-only extension path is open); (3) Lean Legs 1–2; (4) (n−1) constant
 assembly; (5) B2 rate lower bound (untouched).**
+
+## 2026-12-22 — Fiber mechanism CONSTRUCTED: pair-collision modes are exact λ₂ eigenfunctions in closed form (theorem + 7-instance verification to n=625); λ₂ eigenspace = pair span exactly (dim C(k,2), n≤243); r₃ eigenspace ⊆ collision-indicator flag at (3,6) k=4,5
+
+**The theorem.** Deck split into p uniform piles of s cards (s = pm); M_lab the
+labeled k-card membership chain on ordered pile k-tuples (k ≤ s). For each pair
+{a,b} ⊆ [k], v_{ab}(τ) = 1[τ_a = τ_b]. Then with λ₂ = −m(p−1)/(s(s−1)),
+c = m/s, β = c/(1−λ₂) = m(s−1)/(s(s−1)+m(p−1)):
+(1) M_lab v_{ab} = λ₂ v_{ab} + c·1 exactly; (2) f_{ab} = v_{ab} − β·1 is an
+exact λ₂ eigenvector; (3) dim ker(M_lab − λ₂ I) = C(k,2), {f_{ab}} a basis.
+**Proof of (1), three lines:** τ_a = τ_b → one group of 2 from the source pile,
+m cards per destination → P(both→w) = m(m−1)/(s(s−1)), summed over p
+destinations: p·m(m−1)/(s(s−1)); τ_a ≠ τ_b → two independent size-1 groups:
+p·(m/s)² = m/s. Difference = m(1−p)/(s(s−1)) = λ₂ (pm = s). ∎
+
+**Verification (exact Fractions).** Formula (1)+(2) at SEVEN instances including
+headline scale: (3,6) k=3,4,5 (n=27,81,243; λ₂=−2/15, c=1/3, β=5/17); (2,8)
+k=4 (n=16; −1/14, 1/2, 7/15); (2,6) k=5 (n=32; −1/10, 1/2, 5/11); (5,10) k=3,4
+(n=125,625; −4/45, 1/5, 9/49). λ₂ = −2/15 at (3,6) matches the shape-chain
+universal-factor value exactly. Kernel dimension = C(k,2) verified at n = 16,
+27, 32, 81, 125, 243 (O(n³) Fraction elimination; n=625 kernel infeasible,
+formula exact there).
+
+**Isotypic accounting now CONSTRUCTED, not counted.** Σ_{a<b} f_{ab} =
+(#colliding pairs) − C(k,2)β is S_k-invariant → a function of shape only →
+the pullback of the shape λ₂ mode; the quotient span{f}/⟨sym⟩ has dimension
+C(k,2)−1 = the ledger's fiber multiplicity law. The "candidate mechanism" of
+the 2026-12-22 isotypic note is now a theorem.
+
+**r₃ sector (bonus).** At (3,6) k=4,5: dim ker(M_lab − r₃ I) = C(k,3) (4, 10)
+and EVERY r₃ eigenvector lies in the span of {w_{abc} = 1[τ_a=τ_b=τ_c], v_{ab},
+1} (11 and 21 functions; exact zero projection residuals). Collision indicators
+span an M-invariant flag containing the r₃ modes — the general r₃ fiber basis
+should follow: w-modes modulo the lower flag.
+
+**What remains (the actual bottleneck).** (a) RATE DOMINANCE: prove no
+eigenvalue of M_lab exceeds |λ₂| outside the trivial sector — empirical k≤5
+small-p, structural proof open; (b) extras' fiber content (λ₂²/2, 1/25,
+−1/225 — no general formula, ledger); (c) general-k r₃ fiber basis. Proof
+details + reproduction snippet: docs/planning/proof-strategies/
+2026-12-22-labeled-isotypic-decomposition.md (updated this entry).
+
+**Status: NOT COMPLETE. Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482]/[33, 296]; N=52
+[15, 269]/[15, 434]; N=100 [—, 305]/[—, 482]; N=6 [9,24]/[9,33]; N≤4 OPTIMAL.**
+Chain term (n−1)γ^R sole conjectural gap. Next: (1) rate-dominance structural
+proof (the bottleneck the pair modes feed into); (2) k=13 data build + fast
+certification (in flight, background job); (3) Lean Legs 1–2; (4) (n−1)
+constant assembly; (5) B2 rate lower bound (untouched).**
