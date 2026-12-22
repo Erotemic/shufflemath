@@ -267,5 +267,48 @@ class TestStructuralLaws(unittest.TestCase):
         self.assertEqual(r2_6, 32, ("p2", 6))
 
 
+class TestNewCardSectorDecomposition(unittest.TestCase):
+    """Projective-family inductive skeleton (research core, Route B).
+
+    The forgetful map F_k: [p]^k -> [p]^{k-1} gives the EXACT intertwining
+    M_k F_k* = F_k* M_{k-1} with F_k* a Hilbert isometry, so spec(M_{k-1})
+    embeds in spec(M_k) and the new-card sector S_k = {f : E[f | tau_1..
+    tau_{k-1}] = 0} splits off orthogonally:
+    spec(M_k) = spec(M_{k-1}) disjoint-union spec(M_k|S_k).  Pinned here:
+    the nonzero char poly divides exactly, the sector dimension equals the
+    rank gap, and the sector carries lam2 with multiplicity EXACTLY k-1 --
+    the pair modes f_{ak} = v_{ak} - beta involving card k
+    (C(k,2) - C(k-1,2) = k-1).  The extras are rate-dominated (pinned in
+    TestStructuralLaws.test_rate_dominance_all_pinned).  Extends the
+    isotypic-decomposition note's (3,6) k=4,5 sector checks; the (2,6) k=5
+    instance is new (not pinned elsewhere)."""
+
+    CASES = [((8, 8), 4), ((6, 6, 6), 3), ((6, 6), 5), ((8, 8), 5)]
+
+    def test_projective_divisibility_and_sector_lam2(self):
+        for sizes, k in self.CASES:
+            with self.subTest(sizes=sizes, k=k):
+                cp_k, r_k = nz_poly(sizes, k)
+                cp_km1, r_km1 = nz_poly(sizes, k - 1)
+                lam2 = lam2_of(sizes)
+                # projective family: the (k-1)-chain spectrum embeds in the
+                # k-chain spectrum, so the nonzero char poly divides exactly
+                q, rem = L._divpoly_exact(cp_k, cp_km1)
+                self.assertTrue(all(x == 0 for x in rem),
+                                (sizes, k, "chi_{k-1} divides chi_k"))
+                # sector dimension = rank gap
+                self.assertEqual(len(q) - 1, r_k - r_km1,
+                                 (sizes, k, "sector dim = rank gap"))
+                # lam2 multiplicity in the sector is exactly k-1
+                _, rem_k1 = L._divpoly_exact(
+                    q, L._poly_pow_x_minus_r(lam2, k - 1))
+                self.assertTrue(all(x == 0 for x in rem_k1),
+                                (sizes, k, "sector lam2 mult >= k-1"))
+                _, rem_k = L._divpoly_exact(
+                    q, L._poly_pow_x_minus_r(lam2, k))
+                self.assertTrue(any(x != 0 for x in rem_k),
+                                (sizes, k, "sector lam2 mult < k"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -3375,3 +3375,32 @@ item 2′); (4) A2 growth law on the new-card quotient (cumulant/Schur, open
 item 3); (5) A2 residual telescope structural proof + N=500 projection-charge
 bound (review priority 3 — the N=500 U-route); (6) B1 per-card support bound
 Lean formalization; (7) B2 rate lower bound.
+
+## 2026-12-22 (addendum 9) — New-card-sector DECOMPOSITION pinned as a test: projective family χ(M_{k−1}) | χ(M_k) + sector λ₂ multiplicity EXACTLY k−1, verified at (2,8) k=4, (3,6) k=3, (2,6) k=5 (new), (2,8) k=5. The research core's Route-B inductive skeleton now has test coverage
+
+**What landed.** `tests/test_labeled_spectrum.py::TestNewCardSectorDecomposition` pins the Route-B inductive skeleton exactly (via the `nz_poly` rank-trick char poly, exact rational division, no float):
+
+- **Projective-family divisibility:** the (k−1)-chain nonzero char poly divides the k-chain's — spec(M_{k−1}) embeds in spec(M_k) through the forgetful-map isometry (M_k F_k* = F_k* M_{k−1}).
+- **Sector dimension = rank gap** (deg Q_S = rank_k − rank_{k−1}).
+- **The new-card sector Q_S = χ_k/χ_{k−1} carries λ₂ = −(s−m)/(s(s−1)) with multiplicity EXACTLY k−1** — the pair modes f_{ak} = v_{ak} − β involving card k (C(k,2) − C(k−1,2) = k−1) — and not k.
+
+Instances: (2,8) k=4, (3,6) k=3, (2,6) k=5, (2,8) k=5. An independent exact probe (`labeled_k_chain` + full Fraction char poly) confirmed the same bound spec(M_k|S_k) ⊆ [−|λ₂|,|λ₂|] at all three probed instances with the extras' max modulus strictly below |λ₂| (at (3,6) k=3 the extras max is exactly r₃ = 1/45, the triple mode). Full suite: 14 tests OK (118 s).
+
+**Why it matters.** The research core (review priority 2) is rate dominance: every non-trivial eigenvalue of M_lab satisfies |μ| ≤ |λ₂|. Route B reduces it inductively to the new-card-sector bound spec(M_k|S_k) ⊆ [−|λ₂|,|λ₂|]. The sector λ₂-multiplicity-k−1 law is the backbone of that induction — the "top of S_k is the k pair modes, everything else faster" claim. It was previously only discussed in the isotypic-decomposition note ((3,6) k=4,5); it is now pinned across four instances including a fresh one. The full spectra, C(k,2) multiplicity law and rate dominance were already pinned (TestK2..K6, TestStructuralLaws); this adds the sector refinement the induction actually consumes.
+
+**Impact on the U route.** No certified interval moves — structural A2 work. It strengthens the evidence base for the rate-dominance proof. The remaining open structural content is that the sector's EXTRAS are rate-dominated in general (the variational / negative-correlation inequality, Route A) — not the λ₂ top, which is now constructed and pinned.
+
+**Status: NOT COMPLETE.** Certified intervals unchanged: N=500 ε=1/1000
+[330, 230496] s ≈ 698x; ε=1/100 [330, 190476] s ≈ 577x; N=1000 [1260,
+1705276] s / [1260, 1417156] s; N=503 cap=47 (size_dependent) [6713/10,
+425616.48] s / [6713/10, 514248.813] s; N=99 [33, 482] / [33, 296]; N=52
+[15, 269] / [15, 434]; N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33];
+N≤4 OPTIMAL. Next: (1) Q₁₄ build in flight — record c₁₄ (even-subsequence
+discriminator); (2) (2,8) k=6 S_6 sector job in flight (full spectrum already
+pinned: rank 32, {λ₂¹⁵, (9/490)¹⁵, (−1/98)¹}; sector λ₂ mult 5 = k−1
+derivable); (3) structural rate-dominance proof (sector-extras
+negative-correlation inequality, Route A) — the genuine bottleneck; (4) Lean
+formalization of the intertwining + projective family; (5) A2 growth law on
+the new-card quotient (cumulant/Schur); (6) A2 residual telescope + N=500
+projection-charge bound (review priority 3 — the N=500 U-route); (7) B1
+per-card support bound Lean formalization; (8) B2 rate lower bound.
