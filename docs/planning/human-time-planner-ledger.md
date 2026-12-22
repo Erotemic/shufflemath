@@ -11,14 +11,16 @@
 >
 > | Headline (reference profile, ideal model) | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
-> | N=500, eps=1/1000 | 228 s | 230496 s | ~1011x | BOUNDED (121476 s conjectural, unproved) |
-> | N=500, eps=1/100 | 228 s | 190476 s | ~835x | BOUNDED |
+> | N=500, eps=1/1000 | 330 s | 230496 s | ~698x | BOUNDED (121476 s conjectural, unproved); L = per-card support bound 2026-12-22 (was 228 s deck-knapsack) |
+> | N=500, eps=1/100 | 330 s | 190476 s | ~577x | BOUNDED; L = per-card support bound 2026-12-22 (was 228 s) |
+> | N=1000, eps=1/1000 | 1260 s | 1705276 s | ~1353x | BOUNDED; L = per-card support bound 2026-12-22 (was 513 s deck-knapsack) |
+> | N=1000, eps=1/100 | 1260 s | 1417156 s | ~1125x | BOUNDED; L = per-card support bound 2026-12-22 (was 513 s) |
 > | N=99, eps=1/1000 | 33 s | 482 s | ~14.6x | BOUNDED; Lean-proved 148-riffle family protocol (four (19,18) phases + three size-25 block swaps on the (50,49) split), exact `rifflePassTV` telescope scalar kernel-certified (`deterministic99Family148_cost_and_tv`, 2026-12-19); planner family `plan_deterministic_exchange` returns 482 s; supersedes the 187-riffle 599 s protocol |
 > | N=99, eps=1/100 | 33 s | 296 s | ~9x | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,49), k=25, X=2, three (15,15) phases, exact TV 0.00987 <= 1/100; interpreter-priced 296 s; general Lean theorem pending |
 > | N=52, eps=1/100 | 15 s | 269 s | ~18x | BOUNDED; general two-pile family (A3, 2026-12-21): split (8,44), k=7, X=2, r=(11,16), exact TV 0.00908 <= 1/100; interpreter-priced 269 s (was 2656 s); general Lean theorem pending |
 > | N=52, eps=1/1000 | 15 s | 434 s | ~29x | BOUNDED; general two-pile family (A3, 2026-12-21): split (7,45), k=6, X=3, r=(14,19), exact TV 0.00092 <= 1/1000; interpreter-priced 434 s; general Lean theorem pending |
-> | N=100, eps=1/100 | — | 305 s | — | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=2, r=(15,16), exact TV 0.00819 <= 1/100; interpreter-priced 305 s (was 3892 s at eps=1/1000); general Lean theorem pending |
-> | N=100, eps=1/1000 | — | 482 s | — | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=3, r=(18,19), exact TV 0.000977 <= 1/1000; interpreter-priced 482 s (was 3892 s); general Lean theorem pending |
+> | N=100, eps=1/100 | 12 s | 305 s | ~25x | BOUNDED; L = per-card support bound 2026-12-22 (first certified L); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=2, r=(15,16), exact TV 0.00819 <= 1/100; interpreter-priced 305 s (was 3892 s at eps=1/1000); general Lean theorem pending |
+> | N=100, eps=1/1000 | 18 s | 482 s | ~27x | BOUNDED; L = per-card support bound 2026-12-22 (first certified L); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=3, r=(18,19), exact TV 0.000977 <= 1/1000; interpreter-priced 482 s (was 3892 s); general Lean theorem pending |
 > | N=6, eps=1/100 | 9 s | 24 s | ~2.7x | BOUNDED (exact oracle not completed) |
 > | N<=4 | — | — | 1 | OPTIMAL |
 
@@ -3003,3 +3005,64 @@ spec(M_k|S_k) ⊆ [−|λ₂|, |λ₂|] with equality on the k pair modes f_{ak}
 Next: (1) the new-card-sector bound (sharpened bottleneck); (2) k=13 data
 build + fast certification (in flight); (3) Lean Legs 1–2; (4) (n−1) constant
 assembly; (5) B2 rate lower bound (untouched).**
+
+## 2026-12-22 (addendum 3) — B1 PER-CARD SUPPORT GROWTH: L at N=500 moves 228 s → **330 s** (first L increase since the knapsack bound); N=1000 513 s → **1260 s**; N=100 gets first certified L (12/18 s). Paper proof + exact arithmetic; Lean formalization is the named follow-up
+
+**The theorem.** In the ideal grammar (stochastic actions = riffle(pile, r),
+deterministic = split/stack/move_chunk), the support S_t of one fixed card's
+deck-position law after t riffle actions satisfies **S_t ≤ 1 + (cap−1)·t**.
+Proof in five steps (full write-up:
+[`proof-strategies/2026-12-22-per-card-support-lower-bound.md`](proof-strategies/2026-12-22-per-card-support-lower-bound.md)):
+(1) the ordered deck gives initial support 1; (2) TV(deck) ≤ ε forces
+TV(card position) ≤ ε by data processing, and TV ≥ 1 − |S|/N gives
+|S| ≥ (1−ε)N; (3) deterministic actions permute positions, preserving |S|;
+(4) a riffle on pile P occupying contiguous range R (|R| ≤ cap) has a
+**full-support** one-pass kernel
+`M[x,y] = C(x,y)/2^(x+1) + C(s−1−x, s−1−y)/2^(s−x)` (first term > 0 for
+y ≤ x, second for y ≥ x; verified s=4,5,6, formula for all s), so mass in R
+spreads over all of R and mass outside R is untouched: new support
+(S∖R) ∪ R, growth ≤ cap−1 per action regardless of pass count r;
+(5) combine: t ≥ ((1−ε)N − 1)/(cap−1). Every card needs ≥ r_min
+participations, each action supplies ≤ cap, so riffles ≥ N·r_min/cap and
+time ≥ 3·riffles at the reference price.
+
+**Headline numbers (exact arithmetic, verified by runnable snippet in the
+doc).** N=500, cap=50: (1−ε)N = 499.5 / 495 → **r_min ≥ 11 at both ε**,
+riffles ≥ 110, **L ≥ 330 s** (was 228 s — the deck-level support knapsack,
+76 riffles × 3 s; U/L tightens to ~698x / ~577x). N=1000: r_min ≥ 21,
+riffles ≥ 420, **L ≥ 1260 s both ε** (was 513 s). N=100: **first certified
+L = 12 s (ε=1/100) / 18 s (ε=1/1000)**. N=52, N=99, N=6: bound weaker than
+the existing L (no change). N=503 cap=47: r_min ≥ 11 and ≥ 118 riffle
+actions **combinatorially**, but the certified rows use the size_dependent
+profile (L = 921/2 s), so the time bound needs that profile's per-size
+pricing — wiring into `bounds.py` is the follow-up; the reference-price
+figure (354 s) is NOT comparable to that row.
+
+**Why additive beats multiplicative here.** The knapsack bound grows deck
+support multiplicatively (×(2^50 − 50) per riffle) against the astronomically
+large target (1−ε)·500! ≈ 2^3767 → 76 riffles. The per-card bound grows one
+card's support additively (≤ 49 positions) against the tiny target of 500
+positions → 110 riffles. Crossover with cap: at cap=100 the knapsack wins
+(114 s vs 90 s); certified L = **max of the two bounds**, and at cap=50 that
+is 330 s. The 110 riffles automatically satisfy the deck-support constraint
+((2^50)^110 = 2^5500 ≫ 2^3767), so the knapsack is subsumed at the headline.
+This satisfies the campaign's B1 move criterion (`r_min ≥ 8` ⟹ 10·r_min·3 s
+> 228 s) with r_min ≥ 11.
+
+**Evidence status.** Paper proof + exact-arithmetic verification (kernel
+full support and all bound arithmetic reproducible from the doc's snippet).
+Same certification level as the knapsack bound it improves: Lean
+formalization of the additive bound is the next formalization step (ingredients
+exist: `SingleRiffleMarginal.lean`, `PositionKernel.lean`,
+`ProjectionTVExclusion.lean`).
+
+**Status: NOT COMPLETE.** Certified intervals (reference profile, ideal
+model): N=500 ε=1/1000 **[330, 230496] s, U/L ≈ 698**; ε=1/100 **[330,
+190476] s, ≈ 577**; N=1000 ε=1/1000 **[1260, 1705276] s, ≈ 1353**; ε=1/100
+**[1260, 1417156] s, ≈ 1125**; N=99 [33, 482] / [33, 296]; N=52 [15, 269] /
+[15, 434]; N=100 [12, 305] / [18, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL.
+Next: (1) Lean formalization of the additive bound (B1); (2) wire per-profile
+pricing into `bounds.py` (decides N=503); (3) exact r_min achievability
+(∈ [11, ~17]); (4) Q₁₃ ladder + (2,8) k=6 spectrum (in flight, background);
+(5) A2 new-card-sector bound; (6) forced-cut-time additive combination;
+(7) B2 rate lower bound (untouched).
