@@ -145,6 +145,7 @@ lake build \
   Shufflemath.FiniteDeck.PileTelescope \
   Shufflemath.FiniteDeck.PlancherelTrace \
   Shufflemath.FiniteDeck.PlancherelSymmetry \
+  Shufflemath.FiniteDeck.PlancherelRelabel \
   Shufflemath.FiniteDeck.PhysicalProtocol \
   Shufflemath.FiniteDeck.TerminalCertificate \
   Shufflemath.FiniteDeck.SixCardWitness \

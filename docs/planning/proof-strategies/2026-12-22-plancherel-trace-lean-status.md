@@ -47,15 +47,43 @@ is what the reindexing needs; the kernel-level form
 mass formula (not yet needed — deferred to the instantiation layer).
 Registered in the aggregator and the gate's targeted-module list.
 
-**Next layer (increment 2, layer 2):** instantiate the symmetry for the
-routing protocol — deck relabelling by `Equiv.Perm` acting on the allocation
-space, `P` (make-piles-uniform + deal by table) commutes with it, and the
-action is transitive.  Existing pieces to reuse: `PositionAction.lean`
-(`act(p, d) = p.trans d`, `*`-vs-`trans` orientation settled),
-`RelabelInvariance.lean` (`map_bijection_inverse`, `tv_bijective_invariance`,
-`relabel_equiv`), `AllocationProjection.lean` (`obsAlloc`).  Then the
-degree-split pieces (W_k conditional expectation, C(N,k) multiplicity,
-hook-length tail) per the plan below.
+## Increment 2, layer 2 (DONE): `Shufflemath/FiniteDeck/PlancherelRelabel.lean`
+
+The permutation action on the allocation space and its transitivity — the
+hypotheses `rowSq_const_of_equivariant` / `chi2_kernel_row_const_of_transitive`
+need:
+
+| Declaration | Statement | Method |
+|---|---|---|
+| `Allocation.relabelSMul` | `g • A := A.val ∘ g⁻¹` is again an allocation with profile `n` | filter-image bijection `x ↦ g x`, `Finset.card_image_of_injective` |
+| `instMulActionPerm` | `MulAction (Equiv.Perm (Fin N)) (Allocation N p n)` | `one_smul`/`mul_smul` pointwise (`inv_def`, `mul_inv_rev`) |
+| `fiber` / `card_fiber` | `fiber A i = {x // A.val x = i}` has card `n i` | `Fintype.card_of_subtype` + `A.property i` |
+| `exists_perm_comp` | `∃ g : Perm (Fin N), A.val ∘ g = B.val` | fiberwise `Fintype.equivOfCardEq`, glued via `Equiv.sigmaFiberEquiv` / `Equiv.sigmaCongrRight` |
+| `perm_smul_transitive` | `∃ g, g • A = B` (the action is transitive) | witness `g0⁻¹` from `exists_perm_comp`, `inv_inv` |
+
+Registered in the aggregator and the gate's targeted-module list. Builds
+clean; no sorries.
+
+**Elaboration lesson (recorded for the next layers):** `⁻¹` must never sit
+under `Function.comp` — `A.val ∘ g⁻¹` makes the elaborator re-solve `Inv.inv`
+at the *function* type and fail with "no instance `Inv (Fin N → Fin N)`".
+Application form `fun x => A.val (g⁻¹ x)` elaborates fine; likewise use
+`funext` + application-form `show` instead of function-equality `show`
+before rewriting inverses. The sigma-glue design (rather than pointwise
+fiber gluing) was essential: pointwise `e (B.val x)` vs `e (B.val y)` are
+different equivalences requiring dependent transport, while the sigma route
+makes `A.val (g x) = B.val x` definitional.
+
+**Next layer (increment 2, layer 2b):** instantiate the symmetry for the
+routing protocol — the deck-relabelling action above against the actual
+routing kernel `P`, prove the mass-form commutation
+`mass (P (g•x)) z = mass (P x) (g⁻¹•z)`, and conclude start-independence.
+Existing pieces to reuse: `PositionAction.lean` (`act(p, d) = p.trans d`,
+`*`-vs-`trans` orientation settled), `RelabelInvariance.lean`
+(`map_bijection_inverse`, `tv_bijective_invariance`, `relabel_equiv`),
+`AllocationProjection.lean` (`obsAlloc`).  Then the degree-split pieces
+(W_k conditional expectation, C(N,k) multiplicity, hook-length tail) per
+the plan below.
 
 ## Increment 2 (full): the operator-norm bound
 
