@@ -3588,3 +3588,31 @@ which would lower L. Neither is done yet.
 unchanged as *records*), but it flags that the L=330/6713/10 entries lack a complete proof.
 The goal remains NOT COMPLETE; the optimality gap at N=500 is [330 (unproved join),
 230496] / [330 (unproved join), 190476] pending resolution. Operator raised.
+
+## 2026-12-22 (addendum 13) — Q14 ladder built and certified (fast): c₁₄ = 1.205718; even subsequence creeping upward
+
+`dev/human_shuffle_planner/data/ladder_polys_k14.py` (Q₁₄ = chi₁₄ / ((x−1)(x−lam2)(x−r3)),
+lam2 = −9/490, r3 = 3/4900; deg Q₁₄ = 132, deg chi₁₄ = 135, deg R₁₄ = 34) is committed and
+certified by `certify_r_ladder.py --kmax 14 --fast` (CERT_EXIT=0). Headline certified rates
+(s = 50):
+
+| k | rho_k | c_k = √s·rho_k^(1/k) |
+|---|-------|----------------------|
+| 12 | 4.2002326228e-10 | 1.169745 |
+| 13 | 3.9638973431e-11 | 1.120316 |
+| 14 | 1.7565051831e-11 | **1.205718** |
+
+**Reading for A2.** c₁₄ = 1.205718 is the new largest per-mode constant. Both subsequences
+are increasing: even (c₁₂=1.1697 → c₁₄=1.2057), odd (c₁₁=1.0655 → c₁₃=1.1203). So the c_k
+are **creeping upward**, not settling at a small fixed value. This is consistent with the
+A2 target rho_k ≤ (c/√s)^k needing c ≥ sup_k c_k, and the sup is at least 1.205718 and
+still growing with k. The "fixed-c refuted" discriminator (c ≥ 1.169745 threshold) is
+triggered: any conjecture that a *small* fixed c (below ~1.2) uniformly bounds all c_k is
+refuted by c₁₄. Whether c_k converges to a finite c_inf or diverges is still open — more
+k needed — but the uniform constant cannot be taken below 1.205718.
+
+**Not a headline mover by itself.** This is a rate-theory (A2) datapoint; it does not change
+the certified [L, U] at N=500. The L side is blocked on the addendum-12 soundness repair;
+the U side is unchanged (chain-free all-pairs 121476 s ε=1/1000 / 81456 s ε=1/100
+incumbents, measured+DP-verified but not yet proven). Next: extend the ladder to k=15,16 to
+see whether c_k saturates or keeps creeping, and attempt resolution (A) of addendum 12.
