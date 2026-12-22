@@ -19,16 +19,16 @@
     "non_committing_work": "requires_reconcile",
     "compaction_usage": "measured_signals_only_when_runtime_omits_usage"
   },
-  "through": "2026-12-23T02:56:43.588328+00:00",
-  "ledger_rows": 2033,
-  "commits_accounted": 1773,
-  "turns": 80155,
+  "through": "2026-12-23T03:59:35.256224+00:00",
+  "ledger_rows": 2037,
+  "commits_accounted": 1775,
+  "turns": 80294,
   "tokens": {
-    "input": 226246772,
+    "input": 226453887,
     "cache_write": 525513,
-    "cache_read": 9456544069,
-    "output": 106992223,
-    "billable_input": 9683316354
+    "cache_read": 9469765760,
+    "output": 107205164,
+    "billable_input": 9696745160
   },
   "by_model": {
     "litellm/qwen3.8-27b-dbirks-hyperqwen-long": {
@@ -80,10 +80,10 @@
       "output": 2971597
     },
     "qwen4-35b-a3b-unsloth-iq4-xs-196k-f16-eager": {
-      "input": 41662617,
+      "input": 41869732,
       "cache_write": 0,
-      "cache_read": 1024276070,
-      "output": 25363291
+      "cache_read": 1037497761,
+      "output": 25576232
     },
     "<synthetic>": {
       "input": 0,
@@ -106,10 +106,10 @@
   },
   "by_activity": {
     "unlabeled": {
-      "input": 226246772,
+      "input": 226453887,
       "cache_write": 525513,
-      "cache_read": 9456544069,
-      "output": 106992223
+      "cache_read": 9469765760,
+      "output": 107205164
     }
   },
   "by_agent": {
@@ -120,10 +120,10 @@
       "output": 81458872
     },
     "claude-code": {
-      "input": 41662791,
+      "input": 41869906,
       "cache_write": 525513,
-      "cache_read": 1035859056,
-      "output": 25533351
+      "cache_read": 1049080747,
+      "output": 25746292
     }
   },
   "server_tool_calls": {
@@ -131,11 +131,11 @@
     "web_fetch": 0
   },
   "time": {
-    "wall_clock_s": 4527646.8
+    "wall_clock_s": 4531240.2
   },
   "compaction_signals": {
-    "events": 255,
-    "peak_context_tokens": 39762844,
+    "events": 257,
+    "peak_context_tokens": 40089112,
     "summary_chars": 7172423
   },
   "modeled_post_hoc": "inference_seconds, energy_kwh, carbon_gco2e, usd — derived from the measurements above by `estimate`; not stored here."
