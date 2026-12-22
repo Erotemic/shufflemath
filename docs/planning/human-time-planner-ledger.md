@@ -2963,3 +2963,43 @@ Next: (1) the negative-correlation inequality proof (rate dominance, now with
 variational form + reversibility); (2) k=13 data build + fast certification
 (in flight); (3) Lean Legs 1–2; (4) (n−1) constant assembly; (5) B2 rate lower
 bound (untouched).**
+
+## 2026-12-22 (addendum 2) — Projective family THEOREM: the labeled chains intertwine EXACTLY under forgetting a card, M_k∘F* = F*∘M_{k−1} (zero correction at (3,6) k=3,4; (2,8) k=4; (5,10) k=3); F* is an ℓ²(π) isometry; rate dominance reduces to a single new-card-sector statement
+
+**The theorem.** Uniform piles (s = pm); F_k: [p]^k → [p]^{k−1} drops the
+k-th card. Then M_k∘F_k* = F_k*∘M_{k−1} EXACTLY (pullback on functions), and
+F_k*: ℓ²(π_{k−1}) → ℓ²(π_k) is an isometry (marginal of π_k under F_k is
+π_{k−1}). Consequences: (1) im F* is M_k-invariant, spec(M_{k−1}) ⊆ spec(M_k);
+(2) ℓ²(π_k) = im F* ⊕ S_k orthogonal, S_k = {f : E_π[f|τ₁..τ_{k−1}] = 0} the
+new-card sector (dim p^{k−1}(p−1)), both summands M_k-invariant by
+reversibility; (3) **spec(M_k) = spec(M_{k−1}) ⊎ spec(M_k|S_k)** — rate
+dominance at k reduces to rate dominance at k−1 (base: degree-2 sector
+theorem, hand proof) PLUS a bound on the new-card sector.
+
+**Proof (group consistency).** Within a group of g cards from a source pile
+(s cards going m-per-destination by a uniformly random partition), the
+destination labels of any g′ < g cards have exactly the uniformly random
+g′-subset law — sampling without replacement is consistent under
+marginalization (the hypergeometric falling-factorial law is closed under
+group-size reduction). Card k joining a group only changes g; the marginal is
+g-independent, so the correction vanishes. The critical diagonal case (group
+of 3 with m=2 per destination at (3,6)) was verified entry-by-entry:
+P(card1→k, card2→l) marginalizes to the g=2 hypergeometric exactly.
+
+**Relation to the removal kernel.** The shape P_k (e987d03) averages over
+WHICH card is removed; the labeled chain needs no averaging (labels break the
+symmetry) — the labeled intertwining is exact and simpler. S_k is the labeled
+counterpart of the shape "new card" sector (Q_k, R_k, ρ_k certified to k=12).
+
+**Where the pieces live.** Pair modes among cards 1..k−1: im F* (old-card,
+inductive). Pair modes involving card k, f_{ak} = v_{ak} − β: NOT in im F*
+(E[f_{ak}|τ₁..τ_{k−1}] ≠ 0 — group-structure correlation) — they live in S_k,
+where the shape quotient is Q_k with rate ρ_k << |λ₂|. Expected picture:
+top of spec(M_k|S_k) is |λ₂| (the k modes f_{ak}), everything else Q_k-shaped
+and much faster. **The sharpened research-core statement:
+spec(M_k|S_k) ⊆ [−|λ₂|, |λ₂|] with equality on the k pair modes f_{ak}.**
+
+**Status: NOT COMPLETE. Certified intervals UNCHANGED (see entries above).
+Next: (1) the new-card-sector bound (sharpened bottleneck); (2) k=13 data
+build + fast certification (in flight); (3) Lean Legs 1–2; (4) (n−1) constant
+assembly; (5) B2 rate lower bound (untouched).**

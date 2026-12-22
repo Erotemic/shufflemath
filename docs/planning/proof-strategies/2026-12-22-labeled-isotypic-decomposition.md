@@ -1,9 +1,10 @@
 # Labeled-sector isotypic decomposition: the shape⊎fiber accounting law (2026-12-22)
 
 **Status: fiber mechanism CONSTRUCTED (pair-collision modes, theorem below,
-verified to n=625); M_lab REVERSIBLE with explicit π (variational form of rate
-dominance); the negative-correlation inequality and the extras' fiber content
-remain the A2 research core (review priority 2).**
+verified to n=625); M_lab REVERSIBLE with explicit π; the labeled chains are a
+CONSISTENT PROJECTIVE FAMILY (exact intertwining, new-card-sector splitting);
+the new-card-sector bound spec(M_k|S_k) ⊆ [−|λ₂|,|λ₂|] is the sharpened A2
+research core (review priority 2).**
 
 ## The object the certificate needs
 
@@ -181,12 +182,12 @@ legitimate, χ² expansion rigorous.
   within-pile sampling-without-replacement negative correlation per pile, and
   control the cross-pile terms (independent, so they contribute only through
   the mean-zero constraint).
-- **B (induction on k via the removal kernel):** the labeled chain has NO
-  exact intertwiner under forgetting card k (the group structure of cards
-  1..k−1 depends on where card k sits — a group-merge correction). The shape
-  removal kernel (e987d03, M_kP_k = P_kM_{k−1} exact) is the template; the
-  labeled version must bound the merge-correction operator on the "new card"
-  sector quotient M_k/im P_k.
+- **B (induction on k via the projective family — RESOLVED into a clean
+  statement, next section):** the anticipated group-merge correction does NOT
+  exist: M_k∘F* = F*∘M_{k−1} EXACTLY (verified to n=125). Rate dominance at k
+  reduces to rate dominance at k−1 plus a bound on the new-card sector
+  M_k|S_k — a single clean open statement, with the shape ladder (Q_k, R_k,
+  ρ_k to k=12) as template and the k pair modes f_{ak} as its predicted top.
 - **C (extras side):** bound the positive roots of the shape Q_k a priori
   (the ladder certifies ρ_k to k=12; the upper inequality needs a general
   bound, possibly from removal-kernel positivity / total positivity).
@@ -196,6 +197,58 @@ W_k^lab(t) ≤ C·|λ₂|^t·poly(k) needs exactly: (i) pair modes as rate carri
 (DONE), (ii) no slower mode (rate dominance — OPEN), (iii) constant assembly
 (OPEN, ledger). Shape side is certified to k=12; the labeled side is the
 remaining structure.
+
+## Projective family: the labeled chains intertwine EXACTLY (new, 2026-12-22)
+
+**Theorem.** For uniform piles (s = pm), the forgetful map
+F_k: [p]^k → [p]^{k−1} (drop the k-th card) satisfies the EXACT intertwining
+
+    M_k ∘ F_k*  =  F_k* ∘ M_{k−1}        (pullback: functions, not states)
+
+and F_k*: ℓ²(π_{k−1}) → ℓ²(π_k) is a Hilbert ISOMETRY (the marginal of π_k
+under F_k is π_{k−1} — consistency of the uniform-deck placement law). Hence:
+
+1. im F_k* is M_k-invariant, and spec(M_{k−1}) ⊆ spec(M_k) on it.
+2. ℓ²(π_k) = im F_k* ⊕ S_k orthogonally, with S_k = {f : E_π[f | τ₁..τ_{k−1}]
+   = 0} the **new-card sector** (dim p^{k−1}(p−1)); reversibility makes both
+   summands M_k-invariant.
+3. **spec(M_k) = spec(M_{k−1}) ⊎ spec(M_k|S_k)** — rate dominance at k reduces
+   to rate dominance at k−1 (old cards) PLUS a bound on the new-card sector.
+   Base case k=2: the degree-2 sector theorem (hand proof, spectrum exactly
+   {1, λ₂} ∪ {0}^{p²−2}).
+
+**Proof (group consistency).** Cards are grouped by source pile; destinations
+of different groups are independent. Within a group of g cards drawn from a
+pile whose s cards go m-per-destination by a uniformly random partition, the
+destination labels of ANY g′ < g of the cards have exactly the law of a
+uniformly random g′-subset's labels — sampling without replacement is
+consistent under marginalization (the hypergeometric falling-factorial law is
+closed under group-size reduction: the (m)_t/(s)_g profile weight sums over
+the discarded slots back to (m)_{t′}/(s)_{g′}). Merging card k into a group
+only changes g, and the marginal is g-independent — so the correction operator
+E = M_k∘F* − F*∘M_{k−1} vanishes identically. ∎
+
+**Verification (exact Fractions, zero correction entries).** (3,6) k=3 (all 27
+states, incl. the diagonal where a group of 3 forms), (3,6) k=4 (0/2187
+entries), (2,8) k=4, (5,10) k=3 (125 states). The diagonal case is the
+critical one (group of 3 with m=2 per destination): P(card1→k, card2→l)
+marginalizes to the g=2 hypergeometric exactly — verified entry-by-entry.
+
+**Relation to the removal kernel.** The shape chain's P_k (e987d03) averages
+over WHICH card is removed; the labeled chain needs no such averaging (labels
+break the symmetry), so the labeled intertwining is exact and simpler. The
+new-card sector S_k is the labeled counterpart of the shape ladder's
+"new card" sector (Q_k, R_k = Q_k/Q_{k−1}, ρ_k certified to k=12).
+
+**Where the pieces live (sector × isotypic refinement).** Pair modes among
+cards 1..k−1 lie in im F_k* (old-card content, inductive). Pair modes
+involving card k, f_{ak} = v_{ak} − β, do NOT (E[f_{ak}|τ₁..τ_{k−1}] ≠ 0 —
+card k's pile is correlated with τ_a through the group structure): they live
+in S_k, where the shape quotient of S_k is Q_k with certified rate ρ_k <<
+|λ₂|. So the labeled S_k spectrum is expected to have top |λ₂| (the k pair
+modes involving card k) with everything else — the Q_k-shaped content — much
+faster. The rate-dominance proof should target exactly this:
+**spec(M_k|S_k) ⊆ [−|λ₂|, |λ₂|], with equality on the k modes f_{ak}.**
 
 ## Why this matters for the research core
 
