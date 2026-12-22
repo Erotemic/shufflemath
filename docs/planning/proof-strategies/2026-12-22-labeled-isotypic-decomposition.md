@@ -250,6 +250,26 @@ modes involving card k) with everything else — the Q_k-shaped content — much
 faster. The rate-dominance proof should target exactly this:
 **spec(M_k|S_k) ⊆ [−|λ₂|, |λ₂|], with equality on the k modes f_{ak}.**
 
+**Corollary verified at (3,6) k=4,5 (from the ledger's complete spectra,
+exact).** spec(M_k|S_k) = spec(M_k) − spec(M_{k−1}) as multisets:
+
+- **S₄ (dim 54):** {λ₂³, r₃³, (1/25)¹, (λ₂²/2)², 0⁴⁵} — top modulus |λ₂|,
+  saturated by exactly 3 = k−1 pair modes f_{a4}; the r₃ part has C(3,2) = 3
+  = the triple modes {a,b,4}. Bound HOLDS with the predicted equality cases.
+- **S₅ (dim 162):** {λ₂⁴, r₃⁶, (λ₂²/2)⁸, (1/25)⁴, (−1/225)⁴, (−2/75)¹,
+  0¹³⁵} — top modulus |λ₂|, saturated by 4 = k−1 pair modes f_{a5}; r₃ part
+  C(4,2) = 6. Bound HOLDS again.
+
+Dimension checks: 3+3+1+2+45 = 54 = 4³−3³ ✓; 4+6+8+4+4+1+135 = 162 =
+3⁵−3⁴ ✓. The sector split and the isotypic split are different refinements
+(the extras' sector multiplicities do not coincide with their fiber
+multiplicities), but the λ₂ and r₃ parts match the collision-mode counts
+exactly: λ₂^{k−1} (pairs with card k) and r₃^{C(k−1,2)} (triples with card
+k). The inductive picture is now: spec(M_k) = {1} ⊎ {λ₂^{C(k,2)}} ⊎
+{r₃^{C(k,3)}} ⊎ {S_k extras} ⊎ {0}, with the S_k extras the only unexplained
+content — and they are all strictly inside [−|λ₂|, |λ₂|] at every verified
+degree.
+
 ## Why this matters for the research core
 
 Review priority 2 demands the labeled-sector quotient BOUND. The accounting
