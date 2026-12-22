@@ -1,8 +1,9 @@
 # Labeled-sector isotypic decomposition: the shape⊎fiber accounting law (2026-12-22)
 
 **Status: fiber mechanism CONSTRUCTED (pair-collision modes, theorem below,
-verified to n=625); rate dominance and the extras' fiber content remain the
-A2 research core (review priority 2).**
+verified to n=625); M_lab REVERSIBLE with explicit π (variational form of rate
+dominance); the negative-correlation inequality and the extras' fiber content
+remain the A2 research core (review priority 2).**
 
 ## The object the certificate needs
 
@@ -114,6 +115,24 @@ function of shape only (it depends on τ only through the pile-occupancy
 counts n_u(τ)) — it IS the pullback of the shape λ₂ mode. The quotient
 span{f_{ab}}/⟨sym⟩ has dimension C(k,2)−1: **the ledger's fiber multiplicity
 C(k,2)−1 is now constructed, not merely counted.**
+
+**Reversibility (verified 2026-12-22).** M_lab is REVERSIBLE with stationary
+distribution π(τ) = Π_v (s)_{n_v(τ)} / (N)_k — the pile-assignment law
+induced by a uniformly random deck ((x)_y falling factorial, N = ps, n_v(τ)
+= occupancy of pile v). Detailed balance π_i M_ij = π_j M_ji checked exactly
+at five instances: (3,6) k=3,4 (n=27,81), (2,8) k=4 (n=16), (2,6) k=5
+(n=32), (5,10) k=3 (n=125). Consequences:
+
+- The spectrum is REAL (consistent with the ledger's complete rational-split
+  spectra at small p — previously an empirical curiosity, now structural).
+- M_lab is self-adjoint on ℓ²(π), so the χ² expansion
+  χ²(P^t_x‖π) = Σ_{i≥1} μ_i^{2t} c_i(x), c_i(x) ≥ 0, is rigorous for every t:
+  the certificate's TV ≤ √χ² step needs no non-reversible workaround.
+- **Rate dominance gets a variational form**: λ₂ = max{⟨f, Mf⟩_π :
+  f ⊥_π 1, ⟨f,f⟩_π = 1}, equivalently the negative-correlation inequality
+  E_π[f(τ)·f(τ′)] ≤ λ₂·E_π[f(τ)²] for every mean-zero f, where τ′ is one
+  step from τ. This is the precise target of the bottleneck proof (and the
+  pair modes are its equality cases).
 
 **r₃ sector (bonus, (3,6) k=4,5 — both verified).** The r₃ eigenspace has
 dim C(k,3) (4 at k=4, 10 at k=5) and **every r₃ eigenvector lies in the span

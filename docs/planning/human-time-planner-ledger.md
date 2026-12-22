@@ -2943,3 +2943,23 @@ Chain term (n−1)γ^R sole conjectural gap. Next: (1) rate-dominance structural
 proof (the bottleneck the pair modes feed into); (2) k=13 data build + fast
 certification (in flight, background job); (3) Lean Legs 1–2; (4) (n−1)
 constant assembly; (5) B2 rate lower bound (untouched).**
+
+## 2026-12-22 (addendum) — The labeled chain is REVERSIBLE: detailed balance holds exactly with stationary distribution π(τ) = Π_v (s)_{n_v(τ)}/(N)_k (uniform-deck pile-assignment law); verified at 5 instances (n = 16..125)
+
+π_i M_ij = π_j M_ji checked in exact Fractions at (3,6) k=3,4; (2,8) k=4;
+(2,6) k=5; (5,10) k=3. π identified in closed form as the ordered-placement
+distribution (falling factorials), matching the solved stationary vector at
+every state. Consequences: (1) the spectrum is REAL — the ledger's complete
+rational-split spectra at small p are structural, not curious; (2) M_lab is
+self-adjoint on ℓ²(π), so χ²(P^t_x‖π) = Σ μ_i^{2t} c_i(x) with c_i(x) ≥ 0 is
+rigorous for every t — the certificate's TV ≤ √χ² step needs no
+non-reversible workaround; (3) RATE DOMINANCE acquires a variational form:
+λ₂ = max{⟨f,Mf⟩_π : f ⊥_π 1} ⟺ the negative-correlation inequality
+E_π[f(τ)f(τ′)] ≤ λ₂E_π[f(τ)²] for all mean-zero f — the pair modes are its
+equality cases. This is the precise target of the bottleneck proof.
+
+**Status: NOT COMPLETE. Certified intervals UNCHANGED (see entry above).
+Next: (1) the negative-correlation inequality proof (rate dominance, now with
+variational form + reversibility); (2) k=13 data build + fast certification
+(in flight); (3) Lean Legs 1–2; (4) (n−1) constant assembly; (5) B2 rate lower
+bound (untouched).**
