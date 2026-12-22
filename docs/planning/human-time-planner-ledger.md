@@ -4000,23 +4000,36 @@ Pascal, leaving 2^(s−1)+1 words, independent of x. Verified: closed form
 exact for s = 2..30 at all positions; brute-force 2^s-word enumeration
 agrees for s = 2..18 (extends the review's s = 2..11).
 
-**The reviewer's "~86 passes / 258 s" accounting is now RECONSTRUCTED
-exactly** (earlier note here called it unreproducible; superseded). Reading
-φ(g) = P(identity adjacent pair g is adjacent-and-in-order in gap g):
-initially Σφ = 499; TV ≤ ε forces Σφ ≤ 1 + 499ε = 1.499 at ε=1/1000; bits
-alive = Σ log2(1/φ) must reach 499·log2(499/1.499) = 4181.3; each 50-card
-pile pass destroys ≤ 49 bits (one per gap — the survival fact caps the
-identity pair at one bit); 4181.3/49 = 85.33 → **86 passes = 258 s**;
-ε=1/100 → 65 passes = 195 s. Pinned in
-`bit_accounting_passes` + test.
+**The reviewer's "~86 passes / 258 s" accounting is RECONSTRUCTED exactly**
+(earlier note here called it unreproducible; superseded). φ(g) = P(gap g
+holds some original adjacent pair, in order); initially Σφ = 499, TV ≤ ε
+forces Σφ ≤ 499/500 + 499ε = 1.499 at ε=1/1000; Jensen gives
+Σ log2 φ ≤ 499·log2(1.499/499) = −4181.3 bits; each 50-card pile pass
+lowers each gap's −log2 φ by < 1 bit (survival fact), ≤ 49 bits/pass;
+4181.3/49 = 85.33 → **86 passes = 258 s**; ε=1/100 → 65 passes = 195 s.
+Pinned in `bit_accounting_passes` + test.
 
-**Remaining blocking items for the full B2 bound (stall rule applied).**
-(1) φ is NOT monotone — a non-adjacent pair can re-adjacent after a pass —
-so the 49-bit supply is a destruction cap, not a proved accounting identity;
-a rigorous version must control the gain term. (2) Cuts destroy gaps
-directly and must be charged; the review's rough charged estimate does not
-beat 228 s alone. (3) Any B2 claim must first pass the 50-action N=500
-plan test (review §1). Ingredient proven; the bound itself is open.
+**The gain term is RESOLVED — pair transition law closed form.** f(s,a,b) =
+P(card at start position a lands immediately before card at b in one pass)
+depends only on (a,b) (the emitting letter is determined by (a, cut)), with
+f(s,a,a+1) = 1/2+2^-s, f(s,a,a−1) = 2^-s, f(s,a,b) = C(s−1,|b−a|−1)/2^s
+for |b−a| ≥ 2 (mixed-source cases only; mixed-case Vandermonde
+Σ_k C(a+k,a)C(s−2−a−k,d−1−k) = C(s−1,d−1)); verified all (a,b), s = 2..14.
+Gain term β_s = C(s−1,⌊(s−1)/2⌋)/2^s ≈ 0.056 at s=50 — NOT exponentially
+small. But the accounting survives gain: φ′ ≤ αφ + gain only REDUCES the
+net decrease of −log2 φ, so the 86-pass figure is internally valid as a
+no-cuts accounting.
+
+**The 50-action test RUNS: the no-cuts accounting is REFUTED as a theorem.**
+The 50-action N=500 plan (review §1: 4 routes, 50 riffle actions = 50 pile
+passes, every card in exactly 5, TV ≤ 5.2e-4) achieves ε with 50 passes <
+86. Resolution: the plan's 4 deterministic ROUTES destroy original-pair
+adjacency en masse (≥ 4181 − 50·49 = 1731 bits); the accounting charged
+only riffle passes. The review's rough cut-charged estimate does not beat
+228 s either. **B2 stands or falls on a rigorous, tight charge for
+cuts/routes/stacks** — deterministic actions change φ by unbounded amounts
+(φ→0 at a cut line). This is the research core of B2; stall rule applied,
+switching to the next highest-value item.
 
 **N=200 merge confirmation.** The full planner merge at N=200 ε=1/1000
 (reference profile) completed: `incumbent_seconds = 1188`, ratio 198/13 —
@@ -4032,7 +4045,7 @@ convention, not a failure; JSON complete.)
 [33, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL.  The L side remains the
 main gap.  Next steps: (1) Lean increment 2 — the operator-norm/χ² bound
 (W_k conditional-expectation argument per guide §5.5) feeding
-`two_tv_sq_le_chi2`; (2) B2 — bit accounting now reconstructed; the open
-pieces are the gain-term control (φ non-monotone) and the cut charge, then
-the 50-action plan test; (3) further U tightening only via a rigorous
-degree-2 L1 bound (guide §5.3).
+`two_tv_sq_le_chi2`; (2) B2 — gain term resolved (pair transition law
+closed form), no-cuts accounting refuted by the 50-action plan; the only
+remaining piece is rigorous cut/route charging; (3) further U tightening
+only via a rigorous degree-2 L1 bound (guide §5.3).

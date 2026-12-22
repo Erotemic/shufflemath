@@ -69,38 +69,79 @@ QED.  (s >= 2; for s = 1 there are no adjacent pairs.)
 The review's "~86 passes, 258 s at eps=1/1000 with NO cuts" is exactly
 reproducible with this accounting (function `bit_accounting_passes`):
 
-- phi(g) = P(the identity adjacent pair g is adjacent-and-in-order in gap g
-  after the plan).  Initially phi(g) = 1 for all 499 gaps; TV <= eps forces
-  sum_g phi(g) <= 1 + 499*eps (each pair's law within eps of uniform:
-  phi(g) <= 1/500 + 499*eps... exactly, the uniformity target is
-  sum phi <= 1 + (N-1)*eps = 1.499 at eps=1/1000).
-- Bits still "alive": sum_g log2(1/phi(g)), starting at 0, must reach at
-  least 499 * log2(499 / (1 + 499*eps)) = 4181.3 bits at eps=1/1000.
-- Supply: the exact survival fact above caps one pass on an s-card pile at
-  one bit per pile gap (phi(g) can at most halve for the identity pair at
-  g), i.e. at most s-1 = 49 bits per 50-card-pile pass.
+- phi(g) = P(gap g holds SOME original adjacent pair, in order).  Initially
+  phi(g) = 1 for all 499 gaps; TV <= eps forces phi(g) <= 1/500 + eps for
+  every g (each event's law within eps of uniform), so
+  sum_g phi(g) <= 499/500 + 499 eps = 1.499 at eps=1/1000 -- the review's
+  "sum phi <= 1 + 499 eps".
+- Jensen (log concave): sum_g log2 phi(g) <= 499 log2(sum phi / 499)
+  <= 499 log2(1.499/499) = -4181.3 bits at eps=1/1000; the potential
+  starts at 0 and must fall by 4181.3 bits.
+- Supply: one pass on an s-card pile lowers each of its s-1 gaps'
+  -log2 phi by at most log2(1/(1/2+2^-s)) < 1 bit (survival fact above),
+  i.e. at most s-1 = 49 bits per 50-card-pile pass.
 - 4181.3 / 49 = 85.33 -> ceil = 86 passes; 86 x 3 s = 258 s.  At
   eps=1/100: 3183.8 / 49 = 65.0 -> 65 passes, 195 s.  Both match the
-  review's sketch.
+  review's sketch exactly.
 
-## What is NOT proved here (blocking items for the full B2 bound)
+## The pair transition law f(s,a,b) — CLOSED FORM (2026-12-22)
 
-- The "one bit per gap" cap is the exact survival fact applied to the
-  identity pair, but phi(g) is NOT monotone: a pair that is currently
-  NON-adjacent can re-adjacent after a pass (phi(g) can rise), so the
-  potential sum log2(1/phi) is not proven monotone and the per-pass supply
-  of 49 bits is a cap on destruction, not a proved accounting identity.
-  A rigorous version must control the gain term.  BLOCKING.
-- Cuts destroy gaps directly and must be charged; the review's rough charged
-  estimate does not beat the certified 228 s at N=500 by itself.
-- The bound must be tested against the 50-action N=500 routing plan (review
-  §1: 4 routes, 50 riffle actions, every card participates 5 times,
-  TV <= 5.2e-4) BEFORE formalization — that test refuted the earlier
-  per-card bound and must gate any B2 claim.
+The gain question ("can a pass RAISE phi(g)?") resolves completely via the
+pair transition law.  Since output position = word position, "card a lands
+immediately before card b" iff the letter emitting a is immediately followed
+by the letter emitting b in the word.  The letter emitting the card at START
+POSITION a is determined by (a, cut c(w)) alone -- the (a+1)-th zero if
+a < c, else the (a-c+1)-th one -- so
+
+    f(s,a,b) = P(card a lands immediately before card b in one pass)
+
+depends only on (a,b), NOT on the rest of the start order (verified by
+explicit-order cross-check at s=4 and by construction for s=2..14).  The
+cut-conditioned count collapses to the MIXED-source cases only (same-source
+pairs at distance >= 2 can never be adjacent, since the d-1 letters between
+them in their source would have to sit between consecutive word positions),
+and the mixed-case Vandermonde identity
+
+    sum_{k=0}^{d-1} C(a+k, a) C(s-2-a-k, d-1-k) = C(s-1, d-1)
+
+(verified for all valid (s,d,a), s <= 17) gives the closed form
+
+    f(s,a,a+1) = 1/2 + 2^-s                      (in-order adjacent: survival)
+    f(s,a,a-1) = 2^-s                            (reversed adjacent)
+    f(s,a,b)   = C(s-1, |b-a|-1) / 2^s          (|b-a| >= 2, any a)
+
+verified for ALL (a,b), s = 2..14 (`pair_transition_prob` vs brute force).
+The GAIN term is therefore beta_s = C(s-1, floor((s-1)/2)) / 2^s ~
+0.8/sqrt(pi s) -- NOT exponentially small (beta_50 ~ 0.056).
+
+## Accounting validity despite gain — and the 50-action REFUTATION
+
+- The per-gap decrease bound survives gain: phi'(g) <= alpha phi(g) +
+  (gain >= 0), so the decrease of -log2 phi(g) per pass is at most
+  log2(1/alpha) < 1 bit REGARDLESS of gain.  Gain only makes the true
+  decrease smaller, which STRENGTHENS the pass-count lower bound.  The
+  86-pass figure is therefore internally valid as a no-cuts accounting.
+- BUT the 50-action N=500 routing plan (review §1: 4 routes, 50 riffle
+  actions, every card participates exactly 5 times = 50 total pile passes,
+  TV <= 5.2e-4) REFUTES the no-cuts accounting as a theorem: the plan
+  achieves eps with 50 passes < 86.  The resolution: the plan's 4 ROUTES
+  (deterministic deals) destroy original-pair adjacency en masse -- the
+  accounting charges only riffle passes and ignores route/cut/stack
+  destruction, which supplied >= 4181 - 50*49 = 1731 bits.  This is
+  exactly the test the review demanded BEFORE formalizing; it FAILS the
+  no-cuts version.
+- The review's rough cut-charged estimate does not beat the certified
+  228 s either.  So B2 stands or falls on a RIGOROUS, TIGHT charge for
+  cuts/routes/stacks: the deterministic actions change phi by unbounded
+  amounts (phi -> 0 at a cut line is -log2 phi -> infinity), and any valid
+  bound must account for that destruction without collapsing below 228 s.
+  This is the research core of B2 and remains BLOCKING.
 
 Status: INGREDIENT PROVEN (structural, exact, position-independent);
-review's 86-pass/258-s figure RECONSTRUCTED exactly;
-full B2 lower bound NOT established; certified L unchanged (228 s at N=500).
+pair transition law CLOSED FORM (mixed-case Vandermonde); 86-pass figure
+reconstructed AND internally valid as a no-cuts accounting; the no-cuts
+accounting REFUTED as a theorem by the 50-action plan; full B2 lower bound
+BLOCKED on rigorous cut/route charging; certified L unchanged (228 s).
 """
 from __future__ import annotations
 
@@ -162,6 +203,58 @@ def verify(max_closed_form: int = 30, max_brute: int = 18) -> None:
         t = target(s)
         for x in range(s - 1):
             assert brute_force_prob(s, x) == t, (s, x)
+    # Pair transition law: closed form vs brute-force word enumeration, all
+    # (a,b), and the gain-term bound beta_s = C(s-1, floor((s-1)/2))/2^s.
+    pt_max = min(max_brute, 14)
+    for s in range(2, pt_max + 1):
+        beta = Fraction(comb(s - 1, (s - 1) // 2), 2 ** s)
+        for a in range(s):
+            for b in range(s):
+                if a == b:
+                    continue
+                assert pair_transition_prob(s, a, b) == brute_force_pair(s, a, b), \
+                    (s, a, b)
+                d = abs(b - a)
+                if d >= 2:
+                    assert pair_transition_prob(s, a, b) <= beta, (s, a, b)
+
+
+def pair_transition_prob(s: int, a: int, b: int) -> Fraction:
+    """f(s,a,b): P(card at start position a lands immediately before card at
+    start position b in one GSR pass on an s-card pile).
+
+    Closed form (mixed-case Vandermonde; verified against `brute_force_pair`):
+      b = a+1: 1/2 + 2^-s   (in-order adjacent: the survival fact)
+      b = a-1: 2^-s         (reversed adjacent)
+      |b-a| >= 2: C(s-1, |b-a|-1) / 2^s   (independent of a)
+    """
+    if not (0 <= a < s and 0 <= b < s and a != b):
+        raise ValueError("need 0 <= a,b < s, a != b")
+    d = b - a
+    if d == 1:
+        return Fraction(1, 2) + Fraction(1, 2 ** s)
+    if d == -1:
+        return Fraction(1, 2 ** s)
+    return Fraction(comb(s - 1, abs(d) - 1), 2 ** s)
+
+
+def brute_force_pair(s: int, a: int, b: int) -> Fraction:
+    """f(s,a,b) by enumerating all 2^s words (literal forward_noise semantics).
+
+    The letter emitting the card at start position a is the (a+1)-th zero if
+    a < cut, else the (a-cut+1)-th one; event iff its word position is
+    immediately followed by the word position of the letter emitting b.
+    """
+    good = 0
+    for word in product((0, 1), repeat=s):
+        c = word.count(0)
+        zero_pos = [j for j, bit in enumerate(word) if bit == 0]
+        one_pos = [j for j, bit in enumerate(word) if bit == 1]
+        pa = zero_pos[a] if a < c else one_pos[a - c]
+        pb = zero_pos[b] if b < c else one_pos[b - c]
+        if pa + 1 == pb:
+            good += 1
+    return Fraction(good, 2 ** s)
 
 
 def bit_accounting_passes(N: int, s: int, eps: float) -> int:
@@ -199,11 +292,12 @@ def main() -> None:
           f"{n500_eps} passes ({n500_eps * 3} s); eps=1/100 -> "
           f"{n500_eps100} passes ({n500_eps100 * 3} s).")
     print()
-    print("Status: INGREDIENT PROVEN (structural); 86-pass/258-s figure")
-    print("RECONSTRUCTED exactly. Full B2 lower bound NOT established: the")
-    print("gain term (phi non-monotone) and the cut charge are unproved, and")
-    print("any claim must first pass the 50-action N=500 plan test.")
-    print("Certified L unchanged (228 s, N=500).")
+    print("Status: INGREDIENT PROVEN (structural); pair transition law CLOSED")
+    print("FORM (mixed-case Vandermonde); 86-pass figure reconstructed and")
+    print("internally valid as a no-cuts accounting; the no-cuts accounting is")
+    print("REFUTED as a theorem by the 50-action N=500 plan (50 passes < 86,")
+    print("routes supply the missing destruction). Full B2 BLOCKED on rigorous")
+    print("cut/route charging. Certified L unchanged (228 s, N=500).")
 
 
 if __name__ == "__main__":

@@ -72,6 +72,52 @@ class TestAdjacentPairSurvival(unittest.TestCase):
         self.assertEqual(b2.bit_accounting_passes(500, 50, 1 / 1000), 86)
         self.assertEqual(b2.bit_accounting_passes(500, 50, 1 / 100), 65)
 
+    def test_pair_transition_closed_form(self):
+        # f(s,a,b): closed form vs brute-force word enumeration, all (a,b).
+        for s in range(2, 12):
+            for a in range(s):
+                for b in range(s):
+                    if a == b:
+                        continue
+                    self.assertEqual(b2.pair_transition_prob(s, a, b),
+                                     b2.brute_force_pair(s, a, b),
+                                     msg=f"s={s} a={a} b={b}")
+
+    def test_pair_transition_special_values(self):
+        # In-order adjacent: 1/2 + 2^-s (survival); reversed: 2^-s;
+        # distant: C(s-1,|d|-1)/2^s, independent of a.
+        from math import comb
+        for s in range(2, 12):
+            for a in range(s - 1):
+                self.assertEqual(b2.pair_transition_prob(s, a, a + 1),
+                                 Fraction(1, 2) + Fraction(1, 2 ** s))
+            for a in range(1, s):
+                self.assertEqual(b2.pair_transition_prob(s, a, a - 1),
+                                 Fraction(1, 2 ** s))
+            for d in range(2, s):
+                vals = {b2.pair_transition_prob(s, a, a + d)
+                        for a in range(s - d)}
+                self.assertEqual(vals,
+                                 {Fraction(comb(s - 1, d - 1), 2 ** s)},
+                                 msg=f"s={s} d={d}")
+
+    def test_gain_term_bound(self):
+        # beta_s = C(s-1, floor((s-1)/2))/2^s caps every distant transition;
+        # it is NOT exponentially small (theta(1/sqrt(s))).
+        from math import comb
+        for s in range(3, 12):
+            beta = Fraction(comb(s - 1, (s - 1) // 2), 2 ** s)
+            for a in range(s):
+                for b in range(s):
+                    if abs(b - a) >= 2:
+                        self.assertLessEqual(b2.pair_transition_prob(s, a, b),
+                                             beta, msg=f"s={s} a={a} b={b}")
+        # beta_50 ~ 0.056: the gain term is macroscopic, which is why the
+        # no-cuts accounting needed the 50-action refutation analysis.
+        self.assertAlmostEqual(float(b2.pair_transition_prob(50, 0, 25)),
+                               float(Fraction(comb(49, 24), 2 ** 50)),
+                               places=12)
+
 
 if __name__ == "__main__":
     unittest.main()
