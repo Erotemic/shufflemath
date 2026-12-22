@@ -22,8 +22,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / "experiments")]
 from experiments.human_shuffle.plancherel import (  # noqa: F401,E402
     BITS, ONE, RoutingBound, best_plan, d, dim_lower_hook, h1_exact, h2_exact,
     h_exact_constant, min_dim_lower, min_dim_lower_hook, mul_up, v_min,
-    plan_plancherel_routing, sqrt_up, trace_upper, up, _relaxed_worst_prod_factorial,
-    _row_poly,
+    plan_plancherel_routing, sqrt_up, trace_upper, up, _fmt_r,
+    _mixed_passes, _relaxed_worst_prod_factorial, _row_poly,
 )
 
 if __name__ == "__main__":

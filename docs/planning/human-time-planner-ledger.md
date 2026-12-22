@@ -11,12 +11,12 @@
 >
 > | Headline (reference profile, ideal model) | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
-> | N=500, eps=1/1000 | 228 s | 5176 s | ~22.7x | BOUNDED; U = Plancherel trace certificate (p=10, 4 routes, r=22; **paper proof + exact Python, Lean pending**; planner legacy routing family still 230496 s); L = deck-support knapsack 228 s — the per-card 330 s bound was REFUTED 2026-12-22 (addendum 16) |
-> | N=500, eps=1/100 | 228 s | 3576 s | ~15.7x | BOUNDED; U = Plancherel trace certificate (p=10, 3 routes, r=18; paper proof + exact Python, Lean pending; legacy family 190476 s); L = deck-support knapsack 228 s |
-> | N=200, eps=1/1000 | 78 s | 1212 s | ~15.5x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, r=21; paper proof + exact Python, Lean pending; legacy family 23564 s); L = dyadic-granularity exclusion 78 s (subsumes deck-support knapsack 75 s) |
-> | N=200, eps=1/100 | 75 s | 1020 s | ~13.6x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, r=17; paper proof + exact Python, Lean pending; legacy family 18956 s); L = deck-support knapsack 75 s |
+> | N=500, eps=1/1000 | 228 s | 5041 s | ~22.1x | BOUNDED; U = Plancherel trace certificate (p=10, 4 routes, mixed r=21-22 — 9 piles at 21, one at 22, 211 actions/route (addendum 18); **paper proof + exact Python, Lean pending**; planner legacy routing family still 230496 s); L = deck-support knapsack 228 s — the per-card 330 s bound was REFUTED 2026-12-22 (addendum 16) |
+> | N=500, eps=1/100 | 228 s | 3528 s | ~15.5x | BOUNDED; U = Plancherel trace certificate (p=10, 3 routes, mixed r=17-18 (addendum 18); paper proof + exact Python, Lean pending; legacy family 190476 s); L = deck-support knapsack 228 s |
+> | N=200, eps=1/1000 | 78 s | 1188 s | ~15.2x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, mixed r=20-21 (addendum 18); paper proof + exact Python, Lean pending; legacy family 23564 s); L = dyadic-granularity exclusion 78 s (subsumes deck-support knapsack 75 s) |
+> | N=200, eps=1/100 | 75 s | 984 s | ~13.1x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, mixed r=16-17 (addendum 18); paper proof + exact Python, Lean pending; legacy family 18956 s); L = deck-support knapsack 75 s |
 > | N=1000, eps=1/1000 | 513 s | 24556 s | ~47.9x | BOUNDED; U = Plancherel trace certificate (p=20, 7 routes, r=23; **paper proof + exact Python, Lean pending**; hook-length dimension bound closes the guide §5.4 gap — tail ln d lifted from ~e^130 to ~e^598, ~70x below the legacy 1705276 s); L = deck-support knapsack 513 s (per-card 1260 s bound REFUTED 2026-12-22, addendum 16) |
-> | N=1000, eps=1/100 | 513 s | 19996 s | ~39.0x | BOUNDED; U = Plancherel trace certificate (p=20, 6 routes, r=20; paper proof + exact Python, Lean pending; hook-length dimension bound; legacy family 1417156 s); L = deck-support knapsack 513 s |
+> | N=1000, eps=1/100 | 513 s | 19744 s | ~38.5x | BOUNDED; U = Plancherel trace certificate (p=20, 6 routes, mixed r=19-20 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound; legacy family 1417156 s); L = deck-support knapsack 513 s |
 > | N=99, eps=1/1000 | 33 s | 482 s | ~14.6x | BOUNDED; Lean-proved 148-riffle family protocol (four (19,18) phases + three size-25 block swaps on the (50,49) split), exact `rifflePassTV` telescope scalar kernel-certified (`deterministic99Family148_cost_and_tv`, 2026-12-19); planner family `plan_deterministic_exchange` returns 482 s; supersedes the 187-riffle 599 s protocol |
 > | N=99, eps=1/100 | 33 s | 296 s | ~9x | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,49), k=25, X=2, three (15,15) phases, exact TV 0.00987 <= 1/100; interpreter-priced 296 s; general Lean theorem pending |
 > | N=52, eps=1/100 | 15 s | 269 s | ~18x | BOUNDED; general two-pile family (A3, 2026-12-21): split (8,44), k=7, X=2, r=(11,16), exact TV 0.00908 <= 1/100; interpreter-priced 269 s (was 2656 s); general Lean theorem pending |
@@ -30,8 +30,8 @@
 >
 > | Instance | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
-> | N=503 cap=47, eps=1/100 | 921/2 s | 7460.82 s | ~16.2x | BOUNDED; U = Plancherel trace certificate (p=11, 3 routes, r=20; paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→3, legacy family 425616.48 s); L = deck-support knapsack 921/2 s — per-card 6713/10 s bound REFUTED 2026-12-22 (addendum 16) |
-> | N=503 cap=47, eps=1/1000 | 921/2 s | 10398.17 s | ~22.6x | BOUNDED; U = Plancherel trace certificate (p=11, 4 routes, r=23; paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→4, legacy family 514248.813 s); L = deck-support knapsack 921/2 s |
+> | N=503 cap=47, eps=1/100 | 921/2 s | 7305.2 s | ~15.9x | BOUNDED; U = Plancherel trace certificate (p=11, 3 routes, mixed r=19-20 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→3, legacy family 425616.48 s); L = deck-support knapsack 921/2 s — per-card 6713/10 s bound REFUTED 2026-12-22 (addendum 16) |
+> | N=503 cap=47, eps=1/1000 | 921/2 s | 10231.7 s | ~22.2x | BOUNDED; U = Plancherel trace certificate (p=11, 4 routes, mixed r=22-23 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→4, legacy family 514248.813 s); L = deck-support knapsack 921/2 s |
 
 Goal: `docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md`
 (scaffold: `docs/planning/proof-strategies/2026-12-15-human-time-planner.md`).
@@ -3891,3 +3891,72 @@ certificate (now with the hook dimension bound), then the general two-pile
 theorem (A4 riffle-convention bridge still owed); (3) **B2 lower bound**
 (gap-probability support bound, validated against the 50-action N=500 plan
 before formalizing).
+
+## 2026-12-22 (addendum 18) — Mixed per-pile pass counts (guide §5.2): N=500 ε=1/1000 U 5176 → **5041 s**, ε=1/100 3576 → **3528 s**; N=200 1212 → **1188** / 1020 → **984**; N=1000 ε=1/100 19996 → **19744**; N=503 cap47 10398.17 → **10231.7** / 7460.82 → **7305.2**. Supersedes the N=500/200/1000/503 rows of addendum 17.
+
+**Mechanism.** Guide §5.2: let the per-route riffle count vary by pile.
+The flat residual bound `(R+1) Σ_i d_{n_i}(r_i)` is unchanged — one `r`
+per pile, identical across rounds — so per-pile variation is exactly the
+endorsed residual evaluated at different pass counts, and the residual
+formula's separability lets the pass vector be chosen to minimize the
+total number of riffle actions. `best_plan` now solves, for each
+(p, R), the separable problem
+
+    minimize Σ_i r_i   subject to   Σ_i d_{n_i}(r_i) ≤ (ε − chain_R)/(R+1)
+
+by exact dynamic programming over (pile index, total passes), value =
+minimum residual sum (`_mixed_passes`).  Greedy water-filling is INVALID
+here and was the first attempt's bug: `d(s, r)` is not convex in r — it
+sits at 1.0 below the mixing threshold (~1.5·log2 s) and then decays
+steeply — so marginal gains *increase* before they decay, and
+largest-marginal-gain-first concentrates all passes on one pile (the
+probe returned (26×9, 19), 253 actions, worse than uniform 220).  The
+DP is exact up to float rounding of the residual sums; a relative
+1e-9 margin absorbs that, and `best_plan` re-verifies every candidate
+with exact rational arithmetic (`tv = chain + (R+1) Σ d(s_i, r_i)`,
+skipped if `tv > ε`), so float noise can only cost a candidate, never
+soundness.  The uniform-r candidate is kept alongside, and the winning
+row is the min over both under the production pricing.
+
+**Effect** (`best_plan`, paper proof + exact Python, Lean pending;
+`python3 -m experiments.human_shuffle.plancherel`):
+
+| Instance | Old U | New U | Winning vector |
+|---|---|---|---|
+| N=500 ε=1/1000 (p=10, R=4) | 5176 s | **5041 s** | 9 piles r=21 + 1 pile r=22 (211 actions/route vs 220) |
+| N=500 ε=1/100 (p=10, R=3) | 3576 s | **3528 s** | mixed r=17-18 |
+| N=200 ε=1/1000 (p=4, R=3) | 1212 s | **1188 s** | mixed r=20-21 |
+| N=200 ε=1/100 (p=4, R=3) | 1020 s | **984 s** | mixed r=16-17 |
+| N=1000 ε=1/100 (p=20, R=6) | 19996 s | **19744 s** | mixed r=19-20 |
+| N=1000 ε=1/1000 (p=20, R=7) | 24556 s | 24556 s | uniform r=23 already optimal |
+| N=503 cap47 ε=1/1000 (p=11, R=4) | 10398.17 s | **10231.7 s** | mixed r=22-23 |
+| N=503 cap47 ε=1/100 (p=11, R=3) | 7460.82 s | **7305.2 s** | mixed r=19-20 |
+
+The N=500 ε=1/1000 vector (211 actions/route, residual 1.883e-4 ≤
+budget 1.960e-4, uniform 21 infeasible at 1.982e-4) matches the guide's
+§5.2 estimate of 5032 s to within pricing noise; ε=1/100 gives 3528 s
+against the guide's 3531 s.  N=99/52/100/6 headline rows are unchanged —
+their certified U comes from other planner families (deterministic99,
+A3 two-pile, exact single-pile incumbent), and the Plancherel family at
+those sizes is now within 2 s of or below them but not below the
+ledger rows (N=99 ε=1/1000: Plancherel 484 s vs ledger 482 s; N=100
+ε=1/100: 307 s vs 305 s; N=52 ε=1/100: 307 s vs 269 s).
+
+**Status: NOT COMPLETE.** Updated certified intervals (reference profile
+unless noted): N=500 ε=1/1000 **[228, 5041] ≈ 22.1x** (U paper+Python,
+Lean pending); ε=1/100 [228, 3528] ≈ 15.5x; N=200 ε=1/1000
+**[78, 1188] ≈ 15.2x**, ε=1/100 [75, 984] ≈ 13.1x; N=503 cap47
+(size-dep.) ε=1/1000 **[921/2, 10231.7] ≈ 22.2x**, ε=1/100
+**[921/2, 7305.2] ≈ 15.9x**; N=1000 ε=1/1000 **[513, 24556] ≈ 47.9x**,
+ε=1/100 **[513, 19744] ≈ 38.5x** (all U paper+Python, Lean pending);
+N=99 [33, 482] / [33, 296]; N=52 [15, 269] / [15, 434]; N=100
+[33, 305] / [33, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL.  **The L side
+remains the main gap** (~22x at N=500, ~48x at N=1000).  Next steps,
+review priority order: (1) Lean: trace certificate (with the hook
+dimension bound and now the mixed-r residual), then the general two-pile
+theorem (A4 riffle-convention bridge still owed); (2) **B2 lower bound**
+(gap-probability support bound, validated against the 50-action N=500
+plan before formalizing); (3) further U tightening only via a rigorous
+degree-2 L1 bound (guide §5.3) — multiplicity tightening of Σ C(N,k) h_k^R
+is research-level and the naive Σ h_k^R drop is REFUTED (N=6 (2,2,2):
+exact chi2(1) = 10.25 > Σ h_k).

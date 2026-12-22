@@ -356,12 +356,80 @@ def d(s, r):
     return single_tv(s, r)
 
 
-def best_plan(n, eps, profile, r_max=26, R_max=12):
-    """Cheapest certified row (seconds, p, R, r, chain, tv, actions) or None.
+def _mixed_passes(sizes, budget, r_max):
+    """Cheapest per-pile pass vector under a residual budget (float DP).
 
-    ``tv`` is the flat-residual upper bound chain + (R+1) sum_i d_{n_i}(r),
+    Minimizes sum_i r_i subject to sum_i d(s_i, r_i) <= budget by exact
+    dynamic programming over (pile index, total passes) with value = the
+    minimum residual sum.  Greedy water-filling is INVALID here: d(s, r)
+    is not convex in r (it sits at 1.0 below the mixing threshold and
+    then decays steeply), so marginal gains increase before they decay
+    and greedy concentrates passes on one pile instead of equalizing.
+    A relative margin absorbs float rounding of the residual sums so the
+    caller's exact rational re-verification accepts the returned vector
+    whenever a feasible one exists at that total; float noise can only
+    cost a candidate, never soundness.  Returns a tuple of per-pile pass
+    counts in [1, r_max] with minimum total, or None if nothing fits.
+    """
+    p = len(sizes)
+    if p == 0:
+        return None
+    t_max = p * r_max
+    cur = [[float(d(s, r)) for r in range(r_max + 1)] for s in sizes]
+    threshold = budget * (1.0 - 1e-9)
+    if threshold <= 0.0:
+        return None
+    inf = float("inf")
+    dp = [inf] * (t_max + 1)
+    dp[0] = 0.0
+    parents = []
+    for i in range(p):
+        ndp = [inf] * (t_max + 1)
+        par = [0] * (t_max + 1)
+        ci = cur[i]
+        lo_t, hi_t = i, min(t_max, (i + 1) * r_max)
+        for t in range(lo_t, hi_t + 1):
+            base = dp[t]
+            if base == inf:
+                continue
+            for r in range(1, r_max + 1):
+                nt = t + r
+                if nt > t_max:
+                    break
+                val = base + ci[r]
+                if val < ndp[nt]:
+                    ndp[nt] = val
+                    par[nt] = r
+        parents.append(par)
+        dp = ndp
+    best_t = next((t for t in range(p, t_max + 1) if dp[t] <= threshold), None)
+    if best_t is None:
+        return None
+    rs = [0] * p
+    t = best_t
+    for i in range(p - 1, -1, -1):
+        r = parents[i][t]
+        rs[i] = r
+        t -= r
+    return tuple(rs)
+
+
+def _fmt_r(r):
+    r = tuple(r)
+    return str(r[0]) if all(x == r[0] for x in r) else f"{min(r)}-{max(r)} mixed"
+
+
+def best_plan(n, eps, profile, r_max=26, R_max=12):
+    """Cheapest certified row (seconds, p, R, r_vector, chain, tv, actions)
+    or None.
+
+    ``tv`` is the flat-residual upper bound chain + (R+1) sum_i d_{n_i}(r_i)
     with every arithmetic step rounded UP, so ``tv <= eps`` certifies the
-    exhibited action list.  ``actions`` prices through the production
+    exhibited action list.  ``r_vector`` may vary by pile (guide section
+    5.2): the residual formula is unchanged -- one r per pile, identical
+    across rounds -- so per-pile variation is exactly the endorsed flat
+    residual evaluated at different pass counts, and minimizes the total
+    number of riffle actions.  ``actions`` prices through the production
     ``interpret``; the certificate is paper + exact Python, Lean pending.
     """
     cap = profile.max_riffle_cards
@@ -378,24 +446,33 @@ def best_plan(n, eps, profile, r_max=26, R_max=12):
             chain = sqrt_up(rb.chi2(R)) / 2
             if chain >= eps:
                 continue
+            cands = []
             for r in range(1, r_max + 1):
                 tv = chain + (R + 1) * sum(d(s, r) for s in sizes)
                 if tv <= eps:
+                    cands.append(tuple([r] * p))
                     break
-            else:
-                continue
-            riffles = [Action("riffle", (i, r)) for i in range(p)]
-            acts = list(_setup_cut_actions(sizes))
-            for _ in range(R):
-                acts += riffles + [Action("route_fixed", (rb.table,))]
-            acts += riffles + _final_stack_actions(p)
-            try:
-                sec = interpret(profile, acts, n, model="ideal").total_seconds
-            except PlanError:
-                continue
-            row = (sec, p, R, r, chain, tv, tuple(acts))
-            if best is None or row[:6] < best[:6]:
-                best = row
+            mv = _mixed_passes(sizes, (eps - chain) / (R + 1), r_max)
+            if mv is not None:
+                cands.append(mv)
+            for r_vec in cands:
+                tv = chain + (R + 1) * sum(d(s, r)
+                                           for s, r in zip(sizes, r_vec))
+                if tv > eps:
+                    continue      # float search was optimistic at the edge
+                riffles = [Action("riffle", (i, r))
+                           for i, r in enumerate(r_vec)]
+                acts = list(_setup_cut_actions(sizes))
+                for _ in range(R):
+                    acts += riffles + [Action("route_fixed", (rb.table,))]
+                acts += riffles + _final_stack_actions(p)
+                try:
+                    sec = interpret(profile, acts, n, model="ideal").total_seconds
+                except PlanError:
+                    continue
+                row = (sec, p, R, r_vec, chain, tv, tuple(acts))
+                if best is None or row[:6] < best[:6]:
+                    best = row
             if R > 1 and chain < eps / 1000:
                 break
     return best
@@ -415,9 +492,9 @@ def plan_plancherel_routing(
     row = best_plan(n, eps, profile, r_max=r_max, R_max=R_max)
     if row is None:
         return None
-    sec, p, R, r, chain, tv, acts = row
+    sec, p, R, r_vec, chain, tv, acts = row
     note = (f"Plancherel trace certificate: p={p} piles, R={R} routes, "
-            f"r={r} passes/route; chain<={float(chain):.3e}, "
+            f"r={_fmt_r(r_vec)} passes/route; chain<={float(chain):.3e}, "
             f"TV<={float(tv):.4e} <= eps; paper proof + exact Python "
             f"checker (experiments/human_shuffle/plancherel.py), "
             f"Lean pending — NOT machine-checked")
@@ -436,9 +513,9 @@ def main():
             if best is None:
                 print(f"N={n} eps={eps}: not certified by this bound")
                 continue
-            sec, p, R, r, chain, tv, _acts = best
+            sec, p, R, r_vec, chain, tv, _acts = best
             print(f"N={n} {args.profile} eps={eps}: U={float(sec):.1f}s  p={p} "
-                  f"R={R} routes r={r}  chain<={float(chain):.3e} "
+                  f"R={R} routes r={_fmt_r(r_vec)}  chain<={float(chain):.3e} "
                   f"TV<={float(tv):.4e}", flush=True)
 
 
