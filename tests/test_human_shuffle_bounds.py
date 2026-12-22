@@ -87,12 +87,17 @@ class TestProfileBound(unittest.TestCase):
 
 
 class TestPerCardSupport(unittest.TestCase):
-    """Per-card support-growth bound (B1, 2026-12-22).
+    """Per-card support-growth bound — REFUTED 2026-12-22, kept as record.
 
-    Theorem: one fixed card's deck-position support grows by at most
-    cap-1 per riffle action, so TV <= eps forces r_min >= ceil(ceil((1-eps)
-    n) - 1)/(cap-1)) participations per card; the profile-priced covering
-    knapsack converts that into a time bound.
+    The claimed theorem ("one fixed card's support grows by at most cap-1
+    per riffle action, so TV <= eps forces r_min participations per card")
+    is FALSE: support adds over branches of the routing tree, not along a
+    card's path.  An explicit N=500 plan with 50 riffle actions has every
+    card participating exactly 5 times with TV <= 5.2e-4
+    (docs/planning/reviews/2026-12-22-progress-review.md §1).  The
+    certified ideal-model lower bound is the deck-support knapsack only.
+    The arithmetic tests below guard the historical helper functions; the
+    values they compute (330 s at N=500 etc.) are NOT lower bounds.
     """
 
     def _profile(self, name):
@@ -178,38 +183,31 @@ class TestPerCardSupport(unittest.TestCase):
                     best = cost
             self.assertEqual(res[0], best, f"P={P}")
 
-    def test_reference_500_is_330(self):
-        prof = self._profile("reference_constant_time.json")
-        for eps in (F(1, 1000), F(1, 100)):
-            seconds, note = B.profile_per_card_time_lower_bound(
-                prof, 500, eps)
-            self.assertEqual(seconds, F(330))
-            self.assertIn("per-card", note)
-
-    def test_reference_1000_is_1260(self):
-        prof = self._profile("reference_constant_time.json")
-        for eps in (F(1, 1000), F(1, 100)):
-            seconds, _ = B.profile_per_card_time_lower_bound(
-                prof, 1000, eps)
-            self.assertEqual(seconds, F(1260))
-
-    def test_size_dependent_503_is_6713_10_and_beats_knapsack(self):
-        prof = self._profile("size_dependent_example.json")
-        for eps in (F(1, 1000), F(1, 100)):
-            seconds, _ = B.profile_per_card_time_lower_bound(prof, 503, eps)
-            self.assertEqual(seconds, F(6713, 10))
-            kn, _ = B.profile_time_lower_bound(prof, 503, eps)
-            self.assertGreater(seconds, kn)  # 671.3 > 921/2 = 460.5
-
-    def test_planner_combined_lower_is_max_of_both(self):
+    def test_per_card_bound_is_refuted_not_certified(self):
+        # The refuted per-card values (330 s at N=500, 1260 s at N=1000,
+        # 6713/10 s at N=503) must NOT be reported as the planner's lower
+        # bound; the certified ideal-model LB is the deck-support knapsack.
         from experiments.human_shuffle.planner import _knapsack_lower
         prof = self._profile("reference_constant_time.json")
-        lb, src = _knapsack_lower(prof, 500, F(1, 1000))
-        self.assertEqual(lb, F(330))          # per-card wins at N=500
-        self.assertIn("per-card", src)
+        for eps in (F(1, 1000), F(1, 100)):
+            lb, src = _knapsack_lower(prof, 500, eps)
+            self.assertEqual(lb, F(228))
+            self.assertIn("knapsack", src)
         lb, src = _knapsack_lower(prof, 100, F(1, 1000))
-        self.assertEqual(lb, F(33))           # knapsack wins at N=100
+        self.assertEqual(lb, F(33))
         self.assertIn("knapsack", src)
+        prof503 = self._profile("size_dependent_example.json")
+        lb, _ = _knapsack_lower(prof503, 503, F(1, 1000))
+        self.assertEqual(lb, F(921, 2))
+
+    def test_refuted_per_card_values_still_computed_by_legacy_helper(self):
+        # Record only: the legacy (refuted) helper still computes its
+        # historical values, but nothing may present them as a bound.
+        prof = self._profile("reference_constant_time.json")
+        seconds, note = B.profile_per_card_time_lower_bound(
+            prof, 500, F(1, 1000))
+        self.assertEqual(seconds, F(330))
+        self.assertIn("per-card", note)
 
 
 class TestEntropyAuxiliary(unittest.TestCase):

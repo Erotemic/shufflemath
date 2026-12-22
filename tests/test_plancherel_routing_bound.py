@@ -142,6 +142,58 @@ class TestPlancherelRoutingBound(unittest.TestCase):
         self.assertEqual(rb.h[2], F(9, 490) ** 2)
         self.assertLess(prb.sqrt_up(rb.chi2(4)) / 2, F(1, 10000))
 
+    def test_dim_lower_hook_against_exact(self):
+        """min_dim_lower_hook is a valid lower bound on dim S^lam for every
+        lam |- n, <= p rows, lam_1 <= top (k = n - lam_1 >= 1), checked by
+        exhaustive hook-length enumeration; and it dominates the relaxed
+        polytope bound (chi2 takes the max, so both must be sound)."""
+        def parts(n, mx, rows):
+            if n == 0:
+                yield ()
+            elif rows:
+                for a in range(min(n, mx), 0, -1):
+                    for rest in parts(n - a, a, rows - 1):
+                        yield (a,) + rest
+
+        def exact_dim(n, lam):
+            v, k = factorial(n), len(lam)
+            for i, x in enumerate(lam):
+                for j in range(x):
+                    arm = x - j - 1
+                    leg = sum(1 for r in range(i + 1, k) if lam[r] > j)
+                    v //= arm + leg + 1
+            return v
+
+        for n in range(2, 22):
+            for p in range(2, 8):
+                for top in range(1, n):          # top <= n-1 keeps k >= 1
+                    lo = prb.min_dim_lower_hook(n, p, top)
+                    if lo is None:
+                        continue
+                    poly = prb.min_dim_lower(n, p, top)
+                    if poly is not None:
+                        self.assertGreaterEqual(lo, poly,
+                                                msg=f"n={n} p={p} top={top}")
+                    for lam in parts(n, top, p):
+                        self.assertGreaterEqual(exact_dim(n, lam), lo,
+                                                msg=f"n={n} p={p} top={top} "
+                                                    f"lam={lam}")
+
+    def test_dim_lower_hook_n1000_tail(self):
+        """At the N=1000 R=7 split (top = 709) the hook bound lifts the tail
+        dimension from the relaxed polytope's ~e^130 to ~e^598, which is what
+        closes the certificate; pin dominance and a conservative magnitude."""
+        n, p, top = 1000, 20, 709
+        lo = prb.min_dim_lower_hook(n, p, top)
+        poly = prb.min_dim_lower(n, p, top)
+        self.assertIsNotNone(lo)
+        self.assertGreaterEqual(lo, poly)
+        # e^598 ~ 2^863; require at least 2^855 (exact rational comparison)
+        self.assertGreater(lo, F(2) ** 855)
+        # and the R=6 split (top = 799) still clears the k=201 wall
+        lo6 = prb.min_dim_lower_hook(n, p, 799)
+        self.assertGreater(lo6, F(2) ** 700)
+
 
 if __name__ == "__main__":
     unittest.main()

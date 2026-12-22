@@ -195,14 +195,27 @@ def profile_time_lower_bound(
 
 
 # ---------------------------------------------------------------------------
-# Per-card support-growth bound (ideal model; exact)
+# Per-card support-growth bound — REFUTED 2026-12-22, NOT a valid lower
+# bound; kept only as a record of the attempted derivation.  Do not use.
+# See docs/planning/reviews/2026-12-22-progress-review.md §1.
 # ---------------------------------------------------------------------------
 
 def per_card_participation_lower(n: int, cap: int,
                                  eps: Fraction) -> Optional[Tuple[int, int, int]]:
     """Combinatorial per-card bound ``(r_min, P_min, A_min)``, or None.
 
-    Per-card support-growth theorem: in the ideal grammar, the support of
+    *** REFUTED — this is NOT a valid lower bound. ***  The claimed
+    per-card support-growth theorem below fails: support adds up over
+    *branches* of the routing tree, not along a single card's path, so two
+    riffle participations already spread one card's mass over
+    ``cap * cap`` positions.  An explicit N=500 routing plan with 50 riffle
+    actions has every card participating exactly 5 times with
+    TV <= 5.2e-4, refuting ``r_min = 11`` (review §1, 2026-12-22).  The
+    certified ideal-model lower bound is the deck-support knapsack
+    (:func:`profile_time_lower_bound`).  Kept for the historical record
+    only; do not wire into any bound.
+
+    Original (unsound) argument: in the ideal grammar, the support of
     one fixed card's deck-position law after ``t`` riffle actions is at most
     ``1 + (cap-1)*t`` — initial support 1 (ordered deck); deterministic
     actions permute deck positions (support size invariant); a riffle on a
@@ -240,14 +253,22 @@ def profile_per_card_time_lower_bound(
 ) -> Optional[Tuple[Fraction, str]]:
     """Exact ideal-model time LB from per-card support growth + pricing.
 
-    Prices the participation requirement ``P >= n*r_min`` as an unbounded
-    covering knapsack over legal pile sizes, each action charged at least
-    its one-pass price ``profile.cost("riffle", s)``: ``cover[p]`` = least
-    riffle cost providing at least ``p`` participations.  Valid for EVERY
-    plan of the ideal grammar: deterministic actions only consume time, and
-    a multi-pass action costs at least its single-pass price.  Returns
-    ``(seconds, note)`` or ``None`` when unpriced/cap < 2.  NOT applicable
-    to the randomized-count model.
+    *** REFUTED — this is NOT a valid lower bound (2026-12-22). ***  It
+    prices the participation requirement ``P >= n*r_min`` from
+    :func:`per_card_participation_lower`, whose derivation is refuted by the
+    explicit 50-riffle-action N=500 plan (every card participates 5 times,
+    TV <= 5.2e-4).  The values it prints (330 s at N=500, 1260 s at
+    N=1000, 6713/10 s at N=503) are NOT certified lower bounds; the
+    certified ones are the deck-support knapsack (228 / 513 / 921/2 s).
+    Kept for the historical record only; do not wire into any bound.
+
+    Original (unsound) argument: prices the participation requirement
+    ``P >= n*r_min`` as an unbounded covering knapsack over legal pile
+    sizes, each action charged at least its one-pass price
+    ``profile.cost("riffle", s)``: ``cover[p]`` = least riffle cost
+    providing at least ``p`` participations.  Returns ``(seconds, note)``
+    or ``None`` when unpriced/cap < 2.  NOT applicable to the
+    randomized-count model.
     """
     if eps >= 1:
         return Fraction(0), "threshold trivial"

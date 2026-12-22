@@ -290,21 +290,26 @@ class TestDeterministic99Actions(unittest.TestCase):
             prof, N, F(1, 1000), model="randomized_counts"))
 
     def test_planner_merge(self):
-        """The family candidate is merged into plan() and wins the
-        incumbent at N=99 (routing family and the general two-pile family
-        stubbed for speed; the general family is tested separately in
-        test_two_pile_family_planner.py)."""
+        """The deterministic-99 family candidate is merged into plan() and
+        wins the incumbent at N=99 (routing family, the general two-pile
+        family and the Plancherel trace family stubbed for speed; those are
+        tested separately in test_two_pile_family_planner.py and
+        test_planner_merge_plancherel)."""
         from experiments.human_shuffle import planner as PL
+        from experiments.human_shuffle import plancherel as PLR
         orig = RT.plan_deterministic_routing
         orig_tpf = RT.plan_two_pile_family
+        orig_plc = PLR.plan_plancherel_routing
         RT.plan_deterministic_routing = lambda *a, **k: None
         RT.plan_two_pile_family = lambda *a, **k: None
+        PLR.plan_plancherel_routing = lambda *a, **k: None
         try:
             r = PL.plan(self.profile, N, F(1, 1000), r_max=2)
             r2 = PL.plan(self.profile, N, F(1, 100), r_max=2)
         finally:
             RT.plan_deterministic_routing = orig
             RT.plan_two_pile_family = orig_tpf
+            PLR.plan_plancherel_routing = orig_plc
         self.assertEqual(r.status, "BOUNDED")
         self.assertEqual(r.incumbent_seconds, F(482))
         self.assertEqual(r.lower_bound_seconds, F(33))
@@ -313,6 +318,34 @@ class TestDeterministic99Actions(unittest.TestCase):
         self.assertEqual(r.gap, F(449))
         self.assertEqual(r2.incumbent_seconds, F(482))
         self.assertEqual(r2.tv_upper, RT.deterministic99_certified_tv())
+
+    def test_planner_merge_plancherel(self):
+        """The Plancherel trace-certificate family is merged into plan() and
+        wins the incumbent at N=99, eps=1/100 (routing, two-pile and the
+        deterministic-99 exchange family stubbed so the Plancherel candidate
+        is the only survivor; its own search defaults are independent of
+        --r-max).  Pins the merge win and that the certificate note is
+        attached.  The bound itself is validated in
+        test_plancherel_routing_bound.py."""
+        from experiments.human_shuffle import planner as PL
+        from experiments.human_shuffle import plancherel as PLR
+        orig = RT.plan_deterministic_routing
+        orig_tpf = RT.plan_two_pile_family
+        orig_dex = RT.plan_deterministic_exchange
+        RT.plan_deterministic_routing = lambda *a, **k: None
+        RT.plan_two_pile_family = lambda *a, **k: None
+        RT.plan_deterministic_exchange = lambda *a, **k: None
+        try:
+            r2 = PL.plan(self.profile, N, F(1, 100), r_max=2)
+        finally:
+            RT.plan_deterministic_routing = orig
+            RT.plan_two_pile_family = orig_tpf
+            RT.plan_deterministic_exchange = orig_dex
+        self.assertEqual(r2.status, "BOUNDED")
+        self.assertEqual(r2.incumbent_seconds, F(316))
+        self.assertLess(r2.tv_upper, F(1, 100))
+        self.assertTrue(any("Plancherel" in note for note in r2.notes),
+                        msg=f"notes: {r2.notes}")
 
 
 class TestRiffleConventionBridge(unittest.TestCase):

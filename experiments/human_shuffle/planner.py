@@ -25,6 +25,7 @@ from fractions import Fraction
 from typing import List, Optional, Tuple
 
 from . import bounds as B
+from . import plancherel as PL
 from . import routing as RT
 from .actions import Action, PlanExecution, PlanError, interpret
 from .oracle import (
@@ -107,19 +108,20 @@ class PlannerResult:
 
 def _knapsack_lower(profile: HumanProfile, n: int,
                     eps: Fraction) -> Tuple[Optional[Fraction], str]:
-    """Best exact ideal-model LB: deck-support knapsack vs per-card bound.
+    """Best exact ideal-model LB: deck-support knapsack only.
 
-    The two bounds are independent relaxations (multiplicative deck support
-    vs additive per-card position support); the certified lower bound is
-    their max, and the source note names whichever wins.
+    The per-card participation bound (``B.profile_per_card_time_lower_bound``)
+    is deliberately NOT combined here: its derivation was REFUTED on
+    2026-12-22 (docs/planning/reviews/2026-12-22-progress-review.md §1) by
+    an explicit N=500 routing plan with 50 riffle actions in which every
+    card participates exactly 5 times and TV <= 5.2e-4, so "TV <= eps forces
+    r_min participations per card" is false.  The certified ideal-model
+    lower bound is the deck-support knapsack (228 s at N=500, eps=1/1000).
     """
     res = B.profile_time_lower_bound(profile, n, eps)
-    pc = B.profile_per_card_time_lower_bound(profile, n, eps)
-    cands = [r for r in (res, pc) if r is not None]
-    if not cands:
+    if res is None:
         return None, "no exact knapsack bound available"
-    seconds, note = max(cands, key=lambda r: r[0])
-    return seconds, note
+    return res
 
 
 def _single_pile_pass_candidate(
@@ -286,6 +288,14 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
     tpf = RT.plan_two_pile_family(profile, n, eps, model=model)
     if tpf is not None:
         candidates.append(tpf)
+    # --- Plancherel trace-certificate routing family (2026-12-22 review,
+    # step 2).  Paper proof + exact Python certificate, Lean pending, so
+    # this moves U only; the family keeps its own tuned search defaults
+    # (r <= 26 passes/route, R <= 12 routes), independent of --r-max.
+    if model == "ideal":
+        plc = PL.plan_plancherel_routing(profile, n, eps)
+        if plc is not None:
+            candidates.append(plc)
 
     if not candidates:
         return PlannerResult(

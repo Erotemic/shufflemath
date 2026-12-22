@@ -11,10 +11,12 @@
 >
 > | Headline (reference profile, ideal model) | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
-> | N=500, eps=1/1000 | 330 s | 230496 s | ~698x | BOUNDED (121476 s conjectural, unproved); L = per-card support bound 2026-12-22 (was 228 s deck-knapsack) |
-> | N=500, eps=1/100 | 330 s | 190476 s | ~577x | BOUNDED; L = per-card support bound 2026-12-22 (was 228 s) |
-> | N=1000, eps=1/1000 | 1260 s | 1705276 s | ~1353x | BOUNDED; L = per-card support bound 2026-12-22 (was 513 s deck-knapsack) |
-> | N=1000, eps=1/100 | 1260 s | 1417156 s | ~1125x | BOUNDED; L = per-card support bound 2026-12-22 (was 513 s) |
+> | N=500, eps=1/1000 | 228 s | 5176 s | ~22.7x | BOUNDED; U = Plancherel trace certificate (p=10, 4 routes, r=22; **paper proof + exact Python, Lean pending**; planner legacy routing family still 230496 s); L = deck-support knapsack 228 s — the per-card 330 s bound was REFUTED 2026-12-22 (addendum 16) |
+> | N=500, eps=1/100 | 228 s | 3576 s | ~15.7x | BOUNDED; U = Plancherel trace certificate (p=10, 3 routes, r=18; paper proof + exact Python, Lean pending; legacy family 190476 s); L = deck-support knapsack 228 s |
+> | N=200, eps=1/1000 | 78 s | 1212 s | ~15.5x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, r=21; paper proof + exact Python, Lean pending; legacy family 23564 s); L = dyadic-granularity exclusion 78 s (subsumes deck-support knapsack 75 s) |
+> | N=200, eps=1/100 | 75 s | 1020 s | ~13.6x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, r=17; paper proof + exact Python, Lean pending; legacy family 18956 s); L = deck-support knapsack 75 s |
+> | N=1000, eps=1/1000 | 513 s | 24556 s | ~47.9x | BOUNDED; U = Plancherel trace certificate (p=20, 7 routes, r=23; **paper proof + exact Python, Lean pending**; hook-length dimension bound closes the guide §5.4 gap — tail ln d lifted from ~e^130 to ~e^598, ~70x below the legacy 1705276 s); L = deck-support knapsack 513 s (per-card 1260 s bound REFUTED 2026-12-22, addendum 16) |
+> | N=1000, eps=1/100 | 513 s | 19996 s | ~39.0x | BOUNDED; U = Plancherel trace certificate (p=20, 6 routes, r=20; paper proof + exact Python, Lean pending; hook-length dimension bound; legacy family 1417156 s); L = deck-support knapsack 513 s |
 > | N=99, eps=1/1000 | 33 s | 482 s | ~14.6x | BOUNDED; Lean-proved 148-riffle family protocol (four (19,18) phases + three size-25 block swaps on the (50,49) split), exact `rifflePassTV` telescope scalar kernel-certified (`deterministic99Family148_cost_and_tv`, 2026-12-19); planner family `plan_deterministic_exchange` returns 482 s; supersedes the 187-riffle 599 s protocol |
 > | N=99, eps=1/100 | 33 s | 296 s | ~9x | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,49), k=25, X=2, three (15,15) phases, exact TV 0.00987 <= 1/100; interpreter-priced 296 s; general Lean theorem pending |
 > | N=52, eps=1/100 | 15 s | 269 s | ~18x | BOUNDED; general two-pile family (A3, 2026-12-21): split (8,44), k=7, X=2, r=(11,16), exact TV 0.00908 <= 1/100; interpreter-priced 269 s (was 2656 s); general Lean theorem pending |
@@ -28,8 +30,8 @@
 >
 > | Instance | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
-> | N=503 cap=47, eps=1/100 | 6713/10 s | 425616.48 s | ~634x | BOUNDED; L = per-card participation pricing 2026-12-22 (was 921/2 s deck-knapsack) |
-> | N=503 cap=47, eps=1/1000 | 6713/10 s | 514248.813 s | ~766x | BOUNDED; L = per-card participation pricing 2026-12-22 (was 921/2 s) |
+> | N=503 cap=47, eps=1/100 | 921/2 s | 7460.82 s | ~16.2x | BOUNDED; U = Plancherel trace certificate (p=11, 3 routes, r=20; paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→3, legacy family 425616.48 s); L = deck-support knapsack 921/2 s — per-card 6713/10 s bound REFUTED 2026-12-22 (addendum 16) |
+> | N=503 cap=47, eps=1/1000 | 921/2 s | 10398.17 s | ~22.6x | BOUNDED; U = Plancherel trace certificate (p=11, 4 routes, r=23; paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→4, legacy family 514248.813 s); L = deck-support knapsack 921/2 s |
 
 Goal: `docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md`
 (scaffold: `docs/planning/proof-strategies/2026-12-15-human-time-planner.md`).
@@ -2203,6 +2205,22 @@ certified-U route toward the 4156–4396 s conjectural band; (3) cluster-regime
 
 ## 2026-12-21 — A2 priority 3 lever 1 RESOLVED (paper proof): the residual does NOT accumulate — ideal-uniform preservation + data processing give TV(actual, ideal) ≤ (round-1 injection), provable WITHOUT the conjectured γ-contraction
 
+> **WITHDRAWN 2026-12-22 (review §2, addendum 16): "the residual does NOT
+> accumulate" is FALSE.** Step 4 above assumes the ideal state stays uniform
+> within piles after routing — it does not: a routed pile is a *stack of
+> slices from different source piles*, so its order carries source information
+> that a finite riffle does not fix. Exact counterexample (N=4, two piles of 2,
+> one pass, swap one card per pile): TV(actual, ideal) by round is
+> 0.3125, **0.4258**, 0.3701, 0.2527 — the round-2 value exceeds round 1. The
+> Lean theorem `pileProtocol_tv_le_single_injection` is true but only covers
+> more riffling on the *same* piles; its `hfix` cannot be discharged across a
+> route — stop trying. The "99-card telescope ~4× loose, sharp value
+> `q3 + 1·bound`" remark below is also unsupported and withdrawn. The **flat**
+> residual `Σ_i d_{n_i}(r)` per round is valid and is what the trace-certificate
+> planner family uses. The 4156 s figure below used the smaller (false)
+> residual — dropped; 4396 s is not a target either (its plan has 4 routes but
+> the last follows the final riffle, so only 3 mix).
+
 **Task:** review priority 3 lever 1 — "prove the residual is contracted by later
 rounds (telescope R_{j+1} ≤ γR_j + δ)," the conjectural gap (b).  The conjectured
 telescope would give residual ≤ p·d_s(r)/(1-γ).  This entry resolves the residual
@@ -3211,6 +3229,21 @@ lower bound.
 
 ## 2026-12-22 (addendum 6) — Single-injection telescope MACHINE-CHECKED in Lean: persistence + list + protocol forms in PileTelescope.lean; the ~rounds× slack of the summed telescope is now a proved theorem (conditional on per-pile fixity `I·K_i = I`, the pile-level GSR-stationarity discharge is the named follow-up)
 
+> **WITHDRAWN IN PART 2026-12-22 (review §2, addendum 16).** The Lean
+> theorems 1–5 above are true as stated, but the *interpretation* that they
+> remove the residual slack is false: theorem 5's `hfix` (per-pile fixity of
+> the ideal one-round state) **cannot be discharged across a route** — a routed
+> pile is a stack of slices from different source piles carrying source
+> information, so the ideal state is not uniform-within-piles after routing
+> (exact N=4 counterexample in the 2026-12-21 lever-1 entry's withdrawal
+> note). The review's stop list cancels the `hfix` follow-up and items (5)
+> below. The "~4× loose, sharp `q3 + 1·bound`" remark (theorem 5 and the
+> lever-1 entry) is unsupported — withdrawn. The conjectural U = 4156–4396 s
+> figures are dropped (4156 used the false smaller residual; 4396's plan has
+> only 3 mixing routes). The **flat** residual `(R+1)·Σ_i d_{n_i}(r)` is valid
+> and is what the Plancherel trace-certificate planner family (addendum 16)
+> uses. The intervals in the status line below are superseded by addendum 16.
+
 **What landed.** Five theorems appended to `Shufflemath/FiniteDeck/PileTelescope.lean`
 (gate: `lake build Shufflemath` + `./dev/verify_next_phase.sh`, all green):
 
@@ -3654,6 +3687,13 @@ the deck-support knapsack (228 s); the per-card 330 s remains unproved.
 
 ## 2026-12-22 (addendum 15) — mass-charge semantics pinned against the production oracle; per-card question cleanly reformulated; first exhaustive probe inconclusive
 
+> **SUPERSEDED 2026-12-22 (review §1, addendum 16).** The per-card question is
+> not open — it is **refuted**: the N=500 plan with 4 routes has 50 riffle
+> actions with every card participating exactly 5 times and TV <= 5.2e-4, so
+> "TV <= eps forces part_c >= r_min = 11" is false. Support adds over branches,
+> not along a card's path. There is no repair; the per-card 330/1260/671.3 s
+> figures are not bounds. Certified L is the deck-support knapsack (228/513/921-2 s).
+
 Addendum 14 reduced resolution (A) to one open question: can the mixing requirement force a
 per-card lower bound on the accumulated mass-charge `E[part_c] = Σ_j w_{c,j}`? This addendum
 (i) pins the exact semantics of the mass weight `w` against the production oracle, (ii)
@@ -3700,3 +3740,154 @@ so schedules using them were mis-evolved; (2) the greedy TV-descent beam reached
 `TV ≈ 0.59` within 14 actions, short of feasibility, so no verdict on `min_c part_c` was
 produced. The probe is not yet decisive; the per-card question stays open. The honest certified L
 at N=500 remains the deck-support knapsack (228 s); the per-card 330 s remains unproved.
+
+## 2026-12-22 (addendum 16) — RECORD CORRECTION + trace-certificate wiring: per-card 330/1260/671.3 s bounds REFUTED (no repair exists); "residual does not accumulate" FALSE; Plancherel trace certificate wired into the planner — N=500 ε=1/1000 U 230496 s → **5176 s** (paper proof + exact Python, Lean pending); certified L restored to knapsack 228/513/921-2 s; new main gap is the L side (~22.7x at N=500)
+
+**Governance.** [`reviews/2026-12-22-progress-review.md`](reviews/2026-12-22-progress-review.md)
+(Claude Opus 5.6) replaces the 2026-12-21 review's priorities; derivation in
+[`proof-strategies/2026-12-22-plancherel-routing-certificate.md`](proof-strategies/2026-12-22-plancherel-routing-certificate.md).
+
+**1. The per-card bound is dead, not open.** Addendum 12 correctly found the gap;
+addenda 14-15 kept looking for a repair. There is none: the N=500 plan with 4 routes
+has **50 riffle actions, every card taking part in exactly 5**, and TV <= 5.2e-4,
+refuting "TV <= eps forces part_c >= r_min = 11". Support adds up over *branches* of
+the routing tree, not along a card's path — two participations already reach
+50*50 > 500 positions. This refutes the *derivation*, not the number: no plan under
+330 s is known, but 330 s has no proof and cannot be reported as a bound.
+Record corrections applied this session:
+
+- `planner._knapsack_lower` no longer takes the max with
+  `profile_per_card_time_lower_bound`; CLI verified: N=500 ε=1/1000 prints
+  `lower_bound_seconds: 228`, source "support knapsack (ideal model)".
+- `tests/test_human_shuffle_bounds.py`: the tests pinning 330 / 6713/10 as certified
+  values replaced by `test_per_card_bound_is_refuted_not_certified` (pins the restored
+  228 / 33 / 921/2 knapsack values through `_knapsack_lower`); `bounds.py` docstrings
+  for `per_card_participation_lower` / `profile_per_card_time_lower_bound` marked
+  ***REFUTED — NOT a valid lower bound***, kept for the historical record only.
+- Headline table above: certified L restored to **228 s** (N=500), **513 s** (N=1000),
+  **921/2 s** (N=503); addenda 3/4/11/14/15's 330 / 1260 / 6713/10 figures are not
+  bounds. The Lean support-growth lemmas remain fine *as lemmas*; `participation_double_count`
+  has a hypothesis real plans do not satisfy.
+- The stop list cancels the per-card participation repair (and the Q15+ ladders,
+  labelled spectra, and `hfix`); the k=15 ladder build and the (2,8) k=6 spectrum job
+  were stopped this session.
+
+**2. "The residual does NOT accumulate" is false.** The 2026-12-21 lever-1 entry and
+addendum 6 claimed TV(actual_R, ideal_R) <= TV(actual_1, ideal_1); the proof wrongly
+assumes the ideal state stays uniform-within-piles after routing. A routed pile is a
+stack of slices from different source piles carrying source information; a finite
+riffle does not fix it. Exact counterexample (N=4, two piles of 2, one pass, swap one
+card per pile): TV(actual, ideal) by round = 0.3125, **0.4258**, 0.3701, 0.2527.
+`pileProtocol_tv_le_single_injection` is true but only covers more riffling on the
+*same* piles; its `hfix` cannot be discharged across a route — stop trying. The
+99-card-telescope "~4x loose, sharp `q3 + 1·bound`" remark is withdrawn. The flat
+residual is valid. The 4156 s figure (smaller residual) is dropped; 4396 s is not a
+target (its plan's 4th route follows the final riffle, so only 3 routes mix).
+Withdrawal banners added to both entries.
+
+**3. Trace certificate wired in (review step 2).** The Plancherel routing trace
+certificate moved from `dev/human_shuffle_planner/plancherel_routing_bound.py`
+(now a CLI/API shim re-exporting it) into the library at
+`experiments/human_shuffle/plancherel.py` (mechanism by Claude Opus 5.6, derivation
+and authorship preserved); `planner.plan()` merges `plan_plancherel_routing` as an
+ideal-model candidate labelled "paper proof + exact Python checker, Lean pending —
+NOT machine-checked". Robustness fixes over the original script: skip pile counts
+with p > n or any pile < 2 (riffle needs 2 <= s <= cap), guard `interpret` with
+PlanError, tie-break on the first six fields only. The reviewer's validation suite
+(`tests/test_plancherel_routing_bound.py`, brute-force-verified traces/h/dimension
+bounds on small decks) passes through the shim; planner suites green (59 tests).
+Verified values (all reproduce the review's table exactly):
+
+| Row | L (knapsack) | U legacy family | U trace certificate | U/L |
+|---|---|---|---|---|
+| N=500, 1/1000 | 228 s | 230496 s | **5176 s** (p=10, 4 routes, r=22, TV <= 5.157e-4) | 22.7x |
+| N=500, 1/100 | 228 s | 190476 s | **3576 s** (p=10, 3 routes, r=18, TV <= 7.487e-3) | 15.7x |
+| N=200, 1/1000 | 75 s | 23564 s | **1212 s** (p=4, 3 routes, r=21) | 16.2x |
+| N=200, 1/100 | 75 s | 18956 s | **1020 s** (p=4, 3 routes, r=17) | 13.6x |
+| N=503 cap47, 1/1000 | 921/2 s | 514248.8 s | **12232.1 s** (p=11, 5 routes, r=22, TV <= 6.218e-4) | 26.6x |
+| N=503 cap47, 1/100 | 921/2 s | 425616.5 s | **10760.9 s** (p=11, 5 routes, r=18, TV <= 9.146e-3) | 23.4x |
+| N=1000, both | 513 s | 1705276 / 1417156 s | not yet certified | — |
+
+Planner CLI verified end-to-end at N=500 ε=1/1000: status BOUNDED, [228, 5176],
+ratio 1294/57, incumbent note carrying the Lean-pending label. N=1000 needs only the
+sharper dimension bound (guide §5.4: hook formula `d_(N-k,mu) = C(N,k) f^mu
+prod_j (N-k-j+1)/(N-k-j+1+mu'_j)`; ln(1/pi) = 470, relaxed bound gives ln d >= 139
+at k > 300 where ~580 is needed).
+
+**Status: NOT COMPLETE.** Certified intervals (reference profile unless noted):
+N=500 ε=1/1000 **[228, 5176] ≈ 22.7x** (U paper+Python, Lean pending); ε=1/100
+[228, 3576] ≈ 15.7x; N=200 [75, 1212] / [75, 1020]; N=503 cap47 (size-dep.)
+[921/2, 12232.1] / [921/2, 10760.9]; N=1000 [513, 1705276] / [513, 1417156]
+(trace certificate not yet covering); N=99 [33, 482] / [33, 296]; N=52 [15, 269] /
+[15, 434]; N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33]; N<=4 OPTIMAL.
+**The L side is now the main gap** (~23x at N=500 ε=1/1000). Next steps, in review
+priority order: (1) N=1000 dimension bound via the hook formula (guide §5.4);
+(2) tighten U — mixed pass counts per pile/round, other tables, a 3-route ε=1/1000
+plan (degree-2 direct L1 bound, guide §5.3); (3) Lean: trace certificate, then the
+general two-pile theorem (A4 riffle-convention bridge still owed); (4) **B2 lower
+bound**: one GSR pass on s cards keeps each originally adjacent pair adjacent-and-in
+order with probability exactly 1/2 + 2^-s (enumeration-checked s=2..11); with
+phi(g) the probability gap g holds an original adjacent pair, a pass costs at most
+one bit per gap (sum log2 phi falls <= s-1) and uniformity forces sum phi <~ 1 +
+499 eps — ~86 passes / 258 s at ε=1/1000 with NO cuts; cuts destroy gaps directly
+and must be charged; treat as an ingredient to combine with the support knapsack,
+and **test any new bound against the 50-action N=500 plan before formalizing**.
+
+## 2026-12-22 (addendum 17) — Hook-length dimension bound CLOSES guide §5.4: N=1000 certified by the Plancherel trace certificate, U 1705276 s → **24556 s** (ε=1/1000) / 1417156 s → **19996 s** (ε=1/100), ~70x below; N=503 cap47 U 12232.1 → **10398.17 s** / 10760.9 → **7460.82 s**; N=200 ε=1/1000 L corrected 75 → **78 s** (dyadic subsumes knapsack). Supersedes the N=1000/N=503/N=200 rows of addendum 16.
+
+**Mechanism.** The relaxed-polytope dimension bound (`min_dim_lower`) gives
+ln d ≥ 139 at k > 300 for n=1000, but the chi2 tail at R routes needs
+ln d ≥ (94 + 470R)/(R−1) ≈ 585 at R=6.  The hook-length formula (validated
+EXACT for all N ≤ 12 against hook-length dimensions, 0 mismatches) gives
+
+    d_(n−k,μ) = C(n,k) f^μ ∏_{j=1..ℓ(μ′)} (a−j+1)/(a−j+1+μ′_j),   a = n−k.
+
+`dim_lower_hook` combines three independent rational lower bounds per degree k
+by max: **B1** (2k ≤ n: μ′_j ≤ p−1 ⇒ penalty ≥ C(a,k)/C(a+p−1,k), so
+d ≥ C(n,k)C(a,k)/C(a+p−1,k)); **B2′** (3k ≤ n: penalty ≥ exp(−Σμ′_j/(a−j+1))
+≥ exp(−k/(a−k+1)) since Σμ′ = k and j ≤ μ_1 ≤ k, and e^{−x} ≥ 1−x, so
+d ≥ C(n,k)(n−3k+1)/(n−2k+1) — **tight at two-row shapes**: k=201, n=1000
+gives e^497.9 = the exact d_(799,201) = (599/800)C(1000,201)); **B2**
+(2k > n: d ≥ C(n,k)/C(a+p−1,p−1)); and **polyV** (d ≥ n!·v_min(p)/max_λ
+∏(λ_j+p−1−j)! with the polytope restricted to λ_1 ≤ a; v_min(p) = ∏_δ(p−δ)^δ,
+e^227.8 at p=20).  `min_dim_lower_hook(n,p,top)` is the min of
+`dim_lower_hook` over k ∈ [n−top, n(p−1)/p]; `RoutingBound.chi2` takes the max
+with the old `min_dim_lower` (max of two valid lower bounds is valid).
+Validated against exact hook-length dimensions for every n ≤ 31, p ≤ 9, every
+top, every partition with k ≥ 1 (1.1M cases, 0 mismatches;
+`test_dim_lower_hook_against_exact`).
+
+**Effect at n=1000, p=20** (ln(1/π) = 470): the h_k trace bound (J ≤ 500)
+closes degrees to k ≈ 290 at R=6 (wall at k≈300 where the lo-term hits e^0.1);
+the hook tail lifts the min dimension over k ≥ 291 from e^130 (relaxed) to
+**e^598** (B2′ at k=291), so the dimension tail at R=6 is ≤ e^{94+2820−5·598}
+= e^{−86}.  best_plan: ε=1/1000 → p=20, R=7, r=23, TV ≤ 9.95e-4,
+**U = 24556 s**; ε=1/100 → p=20, R=6, r=20, TV ≤ 6.56e-3, **U = 19996 s**.
+Both ~70x below the legacy family.
+
+**Effect at N=503 cap47 (size-dependent):** the same hook bound cuts the route
+count 5 → 3/4: ε=1/1000 → p=11, R=4, r=23, **U = 10398.17 s**; ε=1/100 →
+p=11, R=3, r=20, **U = 7460.82 s**.  N=500/200/99 unchanged (the relaxed bound
+already sufficed; the trace certificate had already closed them).
+
+**N=200 L correction.** The dyadic-granularity exclusion is ε-dependent: at
+ε=1/1000 it gives 78 s (subsumes the deck-support knapsack 75 s), at ε=1/100
+it gives 75 s (= knapsack).  The planner reports L = max(knapsack, dyadic), so
+the N=200 ε=1/1000 row is **[78, 1212] ≈ 15.5x**; the ε=1/100 row stays
+[75, 1020].
+
+**Status: NOT COMPLETE.** Updated certified intervals (reference profile unless
+noted): N=500 ε=1/1000 **[228, 5176] ≈ 22.7x** (U paper+Python, Lean pending);
+ε=1/100 [228, 3576] ≈ 15.7x; N=200 ε=1/1000 **[78, 1212] ≈ 15.5x**, ε=1/100
+[75, 1020] ≈ 13.6x; N=503 cap47 (size-dep.) ε=1/1000 **[921/2, 10398.17] ≈
+22.6x**, ε=1/100 **[921/2, 7460.82] ≈ 16.2x**; N=1000 ε=1/1000
+**[513, 24556] ≈ 47.9x**, ε=1/100 **[513, 19996] ≈ 39.0x** (all U paper+Python,
+Lean pending); N=99 [33, 482] / [33, 296]; N=52 [15, 269] / [15, 434];
+N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33]; N<=4 OPTIMAL.  **The L side
+remains the main gap** (~23x at N=500, ~48x at N=1000).  Next steps, review
+priority order: (1) tighten U — mixed pass counts per pile/round, other tables,
+a 3-route ε=1/1000 plan (degree-2 direct L1 bound, guide §5.3); (2) Lean: trace
+certificate (now with the hook dimension bound), then the general two-pile
+theorem (A4 riffle-convention bridge still owed); (3) **B2 lower bound**
+(gap-probability support bound, validated against the 50-action N=500 plan
+before formalizing).

@@ -1,5 +1,15 @@
 # Per-card support-growth lower bound (B1) — moves the certified L at N=500
 
+> **WITHDRAWN (2026-12-22, review `docs/planning/reviews/2026-12-22-progress-review.md` §1):**
+> the per-card position-support argument below is **NOT a valid lower bound**.
+> Counterexample: the N=500 plan with 4 routes × ... has routes with 50 riffle
+> actions in which every card participates exactly 5 times while the plan still
+> reaches TV ≤ 5.2e-4 — the per-card participation budget it charges against is
+> not forced. Certified L restores to the support-knapsack values **228 s**
+> (N=500), **513 s** (N=1000), **921/2 s** (N=503, size-dependent). Kept as a
+> historical record only; see ledger addendum 16 and the refutation notes in
+> `experiments/human_shuffle/bounds.py`.
+
 **Status: NOT COMPLETE.** This note records a proved improvement of the
 certified lower bound at the headline instance: the per-card position-support
 argument gives **L ≥ 330 s** at N=500, cap=50, for both ε = 1/100 and
