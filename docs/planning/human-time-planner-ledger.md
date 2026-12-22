@@ -3960,3 +3960,79 @@ plan before formalizing); (3) further U tightening only via a rigorous
 degree-2 L1 bound (guide §5.3) — multiplicity tightening of Σ C(N,k) h_k^R
 is research-level and the naive Σ h_k^R drop is REFUTED (N=6 (2,2,2):
 exact chi2(1) = 10.25 > Σ h_k).
+
+## 2026-12-22 (addendum 19) — Lean trace-certificate increment 1 (`PlancherelTrace.lean`) + B2 ingredient PROVEN (structural adjacent-pair survival); N=200 merge confirmation 1188 s re-verified
+
+**Lean (review step 5, increment 1).** New module
+`Shufflemath/FiniteDeck/PlancherelTrace.lean` (registered in the
+`Shufflemath.lean` aggregator and the `dev/verify_next_phase.sh` targeted
+list), building cleanly on `Shufflemath.TotalVariation`:
+
+- `chi2 μ ν = Σ_x (mass μ x − mass ν x)² / mass ν x` (Rat, Fintype);
+- `chi2_nonneg`, `chi2_eq_zero_iff` (χ² = 0 ↔ μ = ν, via
+  `Finset.single_le_sum` term extraction);
+- **`two_tv_sq_le_chi2`: `(2·TV)² ≤ χ²`** — the final conversion step of the
+  Plancherel certificate, proved over ℚ with Mathlib's Engel-form
+  Cauchy–Schwarz (`Finset.sq_sum_div_le_sum_sq_div`) plus `Dist.sum_mass`
+  (Σν = 1) and `sq_abs`; no sqrt needed for the algebra;
+- `tv_le_sqrt_chi2_div_two`: `TV ≤ √χ²/2` (the certificate-facing form,
+  via `Real.sq_sqrt` + `exact_mod_cast`).
+
+This is the assembly step that turns any χ² upper bound into a TV bound;
+the operator-norm bound `χ²(δ_xP^R, U) ≤ Σ_k C(N,k) h_k^R + tail` (W_k
+decomposition, hook-length estimates) is the next Lean increment. Gate ran
+with the module in the targeted list.
+
+**B2 ingredient (review step 6): the exact adjacent-pair survival fact is
+now PROVEN for all s, not just enumerated for s = 2..11.**
+
+    One GSR pass on an s-card pile keeps any adjacent-and-in-order pair
+    adjacent-and-in-order with probability exactly 1/2 + 2^-s, at every
+    position.
+
+Structural proof (`dev/human_shuffle_planner/plancherel_b2_lower_bound.py`,
+tests `tests/test_plancherel_b2_adjacent_pair.py`): condition on the cut
+c = #zeros of the driving word; the event is "the letter emitting card x is
+immediately followed by the letter emitting card x+1"; three cases give word
+counts C(s−1,c−1) (both left, Vandermonde), 1 (boundary: the unique word
+0^c 1^(s−c)), C(s−1,c) (both right); the two binomial tails CANCEL via
+Pascal, leaving 2^(s−1)+1 words, independent of x. Verified: closed form
+exact for s = 2..30 at all positions; brute-force 2^s-word enumeration
+agrees for s = 2..18 (extends the review's s = 2..11).
+
+**The reviewer's "~86 passes / 258 s" accounting is now RECONSTRUCTED
+exactly** (earlier note here called it unreproducible; superseded). Reading
+φ(g) = P(identity adjacent pair g is adjacent-and-in-order in gap g):
+initially Σφ = 499; TV ≤ ε forces Σφ ≤ 1 + 499ε = 1.499 at ε=1/1000; bits
+alive = Σ log2(1/φ) must reach 499·log2(499/1.499) = 4181.3; each 50-card
+pile pass destroys ≤ 49 bits (one per gap — the survival fact caps the
+identity pair at one bit); 4181.3/49 = 85.33 → **86 passes = 258 s**;
+ε=1/100 → 65 passes = 195 s. Pinned in
+`bit_accounting_passes` + test.
+
+**Remaining blocking items for the full B2 bound (stall rule applied).**
+(1) φ is NOT monotone — a non-adjacent pair can re-adjacent after a pass —
+so the 49-bit supply is a destruction cap, not a proved accounting identity;
+a rigorous version must control the gain term. (2) Cuts destroy gaps
+directly and must be charged; the review's rough charged estimate does not
+beat 228 s alone. (3) Any B2 claim must first pass the 50-action N=500
+plan test (review §1). Ingredient proven; the bound itself is open.
+
+**N=200 merge confirmation.** The full planner merge at N=200 ε=1/1000
+(reference profile) completed: `incumbent_seconds = 1188`, ratio 198/13 —
+matches the addendum-18 row exactly. (CLI exit code 1 is the nonzero-gap
+convention, not a failure; JSON complete.)
+
+**Status: NOT COMPLETE.** Intervals unchanged: N=500 ε=1/1000
+**[228, 5041] ≈ 22.1x**, ε=1/100 [228, 3528] ≈ 15.5x; N=200 ε=1/1000
+**[78, 1188] ≈ 15.2x**, ε=1/100 [75, 984] ≈ 13.1x; N=503 cap47 ε=1/1000
+**[921/2, 10231.7] ≈ 22.2x**, ε=1/100 [921/2, 7305.2] ≈ 15.9x; N=1000
+ε=1/1000 **[513, 24556] ≈ 47.9x**, ε=1/100 [513, 19744] ≈ 38.5x; N=99
+[33, 482] / [33, 296]; N=52 [15, 269] / [15, 434]; N=100 [33, 305] /
+[33, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL.  The L side remains the
+main gap.  Next steps: (1) Lean increment 2 — the operator-norm/χ² bound
+(W_k conditional-expectation argument per guide §5.5) feeding
+`two_tv_sq_le_chi2`; (2) B2 — bit accounting now reconstructed; the open
+pieces are the gain-term control (φ non-monotone) and the cut charge, then
+the 50-action plan test; (3) further U tightening only via a rigorous
+degree-2 L1 bound (guide §5.3).
