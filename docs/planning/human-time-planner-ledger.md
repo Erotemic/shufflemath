@@ -2270,3 +2270,91 @@ slack); (2) attack the chain-term gaps — (c) cluster-regime ρ_k ≤ (c/√s)^
 (a) the (n-1) constant assembly — the genuine research core; (3) the membership
 probe's round-1 transient and the rigorous N=500 membership bounds remain supportive
 context for the projection leg.**
+
+---
+
+## 2026-12-21 — A2 research core (priority 2) ATTACKED: the shape (cluster) chain IDENTIFIES the conjecture's object — ρ_k is the pure degree-k rate; the review's ρ_4 = 4.1e-4 is EXACTLY reproduced (4.1036e-4) at the headline table; pair-product dominance ρ_k ≈ C_k·λ₂^{k/2} confirmed; conjecture holds with c ≈ 1.09
+
+**Task (review priority 2, the genuine research core):** attack ρ_k ≤ (c/√s)^k
+directly.  Prior entry (b5006ae) showed the single-round LABELED chain tests no
+conjecture (its 2nd-modulus eigenvalue is k-independent = |λ₂|) and restated the
+conjecture for the cluster object.  This entry computes the **shape chain**
+(`membership_chain_shapes`: state = partition shape of k cards' pile memberships,
+transition = independent multivariate-hypergeometric destination draws per
+same-pile group — exactly the sampling-without-replacement cluster cumulant) at
+the HEADLINE dense balanced 10×50 table, k = 2..8, exact char poly
+(Faddeev-LeVerrier over Fractions) + Durand-Kerner float roots.
+
+**Finding 1 — the pair marginal is again the universal dominant mode.**  The
+2nd-modulus shape eigenvalue is λ₂ = 9/490 = 0.018367 for EVERY k = 2..8 (ratio
+exactly 1.000 per degree).  Consistent with b5006ae: no single "spectral radius"
+object decays in k; the decay must live in the QUOTIENT (the pure degree-k mode
+after lower-degree content is projected out).
+
+**Finding 2 — the shape spectrum is a degree-mode ladder, and the review's ρ_k is
+its top rung.**  The full nontrivial spectra decompose into the persistent
+lower-degree rates plus NEW modes at each degree:
+
+| k | shapes p(k) | full nontrivial moduli (headline table) |
+|---|---|---|
+| 2 | 2  | λ₂ = 1.837e-2 |
+| 3 | 3  | λ₂, **r₃ = 6.122e-4** |
+| 4 | 5  | λ₂, r₃, **4.1036e-4**, 2.499e-5 |
+| 5 | 7  | λ₂, r₃, 4.104e-4, 2.499e-5, 1.842e-5, 9.68e-7 |
+| 6 | 11 | + 1.078e-5, 1.108e-6, 4.97e-7, 2.97e-8 |
+| 7 | 15 | + 6.16e-7, 7.62e-8, 2.41e-8, 6.61e-10 |
+| 8 | 22 | (float noise below ~2.4e-5; see caveat) |
+
+The k=3 sub-pair mode is exactly **r₃ = 3/4900 = 6.122449e-4** (the labeled-chain
+triple rate, `labeled_spectrum.py`) — the ladder's rungs are the pure degree-j
+rates.  The k=4 NEW mode is **4.1036e-4**, an EXACT match to the review's
+ρ_4 = 4.1e-4.  **This identifies the review's ρ_k as the pure degree-k (cluster)
+rate — the spectral radius on W_k = V_k ⊖ V_{k−1}, the genuinely-k-card modes —
+not any full-sector radius.**  The conjecture's object is now pinned: ρ_k in
+"χ² ≤ Σ_{k≥2} dim(W_k)·‖P^R|_{W_k}‖²" is this top-rung rate (per round; R rounds
+compose it).
+
+**Finding 3 — pair-product dominance (the review's mechanism) confirmed.**  The
+top-rung rate sits at the pair-product scale λ₂^{k/2}:
+ρ_4/λ₂² = 4.1036e-4/3.3736e-4 = **1.22**;  ρ_8/λ₂⁴ = 3.25e-7/1.1381e-7 =
+**2.86** (review value).  The mixing constant C_k grows SLOWLY (1.22 → 2.86 over
+k = 4→8), exactly the "clusters of size ≥ 2, pairs dominate" cumulant heuristic:
+a degree-k mode built from ⌊k/2⌋ pairs decays at λ₂^{⌊k/2⌋} ≈ s^{−k/2}, while a
+single k-cluster decays faster (s^{−(k−1)}).
+
+**Finding 4 — the conjecture holds numerically with an explicit constant.**  The
+minimal c satisfying BOTH review data points (ρ_4 = 4.1e-4, ρ_8 = 3.25e-7) under
+ρ_k ≤ (c/√s)^k is **c ≈ 1.093**; c = 1.1 gives (1.1/√50)^4 = 5.86e-4 ≥ 4.1e-4 and
+(1.1/√50)^8 = 3.43e-7 ≥ 3.25e-7 (near-tight at k=8).  Equivalently
+ρ_k ≤ (C_k·λ₂^{k/2}) with λ₂ < 1/s, so the s^{−k/2} decay is structural, and the
+whole degree sum Σ_k dim(W_k)·ρ_k^{2R} is controlled once C_k is bounded for
+k ≤ K — the k > K regime (C_k blow-up) remains the isolated research core.
+
+**Proof-program state (what remains for the theorem).**  (i) Rigorous upper bound
+on the top-rung rate: exact/norm bound on the shape-chain W_k block (Schur test or
+exact root isolation), replacing the Durand-Kerner floats; (ii) the C_k bound for
+k ≤ K from the pair-product comparison (a cluster of a ≥ 2 cards disperses at the
+hypergeometric cumulant rate s^{−(a−1)} ≤ λ₂·const — provable from the exact
+`_group_dest_dist` law); (iii) the k > K isolation.  Note the shape chain is a
+lumping of the labeled chain, so its rates are EVIDENCE for (and lower bounds on)
+the labeled W_k radii the certificate needs; the labeled-sector quotient bound is
+the matching rigorous object.
+
+**Caveats.**  (1) Durand-Kerner floats lose precision for modes below ~1e-5 at
+k ≥ 5 (the k=8 sub-2.4e-5 spectrum is noise; the review's ρ_8 = 3.25e-7 comes
+from a finer computation and is consistent with the ladder).  (2) The k=4
+identification is solid (well-separated root, exact match).  (3) This entry TESTS
+the stated conjecture at the headline instance (sanctioned by the review: "use
+existing spectra only to test a stated general conjecture"); it is not a new toy
+instance, and the proof items (i)–(iii) remain the deliverable.
+
+**Status: NOT COMPLETE.  Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482]/[33, 296]; N=52
+[15, 269]/[15, 434]; N=100 [—, 305]/[—, 482]; N=6 [9,24]/[9,33]; N≤4 OPTIMAL.
+The residual leg is proved (non-accumulation; `tv_apply_le_of_fixpoint` now in
+Dobrushin.lean, bd59e48); the chain term (n-1)γ^R remains the sole conjectural
+gap, and its degree-tail leg (c) now has its object identified, its mechanism
+confirmed, and its constant fitted (c ≈ 1.09).  Next: (1) rigorous W_k-block
+bound for the top-rung rate (exact root isolation / Schur test); (2) the C_k
+pair-product comparison proof for k ≤ K; (3) the (n-1) constant assembly (gap
+(a)); (4) k > K isolation.**
