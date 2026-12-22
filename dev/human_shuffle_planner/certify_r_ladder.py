@@ -106,6 +106,87 @@ def rational_roots_test(poly):
     return found
 
 
+def certify_k_fast(k, R):
+    """FAST certification of the top-modulus root, for the all-real case.
+
+    Full Sturm isolation (certify_k) costs ~590 s at k=12 (deg 21,
+    hundreds-of-digit coefficients) and scales badly; the certificate only
+    needs the ENCLOSURE of the max-modulus root, which Sturm-count bisection
+    gives in O(d^2) Horner evals per side with FIXED chain coefficients (no
+    taylor_shift, no recursion over all roots).
+
+    Method (requires ALL d roots real, verified by one Sturm count):
+      top    = sup{t : count((t, rb]) >= 1}   -> top root in (lo_t, hi_t]
+      bottom = min{t : count((-rb, t]) >= 1}  -> bottom root in (lo_b, hi_b]
+    then  rho in [max(lo_t, -hi_b), max(hi_t, -lo_b)]  (CLOSED, rigorous).
+
+    Validated 2026-12-21: reproduces the full-isolation R_12 enclosure
+    [4.20023262280717e-10, 4.20023262281105e-10] (c_12 = 1.169745) in 38 s
+    vs ~590 s (~15x).  Falls back to certify_k when a root is complex.
+    """
+    print(f"\n===== R_{k} (deg {len(R) - 1}) [FAST] =====")
+    d = len(R) - 1
+    assert R[d] == 1, f"R_{k} not monic"
+    rats = rational_roots_test(R)
+    print(f"  rational roots: {[(str(r), m) for r, m in rats] or 'none'}")
+    tb = rr.trace_bound(R)
+    psb = rr.powersum_bound(R)
+    rb = rr.dominant_bound(R)
+    print(f"  trace bound:    rho >= {float(tb):.6e}")
+    print(f"  powersum bound: rho >= {float(psb):.6e}")
+    print(f"  dominant bound:  rho <  {float(rb):.6e}")
+    chain = rr.sturm_chain(R)
+    n_real = rr.sturm_count(chain, -rb, rb)
+    print(f"  Sturm: {n_real} real roots in [-r_hi, r_hi] (deg {d})")
+    if n_real != d:
+        print("  NOT all real -> falling back to full isolation")
+        return certify_k(k, R)
+
+    def cnt(a, b):
+        return rr.sturm_count(chain, a, b)
+
+    rel_stop = F(1, 10) ** 12
+    # Positive side: top root in (top_lo, top_hi].
+    if cnt(F(0), rb) == 0:
+        top_lo = top_hi = None
+    else:
+        top_lo, top_hi = F(0), rb
+        while top_hi - top_lo > top_hi * rel_stop:
+            mid = (top_lo + top_hi) / 2
+            if cnt(mid, top_hi) >= 1:
+                top_lo = mid   # a root lies above mid
+            else:
+                top_hi = mid
+    # Negative side: bottom root in (bot_lo, bot_hi].
+    if cnt(-rb, F(0)) == 0:
+        bot_lo = bot_hi = None
+    else:
+        bot_lo, bot_hi = -rb, F(0)
+        while bot_hi - bot_lo > rb * rel_stop:
+            mid = (bot_lo + bot_hi) / 2
+            if cnt(-rb, mid) >= 1:
+                bot_hi = mid   # a root lies at or below mid
+            else:
+                bot_lo = mid
+
+    cands_lo = [x for x in (top_lo, -bot_hi if bot_hi is not None else None)
+                if x is not None]
+    cands_hi = [x for x in (top_hi, -bot_lo if bot_lo is not None else None)
+                if x is not None]
+    lo_rho = max(tb, psb, *cands_lo)
+    hi_rho = max(*cands_hi)
+    if top_lo is not None:
+        print(f"  top root in ({float(top_lo):.14e}, {float(top_hi):.14e}]")
+    if bot_lo is not None:
+        print(f"  bottom root in ({float(bot_lo):.14e}, {float(bot_hi):.14e}]")
+    print(f"  CERTIFIED (fast): rho_{k} in [{float(lo_rho):.14e}, "
+          f"{float(hi_rho):.14e}]")
+    c_lo = math.sqrt(S) * float(lo_rho) ** (1.0 / k)
+    c_hi = math.sqrt(S) * float(hi_rho) ** (1.0 / k)
+    print(f"  c_{k} = sqrt(s) rho^(1/k) in [{c_lo:.6f}, {c_hi:.6f}]")
+    return lo_rho, hi_rho
+
+
 def certify_k(k, R, do_disk=False):
     print(f"\n===== R_{k} (deg {len(R) - 1}) =====")
     d = len(R) - 1
@@ -178,6 +259,10 @@ def main():
     ap.add_argument("--kmax", type=int, default=11)
     ap.add_argument("--disk", action="store_true",
                     help="add float-seed Rouche disk cross-check")
+    ap.add_argument("--fast", action="store_true",
+                    help="Sturm-count bisection for the extreme roots "
+                         "(~15x faster at k=12; falls back to full "
+                         "isolation if any root is complex)")
     args = ap.parse_args()
 
     # Auto-discover every persisted ladder polynomial file, so extending the
@@ -200,7 +285,10 @@ def main():
     for k in sorted(kk for kk in polys if kk.startswith("R")
                     and kk[1:].isdigit() and int(kk[1:]) <= args.kmax):
         kk = int(k[1:])
-        results[kk] = certify_k(kk, polys[k], do_disk=args.disk)
+        if args.fast:
+            results[kk] = certify_k_fast(kk, polys[k])
+        else:
+            results[kk] = certify_k(kk, polys[k], do_disk=args.disk)
 
     print("\n===== SUMMARY (headline 10x50 table, s=50) =====")
     for k, (lo, hi) in sorted(results.items()):

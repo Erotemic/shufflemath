@@ -238,6 +238,37 @@ class TestRigorousRoots(unittest.TestCase):
             self.assertLess((hi_f - lo_f) / mid, 1e-9,
                             f"rho_{k}: interval not tight")
 
+    def test_fast_path_k10_k12(self):
+        """The FAST certification path (Sturm-count bisection, certify_k_fast)
+        must reproduce the full-isolation enclosures.  k=10 is the cheap
+        all-real check; k=12 is the complexity-wall case (~38 s fast vs
+        ~590 s full isolation) and pins rho_12 = 4.20023262280911e-10
+        (midpoint of the 2026-12-21 certified interval) with c_12 = 1.169745.
+        Note R_9's max-modulus root is NEGATIVE (-2.2665e-8) while its top
+        positive root is only 4.43e-9 -- the two-sided bisection handles it;
+        here we pin the k=10/k=12 enclosures directly."""
+        import io
+        import contextlib
+        import certify_r_ladder as CRL
+        polys = CRL.load_poly_file("ladder_polys_k9_k11.py")
+        polys.update(CRL.load_poly_file("ladder_polys_k12.py"))
+        mids = {
+            10: 1.1073923798357177e-08,        # from the k5_k8/k9_k11 run
+            12: 4.20023262280911e-10,          # midpoint of certified interval
+        }
+        for k, mid in mids.items():
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                lo, hi = CRL.certify_k_fast(k, polys[f"R{k}"])
+            lo_f, hi_f = float(lo), float(hi)
+            self.assertLessEqual(lo_f, mid * (1 + 1e-9),
+                                 f"rho_{k} fast: lo {lo_f:.6e} above midpoint")
+            self.assertGreater(hi_f, mid * (1 - 1e-9),
+                               f"rho_{k} fast: hi {hi_f:.6e} below midpoint")
+            # the fast enclosure must be as tight as the full isolation
+            self.assertLess((hi_f - lo_f) / mid, 1e-9,
+                            f"rho_{k} fast: interval not tight")
+
 
 if __name__ == "__main__":
     unittest.main()

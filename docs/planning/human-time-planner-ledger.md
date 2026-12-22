@@ -2841,3 +2841,57 @@ Q1 (sharp constant) open.  Next: (1) the cluster-regime ρ_k bound proof
 (labeled-sector quotient — the research core); (2) a faster certification for
 k ≥ 13 (targeted bisection / Schur bound); (3) Lean formalization of Legs 1–2;
 (4) the (n−1) constant assembly; (5) B2 rate lower bound (untouched).**
+
+## 2026-12-22 — Certification complexity wall BROKEN: Sturm-count bisection (`certify_k_fast`) certifies R₁₂ in 38 s vs 590–638 s full isolation (~16×), reproducing EVERY enclosure k=4..12 exactly; labeled brute-force at the headline p=10 found INFEASIBLE (research core must be structural)
+
+**The fast path.** The certificate needs only the ENCLOSURE of the max-modulus
+root of R_k, not full isolation of all roots. `certify_r_ladder.certify_k_fast`
+(`--fast` flag; default path unchanged) does, when one Sturm count shows ALL d
+roots real: top = sup{t : count((t, rb]) ≥ 1} and bottom = min{t : count(−rb, t]
+≥ 1} by bisection with Sturm counts on the FIXED chain (~40 counts/side, O(d²)
+Horner evals, no taylor_shift, no recursion), then
+ρ_k ∈ [max(lo_t, −hi_b), max(hi_t, −lo_b)] — CLOSED and rigorous.
+
+**Validation (the whole ladder, not just k=12).** `--kmax 12 --fast` reproduces
+every certified interval and c_k of the 2026-12-21 table EXACTLY:
+ρ₄..ρ₁₂ and c₄..c₁₂ = 1.006413 / 0.799008 / 1.050975 / 0.916885 / 1.092721 /
+1.000184 / 1.132179 / 1.065524 / **1.169745**. R₁₂: 38 s fast vs 590 s (first
+run) / 638 s (repeat) full isolation — **~16×**. Full-isolation timing
+re-confirmed twice (independent runs, 590.9 s and 638.0 s).
+
+**Two traps the validation caught (both fixed; recorded so they are not
+re-walked).**
+1. **Naive sign bisection is INVALID**: a sign change in [mid, hi] does not
+   imply a root there when ≥ 2 roots lie in the region (two positive roots
+   cancel signs). The first prototype converged to ≈ rb/2 (a false boundary),
+   NOT the top root. Sturm COUNTING is the rigorous primitive.
+2. **Direction inversion**: count((mid, hi]) ≥ 1 means the top root is ABOVE
+   mid (set lo = mid), not below. And **R₉'s max-modulus root is NEGATIVE**
+   (−2.2665e-8) while its top positive root is only 4.43e-9 — the enclosure
+   must bisect BOTH sides and take max modulus, exactly as certify_k_fast does.
+
+**Test.** `tests/test_shape_chain_int_ladder.py::TestRigorousRoots::test_fast_path_k10_k12`
+pins ρ₁₀ and ρ₁₂ via the fast path (37.9 s; suite now ~630 s). The fast path
+is the route to k ≥ 13: the Sturm count decides applicability (all-real), and
+the fallback to full isolation is automatic.
+
+**Feasibility finding (redirects the research core).** Brute-force labeled
+chains at the headline p=10 are COMPUTATIONALLY INFEASIBLE: labeled_k_chain
+has p^k states and the char poly is O((p^k)^4) Fraction ops — k=3 (1000
+states) is ~10^12 ops, k≥4 astronomically more. Three launched probes were
+killed after 20–35 min at 100% CPU with no output. The historical C(k,2)
+multiplicity law and χ(shape)|χ(labeled) divisibility were verified at SMALL p
+(p=3,4,6; n≤64). CONSEQUENCE: the labeled-sector quotient bound — the object
+the certificate needs — must come as a STRUCTURAL theorem (S_p × S_k
+isotypic decomposition, orbit/block analysis of the equivariant kernel), not
+a headline computation. This sharpens review priority 2: the cluster-regime
+ρ_k ≤ (c/√s)^k proof and the labeled-sector bound are ONE structural object.
+
+**Status: NOT COMPLETE. Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482]/[33, 296]; N=52
+[15, 269]/[15, 434]; N=100 [—, 305]/[—, 482]; N=6 [9,24]/[9,33]; N≤4 OPTIMAL.**
+Chain term (n−1)γ^R sole conjectural gap. Next: (1) the structural
+labeled-sector/cluster-regime theorem (research core, now with the feasibility
+boundary mapped); (2) k=13 data build + fast certification (the wall is broken,
+the data-only extension path is open); (3) Lean Legs 1–2; (4) (n−1) constant
+assembly; (5) B2 rate lower bound (untouched).**
