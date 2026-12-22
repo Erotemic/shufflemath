@@ -454,6 +454,31 @@ theorem dobrushin_contraction
       hAsum
     _ = dobrushinCoeff K * Dist.tv mu nu := by rw [hsumA]
 
+/-- **Contraction toward a common fixpoint.** If a reference law `I` is a fixpoint
+of both a physical kernel `K` and an ideal kernel `J` (`I·K = I` and `I·J = I`),
+then applying `K` to any law `A` never increases the distance to the ideal:
+`tv (A·K) (I·J) ≤ tv A I`.  Rewrite the ideal `I·J` as `I·K`, apply
+`dobrushin_contraction`, and bound the coefficient by 1.  This is the mechanism
+behind non-accumulation of the routing-family residual: when the ideal protocol
+keeps each pile uniform at every phase and the actual riffle preserves the
+uniform law, the actual-versus-ideal deviation is injected once (round 1) and
+contracts at every later phase, so `tv (actual_R) (ideal_R) ≤ tv (actual_1)
+(ideal_1)` rather than a summed per-phase accumulation. -/
+theorem tv_apply_le_of_fixpoint
+    [Fintype alpha] [DecidableEq alpha] [Nonempty alpha]
+    (K J : FiniteKernel alpha alpha) (I : Dist alpha)
+    (hK : FiniteKernel.apply I K = I) (hJ : FiniteKernel.apply I J = I)
+    (A : Dist alpha) :
+    Dist.tv (FiniteKernel.apply A K) (FiniteKernel.apply I J) ≤ Dist.tv A I := by
+  have hgoal : FiniteKernel.apply I J = FiniteKernel.apply I K := by
+    rw [hJ, hK]
+  calc Dist.tv (FiniteKernel.apply A K) (FiniteKernel.apply I J)
+      = Dist.tv (FiniteKernel.apply A K) (FiniteKernel.apply I K) := by rw [hgoal]
+    _ ≤ dobrushinCoeff K * Dist.tv A I := dobrushin_contraction K A I
+    _ ≤ 1 * Dist.tv A I :=
+      mul_le_mul_of_nonneg_right (dobrushinCoeff_le_one K) (Dist.tv_nonneg A I)
+    _ = Dist.tv A I := by ring
+
 -- ---------------------------------------------------------------------------
 -- Composition and iteration
 -- ---------------------------------------------------------------------------
