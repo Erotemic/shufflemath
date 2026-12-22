@@ -2753,3 +2753,91 @@ real; R₁₁ singular.  Next: (1) k=12 rigorous (Q₁₂ build running); (2) c_
 growth-law proof (polynomial vs exponential — data now says gentle); (3) Lean
 formalization of Legs 1–2; (4) C_k quotient-targeted cumulant argument;
 (5) (n−1) constant assembly; (6) B2 rate lower bound (untouched).**
+
+## 2026-12-21 — A2 ladder extended to k=12: ρ₁₂ RIGOROUSLY certified [4.20023262280717e-10, 4.20023262281105e-10], c₁₂ = 1.169745 (new max, refutes fixed c ≤ 1.1 by 6.3%); C_k = ρ_k/λ₂^{k/2} GROWS FAST (1.22→10.94) superseding the float "slow growth" claim; c_k still converges gently (Q1 open, Q2 secure); certification complexity wall at k=12
+
+**Task (review priority 2):** extend the rigorous ladder to k=12 and test the
+stated conjecture ρ_k ≤ (c/√s)^k at k=12.  Q₁₂ build completed (2800 s, n=77
+shapes): integer fraction-free Faddeev–LeVerrier → χ₁₂ deg 77; universal factors
+(x−1)(x+9/490)(x−3/4900) divide χ₁₂ EXACTLY → Q₁₂ deg 74; ladder Q₁₁ | Q₁₂
+EXACT (zero remainder, re-verified from the persisted data) → R₁₂ = Q₁₂/Q₁₁
+deg 21.  Persisted as `data/ladder_polys_k12.py`; `certify_r_ladder.py` now
+auto-discovers every `ladder_polys_*.py`, so extending the ladder is a
+data-only change (default `--kmax 11` run still fast; `--kmax 12` adds R₁₂).
+
+**Rigorous certification of R₁₂ (exact rationals only; ~12 min — see cost note):**
+rational roots {0} mult 1 (R₁₂ singular like R₁₁; the zero mode is harmless for
+TV — it decays instantly); dominant (Rouché) bound ρ < 4.260518e-10; Sturm
+**21 real roots of 21** (ALL real, as every R₄..R₁₁); isolation to relative
+width 1e-12 gives **ρ₁₂ ∈ [4.20023262280717e-10, 4.20023262281105e-10]**
+(width 3.9e-21), **c₁₂ = √50·ρ₁₂^{1/12} = 1.169745** — the new maximum of the
+c_k series.  ρ₁₀, ρ₁₁ re-certified identically in the same run.
+
+**Updated c_k series (rigorous, headline 10×50, s = 50):**
+
+| k | ρ_k (certified) | c_k |   k | ρ_k (certified) | c_k |
+|---|---|---|---|---|---|
+| 4  | 4.10359405178e-4 | 1.006413 | 8  | 3.25233431889e-7 | 1.092721 |
+| 5  | 1.84216972271e-5 | 0.799008 | 9  | 2.26648944859e-8 | 1.000184 |
+| 6  | 1.07806554401e-5 | 1.050975 | 10 | 1.10739237984e-8 | 1.132179 |
+| 7  | 6.16321861155e-7 | 0.916885 | 11 | 9.09618759946e-10 | 1.065524 |
+|    |                  |        | 12 | 4.20023262281e-10 | **1.169745** |
+
+Even k: 1.006413 → 1.050975 → 1.092721 → 1.132179 → 1.169745 (increments
++0.0446, +0.0417, +0.0395, +0.0376 — decelerating).  Odd k: 0.799008 →
+0.916885 → 1.000184 → 1.065524 (increments +0.118, +0.083, +0.065 —
+decelerating).  Fixed c ≤ 1.1 is refuted by 6.3% (c₁₂ = 1.1697; the earlier
+c₁₀ refuted it by 2.9%).  Data points to c ≈ 1.2–1.3 for k ≤ 12, but c_k is
+still increasing.
+
+**Two-step ratios (rigorous):** ρ₆/ρ₄ = 0.0263, ρ₈/ρ₆ = 0.0302, ρ₁₀/ρ₈ =
+0.0341, **ρ₁₂/ρ₁₀ = 0.0379** — an INCREASING sequence.  ρ_k decays more
+slowly than the early ratios suggested; the "explosive growth" narrative stays
+dead, but the decay is not a single geometric rate either.
+
+**C_k = ρ_k/λ₂^{k/2} (the pair-product constant) GROWS FAST:** C₄ = 1.216,
+C₆ = 1.740, C₈ = 2.858, C₁₀ = 5.298, C₁₂ = 10.94 (two-step ratios 1.43, 1.64,
+1.85, 2.06 — increasing).  This SUPERSEDES the earlier float-based claim that
+"C_k grows SLOWLY (1.22 → 2.86 over k = 4→8)" — that was a k ≤ 8 range
+artifact.  BUT the conjecture's quantity is c_k = √s·ρ_k^{1/k} =
+√(450/490)·C_k^{1/k} = 0.9583·C_k^{1/k}, and C_k^{1/k} = 1.050 → 1.095 →
+1.139 → 1.181 → 1.221 converges GENTLY (decelerating increments).  So c_k
+converges gently even though C_k itself grows fast — the pair-product picture
+is refined, not refuted.
+
+**Q1 (sharp constant) / Q2 (TV convergence):**
+- **Q1 open:** does a fixed c with ρ_k ≤ (c/√s)^k for ALL k exist?  c_k
+  increases with gently decelerating increments; convergence to c∞ (rough
+  1.2–1.8 if the increments decay geometrically) versus slow unbounded growth
+  is UNDETERMINED from k ≤ 12.  k=13,14 would inform it, but the review says
+  stop sampling small k — the growth law needs a proof, not more points.
+- **Q2 secure (what the certificate needs):** the degree-sum summand for the
+  ladder degrees k ≥ 4 is dim(W_k)·ρ_k^{2R} with ρ_k = (c_k/√s)^k ≈ 0.166^k
+  at c_k ≈ 1.17, √s ≈ 7.07.  ρ_k^{2R} = 0.166^{8k} (R=4) decays far faster
+  than dim(W_k) (partition-number growth) rises — the k ≥ 4 ladder terms are
+  controlled by a wide margin for ANY c_k bounded below ~7, and remain
+  controlled even if c_k grows gently (log or small power) in the cluster
+  regime k ≤ K.  NOT in doubt.  (The degree-2 term is the chain term
+  (n−1)γ^R — the conjectural gap (a), separate from Q2.)
+
+**Certification complexity wall (practical constraint):** R₁₂ (deg 21,
+coefficients of hundreds of digits) took ~12 min of exact-rational Sturm
+isolation versus 38 s for the whole k=4..11 table.  The 1e-12-isolation
+certification hits a complexity wall at k=12; k ≥ 13 will be worse.
+Consequences: (a) k=12 is certified by the driver (`--kmax 12`) but NOT pinned
+in the fast test suite (which stays at k=4..11, 47 s); (b) extending the
+rigorous ladder much past k=12 needs a faster certification — targeted
+top-interval bisection when all roots are real (≈20× fewer Sturm evaluations
+than full isolation), or a Schur/norm bound instead of isolation.  This
+reinforces the review's push from "test against data" toward a proof.
+
+**Status: NOT COMPLETE.  Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482]/[33, 296]; N=52
+[15, 269]/[15, 434]; N=100 [—, 305]/[—, 482]; N=6 [9,24]/[9,33]; N≤4 OPTIMAL.**
+The chain term (n−1)γ^R remains the sole conjectural gap.  This entry: rigorous
+ladder extended to k=12; c₁₂ = 1.1697 (new max, refutes c ≤ 1.1 by 6.3%);
+C_k growth supersedes the float "slow growth" claim; Q2 (TV convergence) secure,
+Q1 (sharp constant) open.  Next: (1) the cluster-regime ρ_k bound proof
+(labeled-sector quotient — the research core); (2) a faster certification for
+k ≥ 13 (targeted bisection / Schur bound); (3) Lean formalization of Legs 1–2;
+(4) the (n−1) constant assembly; (5) B2 rate lower bound (untouched).**

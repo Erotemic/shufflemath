@@ -180,8 +180,14 @@ def main():
                     help="add float-seed Rouche disk cross-check")
     args = ap.parse_args()
 
-    polys = load_poly_file("ladder_polys_k5_k8.py")
-    polys.update(load_poly_file("ladder_polys_k9_k11.py"))
+    # Auto-discover every persisted ladder polynomial file, so extending the
+    # certified ladder to new k is a data-only change (drop in
+    # data/ladder_polys_k*.py; no driver edit).  Keys (Q_k / R_k) are
+    # distinct across files, so merge order does not matter.
+    polys = {}
+    for name in sorted(os.listdir(DATA_DIR)):
+        if name.startswith("ladder_polys_") and name.endswith(".py"):
+            polys.update(load_poly_file(name))
 
     # ladder consistency: Q_{k-1} | Q_k from persisted data
     for k in range(6, args.kmax + 1):
