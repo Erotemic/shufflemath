@@ -2472,3 +2472,160 @@ points reproduced, rigorous low-degree rates, and the constant fitted (c = 1.1).
 Next: (1) extend the rigorous bound to all k (Sturm / Schur test on R_k);
 (2) the C_k pair-product comparison proof for k ≤ K; (3) the (n-1) constant
 assembly (gap (a)); (4) k > K isolation; (5) B2 rate lower bound (untouched).**
+
+---
+
+## 2026-12-21 — (A) INTEGER fraction-free F–L breaks the k=9 wall (exact χ₉, χ₁₀; Q₈|Q₉, Q₉|Q₁₀); fixed-c conjecture FAILS at k=10 (c₁₀ = 1.2323 > 1.1); (B) LADDER MECHANISM FOUND: the random-card-REMOVAL kernel intertwines the shape chains, M_k P_k = P_k M_{k−1} exactly — the cumulative ladder becomes a THEOREM
+
+**Artifacts.** `dev/human_shuffle_planner/shape_chain_int_ladder.py` (integer
+fraction-free Faddeev–LeVerrier + removal-kernel intertwining + ladder checks) and
+`tests/test_shape_chain_int_ladder.py` (11 tests, 8 s: int/frac F–L agreement at
+k=4..6; intertwining + injectivity at k=4..7 headline and k=4..5 at p=5/s=50;
+kernel = explicit card-removal formula).  Probe default run reproduces every
+previously committed rate (ρ₅ = 1.842170e-5, ρ₆ = 1.078066e-5,
+ρ₇ = 6.163219e-7, ρ₈ = 3.252334e-7) and extends the intertwining to k=8.
+
+**(A) The k=9 wall was a REPRESENTATION problem, not a size problem.**  The
+Fraction Faddeev–LeVerrier (`_char_poly`) blew up superpolynomially at n=30
+because every entry is a Fraction reduced by gcd at every step.  The integer
+version scales the shape matrix by d = lcm of entry denominators (A = d·M), runs
+the F–L recursion over **Z** — M_j = A·M_{j−1} + c_j·I, c_j = −tr(A·M_{j−1})/j,
+divisions EXACT over Z because c_j = ±e_j(eigenvalues of A) is an integer
+polynomial in the entries (asserted at every step) — and recovers
+χ_M(x) = d^{−n}·χ_A(d·x), i.e. the x^{n−j} coefficient is q_j/d^j (one Fraction
+per coefficient, reduced once).  All intermediate arithmetic is big-int
+multiply/add with NO per-entry gcd.  VALIDATED: identical to the Fraction F–L at
+k = 4..8 (cross-checked both ways).  Results at the headline 10×50 table:
+
+| k | n = p(k) | build | intFL | deg Q_k | ladder | deg R_k | ρ_k (float DK) | c_k = √s·ρ_k^{1/k} |
+|---|---------|-------|-------|---------|--------|---------|----------------|----------------------|
+| 9 | 30 | 91 s | **0.32 s** | 27 | Q₈\|Q₉ EXACT | 8 | 2.266489e-8 | **1.0002** |
+| 10 | 42 | 308 s | **1.8 s** | 39 | Q₉\|Q₁₀ EXACT | 12 | 2.583890e-8 | **1.2323** |
+
+(k=9 previously took > 5 min and was abandoned; the integer method does the
+whole 30×30 char-poly in 0.32 s.)  Factorization by the universal factors
+(x−1)(x+9/490)(x−3/4900) is EXACT at k=9, 10; the top roots are near-real
+complex conjugate pairs (DK float; the exact factorization/divisibility are
+rigorous regardless).
+
+**THE FIXED-c CONJECTURE FAILS AT k=10.**  c₁₀ = 1.2323 > 1.1 (the review's
+conjectured constant) and > every constant tested so far; (1.1/√s)^10 =
+8.3e-9 < ρ₁₀ = 2.58e-8, a factor 3.1 short.  The per-degree constants split by
+PARITY and both series GROW:
+
+- even k: c₄ = 1.0064, c₆ = 1.0510, c₈ = 1.0927, c₁₀ = **1.2323**
+  (increments +0.045, +0.042, +0.140 — the k=8→10 jump is 3× the earlier ones);
+- odd k: c₅ = 0.7990, c₇ = 0.9169, c₉ = **1.0002** (+0.118, +0.083).
+
+Two-step decay ratios grow: ρ₆/ρ₄ = 0.0263, ρ₈/ρ₆ = 0.0302, ρ₁₀/ρ₈ = **0.0794**.
+The genuinely-new rates are decaying SLOWER than s^{−k/2}.  Consequences:
+(1) no fixed-c bound ρ_k ≤ (c/√s)^k can hold with c ≤ 1.23, and if the even
+series keeps growing at this rate the bound fails for EVERY c; (2) the bound
+must carry a growing prefactor, ρ_k ≤ C_k·s^{−k/2}, and the open question is
+sharpened: is C_k polynomial in k (benign — the TV sum Σ_k dim(W_k)ρ_k^{2R}
+still converges) or exponential (fatal)?  k=11, 12 are being computed now
+(integer F–L makes them feasible) to see whether the series converges or blows up.
+
+**(B) THE LADDER MECHANISM: the random-card-REMOVAL kernel.**  The cumulative
+divisibility Q_{k−1} | Q_k was an exact OBSERVATION with no explanation.  The
+mechanism is a purely combinatorial, TABLE-INDEPENDENT kernel:
+
+> P_k(λ → μ) = (#cards of shape λ whose removal yields μ) / k,  λ ⊢ k, μ ⊢ k−1
+
+(remove one card from a block of size a: the block shrinks to a−1, or vanishes
+if a = 1; re-sort).  P_k is row-stochastic, supported exactly on the Young
+lattice's "remove one box" relation.  Then, EXACTLY over Q:
+
+> **M_k · P_k = P_k · M_{k−1}**
+
+verified at k = 4..8 (headline 10×50; rank P_k = p(k−1), injective, at every
+level) and k = 4..6 at p=5/s=50/m=10 and p=4/s=20/m=5.  The Sylvester system
+M_kΦ = ΦM_{k−1} has nullspace dimension exactly p(k−1) at k−1 = 3, 4, 5 (all
+shared eigenvalues simple), and the nonnegative injective solution it contains
+IS the removal kernel — found by solving the system, then recognized entrywise.
+
+**Mechanism — BOTH LEGS NOW PROVED (mathematically).**
+
+*Leg 1 (intertwining identity).*  Each block's destination-count law is the
+multivariate hypergeometric — sampling WITHOUT replacement.  The classical
+exchangeability/marginal property: removing a uniformly random element of a
+sample without replacement leaves a uniform sample of size one less (a uniform
+g-subset with a uniformly chosen element removed is a uniform (g−1)-subset).
+Blocks live in distinct source piles, hence route independently; a uniform card
+removal therefore decouples blockwise — the removed card's block drops from g
+to g−1 cards (still hypergeometric(g−1), by the marginal property, the removal
+being independent of the routing draw) and the other blocks are unchanged —
+exactly the (k−1)-chain's law on the reduced shape.  Hence "route k cards, then
+remove a random card" (LHS of M_kP_k = P_kM_{k−1}) equals "remove a random
+card, then route k−1 cards" (RHS) in law on shapes: the shape is a function of
+the total destination-count vector, and conditionally on the removed card's
+block the two procedures produce identical joint laws on count vectors.  ∎
+(Verified exactly at every tested level and table; the argument is now written.)
+
+*Leg 2 (injectivity of P_k — dominance-maximality).*  Write U = k·P_k, so
+(Ux)(λ) = Σ_{b ∈ λ} x(λ − b) for x on states(k−1).  Suppose Ux = 0 with x ≠ 0;
+let μ* be dominance-maximal in supp(x), and take λ = μ* + a box in ROW 1 (always
+a valid extension; w(λ, μ*) = μ*_1 + 1).  Any other subpartition μ' ⊂ λ arises
+by removing one box from row a ≥ 2 of λ.  CLAIM: μ' ⊵ μ* strictly in dominance.
+Proof of the claim: as a multiset μ' = μ* with +1 in row 1 and −1 in row a;
+sorting, the row-1 surplus persists through the partial sums until the run of
+rows equal to μ_a is exhausted, then cancels — so S_j(μ') = S_j(μ*) + 1 for
+j before the run's end and S_j(μ') = S_j(μ*) after, with strict inequality at
+j = 1 (μ'_1 = μ*_1 + 1).  Hence μ' ⊵ μ* and μ' ≠ μ* (row 1 differs), so
+μ' > μ*.  Maximality of μ* then forces x[μ'] = 0 for all of them, leaving
+(Ux)(λ) = (μ*_1 + 1)·x[μ*] = 0, so x[μ*] = 0 — contradiction.  Hence P_k is
+injective for EVERY k and EVERY table (purely combinatorial; verified
+empirically at p(k−1) = 3, 5, 7, 11, 15).  ∎
+
+**Consequence — the ladder is a THEOREM.**  P_k injective + M_kP_k = P_kM_{k−1}
+gives (M_k − λ)^n P_k = P_k (M_{k−1} − λ)^n, so
+P_k maps the generalized λ-eigenspace of M_{k−1} into that of M_k injectively:
+every eigenvalue of M_{k−1} is an eigenvalue of M_k with at least its
+multiplicity.  Hence χ_{k−1} | χ_k over Q (cumulative ladder, with mechanism),
+spec(M_k) = spec(M_{k−1}) ⊔ roots(R_k), and ρ_k — the review's W_k-quotient
+rate — is the top-modulus root of R_k = Q_k/Q_{k−1}, the genuinely-new "degree-k
+modes" sector.  This also explains WHY the naive "2nd modulus of the full chain"
+reading gave a k-independent rate (the b5006ae puzzle): the full-chain second
+modulus is the persistent pair mode λ₂; the decreasing ρ_k lives in the
+successive quotients.
+
+**Updated proof program.**  (i′) rigorous ρ_k for all k: the object is R_k's
+top root; k=9, 10 roots are float DK (near-real pairs) — exact root isolation
+(Sturm on R_k, or factorization if R_k splits over Q) is the remaining rigor
+step; (ii) C_k bound for k ≤ K from the exact `_group_dest_dist` hypergeometric
+law — now REFRAMED by (B): ρ_k lives in the quotient M_k/im P_k (the "new card"
+sector), so the cumulant/Schur argument should target that quotient directly;
+(iii) k > K isolation — now sharpened by (A): the fixed-c form is FALSE as
+conjectured; the deliverable is the growth law of C_k (polynomial vs
+exponential), with k=11, 12 data incoming; (iv) ~~combinatorial proof that
+rank P_k = p(k−1)~~ **DONE** (dominance-maximality argument, above — Leg 2);
+(v) ~~written hypergeometric intertwining proof~~ **DONE as a mathematical
+argument** (Leg 1, above); the REMAINING deliverable is the Lean formalization
+of both legs (target: multivariate-hypergeometric marginal property ⇒
+M_kP_k = P_kM_{k−1}, and the dominance-maximality injectivity ⇒ χ_{k−1} | χ_k
+in the library).
+
+**Caveats.**  (1) ρ₉, ρ₁₀ are float Durand–Kerner values (the exact χ₉, χ₁₀ and
+the divisibility are rigorous); the c_k conclusions are robust to the few-% DK
+error (the growth is 4–14% per step).  (2) The parity split of c_k is empirical
+— no explanation yet; it may reflect two competing mode families in the
+quotients.  (3) The intertwining identity and the injectivity of P_k are now
+both proved as mathematical arguments (Legs 1–2 above) and verified exactly at
+the tested levels/tables; the Lean formalization is the remaining step.
+(4) The shape chain remains a lumping of the labeled chain: its rates are
+evidence/lower bounds for the labeled W_k radii.
+
+**Status: NOT COMPLETE.  Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482]/[33, 296]; N=52
+[15, 269]/[15, 434]; N=100 [—, 305]/[—, 482]; N=6 [9,24]/[9,33]; N≤4 OPTIMAL.
+The residual leg is proved (`tv_apply_le_of_fixpoint`, bd59e48); the chain term
+(n-1)γ^R remains the sole conjectural gap.  This entry: the k=9/10 wall is
+broken (integer F–L), the ladder is a THEOREM with BOTH legs proved
+(removal-kernel intertwining via hypergeometric exchangeability + injectivity
+via dominance-maximality; Lean formalization remaining), and the fixed-c
+conjecture is REFUTED at k=10 (c₁₀ = 1.2323), reframing the k>K deliverable as
+the growth law of C_k.  Next: (1) k=11, 12 c_k data (running); (2) rigorous
+root isolation for R₉, R₁₀; (3) ~~rank-P_k all-k proof~~ DONE (Leg 2); (4)
+Lean formalization of Legs 1–2; (5) C_k quotient-targeted cumulant argument;
+(6) (n−1) constant
+assembly; (7) B2 rate lower bound (untouched).**
