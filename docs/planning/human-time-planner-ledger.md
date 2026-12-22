@@ -19,8 +19,8 @@
 > | N=99, eps=1/100 | 33 s | 296 s | ~9x | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,49), k=25, X=2, three (15,15) phases, exact TV 0.00987 <= 1/100; interpreter-priced 296 s; general Lean theorem pending |
 > | N=52, eps=1/100 | 15 s | 269 s | ~18x | BOUNDED; general two-pile family (A3, 2026-12-21): split (8,44), k=7, X=2, r=(11,16), exact TV 0.00908 <= 1/100; interpreter-priced 269 s (was 2656 s); general Lean theorem pending |
 > | N=52, eps=1/1000 | 15 s | 434 s | ~29x | BOUNDED; general two-pile family (A3, 2026-12-21): split (7,45), k=6, X=3, r=(14,19), exact TV 0.00092 <= 1/1000; interpreter-priced 434 s; general Lean theorem pending |
-> | N=100, eps=1/100 | 12 s | 305 s | ~25x | BOUNDED; L = per-card support bound 2026-12-22 (first certified L); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=2, r=(15,16), exact TV 0.00819 <= 1/100; interpreter-priced 305 s (was 3892 s at eps=1/1000); general Lean theorem pending |
-> | N=100, eps=1/1000 | 18 s | 482 s | ~27x | BOUNDED; L = per-card support bound 2026-12-22 (first certified L); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=3, r=(18,19), exact TV 0.000977 <= 1/1000; interpreter-priced 482 s (was 3892 s); general Lean theorem pending |
+> | N=100, eps=1/100 | 33 s | 305 s | ~9.2x | BOUNDED; L = support knapsack (2026-12-15, matrix; per-card bound 12 s subsumed); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=2, r=(15,16), exact TV 0.00819 <= 1/100; interpreter-priced 305 s (was 3892 s at eps=1/1000); general Lean theorem pending |
+> | N=100, eps=1/1000 | 33 s | 482 s | ~14.6x | BOUNDED; L = support knapsack (2026-12-15, matrix; per-card bound 18 s subsumed); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=3, r=(18,19), exact TV 0.000977 <= 1/1000; interpreter-priced 482 s (was 3892 s); general Lean theorem pending |
 > | N=6, eps=1/100 | 9 s | 24 s | ~2.7x | BOUNDED (exact oracle not completed) |
 > | N<=4 | — | — | 1 | OPTIMAL |
 >
@@ -3013,7 +3013,7 @@ Next: (1) the new-card-sector bound (sharpened bottleneck); (2) k=13 data
 build + fast certification (in flight); (3) Lean Legs 1–2; (4) (n−1) constant
 assembly; (5) B2 rate lower bound (untouched).**
 
-## 2026-12-22 (addendum 3) — B1 PER-CARD SUPPORT GROWTH: L at N=500 moves 228 s → **330 s** (first L increase since the knapsack bound); N=1000 513 s → **1260 s**; N=100 gets first certified L (12/18 s). Paper proof + exact arithmetic; Lean formalization is the named follow-up
+## 2026-12-22 (addendum 3) — B1 PER-CARD SUPPORT GROWTH: L at N=500 moves 228 s → **330 s** (first L increase since the knapsack bound); N=1000 513 s → **1260 s**. Paper proof + exact arithmetic; Lean formalization is the named follow-up
 
 **The theorem.** In the ideal grammar (stochastic actions = riffle(pile, r),
 deterministic = split/stack/move_chunk), the support S_t of one fixed card's
@@ -3024,11 +3024,12 @@ Proof in five steps (full write-up:
 TV(card position) ≤ ε by data processing, and TV ≥ 1 − |S|/N gives
 |S| ≥ (1−ε)N; (3) deterministic actions permute positions, preserving |S|;
 (4) a riffle on pile P occupying contiguous range R (|R| ≤ cap) has a
-**full-support** one-pass kernel
-`M[x,y] = C(x,y)/2^(x+1) + C(s−1−x, s−1−y)/2^(s−x)` (first term > 0 for
-y ≤ x, second for y ≥ x; verified s=4,5,6, formula for all s), so mass in R
-spreads over all of R and mass outside R is untouched: new support
-(S∖R) ∪ R, growth ≤ cap−1 per action regardless of pass count r;
+**full-support** one-pass position kernel
+`L[x,y] = C(y,x)/2^(y+1)` (x ≤ y) `+ C(s−1−y, s−1−x)/2^(s−y)` (x ≥ y) —
+first term > 0 for x ≤ y, second for x ≥ y (formula = literal GSR kernel
+for s=2..8 by test; derivation for all s) — so mass in R spreads over all
+of R and mass outside R is untouched: new support (S∖R) ∪ R, growth
+≤ cap−1 per action regardless of pass count r;
 (5) combine: t ≥ ((1−ε)N − 1)/(cap−1). Every card needs ≥ r_min
 participations, each action supplies ≤ cap, so riffles ≥ N·r_min/cap and
 time ≥ 3·riffles at the reference price.
@@ -3037,9 +3038,11 @@ time ≥ 3·riffles at the reference price.
 doc).** N=500, cap=50: (1−ε)N = 499.5 / 495 → **r_min ≥ 11 at both ε**,
 riffles ≥ 110, **L ≥ 330 s** (was 228 s — the deck-level support knapsack,
 76 riffles × 3 s; U/L tightens to ~698x / ~577x). N=1000: r_min ≥ 21,
-riffles ≥ 420, **L ≥ 1260 s both ε** (was 513 s). N=100: **first certified
-L = 12 s (ε=1/100) / 18 s (ε=1/1000)**. N=52, N=99, N=6: bound weaker than
-the existing L (no change). N=503 cap=47: r_min ≥ 11 and ≥ 118 riffle
+riffles ≥ 420, **L ≥ 1260 s both ε** (was 513 s). N=100: per-card gives
+12 s / 18 s — **subsumed** by the existing knapsack L = 33 s (matrix.json
+records "support knapsack (ideal model)" for both ε since 2026-12-15; the
+headline table's "—" was an omission, corrected 2026-12-22). N=52, N=99,
+N=6: bound weaker than the existing L (no change). N=503 cap=47: r_min ≥ 11 and ≥ 118 riffle
 actions **combinatorially**, but the certified rows use the size_dependent
 profile (L = 921/2 s), so the time bound needs that profile's per-size
 pricing — wiring into `bounds.py` is the follow-up; the reference-price
@@ -3067,7 +3070,7 @@ exist: `SingleRiffleMarginal.lean`, `PositionKernel.lean`,
 model): N=500 ε=1/1000 **[330, 230496] s, U/L ≈ 698**; ε=1/100 **[330,
 190476] s, ≈ 577**; N=1000 ε=1/1000 **[1260, 1705276] s, ≈ 1353**; ε=1/100
 **[1260, 1417156] s, ≈ 1125**; N=99 [33, 482] / [33, 296]; N=52 [15, 269] /
-[15, 434]; N=100 [12, 305] / [18, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL.
+[15, 434]; N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL.
 Next: (1) Lean formalization of the additive bound (B1); (2) wire per-profile
 pricing into `bounds.py` (decides N=503); (3) exact r_min achievability
 (∈ [11, ~17]); (4) Q₁₃ ladder + (2,8) k=6 spectrum (in flight, background);
@@ -3094,9 +3097,10 @@ both thresholds (U/L ≈ 634x / 766x). Tightness: P ≥ 5547 forces A ≥ 119 an
 ≥ 673.6 s, so 671.3 s is the exact minimum over P ≥ 5533. Certified L = max
 of the two bounds; a joint (deck-support × participation) DP is the tighter
 follow-up. The reference profile is unaffected (constant price: time ≥
-3·⌈P/cap⌉ = the addendum-3 counts). No other matrix row improves: N=200
-(75 s > 60 s), N=50 (15 > 3), slow_riffles N=52 (40 > 24), slow_handling
-(10 > 6).
+3·⌈P/cap⌉ = the addendum-3 counts). No other matrix row improves: N=100
+(knapsack 33 s > per-card 18/12 s), N=200 (75 > 60), N=52 (15 > 9),
+N=99 (33 > 12), N=6 (9 > 3), N=50 (15 > 3), slow_riffles N=52 (40 > 24),
+slow_handling (10 > 6).
 
 **Evidence.** Exact arithmetic verified (runnable snippet in
 [`proof-strategies/2026-12-22-per-card-support-lower-bound.md`](proof-strategies/2026-12-22-per-card-support-lower-bound.md),
@@ -3107,8 +3111,8 @@ as addendum 3: paper proof + exact arithmetic, Lean pending.
 [330, 230496] s ≈ 698x; ε=1/100 [330, 190476] s ≈ 577x; N=1000 [1260,
 1705276] s ≈ 1353x / [1260, 1417156] s ≈ 1125x; N=503 cap=47
 (size_dependent) [6713/10, 425616.48] s ≈ 634x / [6713/10, 514248.813] s ≈
-766x; N=99 [33, 482] / [33, 296]; N=52 [15, 269] / [15, 434]; N=100 [12,
-305] / [18, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL. Next: (1) Lean
+766x; N=99 [33, 482] / [33, 296]; N=52 [15, 269] / [15, 434]; N=100 [33,
+305] / [33, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL. Next: (1) Lean
 formalization of the additive bound + participation pricing (B1); (2) joint
 knapsack × participation DP; (3) exact r_min achievability; (4) Q₁₃ ladder +
 (2,8) k=6 spectrum (in flight); (5) A2 new-card-sector bound; (6)

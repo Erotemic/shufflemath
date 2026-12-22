@@ -5,9 +5,10 @@ certified lower bound at the headline instance: the per-card position-support
 argument gives **L ≥ 330 s** at N=500, cap=50, for both ε = 1/100 and
 ε = 1/1000 (previous certified L: 228 s = the deck-level support knapsack,
 76 riffles × 3 s). The bound is N-generic: it also lifts N=1000 from 513 s
-to **L ≥ 1260 s** (both ε), establishes first lower bounds at N=100
-(**12 s / 18 s**), and — with the refined participation pricing below — lifts
-the N=503 cap=47 (size_dependent) rows from 921/2 s to **6713/10 s**. The bound is a clean mathematical proof with exact
+to **L ≥ 1260 s** (both ε), and — with the refined participation pricing
+below — lifts the N=503 cap=47 (size_dependent) rows from 921/2 s to
+**6713/10 s**. (At N=100 the per-card bound 12/18 s is subsumed by the
+existing knapsack L = 33 s.) The bound is a clean mathematical proof with exact
 arithmetic (verified below); the Lean formalization of the additive bound is
 the follow-up step named in the campaign doc (`B1: compute r_min, then
 formalize the additive bound`). The *exact* minimal per-card participation
@@ -65,11 +66,15 @@ least `500·11/50 = 110` riffle actions and **L ≥ 330 s**.
 4. **A riffle action grows the support by at most cap − 1.** Riffle acts on
    one pile P occupying a contiguous deck range R with `|R| ≤ cap`. The
    riffle rearranges only the cards inside P; cards outside P keep their
-   positions. The one-pass position kernel
-   `M[x,y] = C(x,y)/2^(x+1) + C(s−1−x, s−1−y)/2^(s−x)` has **full support**
-   on the pile: the first term is positive for `y ≤ x`, the second for
-   `y ≥ x`, and the union is all `y` (verified numerically at s=4,5,6; the
-   formula gives it for every s). So if the card's law has any mass in R,
+   positions. The one-pass position kernel `L[x,y] = P(source x → dest y)`
+   of forward binary GSR is
+   `L[x,y] = C(y,x)/2^(y+1)` for `x ≤ y`, plus `C(s−1−y, s−1−x)/2^(s−y)`
+   for `x ≥ y` (dest y draws the (x+1)-th L card iff w[y]=0 with exactly x
+   zeros before it; the (x−y+1)-th R card iff w[y]=1 with exactly x−y
+   zeros after it). It has **full support** on the pile: the first term is
+   positive for `x ≤ y`, the second for `x ≥ y`, and the union is all
+   `(x,y)` (the formula equals the literal kernel for s=2..8 by test; the
+   derivation holds for every s). So if the card's law has any mass in R,
    after the riffle that mass is spread over all of R, and the new support is
    `(S \ R) ∪ R`, whence
    `|S_new| = |S| − |S∩R| + |R| ≤ |S| − 1 + cap = |S| + (cap − 1)`.
@@ -132,10 +137,10 @@ python3 -I -c "
 from fractions import Fraction as F
 from math import comb, ceil
 import math
-# kernel full support + rows sum to 1, s=4,5,6 (formula-checked for all s)
+# kernel (formula = literal GSR kernel, tested s=2..8): full support + row sums 1
 def kern(s):
-    return [[ (F(comb(x,y),2**(x+1)) if y<=x else F(0))
-            + (F(comb(s-1-x,s-1-y),2**(s-x)) if (s-1-y)<=(s-1-x) else F(0))
+    return [[ (F(comb(y,x),2**(y+1)) if x<=y else F(0))
+            + (F(comb(s-1-y,s-1-x),2**(s-y)) if x>=y else F(0))
               for y in range(s)] for x in range(s)]
 assert all(kern(s)[x][y] > 0 and sum(kern(s)[x])==1
            for s in (4,5,6) for x in range(s) for y in range(s))
@@ -186,9 +191,10 @@ for eps in (F(1,1000), F(1,100)):
     ceil(1000·21/50) = 420, so **L ≥ 1260 s at both thresholds** (improves
     the certified 513 s).
   - **N=100 (reference profile):** ε=1/100: support ≥ 99, r_min ≥ 2,
-    riffles ≥ 4, **L ≥ 12 s**; ε=1/1000: support ≥ 100, r_min ≥ 3,
-    riffles ≥ 6, **L ≥ 18 s** (new lower bounds; the matrix row currently
-    has no certified L).
+    riffles ≥ 4, L ≥ 12 s; ε=1/1000: support ≥ 100, r_min ≥ 3, riffles ≥ 6,
+    L ≥ 18 s — both **subsumed** by the existing support-knapsack L = 33 s
+    (recorded in `matrix.json` since 2026-12-15; the ledger headline table's
+    "—" was an omission, corrected 2026-12-22).
   - **N=503 cap=47 (size_dependent profile):** r_min ≥
     ceil(((1−ε)·503 − 1)/46) = 11 at both ε; the refined participation pricing
     (see above) gives **L ≥ 6713/10 = 671.3 s**, improving the certified
