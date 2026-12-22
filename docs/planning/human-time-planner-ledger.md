@@ -2477,6 +2477,18 @@ assembly (gap (a)); (4) k > K isolation; (5) B2 rate lower bound (untouched).**
 
 ## 2026-12-21 — (A) INTEGER fraction-free F–L breaks the k=9 wall (exact χ₉, χ₁₀; Q₈|Q₉, Q₉|Q₁₀); fixed-c conjecture FAILS at k=10 (c₁₀ = 1.2323 > 1.1); (B) LADDER MECHANISM FOUND: the random-card-REMOVAL kernel intertwines the shape chains, M_k P_k = P_k M_{k−1} exactly — the cumulative ladder becomes a THEOREM
 
+> **CORRECTED later the same day by rigorous certification (entry below).**
+> The values ρ₁₀ = 2.583890e-8 and c₁₀ = 1.2323 in this entry are FLOAT
+> Durand–Kerner artifacts. Exact-rational Sturm + dominant-bound certification
+> gives ρ₁₀ = 1.1073923798e-8 (the float DK value exceeds the rigorous
+> dominant bound 1.1095e-8 — impossible — and is off by 2.33×) and
+> c₁₀ = 1.132179. The "fixed-c FAILS at k=10" conclusion survives only in
+> weakened form (c₁₀ = 1.132 > 1.1 by 2.9%, not 12%); the "explosive growth /
+> 3× jump / ρ₁₀/ρ₈ = 0.0794 / decay slower than s^{−k/2} by factor 3.1"
+> narrative is REFUTED — the true two-step ratio is ρ₁₀/ρ₈ = 0.03405. The
+> Caveats' claim that conclusions are "robust to few-% DK error" was wrong:
+> the DK error at k=10 is 133% and changes the conclusion qualitatively.
+
 **Artifacts.** `dev/human_shuffle_planner/shape_chain_int_ladder.py` (integer
 fraction-free Faddeev–LeVerrier + removal-kernel intertwining + ladder checks) and
 `tests/test_shape_chain_int_ladder.py` (11 tests, 8 s: int/frac F–L agreement at
@@ -2629,3 +2641,115 @@ root isolation for R₉, R₁₀; (3) ~~rank-P_k all-k proof~~ DONE (Leg 2); (4)
 Lean formalization of Legs 1–2; (5) C_k quotient-targeted cumulant argument;
 (6) (n−1) constant
 assembly; (7) B2 rate lower bound (untouched).**
+
+## 2026-12-21 — RIGOROUS CERTIFICATION of ρ₉, ρ₁₀, ρ₁₁: float Durand–Kerner REFUTED at k=10, 11; exact-rational toolkit (Rouché + Sturm + power sums) pins ρ to ~1e-20 absolute; all roots of R₅..R₁₁ are real; c₁₀ = 1.1322 (not 1.2323), c₁₁ = 1.0655 (not 1.8181)
+
+**Artifacts.** `dev/human_shuffle_planner/rigorous_roots.py` (exact-rational
+root certification toolkit: Rouché dominant bound via dyadic bisection, trace
+bound, Newton power-sum bound, Sturm chain + real-root isolation, Rouché disk
+test via Taylor shift at complex-rational centers; self-tests pass including
+the 14-clustered-complex-roots regime) and
+`dev/human_shuffle_planner/certify_r_ladder.py` (driver: loads exact Q_k/R_k
+from `data/`, runs the full pipeline, prints rigorous ρ_k and c_k intervals).
+Exact ladder polynomials persisted in
+`dev/human_shuffle_planner/data/ladder_polys_k9_k11.py` (Q₈..Q₁₁, R₉..R₁₁)
+and `data/ladder_polys_k5_k8.py` (R₄..R₈; R₄ = monic Q₄, since Q₃ is a
+nonzero constant), ascending (num, den) pairs.
+
+**THE FLOAT DK PIPELINE IS REFUTED AT k ≥ 10.**  The prior entry's ρ₁₀ =
+2.583890e-8 and ρ₁₁ = 3.246328e-7 are Durand–Kerner artifacts on ill-conditioned
+monic polynomials whose roots cluster at 1e-8..1e-10 scale.  Rigorous
+certification (all exact rational arithmetic, no floats in any decision):
+
+- **R₉ (deg 8):** Sturm finds 8 real roots.  Dominant bound ρ₉ < 2.266505e-8.
+  Isolation pins the max-modulus root (NEGATIVE side) to
+  ρ₉ ∈ [2.2664894485922037e-8, 2.2664894485942650e-8) — width 2.1e-20.
+  c₉ = 1.000184.  The float DK value 2.266489e-8 was CORRECT (confirmed).
+- **R₁₀ (deg 12):** Sturm finds 12 real roots.  Dominant bound ρ₁₀ <
+  1.109520e-8 — the float DK value 2.583890e-8 EXCEEDS this bound and is
+  IMPOSSIBLE (off by 2.33×).  Isolation pins ρ₁₀ ∈
+  [1.1073923798352131e-8, 1.1073923798362223e-8) — width 1.0e-20, max-modulus
+  root on the NEGATIVE side.  **c₁₀ = 1.132179** (not 1.2323).  Rouché disk
+  tests at the DK seeds CONFIRMED 0 roots at all δ — the test correctly
+  refuses bogus seeds (non-vacuous).
+- **R₁₁ (deg 14):** Sturm finds 14 real roots.  Dominant bound ρ₁₁ <
+  9.109545e-10 — the float DK value 3.246328e-7 is off by **357×**.
+  Isolation pins ρ₁₁ ∈ [9.0961875994602043e-10, 9.0961875994684896e-10) —
+  width 8.3e-22, max-modulus root on the POSITIVE side.  **c₁₁ = 1.065524**
+  (not 1.8181).  R₁₁ has a rational root at 0 (constant term = 0): M₁₁ is
+  singular — a new structural fact at k=11.  Disk tests confirmed 0 roots at
+  the DK seeds (correctly refused).
+- **R₅..R₈** (previously float-verified) now also rigorously certified with
+  the same toolkit: ρ₅ ∈ [1.84216972271077e-5, 1.84216972271245e-5),
+  ρ₆ ∈ [1.07806554401162e-5, 1.07806554401260e-5),
+  ρ₇ ∈ [6.16321861154463e-7, 6.16321861155024e-7),
+  ρ₈ ∈ [3.25233431889386e-7, 3.25233431889682e-7).  All roots real (Sturm
+  2/2, 4/4, 4/4, 7/7).
+
+**CORRECTED c_k SERIES (rigorous, 12+ digits).**  The "explosive growth"
+narrative from the float DK artifacts is DEAD.  The true series grows GENTLY
+and splits by parity:
+
+- even k: c₄ = 1.006413, c₆ = 1.050975, c₈ = 1.092721, c₁₀ = **1.132179**
+  (increments +0.045, +0.042, +0.039 — decelerating, NOT accelerating);
+- odd k: c₅ = 0.799008, c₇ = 0.916885, c₉ = **1.000184**, c₁₁ = **1.065524**
+  (increments +0.118, +0.083, +0.065 — decelerating).
+
+Two-step decay ratios (rigorous): ρ₆/ρ₄ = 0.0263, ρ₈/ρ₆ = 0.0302,
+ρ₁₀/ρ₈ = **0.03405** (NOT 0.0794); ρ₇/ρ₅ = 0.0335, ρ₉/ρ₇ = 0.0368,
+ρ₁₁/ρ₉ = **0.0401**.  The ratios grow slowly and smoothly — consistent with
+ρ_k ~ s^{−k/2}·C_k where C_k grows polynomially or sub-exponentially, NOT
+the exponential blowup the float artifacts suggested.
+
+**Fixed-c status — two questions separate.**  c₁₀ = 1.132179 > 1.1 — the
+fixed-c ≤ 1.1 form is still refuted at k=10, but by 2.9% (not 12%), and the
+odd series (c₉ = 1.000184, c₁₁ = 1.065524) is still below 1.07.  Both parity
+series have DECELERATING increments (+0.045→+0.042→+0.039 even;
++0.118→+0.083→+0.065 odd), consistent with c_k converging to a limit ≤ ~1.2 —
+but 4 points per parity is thin; k=12, 13 data settle the trend.  (Q1,
+sharpness — the cluster-regime deliverable): does a fixed c exist with
+ρ_k ≤ (c/√s)^k for all k?  The data say yes with c ≈ 1.2; the old c = 1.1 is
+dead.  (Q2, TV convergence — what the certificate needs): the summand scale is
+(c_k/√s)^{2kR}·dim(W_k); with √s ≈ 7.07 and c_k ≈ 1.13, ρ_k ≈ 0.16^k decays
+fast, so the TV sum is comfortable by a wide margin for ANY c_k bounded below
+~7 — Q2 is not in doubt from the data.  Only Q1 (the sharp constant) remains
+the research question; the prior entry's "polynomial C_k vs exponential
+(fatal)" framing conflated the two and was too strong.
+
+**Structural findings.**  (1) ALL roots of R₅..R₁₁ are real (Sturm counts
+match degrees exactly) — the "near-real complex conjugate pairs" from float DK
+at k=9,10 were artifacts.  (2) The max-modulus root of R₉, R₁₀ is on the
+NEGATIVE side; R₁₁'s is positive.  (3) R₁₁ has a root at 0 (M₁₁ singular,
+nullity 1) — the first singular shape matrix in the ladder.  (4) The Rouché
+disk test is non-vacuous: it confirmed 8 disks for R₉ (true roots) and 0 for
+R₁₀, R₁₁ (bogus DK seeds), exactly as the rigorous isolation predicts.
+
+**Updated proof program.**  (i′) rigorous ρ_k: DONE for k=4..11 (12+ digits);
+k=12 build running (Q₁₂ persistence, ~48 min).  (ii) C_k bound: reframed — the growth is
+gentle and decelerating; the cumulant/Schur argument should target the
+quotient M_k/im P_k with the corrected data.  (iii) k > K isolation: the
+fixed-c form is FALSE at c=1.1 but the growth is polynomial-looking; the
+deliverable is a proof that c_k ≤ C for some C ≤ 1.2, or a polynomial bound
+on C_k.  (iv) Legs 1–2: proved mathematically (prior entry); Lean
+formalization remaining.  (v) The certification toolkit itself is now a
+reproducible pipeline: `python3 dev/human_shuffle_planner/certify_r_ladder.py`
+regenerates every interval above in 38 s.
+
+**Caveats.**  (1) ρ₄ was certified after the main run: R₄ = monic Q₄ (Q₃ is
+constant) is persisted in `data/ladder_polys_k5_k8.py`; ρ₄ ∈
+[4.10359405178336e-4, 4.10359405178710e-4), both roots real, c₄ = 1.006413 —
+the ENTIRE k=4..11 table is now rigorous.  (2) The parity split of c_k remains
+empirical.  (3) The c_k intervals are computed from the rigorous ρ_k intervals
+via float exponentiation for the final display — the ρ_k bounds themselves are
+exact rationals.
+
+**Status: NOT COMPLETE.  Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482]/[33, 296]; N=52
+[15, 269]/[15, 434]; N=100 [—, 305]/[—, 482]; N=6 [9,24]/[9,33]; N≤4 OPTIMAL.
+The chain term (n−1)γ^R remains the sole conjectural gap.  This entry: float DK
+refuted at k=10,11; rigorous ρ₄..ρ₁₁ certified to 12+ digits; c₁₀ = 1.1322,
+c₁₁ = 1.0655 (both corrected down from float artifacts); all roots of R₄..R₁₁
+real; R₁₁ singular.  Next: (1) k=12 rigorous (Q₁₂ build running); (2) c_k
+growth-law proof (polynomial vs exponential — data now says gentle); (3) Lean
+formalization of Legs 1–2; (4) C_k quotient-targeted cumulant argument;
+(5) (n−1) constant assembly; (6) B2 rate lower bound (untouched).**

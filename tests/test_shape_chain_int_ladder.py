@@ -121,5 +121,123 @@ class TestRemovalKernel(unittest.TestCase):
                 self.assertEqual(P[i][j], expect.get(mu, F(0)))
 
 
+class TestDominanceClaim(unittest.TestCase):
+    """Leg 2 (injectivity) combinatorial crux: for lambda = mu* + a ROW-1 box,
+    every one-box removal mu' = lambda - e_a (a >= 2) satisfies mu' dominates
+    mu* strictly in Young dominance.  Verified for ALL partitions up to n=10
+    (399 (mu*, a) pairs), which is the empirical face of the proof: the row-1
+    surplus persists through the partial sums until the run of rows equal to
+    mu_a is exhausted, then cancels; strict at j=1 since mu'_1 = mu*_1 + 1.
+    Pure partition arithmetic -- no matrices."""
+
+    @staticmethod
+    def _partitions(n):
+        def rec(rem, mx, acc):
+            if rem == 0:
+                yield tuple(acc)
+                return
+            for part in range(min(rem, mx), 0, -1):
+                yield from rec(rem - part, part, acc + [part])
+        yield from rec(n, n, [])
+
+    @staticmethod
+    def _dominates(a, b):
+        """Sorted dominance partial sums: S_j(a) >= S_j(b) for all j."""
+        for j in range(1, max(len(a), len(b)) + 1):
+            if sum(a[:j]) < sum(b[:j]):
+                return False
+        return True
+
+    def test_dominance_holds_all_partitions_upto_10(self):
+        checked = 0
+        for n in range(1, 11):
+            for mu in self._partitions(n):
+                lam = (mu[0] + 1,) + mu[1:]  # row-1 box added
+                for a in range(1, len(mu)):  # removal from row a >= 2
+                    parts = [lam[i] for i in range(len(lam)) if i != a]
+                    if lam[a] - 1 >= 1:
+                        parts.append(lam[a] - 1)
+                    mu_prime = tuple(sorted(parts, reverse=True))
+                    self.assertTrue(
+                        self._dominates(mu_prime, mu),
+                        f"mu'={mu_prime} does not dominate mu*={mu}")
+                    self.assertNotEqual(mu_prime, mu,
+                                        f"mu'={mu_prime} equals mu*={mu}")
+                    checked += 1
+        self.assertEqual(checked, 399)  # pins the verified scope
+
+    def test_dominance_strictly_greater_consequence(self):
+        # The claim gives mu' > mu* STRICTLY, which is what forces x[mu'] = 0
+        # under dominance-maximality of mu* in supp(x) for Ux = 0.  Pin the
+        # strictness on a representative family (equal-row runs):
+        for mu in [(2, 2), (3, 3, 3), (2, 2, 2, 2), (1, 1), (4, 1, 1),
+                   (3, 2, 2), (2, 2, 1, 1)]:
+            lam = (mu[0] + 1,) + mu[1:]
+            for a in range(1, len(mu)):
+                parts = [lam[i] for i in range(len(lam)) if i != a]
+                if lam[a] - 1 >= 1:
+                    parts.append(lam[a] - 1)
+                mu_prime = tuple(sorted(parts, reverse=True))
+                # strict: some partial sum is strictly larger
+                strict = any(sum(mu_prime[:j]) > sum(mu[:j])
+                             for j in range(1, max(len(mu_prime), len(mu)) + 1))
+                self.assertTrue(strict, f"not strict: {mu} -> {mu_prime}")
+
+
+class TestRigorousRoots(unittest.TestCase):
+    """Exact-rational root certification (dev/human_shuffle_planner/
+    rigorous_roots.py + certify_r_ladder.py).  Pins:
+      (A) the toolkit self-tests (incl. the 14-clustered-roots R_11 regime
+          and the non-vacuous refusal at a wrong disk center);
+      (B) the certified rho_k intervals for k=5..11 from the persisted exact
+          ladder data contain the high-precision midpoints recorded in the
+          2026-12-21 ledger entry, and are tight (relative width < 1e-9).
+    This is the regression face of the float-DK refutation: rho_10 =
+    1.1073923798e-8 (DK said 2.58e-8, off 2.33x) and rho_11 =
+    9.0961875995e-10 (DK said 3.25e-7, off 357x)."""
+
+    # midpoints of the certified intervals (2026-12-21 rigorous run)
+    MID = {
+        4: 4.10359405178523e-04,
+        5: 1.84216972271161e-05,
+        6: 1.0780655440121101e-05,
+        7: 6.163218611547435e-07,
+        8: 3.25233431889534e-07,
+        9: 2.2664894485932344e-08,
+        10: 1.1073923798357177e-08,
+        11: 9.096187599464347e-10,
+    }
+
+    def test_toolkit_self_tests(self):
+        import io
+        import contextlib
+        import rigorous_roots as rr
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rr.self_test()
+        self.assertIn("ALL SELF TESTS PASS", buf.getvalue())
+
+    def test_certified_intervals_k5_k11(self):
+        import io
+        import contextlib
+        import certify_r_ladder as CRL
+        polys = CRL.load_poly_file("ladder_polys_k5_k8.py")
+        polys.update(CRL.load_poly_file("ladder_polys_k9_k11.py"))
+        for k, mid in self.MID.items():
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                lo, hi = CRL.certify_k(k, polys[f"R{k}"])
+            lo_f, hi_f = float(lo), float(hi)
+            # the pinned midpoint must lie (with 1e-9 relative slack) inside
+            # the certified interval -- robust to isolation-width changes
+            self.assertLessEqual(lo_f, mid * (1 + 1e-9),
+                                 f"rho_{k}: certified lo {lo_f:.6e} above midpoint")
+            self.assertGreater(hi_f, mid * (1 - 1e-9),
+                               f"rho_{k}: certified hi {hi_f:.6e} below midpoint")
+            # tightness: relative width < 1e-9 (current: ~9e-13)
+            self.assertLess((hi_f - lo_f) / mid, 1e-9,
+                            f"rho_{k}: interval not tight")
+
+
 if __name__ == "__main__":
     unittest.main()
