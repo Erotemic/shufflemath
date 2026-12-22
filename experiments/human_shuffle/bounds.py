@@ -14,6 +14,10 @@ Contents
 * :func:`budget_support_lower` — relaxed knapsack in integer time ticks.
 * :func:`profile_time_lower_bound` — the knapsack generalization to an
   actual profile's exact rational costs, converted back to seconds.
+* :func:`per_card_participation_lower` / :func:`profile_per_card_time_lower_bound`
+  — the per-card support-growth bound (one card's position support grows
+  ``<= cap-1`` per riffle action) and its profile-priced covering-knapsack
+  time form; additive vs the knapsack's multiplicative deck-support growth.
 * :func:`dyadic_granularity_lower_bound` / :func:`dyadic_first_bad_bits` /
   :func:`dyadic_pass_exclusion` — exact dyadic-granularity TV bound
   ``r(m-r)/(mD)`` for ``1/D``-multiple laws and the time exclusion it
@@ -188,6 +192,84 @@ def profile_time_lower_bound(
         return None, ("even unlimited riffles below the capacity cannot reach "
                       "(1-eps)*n! support; no ideal-model plan is feasible")
     return ticks * unit, "support knapsack (ideal model)"
+
+
+# ---------------------------------------------------------------------------
+# Per-card support-growth bound (ideal model; exact)
+# ---------------------------------------------------------------------------
+
+def per_card_participation_lower(n: int, cap: int,
+                                 eps: Fraction) -> Optional[Tuple[int, int, int]]:
+    """Combinatorial per-card bound ``(r_min, P_min, A_min)``, or None.
+
+    Per-card support-growth theorem: in the ideal grammar, the support of
+    one fixed card's deck-position law after ``t`` riffle actions is at most
+    ``1 + (cap-1)*t`` — initial support 1 (ordered deck); deterministic
+    actions permute deck positions (support size invariant); a riffle on a
+    pile occupying a contiguous range ``R`` with ``|R| <= cap`` has a
+    full-support one-pass kernel, so mass in ``R`` spreads over all of
+    ``R`` and mass outside ``R`` is untouched: new support ``(S\\R) u R``,
+    growth ``<= cap-1`` per action regardless of the pass count.  TV(deck)
+    <= eps forces TV(card position) <= eps (data processing), hence support
+    ``>= (1-eps)*n`` (since ``TV >= 1 - |S|/n``), so every card must
+    participate in at least ``r_min = ceil((ceil((1-eps)*n) - 1)/(cap-1))``
+    riffle actions; total participations ``P >= n*r_min``; each action
+    supplies at most ``cap``, so the riffle-action count is ``>= A_min``.
+    ``None`` when ``cap < 2`` (no legal riffle).  NOT applicable to the
+    randomized-count model.
+    """
+    if eps >= 1:
+        return (0, 0, 0)
+    cap_eff = min(cap, n)
+    if cap_eff < 2:
+        return None
+    m = math.ceil((1 - eps) * n)          # integer support threshold
+    if m <= 1:
+        return (0, 0, 0)
+    r_min = (m - 2) // (cap_eff - 1) + 1  # ceil((m-1)/(cap-1)), integers
+    assert 1 + (cap_eff - 1) * r_min >= (1 - eps) * n
+    assert 1 + (cap_eff - 1) * (r_min - 1) < (1 - eps) * n
+    P = n * r_min
+    A = -(-P // cap_eff)                  # ceil(P/cap)
+    return (r_min, P, A)
+
+
+def profile_per_card_time_lower_bound(
+    profile: HumanProfile, n: int, eps: Fraction, *,
+    cap: Optional[int] = None,
+) -> Optional[Tuple[Fraction, str]]:
+    """Exact ideal-model time LB from per-card support growth + pricing.
+
+    Prices the participation requirement ``P >= n*r_min`` as an unbounded
+    covering knapsack over legal pile sizes, each action charged at least
+    its one-pass price ``profile.cost("riffle", s)``: ``cover[p]`` = least
+    riffle cost providing at least ``p`` participations.  Valid for EVERY
+    plan of the ideal grammar: deterministic actions only consume time, and
+    a multi-pass action costs at least its single-pass price.  Returns
+    ``(seconds, note)`` or ``None`` when unpriced/cap < 2.  NOT applicable
+    to the randomized-count model.
+    """
+    if eps >= 1:
+        return Fraction(0), "threshold trivial"
+    cap_eff = profile.max_riffle_cards if cap is None else min(cap, n)
+    part = per_card_participation_lower(n, cap_eff, eps)
+    if part is None:
+        return None
+    _, P_min, _ = part
+    if P_min == 0:
+        return Fraction(0), "per-card bound trivial"
+    if not profile.has_cost("riffle"):
+        return None
+    costs = [profile.cost("riffle", s=s) for s in range(2, cap_eff + 1)]
+    cover = [Fraction(0)] * (P_min + 1)
+    for p in range(1, P_min + 1):
+        best = costs[0] + cover[max(0, p - 2)]
+        for s, c in zip(range(3, cap_eff + 1), costs[1:]):
+            cand = c + cover[max(0, p - s)]
+            if cand < best:
+                best = cand
+        cover[p] = best
+    return cover[P_min], "per-card support growth (ideal model)"
 
 
 # ---------------------------------------------------------------------------

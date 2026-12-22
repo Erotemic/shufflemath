@@ -107,10 +107,18 @@ class PlannerResult:
 
 def _knapsack_lower(profile: HumanProfile, n: int,
                     eps: Fraction) -> Tuple[Optional[Fraction], str]:
+    """Best exact ideal-model LB: deck-support knapsack vs per-card bound.
+
+    The two bounds are independent relaxations (multiplicative deck support
+    vs additive per-card position support); the certified lower bound is
+    their max, and the source note names whichever wins.
+    """
     res = B.profile_time_lower_bound(profile, n, eps)
-    if res is None:
+    pc = B.profile_per_card_time_lower_bound(profile, n, eps)
+    cands = [r for r in (res, pc) if r is not None]
+    if not cands:
         return None, "no exact knapsack bound available"
-    seconds, note = res
+    seconds, note = max(cands, key=lambda r: r[0])
     return seconds, note
 
 

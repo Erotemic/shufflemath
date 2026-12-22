@@ -86,6 +86,132 @@ class TestProfileBound(unittest.TestCase):
         self.assertEqual(res[0], F(0))
 
 
+class TestPerCardSupport(unittest.TestCase):
+    """Per-card support-growth bound (B1, 2026-12-22).
+
+    Theorem: one fixed card's deck-position support grows by at most
+    cap-1 per riffle action, so TV <= eps forces r_min >= ceil(ceil((1-eps)
+    n) - 1)/(cap-1)) participations per card; the profile-priced covering
+    knapsack converts that into a time bound.
+    """
+
+    def _profile(self, name):
+        return load_profile(os.path.join(REPO, "examples", "profiles", name))
+
+    def test_kernel_formula_matches_literal_gsr(self):
+        # The literal one-pass position kernel L[x,y] = P(source x -> dest y)
+        # of forward binary GSR is
+        #   L[x,y] = C(y,x)/2^(y+1)          [x <= y]   (dest y draws the
+        #           + C(s-1-y, s-1-x)/2^(s-y) [x >= y]  (x+1)-th L card iff
+        #                                                 w[y]=0 with x zeros
+        #                                                 before it; the
+        #                                                 (x-y+1)-th R card
+        #                                                 iff w[y]=1 with x-y
+        #                                                 zeros after it)
+        # and is strictly positive everywhere (the full-support claim).
+        from math import comb
+        for s in range(2, 9):
+            lit = [[F(0)] * s for _ in range(s)]
+            for perm, w in TV.forward_noise(s):
+                for y in range(s):
+                    lit[perm[y]][y] += w
+            for x in range(s):
+                for y in range(s):
+                    m = ((F(comb(y, x), 2 ** (y + 1)) if x <= y else F(0))
+                         + (F(comb(s - 1 - y, s - 1 - x), 2 ** (s - y))
+                            if x >= y else F(0)))
+                    self.assertEqual(m, lit[x][y],
+                                     f"s={s}, x={x}, y={y}")
+                    self.assertGreater(m, 0)
+
+    def test_participation_counts(self):
+        self.assertEqual(
+            B.per_card_participation_lower(500, 50, F(1, 1000)),
+            (11, 5500, 110))
+        self.assertEqual(
+            B.per_card_participation_lower(500, 50, F(1, 100)),
+            (11, 5500, 110))
+        self.assertEqual(
+            B.per_card_participation_lower(1000, 50, F(1, 1000)),
+            (21, 21000, 420))
+        self.assertEqual(
+            B.per_card_participation_lower(1000, 50, F(1, 100)),
+            (21, 21000, 420))
+        self.assertEqual(
+            B.per_card_participation_lower(503, 47, F(1, 1000)),
+            (11, 5533, 118))
+        self.assertEqual(
+            B.per_card_participation_lower(503, 47, F(1, 100)),
+            (11, 5533, 118))
+        self.assertEqual(
+            B.per_card_participation_lower(100, 50, F(1, 100)),
+            (2, 200, 4))
+        self.assertEqual(
+            B.per_card_participation_lower(100, 50, F(1, 1000)),
+            (3, 300, 6))
+
+    def test_degenerate_inputs(self):
+        self.assertIsNone(B.per_card_participation_lower(10, 1, F(1, 100)))
+        self.assertEqual(B.per_card_participation_lower(10, 50, F(1)),
+                         (0, 0, 0))
+
+    def test_cover_dp_matches_brute_force(self):
+        # cover[p] = least riffle cost providing >= p participations, with
+        # size-priced costs; check against exhaustive action multisets.
+        from experiments.human_shuffle.profile import synthetic_profile
+        prof = synthetic_profile("cover_test", 3,
+                                 {"riffle": "1 + s/10", "cut": "1",
+                                  "stack": "1"})
+        self.assertIsNone(
+            B.profile_per_card_time_lower_bound(prof, 1, F(1, 1000), cap=3))
+        c2, c3 = F(12, 10), F(13, 10)
+        for P in range(2, 11):
+            res = B.profile_per_card_time_lower_bound(prof, P, F(1, 1000),
+                                                      cap=3)
+            # recompute the bound directly: P_min for this (n=P, cap=3)
+            rmin, Pmin, _ = B.per_card_participation_lower(P, 3, F(1, 1000))
+            best = None
+            for a3 in range(Pmin + 1):
+                a2 = max(0, -(-(Pmin - 3 * a3) // 2))
+                cost = a2 * c2 + a3 * c3
+                if best is None or cost < best:
+                    best = cost
+            self.assertEqual(res[0], best, f"P={P}")
+
+    def test_reference_500_is_330(self):
+        prof = self._profile("reference_constant_time.json")
+        for eps in (F(1, 1000), F(1, 100)):
+            seconds, note = B.profile_per_card_time_lower_bound(
+                prof, 500, eps)
+            self.assertEqual(seconds, F(330))
+            self.assertIn("per-card", note)
+
+    def test_reference_1000_is_1260(self):
+        prof = self._profile("reference_constant_time.json")
+        for eps in (F(1, 1000), F(1, 100)):
+            seconds, _ = B.profile_per_card_time_lower_bound(
+                prof, 1000, eps)
+            self.assertEqual(seconds, F(1260))
+
+    def test_size_dependent_503_is_6713_10_and_beats_knapsack(self):
+        prof = self._profile("size_dependent_example.json")
+        for eps in (F(1, 1000), F(1, 100)):
+            seconds, _ = B.profile_per_card_time_lower_bound(prof, 503, eps)
+            self.assertEqual(seconds, F(6713, 10))
+            kn, _ = B.profile_time_lower_bound(prof, 503, eps)
+            self.assertGreater(seconds, kn)  # 671.3 > 921/2 = 460.5
+
+    def test_planner_combined_lower_is_max_of_both(self):
+        from experiments.human_shuffle.planner import _knapsack_lower
+        prof = self._profile("reference_constant_time.json")
+        lb, src = _knapsack_lower(prof, 500, F(1, 1000))
+        self.assertEqual(lb, F(330))          # per-card wins at N=500
+        self.assertIn("per-card", src)
+        lb, src = _knapsack_lower(prof, 100, F(1, 1000))
+        self.assertEqual(lb, F(33))           # knapsack wins at N=100
+        self.assertIn("knapsack", src)
+
+
 class TestEntropyAuxiliary(unittest.TestCase):
     def test_entropy_estimate_is_auxiliary_and_sane(self):
         prof = load_profile(
