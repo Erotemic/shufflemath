@@ -4145,3 +4145,85 @@ formalization.
 Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
 [228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
 L side the main gap; B2 still blocked on rigorous cut/route charging.
+
+## 2026-12-22 (addendum 22) — Lean increment 2, A3 increment 1 LANDED (`TwoPileExchange.lean`): the general two-pile exchange chain, row-stochastic on feasible rows, q3 bridge machine-checked
+
+New module `Shufflemath/FiniteDeck/TwoPileExchange.lean` (namespace
+`Shufflemath.FiniteDeck`), registered in the aggregator and in
+`dev/verify_next_phase.sh`.  This is the first piece of the **general
+two-pile theorem** (review step 5b / A3 certification), replacing the
+specialized `Fin 50` Commander engine as the foundation for the exact
+exchange-chain tail bound.
+
+**New general definitions** (all general in `(n m k X)`):
+
+- `ExchangeState m := Fin (m+1)` — macrostate = number `x` of original-left
+  cards in the left pile of an `n`-card deck split `m` / `n−m`.
+- `exchangeMatrix n m k` — exact exchange kernel =
+  `BernoulliLaplace.transitionWeight n m k x.val y.val`.
+- `exchangeTarget n m` — hypergeometric stationary law
+  `C(m,x)·C(n−m,m−x)/C(n,m)`.
+- `exchangeInitial m` — complete segregation point mass at `x = m`.
+- `exchangeChainTV n m k X` — exact TV after `X` exchanges from segregation,
+  computed by the materialized array engine (`exchangeTable` /
+  `stepExchangeArray` / `runExchangeArray` / `exchangeRun`, the
+  `commanderRun25` pattern) so `native_decide` stays cheap.
+
+**Structural core (fully proved, no `native_decide`):**
+
+- `nat_vandermonde`: `Σ_{i≤r} C(p,i)C(q,r−i) = C(p+q,r)` via Mathlib's
+  `Nat.add_choose_eq` (antidiagonal form) +
+  `Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk`.  (Correction to the
+  addendum-21 scoping note: Mathlib *does* have binomial Vandermonde, at
+  `Data/Nat/Choose/Vandermonde.lean`; the earlier search only hit the
+  determinant-flavored `LinearAlgebra/Vandermonde.lean`.)
+- `sum_g_aux` (private): the guarded double-count sum over target states
+  collapses to the unguarded sum over return counts, by window
+  `⊆ range` (`sum_subset`), guard cleanup (`sum_congr` + `split_ifs`), and
+  the bijection `y ↦ y−(x−a)` (`sum_bij`); degenerate cases `a > x` or
+  `k−a > m−x` vanish because the corresponding binomial factor is zero.
+  Needs `hx : x ≤ m` (without it the identity is false: e.g. `x−a > m`
+  leaves the window empty while `C(m−x,k−a) = C(0,0) = 1` survives).
+- `exchange_transitionNumerator_sum`: for feasible `x` (`x ≤ m`,
+  `m−x ≤ n−m`) the numerators sum to the denominator `C(m,k)·C(n−m,k)` —
+  `sum_comm` swaps the sums, `sum_g_aux` collapses each inner sum,
+  `mul_sum`/`sum_mul` factor, then two `nat_vandermonde` applications with
+  `x+(m−x) = m` and `(m−x)+((n−m)−(m−x)) = n−m` (omega).
+- `exchangeMatrix_rowStochastic` (`hk : k ≤ min m (n−m)`): every feasible
+  row sums to `1` — `sum_div`, `Nat.cast_sum`, `exchange_sum_range` (Fin →
+  range reindex via `sum_bij`), the numerator-sum theorem, and `div_self`
+  with the nonzero denominator from `Nat.choose_ne_zero_iff`.
+
+**Instance certificates (`native_decide`):**
+
+- `exchangeTarget_fixed_point_99_50_25`: the hypergeometric target is a
+  fixed point of one 99/50/25 exchange step (general stationarity deferred;
+  detailed balance is a nontrivial binomial identity).
+- `exchangeChainTV_99_50_25_3_eq_q3`: **the bridge** — the general chain TV
+  after three 25-card exchanges from complete segregation equals `q3`
+  (Gate6FiniteGSR.lean:78), which `tests/test_deterministic_fixed_cut.py`
+  already pins to Python `fixed_exchange_tv(99, 50, 25, 3)`.  So the general
+  definition inherits the Python-verified scalar at the headline instance.
+
+**Build notes (reusable):** cross-module `native_decide` needs
+`public meta import` of every module whose declarations appear in the
+compiled term (`Shufflemath.BernoulliLaplace`, `Shufflemath.TotalVariation`,
+`Shufflemath.FiniteDeck.Gate6FiniteGSR` here) — the `TerminalReset.lean`
+pattern; without it the compiler leaves unresolvable external symbols
+("Could not find native implementation of external declaration").  Also
+`simp only` will not infer the `ℕ → ℕ → M` summand function for
+`sum_antidiagonal_eq_sum_range_succ` (higher-order matching); use the
+`_mk` variant with `rw`, or Mathlib's `Nat.add_choose_eq` directly.
+
+Deferred (increment 2): `exchangeTarget_sum` (target is a distribution),
+general stationarity, and the telescope assembly mirroring
+`deterministic99Family148_physical_vs_ideal_tv_le` +
+`deterministic99IdealList_tv_le_q3`, then per-headline-instance exports
+(N = 52/99/100 rows).  The A4 riffle-convention bridge (M-form vs K-form
+transpose) stays owed before forward-marginal formalization.
+
+Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
+[228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
+L side the main gap; B2 still blocked on rigorous cut/route charging.
+Next step: increment 2 — general telescope assembly on
+`exchangeChainTV` + per-headline exports.
