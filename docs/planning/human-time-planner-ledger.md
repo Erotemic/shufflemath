@@ -3616,3 +3616,38 @@ the certified [L, U] at N=500. The L side is blocked on the addendum-12 soundnes
 the U side is unchanged (chain-free all-pairs 121476 s ε=1/1000 / 81456 s ε=1/100
 incumbents, measured+DP-verified but not yet proven). Next: extend the ladder to k=15,16 to
 see whether c_k saturates or keeps creeping, and attempt resolution (A) of addendum 12.
+
+## 2026-12-22 (addendum 14) — addendum-12 resolution (A) "touching-weighted double count" is CLOSED: the support-growth charge is the trivial N·cap bound, not ≤ cap
+
+Addendum 12 left resolution (A) open with two suggested charges: a mass/spreading potential,
+or "a touching-weighted double count where each touch is charged by the support growth it
+produces." This addendum closes the **touching-weighted** branch with an explicit computation.
+
+**The charge.** For a legal track, charge each riffle `j` the total *new-position* growth it
+produces across all cards, `Q_j := Σ_c |R_j \ S_{c,j-1}|` (each touched card's support grows
+to `R_j ∪ (S\R_j)`, adding `|R_j \ S_{c,j-1}|` positions — exactly the `riffleSupportStep`
+growth in `PerCardSupportBound.lean`). A correct resolution (A) would need `Q_j ≤ cap` per
+riffle so that `Σ_c Σ_j Q_{c,j} ≥ N·r_min` forces `A ≥ N·r_min/cap`.
+
+**The computation (N=10, cap=3, contiguous-range schedule `{0,1,2},{2,3,4},{4,5,6},{7,8,9}`).**
+Per-riffle new-position charge `Q_j`: **27, 25, 23, 27** — i.e. `≈ N·cap`, the *trivial*
+bound (each of N cards can contribute up to `cap` new positions), never `≤ cap`. The touched-
+card count per riffle is 3, 5, 7, 3 (the addendum-12 counterexample's 5 > cap appears here as
+the second riffle). So the supply side `Q_j ≤ cap` fails by a factor of ~N, exactly as the
+addendum-12 touch-count critique predicts: the support-growth charge inherits the same
+oversupply, because a single ≤ cap-range riffle is touched by up to N cards' supports and
+each contributes new positions.
+
+**Consequence.** The touching-weighted / support-growth branch of resolution (A) is
+**dead**: no normalization of the per-touch support growth can bring the per-riffle supply
+down to `cap`, because the growth is a per-card set operation summed over all N cards. The
+only charge with the correct supply (`Σ_c w_{c,j} = |R_j| ≤ cap` exactly, by the deck
+conservation `Σ_c μ_{c,j}(x) = 1`) is the **mass weight** `w_{c,j} = μ_{c,j-1}(R_j)`, whose
+defect is the *missing per-card lower bound* `Σ_j w_{c,j} = E[part_c] ≥ r_min` (a card can
+ride riffles with vanishing mass, so `E[part_c] ≤ τ_c` runs the wrong way). Resolution (A)
+therefore reduces to a single open question: **can the mixing requirement force a per-card
+lower bound on the accumulated mass-charge `E[part_c]`?** The L2/TV/entropy potentials were
+checked and all inherit the same defect (their per-riffle decrease/growth is proportional to
+the mass in the range, hence vanishes for a low-mass rider). Resolution (B) (counterexample
+schedule) and the mass-potential question remain open. The honest certified L at N=500 stays
+the deck-support knapsack (228 s); the per-card 330 s remains unproved.
