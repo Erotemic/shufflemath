@@ -4049,3 +4049,38 @@ main gap.  Next steps: (1) Lean increment 2 — the operator-norm/χ² bound
 closed form), no-cuts accounting refuted by the 50-action plan; the only
 remaining piece is rigorous cut/route charging; (3) further U tightening
 only via a rigorous degree-2 L1 bound (guide §5.3).
+
+## 2026-12-22 (addendum 20) — Lean increment 2 layer 2 LANDED (`PlancherelRelabel.lean`); U-side 3-route probe: balanced table is h2-optimal, gap needs the degree-2 bound
+
+**Lean (review step 5).** `Shufflemath/FiniteDeck/PlancherelRelabel.lean`
+committed (ad7469a, gate exit=0): the relabelling action
+`g • A := A.val ∘ g⁻¹` on `Allocation N p n`, its `MulAction` instance,
+fiber cardinality `n i`, and **transitivity** (`perm_smul_transitive`:
+any two same-profile allocations lie in one orbit, glued fiberwise via
+`Equiv.sigmaFiberEquiv`/`sigmaCongrRight`).  These are exactly the
+`htrans` hypothesis `PlancherelSymmetry.chi2_kernel_row_const_of_transitive`
+needs.  Registered in the aggregator and the gate's targeted list.
+
+**U-side probe (review step 4 residue: "other tables, the 3-route
+eps=1/1000 plan").**  Exact probes of `RoutingBound` at N=500:
+
+- R=3 chain = **1.0943e-3 > eps = 1e-3** — the 3-route eps=1/1000 plan
+  misses by 9.4% on the chain alone, dominated by the exact degree-2 term
+  C(500,2)·h2^3 = 4.79e-6 (h2 = (9/490)^2 for the balanced all-5 table).
+- **Table search is a dead end:** random transportation tables give
+  h2 ≈ 1.4–8.4 (4 orders worse); single 4-cell moves improve h2 by at
+  most 1.1% (chain 1.077e-3, still > eps); pile counts p=11,12,13 have
+  h1 > 0 and chain(3) ≥ 6.1e-3.  The balanced all-5 table at p=10 is the
+  h2 optimum to within 1%.
+- Pile counts: p=10 (all-50) is forced by cap=50 and is the unique
+  h1 = 0 layout; R=4 with mixed r=21/22 (5041 s) is the family optimum —
+  the residual (R+1)Σd ≈ 9.5e-4 consumes 95% of the eps budget, so a
+  worse table cannot be traded for cheaper routes at R=4.
+- **Conclusion:** the 3-route eps=1/1000 plan (~1000 s saving) requires a
+  sharper degree-2 bound — the guide §5.3 "direct L1 bound on degree 2"
+  idea, which the review marked speculative ("could make it work").  No
+  sound shortcut found; do not re-run the table probe.
+
+Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
+[228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
+L side the main gap; B2 still blocked on rigorous cut/route charging.
