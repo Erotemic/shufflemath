@@ -3651,3 +3651,52 @@ checked and all inherit the same defect (their per-riffle decrease/growth is pro
 the mass in the range, hence vanishes for a low-mass rider). Resolution (B) (counterexample
 schedule) and the mass-potential question remain open. The honest certified L at N=500 stays
 the deck-support knapsack (228 s); the per-card 330 s remains unproved.
+
+## 2026-12-22 (addendum 15) — mass-charge semantics pinned against the production oracle; per-card question cleanly reformulated; first exhaustive probe inconclusive
+
+Addendum 14 reduced resolution (A) to one open question: can the mixing requirement force a
+per-card lower bound on the accumulated mass-charge `E[part_c] = Σ_j w_{c,j}`? This addendum
+(i) pins the exact semantics of the mass weight `w` against the production oracle, (ii)
+confirms the supply side is exact, and (iii) records the status of the first exhaustive probe.
+
+**Semantics (from `experiments/human_shuffle/oracle.py`).** The state is `(layout, law)`, where
+`law` is a distribution over deck permutations (position → card) carried in integer-mass form.
+`_riffle_step(entries, bits, start, s)` reorders only the position range `[start, start+s)` of
+each law entry by the literal forward binary-GSR pile transitions; `cut` is explicitly
+"deterministic; the law is untouched" (it splits the pile's labels, cards do not move);
+`stack`/`move` remap law positions through `_relabel_piles` (the injective deck-position map the
+rearrangement induces). So the riffle range `R_j` is the riffled pile's contiguous deck-position
+range, and the mass weight is `w_{c,j} = μ_{c,j-1}(R_j) = P(card c's position lies in R_j)`
+under the current law.
+
+**`w` is genuinely fractional, not a participation count.** If no cut has split a riffled pile,
+a card's position mass is confined to one pile's range, so `w_{c,j} ∈ {0,1}` (the card is in the
+riffled pile or not) and the mass-charge reduces to an integer participation count. But after a
+cut splits a previously riffled pile, the card's spread position mass straddles the new sub-pile
+boundary and `w_{c,j}` is fractional. The mass-potential question is therefore genuinely about a
+fractional charge; it does **not** reduce to the combinatorial participation count. (An early
+probe that accumulated `part_c += 1` per riffle of the containing pile was therefore wrong once
+cuts appear; the corrected probe computes `w` from the law.)
+
+**Supply is exact.** `Σ_c w_{c,j} = s_j ≤ cap`: the range `R_j` has `s_j` positions occupied by
+exactly `s_j` cards in every realization, so `Σ_c 1_{c ∈ R_j} = s_j` pointwise, and deck
+conservation (`Σ_c μ_{c,j-1}(x) = 1` for each `x`) gives the expectation `s_j`. This is the only
+charge considered in addenda 12/14 whose supply is `≤ cap` exactly.
+
+**Clean reformulation.** Resolution (A) is: does full-deck `TV ≤ ε` force
+`part_c := Σ_j w_{c,j} ≥ r_min = ⌈((1−ε)N − 1)/(cap−1)⌉` for every card `c`? If so, summing over
+cards gives `N·r_min ≤ Σ_c part_c = Σ_j s_j ≤ cap·A`, i.e. `A ≥ N·r_min/cap`, and the per-card
+knapsack price (currently the unproved 330 s at N=500) becomes sound. Regime structure: for
+`cap ≥ N`, `r_min = 1` and the bound is trivial (every card must be riffled at least once; a
+probe measured all card marginals at `TV ≤ 0.069` after 3 whole-deck passes at N=8, ε=1/10,
+while `r_min = 1` there). The genuine question is `cap ≪ N` (the headline regime N=500 cap=50,
+`r_min = 11`), where whole-deck riffles are illegal and a card could in principle "ride" with
+small mass.
+
+**Probe status (inconclusive).** An exhaustive beam-search probe was built (per-card chain over
+exact fractional `w`, deck TV tracked) at n=6, cap=3, ε=1/10 (`r_min = 3`). Two gaps remain:
+(1) the probe's `stack`/`move` did not yet remap law positions (the `_relabel_piles` analogue),
+so schedules using them were mis-evolved; (2) the greedy TV-descent beam reached only
+`TV ≈ 0.59` within 14 actions, short of feasibility, so no verdict on `min_c part_c` was
+produced. The probe is not yet decisive; the per-card question stays open. The honest certified L
+at N=500 remains the deck-support knapsack (228 s); the per-card 330 s remains unproved.
