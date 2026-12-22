@@ -2358,3 +2358,92 @@ confirmed, and its constant fitted (c ≈ 1.09).  Next: (1) rigorous W_k-block
 bound for the top-rung rate (exact root isolation / Schur test); (2) the C_k
 pair-product comparison proof for k ≤ K; (3) the (n-1) constant assembly (gap
 (a)); (4) k > K isolation.**
+
+## 2026-12-21 — A2 research core, RIGOROUS upgrade: the shape-chain spectrum is an EXACT cumulative divisibility ladder; ρ_k identified as the top root of the quotient R_k = Q_k/Q_{k−1}; BOTH review data points reproduced (ρ_4 = 4.1e-4, ρ_8 = 3.25e-7); rigorous ρ_4, ρ_5; conjecture holds with c = 1.1
+
+Follow-up to the 2026-12-21 "shape chain IDENTIFIES the conjecture's object"
+entry, replacing the Durand-Kerner float spectrum with **exact rational
+arithmetic** (`Fraction` + zero-remainder polynomial division; no float in the
+factorization or divisibility claims).  Artifacts: probe
+`dev/human_shuffle_planner/shape_chain_ladder.py` and
+`tests/test_shape_chain_ladder.py` (8 tests, all exact, pass in 39 s).  Instance:
+the headline dense balanced 10×50 table (p=10, s=50, m=5), degrees k = 2..8.
+
+**Finding 1 — EXACT factorization with universal factors.**  For every degree
+k ≥ 3 the shape-chain characteristic polynomial factors over ℚ as
+
+    χ_k(x) = (x − 1) · (x + 9/490) · (x − 3/4900) · Q_k(x),   Q_k monic, deg = p(k) − 3,
+
+and χ_2(x) = (x − 1)(x + 9/490) (no triple factor: a 3-card mode needs ≥ 3
+cards).  The three left factors are **universal and exact**: the stationary mode
+(x − 1); the PAIR mode λ₂ = −9/490 (the degree-2 sector theorem's rate, already
+rigorous in `l2_overlap_chain`); and the TRIPLE mode r₃ = 3/4900 = the labeled
+r3 formula 2(p−2)(s−m)/(p·s(s−1)(s−2)) at p=10, s=50, m=5.  So the "degree-mode
+ladder" seen in floats is an exact rational fact: λ₂ and r₃ are roots of χ_k at
+*every* degree (verified by exact evaluation, not just division), and Q₃ = 1
+(χ₃ splits completely).
+
+**Finding 2 — the ladder is CUMULATIVE (exact).**  Q₃ | Q₄ | Q₅ | Q₆ | Q₇ | Q₈
+exactly (polynomial gcd, zero remainder, every step).  Hence Q_k = Q_{k−1}·R_k
+with R_k := Q_k/Q_{k−1} the "genuinely-new degree-k" factor, and the whole
+spectrum nests — every eigenvalue of degree k−1 is an eigenvalue of degree k.
+
+**Finding 3 — IDENTIFICATION of ρ_k (resolves the b5006ae ambiguity).**  The
+review's W_k-quotient rate is the **top-modulus root of R_k = Q_k/Q_{k−1}**, NOT
+of Q_k.  (The top root of Q_k is *constant* = ρ₄ for all k by the nesting — which
+is exactly why the earlier "2nd modulus of the full chain" reading gave a
+k-independent rate, the b5006ae negative result.  The genuinely-k-card decay is
+isolated in the successive quotients R_k.)  We reproduce BOTH review data points:
+
+| k | deg R_k | ρ_k (top \|R_k\|)        | review ρ_k | (1.1/√s)^k | c_k = √s·ρ_k^{1/k} |
+|---|---------|--------------------------|------------|------------|---------------------|
+| 4 | 2       | **4.1035940518e-4 RIG**  | 4.1e-4 ✓   | 5.86e-4    | 1.0064              |
+| 5 | 2       | **1.8421697e-5 RIG**     | —          | 8.70e-5    | 0.7990              |
+| 6 | 4       | 1.078066e-5 (float)      | —          | 1.34e-5    | 1.0510              |
+| 7 | 4       | 6.163219e-7 (float)      | —          | 2.07e-6    | 0.9169              |
+| 8 | 7       | 3.252334e-7 (float)      | 3.25e-7 ✓  | 3.43e-7    | 1.0927              |
+
+R₄ and R₅ are quadratics, so ρ₄ and ρ₅ carry **rigorous** intervals (exact
+quadratic formula + rational bisection of the discriminant, width < 1e-16
+relative): ρ₄ ∈ [4.10359405153e-4, 4.10359405181e-4], ρ₅ = 1.8421697e-5.  The
+k=8 value 3.252334e-7 matches the review's independent 3.25e-7 to 3 sig figs
+(the deg-7 R₈ root is a float diagnostic, but the agreement is strong).
+
+**Finding 4 — the conjecture holds with an explicit constant.**  ρ_k ≤ (c/√s)^k
+for all 4 ≤ k ≤ 8 with **c = 1.0927** (binding degree k=8, near-tight); rounded
+up **c = 1.1**, matching the review's 0.155^k ≈ (1.1/√s)^k.  Per-degree minimal
+constants c_k peak at k=8 (1.093); k=5,7 even admit c < 1.  Pair-product
+constants: ρ₄/λ₂² = 1.216, ρ₈/λ₂⁴ = 2.857 (slowly growing C_k), i.e.
+ρ_k ≈ C_k·λ₂^{k/2} ≈ C_k·s^{−k/2} — the "clusters of size ≥ 2, pairs dominate"
+cumulant mechanism, now with exact factors and rigorous low-degree rates.
+
+**Proof-program state.**  Item (i) — rigorous top-rung bound — is now ACHIEVED at
+the calibration degrees (rigorous ρ₄, ρ₅ via exact quadratic + bisection), and
+the object is exactly identified (ρ_k = top root of R_k).  What remains for the
+theorem: (i′) extend the rigorous bound to all k (Sturm/exact root isolation on
+R_k for k ≥ 6, or a Schur test on the W_k block); (ii) the C_k bound for k ≤ K
+from the pair-product comparison (a cluster of a ≥ 2 cards disperses at the
+hypergeometric cumulant rate s^{−(a−1)} ≤ λ₂·const — provable from the exact
+`_group_dest_dist` law); (iii) the k > K isolation.  The cumulative-ladder
+structure (Q_{k−1} | Q_k) is itself a candidate structural theorem: if it holds
+for all k (not just the headline table), the genuine degree-k rates are isolated
+in the quotients R_k, which is exactly the object the certificate needs.
+
+**Caveats.**  (1) Exact arithmetic carries huge Fraction denominators by k=8
+(deg Q₈ = 19); factorization and divisibility are exact regardless, but the k ≥ 6
+root VALUES are float diagnostics.  (2) The shape chain is a lumping of the
+labeled chain, so its rates are evidence/lower bounds for the labeled W_k radii;
+the labeled-sector quotient bound is the matching rigorous object.  (3) This
+entry TESTS the stated conjecture at the headline instance (sanctioned by the
+review); the proof items (i′)–(iii) remain the deliverable.
+
+**Status: NOT COMPLETE.  Certified intervals UNCHANGED: N=500 [228, 230496] s
+(ε=1/1000), [228, 190476] s (ε=1/100); N=99 [33, 482]/[33, 296]; N=52
+[15, 269]/[15, 434]; N=100 [—, 305]/[—, 482]; N=6 [9,24]/[9,33]; N≤4 OPTIMAL.
+The residual leg is proved (`tv_apply_le_of_fixpoint`, bd59e48); the chain term
+(n-1)γ^R remains the sole conjectural gap, and its degree-tail leg (c) now has
+its object EXACTLY identified (ρ_k = top root of R_k = Q_k/Q_{k−1}), BOTH review
+points reproduced, rigorous low-degree rates, and the constant fitted (c = 1.1).
+Next: (1) extend the rigorous bound to all k (Sturm / Schur test on R_k);
+(2) the C_k pair-product comparison proof for k ≤ K; (3) the (n-1) constant
+assembly (gap (a)); (4) k > K isolation; (5) B2 rate lower bound (untouched).**
