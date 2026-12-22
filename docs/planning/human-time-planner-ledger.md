@@ -3404,3 +3404,61 @@ formalization of the intertwining + projective family; (5) A2 growth law on
 the new-card quotient (cumulant/Schur); (6) A2 residual telescope + N=500
 projection-charge bound (review priority 3 — the N=500 U-route); (7) B1
 per-card support bound Lean formalization; (8) B2 rate lower bound.
+
+## 2026-12-22 (addendum 10) — RATE DOMINANCE CERTIFIED AT k=6: exact Sturm bounds (no root enumeration) prove the degree-32 leftover lies inside [−|λ₂|,|λ₂|] at BOTH (3,6) and (3,12). Closes increment-4 open item (e) "rigorous eigenvalue BOUNDS" at k=6; first enumeration-free certificate beyond degree 5
+
+The recorded gap: after stripping the law factors {λ₂^C(k,2), r₃^C(k,3),
+(λ₂²/2)³⁰, (−λ₂²/(s−2))²⁴} from χ(M₆)\{0}, the deg-32 leftover defeated
+rational-root enumeration (2.3M-candidate set), so rate dominance was
+"NOT confirmed for the leftover" at k=6. Sturm's theorem counts DISTINCT
+REAL ROOTS in any interval exactly, with no enumeration.
+
+**Result (2026-12-22, `/tmp/sturm_p3s{6,12}_log.txt`):
+RATE_DOMINANCE_CERTIFIED(p3s6) = True, RATE_DOMINANCE_CERTIFIED(p3s12) =
+True.** Pipeline per instance (dev/human_shuffle_planner/sturm_rate_dom.py):
+(1) χ_nz via the rank trick — rank 122 at BOTH instances (1912 s / 2979 s);
+(2) q = χ/(x−1), deg 121; (3) strip law factors to maximal multiplicity —
+identical structure at both: {λ₂:15, r₃:20, λ₂²/2:30, −λ₂²/(s−2):24},
+leftover deg 32; (4) squarefree part sf = q/gcd(q,q'), deg 9 (gcd deg 112);
+(5) exact entrywise detailed balance πᵢMᵢⱼ = πⱼMⱼᵢ (430,920 nonzero pairs
+at (3,6), 531,000 at (3,12)) — reversibility ⇒ M self-adjoint on ℓ²(π) ⇒
+ALL eigenvalues real; (6) Sturm on sf with the boundary root −c (= λ₂
+itself; +c is NOT a root) factored out: distinct real roots total 8, inside
+(−c,c) 8, **OUTSIDE = 0** ⇒ every leftover root obeys |μ| ≤ |λ₂|; (7)
+cross-check: sf splits over ℝ (9 distinct real vs deg 9), establishing
+realness independently of detailed balance. Certified = (6) ∧ ((5) ∨ (7)).
+
+**Why it matters:** rate dominance is now a proved fact at k=6 for both p=3
+instances, leftover included — not just the ≤ k=5 fully-enumerated cases.
+This is the first attack on A2 increment-4 open item (e) (rigorous
+root isolation / eigenvalue BOUNDS) that does not enumerate roots, and the
+method scales: the char polys are saved, the verification is exact rational
+arithmetic. The structural RD statement (Route A/C of the general rate
+theorem, docs/planning/proof-strategies/2026-12-22-a2-general-rate-theorem.md)
+still needs a k-uniform proof; this certifies instances, and the Sturm
+pipeline is the template for extending it to larger k.
+
+**Pinned artifacts:** dev/human_shuffle_planner/sturm_rate_dom.py
+(certification module); dev/human_shuffle_planner/data/labeled_chi_k6_p3s6.py
+and ..._p3s12.py (saved monic deg-122 nonzero char polys, rank 122, exact
+Fractions); tests/test_labeled_spectrum.py::TestSturmRateDominance
+(re-runs the polynomial pipeline from the saved coefficients in seconds +
+re-verifies detailed balance from the chain — new k=6 pins; suite 16 tests
+OK, 145 s). The 1912 s / 2979 s char-poly computations are not redone by
+the tests.
+
+**Certified state: UNCHANGED** (structural evidence for the RD leg of A2,
+not a U improvement): N=500 [330, 230496] s / [330, 190476] s; N=1000
+[1260, 1705276] / [1260, 1417156]; N=503 cap=47 [6713/10, 425616.48] /
+[6713/10, 514248.813]; N=99 [33, 482] / [33, 296]; N=52 [15, 269] /
+[15, 434]; N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33]; N≤4
+OPTIMAL.
+
+Next: (1) Q₁₄ ladder build in flight — record c₁₄; (2) (2,8) k=6 S₆ sector
+job in flight (full spectrum pinned; sector λ₂ mult 5 = k−1 derivable);
+(3) extend the Sturm certification to the k=7 instances / headline-10×50
+shape matrices (item (e) at scale); (4) structural rate-dominance proof
+(Route A deficit bound, Route B sector bound) — the genuine bottleneck;
+(5) Lean formalization of the intertwining + projective family; (6) A2
+residual telescope + N=500 projection-charge bound; (7) B1 per-card
+support bound Lean formalization; (8) B2 rate lower bound.

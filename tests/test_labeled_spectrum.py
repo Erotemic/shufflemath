@@ -25,6 +25,11 @@ labeled_spectrum.py``):
   (2,8) rank 8, {1, (-1/14)x6, (9/490)x1, 0x8}.
 * k=5: (3,6) rank 41, nonzero spectrum {(-2/15)x10, (1/45)x10, (2/225)x10,
   (1/25)x5, (-1/225)x4, (-2/75)x1}; (8,8) rank 16, {(-1/14)x10, (9/490)x5}.
+* k=6: (3,6) and (3,12) both rank 122; rate dominance CERTIFIED by exact
+  Sturm (no root enumeration): after stripping (x-1) and the law factors
+  {lam2^15, r3^20, (lam2^2/2)^30, (-lam2^2/(s-2))^24} the deg-32
+  leftover's squarefree core splits over R with 0 distinct real roots
+  outside [-|lam2|,|lam2|] (TestSturmRateDominance, from saved char polys).
 * Multiplicity laws C(k,2) for lam2 and C(k,3) for r3 hold at k=3,4,5.
 * Rate dominance: every non-lam2 rate is strictly smaller in modulus than
   |lam2| in every pinned instance (exact comparison).
@@ -35,6 +40,7 @@ Run: ``python3 -m unittest discover -s tests`` (pytest not installed).
 from __future__ import annotations
 
 import os
+import runpy
 import sys
 import unittest
 from fractions import Fraction
@@ -308,6 +314,103 @@ class TestNewCardSectorDecomposition(unittest.TestCase):
                     q, L._poly_pow_x_minus_r(lam2, k))
                 self.assertTrue(any(x != 0 for x in rem_k),
                                 (sizes, k, "sector lam2 mult < k"))
+
+
+class TestSturmRateDominance(unittest.TestCase):
+    """Exact Sturm certification of rate dominance at k=6 (2026-12-22).
+
+    The deg-32 leftover after stripping the law factors defeats rational-
+    root enumeration; Sturm's theorem counts distinct real roots in an
+    interval with NO enumeration.  Pipeline (dev/human_shuffle_planner/
+    sturm_rate_dom.py): saved nonzero char poly -> strip (x-1) and the
+    four law factors {lam2^C(k,2), r3^C(k,3), (lam2^2/2)^30,
+    (-lam2^2/(s-2))^24} to maximal multiplicity -> squarefree part sf via
+    gcd(q,q') -> exact detailed balance (reversibility => M self-adjoint
+    on l2(pi) => ALL eigenvalues real) -> Sturm count of sf outside
+    [-|lam2|,|lam2|] == 0 => rate dominance for the full nonzero spectrum,
+    leftover included.  Cross-check: sf splits over R, establishing
+    realness independently of detailed balance.
+
+    Both k=6 instances certify: (3,6) and (3,12), rank 122 each, identical
+    law-factor structure.  These tests re-run the polynomial pipeline from
+    the saved coefficients in data/labeled_chi_k6_p3s{6,12}.py (seconds;
+    the 1912 s / 2979 s char-poly computations are NOT redone) and
+    re-verify detailed balance from the chain itself -- new k=6 pins.
+    """
+
+    DATA_DIR = os.path.join(REPO, "dev", "human_shuffle_planner", "data")
+
+    # name, sizes, expected lam2, expected r3, rank, leftover deg, sf deg,
+    # distinct-real total, nonzero-pair count for detailed balance
+    CASES = [
+        ("p3s6", (6, 6, 6), Fraction(-2, 15), Fraction(1, 45),
+         122, 32, 9, 8, 430920),
+        ("p3s12", (12, 12, 12), Fraction(-2, 33), Fraction(2, 495),
+         122, 32, 9, 8, 531000),
+    ]
+
+    def _check_poly(self, name, sizes, exp_lam2, exp_r3, rank,
+                    leftover_deg, sf_deg, total_real):
+        import sturm_rate_dom as SRD
+        ns = runpy.run_path(
+            os.path.join(self.DATA_DIR, f"labeled_chi_k6_{name}.py"),
+            init_globals={"Fraction": Fraction})
+        chi, r = ns["CHI"], ns["RANK"]
+        self.assertEqual(r, rank)
+        self.assertEqual(len(chi), rank + 1)  # monic nonzero char poly
+        self.assertEqual(chi[0], Fraction(1))
+
+        q = SRD.p_div(chi, [SRD.ONE, -SRD.ONE])
+        self.assertEqual(len(q) - 1, rank - 1)
+
+        lam2, r3 = lam2_of(sizes), r3_of(sizes)
+        self.assertEqual((lam2, r3), (exp_lam2, exp_r3))
+        ident = {}
+        cur = q
+        for nm, root in [("lam2", lam2), ("r3", r3),
+                         ("half", lam2 ** 2 / 2),
+                         ("neg", -lam2 ** 2 / (sizes[0] - 2))]:
+            cur, mult = SRD.strip_max(cur, root)
+            ident[nm] = mult
+        self.assertEqual(ident, {"lam2": 15, "r3": 20, "half": 30, "neg": 24})
+        self.assertEqual(len(cur) - 1, leftover_deg)
+
+        g = SRD.p_gcd(q, SRD.p_deriv(q))
+        sf = SRD.p_div(q, g)
+        self.assertEqual(len(sf) - 1, sf_deg)
+        self.assertEqual(len(g) - 1, rank - 1 - sf_deg)
+
+        c = abs(lam2)  # -c == lam2 sits on the boundary and is a root
+        self.assertFalse(SRD.p_eval(sf, c) == 0)
+        self.assertTrue(SRD.p_eval(sf, -c) == 0)
+        h = SRD.p_div(sf, [SRD.ONE, c])  # factor out the -c boundary root
+        seqh = SRD.sturm_seq(h)
+        t = SRD.V_minus_inf(seqh) - SRD.V_plus_inf(seqh)
+        inside = SRD.V_at(seqh, -c) - SRD.V_at(seqh, c)
+        self.assertEqual((t, inside), (total_real, total_real))
+        self.assertEqual(t - inside, 0)        # OUTSIDE == 0
+        self.assertEqual(t + 1, sf_deg)        # sf splits over R
+
+    def test_sturm_rate_dominance_from_saved_polys(self):
+        for (name, sizes, l2, r3, rank, left, sfdeg, tot, _np) in self.CASES:
+            with self.subTest(instance=name):
+                self._check_poly(name, sizes, l2, r3, rank, left, sfdeg, tot)
+
+    def test_detailed_balance_k6(self):
+        """New k=6 pins: exact entrywise pi M == (pi M)^T over every nonzero
+        pair (430920 at (3,6), 531000 at (3,12); ~13 s each), plus
+        stochastic rows and normalized stationary pi."""
+        import sturm_rate_dom as SRD
+        for (name, sizes, _l2, _r3, _rank, _left, _sf, _tot, npairs) \
+                in self.CASES:
+            with self.subTest(instance=name):
+                table = RT.balanced_overlap(sizes)
+                pis = SRD.stationary(sizes, 6)
+                self.assertEqual(sum(pis), 1)
+                ok, n_checked = SRD.check_detailed_balance(sizes, table, 6,
+                                                           pis)
+                self.assertTrue(ok)
+                self.assertEqual(n_checked, npairs)
 
 
 if __name__ == "__main__":
