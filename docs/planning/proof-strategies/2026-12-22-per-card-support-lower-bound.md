@@ -179,9 +179,18 @@ for eps in (F(1,1000), F(1,100)):
   lies in `[11, ~17]` (the certified U strategy uses more than the minimum).
   Pinning the exact `r_min` (and whether 11 is attainable with ε-uniformity,
   not just support) is the upper-bound side; L only needs the lower bound.
-- **Lean formalization** of the additive bound (campaign B1 follow-up): the
-  ingredients exist — `SingleRiffleMarginal.lean`, `PositionKernel.lean`
-  (full-support kernel + composition), and the support/knapsack plumbing.
+- **Lean formalization** of the additive bound (campaign B1 follow-up):
+  **CORE DONE 2026-12-22** — `Shufflemath/FiniteDeck/PerCardSupportBound.lean`
+  (aggregator-green, gate-verified) proves the TV support exclusion, the
+  support-track growth bound `1 + (cap−1)·riffCount`, the `rMin` ceiling
+  specification, all headline scalars by `norm_num`, the participation
+  double-counting lemma, and the kernel-level zero-pattern support-transfer
+  semantics. **Remaining**: the deck-grammar bridge — construct the
+  range-riffle kernel from `singleRiffleLaw` (order-embedding of a contiguous
+  range), connect grammar action lists to composed `posMatrix`s, and close the
+  touching-vs-actual-participation gap (`E[part(c)] ≤ τ_c` runs the wrong way;
+  the bridge needs the direct per-card participation argument or a
+  touching-weighted double count). Ledger addendum 11 records the details.
 - **Forced cut time** is a separate additive resource (audit 2026-12-18);
   it is not yet combined with this bound. A forced-split count would raise L
   above 330 s if it can be bounded below independently.

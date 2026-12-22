@@ -3462,3 +3462,76 @@ shape matrices (item (e) at scale); (4) structural rate-dominance proof
 (5) Lean formalization of the intertwining + projective family; (6) A2
 residual telescope + N=500 projection-charge bound; (7) B1 per-card
 support bound Lean formalization; (8) B2 rate lower bound.
+
+## 2026-12-22 (addendum 11) — B1 PER-CARD SUPPORT BOUND: Lean core FORMALIZED (`PerCardSupportBound.lean`, aggregator-green, gate-verified). TV support exclusion, support-track growth `1 + (cap−1)·t`, `rMin` ceiling spec, all headline scalars, and the participation double-counting lemma are now machine-checked theorems. Deck-grammar bridge is the named next increment
+
+**What is now proved in Lean** (new module `Shufflemath/FiniteDeck/PerCardSupportBound.lean`,
+registered in the `Shufflemath.lean` aggregator; `lake build Shufflemath` green, 19265 jobs;
+full gate `./dev/verify_next_phase.sh` green):
+
+1. **TV support exclusion** `tv_ge_one_sub_card_ratio`: for any `ν : Dist (Fin N)` and any
+   `S ⊇ supp ν`, `1 − |S|/N ≤ TV(ν, uniform)` — proved from the library's
+   `vectorTV_sum_le_positive_set` + `vectorTV_eq_positive_set` + `mass_uniformDist`
+   (no new TV machinery). Contrapositive `card_ge_of_tv_le`: `TV ≤ ε` forces
+   `(1 − ε)·N ≤ |S|`.
+2. **Support-track combinatorics**: `PosAction` (deterministic permutation / range riffle),
+   `riffCount`, `riffleSupportStep` (touching → `R ∪ (S\R)`, disjoint → unchanged),
+   `supportTrack`. Theorems: `riffleSupportStep_card_le` (one riffle grows support by
+   `≤ cap − 1`), `supportTrack_card_le` (`|track| ≤ |S| + (cap−1)·riffCount`, via
+   `Finset.card_image_of_injective` for det steps).
+3. **Minimum riffle count** `rMin N cap ε = toNat ⌈((1−ε)N − 1)/(cap−1)⌉` with spec
+   `rMin_le_of_support_bound` (`1 + (cap−1)·t ≥ (1−ε)N ⟹ rMin ≤ t`, via `Int.ceil_le`
+   minimality) and the combination `rMin_le_riffCount_of_card` (a track from a singleton
+   reaching cardinality `≥ (1−ε)N` contains `≥ rMin` riff actions).
+4. **Headline scalars, all by `norm_num`**: `rMin 500 50 (1/1000) = rMin 500 50 (1/100) = 11`;
+   `rMin 1000 50 (1/1000) = rMin 1000 50 (1/100) = 21` (note: 989/49 = 20.18 → ceil 21,
+   correcting an earlier slip of 20 for the 1/100 case — the arithmetic is machine-checked
+   now); `rMin 503 47 (1/1000) = rMin 503 47 (1/100) = 11`;
+   `rMin 100 50 (1/1000) = 3`, `rMin 100 50 (1/100) = 2`; participation counts
+   `500·11/50 = 110`, `1000·21/50 = 420`.
+5. **Participation double-counting** `participation_double_count`: any decidable
+   card/riff incidence with every riff meeting `≤ cap` cards and every card meeting
+   `≥ rMin` riffles satisfies `N·rMin ≤ cap·A` (exact `Finset.sum_comm` double count).
+6. **Kernel-level transfer semantics** (the bridge's target shape):
+   `IsRangeRiffleKernel` (zero pattern: mass moves only inside `R` or stays put),
+   `evolveStep`, and the two support-transfer theorems
+   `support_subset_image_evolveStep` / `support_subset_riffleSupportStep_evolveStep` —
+   these say exactly that a kernel with the range-riffle zero pattern transfers support
+   along `riffleSupportStep`, so the combinatorial bound applies to any real strategy once
+   its kernels are connected.
+
+**What remains (deck-grammar bridge, explicitly scoped next increment).**
+- Construct the range-riffle position kernel from `singleRiffleLaw` (order-embedding of a
+  contiguous range into the GSR word model) and prove it satisfies `IsRangeRiffleKernel`;
+  connect grammar action lists to composed position kernels (`posMatrix` composition law
+  already exists in `PositionKernel.lean`).
+- Close the **touching-vs-actual-participation** subtlety: the per-card support bound
+  rigorously lower-bounds *touching* count `τ_c` (riff ranges meeting the card's current
+  support); the participation identity `Σ_c part(c) = Σ_j |R_j| ≤ cap·A` is exact for
+  *actual* participation (exactly `|R_j|` cards occupy positions in `R_j` per riff), and
+  `E[part(c)] ≤ τ_c` runs the wrong way — the bridge needs the direct argument that each
+  card participates `≥ rMin` times (or a touching-weighted variant of the double count).
+- Note the kernel formula convention: the repo's proved closed form
+  `singleRiffleLaw_singleCard_position_marginal` (SingleRiffleMarginal.lean:662) is
+  canonical; the proof-strategy doc's two-case formula uses a different index convention.
+  The B1 bound needs only the zero pattern, not exact entries.
+
+**Certified state: UNCHANGED** (this is formalization of the existing L=330 certificate,
+not a U improvement): N=500 [330, 230496] s ≈698× / [330, 190476] ≈577×; N=1000
+[1260, 1705276] / [1260, 1417156]; N=503 cap=47 [6713/10, 425616.48] /
+[6713/10, 514248.813]; N=99 [33, 482] / [33, 296]; N=52 [15, 269] / [15, 434];
+N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL.
+
+**Toolchain notes for the next increment:** `Int.ceil` on `Rat` needs
+`Mathlib.Algebra.Order.Floor.Defs` + `Mathlib.Data.Rat.Floor` (the repo previously had no
+ceil usage); `decide` gets stuck on Rat ceiling (kernel reduction) — use `norm_num [rMin]`
+for scalars; `Finset.natCast_card_filter` (not `sum_boole`) is the filter-card/indicator-sum
+bridge when casts intrude; `if_pos`/`if_neg` are deprecated in favor of
+`ite_eq_left`/`ite_eq_right`.
+
+Next: (1) deck-grammar bridge increment (range-riffle kernel construction + participation
+bridge); (2) Q₁₄ ladder build in flight — record c₁₄; (3) (2,8) k=6 S₆ sector job in
+flight; (4) Sturm extension to k=7 / headline shapes; (5) structural rate-dominance proof
+(Route A deficit bound, Route B sector bound) — the genuine bottleneck; (6) Lean
+formalization of the intertwining + projective family; (7) A2 residual telescope;
+(8) B2 rate lower bound.

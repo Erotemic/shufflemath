@@ -111,6 +111,7 @@ lake build \
   Shufflemath.FiniteDeck.MixedSelection \
   Shufflemath.FiniteDeck.ExchangeFiber \
   Shufflemath.FiniteDeck.RiffleSchedule \
+  Shufflemath.FiniteDeck.PerCardSupportBound \
   Shufflemath.FiniteDeck.DirectBaseline \
   Shufflemath.FiniteDeck.Redistribution \
   Shufflemath.FiniteDeck.ExactTV \
