@@ -4084,3 +4084,64 @@ eps=1/1000 plan").**  Exact probes of `RoutingBound` at N=500:
 Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
 [228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
 L side the main gap; B2 still blocked on rigorous cut/route charging.
+
+---
+
+## 2026-12-22 (addendum 21) — Lean increment 2 layer 2b LANDED (`PlancherelRouting.lean`): start-independence of chi2 for ANY position-action kernel — the routing certificate's structural core, machine-checked
+
+**Lean (review step 5).** `Shufflemath/FiniteDeck/PlancherelRouting.lean`
+(gate exit=0, zero warnings, registered in the aggregator and the gate's
+targeted list): the routing round is a position-permutation noise law — an
+instance of `permutationActionKernel` — and layer 2b proves deck
+relabelling commutes with the position action:
+
+- `deck_perm_transitive` — `Deck N = Equiv.Perm (Fin N)` under the regular
+  left action `g • d = g * d` is transitive: `d₂ * d₁⁻¹` carries `d₁` to
+  `d₂` (`mul_assoc`, `inv_mul_cancel`, `mul_one`).
+- `mass_map_deck_relabel` — the fiber of `q ↦ g * q` at `z` is exactly
+  `{g⁻¹ * z}` (group iff `g * x = z ↔ x = g⁻¹ * z`), so
+  `mass (μ.map (q ↦ g * q)) z = mass μ (g⁻¹ * z)` via
+  `Dist.map_mass_eq_univ_fiber` + `Finset.sum_eq_single_of_mem`.
+- `permutationActionKernel_commutes` — reassociation
+  `trans p (g * d) = g * (d * p)` through `StdSimplex.map_comp` gives
+  `K (g * d) = (K d).map (q ↦ g * q)`, hence the commutation relation
+  `mass (K (g•d)) z = mass (K d) (g⁻¹•z)` in the exact `hcomm` shape.
+- `rowSq_permutationActionKernel_const` / `chi2_permutationActionKernel_const`
+  — the row sum-of-squares (and chi2 against `GSR.uniformDist`) of ANY
+  `permutationActionKernel` is start-independent: the `hcomm` + `htrans`
+  pair `chi2_kernel_row_const_of_transitive` needs now holds for the whole
+  position-action family, since the ideal riffle/deal round is a
+  state-independent law of POSITION permutations.  The Plancherel trace
+  certificate's start-independence step is machine-checked for every such
+  kernel.
+
+**Pin notes.** `Equiv.Perm.mul_apply`/`mul_def`/`inv_def` exist in this pin
+(the PositionAction docstring's missing-lemma claim is outdated);
+`Monoid.toMulAction` makes `•` = `·*·` on `Deck N` (bridged via
+`smul_eq_mul`/`show` at default transparency); `if_neg`/`if_pos` are
+deprecated → `ite_eq_right`/`ite_eq_left`; no constructive `DecidableEq`
+instance exists for `Deck N`/`Equiv` types → `Classical.decEq _` + plain
+`have` (Prop-valued; the style linter prefers `have` over `haveI`).
+
+**Next Lean item (review step 5b): the general two-pile theorem (A3
+certification).**  Scoped: the riffle side is fully general (`rifflePassTV`,
+`tv_powConv_singleRiffleLaw_eq_localTV`, `pileTelescopeBoundExact_finTwo`,
+`physicalPileProtocol`, `pileIdealProtocol`, `twoPileCap`), and `q3`
+(Gate6FiniteGSR.lean:78) is a concrete instance of the general
+exchange-count-chain TV — it equals `commander_tv_after_three_exchange25`
+(BernoulliLaplace) exactly, whose `transitionNumerator (N m k x y)` is
+already general in (N m k x y) and matches Python `fixed_exchange_tv(n,m,k,t)`
+cell-for-cell (`ell−m+x = (N−m)−(m−x)`, unique `b` from `(x−a)+b = y`).
+Missing piece: a general `exchangeChainTV (n m k X)` with general
+row-stochasticity and hypergeometric-stationarity proofs (double
+Vandermonde: `Σ_a C(x,a)C(m−x,k−a) = C(m,k)` and
+`Σ_b C(m−x,b)C(ell−(m−x),k−b) = C(ell,k)` factor the numerator), then the
+general telescope assembly mirroring
+`deterministic99Family148_physical_vs_ideal_tv_le` +
+`deterministic99IdealList_tv_le_q3`.  The A4 riffle-convention bridge
+(M-form vs K-form transpose) stays owed before any forward-marginal
+formalization.
+
+Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
+[228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
+L side the main gap; B2 still blocked on rigorous cut/route charging.

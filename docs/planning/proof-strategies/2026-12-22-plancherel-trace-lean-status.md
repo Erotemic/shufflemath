@@ -74,16 +74,49 @@ fiber gluing) was essential: pointwise `e (B.val x)` vs `e (B.val y)` are
 different equivalences requiring dependent transport, while the sigma route
 makes `A.val (g x) = B.val x` definitional.
 
-**Next layer (increment 2, layer 2b):** instantiate the symmetry for the
-routing protocol — the deck-relabelling action above against the actual
-routing kernel `P`, prove the mass-form commutation
-`mass (P (g•x)) z = mass (P x) (g⁻¹•z)`, and conclude start-independence.
-Existing pieces to reuse: `PositionAction.lean` (`act(p, d) = p.trans d`,
-`*`-vs-`trans` orientation settled), `RelabelInvariance.lean`
-(`map_bijection_inverse`, `tv_bijective_invariance`, `relabel_equiv`),
-`AllocationProjection.lean` (`obsAlloc`).  Then the degree-split pieces
-(W_k conditional expectation, C(N,k) multiplicity, hook-length tail) per
-the plan below.
+## Increment 2, layer 2b (DONE): `Shufflemath/FiniteDeck/PlancherelRouting.lean`
+
+The symmetry instantiated for the actual routing round — the deck-level
+commutation the certificate needs:
+
+| Declaration | Statement | Method |
+|---|---|---|
+| `deck_perm_transitive` | `∃ g : Perm (Fin N), g • d₁ = d₂` (regular left action `g • d = g * d = g ∘ d`) | witness `d₂ * d₁⁻¹`, `mul_assoc`/`inv_mul_cancel` |
+| `mass_map_deck_relabel` | `mass (μ.map (q ↦ g * q)) z = mass μ (g⁻¹ * z)` | `map_mass_eq_univ_fiber`, fiber singleton `{g⁻¹ * z}` (`g * x = z ↔ x = g⁻¹ * z`), `Finset.sum_eq_single_of_mem` |
+| `permutationActionKernel_commutes` | `mass (K (g • d)) z = mass (K d) (g⁻¹ • z)` for `K = permutationActionKernel noise` | `trans p (g * d) = g * (d * p)` (reassociation via `Equiv.trans_apply`/`Perm.mul_apply`), `StdSimplex.map_comp`, then the fiber step |
+| `rowSq_permutationActionKernel_const` | `Σ_z mass (K x) z²` start-independent | `rowSq_const_of_equivariant` instantiated |
+| `chi2_permutationActionKernel_const` | `chi2 (K x) U` start-independent | `chi2_kernel_row_const_of_transitive` instantiated |
+
+Registered in the aggregator and the gate's targeted-module list. Builds
+clean (2.1s); zero warnings from the module; no sorries.
+
+**Why this covers the routing round.** The ideal riffle/deal round is a
+state-independent law of *position* permutations (riffle cut position is
+uniform and identity-independent; the deal permutation is fixed by the
+table and pile geometry), so `P` is an instance of `permutationActionKernel`
+(`P d = noise.map (p ↦ p.trans d)`).  Deck relabelling is the regular left
+action `g • d = g * d` (`Monoid.toMulAction`, no conjugation ambiguity),
+which commutes with the position action by plain reassociation of
+composition: `trans p (g * d) = (g * d) ∘ p = g ∘ d ∘ p = g * (d * p)`.
+The `hcomm`/`htrans` hypotheses of `chi2_kernel_row_const_of_transitive`
+are discharged for *every* such kernel, so `chi2 (P^R x, U)` may be replaced
+by the single Hilbert-Schmidt quantity `||P^R||_HS² − 1`
+(`chi2_kernel_row_eq_hs_sum`).
+
+**Pin notes.** `Equiv.Perm.mul_apply`/`mul_def`/`inv_def`/`one_def` *do*
+exist in this pin (Algebra/Group/End.lean:102–117, all `rfl`) — the
+PositionAction docstring claim that they are missing is outdated.
+`smul_eq_mul : a • b = a * b := rfl` (Action/Defs.lean:72) makes the
+regular-action `•` defeq to `*`; a `show` bridge converts `g • d` to
+`g * d` at default transparency.  `if_neg`/`if_pos` are deprecated in this
+pin — use `ite_eq_right`/`ite_eq_left`.  `Classical.decEq` supplies the
+`DecidableEq (Deck N)` instance (no constructive instance exists for
+function/equiv types); as a Prop-valued instance, plain `have` suffices
+(the `haveILetI` linter says so) — `haveI` is unnecessary.
+
+**Next layer (increment 2, layer 3):** the degree-split pieces — W_k
+conditional expectation `E[f|S]`, C(N,k) multiplicity, hook-length tail
+dimension bound — then feed the flat residual from PileTelescope rows.
 
 ## Increment 2 (full): the operator-norm bound
 

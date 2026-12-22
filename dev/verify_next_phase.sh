@@ -146,6 +146,7 @@ lake build \
   Shufflemath.FiniteDeck.PlancherelTrace \
   Shufflemath.FiniteDeck.PlancherelSymmetry \
   Shufflemath.FiniteDeck.PlancherelRelabel \
+  Shufflemath.FiniteDeck.PlancherelRouting \
   Shufflemath.FiniteDeck.PhysicalProtocol \
   Shufflemath.FiniteDeck.TerminalCertificate \
   Shufflemath.FiniteDeck.SixCardWitness \
