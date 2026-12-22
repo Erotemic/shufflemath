@@ -128,11 +128,10 @@ at five instances: (3,6) k=3,4 (n=27,81), (2,8) k=4 (n=16), (2,6) k=5
 - M_lab is self-adjoint on ℓ²(π), so the χ² expansion
   χ²(P^t_x‖π) = Σ_{i≥1} μ_i^{2t} c_i(x), c_i(x) ≥ 0, is rigorous for every t:
   the certificate's TV ≤ √χ² step needs no non-reversible workaround.
-- **Rate dominance gets a variational form**: λ₂ = max{⟨f, Mf⟩_π :
-  f ⊥_π 1, ⟨f,f⟩_π = 1}, equivalently the negative-correlation inequality
-  E_π[f(τ)·f(τ′)] ≤ λ₂·E_π[f(τ)²] for every mean-zero f, where τ′ is one
-  step from τ. This is the precise target of the bottleneck proof (and the
-  pair modes are its equality cases).
+- **Rate dominance gets a variational form** (next section): with M_lab
+  reversible on ℓ²(π), the certificate's bound W_k^lab(t) ≤ C·|λ₂|^t·poly(k)
+  splits into two operator inequalities on the mean-zero subspace, the sharp
+  (lower) one having the pair modes as exact equality cases.
 
 **r₃ sector (bonus, (3,6) k=4,5 — both verified).** The r₃ eigenspace has
 dim C(k,3) (4 at k=4, 10 at k=5) and **every r₃ eigenvector lies in the span
@@ -142,6 +141,61 @@ residuals zero). So the r₃ sector is also constructive (triangular: collision
 indicators span an M-invariant flag containing the r₃ modes). The general r₃
 fiber construction should follow the same pattern: w-modes modulo the lower
 flag.
+
+## Rate dominance — the exact open problem (the bottleneck)
+
+**Statement.** Uniform piles (s = pm), k ≤ s. Every eigenvalue μ of M_lab
+other than the trivial μ = 1 satisfies |μ| ≤ |λ₂| = m(p−1)/(s(s−1)), with
+equality exactly on span{f_{ab}} (the pair modes, dim C(k,2)). Reversibility
+makes this two operator inequalities on the mean-zero subspace of ℓ²(π):
+
+- **Lower (sharp) side:** M − λ₂I ⪰ 0, i.e. ⟨f, −Mf⟩_π ≤ |λ₂|·⟨f,f⟩_π —
+  one shuffle step contracts any mean-zero function's quadratic form by at
+  most |λ₂|. Equality cases: exactly the λ₂ eigenspace = pair span. This is
+  the negative-correlation inequality: E_π[f(τ)·(−Mf)(τ)] ≤ |λ₂|E_π[f²].
+- **Upper (extras) side:** M ⪯ |λ₂|I on mean-zero — no positive eigenvalue
+  reaches |λ₂|. Verified instances: the largest positive nontrivial eigenvalue
+  is the universal shape factor (1/25 at (3,6), k=4,5), well under 2/15; at
+  the headline (10,50) the analogues are the certified ρ_k (shape rates).
+
+**Engine of λ₂ < 0 (the input any Route-A proof must use).** Two cards in the
+same source pile are NEGATIVELY correlated in destination:
+P(both → w) = m(m−1)/(s(s−1)) < (m/s)² = P(a→w)·P(b→w), since s > m
+(cross-multiply: (m−1)s < m(s−1) ⟺ m < s). Cards in different piles are
+independent (separate urns). The pair-mode identity is exactly this deficit
+summed over destinations.
+
+**What is proved.** k=2: degree-2 sector theorem (hand proof; spectrum exactly
+{1, λ₂} ∪ {0}^{p²−2}). k=3,4: multiplicity C(k,2) by exact divisibility +
+Durand–Kerner margin diagnostics (increment 4). k≤5 small p: complete rational
+spectra, |λ₂| dominant everywhere. All k: λ₂ is an eigenvalue of multiplicity
+exactly C(k,2) with closed-form eigenfunctions (pair-mode theorem, above);
+eigenspace = pair span verified n ≤ 243. Reversibility: variational forms
+legitimate, χ² expansion rigorous.
+
+**Routes.**
+- **A (direct quadratic form / Efron–Stein style):** prove
+  ⟨f,−Mf⟩ ≤ |λ₂|⟨f,f⟩ directly from the hypergeometric deficit. Obstacle: π
+  is NOT a product measure (the Hoeffding decomposition does not apply
+  verbatim); candidate fix: condition on τ's pile-occupancy pattern, apply
+  within-pile sampling-without-replacement negative correlation per pile, and
+  control the cross-pile terms (independent, so they contribute only through
+  the mean-zero constraint).
+- **B (induction on k via the removal kernel):** the labeled chain has NO
+  exact intertwiner under forgetting card k (the group structure of cards
+  1..k−1 depends on where card k sits — a group-merge correction). The shape
+  removal kernel (e987d03, M_kP_k = P_kM_{k−1} exact) is the template; the
+  labeled version must bound the merge-correction operator on the "new card"
+  sector quotient M_k/im P_k.
+- **C (extras side):** bound the positive roots of the shape Q_k a priori
+  (the ladder certifies ρ_k to k=12; the upper inequality needs a general
+  bound, possibly from removal-kernel positivity / total positivity).
+
+**Why it is the bottleneck.** The certificate's labeled-sector bound
+W_k^lab(t) ≤ C·|λ₂|^t·poly(k) needs exactly: (i) pair modes as rate carriers
+(DONE), (ii) no slower mode (rate dominance — OPEN), (iii) constant assembly
+(OPEN, ledger). Shape side is certified to k=12; the labeled side is the
+remaining structure.
 
 ## Why this matters for the research core
 
