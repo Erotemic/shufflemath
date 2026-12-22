@@ -116,6 +116,42 @@ class TestCumulativeLadder(unittest.TestCase):
                             f"Q{k-1} does not divide Q{k}")
 
 
+class TestLadderGenerality(unittest.TestCase):
+    """The factorization + cumulative ladder are NOT a headline-table artifact:
+    they hold on a second instance (p=5, s=50, m=10) with the TABLE-SPECIFIC
+    universal factors  lam2 = -(s-m)/(s(s-1)),  r3 = 2(p-2)(s-m)/(p s(s-1)(s-2)).
+    This is evidence the ladder is a general structural theorem (a filtration of
+    the shape chain), not a coincidence of the 10x50 table."""
+
+    P2, S2 = 5, 50
+
+    def setUp(self):
+        m = self.S2 // self.P2
+        assert self.P2 * m == self.S2
+        self.sizes = tuple([self.S2] * self.P2)
+        self.table = RT.balanced_overlap(self.sizes)
+        self.lam2 = -F(self.S2 - m, self.S2 * (self.S2 - 1))
+        self.r3 = 2 * (self.P2 - 2) * (self.S2 - m) / F(
+            self.P2 * self.S2 * (self.S2 - 1) * (self.S2 - 2))
+
+    def _Q(self, k):
+        _, mat = membership_chain_shapes(self.sizes, self.table, k)
+        chi = SL.asc(_char_poly(mat))
+        q, rem = SL.exact_divide(chi, [F(-1), F(1)])
+        self.assertFalse(any(rem))
+        q, rem = SL.exact_divide(q, [F(-self.lam2), F(1)])
+        self.assertFalse(any(rem), f"k={k}: table-specific lam2 not a factor")
+        q, rem = SL.exact_divide(q, [F(-self.r3), F(1)])
+        self.assertFalse(any(rem), f"k={k}: table-specific r3 not a factor")
+        return q
+
+    def test_factorization_and_ladder_second_instance(self):
+        Q = {k: self._Q(k) for k in range(3, 6)}
+        for k in range(4, 6):
+            self.assertTrue(SL.divides(Q[k], Q[k - 1]),
+                            f"second instance: Q{k-1} does not divide Q{k}")
+
+
 class TestRigorousRho(unittest.TestCase):
     def test_rho4_rigorous_interval_matches_review(self):
         R4 = Q_of(4)  # R_4 = Q_4 / Q_3 = Q_4 (Q_3 constant)

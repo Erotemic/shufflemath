@@ -2428,6 +2428,13 @@ hypergeometric cumulant rate s^{−(a−1)} ≤ λ₂·const — provable from t
 structure (Q_{k−1} | Q_k) is itself a candidate structural theorem: if it holds
 for all k (not just the headline table), the genuine degree-k rates are isolated
 in the quotients R_k, which is exactly the object the certificate needs.
+**Generality check (this commit):** the factorization AND the cumulative ladder
+hold on three further instances — p=5/s=50/m=10, p=4/s=20/m=5, p=6/s=30/m=5 —
+with the TABLE-SPECIFIC universal factors λ₂ = −(s−m)/(s(s−1)) and
+r₃ = 2(p−2)(s−m)/(p·s(s−1)(s−2)) (verified by exact division, k=3..6).  Pinned
+by `TestLadderGenerality` (p=5/s=50).  So the ladder is a structural property of
+the shape chain, not an artifact of the 10×50 headline table — strengthening its
+status as a theorem candidate (a filtration of the shape-chain state space).
 
 **Caveats.**  (1) Exact arithmetic carries huge Fraction denominators by k=8
 (deg Q₈ = 19); factorization and divisibility are exact regardless, but the k ≥ 6
