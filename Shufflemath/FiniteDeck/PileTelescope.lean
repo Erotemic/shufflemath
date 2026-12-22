@@ -323,5 +323,136 @@ theorem pileActualProtocol_tv_pointMass_uniform_le_telescopeBound (N p : Nat) (n
         gcongr
         exact pileProtocol_tv_le_telescopeBound_pointMass N p n hsum a ha hn d
 
+/- ## Single-injection telescope (2026-12-22, lever-1 slack removal)
+
+The summed `pileTelescope_list` charges a fresh worst-case row bound at EVERY
+phase.  At phases >= 2 the actual input is not worst-case -- it is the
+contracted deviation evaluated at the fixed ideal state -- so the row-bound
+term is zero there and the summed bound is conservative by roughly the number
+of phases (the 99 family's `4·pileTelescopeBoundExact` is ~4x loose; ledger
+2026-12-21).  The lemmas below machine-check the sharp form: the deviation
+from an ideal state `I` fixed by every kernel is injected ONCE (round 1) and
+never accumulates.  The only nontrivial hypothesis to discharge in a concrete
+protocol is the per-pile fixity `I · K_i = I` (GSR stationarity at the pile
+level).
+-/
+
+/-- **Deviation persistence (single-kernel step)**: if a kernel `K` fixes the
+comparison state `I` (`I · K = I`), then applying `K` cannot increase the
+deviation of any state `A` from `I`.  Data processing (`dobrushin_contraction`)
+plus the fixity rewrite. -/
+theorem tv_apply_kernel_le_of_kernel_fixes {N : Nat}
+    (K : FiniteKernel (Deck N) (Deck N)) (I A : Dist (Deck N))
+    (hfix : FiniteKernel.apply I K = I) :
+    Dist.tv (FiniteKernel.apply A K) I ≤ Dist.tv A I := by
+  have h := Dobrushin.dobrushin_contraction K A I
+  rw [hfix] at h
+  have hle : Dobrushin.dobrushinCoeff K ≤ 1 := Dobrushin.dobrushinCoeff_le_one K
+  have hnn : 0 ≤ Dist.tv A I := Dist.tv_nonneg A I
+  calc Dist.tv (FiniteKernel.apply A K) I
+      ≤ Dobrushin.dobrushinCoeff K * Dist.tv A I := h
+    _ ≤ 1 * Dist.tv A I := mul_le_mul_of_nonneg_right hle hnn
+    _ = Dist.tv A I := by ring
+
+/-- **Ledger key inequality (2026-12-21 lever-1)**: for kernels `K`, `J` both
+fixing `I`, `TV(A·K, I·J) ≤ TV(A, I)`.  This is the phase-`j` triangle split
+of the single-injection proof: the first term contracts by data processing,
+the second vanishes because `I·K = I·J`. -/
+theorem tv_comp_le_of_both_fix {N : Nat} (K J : FiniteKernel (Deck N) (Deck N))
+    (I A : Dist (Deck N)) (hK : FiniteKernel.apply I K = I)
+    (hJ : FiniteKernel.apply I J = I) :
+    Dist.tv (FiniteKernel.apply A K) (FiniteKernel.apply I J) ≤ Dist.tv A I := by
+  rw [hJ]
+  exact tv_apply_kernel_le_of_kernel_fixes K I A hK
+
+/-- **Composition fixity**: if every kernel `K i` fixes `I`, so does any
+composition of them. -/
+theorem pileCompKernels_fixes {N p : Nat} (piles : List (Fin p))
+    (K : Fin p → FiniteKernel (Deck N) (Deck N)) (I : Dist (Deck N))
+    (hfix : ∀ i, FiniteKernel.apply I (K i) = I) :
+    FiniteKernel.apply I (pileCompKernels (piles.map K)) = I := by
+  induction piles with
+  | nil => simp [pileCompKernels, FiniteKernel.apply_id_left]
+  | cons i rest ih =>
+    have hF : FiniteKernel.apply I (pileCompKernels ((i :: rest).map K)) =
+        FiniteKernel.apply (FiniteKernel.apply I (K i))
+          (pileCompKernels (rest.map K)) := by
+      simp only [List.map_cons]
+      show FiniteKernel.apply I
+          (FiniteKernel.comp (K i) (pileCompKernels (rest.map K))) = _
+      rw [(FiniteKernel.apply_comp I (K i) _).symm]
+    rw [hF, hfix i]
+    exact ih
+
+/-- **Single-injection telescope (list form)**: if every kernel in the chain
+fixes `I`, the deviation from `I` is injected once, at the start, and never
+accumulates: `TV(μ · chain, I) ≤ TV(μ, I)`.  Contrast `pileTelescope_list`,
+which charges `∑ phases bound_i`. -/
+theorem tv_apply_pileCompKernels_le_of_each_fixes {N p : Nat}
+    (piles : List (Fin p))
+    (K : Fin p → FiniteKernel (Deck N) (Deck N))
+    (I : Dist (Deck N)) (hfix : ∀ i, FiniteKernel.apply I (K i) = I)
+    (μ : Dist (Deck N)) :
+    Dist.tv (FiniteKernel.apply μ (pileCompKernels (piles.map K))) I
+      ≤ Dist.tv μ I := by
+  induction piles generalizing μ with
+  | nil =>
+    simp only [List.map_nil, pileCompKernels, FiniteKernel.apply_id_left]
+    exact le_rfl
+  | cons i rest ih =>
+    have hF : FiniteKernel.apply μ (pileCompKernels ((i :: rest).map K)) =
+        FiniteKernel.apply (FiniteKernel.apply μ (K i))
+          (pileCompKernels (rest.map K)) := by
+      simp only [List.map_cons]
+      show FiniteKernel.apply μ
+          (FiniteKernel.comp (K i) (pileCompKernels (rest.map K))) = _
+      rw [(FiniteKernel.apply_comp μ (K i) _).symm]
+    rw [hF]
+    exact le_trans (ih (FiniteKernel.apply μ (K i)))
+      (tv_apply_kernel_le_of_kernel_fixes (K i) I μ (hfix i))
+
+/-- **Single-injection protocol bound (slack removal)**: let `I = μ · Jround`
+be the ideal one-round state (every pile reset once, through
+`pileIdealProtocol`).  If every per-pile ACTUAL kernel fixes `I` (the
+per-pile GSR-stationarity condition), then for ANY continuation `tail` of
+per-pile kernels the deviation from `I` after the actual round plus `tail` is
+at most the ONE-round row-bound sum `pileTelescopeBound p n a` -- the residual
+is injected in round 1 only.  The iterated summed telescope would charge
+`rounds × pileTelescopeBound`; this is the machine-checked form of the
+2026-12-21 lever-1 finding (the 99 family's `4·pileTelescopeBoundExact` is
+~4x loose; the sharp bound is `1·`).  Discharging `hfix` for a concrete
+protocol is the pile-level GSR-stationarity follow-up. -/
+theorem pileProtocol_tv_le_single_injection {N p : Nat} (n : Fin p → Nat)
+    (hsum : (∑ k, n k) = N) (a : Fin p → Nat)
+    (ha : ∀ i, 0 < a i) (hn : ∀ i, 0 < n i) (μ : Dist (Deck N))
+    (I : Dist (Deck N)) (hI : I = FiniteKernel.apply μ (pileIdealProtocol N p n hsum))
+    (hfix : ∀ i,
+      FiniteKernel.apply I (pileFiniteKernel N p n hsum i (a i) (ha i) (hn i)) = I)
+    (tail : List (Fin p)) :
+    Dist.tv
+      (FiniteKernel.apply μ
+        (FiniteKernel.comp (pileActualProtocol N p n hsum a ha hn)
+          (pileCompKernels
+            (tail.map (fun i => pileFiniteKernel N p n hsum i (a i) (ha i) (hn i))))))
+      I ≤ pileTelescopeBound p n a := by
+  have hfix' : ∀ i,
+      FiniteKernel.apply
+        (FiniteKernel.apply μ (pileIdealProtocol N p n hsum))
+        (pileFiniteKernel N p n hsum i (a i) (ha i) (hn i)) =
+        FiniteKernel.apply μ (pileIdealProtocol N p n hsum) := by
+    intro i
+    rw [← hI]
+    exact hfix i
+  rw [(FiniteKernel.apply_comp μ (pileActualProtocol N p n hsum a ha hn)
+        (pileCompKernels
+          (tail.map (fun i => pileFiniteKernel N p n hsum i (a i) (ha i) (hn i))))).symm,
+    hI]
+  exact le_trans
+    (tv_apply_pileCompKernels_le_of_each_fixes tail
+      (fun i => pileFiniteKernel N p n hsum i (a i) (ha i) (hn i))
+      (FiniteKernel.apply μ (pileIdealProtocol N p n hsum)) hfix'
+      (FiniteKernel.apply μ (pileActualProtocol N p n hsum a ha hn)))
+    (pileProtocol_tv_le_telescopeBound N p n hsum a ha hn μ)
+
 end FiniteDeck
 end Shufflemath

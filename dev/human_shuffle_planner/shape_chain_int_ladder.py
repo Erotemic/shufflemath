@@ -41,6 +41,18 @@ observation to theorem-candidate:
       polynomial (benign for the TV sum) or exponential (fatal) is THE open
       k > K question -- see (B) for the structural route.
 
+      CORRECTION (2026-12-22, ledger addendum 5): the k>=10 float DK values
+      above are REFUTED by rigorous Sturm certification -- rho_10 float
+      2.58e-8 vs rigorous 1.1073923798e-8 (c_10 = 1.1322, not 1.2323); the
+      float DK diagnostics are untrustworthy at k>=10 (ill-conditioned).
+      The rigorous certified ladder k=4..13 shows c_k PARITY-OSCILLATES
+      rather than growing without bound: even 1.0064 -> 1.1697 and odd
+      0.7990 -> 1.1203 both rise with decaying increments, and the even-odd
+      gap shrinks 0.207 -> 0.049, consistent with convergence to a finite
+      c_inf (c_14/c_15 are the discriminating builds).  The fixed-c
+      conjecture still needs c >= 1.169745 (certified sup, k=12); the
+      "growing prefactor" reading above is no longer supported.
+
   (B) THE LADDER MECHANISM: the random-card-REMOVAL kernel intertwines the
       shape chains.  Define, purely combinatorially (no table dependence),
 

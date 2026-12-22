@@ -3208,3 +3208,59 @@ cluster-regime structural proof of ρ_k ≤ (c/√s)^k with the certified consta
 floor; (4) B1 Lean formalization (additive bound + participation pricing);
 (5) single-injection telescope Lean formalization (residual leg); (6) B2 rate
 lower bound.
+
+## 2026-12-22 (addendum 6) — Single-injection telescope MACHINE-CHECKED in Lean: persistence + list + protocol forms in PileTelescope.lean; the ~rounds× slack of the summed telescope is now a proved theorem (conditional on per-pile fixity `I·K_i = I`, the pile-level GSR-stationarity discharge is the named follow-up)
+
+**What landed.** Five theorems appended to `Shufflemath/FiniteDeck/PileTelescope.lean`
+(gate: `lake build Shufflemath` + `./dev/verify_next_phase.sh`, all green):
+
+1. `tv_apply_kernel_le_of_kernel_fixes` — **persistence**: `I·K = I` ⟹
+   `TV(A·K, I) ≤ TV(A, I)` (Dobrushin contraction + fixity rewrite). The
+   single-kernel step of the lever-1 proof.
+2. `tv_comp_le_of_both_fix` — the ledger's **key inequality** in its literal
+   2026-12-21 form: `K`, `J` both fix `I` ⟹ `TV(A·K, I·J) ≤ TV(A, I)`. The
+   phase-`j` triangle split: first term contracts, second vanishes since
+   `I·K = I·J`.
+3. `pileCompKernels_fixes` — composition fixity: pointwise fixity ⟹ fixity of
+   any `pileCompKernels` composition.
+4. `tv_apply_pileCompKernels_le_of_each_fixes` — **list form**: every kernel in
+   a chain fixes `I` ⟹ `TV(μ·chain, I) ≤ TV(μ, I)` (induction; the deviation is
+   injected once at the start and never accumulates). Contrast
+   `pileTelescope_list`, which charges `∑ phases bound_i`.
+5. `pileProtocol_tv_le_single_injection` — **protocol form (slack removal)**:
+   with `I = μ·Jround` the ideal one-round state and every per-pile ACTUAL
+   kernel fixing `I`, then for ANY continuation `tail` of per-pile kernels,
+   `TV(μ·(actual round · tail), I) ≤ pileTelescopeBound p n a` — the ONE-round
+   row-bound sum. The iterated summed telescope would charge
+   `rounds × pileTelescopeBound`; this is the machine-checked form of the
+   2026-12-21 lever-1 finding that the 99 family's `4·pileTelescopeBoundExact`
+   is ~4× loose (sharp: `1·`).
+
+**Honest hypothesis status.** Theorem 5's `hfix` (per-pile fixity of the ideal
+one-round state) is exactly the mathematically verified step "riffle of
+uniform-within-pile is uniform" (GSR stationarity at the pile level, through
+`embedOneDeck`), verified informally in the 2026-12-21 lever-1 entry but NOT
+yet machine-checked — discharging it needs the pile-level product structure
+(local embed machinery) and is the named follow-up. The remaining Lean work for
+the full residual leg is therefore: (a) discharge `hfix` for the concrete
+riffle-only chain, (b) the cut/slice-uniformity step for multi-round protocols
+(slices of independently-uniform-within-piles states are uniform — needs the
+precise "uniform within piles" state definition), (c) assembly into the
+N=500 U-route residual term `p·d_s(r)` with `r ≥ 19`.
+
+**Impact on the U route.** No certified interval moves — this is machinery for
+the conjectural U = 4156–4396 s at N=500 (residual leg), removing the
+~rounds× slack that currently forces the conservative `4·`-style assemblies.
+The chain leg `(n−1)γ^R` remains conjectural pending the general-k dominance
+theorem (constant floor c ≥ 1.169745 certified; Q₁₄ build in flight).
+
+**Status: NOT COMPLETE.** Certified intervals unchanged: N=500 ε=1/1000
+[330, 230496] s ≈ 698x; ε=1/100 [330, 190476] s ≈ 577x; N=1000 [1260,
+1705276] s / [1260, 1417156] s; N=503 cap=47 (size_dependent) [6713/10,
+425616.48] s / [6713/10, 514248.813] s; N=99 [33, 482] / [33, 296]; N=52
+[15, 269] / [15, 434]; N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33];
+N≤4 OPTIMAL. Next: (1) Q₁₄/Q₁₅ builds to discriminate c_k convergence (in
+flight); (2) (2,8) k=6 spectrum (in flight); (3) A2 cluster-regime structural
+proof of ρ_k ≤ (c/√s)^k; (4) B1 Lean formalization; (5) discharge `hfix`
+(pile-level GSR stationarity) + cut/slice-uniformity for the full residual leg;
+(6) B2 rate lower bound.
