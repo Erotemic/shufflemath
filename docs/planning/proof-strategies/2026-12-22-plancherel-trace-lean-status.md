@@ -28,7 +28,36 @@ no new warnings from the module.
 closes in one `calc`. The naive route (real Cauchy–Schwarz with
 `√u_x` weights) needs irrational weights and casting; unnecessary.
 
-## Increment 2 (NEXT): the operator-norm bound
+## Increment 2, layer 1 (DONE): `Shufflemath/FiniteDeck/PlancherelSymmetry.lean`
+
+The start-independence step, finite sums only, no representation theory:
+
+| Theorem | Statement | Method |
+|---|---|---|
+| `chi2_kernel_row` | `chi2 (K x) U = N * Σ_y K(x,y)² − 1` | per-term expansion (`mass_uniformDist`, `field_simp`), `Dist.sum_mass`, `Finset.sum_const` |
+| `rowSq_const_of_equivariant` | kernel commuting with a transitive action has constant `Σ_z K(x,z)²` | carry `x ↦ y` by `g`, mass-form commutation, `Finset.sum_bij` reindex `z ↦ g⁻¹ • z` |
+| `chi2_kernel_row_eq_hs_sum` | `chi2 (K x) U = Σ_{a,b} K(a,b)² − 1` when row sums of squares are constant | `chi2_kernel_row` + reindexing |
+| `chi2_kernel_row_const_of_transitive` | `chi2 (K x) U` start-independent under transitive symmetry | combination of the above |
+
+Exact-rational throughout (no square roots); the HS identity is the Lean
+form of the certificate's `chi2(delta_x P, U) = ||P||_HS² − 1` reduction.
+The mass-form commutation hypothesis `mass (K (g•x)) z = mass (K x) (g⁻¹•z)`
+is what the reindexing needs; the kernel-level form
+`K (g•x) = (K x).map (MulAction.toPerm g)` implies it via the pushforward
+mass formula (not yet needed — deferred to the instantiation layer).
+Registered in the aggregator and the gate's targeted-module list.
+
+**Next layer (increment 2, layer 2):** instantiate the symmetry for the
+routing protocol — deck relabelling by `Equiv.Perm` acting on the allocation
+space, `P` (make-piles-uniform + deal by table) commutes with it, and the
+action is transitive.  Existing pieces to reuse: `PositionAction.lean`
+(`act(p, d) = p.trans d`, `*`-vs-`trans` orientation settled),
+`RelabelInvariance.lean` (`map_bijection_inverse`, `tv_bijective_invariance`,
+`relabel_equiv`), `AllocationProjection.lean` (`obsAlloc`).  Then the
+degree-split pieces (W_k conditional expectation, C(N,k) multiplicity,
+hook-length tail) per the plan below.
+
+## Increment 2 (full): the operator-norm bound
 
 Target: `chi2 (δ_x P^R) U ≤ Σ_{k≤K} C(N,k) h_k^R + tail` for the routing
 operator `P`, then feed through `two_tv_sq_le_chi2` and combine with
