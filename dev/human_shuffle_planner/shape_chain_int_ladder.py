@@ -96,11 +96,18 @@ observation to theorem-candidate:
       on a hypothetical kernel vector.  Full proof + verification:
       docs/planning/proof-strategies/2026-12-22-removal-kernel-full-rank.md
       (2040 dominance pairs to n=14; pure table-independent rank k=2..13).
-      The ladder theorem's injectivity leg is now a theorem; only the
-      intertwining leg remains empirical.  Still OPEN: (2) writing the
-      hypergeometric exchangeability argument as a formal proof (Lean target:
-      the intertwining identity from the multivariate-hypergeometric marginal
-      property); (3) the C_k growth question of (A), which the mechanism
+      The ladder theorem's injectivity leg is now a theorem.  (2) CLOSED
+      informally -- M_k P_k = P_k M_{k-1} is PROVED by the exchangeability
+      coupling: with S a uniform g-subset of the s source cards and X a
+      uniform card of S, S\{X} is a uniform (g-1)-subset, so the leave-one-out
+      count c - e_J ~ MH(s; cnts; g-1); routing the k groups independently and
+      then removing one uniform card agrees in law, group by group, with
+      removing a uniform card first and routing the k-1.  Full proof:
+      docs/planning/proof-strategies/2026-12-22-shape-chain-intertwining-exchangeability.md
+      (exact over Q numerically at k=4..7).  The ladder theorem is now proved
+      on BOTH legs informally; OPEN: (2') Lean formalization of the
+      intertwining identity from the multivariate-hypergeometric marginal
+      property; (3) the C_k growth question of (A), which the mechanism
       reframes: rho_k lives in the quotient M_k/im P_k -- now known to have
       dimension exactly p(k) - p(k-1) at every level -- the "new card" sector;
       the cumulant/Schur argument should target that quotient directly.

@@ -3324,3 +3324,54 @@ well-defined new-card quotient (cumulant/Schur argument); (4) Lean
 formalization of the intertwining (open item 2); (5) B1 Lean formalization;
 (6) discharge `hfix` (pile-level GSR stationarity) + cut/slice-uniformity for
 the full residual leg; (7) B2 rate lower bound.
+
+## 2026-12-22 (addendum 8) — Ladder mechanism leg 3 CLOSED informally: intertwining M_k P_k = P_k M_{k−1} PROVED (exchangeability coupling + hypergeometric leave-one-out lemma). The ladder theorem now stands on BOTH legs informally; the remaining work is the Lean formalization (open item 2′) and the growth law (open item 3)
+
+**What landed.** A complete informal proof of the shape-chain intertwining
+`M_k P_k = P_k M_{k−1}` in
+`docs/planning/proof-strategies/2026-12-22-shape-chain-intertwining-exchangeability.md`:
+
+- **Leave-one-out lemma (the exchangeability core).** If `c ~ MH(s; cnts; g)`
+  is the destination count vector of a uniform g-subset S of the s source
+  cards, and J is the destination of a uniformly-chosen card X of S, then
+  `c − e_J ~ MH(s; cnts; g−1)`. Proof: S∖{X} is a uniform (g−1)-subset
+  (P(S∖{X}=T) = (s−g+1)·(1/C(s,g))·(1/g) = 1/C(s,g−1), using
+  C(s,g−1) = C(s,g)·g/(s−g+1)), and the destination counts of a uniform
+  (g−1)-subset are exactly MH(s; cnts; g−1).
+- **Coupling.** Experiment A (route k groups by multivariate-hypergeometric,
+  then remove one uniform card) and Experiment B (remove one uniform card,
+  then route the remaining k−1) agree in law on final shape: conditional on
+  the losing source group i (weights g_i/k in both experiments), A's final
+  occupancy is (c_i − e_{J_i}) + Σ_{l≠i} c_l with c_i − e_{J_i} ~
+  MH(s;cnts;g_i−1) by the lemma and independent of the other groups, which
+  is exactly B's c_i′ + Σ_{l≠i} c_l. Mixing over i gives the identity.
+- **Scope.** Uniform component of the chain only (residual mass 1−α is the
+  separate telescope term); balanced identical-row tables; k ≥ 2. Numerically
+  exact over ℚ at k = 4..7 through the production kernels (unchanged pins).
+
+**Why it matters.** With addendum 7's rank theorem, the full ladder mechanism
+is now proved informally: χ_{k−1} | χ_k over ℚ, spec(M_k) = spec(M_{k−1}) ⊎
+roots(R_k), R_k = Q_k/Q_{k−1} genuinely new of degree exactly p(k) − p(k−1),
+and ρ_k (the W_k-quotient rate the residual leg must bound) is the
+top-modulus root of R_k. This is the machinery for the A2 chain leg and the
+growth-law question: ρ_k lives in the new-card quotient ℚ^{p(k)}/im P_k, now
+known to be nondegenerate (dimension p(k) − p(k−1)) at every level.
+
+**Impact on the U route.** No certified interval moves — structural A2 work.
+It closes open item (2) at the informal level; the standing instruction that
+"the growth law needs a proof, not more points" now has both mechanism legs
+available for the quotient-targeted cumulant/Schur argument (open item 3).
+
+**Status: NOT COMPLETE.** Certified intervals unchanged: N=500 ε=1/1000
+[330, 230496] s ≈ 698x; ε=1/100 [330, 190476] s ≈ 577x; N=1000 [1260,
+1705276] s / [1260, 1417156] s; N=503 cap=47 (size_dependent) [6713/10,
+425616.48] s / [6713/10, 514248.813] s; N=99 [33, 482] / [33, 296]; N=52
+[15, 269] / [15, 434]; N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33];
+N≤4 OPTIMAL. Next: (1) Q₁₄ build in flight — record c₁₄ (discriminator: does
+the even subsequence creep toward c_inf or reverse; fixed-c refuted needs c
+≥ 1.169745); (2) (2,8) k=6 spectrum in flight — check S_6 dim = 32 and the
+C(k,4) tetrahedral law; (3) Lean formalization of the intertwining (open
+item 2′); (4) A2 growth law on the new-card quotient (cumulant/Schur, open
+item 3); (5) A2 residual telescope structural proof + N=500 projection-charge
+bound (review priority 3 — the N=500 U-route); (6) B1 per-card support bound
+Lean formalization; (7) B2 rate lower bound.
