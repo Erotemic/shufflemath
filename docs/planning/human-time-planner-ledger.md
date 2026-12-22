@@ -23,6 +23,13 @@
 > | N=100, eps=1/1000 | 18 s | 482 s | ~27x | BOUNDED; L = per-card support bound 2026-12-22 (first certified L); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=3, r=(18,19), exact TV 0.000977 <= 1/1000; interpreter-priced 482 s (was 3892 s); general Lean theorem pending |
 > | N=6, eps=1/100 | 9 s | 24 s | ~2.7x | BOUNDED (exact oracle not completed) |
 > | N<=4 | — | — | 1 | OPTIMAL |
+>
+> Headline, size-dependent profile (`size_dependent_example`, ideal model):
+>
+> | Instance | Certified L | Certified U | U/L | Status |
+> |---|---|---|---|---|
+> | N=503 cap=47, eps=1/100 | 6713/10 s | 425616.48 s | ~634x | BOUNDED; L = per-card participation pricing 2026-12-22 (was 921/2 s deck-knapsack) |
+> | N=503 cap=47, eps=1/1000 | 6713/10 s | 514248.813 s | ~766x | BOUNDED; L = per-card participation pricing 2026-12-22 (was 921/2 s) |
 
 Goal: `docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md`
 (scaffold: `docs/planning/proof-strategies/2026-12-15-human-time-planner.md`).
@@ -3066,3 +3073,43 @@ pricing into `bounds.py` (decides N=503); (3) exact r_min achievability
 (∈ [11, ~17]); (4) Q₁₃ ladder + (2,8) k=6 spectrum (in flight, background);
 (5) A2 new-card-sector bound; (6) forced-cut-time additive combination;
 (7) B2 rate lower bound (untouched).
+
+## 2026-12-22 (addendum 4) — Refined participation pricing: N=503 cap=47 L moves 921/2 s → **6713/10 s = 671.3 s** (both ε) under the size_dependent profile
+
+**The refinement.** For a profile that prices riffles by pile size
+(`size_dependent_example`: `riffle = 1 + s/10` per pass, cap = 47), charge
+each riffle action a ≥ 1 + s_a/10 (r_a ≥ 1 passes) and let P = Σ_a s_a be the
+total participation count. The addendum-3 theorem forces P ≥ N·r_min (each
+card participates in ≥ r_min actions), each action supplies ≤ cap
+participations, so A ≥ ⌈P/cap⌉ and
+
+```
+time ≥ A + P/10 ≥ ⌈P/cap⌉ + P/10,
+```
+
+nondecreasing in P, minimized at P = N·r_min. At N=503, cap=47: r_min ≥ 11 at
+both ε (support ≥ 503 / 498), P ≥ 5533, A ≥ 118, **L ≥ 118 + 5533/10 =
+6713/10 s** — improving the certified deck-knapsack bound 921/2 = 460.5 s at
+both thresholds (U/L ≈ 634x / 766x). Tightness: P ≥ 5547 forces A ≥ 119 and
+≥ 673.6 s, so 671.3 s is the exact minimum over P ≥ 5533. Certified L = max
+of the two bounds; a joint (deck-support × participation) DP is the tighter
+follow-up. The reference profile is unaffected (constant price: time ≥
+3·⌈P/cap⌉ = the addendum-3 counts). No other matrix row improves: N=200
+(75 s > 60 s), N=50 (15 > 3), slow_riffles N=52 (40 > 24), slow_handling
+(10 > 6).
+
+**Evidence.** Exact arithmetic verified (runnable snippet in
+[`proof-strategies/2026-12-22-per-card-support-lower-bound.md`](proof-strategies/2026-12-22-per-card-support-lower-bound.md),
+"Refined pricing" section; asserts 6713/10 > 921/2). Same certification level
+as addendum 3: paper proof + exact arithmetic, Lean pending.
+
+**Status: NOT COMPLETE.** Certified intervals now: N=500 ε=1/1000
+[330, 230496] s ≈ 698x; ε=1/100 [330, 190476] s ≈ 577x; N=1000 [1260,
+1705276] s ≈ 1353x / [1260, 1417156] s ≈ 1125x; N=503 cap=47
+(size_dependent) [6713/10, 425616.48] s ≈ 634x / [6713/10, 514248.813] s ≈
+766x; N=99 [33, 482] / [33, 296]; N=52 [15, 269] / [15, 434]; N=100 [12,
+305] / [18, 482]; N=6 [9, 24] / [9, 33]; N≤4 OPTIMAL. Next: (1) Lean
+formalization of the additive bound + participation pricing (B1); (2) joint
+knapsack × participation DP; (3) exact r_min achievability; (4) Q₁₃ ladder +
+(2,8) k=6 spectrum (in flight); (5) A2 new-card-sector bound; (6)
+forced-cut-time additive combination; (7) B2 rate lower bound.

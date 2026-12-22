@@ -5,8 +5,9 @@ certified lower bound at the headline instance: the per-card position-support
 argument gives **L ≥ 330 s** at N=500, cap=50, for both ε = 1/100 and
 ε = 1/1000 (previous certified L: 228 s = the deck-level support knapsack,
 76 riffles × 3 s). The bound is N-generic: it also lifts N=1000 from 513 s
-to **L ≥ 1260 s** (both ε) and establishes first lower bounds at N=100
-(**12 s / 18 s**); the N=503 cap=47 rows need per-profile pricing (see below). The bound is a clean mathematical proof with exact
+to **L ≥ 1260 s** (both ε), establishes first lower bounds at N=100
+(**12 s / 18 s**), and — with the refined participation pricing below — lifts
+the N=503 cap=47 (size_dependent) rows from 921/2 s to **6713/10 s**. The bound is a clean mathematical proof with exact
 arithmetic (verified below); the Lean formalization of the additive bound is
 the follow-up step named in the campaign doc (`B1: compute r_min, then
 formalize the additive bound`). The *exact* minimal per-card participation
@@ -98,6 +99,32 @@ L is the **max of the two**, and at cap=50 that is 330 s. The 110 riffles of
 the per-card bound automatically satisfy the deck-support constraint
 ((2^50)^110 = 2^5500 ≫ 2^3767), so the knapsack is subsumed at the headline.
 
+## Refined pricing: the participation-count bound for size-dependent profiles
+
+When the profile prices riffles by pile size — e.g. `size_dependent_example`:
+`riffle = 1 + s/10` per pass, cap = 47 — charge each riffle action a ≥
+1·(1 + s_a/10) (it has r_a ≥ 1 passes) and let `P = Σ_a s_a` be the total
+participation count. The theorem forces `P ≥ N·r_min` (each card participates
+in ≥ r_min actions), each action supplies ≤ cap, so `A ≥ ⌈P/cap⌉` and
+
+```
+time ≥ A + P/10 ≥ ⌈P/cap⌉ + P/10,
+```
+
+which is nondecreasing in P, hence minimized at `P = N·r_min`.
+
+**At N=503, cap=47 (size_dependent profile):** r_min ≥ 11 at both ε, so
+P ≥ 5533, A ≥ 118, and **L ≥ 118 + 5533/10 = 6713/10 = 671.3 s** — this
+improves the certified deck-knapsack bound 921/2 = 460.5 s at both ε
+(U/L ≈ 634x at ε=1/100, ≈ 766x at ε=1/1000). Tightness of the minimization:
+for P ≥ 5547 the action count jumps to A ≥ 119, forcing ≥ 673.6 s, so 671.3 s
+is the exact minimum of ⌈P/47⌉ + P/10 over P ≥ 5533. The certified L is the
+max of this and the knapsack; a joint (deck-support × participation) DP is the
+tighter follow-up.
+
+The reference profile (constant 3 s) is unaffected: `time ≥ 3·⌈P/cap⌉` is
+exactly the count bound already computed (330 / 1260 / 12 / 18 s).
+
 ## Verification (exact arithmetic)
 
 ```python
@@ -128,6 +155,16 @@ for (N, cap, price) in ((500, 50, 3), (1000, 50, 3), (100, 50, 3), (503, 47, Non
 # -> 100  50  1/100 support>=  99 r_min=  2 riffles>=   4 L>=  12
 # -> 503  47 1/1000 support>= 503 r_min= 11 riffles>= 118 L>= profile-priced
 # -> 503  47  1/100 support>= 498 r_min= 11 riffles>= 118 L>= profile-priced
+# size_dependent (riffle = 1 + s/10 per pass, cap 47): participation pricing
+N, cap = 503, 47
+for eps in (F(1,1000), F(1,100)):
+    m = math.ceil((1-eps)*N); t = math.ceil((m-1)/(cap-1))
+    P = N*t; A = math.ceil(P/cap)
+    lb = A + F(P,10)
+    assert lb > F(921,2)          # beats the certified deck-knapsack bound
+    print(N, cap, eps, 'P>=', P, 'A>=', A, 'L>=', lb)
+# -> 503 47 1/1000 P>= 5533 A>= 118 L>= 6713/10
+# -> 503 47  1/100 P>= 5533 A>= 118 L>= 6713/10
 "
 ```
 
@@ -152,12 +189,12 @@ for (N, cap, price) in ((500, 50, 3), (1000, 50, 3), (100, 50, 3), (503, 47, Non
     riffles ≥ 4, **L ≥ 12 s**; ε=1/1000: support ≥ 100, r_min ≥ 3,
     riffles ≥ 6, **L ≥ 18 s** (new lower bounds; the matrix row currently
     has no certified L).
-  - **N=503 cap=47:** r_min ≥ ceil(((1−ε)·503 − 1)/46) = 11 at both ε and
-    at least ceil(503·11/47) = 118 riffle actions — a *combinatorial* count,
-    independent of the profile. But the certified matrix rows for N=503
-    cap=47 use the **size_dependent** profile (certified L = 921/2 = 460.5 s),
-    whose riffle cost varies with pile size, so the time bound requires that
-    profile's pricing; the reference-price figure (118 × 3 s = 354 s) is not
-    comparable to that row. Wiring the per-card bound into
-    `bounds.py:profile_time_lower_bound` with per-profile tick costs is the
-    follow-up that decides whether N=503's L improves.
+  - **N=503 cap=47 (size_dependent profile):** r_min ≥
+    ceil(((1−ε)·503 − 1)/46) = 11 at both ε; the refined participation pricing
+    (see above) gives **L ≥ 6713/10 = 671.3 s**, improving the certified
+    921/2 = 460.5 s. (The reference-price figure 118 × 3 s = 354 s is not
+    comparable — that row uses the size-dependent pricing.)
+- **Joint DP.** The certified L is currently the max of the deck-support
+  knapsack and the per-card bound; a joint (ticks × participation) relaxation
+  could tighten both, in particular at N=503 where the two bounds use
+  different action mixes.
