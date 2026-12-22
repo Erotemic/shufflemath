@@ -2417,6 +2417,24 @@ constants: ρ₄/λ₂² = 1.216, ρ₈/λ₂⁴ = 2.857 (slowly growing C_k), i
 ρ_k ≈ C_k·λ₂^{k/2} ≈ C_k·s^{−k/2} — the "clusters of size ≥ 2, pairs dominate"
 cumulant mechanism, now with exact factors and rigorous low-degree rates.
 
+**Finding 4b — the fixed-c conjecture may NOT extend to all k (c_k is growing).**
+The per-degree minimal constant c_k = √s·ρ_k^{1/k} is *increasing* in k, not
+settling: even degrees c₄ = 1.0065, c₆ = 1.0512, c₈ = 1.0927 (≈ +4% per 2
+steps); odd degrees c₅ = 0.799, c₇ = 0.917 (also rising).  Equivalently the
+2-step decay ratio ρ_{k+2}/ρ_k grows (ρ₆/ρ₄ = 0.0263, ρ₈/ρ₆ = 0.0302), so ρ_k
+decays *more slowly* at higher k.  If this trend continues, ρ_k^{1/k} does not
+converge below a fixed c/√s and the conjecture ρ_k ≤ (c/√s)^k with a single
+constant c would FAIL for large enough k — i.e. the review's "k > K research
+core" may not be merely unproved but possibly false as stated (a genuine C_k
+blow-up), or it may require a larger / k-dependent constant.  This is an
+extrapolation from k ≤ 8 (ρ₈ is float but matches the review's independent
+3.25e-7); whether c_k converges (conjecture survives with a bigger c) or blows
+up (conjecture false) is exactly the k > K structural question.  **Computational
+note:** k = 9 is OUT OF REACH by exact Faddeev–LeVerrier over ℚ (the 30×30
+Fraction char-poly blows up superpolynomially — >5 min, no result), so the k > K
+regime cannot be settled by pushing the degree; it needs the structural
+cumulant/Schur argument (proof item iii), not more sampling.
+
 **Proof-program state.**  Item (i) — rigorous top-rung bound — is now ACHIEVED at
 the calibration degrees (rigorous ρ₄, ρ₅ via exact quadratic + bisection), and
 the object is exactly identified (ρ_k = top root of R_k).  What remains for the
