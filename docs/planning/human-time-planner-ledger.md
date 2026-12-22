@@ -3117,3 +3117,94 @@ formalization of the additive bound + participation pricing (B1); (2) joint
 knapsack × participation DP; (3) exact r_min achievability; (4) Q₁₃ ladder +
 (2,8) k=6 spectrum (in flight); (5) A2 new-card-sector bound; (6)
 forced-cut-time additive combination; (7) B2 rate lower bound.
+
+## 2026-12-22 (addendum 5) — Q₁₃ ladder CERTIFIED: ρ₁₃ = 3.963897343e-11, c₁₃ = 1.120316. Q1 RESOLVED: c_k does NOT keep rising monotonically — parity oscillation, both subsequences rising, even−odd gap shrinking (0.207 → 0.049); certified sup remains c₁₂ = 1.169745. New phenomenon: R₁₃ has a double root at 0; certify fast path made multiplicity-aware
+
+**Task:** addendum 4 next step (4) — the Q₁₃ ladder certification (review
+priority 2 data: does c_k keep rising past c₁₂ = 1.169745, refuting any fixed
+c ≤ 1.1?).
+
+**(1) Build + ladder.** Q₁₃ = χ₁₃/((x−1)(x−λ₂)(x−r₃)), deg χ₁₃ = 101 (n = 101
+labeled states), deg Q₁₃ = 98, universal factors EXACT (2-hour background
+build: char-poly 7238 s, integer FL 137 s). Ladder **Q₁₂ | Q₁₃ EXACT** —
+independently re-verified from the persisted data by the certify driver's own
+ladder check ("ladder check: Q_12 | Q_13: EXACT"); the build log's "Q_12 |
+Q_12" label was a print bug in the one-off save script (the assertion at
+save_q13.py:96–98 divides Q₁₃ by the repo's persisted Q₁₂ and fails the build
+otherwise). Data committed: `dev/human_shuffle_planner/data/ladder_polys_k13.py`
+(Q₁₃, R₁₃ = Q₁₃/Q₁₂, deg 24, ascending (num, den) pairs).
+
+**(2) New phenomenon — first R_k with a rational root.** R₁₃ has a **double
+root at 0** (rational-root test: (0, multiplicity 2)); Sturm counts 23
+DISTINCT real roots in [−r_hi, r_hi]. The fast path's strict all-real check
+(`n_real != d`) misread this as a complex root and fell into full Sturm
+isolation (runaway: >13 min at deg 24 with ~1000-digit coefficients, killed).
+Parity settles it: non-real roots come in conjugate pairs, so 24 − 23 = 1
+(odd) cannot be a complex pair — the "missing" root is exactly the double
+root at 0, and **all 24 roots are real**. Fix committed in
+`certify_r_ladder.py`: the all-real check is now multiplicity-aware
+(`n_real == d − excess`, excess = Σ rational multiplicities − 1) in both
+`certify_k_fast` and `certify_k`, and rational roots enter as exact ρ
+lower-bound candidates.
+
+**(3) Certified (fast Sturm-count bisection, exit 0).**
+
+    rho_13 in [3.96389734305715e-11, 3.96389734306083e-11]
+    c_13   = sqrt(50) rho_13^(1/13) = 1.120316
+
+The dominant-modulus root is the NEGATIVE bottom root (−3.9639e-11); the top
+positive root is +1.24525936874e-11. Full certified ladder table (s = 50,
+`certify_r_ladder.py --kmax 13 --fast`, all intervals rigorous):
+
+| k | deg R_k | ρ_k certified            | c_k = √s·ρ_k^{1/k} |
+|---|---------|--------------------------|--------------------|
+| 4 | 2       | 4.1035940518e-4          | 1.006413           |
+| 5 | 2       | 1.8421697227e-5          | 0.799008           |
+| 6 | 4       | 1.0780655440e-5          | 1.050975           |
+| 7 | 4       | 6.1632186115e-7          | 0.916885           |
+| 8 | 7       | 3.2523343189e-7          | 1.092721           |
+| 9 | 8       | 2.2664894486e-8          | 1.000184           |
+| 10| 12      | 1.1073923798e-8          | 1.132179           |
+| 11| 14      | 9.0961875995e-10         | 1.065524           |
+| 12| 21      | 4.2002326228e-10         | 1.169745           |
+| 13| 24      | 3.9638973431e-11         | 1.120316           |
+
+**(4) Q1 RESOLVED — c_k is not monotone; parity oscillation.** c₁₃ =
+1.120316 < c₁₂ = 1.169745: the literal question "does c_k keep rising?" is
+answered NO. The structure is a two-parity oscillation: even subsequence
+1.006413, 1.050975, 1.092721, 1.132179, 1.169745 (increments +0.0446,
++0.0417, +0.0395, +0.0376 — slowly decaying); odd subsequence 0.799008,
+0.916885, 1.000184, 1.065524, 1.120316 (increments +0.1179, +0.0833,
++0.0653, +0.0548 — decaying). The even−odd gap c_{2m} − c_{2m+1} shrinks
+monotonically: 0.2074, 0.1341, 0.0925, 0.0667, 0.0494. Finding 4b's blow-up
+worry is NOT confirmed: the shrinking gap and decaying increments are
+consistent with convergence to a finite c_∞, but five points per parity do
+not distinguish convergence from slow creep. The certified sup over k = 4..13
+remains **c₁₂ = 1.169745** (refutes any fixed c ≤ 1.1 by 6.3%); the general
+theorem ρ_k ≤ (c/√s)^k needs c ≥ 1.169745 or a k-dependent constant. The
+discriminating data is c₁₄ (does the even trend continue?) and c₁₅.
+
+**(5) ρ parity structure.** ρ_{2m}/ρ_{2m−1} ≈ 0.46–0.49 while
+ρ_{2m+1}/ρ_{2m} ≈ 0.07–0.09 (e.g. ρ₁₂/ρ₁₁ = 0.462, ρ₁₃/ρ₁₂ = 0.094) — a
+two-scale alternation consistent with the macro = two-round architecture
+(the R-even assembly). The sign structure also alternates: ρ₁₃'s dominant
+root is negative while its top positive root is 3.2× smaller.
+
+**Impact on the U route.** No certified interval moves — this is A2 ladder
+data feeding the chain term (n−1)γ^R of the conjectural N=500 U route
+(4156–4396 s). The residual leg of that route is already provable
+(2026-12-21 lever-1 entry); the chain leg needs the general-k dominance
+theorem, whose constant question is now sharper: c ≥ 1.169745 certified,
+convergence plausible, k=14/15 builds the next data.
+
+**Status: NOT COMPLETE.** Certified intervals unchanged: N=500 ε=1/1000
+[330, 230496] s ≈ 698x; ε=1/100 [330, 190476] s ≈ 577x; N=1000 [1260,
+1705276] s / [1260, 1417156] s; N=503 cap=47 (size_dependent) [6713/10,
+425616.48] s / [6713/10, 514248.813] s; N=99 [33, 482] / [33, 296]; N=52
+[15, 269] / [15, 434]; N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33];
+N≤4 OPTIMAL. Next: (1) Q₁₄/Q₁₅ builds to discriminate c_k convergence (even
+subsequence trend); (2) (2,8) k=6 spectrum (in flight, background); (3) A2
+cluster-regime structural proof of ρ_k ≤ (c/√s)^k with the certified constant
+floor; (4) B1 Lean formalization (additive bound + participation pricing);
+(5) single-injection telescope Lean formalization (residual leg); (6) B2 rate
+lower bound.

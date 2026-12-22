@@ -115,7 +115,9 @@ def certify_k_fast(k, R):
     gives in O(d^2) Horner evals per side with FIXED chain coefficients (no
     taylor_shift, no recursion over all roots).
 
-    Method (requires ALL d roots real, verified by one Sturm count):
+    Method (requires ALL roots real — verified by one Sturm count against
+    d minus the rational-multiplicity surplus, since Sturm counts DISTINCT
+    real roots; k=13 has a double root at 0 and 23 distinct roots):
       top    = sup{t : count((t, rb]) >= 1}   -> top root in (lo_t, hi_t]
       bottom = min{t : count((-rb, t]) >= 1}  -> bottom root in (lo_b, hi_b]
     then  rho in [max(lo_t, -hi_b), max(hi_t, -lo_b)]  (CLOSED, rigorous).
@@ -138,7 +140,13 @@ def certify_k_fast(k, R):
     chain = rr.sturm_chain(R)
     n_real = rr.sturm_count(chain, -rb, rb)
     print(f"  Sturm: {n_real} real roots in [-r_hi, r_hi] (deg {d})")
-    if n_real != d:
+    # Sturm counts DISTINCT real roots; a rational root of multiplicity m
+    # accounts for m-1 "missing" distinct roots.  Non-real roots come in
+    # conjugate pairs, so n_real == d - excess (excess = total rational
+    # multiplicity surplus) forces ALL roots real: real multiplicity
+    # >= (d - excess) + excess = d.  (k=13: double root at 0, 23 distinct.)
+    excess = sum(m - 1 for _, m in rats)
+    if n_real != d - excess:
         print("  NOT all real -> falling back to full isolation")
         return certify_k(k, R)
 
@@ -171,6 +179,8 @@ def certify_k_fast(k, R):
 
     cands_lo = [x for x in (top_lo, -bot_hi if bot_hi is not None else None)
                 if x is not None]
+    # every rational root is an exact lower bound on rho (|r| <= rho)
+    cands_lo += [abs(r) for r, _ in rats]
     cands_hi = [x for x in (top_hi, -bot_lo if bot_lo is not None else None)
                 if x is not None]
     lo_rho = max(tb, psb, *cands_lo)
@@ -202,6 +212,9 @@ def certify_k(k, R, do_disk=False):
     chain = rr.sturm_chain(R)
     n_real = rr.sturm_count(chain, -rb, rb)
     print(f"  Sturm: {n_real} real roots in [-r_hi, r_hi] (deg {d})")
+    # distinct-root count adjusted for rational multiple roots (see
+    # certify_k_fast): n_real == d - excess <=> all roots real.
+    excess = sum(m - 1 for _, m in rats)
     real_iv = rr.isolate_real_roots(R, rb)
     lo_real = F(0)
     hi_real = F(0)
@@ -223,7 +236,7 @@ def certify_k(k, R, do_disk=False):
               f"rho >= {float(lo_real):.10e}, rho <= {float(hi_real):.10e}")
     lo_rho = max(tb, psb, lo_real)
     hi_rho = rb
-    if real_iv and n_real == d:
+    if real_iv and n_real == d - excess:
         hi_rho = min(rb, hi_real)
     if do_disk:
         from l2_overlap_chain import _durand_kerner
