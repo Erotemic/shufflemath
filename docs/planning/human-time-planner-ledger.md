@@ -3535,3 +3535,56 @@ flight; (4) Sturm extension to k=7 / headline shapes; (5) structural rate-domina
 (Route A deficit bound, Route B sector bound) — the genuine bottleneck; (6) Lean
 formalization of the intertwining + projective family; (7) A2 residual telescope;
 (8) B2 rate lower bound.
+
+## 2026-12-22 (addendum 12) — SOUNDNESS REVIEW: the per-card bound's participation join (addenda 3/4) is NOT justified; the certified L=330 (N=500) / 6713/10 (N=503) rest on an incomplete step. Operator raised
+
+**The finding.** The per-card support bound (addendum 3) and the refined participation
+pricing (addendum 4) both end with the join: "every card participates ≥ r_min times; each
+action supplies ≤ cap; hence A ≥ N·r_min/cap." This join is **not justified** by the
+support-growth argument. Addendum 11 already flagged the underlying subtlety as open for
+the bridge; this addendum records that the *paper* proof of addenda 3/4 inherits the same
+gap, so the L=330 / 6713/10 entries are not yet soundly proved.
+
+**Why.** The support argument establishes, per card c, that its position-law support is
+*touched* by ≥ r_min riffles: `τ_c := #{j : μ_{c,j-1}(R_j) > 0} ≥ r_min` (a ≤ cap-range
+riffle grows the support by ≤ cap−1 only when the law has mass in its range; reaching
+support (1−ε)N from 1 forces ≥ r_min such touches). But the two candidate charges for the
+double count each fail on one side:
+
+1. **Touch-count charge.** `Σ_c τ_c ≤ cap·A` would give `A ≥ N·r_min/cap`, but the supply
+   side is false: one riffle's range can be touched by more than cap cards' supports.
+   Concrete legal configuration (N=10, cap=3): after a riffle on {1,2,3}, cards 1,2,3 have
+   supports spread over {1,2,3}; a following riffle on {3,4,5} is touched by cards 1,2,3
+   (mass at 3) plus cards 4,5 (point masses) = **5 > cap = 3** cards. (Total support growth
+   that action is 10 > cap, so a growth-weighted variant of the charge fails too.)
+2. **Expected-actual-participation charge.** `E[part_c] := Σ_j μ_{c,j-1}(R_j)` has the
+   exact supply `Σ_c E[part_c] = Σ_j |R_j| ≤ cap·A` (bijection conservation: exactly |R_j|
+   cards occupy R_j per realization). But the per-card *lower* bound is missing:
+   `E[part_c] ≤ τ_c` (each touch contributes ≤ 1), and a card can ride many riffles with
+   vanishing mass — the full-support kernel spreads a tiny mass q across the whole range,
+   growing the support by ≤ cap−1 while adding only q to `E[part_c]`. So `E[part_c] ≥ r_min`
+   does **not** follow from `τ_c ≥ r_min`; the support bound is an *upper* bound on
+   `E[part_c]`, the wrong direction.
+
+So the chain `N·r_min ≤ Σ_c(charged) ≤ cap·A` is missing its left inequality under every
+reading of "participation." The bound `A ≥ 110` may still be true, but the current proof
+does not establish it.
+
+**Consequences.** The certified L=330 s (N=500, both ε) and L=6713/10 s (N=503) — added
+today in addenda 3/4 — are NOT yet soundly proved. The prior certified L (deck-support
+knapsack, 228 s at N=500; 921/2 s at N=503) is a *different* (multiplicative) argument and
+is unaffected by this finding, but its own soundness should be re-verified before it is
+relied on as the headline L. Until the join is repaired, the honest certified L at N=500 is
+at most the knapsack value, and the optimality gap [L, U] should not quote 330 as proved.
+
+**Resolutions (both open).** (A) Find a correct per-card argument charging a quantity that
+is simultaneously ≥ r_min per card and ≤ cap per action — e.g. a mass/spreading potential
+using the deck conservation `Σ_c μ_{c,j}(x) = 1`, or a touching-weighted double count where
+each touch is charged by the support growth it produces. (B) Construct a legal schedule
+achieving TV ≤ ε with expected participation < r_min for some card (refuting the bound),
+which would lower L. Neither is done yet.
+
+**Status.** This does NOT change the certified intervals quoted in addendum 11 (they are
+unchanged as *records*), but it flags that the L=330/6713/10 entries lack a complete proof.
+The goal remains NOT COMPLETE; the optimality gap at N=500 is [330 (unproved join),
+230496] / [330 (unproved join), 190476] pending resolution. Operator raised.
