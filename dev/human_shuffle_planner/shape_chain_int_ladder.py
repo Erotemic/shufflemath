@@ -65,7 +65,8 @@ observation to theorem-candidate:
           M_k P_k = P_k M_{k-1}          EXACTLY over Q,
 
       verified at k = 4..7 (headline table) and k = 4..6 at p=5/s=50/m=10 and
-      p=4/s=20/m=5, with rank P_k = p(k-1) (injective) at every tested level.
+      p=4/s=20/m=5, with rank P_k = p(k-1) (injective) at every tested level
+      -- and for ALL k, by the 2026-12-22 dominance-maximality proof (STATUS).
 
       MECHANISM (proof sketch): each block's destination-count law is the
       multivariate hypergeometric (sampling without replacement).  Removing a
@@ -88,13 +89,21 @@ observation to theorem-candidate:
       and rho_k (the review's W_k-quotient rate) is the top-modulus root of
       R_k.
 
-      OPEN: (1) combinatorial proof that rank P_k = p(k-1) for ALL k (verified
-      at p(k-1) = 3, 5, 7, 11); (2) writing the hypergeometric exchangeability
-      argument as a formal proof (Lean target: the intertwining identity from
-      the multivariate-hypergeometric marginal property); (3) the C_k growth
-      question of (A), which the mechanism reframes: rho_k lives in the
-      quotient M_k/im P_k, the "new card" sector -- the cumulant/Schur argument
-      should target that quotient directly.
+      STATUS (2026-12-22): (1) CLOSED -- rank P_k = p(k-1) for ALL k is
+      PROVED: the dominance lemma (mu' = sort((mu + e_1) - e_a) strictly
+      dominates mu: S_1 gains exactly 1, S_j >= for j >= 2, since the row-1
+      surplus offsets the -1 from row a) plus a dominance-maximality argument
+      on a hypothetical kernel vector.  Full proof + verification:
+      docs/planning/proof-strategies/2026-12-22-removal-kernel-full-rank.md
+      (2040 dominance pairs to n=14; pure table-independent rank k=2..13).
+      The ladder theorem's injectivity leg is now a theorem; only the
+      intertwining leg remains empirical.  Still OPEN: (2) writing the
+      hypergeometric exchangeability argument as a formal proof (Lean target:
+      the intertwining identity from the multivariate-hypergeometric marginal
+      property); (3) the C_k growth question of (A), which the mechanism
+      reframes: rho_k lives in the quotient M_k/im P_k -- now known to have
+      dimension exactly p(k) - p(k-1) at every level -- the "new card" sector;
+      the cumulant/Schur argument should target that quotient directly.
 
 Usage:
     python3 dev/human_shuffle_planner/shape_chain_int_ladder.py          # fast

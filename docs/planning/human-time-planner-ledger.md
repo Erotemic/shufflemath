@@ -3264,3 +3264,63 @@ flight); (2) (2,8) k=6 spectrum (in flight); (3) A2 cluster-regime structural
 proof of ρ_k ≤ (c/√s)^k; (4) B1 Lean formalization; (5) discharge `hfix`
 (pile-level GSR stationarity) + cut/slice-uniformity for the full residual leg;
 (6) B2 rate lower bound.
+
+## 2026-12-22 (addendum 7) — Ladder mechanism leg 2 CLOSED: rank P_k = p(k−1) PROVED for all k (dominance lemma + maximality argument). Pure table-independent rank pinned k=2..13; dominance lemma pinned to n=14 (2040 pairs). The ladder theorem's injectivity leg is now a theorem — only the intertwining formalization (Lean, open item 2) remains; the growth-law quotient (open item 3) is now known to have dimension exactly p(k)−p(k−1) at every level
+
+**What landed.** Complete proof in
+`docs/planning/proof-strategies/2026-12-22-removal-kernel-full-rank.md`,
+closing open item (1) of the ladder mechanism
+(`dev/human_shuffle_planner/shape_chain_int_ladder.py`):
+
+- **Dominance lemma.** For any partition μ and λ = μ + e₁ (a box added to row
+  1), every one-box removal μ′ = sort(λ − e_a), a ≥ 2, satisfies
+  S₁(μ′) = S₁(μ) + 1 and S_j(μ′) ≥ S_j(μ) for all j: the row-1 surplus offsets
+  the −1 from row a in every partial sum (case split: entry reduced-and-kept
+  vs entry-dropped-when-1; the dropped-1 case loses at most 1, compensated by
+  the next entry ≥ 1 or absorbed in the total). Hence μ′ strictly dominates μ.
+- **Maximality argument.** A hypothetical nonzero kernel vector x of P_k has a
+  dominance-maximal support shape μ*; the row λ* = μ* + e₁ has μ* in its
+  support (removing the row-1 box, coefficient ≥ (μ*₁+1)/k > 0) and every
+  other support shape strictly dominates μ*, hence carries x = 0; the single
+  surviving term forces x_{μ*} = 0, a contradiction. So rank P_k = p(k−1) for
+  ALL k — table-independent, no computation in the proof itself.
+
+**Verification extended to match** (`tests/test_shape_chain_int_ladder.py`):
+new `TestPureRankAllPartitions` pins the pure-combinatorial rank over ALL
+partitions for k=2..13 using the production `removal_kernel` (previous pin:
+k=4..7 through the table-dependent kernel), plus the row-support maximality
+ingredient per (k, μ) for k=2..10; `TestDominanceClaim` gains
+`test_dominance_holds_all_partitions_upto_14` pinning 2040 (μ*, a) pairs with
+the strengthened partial-sum statements (previous pin: 399 pairs to n=10).
+The mechanism docstring's OPEN list is replaced by the STATUS block.
+
+**Why it matters.** The ladder theorem (χ_{k−1} | χ_k over ℚ,
+spec(M_k) = spec(M_{k−1}) ⊎ roots(R_k), ρ_k = top-modulus root of R_k) was
+conditional on the numerically verified rank at k=4..7. Its injectivity leg is
+now a theorem for all k; the only remaining gap is the formal proof of the
+intertwining `M_k P_k = P_k M_{k−1}` itself (open item 2, Lean target — the
+hypergeometric exchangeability marginal property). Consequences now exact at
+every level: `im P_k` has dimension exactly p(k−1); the genuinely-new factor
+R_k has degree exactly p(k) − p(k−1) (2, 2, 4, 4, 7, 8, 12, 14, … for
+k = 4, 5, …, 11); and the "new card" quotient ℚ^{p(k)}/im P_k on which the
+growth-law argument (open item 3) must operate has dimension exactly
+p(k) − p(k−1) — nondegenerate at every level.
+
+**Impact on the U route.** No certified interval moves — structural A2 work.
+It strengthens the chain leg `(n−1)γ^R` machinery by removing the rank
+conditionality and fixing the quotient degrees the c_k/ρ_k growth law must
+explain (the ledger's standing instruction: "the growth law needs a proof, not
+more points"). The Q₁₄ build (in flight) and the (2,8) k=6 spectrum (in
+flight) remain the pending data points.
+
+**Status: NOT COMPLETE.** Certified intervals unchanged: N=500 ε=1/1000
+[330, 230496] s ≈ 698x; ε=1/100 [330, 190476] s ≈ 577x; N=1000 [1260,
+1705276] s / [1260, 1417156] s; N=503 cap=47 (size_dependent) [6713/10,
+425616.48] s / [6713/10, 514248.813] s; N=99 [33, 482] / [33, 296]; N=52
+[15, 269] / [15, 434]; N=100 [33, 305] / [33, 482]; N=6 [9, 24] / [9, 33];
+N≤4 OPTIMAL. Next: (1) Q₁₄/Q₁₅ builds to discriminate c_k convergence (in
+flight); (2) (2,8) k=6 spectrum (in flight); (3) A2 growth law on the now
+well-defined new-card quotient (cumulant/Schur argument); (4) Lean
+formalization of the intertwining (open item 2); (5) B1 Lean formalization;
+(6) discharge `hfix` (pile-level GSR stationarity) + cut/slice-uniformity for
+the full residual leg; (7) B2 rate lower bound.

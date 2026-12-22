@@ -6,7 +6,11 @@ Pins the two exact structural results:
       Fraction F-L on cheap degrees -- the k>=9 wall-breaker;
   (B) the combinatorial random-card-REMOVAL kernel P_k satisfies the
       intertwining identity  M_k P_k = P_k M_{k-1}  exactly over Q, with
-      P_k injective (rank p(k-1)), at the headline table and a second table.
+      P_k injective (rank p(k-1)), at the headline table and a second table;
+  (C) the table-independent pure-combinatorial rank rank P_k = p(k-1) over
+      ALL partitions for k=2..13 -- the injectivity leg of the ladder
+      theorem, PROVED 2026-12-22:
+      docs/planning/proof-strategies/2026-12-22-removal-kernel-full-rank.md.
 
 Run: python3 -m unittest discover -s tests
 """
@@ -124,11 +128,12 @@ class TestRemovalKernel(unittest.TestCase):
 class TestDominanceClaim(unittest.TestCase):
     """Leg 2 (injectivity) combinatorial crux: for lambda = mu* + a ROW-1 box,
     every one-box removal mu' = lambda - e_a (a >= 2) satisfies mu' dominates
-    mu* strictly in Young dominance.  Verified for ALL partitions up to n=10
-    (399 (mu*, a) pairs), which is the empirical face of the proof: the row-1
-    surplus persists through the partial sums until the run of rows equal to
-    mu_a is exhausted, then cancels; strict at j=1 since mu'_1 = mu*_1 + 1.
-    Pure partition arithmetic -- no matrices."""
+    mu* strictly in Young dominance.  PROVED 2026-12-22 (full proof in
+    docs/planning/proof-strategies/2026-12-22-removal-kernel-full-rank.md):
+    S_1(mu') = S_1(mu*) + 1 and S_j(mu') >= S_j(mu*) for j >= 2, because the
+    row-1 surplus offsets the -1 from row a in every partial sum.  Verified
+    for ALL partitions up to n=14 (2040 (mu*, a) pairs); the original n=10 /
+    399-pair pin is kept below.  Pure partition arithmetic -- no matrices."""
 
     @staticmethod
     def _partitions(n):
@@ -182,6 +187,76 @@ class TestDominanceClaim(unittest.TestCase):
                 strict = any(sum(mu_prime[:j]) > sum(mu[:j])
                              for j in range(1, max(len(mu_prime), len(mu)) + 1))
                 self.assertTrue(strict, f"not strict: {mu} -> {mu_prime}")
+
+    def test_dominance_holds_all_partitions_upto_14(self):
+        # Extended scope pinning the 2026-12-22 proof's verification: every
+        # (mu*, a) pair for all partitions up to n=14 (2040 pairs), with the
+        # strengthened partial-sum statements the proof uses:
+        # S_1(mu') = S_1(mu*) + 1 (strict at j=1) and S_j(mu') >= S_j(mu*).
+        checked = 0
+        for n in range(1, 15):
+            for mu in self._partitions(n):
+                lam = (mu[0] + 1,) + mu[1:]  # row-1 box added
+                for a in range(1, len(mu)):  # removal from row a >= 2
+                    parts = [lam[i] for i in range(len(lam)) if i != a]
+                    if lam[a] - 1 >= 1:
+                        parts.append(lam[a] - 1)
+                    mu_prime = tuple(sorted(parts, reverse=True))
+                    self.assertTrue(
+                        self._dominates(mu_prime, mu),
+                        f"mu'={mu_prime} does not dominate mu*={mu}")
+                    self.assertNotEqual(mu_prime, mu)
+                    self.assertEqual(sum(mu_prime[:1]), sum(mu[:1]) + 1)
+                    for j in range(1, max(len(mu_prime), len(mu)) + 1):
+                        self.assertGreaterEqual(sum(mu_prime[:j]),
+                                                sum(mu[:j]))
+                    checked += 1
+        self.assertEqual(checked, 2040)  # pins the verified scope
+
+
+class TestPureRankAllPartitions(unittest.TestCase):
+    """Table-independent rank P_k = p(k-1) over ALL partitions of k and k-1.
+
+    The rank claim was previously pinned only through the table-dependent
+    kernel at k=4..7.  Here the production removal_kernel is fed the complete
+    partition sets, so nothing depends on the overlap table: rank P_k =
+    p(k-1) for k=2..13, matching the PROVED theorem
+    (docs/planning/proof-strategies/2026-12-22-removal-kernel-full-rank.md).
+    """
+
+    def test_pure_rank_k2_to_13(self):
+        parts = TestDominanceClaim._partitions
+        for k in range(2, 14):
+            sh_k = sorted(parts(k))
+            sh_km1 = sorted(parts(k - 1))
+            P = SIL.removal_kernel(sh_k, sh_km1, k)
+            self.assertEqual(SIL.mat_rank(P), len(sh_km1),
+                             f"pure rank fails at k={k}")
+
+    def test_row1_box_support_strict_dominance(self):
+        # The maximality-argument ingredient, per (k, mu): the row-1-box shape
+        # lam = mu + e_1 has mu in its removal support, and every OTHER
+        # support shape strictly dominates mu -- so a dominance-maximal
+        # support element of a hypothetical kernel vector isolates its own
+        # coefficient and forces it to vanish.
+        parts = TestDominanceClaim._partitions
+        dom = TestDominanceClaim._dominates
+        for k in range(2, 11):
+            sh_k = set(parts(k))
+            for mu in parts(k - 1):
+                lam = (mu[0] + 1,) + mu[1:]
+                self.assertIn(lam, sh_k)
+                supp = set()
+                for a in range(len(lam)):
+                    p = [x for i, x in enumerate(lam) if i != a]
+                    if lam[a] - 1 >= 1:
+                        p.append(lam[a] - 1)
+                    supp.add(tuple(sorted(p, reverse=True)))
+                self.assertIn(mu, supp)
+                for mp in supp:
+                    if mp != mu:
+                        self.assertTrue(dom(mp, mu), f"{lam} -> {mp} vs {mu}")
+                        self.assertLess(sum(mu[:1]), sum(mp[:1]))
 
 
 class TestRigorousRoots(unittest.TestCase):
