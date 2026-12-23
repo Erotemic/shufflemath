@@ -5110,3 +5110,85 @@ NOT COMPLETE.  Intervals unchanged: N=500 [228, 5041] ≈22.1× (ε=1/1000),
 [228, 3528] (ε=1/100); N=1000 [513, 24556] ≈47.9×; N=503 cap47 [921/2, 10231.7];
 N=200 [78, 1188]; N=99 [33, 482]; N=52 [15, 434]; N=100 [33, 482].
 Next step: pivot to gap-moving work (trace-certificate layer 3 for U, or B2 for L).
+## Addendum 35 — 2026-12-23: Lean increment 2b-step-4 COMPLETE: membership constancy + deck-level start-independence PROVED (addendum 34 steps 3-5 landed)
+
+### What landed (`Shufflemath/FiniteDeck/TwoPileIdealLeg.lean`, StartIndependence section)
+
+Seven new declarations, all compiled (module + aggregator exit 0):
+
+1. `deckRelabelEquiv (σ : Perm (Fin N)) : Deck N ≃ Deck N` — left-composition
+   `τ(d) = d.trans σ` (so `τ(d)(p) = σ (d p)`), inverse `d ↦ d.trans σ⁻¹`,
+   proved by the `Equiv.trans_assoc / self_trans_symm / symm_trans_self /
+   trans_refl` rewriting pattern copied from `MixedAllStart.deckTransRight`
+   (no pointwise `ext` needed).  Plus `@[simp] deckRelabelEquiv_toFun`.
+2. `membership_comp_deckRelabel : (fun d => membershipPermEquiv σ (membership d))
+   = fun d => membership (τ d)` — both underlying card sets are
+   `leftPositions.image (σ ∘ d)` via `Finset.image_image` + `rfl`.
+3. `twoPile_marginalLaw_perm_invariant : (marginalLaw (membership …)).map
+   (membershipPermEquiv σ) = marginalLaw (membership …)` — Route B exactly as
+   addendum 34 §3 sketched: `marginalLaw_eq_uniform_pushforward`
+   (ArbitraryPileLift.lean:243) → `Convexity.StdSimplex.map_map` →
+   `membership_comp_deckRelabel` → reversed `map_map` (explicit args) →
+   `GSR.map_bijective_uniformDist (deckRelabelEquiv σ)` → rfl.  Needs
+   `public import Shufflemath.FiniteDeck.ArbitraryPileLift` (cycle-free) and
+   `classical` for `DecidableEq (Deck N)`.
+4. `membershipPerm_transitive : ∀ S1 S2 : Membership N m, ∃ σ,
+   membershipPermEquiv N m σ S2 = S1` — **NOT hand-built**: Mathlib has
+   `Equiv.Perm.exists_map_finset_eq` (Logic/Equiv/Fintype.lean:165, "any two
+   same-cardinality finsets are related by a permutation"), restated at the
+   membership subtype via `Subtype.ext` + `membershipPermEquiv_toFun_val` +
+   the `Finset.map σ.toEmbedding` ↔ `Finset.image σ` bridge
+   (`mem_image`/`mem_map`, `σ.toEmbedding a` defeq `σ a`).  Addendum 34 §4's
+   "no Mathlib lemma found / must be built by hand" is superseded.
+5. `twoPileChain_run_marginal_const : ∀ j S1 S2, tv (run K (j+1) (pointMass S1))
+   (marginalLaw membership) = tv (run K (j+1) (pointMass S2)) (marginalLaw
+   membership)` — transitivity gives `σ•S2 = S1`; `twoPileExchangeKernel_run_perm`
+   turns the S1-start into the σ-pushforward of the S2-start; the marginal law is
+   σ-invariant; `Dist.tv_map_eq_injective` (TotalVariation.lean:437 — NOT the
+   unreachable `tv_bijective_invariance` of addendum 34 §5) cancels the
+   injective pushforward on both sides.
+6. `twoPileChain_run_deck_start_independence : ∀ j d1 d2, tv (run E (j+1)
+   (pointMass d1)) (uniformDist (Deck N)) = tv (run E (j+1) (pointMass d2))
+   (uniformDist (Deck N))` — `twoPileChain_run_unroll_tv` on both sides +
+   membership constancy.  **This is the deck-level start-independence the module
+   docstring had marked "not established here"; the docstring is updated.**
+
+### What this means for the general two-pile theorem
+
+The last structural piece named in addendum 33 ("The claim is correct; constancy
+is the only missing piece") is now machine-checked: the ideal-leg chain's TV to
+uniform from a point-mass deck start is independent of the start deck, for every
+`(N, m, k, X)` two-pile row.  The U-side bridge from arbitrary deck starts to the
+segregated-start certified scalar `exchangeChainTV` no longer needs a
+noise-invariance (PAK) argument.  Remaining for the family theorem: the scalar
+routing through `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV` +
+telescope assembly, and the A4 riffle-convention bridge.
+
+### Elaboration lessons (for the record)
+
+- `Convexity.StdSimplex.map_map`'s RHS is the **lambda form**
+  `f.map (fun x ↦ g₂ (g₁ x))`, not `f.map (g₂ ∘ g₁)`.  A `∘`-shaped composition
+  lemma does not rewrite through it; state composition lemmas in lambda form
+  (as `membership_comp_deckRelabel` now is) or pass `map_map` explicit args when
+  reversing it.
+- `rw`'s automatic trailing `rfl` runs at **reducible** transparency: a goal
+  closing only by `Equiv.trans`/`Function.comp` unfolding (regular defs) needs an
+  explicit `rfl` tactic after the rewrite.
+
+### Verification
+
+`lake build Shufflemath.FiniteDeck.TwoPileIdealLeg` → exit 0;
+`lake build Shufflemath` → exit 0; `./dev/verify_next_phase.sh` gate (full run).
+
+### Status
+
+NOT COMPLETE.  Intervals unchanged (constancy machine-checks the U-side bridge;
+the certified intervals already reflect it numerically): N=500 [228, 5041] ≈22.1×
+(ε=1/1000), [228, 3528] (ε=1/100); N=1000 [513, 24556] ≈47.9×, [513, 19744];
+N=503 cap47 [921/2, 10231.7], [921/2, 7305.2]; N=200 [78, 1188], [75, 984];
+N=99 [33, 482], [33, 296]; N=52 [15, 434], [15, 269]; N=100 [33, 482],
+[33, 305]; N=6 [9, 24], [9, 33]; N≤4 OPTIMAL.
+Next step: trace-certificate layer 3 (W_k conditional expectation, C(N,k)
+multiplicity, hook-length tail) for U-side tightening, or the scalar routing +
+telescope assembly for the family theorem; B2 for L remains stall-blocked on
+rigorous cut/route charging.

@@ -12,6 +12,7 @@ public import Shufflemath.FiniteDeck.A3KernelLaw
 public import Shufflemath.PhysicalExchangeReduction
 public import Shufflemath.FiniteDeck.TwoPile
 public import Shufflemath.FiniteDeck.SignedPairEigenfunction
+public import Shufflemath.FiniteDeck.ArbitraryPileLift
 public import Mathlib.Tactic
 
 @[expose] public section
@@ -57,11 +58,18 @@ pushforward from an *arbitrary* start law `mu` with `run E (n+1)`.  Turning this
 into the headline bound `TV ≤ exchangeChainTV N m k X + (X+1)·telescope` is
 increment 2b-step-3b/4: it must route `run E (n+1) (pointMass d)` through the
 certified bridge `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV` (whose
-start is the *segregated* deck, not an arbitrary `d`) and then add the phase
-telescope budget.  That start-independence step is **not** established here — the
-ideal-leg kernel `E = D ; K ; L` is not a permutation-action kernel, so the 99
-noise-invariance argument (`L = PAK`) does not transfer verbatim.  This module
-delivers the structural collapse; the scalar TV assembly is the next increment.
+start is the *segregated* deck) and then add the phase telescope budget.  The
+start-independence obstruction named in earlier drafts is resolved in the
+`StartIndependence` section: `twoPileChain_run_unroll_tv` unrolls the deck
+chain `E = D ; K ; L` to the membership chain, `twoPileExchangeKernel_run_perm`
+gives run equivariance under card relabelling,
+`twoPile_marginalLaw_perm_invariant` shows the membership marginal law is
+invariant under the same relabelling, `membershipPerm_transitive` gives
+transitivity of the relabelling action on size-`m` card sets (via
+`Equiv.Perm.exists_map_finset_eq`), and `twoPileChain_run_deck_start_independence`
+concludes that the deck-level TV to uniform is the same from **every** point-mass
+start.  The scalar routing through the certified bridge and the telescope
+assembly remain the next increment.
 -/
 
 section TwoPileIdealLeg
@@ -1260,6 +1268,132 @@ theorem twoPileExchangeKernel_run_perm (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < 
         exact twoPileExchangeKernel_perm_row_equivariant hm0 hmn hkpos hk0 hk1 σ T
       rw [hfun, ← twoPile_apply_map_perm hm0 hmn hkpos hk0 hk1 σ]
       conv_lhs => rw [← FiniteKernel.run_succ]
+
+/-- **Deck relabelling as a deck equivalence.**  Left-composition by the card
+permutation `σ`: `τ(d)(p) = σ (d p)`, i.e. `τ d = d.trans σ`, with inverse
+`d ↦ d.trans σ⁻¹`.  This is the deck-level form of the card-relabeling action
+that realises `membershipPermEquiv` on memberships: relabelling a deck's cards
+and then reading its left pile is the same as reading the left pile and then
+relabeling it (`membership_comp_deckRelabel`). -/
+noncomputable def deckRelabelEquiv (σ : Equiv.Perm (Fin N)) : Deck N ≃ Deck N where
+  toFun d := d.trans σ
+  invFun d := d.trans σ.symm
+  left_inv d := by
+    show Equiv.trans (Equiv.trans d σ) σ.symm = d
+    rw [Equiv.trans_assoc, Equiv.self_trans_symm, Equiv.trans_refl]
+  right_inv d := by
+    show Equiv.trans (Equiv.trans d σ.symm) σ = d
+    rw [Equiv.trans_assoc, Equiv.symm_trans_self, Equiv.trans_refl]
+
+@[simp] theorem deckRelabelEquiv_toFun (σ : Equiv.Perm (Fin N)) (d : Deck N) :
+    (deckRelabelEquiv σ) d = d.trans σ := rfl
+
+/-- **Card relabelling commutes with the membership read-out.**
+`membershipPermEquiv σ ∘ membership = membership ∘ deckRelabelEquiv σ`: the left
+cards of `τ d = d.trans σ` are the `σ`-images of the left cards of `d`, so both
+underlying card sets are `leftPositions.image (σ ∘ d)` by `Finset.image_image`. -/
+theorem membership_comp_deckRelabel (hm : m ≤ N) (σ : Equiv.Perm (Fin N)) :
+    (fun d => membershipPermEquiv N m σ (membership N m hm d))
+      = fun d => membership N m hm (deckRelabelEquiv σ d) := by
+  funext d
+  apply Subtype.ext
+  simp only [membershipPermEquiv_toFun_val, membership, leftCards, deckRelabelEquiv_toFun]
+  rw [Finset.image_image]
+  rfl
+
+/-- **The membership marginal law is invariant under card relabelling.**
+`marginalLaw (membership …)` is the uniform pushforward of the deck law
+(`marginalLaw_eq_uniform_pushforward`); deck relabelling `τ = deckRelabelEquiv σ`
+preserves the uniform deck law (`GSR.map_bijective_uniformDist`); and the
+relabeling commutes with the membership read-out
+(`membership_comp_deckRelabel`), so the two pushforwards agree. -/
+theorem twoPile_marginalLaw_perm_invariant (hm : m ≤ N) (σ : Equiv.Perm (Fin N)) :
+    (FiberDisintegration.marginalLaw (membership N m hm)).map
+        (membershipPermEquiv N m σ) =
+      FiberDisintegration.marginalLaw (membership N m hm) := by
+  classical
+  rw [marginalLaw_eq_uniform_pushforward, Convexity.StdSimplex.map_map,
+    membership_comp_deckRelabel hm,
+    ← Convexity.StdSimplex.map_map (GSR.uniformDist (Deck N))
+      (deckRelabelEquiv σ : Deck N → Deck N) (membership N m hm),
+    GSR.map_bijective_uniformDist (deckRelabelEquiv σ)]
+
+/-- **Transitivity of the card-relabeling action on memberships.**  Any two
+size-`m` card sets are related by a card permutation: for `S1 S2 : Membership N m`
+there is `σ` with `σ • S2 = S1`.  This is Mathlib's
+`Equiv.Perm.exists_map_finset_eq` (same-cardinality finsets are related by a
+permutation), restated at the membership subtype. -/
+theorem membershipPerm_transitive (S1 S2 : Membership N m) :
+    ∃ σ : Equiv.Perm (Fin N), membershipPermEquiv N m σ S2 = S1 := by
+  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq S2.1 S1.1 (by rw [S2.2, S1.2])
+  refine ⟨σ, Subtype.ext ?_⟩
+  rw [membershipPermEquiv_toFun_val]
+  have hmap : S2.1.image σ = S2.1.map σ.toEmbedding := by
+    ext x
+    constructor
+    · intro hx
+      obtain ⟨a, ha, hab⟩ := Finset.mem_image.mp hx
+      exact Finset.mem_map.mpr ⟨a, ha, hab⟩
+    · intro hx
+      obtain ⟨a, ha, hab⟩ := Finset.mem_map.mp hx
+      exact Finset.mem_image.mpr ⟨a, ha, hab⟩
+  rw [hmap, hσ]
+
+/-- **The exchange-chain membership TV is constant over starting memberships.**
+For every step count `j + 1` and any two size-`m` memberships `S1`, `S2`,
+
+`TV(run K (j+1) (pointMass S1) → marginalLaw) = TV(run K (j+1) (pointMass S2) → marginalLaw)`.
+
+Transitivity of the relabelling action (`membershipPerm_transitive`) supplies `σ`
+with `σ•S2 = S1`; run equivariance (`twoPileExchangeKernel_run_perm`) turns the
+`S1`-start into the pushforward of the `S2`-start; the marginal law is invariant
+under the same relabelling (`twoPile_marginalLaw_perm_invariant`); and
+`Dist.tv_map_eq_injective` cancels the injective pushforward on both sides. -/
+theorem twoPileChain_run_marginal_const (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (j : Nat) (S1 S2 : Membership N m) :
+    Dist.tv
+      (FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass S1))
+      (FiberDisintegration.marginalLaw (membership N m (Nat.le_of_lt hmn))) =
+    Dist.tv
+      (FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass S2))
+      (FiberDisintegration.marginalLaw (membership N m (Nat.le_of_lt hmn))) := by
+  classical
+  obtain ⟨σ, hσ⟩ := membershipPerm_transitive S1 S2
+  have hrun : FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass S1) =
+      (FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass S2)).map (membershipPermEquiv N m σ) := by
+    rw [← hσ]
+    exact twoPileExchangeKernel_run_perm hm0 hmn hkpos hk0 hk1 σ S2 (j + 1)
+  have hinvar : (FiberDisintegration.marginalLaw (membership N m (Nat.le_of_lt hmn))).map
+        (membershipPermEquiv N m σ) =
+      FiberDisintegration.marginalLaw (membership N m (Nat.le_of_lt hmn)) :=
+    twoPile_marginalLaw_perm_invariant (Nat.le_of_lt hmn) σ
+  rw [hrun]
+  conv_lhs => rw [← hinvar]
+  exact Dist.tv_map_eq_injective _ _ _ (membershipPermEquiv N m σ).injective
+
+/-- **Deck-level start-independence of the ideal-leg chain.**  The TV of the
+`j+1`-step ideal-leg chain `E = D ; K ; L` from a point-mass deck start to the
+uniform deck law does not depend on the start deck: unroll to the membership
+level (`twoPileChain_run_unroll_tv`) and apply membership constancy
+(`twoPileChain_run_marginal_const`). -/
+theorem twoPileChain_run_deck_start_independence (hm0 : 0 < m) (hmn : m < N)
+    (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (j : Nat) (d1 d2 : Deck N) :
+    Dist.tv
+      (FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass d1))
+      (GSR.uniformDist (Deck N)) =
+    Dist.tv
+      (FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass d2))
+      (GSR.uniformDist (Deck N)) := by
+  rw [twoPileChain_run_unroll_tv hm0 hmn hkpos hk0 hk1 j d1,
+    twoPileChain_run_unroll_tv hm0 hmn hkpos hk0 hk1 j d2]
+  exact twoPileChain_run_marginal_const hm0 hmn hkpos hk0 hk1 j
+    (membership N m (Nat.le_of_lt hmn) d1) (membership N m (Nat.le_of_lt hmn) d2)
 
 end StartIndependence
 
