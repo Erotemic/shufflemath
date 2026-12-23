@@ -949,4 +949,364 @@ theorem rowEvent_iff (w : Fin s → Bool) (g : Fin (s - 1)) :
         rw [ite_eq_left hwiti]
         omega
 
+/-! ### Row count, part 2: the FF fiber bijection
+
+The per-cut `FF` count splits each fiber by its L-symbol set: a word with an
+`FF` witness `i` (L-symbols at `i` and `i+1`, exactly `g` L-symbols before
+`i`) and `cutOf = c` is determined by the pair `(S, T)` of its g L-symbols
+before `i` and its `c-g-2` L-symbols in the tail `[i+2, s)`.  This increment
+builds the reconstruction map `ffWord` and the fiber count
+`C(k,g) · C(s-k-2, c-g-2)`. -/
+
+/-- L-symbol decomposition at a fixed L-position pair: if `w i = w j = false`
+and `j = i+1`, then the L-symbols are the `lCount i` before `i`, plus `i` and
+`j` themselves, plus the tail L-symbols at or after `i+2`. -/
+lemma cutOf_eq_lCount_add_two_add_tail (w : Fin s → Bool) {i j : Fin s}
+    (hij : (j : Nat) = (i : Nat) + 1) (hwi : w i = false) (hwj : w j = false) :
+    cutOf s w = lCount s w i + 2 +
+      (univ.filter (fun m : Fin s => ¬ w m = true ∧ (i : Nat) + 2 ≤ (m : Nat))).card := by
+  set A := univ.filter (fun m : Fin s => ¬ w m = true ∧ (m : Nat) < (i : Nat)) with hA
+  set B := univ.filter (fun m : Fin s => ¬ w m = true ∧ (i : Nat) + 2 ≤ (m : Nat)) with hB
+  have hwi' : ¬ w i = true := not_eq_true_of_eq_false hwi
+  have hwj' : ¬ w j = true := not_eq_true_of_eq_false hwj
+  have hunion : A ∪ {i} ∪ {j} ∪ B = univ.filter (fun m : Fin s => ¬ w m = true) := by
+    ext m
+    simp only [mem_union, mem_singleton, mem_filter, mem_univ, true_and, hA, hB]
+    constructor
+    · rintro (((h1 | h2) | h3) | h4)
+      · exact h1.1
+      · rw [h2]; exact hwi'
+      · rw [h3]; exact hwj'
+      · exact h4.1
+    · intro hm
+      by_cases hmi : (m : Nat) < (i : Nat)
+      · exact Or.inl (Or.inl (Or.inl ⟨hm, hmi⟩))
+      · by_cases hmj : (m : Nat) = (i : Nat)
+        · exact Or.inl (Or.inl (Or.inr (Fin.ext hmj)))
+        · by_cases hmt : (i : Nat) + 2 ≤ (m : Nat)
+          · exact Or.inr ⟨hm, hmt⟩
+          · have hjm : (m : Nat) = (j : Nat) := by omega
+            exact Or.inl (Or.inr (Fin.ext hjm))
+  have h1 : Disjoint A ({i} : Finset (Fin s)) := by
+    rw [disjoint_left]; intro m hm hmi
+    simp only [mem_singleton] at hmi
+    have hmi' : (m : Nat) = (i : Nat) := congrArg Fin.val hmi
+    simp only [mem_filter, mem_univ, true_and, hA] at hm
+    omega
+  have h2 : Disjoint A ({j} : Finset (Fin s)) := by
+    rw [disjoint_left]; intro m hm hjm
+    simp only [mem_singleton] at hjm
+    have hjm' : (m : Nat) = (j : Nat) := congrArg Fin.val hjm
+    simp only [mem_filter, mem_univ, true_and, hA] at hm
+    omega
+  have h3 : Disjoint A B := by
+    rw [disjoint_left]; intro m hm hb
+    simp only [mem_filter, mem_univ, true_and, hA, hB] at hm hb
+    omega
+  have h4 : Disjoint ({i} : Finset (Fin s)) ({j} : Finset (Fin s)) := by
+    rw [disjoint_left]; intro m hmi hjm
+    simp only [mem_singleton] at hmi hjm
+    have h1' : (m : Nat) = (i : Nat) := congrArg Fin.val hmi
+    have h2' : (m : Nat) = (j : Nat) := congrArg Fin.val hjm
+    omega
+  have h5 : Disjoint ({i} : Finset (Fin s)) B := by
+    rw [disjoint_left]; intro m hmi hb
+    simp only [mem_singleton] at hmi
+    have hmi' : (m : Nat) = (i : Nat) := congrArg Fin.val hmi
+    simp only [mem_filter, mem_univ, true_and, hB] at hb
+    omega
+  have h6 : Disjoint ({j} : Finset (Fin s)) B := by
+    rw [disjoint_left]; intro m hjm hb
+    simp only [mem_singleton] at hjm
+    have hjm' : (m : Nat) = (j : Nat) := congrArg Fin.val hjm
+    simp only [mem_filter, mem_univ, true_and, hB] at hb
+    omega
+  have h12 : Disjoint (A ∪ {i}) ({j} : Finset (Fin s)) := by
+    rw [Finset.disjoint_union_left]
+    exact ⟨h2, h4⟩
+  have h123 : Disjoint (A ∪ {i} ∪ {j}) B := by
+    rw [Finset.disjoint_union_left]
+    exact ⟨Finset.disjoint_union_left.mpr ⟨h3, h5⟩, h6⟩
+  have hAl : A.card = lCount s w i := rfl
+  have hBl : B.card = (univ.filter (fun m : Fin s => ¬ w m = true ∧ (i : Nat) + 2 ≤ (m : Nat))).card := rfl
+  calc cutOf s w
+      = (univ.filter (fun m : Fin s => ¬ w m = true)).card := rfl
+    _ = (A ∪ {i} ∪ {j} ∪ B).card := by rw [← hunion]
+    _ = ((A ∪ {i} ∪ {j}) ∪ B).card := by rw [Finset.union_assoc]
+    _ = (A ∪ {i} ∪ {j}).card + B.card := card_union_of_disjoint h123
+    _ = (A ∪ {i}).card + ({j} : Finset (Fin s)).card + B.card := by
+        rw [card_union_of_disjoint h12]
+    _ = A.card + ({i} : Finset (Fin s)).card + ({j} : Finset (Fin s)).card + B.card := by
+        rw [card_union_of_disjoint h1]
+    _ = lCount s w i + 1 + 1 +
+        (univ.filter (fun m : Fin s => ¬ w m = true ∧ (i : Nat) + 2 ≤ (m : Nat))).card := by
+        simp only [card_singleton, hAl, hBl]
+    _ = lCount s w i + 2 +
+        (univ.filter (fun m : Fin s => ¬ w m = true ∧ (i : Nat) + 2 ≤ (m : Nat))).card := by
+        omega
+
+/-- Reconstruct a word from its L-symbol data: `ffWord i j S T` has L-symbol
+set exactly `S ∪ {i} ∪ {j} ∪ T` (R-symbols everywhere else). -/
+def ffWord (i j : Fin s) (S T : Finset (Fin s)) : Fin s → Bool :=
+  fun m => decide (¬ (m ∈ S ∨ m = i ∨ m = j ∨ m ∈ T))
+
+lemma ffWord_not_eq_true (i j : Fin s) (S T : Finset (Fin s)) (m : Fin s) :
+    (¬ ffWord s i j S T m = true) ↔ (m ∈ S ∨ m = i ∨ m = j ∨ m ∈ T) := by
+  constructor
+  · intro h
+    by_contra hd
+    have hf : ffWord s i j S T m = true := decide_eq_true hd
+    exact h hf
+  · intro hd
+    have hf : ffWord s i j S T m = false := decide_eq_false (not_not.mpr hd)
+    rw [hf]
+    simp
+
+/-- **FF fiber bijection (image = fiber).**  For `j = i+1` and `g+2 ≤ c`, the
+reconstruction map `ffWord i j` maps the pairs `(S, T)` — a `g`-subset `S` of
+the prefix `[0, i)` and a `(c-g-2)`-subset `T` of the tail `[i+2, s)` — onto
+exactly the words with `cutOf = c`, L-symbols at `i` and `j`, and exactly `g`
+L-symbols before `i`. -/
+lemma ffWord_image_eq_filter (g c : Nat) {i j : Fin s} (hij : (j : Nat) = (i : Nat) + 1)
+    (hc : g + 2 ≤ c) :
+    Finset.image (fun p : Finset (Fin s) × Finset (Fin s) => ffWord s i j p.1 p.2)
+      (Finset.powersetCard g (Finset.Iio i)
+        ×ˢ Finset.powersetCard (c - g - 2)
+          (univ.filter (fun m : Fin s => (i : Nat) + 2 ≤ (m : Nat))))
+    = univ.filter (fun w : Fin s → Bool =>
+        cutOf s w = c ∧ w i = false ∧ w j = false ∧ lCount s w i = g) := by
+  ext w
+  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨⟨S, T⟩, hmn, hw⟩
+    obtain ⟨hSpm, hTpm⟩ := Finset.mem_product.mp hmn
+    rcases Finset.mem_powersetCard.mp hSpm with ⟨hS_sub, hS_card⟩
+    rcases Finset.mem_powersetCard.mp hTpm with ⟨hT_sub, hT_card⟩
+    have hw' : ffWord s i j S T = w := hw
+    have hwi : w i = false := by
+      rw [← hw']
+      show decide (¬ (i ∈ S ∨ i = i ∨ i = j ∨ i ∈ T)) = false
+      exact decide_eq_false (fun h => h (Or.inr (Or.inl rfl)))
+    have hwj : w j = false := by
+      rw [← hw']
+      show decide (¬ (j ∈ S ∨ j = i ∨ j = j ∨ j ∈ T)) = false
+      exact decide_eq_false (fun h => h (Or.inr (Or.inr (Or.inl rfl))))
+    have hl : lCount s w i = g := by
+      have hfilter : univ.filter (fun m : Fin s => ¬ w m = true ∧ (m : Nat) < (i : Nat)) = S := by
+        ext m
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        constructor
+        · rintro ⟨hnw, hmlt⟩
+          rw [← hw'] at hnw
+          rcases (ffWord_not_eq_true s i j S T m).mp hnw with (hmS | hmi | hmj | hmT)
+          · exact hmS
+          · exfalso; have hmi' : (m : Nat) = (i : Nat) := congrArg Fin.val hmi; omega
+          · exfalso; have hmj' : (m : Nat) = (j : Nat) := congrArg Fin.val hmj; omega
+          · exfalso
+            have hmtail : (i : Nat) + 2 ≤ (m : Nat) := (Finset.mem_filter.mp (hT_sub hmT)).2
+            omega
+        · intro hmS
+          refine ⟨?_, Fin.lt_def.mp (Finset.mem_Iio.mp (hS_sub hmS))⟩
+          rw [← hw', ffWord_not_eq_true]
+          exact Or.inl hmS
+      show (univ.filter (fun m : Fin s => ¬ w m = true ∧ (m : Nat) < (i : Nat))).card = g
+      rw [hfilter, hS_card]
+    refine ⟨?_, hwi, hwj, hl⟩
+    · have hB : univ.filter (fun m : Fin s => ¬ w m = true ∧ (i : Nat) + 2 ≤ (m : Nat)) = T := by
+        ext m
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        constructor
+        · rintro ⟨hnw, hmt⟩
+          rw [← hw'] at hnw
+          rcases (ffWord_not_eq_true s i j S T m).mp hnw with (hmS | hmi | hmj | hmT)
+          · exfalso; have hmlt : (m : Nat) < (i : Nat) :=
+              Fin.lt_def.mp (Finset.mem_Iio.mp (hS_sub hmS)); omega
+          · exfalso; have hmi' : (m : Nat) = (i : Nat) := congrArg Fin.val hmi; omega
+          · exfalso; have hmj' : (m : Nat) = (j : Nat) := congrArg Fin.val hmj; omega
+          · exact hmT
+        · intro hmT
+          refine ⟨?_, (Finset.mem_filter.mp (hT_sub hmT)).2⟩
+          rw [← hw', ffWord_not_eq_true]
+          exact Or.inr (Or.inr (Or.inr hmT))
+      have hdec := cutOf_eq_lCount_add_two_add_tail s w hij hwi hwj
+      rw [hdec, hB, hl, hT_card]
+      omega
+  · intro hw
+    rcases hw with ⟨hcut, hwif, hwjf, hlw⟩
+    set Sw := univ.filter (fun m : Fin s => ¬ w m = true ∧ (m : Nat) < (i : Nat)) with hSw
+    set Tw := univ.filter (fun m : Fin s => ¬ w m = true ∧ (i : Nat) + 2 ≤ (m : Nat)) with hTw
+    refine ⟨(Sw, Tw), ?_, ?_⟩
+    · refine Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨?_, ?_⟩,
+        Finset.mem_powersetCard.mpr ⟨?_, ?_⟩⟩
+      · intro m hm
+        exact Finset.mem_Iio.mpr ((Finset.mem_filter.mp hm).2.2)
+      · have : Sw.card = lCount s w i := rfl
+        rw [this, hlw]
+      · intro m hm
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ m, (Finset.mem_filter.mp hm).2.2⟩
+      · have hdec := cutOf_eq_lCount_add_two_add_tail s w hij hwif hwjf
+        have h := hdec
+        rw [hlw, hcut] at h
+        show Tw.card = c - g - 2
+        rw [hTw]
+        omega
+    · funext m
+      have hkey : (m ∈ Sw ∨ m = i ∨ m = j ∨ m ∈ Tw) ↔ w m = false := by
+        constructor
+        · rintro (hmS | hmi | hmj | hmT)
+          · exact Bool.eq_false_of_not_eq_true ((Finset.mem_filter.mp hmS).2.1)
+          · rw [hmi]; exact hwif
+          · rw [hmj]; exact hwjf
+          · exact Bool.eq_false_of_not_eq_true ((Finset.mem_filter.mp hmT).2.1)
+        · intro hwf
+          rcases lt_trichotomy (m : Nat) (i : Nat) with hlt | heq | hgt
+          · exact Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ m,
+              ⟨not_eq_true_of_eq_false hwf, hlt⟩⟩)
+          · exact Or.inr (Or.inl (Fin.ext heq))
+          · by_cases hmji : (m : Nat) = (i : Nat) + 1
+            · exact Or.inr (Or.inr (Or.inl (Fin.ext (by omega))))
+            · have hmt : (i : Nat) + 2 ≤ (m : Nat) := by omega
+              exact Or.inr (Or.inr (Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_univ m,
+                  ⟨not_eq_true_of_eq_false hwf, hmt⟩⟩)))
+      have h3 : (ffWord s i j Sw Tw m = false) ↔ (w m = false) := by
+        constructor
+        · intro hff
+          have hnt : ¬ ffWord s i j Sw Tw m = true := by
+            intro h
+            rw [hff] at h
+            exact absurd h (by decide)
+          exact hkey.mp ((ffWord_not_eq_true s i j Sw Tw m).mp hnt)
+        · intro hwf
+          exact Bool.eq_false_of_not_eq_true
+            ((ffWord_not_eq_true s i j Sw Tw m).mpr (hkey.mpr hwf))
+      by_cases hfc : ffWord s i j Sw Tw m = true
+      · have hwmt : w m = true := by
+          by_contra hwn
+          have hff : ffWord s i j Sw Tw m = false := h3.mpr (Bool.eq_false_of_not_eq_true hwn)
+          rw [hff] at hfc
+          exact absurd hfc (by decide)
+        rw [hwmt]
+        exact hfc
+      · have hff : ffWord s i j Sw Tw m = false := Bool.eq_false_of_not_eq_true hfc
+        rw [hff, h3.mp hff]
+
+/-- **FF fiber bijection (injectivity).**  On the prefix/tail powerset product,
+`ffWord i j` is injective: the pair `(S, T)` is recoverable from the word as
+its L-symbols before `i` and its L-symbols in the tail. -/
+lemma ffWord_injOn (g c : Nat) {i j : Fin s} (hij : (j : Nat) = (i : Nat) + 1) :
+    Set.InjOn (fun p : Finset (Fin s) × Finset (Fin s) => ffWord s i j p.1 p.2)
+      (↑(Finset.powersetCard g (Finset.Iio i)
+        ×ˢ Finset.powersetCard (c - g - 2)
+          (univ.filter (fun m : Fin s => (i : Nat) + 2 ≤ (m : Nat)))) :
+        Set (Finset (Fin s) × Finset (Fin s))) := by
+  rintro ⟨S, T⟩ hmn ⟨S', T'⟩ hmn' hF
+  simp only [Finset.mem_coe] at hmn hmn'
+  obtain ⟨hSpm, hTpm⟩ := Finset.mem_product.mp hmn
+  obtain ⟨hSp'm, hTpm'⟩ := Finset.mem_product.mp hmn'
+  rcases Finset.mem_powersetCard.mp hSpm with ⟨hS_sub, hS_card⟩
+  rcases Finset.mem_powersetCard.mp hTpm with ⟨hT_sub, hT_card⟩
+  rcases Finset.mem_powersetCard.mp hSp'm with ⟨hS'_sub, hS'_card⟩
+  rcases Finset.mem_powersetCard.mp hTpm' with ⟨hT'_sub, hT'_card⟩
+  have hF' : ffWord s i j S T = ffWord s i j S' T' := hF
+  have hSS' : S = S' := by
+    ext m
+    constructor
+    · intro hmS
+      have hmlt : (m : Nat) < (i : Nat) := Fin.lt_def.mp (Finset.mem_Iio.mp (hS_sub hmS))
+      have h1 : ¬ ffWord s i j S T m = true := by
+        rw [ffWord_not_eq_true]; exact Or.inl hmS
+      rw [hF'] at h1
+      rcases (ffWord_not_eq_true s i j S' T' m).mp h1 with (hmS' | hmi | hmj | hmT')
+      · exact hmS'
+      · exfalso; have hmi' : (m : Nat) = (i : Nat) := congrArg Fin.val hmi; omega
+      · exfalso; have hmj' : (m : Nat) = (j : Nat) := congrArg Fin.val hmj; omega
+      · exfalso
+        have hmtail : (i : Nat) + 2 ≤ (m : Nat) := (Finset.mem_filter.mp (hT'_sub hmT')).2
+        omega
+    · intro hmS'
+      have hmlt : (m : Nat) < (i : Nat) := Fin.lt_def.mp (Finset.mem_Iio.mp (hS'_sub hmS'))
+      have h1 : ¬ ffWord s i j S' T' m = true := by
+        rw [ffWord_not_eq_true]; exact Or.inl hmS'
+      rw [← hF'] at h1
+      rcases (ffWord_not_eq_true s i j S T m).mp h1 with (hmS | hmi | hmj | hmT)
+      · exact hmS
+      · exfalso; have hmi' : (m : Nat) = (i : Nat) := congrArg Fin.val hmi; omega
+      · exfalso; have hmj' : (m : Nat) = (j : Nat) := congrArg Fin.val hmj; omega
+      · exfalso
+        have hmtail : (i : Nat) + 2 ≤ (m : Nat) := (Finset.mem_filter.mp (hT_sub hmT)).2
+        omega
+  have hTT' : T = T' := by
+    ext m
+    constructor
+    · intro hmT
+      have hmt : (i : Nat) + 2 ≤ (m : Nat) := (Finset.mem_filter.mp (hT_sub hmT)).2
+      have h1 : ¬ ffWord s i j S T m = true := by
+        rw [ffWord_not_eq_true]; exact Or.inr (Or.inr (Or.inr hmT))
+      rw [hF'] at h1
+      rcases (ffWord_not_eq_true s i j S' T' m).mp h1 with (hmS' | hmi | hmj | hmT')
+      · exfalso
+        have hmlt : (m : Nat) < (i : Nat) := Fin.lt_def.mp (Finset.mem_Iio.mp (hS'_sub hmS'))
+        omega
+      · exfalso; have hmi' : (m : Nat) = (i : Nat) := congrArg Fin.val hmi; omega
+      · exfalso; have hmj' : (m : Nat) = (j : Nat) := congrArg Fin.val hmj; omega
+      · exact hmT'
+    · intro hmT'
+      have hmt : (i : Nat) + 2 ≤ (m : Nat) := (Finset.mem_filter.mp (hT'_sub hmT')).2
+      have h1 : ¬ ffWord s i j S' T' m = true := by
+        rw [ffWord_not_eq_true]; exact Or.inr (Or.inr (Or.inr hmT'))
+      rw [← hF'] at h1
+      rcases (ffWord_not_eq_true s i j S T m).mp h1 with (hmS | hmi | hmj | hmT)
+      · exfalso
+        have hmlt : (m : Nat) < (i : Nat) := Fin.lt_def.mp (Finset.mem_Iio.mp (hS_sub hmS))
+        omega
+      · exfalso; have hmi' : (m : Nat) = (i : Nat) := congrArg Fin.val hmi; omega
+      · exfalso; have hmj' : (m : Nat) = (j : Nat) := congrArg Fin.val hmj; omega
+      · exact hmT
+  rw [hSS', hTT']
+
+/-- **FF fiber count.**  For `i = gapI k`, `j = gapJ k` with `k < s-1` and
+`g+2 ≤ c`, the words with `cutOf = c`, L-symbols at `i` and `j`, and exactly
+`g` L-symbols before `i` number `C(k,g) · C(s-k-2, c-g-2)`. -/
+lemma card_ff_fiber (g c k : Nat) (hk : k < s - 1) (hc : g + 2 ≤ c) :
+    (univ.filter (fun w : Fin s → Bool =>
+        cutOf s w = c ∧ w (gapI s ⟨k, hk⟩) = false ∧ w (gapJ s ⟨k, hk⟩) = false ∧
+        lCount s w (gapI s ⟨k, hk⟩) = g)).card
+      = k.choose g * (s - k - 2).choose (c - g - 2) := by
+  set i := gapI s ⟨k, hk⟩ with hi
+  set j := gapJ s ⟨k, hk⟩ with hj
+  have his : (i : Nat) = k := by rw [hi, gapI_val]
+  have hjv : (j : Nat) = k + 1 := by rw [hj, gapJ_val]
+  have hij : (j : Nat) = (i : Nat) + 1 := by omega
+  have htailcard : (univ.filter (fun m : Fin s => (i : Nat) + 2 ≤ (m : Nat))).card = s - k - 2 := by
+    have heq : univ.filter (fun m : Fin s => (i : Nat) + 2 ≤ (m : Nat)) = univ \ Finset.Iic j := by
+      ext m
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff, Finset.mem_Iic,
+        Fin.le_iff_val_le_val]
+      omega
+    rw [heq, Finset.card_sdiff_of_subset (Finset.subset_univ (Finset.Iic j)), Finset.card_univ,
+      Fintype.card_fin, Fin.card_Iic]
+    omega
+  have himg := ffWord_image_eq_filter s g c (i := i) (j := j) hij hc
+  have hinj := ffWord_injOn s g c (i := i) (j := j) hij
+  calc (univ.filter (fun w : Fin s → Bool =>
+          cutOf s w = c ∧ w i = false ∧ w j = false ∧ lCount s w i = g)).card
+      = (Finset.image (fun p : Finset (Fin s) × Finset (Fin s) => ffWord s i j p.1 p.2)
+          (Finset.powersetCard g (Finset.Iio i)
+            ×ˢ Finset.powersetCard (c - g - 2)
+              (univ.filter (fun m : Fin s => (i : Nat) + 2 ≤ (m : Nat))))).card := by
+        rw [himg]
+    _ = (Finset.powersetCard g (Finset.Iio i)
+          ×ˢ Finset.powersetCard (c - g - 2)
+            (univ.filter (fun m : Fin s => (i : Nat) + 2 ≤ (m : Nat)))).card :=
+        Finset.card_image_of_injOn hinj
+    _ = (Finset.powersetCard g (Finset.Iio i)).card
+        * (Finset.powersetCard (c - g - 2)
+            (univ.filter (fun m : Fin s => (i : Nat) + 2 ≤ (m : Nat)))).card :=
+        Finset.card_product _ _
+    _ = (Finset.Iio i).card.choose g
+        * (univ.filter (fun m : Fin s => (i : Nat) + 2 ≤ (m : Nat))).card.choose (c - g - 2) := by
+        rw [Finset.card_powersetCard, Finset.card_powersetCard]
+    _ = k.choose g * (s - k - 2).choose (c - g - 2) := by
+        rw [Fin.card_Iio, htailcard, his]
+
 end Shufflemath.HumanTime
