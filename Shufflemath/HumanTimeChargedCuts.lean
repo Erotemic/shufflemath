@@ -1391,4 +1391,115 @@ lemma card_rowFF_cut (g c : Nat) (hc : g + 2 ≤ c) (hs : 2 ≤ s) :
     rw [hsum, h2, h1]
   exact hgoal
 
+/-- Pointwise: the flipped word is a true-symbol exactly where `w` is not. -/
+lemma boolNotEquiv_ne_true (w : Fin s → Bool) (j : Fin s) :
+    (¬ boolNotEquiv s w j = true) ↔ (w j = true) := by
+  show (¬ ! w j = true) ↔ (w j = true)
+  cases h : w j <;> simp
+
+/-- Pointwise: the flipped word is a true-symbol exactly where `w` is not
+(the complementary form used by the `rCount` flip). -/
+lemma boolNotEquiv_eq_true (w : Fin s → Bool) (j : Fin s) :
+    (boolNotEquiv s w j = true) ↔ (¬ w j = true) := by
+  show (! w j = true) ↔ (¬ w j = true)
+  cases h : w j <;> simp
+
+/-- Flipping a word complements its L-symbol count. -/
+lemma cutOf_boolNot (w : Fin s → Bool) : cutOf s (boolNotEquiv s w) = s - cutOf s w := by
+  have h2 : univ.filter (fun a : Fin s => w a = true)
+      = univ \ univ.filter (fun a : Fin s => ¬ w a = true) := by
+    ext a
+    simp only [Finset.mem_filter, Finset.mem_sdiff, Finset.mem_univ, true_and]
+    exact Iff.symm not_not
+  calc cutOf s (boolNotEquiv s w)
+      = (univ.filter (fun a : Fin s => ¬ boolNotEquiv s w a = true)).card := rfl
+    _ = (univ.filter (fun a : Fin s => w a = true)).card := by
+        congr 1
+        ext a
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        exact boolNotEquiv_ne_true s w a
+    _ = (univ \ univ.filter (fun a : Fin s => ¬ w a = true)).card := by rw [h2]
+    _ = univ.card - (univ.filter (fun a : Fin s => ¬ w a = true)).card :=
+        Finset.card_sdiff_of_subset (Finset.filter_subset _ univ)
+    _ = s - cutOf s w := by
+        have hcut : cutOf s w = (univ.filter (fun a : Fin s => ¬ w a = true)).card := rfl
+        rw [Finset.card_univ, Fintype.card_fin, ← hcut]
+
+/-- Flipping a word swaps its prefix L-count for its prefix R-count. -/
+lemma lCount_boolNot (w : Fin s → Bool) (i : Fin s) :
+    lCount s (boolNotEquiv s w) i = rCount s w i := by
+  have hf : univ.filter (fun j : Fin s => ¬ boolNotEquiv s w j = true ∧ (j : Nat) < (i : Nat))
+      = univ.filter (fun j : Fin s => w j = true ∧ (j : Nat) < (i : Nat)) := by
+    ext j
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact and_congr (boolNotEquiv_ne_true s w j) Iff.rfl
+  calc lCount s (boolNotEquiv s w) i
+      = (univ.filter (fun j : Fin s => ¬ boolNotEquiv s w j = true ∧ (j : Nat) < (i : Nat))).card := rfl
+    _ = (univ.filter (fun j : Fin s => w j = true ∧ (j : Nat) < (i : Nat))).card := by rw [hf]
+    _ = rCount s w i := rfl
+
+/-- Flipping a word swaps its prefix R-count for its prefix L-count. -/
+lemma rCount_boolNot (w : Fin s → Bool) (i : Fin s) :
+    rCount s (boolNotEquiv s w) i = lCount s w i := by
+  have hf : univ.filter (fun j : Fin s => boolNotEquiv s w j = true ∧ (j : Nat) < (i : Nat))
+      = univ.filter (fun j : Fin s => ¬ w j = true ∧ (j : Nat) < (i : Nat)) := by
+    ext j
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact and_congr (boolNotEquiv_eq_true s w j) Iff.rfl
+  calc rCount s (boolNotEquiv s w) i
+      = (univ.filter (fun j : Fin s => boolNotEquiv s w j = true ∧ (j : Nat) < (i : Nat))).card := rfl
+    _ = (univ.filter (fun j : Fin s => ¬ w j = true ∧ (j : Nat) < (i : Nat))).card := by rw [hf]
+    _ = lCount s w i := rfl
+
+/-- Per-cut TT count: for `c ≤ g`, the words with `cutOf = c` carrying a TT
+witness at gap `g` number `C(s-1, s-c-1)`.  The `boolNotEquiv` flip is a
+bijection onto the FF filter at gap `g-c`, cut `s-c`, whose count is
+`C(s-1, (s-c)-1)` by `card_rowFF_cut`. -/
+lemma card_rowTT_cut (g c : Nat) (hc : c ≤ g) (hs : 2 ≤ s) (hg : g + 2 ≤ s) :
+    (univ.filter (fun w : Fin s → Bool =>
+        cutOf s w = c ∧ ∃ k : Fin (s - 1),
+          w (gapI s k) = true ∧ w (gapJ s k) = true ∧
+          cutOf s w + rCount s w (gapI s k) = g)).card
+      = (s - 1).choose (s - c - 1) := by
+  have himage : univ.filter (fun w : Fin s → Bool =>
+        cutOf s w = c ∧ ∃ k : Fin (s - 1),
+          w (gapI s k) = true ∧ w (gapJ s k) = true ∧
+          cutOf s w + rCount s w (gapI s k) = g)
+      = (univ.filter (fun w' : Fin s → Bool =>
+          cutOf s w' = s - c ∧ ∃ k : Fin (s - 1),
+            w' (gapI s k) = false ∧ w' (gapJ s k) = false ∧
+            lCount s w' (gapI s k) = g - c)).image (boolNotEquiv s) := by
+    ext w
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · rintro ⟨hcw, k, hwi, hwj, hsum⟩
+      refine ⟨boolNotEquiv s w, ⟨?_, k, ?_, ?_, ?_⟩, ?_⟩
+      · rw [cutOf_boolNot, hcw]
+      · exact Bool.eq_false_of_not_eq_true
+          ((boolNotEquiv_ne_true s w (gapI s k)).mpr hwi)
+      · exact Bool.eq_false_of_not_eq_true
+          ((boolNotEquiv_ne_true s w (gapJ s k)).mpr hwj)
+      · rw [lCount_boolNot]
+        omega
+      · funext i
+        exact Bool.not_not (w i)
+    · rintro ⟨w', ⟨⟨hw'cut, ⟨k, ⟨hw'if, ⟨hw'jf, hw'l⟩⟩⟩⟩, hflip⟩⟩
+      have hw : w = boolNotEquiv s w' := hflip.symm
+      rw [hw]
+      refine ⟨?_, k, ?_, ?_, ?_⟩
+      · rw [cutOf_boolNot, hw'cut]
+        omega
+      · exact (boolNotEquiv_eq_true s w' (gapI s k)).mpr (by rw [hw'if]; decide)
+      · exact (boolNotEquiv_eq_true s w' (gapJ s k)).mpr (by rw [hw'jf]; decide)
+      · rw [cutOf_boolNot, hw'cut, rCount_boolNot, hw'l]
+        omega
+  have hinj : Set.InjOn (boolNotEquiv s)
+      (↑(univ.filter (fun w' : Fin s → Bool =>
+        cutOf s w' = s - c ∧ ∃ k : Fin (s - 1),
+          w' (gapI s k) = false ∧ w' (gapJ s k) = false ∧
+          lCount s w' (gapI s k) = g - c)) : Set (Fin s → Bool)) :=
+    fun _ _ _ _ h => (boolNotEquiv s).injective h
+  rw [himage, Finset.card_image_of_injOn hinj,
+    card_rowFF_cut s (g - c) (s - c) (by omega) hs]
+
 end Shufflemath.HumanTime
