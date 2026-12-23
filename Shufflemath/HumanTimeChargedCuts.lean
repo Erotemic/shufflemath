@@ -1309,4 +1309,86 @@ lemma card_ff_fiber (g c k : Nat) (hk : k < s - 1) (hc : g + 2 ≤ c) :
     _ = k.choose g * (s - k - 2).choose (c - g - 2) := by
         rw [Fin.card_Iio, htailcard, his]
 
+/-- The FF witness is unique: two distinct positions cannot both be
+L-symbols with `lCount = g` at the position (the L-count would have to
+strictly increase between them). -/
+lemma rowFF_witness_unique (w : Fin s → Bool) (g : Nat) {k k' : Fin (s-1)}
+    (hki : w (gapI s k) = false) (hkl : lCount s w (gapI s k) = g)
+    (hki' : w (gapI s k') = false) (hkl' : lCount s w (gapI s k') = g)
+    (hken : k ≠ k') : False := by
+  rcases lt_trichotomy k k' with (hlt | heq | hgt)
+  · exfalso
+    have hmono : lCount s w (gapI s k) + 1 ≤ lCount s w (gapI s k') :=
+      card_filter_lt_mono s (fun m => ¬ w m = true) (i := gapI s k) (j := gapI s k')
+        (by simp only [gapI_val]; exact hlt)
+        (not_eq_true_of_eq_false hki)
+    omega
+  · exfalso
+    exact hken heq
+  · exfalso
+    have hmono : lCount s w (gapI s k') + 1 ≤ lCount s w (gapI s k) :=
+      card_filter_lt_mono s (fun m => ¬ w m = true) (i := gapI s k') (j := gapI s k)
+        (by simp only [gapI_val]; exact hgt)
+        (not_eq_true_of_eq_false hki')
+    omega
+
+/-- Per-cut FF count: the words with `cutOf = c` carrying an FF witness at
+gap `g` number `C(s-1, c-1)`.  The witness positions partition the filter
+(`rowFF_witness_unique`), each fiber contributes `C(k, g) * C(s-k-2, c-g-2)`
+(`card_ff_fiber`), and the pivot identity collapses the sum. -/
+lemma card_rowFF_cut (g c : Nat) (hc : g + 2 ≤ c) (hs : 2 ≤ s) :
+    (univ.filter (fun w : Fin s → Bool =>
+        cutOf s w = c ∧ ∃ k : Fin (s - 1),
+          w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+          lCount s w (gapI s k) = g)).card
+      = (s - 1).choose (c - 1) := by
+  have hunion : univ.filter (fun w : Fin s → Bool =>
+        cutOf s w = c ∧ ∃ k : Fin (s - 1),
+          w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+          lCount s w (gapI s k) = g)
+      = Finset.biUnion (Finset.univ : Finset (Fin (s-1)))
+        (fun k : Fin (s-1) => univ.filter (fun w : Fin s → Bool =>
+          cutOf s w = c ∧ w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+          lCount s w (gapI s k) = g)) := by
+    ext w
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
+    constructor
+    · rintro ⟨hcw, k, hki, hkj, hkl⟩
+      exact ⟨k, hcw, hki, hkj, hkl⟩
+    · rintro ⟨k, hcw, hki, hkj, hkl⟩
+      exact ⟨hcw, k, hki, hkj, hkl⟩
+  have hdisj : Set.PairwiseDisjoint (↑(Finset.univ : Finset (Fin (s-1))))
+      (fun k : Fin (s-1) => univ.filter (fun w : Fin s → Bool =>
+        cutOf s w = c ∧ w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+        lCount s w (gapI s k) = g)) := by
+    intro k _ k' _ hne
+    simp only [Function.onFun]
+    rw [Finset.disjoint_left]
+    intro w hw hw'
+    rcases Finset.mem_filter.mp hw with ⟨-, -, hki, -, hkl⟩
+    rcases Finset.mem_filter.mp hw' with ⟨-, -, hki', -, hkl'⟩
+    exact rowFF_witness_unique s w g hki hkl hki' hkl' hne
+  rw [hunion, Finset.card_biUnion hdisj]
+  have hfiber : ∀ k : Fin (s-1),
+      (univ.filter (fun w : Fin s → Bool =>
+        cutOf s w = c ∧ w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+        lCount s w (gapI s k) = g)).card
+        = k.val.choose g * (s - k.val - 2).choose (c - g - 2) := by
+    intro k
+    exact card_ff_fiber s g c k.val k.isLt hc
+  simp only [hfiber]
+  have hsum : ∑ u : Fin (s-1), (u.val.choose g * (s - u.val - 2).choose (c - g - 2))
+      = ∑ j ∈ Finset.range (s-1), (j.choose g * (s - j - 2).choose (c - g - 2)) :=
+    Fin.sum_univ_eq_sum_range (fun j : Nat => j.choose g * (s - j - 2).choose (c - g - 2)) (s-1)
+  have h1 := choose_pivot_sum g (c - g - 2) (s - 2)
+  rw [show s - 2 + 1 = s - 1 from by omega,
+      show g + (c - g - 2) + 1 = c - 1 from by omega] at h1
+  have h2 : ∑ j ∈ Finset.range (s-1), (j.choose g * (s - j - 2).choose (c - g - 2))
+      = ∑ j ∈ Finset.range (s-1), (j.choose g * (s - 2 - j).choose (c - g - 2)) :=
+    Finset.sum_congr rfl (fun j _ => by rw [Nat.sub_right_comm])
+  have hgoal : ∑ u : Fin (s-1), (u.val.choose g * (s - u.val - 2).choose (c-g-2))
+      = (s-1).choose (c-1) := by
+    rw [hsum, h2, h1]
+  exact hgoal
+
 end Shufflemath.HumanTime
