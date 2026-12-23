@@ -421,4 +421,256 @@ lemma card_bool_two_fixed_same (i j : Fin s) (hij : i ≠ j) (b : Bool) (hs : 2 
       _ = 2 * 2 ^ (s - 2) := by rw [Nat.pow_succ]; exact Nat.mul_comm _ _
   omega
 
+/-! ### The charged-cuts kernel: the local four-case count
+
+The charged-cuts **gap kernel** is
+
+```
+A s g g' = (word count of {w : wordDestFn s w g' = g  ∧
+                            wordDestFn s w (g'+1) = g+1}) / 2^s ,
+```
+
+where `g'` is the **output** (new) gap and `g` the **input** (old) gap.  Its
+column sum (fixed output gap `g'`) is the purely **local** four-case count
+`colEvent`, proved below to equal `2^(s-1) + 1`; its row sum (fixed input gap
+`g`) is the non-local survival count, proved in the next increment.  Together
+they give `A = a · M` with `a = 1/2 + 2^-s` and `M` doubly stochastic. -/
+
+/-- The unique word making the `LF` case of the four-case count hold: positions
+`≤ i` are L-symbols and positions `> i` are R-symbols. -/
+def specWord (i : Fin s) : Fin s → Bool := fun k => decide ((i : Nat) < (k : Nat))
+
+/-- The two output positions of a gap `g' : Fin (s-1)`, as `Fin s` values. -/
+def gapI (g' : Fin (s - 1)) : Fin s := ⟨(g' : Nat), by have := g'.isLt; omega⟩
+
+def gapJ (g' : Fin (s - 1)) : Fin s := ⟨(g' : Nat) + 1, by have := g'.isLt; omega⟩
+
+@[simp] lemma gapI_val (g' : Fin (s - 1)) : (gapI s g' : Nat) = (g' : Nat) := rfl
+@[simp] lemma gapJ_val (g' : Fin (s - 1)) : (gapJ s g' : Nat) = (g' : Nat) + 1 := rfl
+
+lemma gapI_ne_gapJ (g' : Fin (s - 1)) : gapI s g' ≠ gapJ s g' := by
+  intro h
+  have hv : (gapI s g' : Nat) = (gapJ s g' : Nat) := congrArg Fin.val h
+  rw [gapI_val, gapJ_val] at hv
+  omega
+
+/-- The charged-cuts **survival event** for the output gap `g'`: the two output
+positions `g'` and `g'+1` receive cards from old positions that are adjacent in
+order, i.e. `wordDestFn s w (g'+1) = wordDestFn s w (g') + 1`. -/
+def colEvent (w : Fin s → Bool) (g' : Fin (s - 1)) : Prop :=
+  (wordDestFn s w (gapJ s g')).val = (wordDestFn s w (gapI s g')).val + 1
+
+instance instDecidableColEvent (w : Fin s → Bool) (g' : Fin (s - 1)) :
+    Decidable (colEvent s w g') := by
+  show Decidable ((wordDestFn s w (gapJ s g')).val = (wordDestFn s w (gapI s g')).val + 1)
+  infer_instance
+
+lemma specWord_lt (i k : Fin s) (h : (k : Nat) < (i : Nat)) : specWord s i k = false :=
+  decide_eq_false (by omega)
+
+lemma specWord_ge (i k : Fin s) (h : (i : Nat) < (k : Nat)) : specWord s i k = true :=
+  decide_eq_true h
+
+lemma specWord_self (i : Fin s) : specWord s i i = false :=
+  decide_eq_false (Nat.lt_irrefl _)
+
+/-- No R-symbol precedes `j = i+1` in `specWord i` (its R-symbols start at `j`). -/
+lemma specWord_rCount (i j : Fin s) (h : (j : Nat) = (i : Nat) + 1) :
+    rCount s (specWord s i) j = 0 := by
+  have hempty : (univ.filter (fun k : Fin s => specWord s i k = true ∧ (k : Nat) < (j : Nat))) = ∅ := by
+    rw [filter_eq_empty_iff]
+    intro k _ hk2
+    rcases hk2 with ⟨hk1, hkj⟩
+    have hik : (i : Nat) < (k : Nat) := of_decide_eq_true hk1
+    have hj : (j : Nat) = (i : Nat) + 1 := h
+    omega
+  simp only [rCount, hempty, card_empty]
+
+/-- Every position strictly before `i` is an L-symbol in `specWord i`. -/
+lemma specWord_lCount (i : Fin s) : lCount s (specWord s i) i = (i : Nat) := by
+  have hset : (univ.filter (fun k : Fin s => ¬ specWord s i k = true ∧ (k : Nat) < (i : Nat))) =
+      Finset.Iio i := by
+    ext k
+    simp only [mem_filter, mem_univ, true_and, mem_Iio, Fin.lt_def]
+    constructor
+    · rintro ⟨-, h2⟩; exact h2
+    · intro h2
+      refine ⟨?_, h2⟩
+      show ¬ decide ((i : Nat) < (k : Nat)) = true
+      intro hlt
+      exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (of_decide_eq_true hlt) (Nat.le_of_lt h2))
+  simp only [lCount, hset, Fin.card_Iio]
+
+/-- The L-symbols of `specWord i` are exactly the positions `≤ i`. -/
+lemma specWord_cutOf (i : Fin s) : cutOf s (specWord s i) = (i : Nat) + 1 := by
+  have hset : (univ.filter (fun k : Fin s => ¬ specWord s i k = true)) = Finset.Iic i := by
+    ext k
+    simp only [mem_filter, mem_univ, true_and, mem_Iic, Fin.le_def]
+    constructor
+    · intro h1
+      by_contra hlt
+      have hik : (i : Nat) < (k : Nat) := Nat.lt_of_not_le hlt
+      exact h1 (decide_eq_true hik)
+    · intro h2
+      show ¬ decide ((i : Nat) < (k : Nat)) = true
+      intro hlt
+      exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (of_decide_eq_true hlt) h2)
+  simp only [cutOf, hset, Fin.card_Iic]
+
+/-- **Local four-case count.**  For every output gap `g'` of a pile of `s ≥ 2`
+cards, exactly `2^(s-1) + 1` words keep the two output positions `g'`, `g'+1`
+receiving adjacent cards in order.  Proof: split on the two bits
+`w (gapI g')`, `w (gapJ g')`.  `LL` and `RR` keep the pair adjacent
+automatically (`2^(s-2)` words each, by the fixed-coordinate counts); `LF`
+forces the unique `specWord (gapI g')`; `RL` is impossible. -/
+theorem card_colEvent (g' : Fin (s - 1)) (hs : 2 ≤ s) :
+    (univ.filter (fun w : Fin s → Bool => colEvent s w g')).card = 2 ^ (s - 1) + 1 := by
+  -- the event is the disjoint union LL ∪ RR ∪ {specWord}
+  have hunion : (univ.filter (fun w : Fin s → Bool => colEvent s w g')) =
+      (univ.filter (fun w : Fin s → Bool => w (gapI s g') = false ∧ w (gapJ s g') = false)) ∪
+      (univ.filter (fun w : Fin s → Bool => w (gapI s g') = true ∧ w (gapJ s g') = true)) ∪
+      ({specWord s (gapI s g')} : Finset (Fin s → Bool)) := by
+    ext w
+    simp only [mem_filter, mem_univ, true_and, mem_union, mem_singleton]
+    constructor
+    · intro h
+      have heq : (wordDestFn s w (gapJ s g')).val = (wordDestFn s w (gapI s g')).val + 1 := h
+      rcases eq_or_eq_not (w (gapI s g')) true with h1 | h1 <;>
+        rcases eq_or_eq_not (w (gapJ s g')) true with h2 | h2
+      · -- w i = true, w j = true (RR)
+        exact Or.inl (Or.inr ⟨h1, h2⟩)
+      · -- w i = true, w j = false (RL): impossible
+        exfalso
+        have hvi : (wordDestFn s w (gapI s g')).val = cutOf s w + rCount s w (gapI s g') := by
+          rw [wordDestFn_val s w, ite_eq_left h1]
+        have hvj : (wordDestFn s w (gapJ s g')).val = lCount s w (gapJ s g') := by
+          rw [wordDestFn_val s w, ite_eq_right (not_eq_true_of_eq_false h2)]
+        rw [hvi, hvj] at heq
+        have hlsucc : lCount s w (gapJ s g') = lCount s w (gapI s g') := by
+          rw [lCount_val_succ s w (gapI s g') (gapJ s g') (by rw [gapI_val, gapJ_val])]
+          simp [h1]
+        rw [hlsucc] at heq
+        have hle : lCount s w (gapI s g') ≤ cutOf s w := lCount_le_cutOf s w (gapI s g')
+        omega
+      · -- w i = false, w j = true (LF): w = specWord
+        right
+        have hvi : (wordDestFn s w (gapI s g')).val = lCount s w (gapI s g') := by
+          rw [wordDestFn_val s w, ite_eq_right (not_eq_true_of_eq_false h1)]
+        have hvj : (wordDestFn s w (gapJ s g')).val = cutOf s w + rCount s w (gapJ s g') := by
+          rw [wordDestFn_val s w, ite_eq_left h2]
+        rw [hvi, hvj] at heq
+        have hle : lCount s w (gapI s g') + 1 ≤ cutOf s w := lCount_add_one_le_cutOf s w h1
+        have hr0 : rCount s w (gapJ s g') = 0 := by omega
+        have hforall : ∀ k : Fin s, (k : Nat) < (gapJ s g' : Nat) → w k = false :=
+          rCount_eq_zero_imp s w hr0
+        have hl : lCount s w (gapI s g') = cutOf s w - 1 := by omega
+        have hgt : ∀ k : Fin s, (gapI s g' : Nat) < (k : Nat) → w k = true :=
+          lCount_eq_cut_sub_one_imp s w h1 hl
+        apply funext; intro k
+        by_cases hki : (gapI s g' : Nat) < (k : Nat)
+        · have hwk : w k = true := hgt k hki
+          show w k = specWord s (gapI s g') k
+          rw [hwk]
+          show (true : Bool) = decide ((gapI s g' : Nat) < (k : Nat))
+          exact (decide_eq_true hki).symm
+        · have hkj : (k : Nat) < (gapJ s g' : Nat) := by
+            have h1' : (gapI s g' : Nat) = (g' : Nat) := gapI_val s g'
+            have h2' : (gapJ s g' : Nat) = (g' : Nat) + 1 := gapJ_val s g'
+            omega
+          have hwk : w k = false := hforall k hkj
+          show w k = specWord s (gapI s g') k
+          rw [hwk]
+          show (false : Bool) = decide ((gapI s g' : Nat) < (k : Nat))
+          exact (decide_eq_false hki).symm
+      · -- w i = false, w j = false (LL)
+        exact Or.inl (Or.inl ⟨h1, h2⟩)
+    · rintro ((h | h) | h)
+      · -- LL: colEvent automatic
+        rcases h with ⟨h1, h2⟩
+        have hvi : (wordDestFn s w (gapI s g')).val = lCount s w (gapI s g') := by
+          rw [wordDestFn_val s w, ite_eq_right (not_eq_true_of_eq_false h1)]
+        have hvj : (wordDestFn s w (gapJ s g')).val = lCount s w (gapJ s g') := by
+          rw [wordDestFn_val s w, ite_eq_right (not_eq_true_of_eq_false h2)]
+        show (wordDestFn s w (gapJ s g')).val = (wordDestFn s w (gapI s g')).val + 1
+        rw [hvi, hvj]
+        rw [lCount_val_succ s w (gapI s g') (gapJ s g') (by rw [gapI_val, gapJ_val])]
+        have hive : (if w (gapI s g') = true then (0:Nat) else 1) = 1 :=
+          ite_eq_right (not_eq_true_of_eq_false h1)
+        rw [hive]
+      · -- RR: colEvent automatic
+        rcases h with ⟨h1, h2⟩
+        have hvi : (wordDestFn s w (gapI s g')).val = cutOf s w + rCount s w (gapI s g') := by
+          rw [wordDestFn_val s w, ite_eq_left h1]
+        have hvj : (wordDestFn s w (gapJ s g')).val = cutOf s w + rCount s w (gapJ s g') := by
+          rw [wordDestFn_val s w, ite_eq_left h2]
+        show (wordDestFn s w (gapJ s g')).val = (wordDestFn s w (gapI s g')).val + 1
+        rw [hvi, hvj]
+        rw [rCount_val_succ s w (gapI s g') (gapJ s g') (by rw [gapI_val, gapJ_val])]
+        have hive : (if w (gapI s g') = true then (1:Nat) else 0) = 1 := ite_eq_left h1
+        rw [hive]
+        omega
+      · -- w = specWord: colEvent via the prefix counts
+        subst h
+        have hwi : specWord s (gapI s g') (gapI s g') = false := specWord_self s (gapI s g')
+        have hwj : specWord s (gapI s g') (gapJ s g') = true :=
+          specWord_ge s (gapI s g') (gapJ s g') (by rw [gapI_val, gapJ_val]; omega)
+        have hvi : (wordDestFn s (specWord s (gapI s g')) (gapI s g')).val =
+            lCount s (specWord s (gapI s g')) (gapI s g') := by
+          rw [wordDestFn_val s (specWord s (gapI s g')), ite_eq_right (not_eq_true_of_eq_false hwi)]
+        have hvj : (wordDestFn s (specWord s (gapI s g')) (gapJ s g')).val =
+            cutOf s (specWord s (gapI s g')) + rCount s (specWord s (gapI s g')) (gapJ s g') := by
+          rw [wordDestFn_val s (specWord s (gapI s g')), ite_eq_left hwj]
+        show (wordDestFn s (specWord s (gapI s g')) (gapJ s g')).val =
+            (wordDestFn s (specWord s (gapI s g')) (gapI s g')).val + 1
+        rw [hvi, hvj, specWord_lCount s (gapI s g'), specWord_cutOf s (gapI s g'),
+            specWord_rCount s (gapI s g') (gapJ s g') (by rw [gapI_val, gapJ_val])]
+  -- cards of the three pieces
+  have hLL : (univ.filter (fun w : Fin s → Bool =>
+      w (gapI s g') = false ∧ w (gapJ s g') = false)).card = 2 ^ (s - 2) :=
+    card_bool_two_fixed_same s (gapI s g') (gapJ s g') (gapI_ne_gapJ s g') false hs
+  have hRR : (univ.filter (fun w : Fin s → Bool =>
+      w (gapI s g') = true ∧ w (gapJ s g') = true)).card = 2 ^ (s - 2) :=
+    card_bool_two_fixed_same s (gapI s g') (gapJ s g') (gapI_ne_gapJ s g') true hs
+  have hspec : ({specWord s (gapI s g')} : Finset (Fin s → Bool)).card = 1 :=
+    card_singleton _
+  -- pairwise disjointness
+  have hdisjLLRR : Disjoint
+      (univ.filter (fun w : Fin s → Bool => w (gapI s g') = false ∧ w (gapJ s g') = false))
+      (univ.filter (fun w : Fin s → Bool => w (gapI s g') = true ∧ w (gapJ s g') = true)) := by
+    rw [disjoint_left]; intro w hw hwn
+    simp only [mem_filter, mem_univ, true_and] at hw hwn
+    rcases hw with ⟨h1, -⟩; rcases hwn with ⟨h2, -⟩
+    exact absurd (h1.symm.trans h2) (by decide)
+  have hdisjLLspec : Disjoint
+      (univ.filter (fun w : Fin s → Bool => w (gapI s g') = false ∧ w (gapJ s g') = false))
+      ({specWord s (gapI s g')} : Finset (Fin s → Bool)) := by
+    rw [disjoint_left]; intro w hw hwn
+    simp only [mem_filter, mem_univ, true_and, mem_singleton] at hw hwn
+    rcases hw with ⟨-, hwj⟩
+    subst hwn
+    have hwj' : specWord s (gapI s g') (gapJ s g') = true :=
+      specWord_ge s (gapI s g') (gapJ s g') (by rw [gapI_val, gapJ_val]; omega)
+    exact absurd (hwj.symm.trans hwj') (by decide)
+  have hdisjRRspec : Disjoint
+      (univ.filter (fun w : Fin s → Bool => w (gapI s g') = true ∧ w (gapJ s g') = true))
+      ({specWord s (gapI s g')} : Finset (Fin s → Bool)) := by
+    rw [disjoint_left]; intro w hw hwn
+    simp only [mem_filter, mem_univ, true_and, mem_singleton] at hw hwn
+    rcases hw with ⟨hwi, -⟩
+    subst hwn
+    have hwi' : specWord s (gapI s g') (gapI s g') = false := specWord_self s (gapI s g')
+    exact absurd (hwi.symm.trans hwi') (by decide)
+  have hdisj12 : Disjoint
+      ((univ.filter (fun w : Fin s → Bool => w (gapI s g') = false ∧ w (gapJ s g') = false)) ∪
+        (univ.filter (fun w : Fin s → Bool => w (gapI s g') = true ∧ w (gapJ s g') = true)))
+      ({specWord s (gapI s g')} : Finset (Fin s → Bool)) :=
+    Finset.disjoint_union_left.mpr ⟨hdisjLLspec, hdisjRRspec⟩
+  -- assemble
+  rw [hunion, card_union_of_disjoint hdisj12, card_union_of_disjoint hdisjLLRR, hspec, hLL, hRR]
+  have hpow : 2 ^ (s - 1) = 2 * 2 ^ (s - 2) := by
+    have h1 : s - 2 + 1 = s - 1 := by omega
+    calc 2 ^ (s - 1) = 2 ^ (s - 2 + 1) := by rw [h1]
+      _ = 2 * 2 ^ (s - 2) := by rw [Nat.pow_succ]; exact Nat.mul_comm _ _
+  omega
+
 end Shufflemath.HumanTime
