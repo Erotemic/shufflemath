@@ -506,6 +506,61 @@ def idealLegList {alpha : Type*} (R C : FiniteKernel alpha alpha) :
   | 0 => [R]
   | n + 1 => idealLegList R C n ++ [C, R]
 
+/-- **Family-assembly connection.**  The `(j + 1)`-phase ideal family kernel
+`twoPileInterleaveIdeal j ; pileIdealProtocol` (the `j` interleaved
+`(idealPhase, cut)` pairs followed by the final ideal phase, exactly the ideal
+side of `twoPileFamily_phases_tv_le`) is the flat ideal-leg kernel list
+`compList (idealLegList (pileIdealProtocol) cut j)` — `j` cuts and `j + 1`
+ideal phases.  Combined with the ideal-leg collapse (`twoPileIdealLeg_collapse`)
+this routes the family's ideal side into `run E j`, and hence (via the
+exchange-chain bridge) into `exchangeChainTV`. -/
+theorem twoPileInterleaveIdeal_comp_protocol (N : Nat) (n : Fin 2 → Nat)
+    (hsum : (∑ k, n k) = N) (t : Fin 2 → Nat)
+    (cutK : FiniteKernel (Deck N) (Deck N)) (j : Nat) :
+    FiniteKernel.comp (twoPileInterleaveIdeal N n hsum t cutK j)
+      (pileIdealProtocol N 2 n hsum) =
+    compList (idealLegList (pileIdealProtocol N 2 n hsum) cutK j) := by
+  induction j with
+  | zero =>
+      rw [twoPileInterleaveIdeal_zero N n hsum t cutK]
+      have h : idealLegList (pileIdealProtocol N 2 n hsum) cutK 0
+          = [pileIdealProtocol N 2 n hsum] := rfl
+      rw [h, compList_cons, compList_nil,
+        FiniteKernel.comp_id_right, FiniteKernel.comp_id_left]
+  | succ j ih =>
+      calc FiniteKernel.comp (twoPileInterleaveIdeal N n hsum t cutK (j + 1))
+            (pileIdealProtocol N 2 n hsum)
+          = FiniteKernel.comp (twoPileInterleaveIdeal N n hsum t cutK j)
+              (FiniteKernel.comp
+                (FiniteKernel.comp (pileIdealProtocol N 2 n hsum) cutK)
+                (pileIdealProtocol N 2 n hsum)) := by
+            rw [twoPileInterleaveIdeal_succ N n hsum t cutK j,
+              FiniteKernel.comp_assoc]
+        _ = FiniteKernel.comp
+              (FiniteKernel.comp (twoPileInterleaveIdeal N n hsum t cutK j)
+                (pileIdealProtocol N 2 n hsum))
+              (FiniteKernel.comp cutK (pileIdealProtocol N 2 n hsum)) := by
+            rw [FiniteKernel.comp_assoc (pileIdealProtocol N 2 n hsum) cutK
+                (pileIdealProtocol N 2 n hsum),
+              ← FiniteKernel.comp_assoc (twoPileInterleaveIdeal N n hsum t cutK j)
+                (pileIdealProtocol N 2 n hsum)
+                (FiniteKernel.comp cutK (pileIdealProtocol N 2 n hsum))]
+        _ = FiniteKernel.comp
+              (compList (idealLegList (pileIdealProtocol N 2 n hsum) cutK j))
+              (FiniteKernel.comp cutK (pileIdealProtocol N 2 n hsum)) := by
+            rw [ih]
+        _ = FiniteKernel.comp
+              (compList (idealLegList (pileIdealProtocol N 2 n hsum) cutK j))
+              (compList [cutK, pileIdealProtocol N 2 n hsum]) := by
+            rw [show FiniteKernel.comp cutK (pileIdealProtocol N 2 n hsum) =
+                compList [cutK, pileIdealProtocol N 2 n hsum] from by
+              simp [compList]]
+        _ = compList (idealLegList (pileIdealProtocol N 2 n hsum) cutK (j + 1)) := by
+            rw [show idealLegList (pileIdealProtocol N 2 n hsum) cutK (j + 1) =
+                idealLegList (pileIdealProtocol N 2 n hsum) cutK j ++
+                  [cutK, pileIdealProtocol N 2 n hsum] from rfl,
+              compList_append_gen]
+
 section IdealLegCollapse
 
 variable {alpha : Type*}

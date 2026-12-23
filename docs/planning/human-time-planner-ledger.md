@@ -4638,3 +4638,60 @@ first (AUTHORITATIVE rows at `human-time-planner-ledger.md:1940-1946`);
 row.  Then 2b-step-4 family assembly + cost accounting.  In parallel B2's only
 remaining piece stays blocked pending rigorous cut/route charging.
 **NOT COMPLETE.**
+## Addendum 29 — Lean increment 2b-step-4 groundwork: family-assembly connection lemma (gate-verified)
+
+**Commit:** (this commit) — `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean`.
+Gate: `./dev/verify_next_phase.sh` GATE_EXIT=0 (`/tmp/gate_familyconn.log`).
+Build: `lake build Shufflemath.FiniteDeck.TwoPileIdealLeg` exit=0.
+
+### What was added
+
+**`twoPileInterleaveIdeal_comp_protocol`** (TwoPileIdealLeg.lean): for the
+two-pile ideal family,
+
+```
+comp (twoPileInterleaveIdeal N n hsum t cutK j) (pileIdealProtocol N 2 n hsum)
+  = compList (idealLegList (pileIdealProtocol N 2 n hsum) cutK j)
+```
+
+i.e. the ideal side of `twoPileFamily_phases_tv_le` — the `j` interleaved
+`(idealPhase, cut)` pairs followed by the final ideal phase — is exactly the
+flat ideal-leg kernel list `idealLegList P C j` = `[P, C, P, …, C, P]` with
+`j` cuts and `j + 1` ideal phases. Proof: induction on `j`; the successor case
+is a five-step `calc` re-associating `comp` and applying
+`compList_append_gen`. Note `compList` is `Shufflemath.compList` (Perturbation.lean),
+**not** `FiniteKernel.compList` — an earlier draft failed on that qualification.
+
+### Why this matters (2b-step-4 route)
+
+This is the missing link between the two proved halves:
+
+1. `twoPileFamily_phases_tv_le` bounds the family's physical run by the ideal
+   run plus `j * pileTelescopeBoundExact 2 n t` (ideal side =
+   `apply μ (comp (twoPileInterleaveIdeal j) P)`).
+2. `twoPileInterleaveIdeal_comp_protocol` rewrites that ideal side as
+   `apply μ (compList (idealLegList P C j))`.
+3. `twoPileIdealLeg_collapse` identifies `compList (idealLegList P C j)` with
+   `run E j` (E = twoPileChainKernel = rawExchange, via
+   `twoPileChainKernel_eq_rawExchange`).
+4. `exchangeChainTV_eq_tv_run` + `twoPile_exchangeThenLocalReset_*` (addendum
+   28) connect `run E j` from the segregated start to `exchangeChainTV n m j X`.
+
+So for the family start `pointMass d`, the ideal-side TV is
+`TV(run E j (pointMass d) → uniform)`, which is exactly the quantity the
+start-law question (addendum 28, "The start gap, precisely") governs:
+`exchangeChainTV` is the segregated-start value; the worst case over all
+starts `d` is `sup_d TV(run E (j+1) (pointMass d) → uniform)` (convexity puts
+the sup at a point mass). Settling whether these coincide is the remaining
+structural step before the headline rows can be machine-checked as
+worst-case bounds.
+
+### Status
+
+NOT COMPLETE. Intervals unchanged: N=500 [228, 5041] ≈22.1× (ε=1/1000),
+[228, 3528] (ε=1/100); N=1000 [513, 24556] ≈47.9×; N=503 cap47 [921/2,
+10231.7]; N=200 [78, 1188]; N=99 [33, 482]; N=52 [15, 434]; N=100 [33, 482].
+Next step: (a) settle the worst-case-vs-segregated-start question for
+`exchangeChainTV` (addendum 28); (b) 2b-step-4 family assembly + cost
+accounting generalizing `deterministic99Family148_cost_and_tv` to
+N=52/99/100 once (a) is resolved or a start-restricted certificate is chosen.
