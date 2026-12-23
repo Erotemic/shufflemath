@@ -4888,3 +4888,57 @@ marginalLaw)` via `fiberLaw_apply_tv_eq_marginal_tv` (needs the
 membership-level constancy over the subset; (c) combine to
 `TV(run E (j+1) (pointMass d)) = exchangeChainTV`; (d) 2b-step-4 cost
 accounting.
+## Addendum 32 — Lean increment 2b-step-4: deck TV → membership TV reduction
+
+**Date:** 2026-12-23.  **Module:** `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean`,
+`section StartIndependence`.
+
+### What landed
+
+`twoPileChain_run_unroll_tv (hm0 hmn hkpos hk0 hk1) (j) (d)`:
+
+`TV(run E (j+1) (pointMass d) → GSR.uniformDist (Deck N)) =
+ TV(run K (j+1) (pointMass (membership d)) → FiberDisintegration.marginalLaw (membership …))`.
+
+Proof: rewrite the chain run by `twoPileChain_run_unroll` (addendum 31) into
+`apply (run K (j+1) μ₀) (twoPileLocalLift …)`; identify
+`twoPileLocalLift N m hmn = fiberLaw (membership …) (membership_surjective …)`
+by `rfl` (both are `def`s over `localLift`); then apply
+`FiberDisintegration.fiberLaw_apply_tv_eq_marginal_tv`
+(`Shufflemath/FiberDisintegration.lean:314`), which cancels the (equal) fiber
+weight pointwise in the overlap sum and leaves the marginal TV.
+
+The deck uniform in the bridge is `GSR.uniformDist (Deck n)`
+(`two_pile_physical_exchange_chain_tv_eq_exchangeChainTV`, line 540), exactly
+the `GSR.uniformDist β` of the fiber-lift lemma with `β = Deck N`, so the two
+TVs share the same reference law.
+
+### Why it matters
+
+This is the half of the start-independence bridge that moves the TV from the
+**deck** space to the **membership** space.  Combined with addendum 31's
+unrolling, the deck-level start-gap question is now exactly the
+membership-level question: is
+`TV(run K (j+1) (pointMass S) → marginalLaw)` constant over the size-`m`
+subset `S`?  The membership fibers all have cardinality `m!(N-m)!`, so
+`marginalLaw (membership …)` is the uniform law on `Membership N m`; the
+constancy then follows from `K`-equivariance
+(`subsetExchangeKernel_equivariant`) lifted to distributions, `marginalLaw`
+invariance under the subset action, and `tv_bijective_invariance`.
+
+### Verification
+
+`lake build Shufflemath.FiniteDeck.TwoPileIdealLeg` → exit 0;
+`lake build Shufflemath` (aggregator) → exit 0, zero errors.  No `sorry`,
+no new warnings on the added declaration.
+
+### Status
+
+NOT COMPLETE.  Intervals unchanged: N=500 [228, 5041] ≈22.1× (ε=1/1000),
+[228, 3528] (ε=1/100); N=1000 [513, 24556] ≈47.9×; N=503 cap47 [921/2,
+10231.7]; N=200 [78, 1188]; N=99 [33, 482]; N=52 [15, 434]; N=100 [33, 482].
+Next step: (a) membership-level constancy of
+`TV(run K (j+1) (pointMass S) → marginalLaw)` over the size-`m` subset `S`
+(K-equivariance lift + marginalLaw invariance + `tv_bijective_invariance`);
+(b) combine to `TV(run E (j+1) (pointMass d)) = exchangeChainTV` and tie to
+the certified bridge; (c) 2b-step-4 cost accounting.

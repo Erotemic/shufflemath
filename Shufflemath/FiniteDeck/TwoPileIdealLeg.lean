@@ -1092,6 +1092,40 @@ theorem twoPileChain_run_unroll (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
           (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1)
           (Dist.pointMass (membership N m (Nat.le_of_lt hmn) d))]
 
+/-- **Deck-level TV = membership-level TV.**  The chain unrolling plus the
+fiber-lift TV invariance (`fiberLaw_apply_tv_eq_marginal_tv`, since
+`twoPileLocalLift = fiberLaw (membership …)`) reduce the deck-level exchange
+TV — the chain run from `pointMass d` compared to the uniform deck law — to
+the membership-level TV of the exchange chain from the membership point mass
+compared to the marginal (uniform-over-subsets) law:
+
+`TV(run E (j+1) (pointMass d) → uniform) =
+ TV(run K (j+1) (pointMass (membership d)) → marginalLaw)`.
+
+This is the bridge that makes the deck-level start-gap question collapse to
+the membership-level one, where `K`-equivariance makes it constant over the
+size-`m` subset. -/
+theorem twoPileChain_run_unroll_tv (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (j : Nat) (d : Deck N) :
+    Dist.tv
+      (FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass d))
+      (GSR.uniformDist (Deck N)) =
+    Dist.tv
+      (FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass (membership N m (Nat.le_of_lt hmn) d)))
+      (FiberDisintegration.marginalLaw (membership N m (Nat.le_of_lt hmn))) := by
+  rw [twoPileChain_run_unroll hm0 hmn hkpos hk0 hk1 j d]
+  have hL : twoPileLocalLift N m hmn =
+      FiberDisintegration.fiberLaw (membership N m (Nat.le_of_lt hmn))
+        (membership_surjective N m (Nat.le_of_lt hmn)) := rfl
+  rw [hL]
+  exact FiberDisintegration.fiberLaw_apply_tv_eq_marginal_tv
+    (membership N m (Nat.le_of_lt hmn))
+    (membership_surjective N m (Nat.le_of_lt hmn))
+    (FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+      (Dist.pointMass (membership N m (Nat.le_of_lt hmn) d)))
+
 end StartIndependence
 
 end TwoPileIdealLegInstance
