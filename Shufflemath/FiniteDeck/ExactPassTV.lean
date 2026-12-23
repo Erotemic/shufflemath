@@ -200,8 +200,9 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 /-- **Kernel-checked exact deviation.**  The `11`-pass forward word model on
 a four-card deck has integer deviation `481036271616`, proved by kernel
-`decide` (no `native_decide`, no `sorry`). -/
-theorem dev4_law11 : dev4 law11 = 481036271616 := by decide
+`decide +kernel` (no `native_decide`, no `sorry`; 2026-12-23 speedup, guide 3
+§1.1: file build 38-41 s -> 17 s). -/
+theorem dev4_law11 : dev4 law11 = 481036271616 := by decide +kernel
 
 /-- The exact total-variation distance from the uniform law implied by
 `dev4_law11` via `TV = dev / (2·D·M)`: `2446677 / 2^32`. -/

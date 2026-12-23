@@ -358,36 +358,14 @@ theorem blSpectralRadius_eight_pin : blSpectralRadius
 (guide §2.3): the finite exact 49-mode maximum is `rho = 1/98`, attained at
 `j = 1` (and `j = 2`).  Verified through the closed rational Johnson
 eigenvalue computation only — no permutation-space evaluation and no
-`native_decide`: every mode `j = 1..49` is evaluated by
-`Nat.choose_eq_factorial_div_factorial` plus `Nat.choose_eq_zero_of_lt` for
-the vanishing binomial factors, discharged by the `norm_num` factorial
-plugin.  Cross-checked against the independent oracle
-`dev/tauceti-integration/check_spectrum.py`. -/
-set_option maxHeartbeats 8000000 in
+`native_decide`.  2026-12-23 speedup (guide 3 §1.1): a single
+`decide +kernel` replaces the 49-way `interval_cases` + `norm_num` proof and
+its `maxHeartbeats 8000000` (file build 150-190 s -> 8-11 s).  Cross-checked
+against the independent oracle `dev/tauceti-integration/check_spectrum.py`. -/
 theorem blSpectralRadius_commander_pin : blSpectralRadius
     (ExchangeAdmissible.mk 99 50 50 25 (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide)) = 1 / 98 := by
-  have hd : blModeDegree (ExchangeAdmissible.mk 99 50 50 25 (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide)) = 49 := by
-    decide
-  rw [blSpectralRadius, hd]
-  apply le_antisymm
-  · rw [Finset.fold_max_le]
-    constructor
-    · norm_num
-    · intro j hj
-      obtain ⟨hj1, hj2⟩ := Finset.mem_Ico.mp hj
-      interval_cases j
-      all_goals
-        norm_num [blEigenvalue, blEigenvalueSummand, Finset.sum_range_succ,
-          Finset.sum_range_zero, Nat.zero_add, Nat.choose_eq_factorial_div_factorial,
-          Nat.choose_eq_zero_of_lt]
-  · rw [Finset.le_fold_max]
-    right
-    exact ⟨1, by decide, by
-      norm_num [blEigenvalue, blEigenvalueSummand, Finset.sum_range_succ,
-        Finset.sum_range_zero, Nat.zero_add, Nat.choose_eq_factorial_div_factorial,
-        Nat.choose_eq_zero_of_lt]⟩
+  decide +kernel
 
 end Pins
 

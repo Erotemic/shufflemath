@@ -80,6 +80,38 @@ def fixed_exchange_tv(n,m,k,t):
     return sum(abs(row.get(x,0)-q) for x,q in target.items())/2
 
 
+def chain(n,m,k,tmax):
+    """[q_0, ..., q_tmax]: exact exchange TVs in one integer sweep.
+
+    Same values as repeated ``fixed_exchange_tv(n, m, k, t)`` calls, but the
+    transition table is built once with integer arithmetic over a common
+    denominator and a single ``Fraction`` is constructed per t (guide
+    2026-12-23-3 §1.2).  ``fixed_exchange_tv`` stays as the test oracle.
+    """
+    l=n-m; lo=max(0,m-l); D=comb(m,k)*comb(l,k); C=comb(n,m)
+    tgt=[comb(m,x)*comb(l,m-x) for x in range(m+1)]
+    P=[None]*(m+1)
+    for x in range(lo,m+1):
+        A=[comb(x,a)*comb(m-x,k-a) for a in range(k+1)]
+        B=[comb(m-x,b)*comb(l-m+x,k-b) for b in range(k+1)]
+        r={}
+        for a,ca in enumerate(A):
+            if ca:
+                for b,cb in enumerate(B):
+                    if cb: r[x-a+b]=r.get(x-a+b,0)+ca*cb
+        P[x]=r
+    row=[0]*(m+1); row[m]=1; den=1; out=[]
+    for t in range(tmax+1):
+        out.append(F(sum(abs(row[x]*C-tgt[x]*den) for x in range(m+1)),
+                     2*den*C))
+        new=[0]*(m+1)
+        for x,p in enumerate(row):
+            if p:
+                for y,w in P[x].items(): new[y]+=p*w
+        row=new; den*=D
+    return out
+
+
 @lru_cache(None)
 def eulerian(n):
     if n==0:return (1,)
@@ -99,6 +131,7 @@ def product_tv(m,n,r,s):
     return sum(c*d*abs(x*y-1) for c,x in likelihoods(m,r) for d,y in likelihoods(n,s))/(2*f)
 
 
+@lru_cache(None)
 def single_tv(n,r):
     return sum(c*abs(x-1) for c,x in likelihoods(n,r))/(2*factorial(n))
 

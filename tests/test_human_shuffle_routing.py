@@ -179,6 +179,99 @@ class TestDeterministicPlans(unittest.TestCase):
         self.assertIsNone(plan)
 
 
+class TestSpeedupEquivalence20261223(unittest.TestCase):
+    """The 2026-12-23 speedups (guide 3 §1) must return identical results.
+
+    Pins: (a) the log1p fast path in ``min_macros`` against the exact
+    doubling/bisection search it replaced; (b) ``cutoff`` pruning in
+    ``plan_deterministic_routing`` — a cutoff strictly above the search's
+    own best returns the identical plan, and a cutoff below every plan
+    prunes to ``None``; (c) the integer sweep ``chain`` against the
+    ``fixed_exchange_tv`` oracle it accelerates.
+    """
+
+    def setUp(self):
+        self.prof = load_profile(
+            os.path.join(REPO, "examples", "profiles", "reference_constant_time.json"))
+
+    @staticmethod
+    def _min_macros_reference(n, q, eps, *, max_t=65536, all_pairs=False):
+        """Pre-2026-12-23 doubling/bisection search, exact arithmetic only."""
+        if q <= 0:
+            return None
+        if R.macro_tv_bound(n, q, 0, all_pairs=all_pairs) <= eps:
+            return 0
+        lo, hi = 0, 1
+        while R.macro_tv_bound(n, q, hi, all_pairs=all_pairs) > eps:
+            hi *= 2
+            if hi > max_t:
+                return None
+        while lo + 1 < hi:
+            mid = (lo + hi) // 2
+            if R.macro_tv_bound(n, q, mid, all_pairs=all_pairs) <= eps:
+                hi = mid
+            else:
+                lo = mid
+        return hi
+
+    def test_min_macros_fast_path_matches_exact_search(self):
+        cases = [
+            (6, F(1, 5), F(1, 2), False),
+            (6, F(1, 50), F(1, 100), False),
+            (99, F(1, 1000), F(1, 1000), False),
+            (99, F(3, 1000000), F(1, 1000), False),
+            (500, F(1, 1000000), F(1, 1000), False),
+            (500, F(7, 1000000), F(1, 100), False),
+            (52, F(1, 500), F(1, 100), True),
+            (99, F(1, 2), F(1, 4), True),
+        ]
+        for n, q, eps, ap in cases:
+            t_ref = self._min_macros_reference(n, q, eps, all_pairs=ap)
+            t_new = R.min_macros(n, q, eps, all_pairs=ap)
+            self.assertEqual(t_new, t_ref,
+                             msg=f"n={n} q={q} eps={eps} all_pairs={ap}")
+            # A capped max_t reports None exactly when the true t exceeds
+            # the cap, and the capped value exactly at the cap.
+            if t_ref is not None and t_ref > 1:
+                self.assertIsNone(
+                    R.min_macros(n, q, eps, max_t=t_ref - 1, all_pairs=ap))
+                self.assertEqual(
+                    R.min_macros(n, q, eps, max_t=t_ref, all_pairs=ap), t_ref)
+
+    def test_cutoff_identical_plan_and_pruning(self):
+        import dataclasses
+        # cap=3 excludes the whole-deck single-pile family (n > cap), whose
+        # search is deliberately NOT cutoff-pruned, so "cutoff below every
+        # plan" really prunes the whole search to None.
+        prof = dataclasses.replace(self.prof, max_riffle_cards=3)
+        for n, eps in [(6, F(1, 2)), (8, F(1, 4)), (12, F(1, 8))]:
+            base = R.plan_deterministic_routing(prof, n, eps, r_max=6)
+            self.assertIsNotNone(base)
+            # Cutoff strictly above the search's own best: identical plan.
+            cut = R.plan_deterministic_routing(
+                prof, n, eps, r_max=6,
+                cutoff=2 * base.cert.canonical_seconds)
+            self.assertIsNotNone(cut)
+            self.assertEqual(cut.cert, base.cert)
+            self.assertEqual(cut.actions, base.actions)
+            # Cutoff below every plan: everything prunes to None.
+            self.assertIsNone(
+                R.plan_deterministic_routing(prof, n, eps, r_max=6,
+                                             cutoff=F(1, 2)))
+
+    def test_exchange_chain_matches_fixed_exchange_tv(self):
+        from experiments.literature_model_checks import (chain,
+                                                         fixed_exchange_tv)
+        params = [(6, 3, 1), (8, 4, 2), (10, 5, 2), (12, 6, 3), (16, 8, 4),
+                  (52, 26, 13), (99, 50, 25), (100, 50, 25)]
+        for n, m, k in params:
+            qs = chain(n, m, k, 8)
+            self.assertEqual(len(qs), 9)
+            for t in range(9):
+                self.assertEqual(qs[t], fixed_exchange_tv(n, m, k, t),
+                                 msg=f"n={n} m={m} k={k} t={t}")
+
+
 class TestRandomizedPlans(unittest.TestCase):
     def setUp(self):
         import dataclasses

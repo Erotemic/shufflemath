@@ -29,7 +29,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
-from math import comb
+from math import comb, floor, log, log1p
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .actions import Action, PlanError, PlanExecution, interpret
@@ -296,11 +296,37 @@ def min_macros(n: int, q: Fraction, eps: Fraction,
         return None
     if macro_tv_bound(n, q, 0, all_pairs=all_pairs) <= eps:
         return 0
+    # Fast path (guide 3 §1.3): guess t from logs, then confirm the guess
+    # and guess-1 with exact rational arithmetic.  A float guess can be off
+    # by one near the threshold; only an exactly verified minimal t is
+    # returned, and any mismatch falls through to the exact doubling /
+    # bisection search below, so soundness is unchanged.  This replaces
+    # ~2*log2(t) huge ``Fraction.__pow__`` evaluations by two small ones.
+    factor = 1 if all_pairs else (n - 1)
+    fq = float(q)
+    if 0.0 < fq < 1.0:
+        try:
+            guess = floor(log(float(eps) / factor) / log1p(-fq))
+        except (ValueError, OverflowError, ZeroDivisionError):
+            guess = -1
+        if 0 <= guess <= max_t and (
+                macro_tv_bound(n, q, guess, all_pairs=all_pairs) <= eps
+                and (guess == 0 or macro_tv_bound(
+                    n, q, guess - 1, all_pairs=all_pairs) > eps)):
+            return guess
     lo, hi = 0, 1
-    while macro_tv_bound(n, q, hi, all_pairs=all_pairs) > eps:
-        hi *= 2
-        if hi > max_t:
+    while hi <= max_t and macro_tv_bound(n, q, hi, all_pairs=all_pairs) > eps:
+        lo, hi = hi, hi * 2
+    if hi > max_t:
+        # Doubling stepped past the cap.  The bound is monotone in t, so a
+        # certifying t <= max_t exists iff the bound already holds AT the
+        # cap.  (Exactness matters for the cutoff path, which caps at
+        # t_cap = cutoff // macro_floor, guide 3 §1.3; for the default
+        # power-of-two max_t=65536 this branch is identical to the old
+        # "hi > max_t -> None" abort.)
+        if macro_tv_bound(n, q, max_t, all_pairs=all_pairs) > eps:
             return None
+        hi = max_t
     while lo + 1 < hi:
         mid = (lo + hi) // 2
         if macro_tv_bound(n, q, mid, all_pairs=all_pairs) <= eps:
@@ -467,6 +493,7 @@ def plan_deterministic_routing(
     r_max: int = 24,
     p_max: Optional[int] = None,
     all_pairs: bool = False,
+    cutoff: Optional[Fraction] = None,
 ) -> Optional[RoutingPlan]:
     """Best feasible deterministic overlap plan in the searched family.
 
@@ -481,6 +508,15 @@ def plan_deterministic_routing(
     ``None`` when no member of the family is feasible within the searched
     domain — that is NOT a global infeasibility claim (see the H3 exclusion
     bounds).
+
+    ``cutoff`` (optional; guide 3 §1.3) is the caller's incumbent cost:
+    only plans STRICTLY cheaper than ``cutoff`` are considered, and each
+    ``(table, r)`` is pruned with the exact per-macro cost floor
+    ``2*route_floor + 2*r*riffle_each`` — if ``t_cap = cutoff // macro_floor``
+    macros already fail the TV bound, every certifying plan here costs more
+    than ``cutoff`` and is skipped without huge ``Fraction.__pow__``
+    evaluations.  With ``cutoff=None`` the search is unbounded exactly as
+    before; a caller that passes its incumbent keeps the same winner.
     """
     if eps <= 0 or eps > 1:
         raise ValueError("epsilon must be in (0, 1]")
@@ -511,6 +547,8 @@ def plan_deterministic_routing(
         min_stack = (min(profile.cost("stack", s=sizes[i], t=sizes[i])
                          for i in range(p))
                      if profile.has_cost("stack") else Fraction(0))
+        # Per-macro riffle cost (two rounds per macro), for the cutoff floor.
+        riffle_each = sum(profile.cost("riffle", s=s) for s in sizes if s >= 2)
 
         for table in tables:
             k = nonzero_cells(table)
@@ -523,19 +561,38 @@ def plan_deterministic_routing(
             route_floor = (k - p) * (min_cut + min_stack) + k * min_move
 
             for r in range(1, r_max + 1):
+                # Exact per-macro cost floor for cutoff pruning: a macro is
+                # two rounds of [riffle every pile + fixed route] and each
+                # route costs at least route_floor.
+                t_cap: Optional[int] = None
+                if cutoff is not None:
+                    macro_floor = 2 * route_floor + 2 * r * riffle_each
+                    if macro_floor > 0:
+                        t_cap = min(int(cutoff // macro_floor), 65536)
                 # Cheap lower bound on t from the best single-pile component:
                 # q <= min_i alpha_i, so t >= t(alpha_min).
                 alpha_min = min(uniform_component(s, r)
                                 for s in sizes if s >= 2)
                 t_floor = min_macros(n, round_down_q(alpha_min), eps,
-                                     all_pairs=all_pairs)
+                                     all_pairs=all_pairs,
+                                     max_t=65536 if t_cap is None else t_cap)
                 if t_floor is None:
                     continue
-                if best is not None and 2 * t_floor * route_floor >= best.cert.canonical_seconds:
+                limit = (best.cert.canonical_seconds if best is not None
+                         else None)
+                if cutoff is not None and (limit is None or cutoff < limit):
+                    limit = cutoff
+                if limit is not None and 2 * t_floor * route_floor >= limit:
                     continue
                 q_exact = finite_macro_q(sizes, r, table)
                 q_used = round_down_q(q_exact)
-                t = min_macros(n, q_used, eps, all_pairs=all_pairs)
+                if t_cap is not None and macro_tv_bound(
+                        n, q_used, t_cap, all_pairs=all_pairs) > eps:
+                    # Even t_cap macros cannot certify this (table, r), so
+                    # every certifying plan here costs more than cutoff.
+                    continue
+                t = min_macros(n, q_used, eps, all_pairs=all_pairs,
+                               max_t=65536 if t_cap is None else t_cap)
                 if t is None:
                     continue
                 try:
@@ -543,7 +600,7 @@ def plan_deterministic_routing(
                                                     r, t)
                 except ProfileError:
                     continue  # a price this family needs is missing
-                if best is not None and seconds >= best.cert.canonical_seconds:
+                if limit is not None and seconds >= limit:
                     continue
                 plan = _build_overlap_plan(profile, n, sizes, table, r, t,
                                            verify=True,
@@ -858,7 +915,7 @@ def deterministic99_certified_tv() -> Fraction:
     """
     global _DETERMINISTIC99_EXACT_TV
     if _DETERMINISTIC99_EXACT_TV is None:
-        fixed_exchange_tv, single_tv = _two_pile_exact_scalars()
+        fixed_exchange_tv, _chain, single_tv = _two_pile_exact_scalars()
         m, o = DETERMINISTIC99_SPLIT
         q3 = fixed_exchange_tv(DETERMINISTIC99_N, m, DETERMINISTIC99_EXCHANGE_K, 3)
         _DETERMINISTIC99_EXACT_TV = (
@@ -987,30 +1044,36 @@ def plan_deterministic_exchange(
 TWO_PILE_X_MAX = 4
 TWO_PILE_R_MAX = 45
 _fixed_exchange_tv_cached = None  # lazily wrapped in _two_pile_exact_scalars
+_exchange_chain_cached = None  # lazily wrapped in _two_pile_exact_scalars
 
 
 def _two_pile_exact_scalars():
     """Exact finite-arithmetic TV scalars from literature_model_checks.
 
     ``fixed_exchange_tv(n, m, k, X)`` is the original-pile count-chain TV
-    (hypergeometric target, exact rational transitions) and ``single_tv(s, r)``
-    is the exact a-shuffle TV of one pile under r full riffle passes.  Both
-    are exact ``Fraction`` values; the import follows the same
-    repo-root ``sys.path`` pattern used elsewhere in ``experiments/``.
+    (hypergeometric target, exact rational transitions), ``exchange_chain(n,
+    m, k, tmax)`` returns ``[q_0, ..., q_tmax]`` in one integer sweep (same
+    values, guide 3 §1.2), and ``single_tv(s, r)`` is the exact a-shuffle TV
+    of one pile under r full riffle passes.  All are exact ``Fraction``
+    values; the import follows the same repo-root ``sys.path`` pattern used
+    elsewhere in ``experiments/``.
     """
     import os
     import sys
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if root not in sys.path:
         sys.path.insert(0, root)
-    from experiments.literature_model_checks import fixed_exchange_tv, single_tv
+    from experiments.literature_model_checks import (chain, fixed_exchange_tv,
+                                                     single_tv)
     # fixed_exchange_tv is not cached upstream; wrap it at MODULE level so the
     # search does not recompute the same (n, m, k, X) chain across calls and
-    # r0 scans.  single_tv is already lru_cached upstream.
-    global _fixed_exchange_tv_cached
+    # r0 scans.  single_tv is lru_cached upstream (2026-12-23, guide 3 §1.2).
+    global _fixed_exchange_tv_cached, _exchange_chain_cached
     if _fixed_exchange_tv_cached is None:
         _fixed_exchange_tv_cached = lru_cache(maxsize=None)(fixed_exchange_tv)
-    return _fixed_exchange_tv_cached, single_tv
+    if _exchange_chain_cached is None:
+        _exchange_chain_cached = lru_cache(maxsize=None)(chain)
+    return _fixed_exchange_tv_cached, _exchange_chain_cached, single_tv
 
 
 def two_pile_family_actions(m: int, o: int, k: int, X: int,
@@ -1047,7 +1110,7 @@ def two_pile_family_tv_bound(n: int, m: int, k: int, X: int,
     general Lean theorem over ``(n, m, k, X, r)`` is the pending certification
     for non-99 instances.
     """
-    fixed_exchange_tv, single_tv = _two_pile_exact_scalars()
+    fixed_exchange_tv, _chain, single_tv = _two_pile_exact_scalars()
     o = n - m
     q = fixed_exchange_tv(n, m, k, X)
     return q + sum(
@@ -1089,7 +1152,7 @@ def plan_two_pile_family(
     cap = profile.max_riffle_cards
     if n < 2 or n > 2 * cap:
         return None
-    fixed_exchange_tv, single_tv = _two_pile_exact_scalars()
+    _fixed_exchange_tv, exchange_chain, single_tv = _two_pile_exact_scalars()
     # Search by exact rational TV bound and formula cost (fast); price only
     # the final winner through the interpreter (authoritative).  Formula cost
     # for the family: initial cut + X route_fixed 2x2 swaps +
@@ -1103,8 +1166,12 @@ def plan_two_pile_family(
         o = n - m
         # k ranges over 1..min(m,o)-1 (full swap k=min(m,o) gives no mixing)
         for k in range(1, min(m, o)):
+            # One integer sweep yields every q_X for this (m, k) at once
+            # (guide 3 §1.2); the values are identical to the per-X
+            # fixed_exchange_tv calls this replaces.
+            qs = exchange_chain(n, m, k, x_max)
             for X in range(1, x_max + 1):
-                q = fixed_exchange_tv(n, m, k, X)
+                q = qs[X]
                 if q > eps:
                     continue
                 budget_phases = eps - q

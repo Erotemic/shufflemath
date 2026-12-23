@@ -242,10 +242,28 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
         pc = _single_pile_pass_candidate(profile, n, eps)
 
     # --- scalable family incumbents ----------------------------------------
+    # Guide 3 §1.3: run the cheap, strong families FIRST and pass their best
+    # cost to the deterministic routing search as a cutoff (at N=500 that
+    # search takes ~94% of planner time and cannot win against the
+    # Plancherel family).  The candidate list below keeps its original order,
+    # so tie-breaks are unchanged.
+    # Lean-proved deterministic two-pile family (A1).
+    dex = RT.plan_deterministic_exchange(profile, n, eps, model=model)
+    # General two-pile family for n <= 2*cap (A3, review priority 1).
+    tpf = RT.plan_two_pile_family(profile, n, eps, model=model)
+    # Plancherel trace-certificate routing family (2026-12-22 review,
+    # step 2).  Paper proof + exact Python certificate, Lean pending, so
+    # this moves U only; the family keeps its own tuned search defaults
+    # (r <= 26 passes/route, R <= 12 routes), independent of --r-max.
+    plc = (PL.plan_plancherel_routing(profile, n, eps)
+           if model == "ideal" else None)
+    cutoff = min((c[0] for c in (dex, tpf, plc) if c is not None),
+                 default=None)
     if model == "ideal":
         rt_plan = RT.plan_deterministic_routing(profile, n, eps,
                                                 r_max=r_max, p_max=p_max,
-                                                all_pairs=all_pairs)
+                                                all_pairs=all_pairs,
+                                                cutoff=cutoff)
     else:
         rt_plan = RT.plan_randomized_routing(profile, n, eps,
                                              r_max=max(r_max, 40),
@@ -281,21 +299,16 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
                "(n-1)(1-q)^t bound stays the proven fallback"
                if getattr(cert, "all_pairs", False) else ""),)))
     # --- Lean-proved deterministic two-pile family (A1) --------------------
-    dex = RT.plan_deterministic_exchange(profile, n, eps, model=model)
     if dex is not None:
         candidates.append(dex)
     # --- General two-pile family for n <= 2*cap (A3, review priority 1) ----
-    tpf = RT.plan_two_pile_family(profile, n, eps, model=model)
     if tpf is not None:
         candidates.append(tpf)
     # --- Plancherel trace-certificate routing family (2026-12-22 review,
     # step 2).  Paper proof + exact Python certificate, Lean pending, so
-    # this moves U only; the family keeps its own tuned search defaults
-    # (r <= 26 passes/route, R <= 12 routes), independent of --r-max.
-    if model == "ideal":
-        plc = PL.plan_plancherel_routing(profile, n, eps)
-        if plc is not None:
-            candidates.append(plc)
+    # this moves U only.
+    if plc is not None:
+        candidates.append(plc)
 
     if not candidates:
         return PlannerResult(

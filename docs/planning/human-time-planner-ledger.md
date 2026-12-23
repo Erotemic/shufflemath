@@ -5339,3 +5339,91 @@ parallel gate tests — each verified to return identical results), then item C
 `bounds.py`, wire into `_knapsack_lower`, update the headline rows to 285
 labeled "paper proof + exact Python, Lean pending", then prove it in Lean in
 the Rat product form).
+
+## Addendum 38 — 2026-12-23: item B LANDED (quick speedups, guide 3 §1) — planner wall time down 12–45× at the headline sizes with byte-identical outputs; gate's test stage now parallel (53 files, one process each)
+
+### What changed
+
+Five speedups, each verified to return identical results (guide
+`2026-12-23-simpler-and-faster-proofs.md` §1):
+
+1. **`decide +kernel`** for `blSpectralRadius_commander_pin`
+   (`Shufflemath/FiniteDeck/BLRadius.lean`) and `dev4_law11`
+   (`Shufflemath/FiniteDeck/ExactPassTV.lean`): the proposition is evaluated
+   once in the kernel instead of elaborator + kernel. The 49-way
+   `interval_cases`/`norm_num` proof and its `maxHeartbeats 8000000` are
+   gone; BLRadius builds in 12.5 s (was 150–190 s), ExactPassTV in 17 s
+   (was 38–41 s).
+2. **Integer sweep `chain(n, m, k, tmax)`** in
+   `experiments/literature_model_checks.py`: one transition table built with
+   integer arithmetic over a common denominator, one `Fraction` per t, all
+   `q_X` for X = 0..tmax at once. `plan_two_pile_family` calls it once per
+   (m, k) instead of per-X `fixed_exchange_tv`; `fixed_exchange_tv` stays as
+   the test oracle. `single_tv` is now `@lru_cache(None)` (guide 3 §1.2).
+3. **`min_macros` log1p fast path**: guess
+   `t = floor(log(eps/factor)/log1p(-q))`, return it only when the exact
+   `macro_tv_bound(n, q, guess) <= eps` and
+   `macro_tv_bound(n, q, guess-1) > eps` both hold; otherwise fall through
+   to the original doubling/bisection. The `max_t` cap also became exact:
+   the old doubling loop overshot non-power-of-two caps (returned `None`
+   even when a feasible `t <= max_t` existed); for the default power-of-two
+   cap 65536 the behavior is unchanged.
+4. **`cutoff` for `plan_deterministic_routing`** (guide 3 §1.3): the caller
+   passes its incumbent cost; each (table, r) is pruned with the exact
+   per-macro cost floor `2*route_floor + 2*r*riffle_each` — if
+   `t_cap = cutoff // macro_floor` macros already fail the TV bound, every
+   certifying plan there costs `>= (t_cap+1)*macro_floor > cutoff` and is
+   skipped. `planner.py` runs the dex/tpf/plc families first and passes
+   `cutoff = min(their costs)` to the ideal routing search only; the
+   candidate list keeps its original order [pc, rt, dex, tpf, plc], so
+   tie-breaks are unchanged. `cutoff=None` is the byte-identical legacy
+   path. Caveat: a routing plan whose cost is *exactly* the cutoff is
+   skipped, so an exact tie at the global minimum could flip the reported
+   plan from rt to the tied family; the baseline diff below shows no such
+   tie at the four headline instances.
+5. **Parallel gate tests** (`dev/verify_next_phase.sh`): one process per
+   test file via `xargs -P 8`, per-file logs, full log printed on failure.
+   The first run caught a real gap: seven test files import `experiments.*`
+   without self-inserting the repo root and relied on the cwd being
+   importable (as `python3 -m unittest discover` from the repo root makes
+   it); `python3 tests/foo.py` puts only `tests/` on `sys.path`. Fixed by
+   exporting `PYTHONPATH=<repo root>` in the runner. Every test is kept.
+
+### Evidence
+
+- Equivalence class `TestSpeedupEquivalence20261223`
+  (`tests/test_human_shuffle_routing.py`): fast-path `min_macros` equals the
+  exact search on 8 cases (incl. capped-`max_t` behavior at `t_ref-1` and
+  `t_ref`); `cutoff` above the search's own best returns the identical
+  plan/cert/actions and prunes to `None` below every plan; `chain` equals
+  `fixed_exchange_tv` on 8 parameter sets × t = 0..8, incl. (99,50,25) and
+  (100,50,25).
+- Baseline diff, old code captured before the edits, new code after, same
+  script and cases (status, seconds, tv, lb, lb_src, n_actions,
+  actions_sha, notes — all identical):
+  - N=500 ε=1/1000: 84.6 s → 6.9 s (**12.3×**), U = 5041 s
+  - N=500 ε=1/100: 76.4 s → 5.6 s (**13.6×**), U = 3528 s
+  - N=99 ε=1/1000: 33.8 s → 1.0 s (**33.8×**), U = 482 s
+  - N=200 ε=1/1000: 911.1 s → 20.2 s (**45.1×**), U = 1188 s
+- `./dev/verify_next_phase.sh` green end-to-end with the new parallel
+  runner: **GATE_EXIT=0, 53/53 test files pass**, Lean builds green
+  (targeted module list incl. BLRadius and ExactPassTV).
+- All six directly affected test files pass individually (routing,
+  two-pile family, deterministic99, Plancherel routing bound, planner,
+  planner CLI).
+
+### Intervals
+
+Unchanged — speedups only, no bound or plan moves. Headline table stands:
+N=500 [228, 5041] (ε=1/1000) and [228, 3528] (ε=1/100); N=1000 [513,
+24556] and [513, 19744]; N=503 cap47 [921/2, 10231.7] and [921/2,
+7305.2]; N=200 [78, 1188] and [75, 984]; N=99 [33, 482] and [33, 296];
+N=52 [15, 434] and [15, 269]; N=100 [33, 482] and [33, 305]; N=6 [9, 24]
+and [9, 33]; N ≤ 4 OPTIMAL.
+
+### Next step
+
+Item C: independently verify the charged-cuts proof (guide 2 §1), move
+`adjacency_lower_bound.py` into `bounds.py`, wire into `_knapsack_lower`,
+update the headline rows to 285 labeled "paper proof + exact Python, Lean
+pending", then prove it in Lean in the Rat product form. **NOT COMPLETE.**
