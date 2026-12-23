@@ -4020,6 +4020,22 @@ small. But the accounting survives gain: φ′ ≤ αφ + gain only REDUCES the
 net decrease of −log2 φ, so the 86-pass figure is internally valid as a
 no-cuts accounting.
 
+**[CORRECTED 2026-12-23 — review 2026-12-23 correction 1, addendum 37: the
+"REFUTED" claim below was a UNITS ERROR. The 50-action plan has 50 riffle
+ACTIONS, each consisting of r = 22 passes — 1100 passes total (1055 in the
+current mixed-r plan), not 50. It does not contradict the 86-pass no-cuts
+accounting, and B2 is NOT blocked. The paragraph below is kept for the
+historical record only; its "resolution" and "research core" framing is
+superseded. What survives of the worry: (i) the no-cuts argument says nothing
+about plans WITH cuts; (ii) the per-gap gain step "φ′(g) ≤ αφ(g) + gain" is
+not a per-gap statement — a surviving pair moves to another gap. Both are
+repaired by the doubly stochastic potential of guide 2 §1.2 (A = aM, every
+row and column sum a = 1/2 + 2^-s), which charges a pass on s cards < s−1
+bits and a cut ≤ K bits for every K ≥ 1; with #stacks = #cuts and
+≥ ceil(n/cap) − 1 cuts this gives N=500 ε=1/1000 L = 83 passes + 9 cuts =
+285 s — paper proof + exact Python checker, NOT independently reviewed, Lean
+pending; certified L stays 228 until it is verified and wired in (item C).]**
+
 **The 50-action test RUNS: the no-cuts accounting is REFUTED as a theorem.**
 The 50-action N=500 plan (review §1: 4 routes, 50 riffle actions = 50 pile
 passes, every card in exactly 5, TV ≤ 5.2e-4) achieves ε with 50 passes <
@@ -4046,8 +4062,10 @@ convention, not a failure; JSON complete.)
 main gap.  Next steps: (1) Lean increment 2 — the operator-norm/χ² bound
 (W_k conditional-expectation argument per guide §5.5) feeding
 `two_tv_sq_le_chi2`; (2) B2 — gain term resolved (pair transition law
-closed form), no-cuts accounting refuted by the 50-action plan; the only
-remaining piece is rigorous cut/route charging; (3) further U tightening
+closed form), no-cuts accounting refuted by the 50-action plan [SUPERSEDED,
+addendum 37: units error — 1100 passes, not 50; B2 unblocked; rigorous
+charging in hand as the charged-cuts potential, guide 2 §1, paper + exact
+Python, Lean pending]; the remaining piece is wiring that charging in; (3) further U tightening
 only via a rigorous degree-2 L1 bound (guide §5.3).
 
 ## 2026-12-22 (addendum 20) — Lean increment 2 layer 2 LANDED (`PlancherelRelabel.lean`); U-side 3-route probe: balanced table is h2-optimal, gap needs the degree-2 bound
@@ -4083,7 +4101,7 @@ eps=1/1000 plan").**  Exact probes of `RoutingBound` at N=500:
 
 Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
 [228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
-L side the main gap; B2 still blocked on rigorous cut/route charging.
+L side the main gap; B2 still blocked on rigorous cut/route charging.  [superseded 2026-12-23, addendum 37: units error — B2 unblocked.]
 
 ---
 
@@ -4144,7 +4162,7 @@ formalization.
 
 Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
 [228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
-L side the main gap; B2 still blocked on rigorous cut/route charging.
+L side the main gap; B2 still blocked on rigorous cut/route charging.  [superseded 2026-12-23, addendum 37: units error — B2 unblocked.]
 
 ## 2026-12-22 (addendum 22) — Lean increment 2, A3 increment 1 LANDED (`TwoPileExchange.lean`): the general two-pile exchange chain, row-stochastic on feasible rows, q3 bridge machine-checked
 
@@ -4224,7 +4242,7 @@ transpose) stays owed before forward-marginal formalization.
 
 Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
 [228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
-L side the main gap; B2 still blocked on rigorous cut/route charging.
+L side the main gap; B2 still blocked on rigorous cut/route charging.  [superseded 2026-12-23, addendum 37: units error — B2 unblocked.]
 Next step: increment 2 — general telescope assembly on
 `exchangeChainTV` + per-headline exports.
 
@@ -4307,7 +4325,7 @@ theorem
 
 Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
 [228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
-L side the main gap; B2 still blocked on rigorous cut/route charging.
+L side the main gap; B2 still blocked on rigorous cut/route charging.  [superseded 2026-12-23, addendum 37: units error — B2 unblocked.]
 Next step: increment 2b — general family telescope (swapLawGen +
 membership effect, absorption chain, ideal-leg identities) on the bridged
 `exchangeChainTV`, then 2c per-headline exports (N=52/99/100).
@@ -4322,7 +4340,8 @@ N=1000 ε=1/1000 **[513, 24556] ≈ 47.9x**, ε=1/100 [513, 19744];
 N=99 [33, 482]/[33, 296]; N=52 [15, 269]/[15, 434]; N=100 [33, 305]/[33, 482];
 N=6 [9, 24]/[9, 33]; N ≤ 4 OPTIMAL.  L side remains the main gap; B2 remains
 blocked on rigorous cut/route charging (stall rule; test against the 50-action
-N=500 plan first).  U-side 3-route ε=1/1000 plan: blocked/dead-end (do not re-run).
+N=500 plan first).  [superseded 2026-12-23, addendum 37: units error — B2
+unblocked; the "test" premise was the misreading.]  U-side 3-route ε=1/1000 plan: blocked/dead-end (do not re-run).
 
 **What landed (code):**
 
@@ -4366,7 +4385,8 @@ ideal-leg identity (route through G2.13 + this bridge instead of the
 **Next step:** 2b-step-2 — the general per-phase telescope lemma; then the
 family assembly for N=52/99/100.  In parallel, B2's only remaining piece stays
 blocked pending rigorous cut/route charging (ingredient test vs the 50-action
-N=500 plan).  **NOT COMPLETE.**
+N=500 plan).  [superseded 2026-12-23, addendum 37: units error — B2
+unblocked; the "ingredient test" premise was the misreading.]  **NOT COMPLETE.**
 
 ## 2026-12-23 (addendum 25) — Increment 2b-step-2: the general two-pile family descent (`TwoPileFamily.lean`) — induction over phases, validated against the certified 99-card bound
 
@@ -4437,7 +4457,8 @@ ideal side through G2.13 + the exchange-chain bridge instead of the
 99-specialized `TerminalReset`), then 2b-step-4 family assembly + cost
 accounting (generalize `deterministic99Family148_cost_and_tv`) to machine-check
 the N=52/99/100 rows.  In parallel B2's only remaining piece stays blocked
-pending rigorous cut/route charging.  **NOT COMPLETE.**
+pending rigorous cut/route charging.  [superseded 2026-12-23, addendum 37:
+units error — B2 unblocked.]  **NOT COMPLETE.**
 ## 2026-12-23 (addendum 26) — Increment 2b-step-3a LANDED: the general (n, m, k, X) two-pile family ideal-leg collapse (`TwoPileIdealLeg.lean`) — `apply mu (compList (idealLegList R C (n+1))) = run E (n+1) mu` for abstract kernels, instantiated at the two-pile `R = D;L`, `C = cut`, `E = D;K;L`; module in aggregator + gate list, gate-verified
 
 **What landed (code):** `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean` (new module,
@@ -4528,7 +4549,8 @@ r=(15,15) TV 0.00987 296 s; N=100 ε=1/100 split (50,50) k=25 X=2 r=(15,16) TV
 482 s; N=99 ε=1/1000 = certified family148 482 s).  Then 2b-step-4 family
 assembly + cost accounting (generalize `deterministic99Family148_cost_and_tv`).
 In parallel B2's only remaining piece stays blocked pending rigorous cut/route
-charging.  **NOT COMPLETE.**## 2026-12-23 (addendum 27) — Increment 2b-step-3b (first piece): the two-pile chain kernel IS the deck-level physical exchange (`twoPileChainKernel_eq_rawExchange`) — the ideal-leg collapse's `run E (n+1)` now has the kernel identity that routes it into the certified exchange-chain bridge
+charging.  [superseded 2026-12-23, addendum 37: units error — B2 unblocked.]
+**NOT COMPLETE.**## 2026-12-23 (addendum 27) — Increment 2b-step-3b (first piece): the two-pile chain kernel IS the deck-level physical exchange (`twoPileChainKernel_eq_rawExchange`) — the ideal-leg collapse's `run E (n+1)` now has the kernel identity that routes it into the certified exchange-chain bridge
 
 **What landed (code):** `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean` gains
 `twoPileChainKernel_eq_rawExchange (N m k) (hm0 hmn hkpos hk0 hk1) (hkmin)`:
@@ -4563,7 +4585,8 @@ lemma routing `run rawExchange (n+1)` to the bridge; (iii) re-verify the six
 headline row parameters against the planner first (AUTHORITATIVE rows at
 `human-time-planner-ledger.md:1940-1946`).  Then 2b-step-4 family assembly +
 cost accounting.  In parallel B2's only remaining piece stays blocked pending
-rigorous cut/route charging.  **NOT COMPLETE.**
+rigorous cut/route charging.  [superseded 2026-12-23, addendum 37: units
+error — B2 unblocked.]  **NOT COMPLETE.**
 ## 2026-12-23 (addendum 28) — Increment 2b-step-3b (second piece): the bridge's per-step map is the identity on the two-pile chain kernel (`exchange_reset_collapse` + two corollaries) — the ideal-leg collapse and the exchange-chain bridge now provably run the SAME kernel
 
 **What landed (code):** `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean` gains three
@@ -4637,6 +4660,7 @@ first (AUTHORITATIVE rows at `human-time-planner-ledger.md:1940-1946`);
 (iii) scalar pins / `norm_num` for `exchangeChainTV` + `(X+1)·telescope < ε` per
 row.  Then 2b-step-4 family assembly + cost accounting.  In parallel B2's only
 remaining piece stays blocked pending rigorous cut/route charging.
+[superseded 2026-12-23, addendum 37: units error — B2 unblocked.]
 **NOT COMPLETE.**
 ## Addendum 29 — Lean increment 2b-step-4 groundwork: family-assembly connection lemma (gate-verified)
 
@@ -5191,7 +5215,9 @@ N=99 [33, 482], [33, 296]; N=52 [15, 434], [15, 269]; N=100 [33, 482],
 Next step: trace-certificate layer 3 (W_k conditional expectation, C(N,k)
 multiplicity, hook-length tail) for U-side tightening, or the scalar routing +
 telescope assembly for the family theorem; B2 for L remains stall-blocked on
-rigorous cut/route charging.
+rigorous cut/route charging.  [superseded 2026-12-23, addendum 37: units
+error — B2 unblocked; charged-cuts charging in hand, paper + exact Python,
+Lean pending.]
 
 ## Addendum 36 — 2026-12-23: Lean increment 2b-step-5: scalar routing PROVED (`section ScalarRouting`, TwoPileIdealLeg.lean)
 
@@ -5251,3 +5277,65 @@ actions = 1100 passes; the B2 lower bound is NOT blocked); B. quick speedups
 (guide 3 §1); C. charged-cuts lower bound (guide 2 §1, verify first);
 D. route pricing fix + damped residual (guide 2 §§2-3); E. finish the two-pile
 family theorem and the Lean trace certificate.
+
+## Addendum 37 — 2026-12-23: Record correction — the "50-action refutation" was a units error; B2 is NOT blocked (supersedes addendum 19's REFUTED claim and every later "stall-blocked" B2 remark)
+
+### What changed
+
+Addendum 19 claimed the 50-action N=500 routing plan "REFUTED the no-cuts
+accounting as a theorem" because it "achieves ε with 50 passes < 86", and
+addenda 20–36 then recorded B2 as "stall-blocked on rigorous cut/route
+charging" on that basis. Both are wrong (review 2026-12-23 correction 1;
+guide 2 §1.1):
+
+- **Units error.** The plan has 50 riffle **actions**, each consisting of
+  r = 22 passes — **1100 passes** (1055 in the current mixed-r plan), not 50.
+  1100 > 86, so it does not contradict the no-cuts accounting at all. The
+  "Resolution" paragraph (routes destroy adjacency en masse) and the
+  "research core of B2" framing are withdrawn; the underlying 86-pass
+  reconstruction (`bit_accounting_passes(500, 50, 1/1000) = 86`, 65 at
+  1/100) stands.
+- **The gain step needed a repair, not a refutation.** "φ′(g) ≤ αφ(g) + gain"
+  is not a per-gap statement because a surviving pair moves to another gap.
+  The repair is guide 2 §1.2: the gap-to-gap transition is bounded by a
+  doubly stochastic matrix A = aM with every row AND column sum
+  a = 1/2 + 2^-s, so φ′ ≥ aMφ pointwise, and the charged potential
+  H = Σ_g h(φ(g)), h(t) = log2(1+zt), z = 2^K−1, decreases by < s−1 bits per
+  pass on s cards and ≤ K bits per cut, for every K ≥ 1.
+- **B2 is not blocked.** The rigorous cut/route charging exists as the
+  charged-cuts bound (guide 2 §1): with #stacks = #cuts and at least
+  ceil(n/cap) − 1 cuts, N=500 ε=1/1000 gives 83 passes + 9 cuts = 285 s
+  (knapsack floor 228 + 36). **Status: paper proof + exact Python checker
+  (`dev/human_shuffle_planner/adjacency_lower_bound.py`), NOT independently
+  reviewed, Lean pending.** Certified L stays 228 s until item C verifies the
+  argument and wires the checker into the planner.
+- The "validated against the 50-action N=500 plan" framing in addenda 17–18
+  (gap-probability support bound) and the "test any new bound against the
+  50-action plan" instruction in addendum 16 rested on the same misreading;
+  the plan remains a valid plan to sanity-check against, just not a
+  refutation.
+
+In-place `[superseded ...]` markers were added at addendum 19's REFUTED
+paragraph and at every later "B2 blocked/stall-blocked" status remark
+(addenda 19, 20×4 lines, 24, 25, 26, 27, 28, 35); this addendum is the
+authoritative correction. `plancherel_b2_lower_bound.py` (docstring, status
+block, printed text) and the comment in `tests/test_plancherel_b2_adjacent_pair.py`
+were corrected in the same commit; no code behavior changed.
+
+### Evidence
+
+Arithmetic only: 50 actions × r = 22 passes/action = 1100 passes (1055 in the
+current plan) vs the 86-pass no-cuts figure. No interval in the headline
+table changes in this addendum (record correction only; intervals live in
+the headline table exclusively).
+
+### Next step
+
+Item B (quick speedups, guide 3 §1: `decide +kernel` for
+`blSpectralRadius_commander_pin` and `dev4_law11`; integer sweep + cached
+`single_tv` for the two-pile search; cutoff for `plan_deterministic_routing`;
+parallel gate tests — each verified to return identical results), then item C
+(independently verify the charged-cuts proof, move the checker into
+`bounds.py`, wire into `_knapsack_lower`, update the headline rows to 285
+labeled "paper proof + exact Python, Lean pending", then prove it in Lean in
+the Rat product form).

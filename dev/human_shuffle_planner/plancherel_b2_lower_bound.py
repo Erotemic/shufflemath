@@ -14,8 +14,13 @@ The review checked this by enumeration for s = 2..11.  This module:
    closed-form word count verified exactly for s = 2..30.
 2. Cross-checks against brute-force enumeration of the literal 2^s-word GSR
    law (`experiments.human_shuffle.tv.forward_noise` semantics) for s <= 18.
-3. Records what remains BLOCKING for the full B2 lower bound (the cut charge
-   and the pass-count accounting), per the campaign stall rule.
+3. Records the status of the full B2 lower bound: the missing piece was the
+   rigorous cut charge, and it now exists as the charged-cuts potential
+   (guide 2026-12-23 §1; checker `dev/human_shuffle_planner/adjacency_lower_bound.py`,
+   paper proof + exact Python, Lean pending).  The earlier "50-action
+   REFUTATION" recorded here was a UNITS ERROR (corrected 2026-12-23): the
+   plan has 50 riffle actions of r = 22 passes = 1100 passes, not 50, so it
+   never contradicted the 86-pass no-cuts accounting.  B2 is NOT blocked.
 
 ## Paper proof
 
@@ -114,34 +119,43 @@ verified for ALL (a,b), s = 2..14 (`pair_transition_prob` vs brute force).
 The GAIN term is therefore beta_s = C(s-1, floor((s-1)/2)) / 2^s ~
 0.8/sqrt(pi s) -- NOT exponentially small (beta_50 ~ 0.056).
 
-## Accounting validity despite gain — and the 50-action REFUTATION
+## Accounting validity despite gain — and the 50-action "REFUTATION" (RETRACTED 2026-12-23: units error)
 
 - The per-gap decrease bound survives gain: phi'(g) <= alpha phi(g) +
   (gain >= 0), so the decrease of -log2 phi(g) per pass is at most
   log2(1/alpha) < 1 bit REGARDLESS of gain.  Gain only makes the true
   decrease smaller, which STRENGTHENS the pass-count lower bound.  The
   86-pass figure is therefore internally valid as a no-cuts accounting.
-- BUT the 50-action N=500 routing plan (review §1: 4 routes, 50 riffle
-  actions, every card participates exactly 5 times = 50 total pile passes,
-  TV <= 5.2e-4) REFUTES the no-cuts accounting as a theorem: the plan
-  achieves eps with 50 passes < 86.  The resolution: the plan's 4 ROUTES
-  (deterministic deals) destroy original-pair adjacency en masse -- the
-  accounting charges only riffle passes and ignores route/cut/stack
-  destruction, which supplied >= 4181 - 50*49 = 1731 bits.  This is
-  exactly the test the review demanded BEFORE formalizing; it FAILS the
-  no-cuts version.
-- The review's rough cut-charged estimate does not beat the certified
-  228 s either.  So B2 stands or falls on a RIGOROUS, TIGHT charge for
-  cuts/routes/stacks: the deterministic actions change phi by unbounded
-  amounts (phi -> 0 at a cut line is -log2 phi -> infinity), and any valid
-  bound must account for that destruction without collapsing below 228 s.
-  This is the research core of B2 and remains BLOCKING.
+  CAVEAT (guide 2 §1.2): the per-gap form "phi'(g) <= alpha phi(g) + gain"
+  is not literally a per-gap statement, because a surviving pair moves to
+  another gap.  The repair: the gap-to-gap transition is bounded by a
+  doubly stochastic matrix A = aM with every row AND column sum
+  a = 1/2 + 2^-s, so phi' >= aM phi pointwise, and the charged potential
+  H = sum_g h(phi(g)), h(t) = log2(1 + z t), z = 2^K - 1, decreases by
+  < s - 1 bits per pass on s cards and by <= K bits per cut, for every
+  K >= 1.  With this repair the 86-pass no-cuts accounting stands.
+- The 50-action "REFUTATION" recorded here until 2026-12-23 was a UNITS
+  ERROR (review 2026-12-23 correction 1; guide 2 §1.1): the plan has 50
+  riffle ACTIONS, each consisting of r = 22 passes -- 1100 passes total
+  (1055 in the current mixed-r plan), not 50.  1100 > 86, so the plan does
+  NOT contradict the no-cuts accounting, and the "routes destroy adjacency
+  en masse" resolution paragraph is withdrawn.  B2 is NOT blocked.
+- What survives of the worry: (i) the no-cuts argument says nothing about
+  plans WITH cuts; (ii) cuts must be charged.  The rigorous charging exists
+  as the charged-cuts bound (guide 2 §1): with #stacks = #cuts and at least
+  ceil(n/cap) - 1 cuts, N=500 eps=1/1000 gives 83 passes + 9 cuts = 285 s
+  (knapsack floor 228 + 36).  STATUS: paper proof + exact Python checker
+  (`adjacency_lower_bound.py`), NOT independently reviewed, Lean pending;
+  certified L stays 228 s until it is verified and wired in.
 
 Status: INGREDIENT PROVEN (structural, exact, position-independent);
 pair transition law CLOSED FORM (mixed-case Vandermonde); 86-pass figure
-reconstructed AND internally valid as a no-cuts accounting; the no-cuts
-accounting REFUTED as a theorem by the 50-action plan; full B2 lower bound
-BLOCKED on rigorous cut/route charging; certified L unchanged (228 s).
+reconstructed AND internally valid as a no-cuts accounting (with the
+doubly-stochastic repair of guide 2 §1.2 for the gain step); the "50-action
+REFUTATION" RETRACTED (units error: 1100 passes, not 50); B2 NOT blocked --
+the rigorous cut charge is the charged-cuts potential (guide 2 §1), paper
+proof + exact Python, Lean pending; certified L unchanged (228 s) until the
+charged-cuts bound is verified and wired into the planner.
 """
 from __future__ import annotations
 
@@ -294,10 +308,12 @@ def main() -> None:
     print()
     print("Status: INGREDIENT PROVEN (structural); pair transition law CLOSED")
     print("FORM (mixed-case Vandermonde); 86-pass figure reconstructed and")
-    print("internally valid as a no-cuts accounting; the no-cuts accounting is")
-    print("REFUTED as a theorem by the 50-action N=500 plan (50 passes < 86,")
-    print("routes supply the missing destruction). Full B2 BLOCKED on rigorous")
-    print("cut/route charging. Certified L unchanged (228 s, N=500).")
+    print("internally valid as a no-cuts accounting (with the doubly-stochastic")
+    print("repair of guide 2 §1.2 for the gain step). The earlier \"50-action")
+    print("REFUTATION\" is RETRACTED (2026-12-23, units error: 50 riffle actions")
+    print("x r=22 passes = 1100 passes, not 50). B2 is NOT blocked: the rigorous")
+    print("cut charge is the charged-cuts potential (guide 2 §1), paper proof +")
+    print("exact Python, Lean pending. Certified L unchanged (228 s, N=500).")
 
 
 if __name__ == "__main__":

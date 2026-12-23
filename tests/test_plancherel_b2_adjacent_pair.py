@@ -112,8 +112,11 @@ class TestAdjacentPairSurvival(unittest.TestCase):
                     if abs(b - a) >= 2:
                         self.assertLessEqual(b2.pair_transition_prob(s, a, b),
                                              beta, msg=f"s={s} a={a} b={b}")
-        # beta_50 ~ 0.056: the gain term is macroscopic, which is why the
-        # no-cuts accounting needed the 50-action refutation analysis.
+        # beta_50 ~ 0.056: the gain term is macroscopic.  (The "50-action
+        # refutation" of the no-cuts accounting formerly cited here was a
+        # units error, corrected 2026-12-23: 50 riffle actions x r=22 passes
+        # = 1100 passes, not 50.  The gain-safe accounting is the doubly
+        # stochastic matrix A = aM, guide 2 §1.2.)
         self.assertAlmostEqual(float(b2.pair_transition_prob(50, 0, 25)),
                                float(Fraction(comb(49, 24), 2 ** 50)),
                                places=12)
