@@ -134,6 +134,7 @@ public import Shufflemath.FiniteDeck.PlancherelRelabel
 public import Shufflemath.FiniteDeck.PlancherelRouting
 public import Shufflemath.FiniteDeck.TwoPileExchange
 public import Shufflemath.FiniteDeck.TwoPileExchangeBridge
+public import Shufflemath.FiniteDeck.TwoPileFamily
 public import Shufflemath.FiniteDeck.MixedOptimizer
 public import Shufflemath.FiniteDeck.MixedChain
 public import Shufflemath.FiniteDeck.MixedChainBridge

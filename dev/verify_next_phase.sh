@@ -149,6 +149,7 @@ lake build \
   Shufflemath.FiniteDeck.PlancherelRouting \
   Shufflemath.FiniteDeck.TwoPileExchange \
   Shufflemath.FiniteDeck.TwoPileExchangeBridge \
+  Shufflemath.FiniteDeck.TwoPileFamily \
   Shufflemath.FiniteDeck.PhysicalProtocol \
   Shufflemath.FiniteDeck.TerminalCertificate \
   Shufflemath.FiniteDeck.SixCardWitness \

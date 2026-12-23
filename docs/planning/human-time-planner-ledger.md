@@ -4367,3 +4367,74 @@ ideal-leg identity (route through G2.13 + this bridge instead of the
 family assembly for N=52/99/100.  In parallel, B2's only remaining piece stays
 blocked pending rigorous cut/route charging (ingredient test vs the 50-action
 N=500 plan).  **NOT COMPLETE.**
+
+## 2026-12-23 (addendum 25) — Increment 2b-step-2: the general two-pile family descent (`TwoPileFamily.lean`) — induction over phases, validated against the certified 99-card bound
+
+**Status:** NOT COMPLETE. Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**,
+ε=1/100 [228, 3528]; N=200 ε=1/1000 [78, 1188], ε=1/100 [75, 984];
+N=503 cap47 ε=1/1000 [921/2, 10231.7], ε=1/100 [921/2, 7305.2];
+N=1000 ε=1/1000 **[513, 24556] ≈ 47.9x**, ε=1/100 [513, 19744];
+N=99 [33, 482]/[33, 296]; N=52 [15, 269]/[15, 434]; N=100 [33, 305]/[33, 482];
+N=6 [9, 24]/[9, 33]; N ≤ 4 OPTIMAL.  L side remains the main gap; B2 remains
+blocked on rigorous cut/route charging (stall rule).  U-side 3-route ε=1/1000
+plan: blocked/dead-end (do not re-run).
+
+**What landed (code):** `Shufflemath/FiniteDeck/TwoPileFamily.lean` (new module,
+in the aggregator + gate list):
+
+1. `twoPilePhaseStep (N) (n) (hsum) (t) (hn) (m1) (m2)`: the generalized
+   `hphase` step of the 99 certificate — one physical phase (riffles at
+   `2 ^ t i` labels) plus one ideal phase moves TV by at most the exact
+   telescope `pileTelescopeBoundExact 2 n t` (triangle + exact per-row
+   telescope + Dobrushin contraction), now for every `N`, split and depths.
+2. `twoPileInterleave` / `twoPileInterleaveIdeal`: the `j`-fold interleaving
+   `(phase, cut)^j` as kernels, built trailing-cut-exposed for the induction.
+3. `twoPileInterleave_tv_le`: **general two-pile family descent** — the
+   `j`-fold interleaving from any start law is within
+   `j * pileTelescopeBoundExact 2 n t` of the ideal interleaving.  Induction
+   on `j`: base `tv μ μ = 0`; step = cut TV-invariance (hypothesis `hcut`,
+   satisfied by any injective deterministic kernel) + phase step + IH.
+   Replaces the hand-written four-step calc of
+   `deterministic99Family148_physical_vs_ideal_tv_le` with one induction for
+   every phase count.
+4. `twoPileFamily_phases_tv_le`: the `(j + 1)`-phase family protocol (the
+   interleaving followed by a final phase) is within
+   `(j + 1) * pileTelescopeBoundExact 2 n t` — the bound shape of the
+   certified 148-riffle protocol, generalized.
+5. `family99_fourPhase_via_general`: **validation instantiation** — at
+   `N = 99`, `j = 3`, split `twoPileCap99`, depths `family99PhaseCounts`,
+   with the fixed cut's TV-invariance hypothesis proved inline
+   (`Dist.tv_map_eq_injective` + `fixedCutDeck_injective`), the general
+   machinery reproduces exactly the certified
+   `4 * pileTelescopeBoundExact 2 twoPileCap99 family99PhaseCounts` budget.
+
+**Cross-check established:** Python's `single_tv(s, r)` (the per-phase term of
+the A3 family bound formula `q_X + Σ (X+1)(d_m(r0) + d_o(r1))`) **is** the
+Lean `rifflePassTV s r` — verified exactly at `(50, 19)` against the pinned
+`localTVNum/localTVDen` literals.  So the Python family bound formula and the
+Lean telescope budget are the same scalar object; the family certificates for
+the headline rows reduce to (a) this descent, (b) the ideal-leg bridge
+(G2.13 + `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV`, landed in
+2b-step-1), and (c) `native_decide` pins of `exchangeChainTV` +
+`rifflePassTV` (step-1 pins landed).
+
+**Build notes (reusable):**
+
+- `FiniteKernel.apply_comp` is simp-normalized in the *comp* direction
+  (`apply (apply mu K) L = apply mu (comp K L)`); to expose nested applies
+  from a comp form, rewrite with `← FiniteKernel.apply_comp`.
+- In this Mathlib, `add_le_add_left h c` appends `c` on the **right**
+  (`a + c ≤ b + c`); for left-addition use `add_le_add (le_refl _) h`.
+- `namespace Shufflemath.FiniteDeck` (single form) closes with one
+  `end Shufflemath.FiniteDeck` + the section `end` — not the nested
+  `end FiniteDeck / end Shufflemath / end` trio used by files that open
+  `namespace Shufflemath` + `namespace FiniteDeck` separately.
+- Structural-recursive `Nat`-indexed defs generate `rfl` equation lemmas for
+  the `0`/`j+1` cases (`twoPileInterleave_zero`/`_succ` as `:= rfl`).
+
+**Next step:** 2b-step-3 — generalize the ideal-leg identity (route the family
+ideal side through G2.13 + the exchange-chain bridge instead of the
+99-specialized `TerminalReset`), then 2b-step-4 family assembly + cost
+accounting (generalize `deterministic99Family148_cost_and_tv`) to machine-check
+the N=52/99/100 rows.  In parallel B2's only remaining piece stays blocked
+pending rigorous cut/route charging.  **NOT COMPLETE.**
