@@ -4528,4 +4528,39 @@ r=(15,15) TV 0.00987 296 s; N=100 ε=1/100 split (50,50) k=25 X=2 r=(15,16) TV
 482 s; N=99 ε=1/1000 = certified family148 482 s).  Then 2b-step-4 family
 assembly + cost accounting (generalize `deterministic99Family148_cost_and_tv`).
 In parallel B2's only remaining piece stays blocked pending rigorous cut/route
-charging.  **NOT COMPLETE.**
+charging.  **NOT COMPLETE.**## 2026-12-23 (addendum 27) — Increment 2b-step-3b (first piece): the two-pile chain kernel IS the deck-level physical exchange (`twoPileChainKernel_eq_rawExchange`) — the ideal-leg collapse's `run E (n+1)` now has the kernel identity that routes it into the certified exchange-chain bridge
+
+**What landed (code):** `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean` gains
+`twoPileChainKernel_eq_rawExchange (N m k) (hm0 hmn hkpos hk0 hk1) (hkmin)`:
+`twoPileChainKernel N m k … = rawExchange (exchangeAdm N m k …)`.  The composed
+kernel `E = D ; K ; L` (membership read-back, perfect-local `k`-exchange, local
+lift) is *definitionally* the generic physical exchange `rawExchange`
+(A3KernelLaw.lean:63), whose body is the same three-fold composition; the only
+mismatch is the `ExchangeAdmissible` `k ≤ min m (N-m)` proof field, absorbed by
+`subsetExchangeMembershipKernel_congr` (proof fields are irrelevant to the
+kernel).  Gate-verified.
+
+**Why it matters for 2b-step-3b.**  The bridge `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV`
+runs `PhysicalExchangeReduction.exchangeThenLocalReset (membership) (localLift)
+(rawExchange p) = rawExchange ; (D ; L)`.  Since `rawExchange = D ; K ; L` and
+`L ; D = identity` (`localLift_preserves_membership`), that is
+`D ; K ; L ; D ; L = D ; K ; L = rawExchange` — so the bridge's per-step kernel
+*is* `E`.  Combined with `twoPileChainKernel_eq_rawExchange`, the ideal-leg
+collapse's `run E (n+1)` and the bridge's `run (exchangeThenLocalReset) X` are
+the **same kernel run** (at `X = n+1`).  The remaining 2b-step-3b gap is purely
+the **start law**: the collapse's `pointMass d` versus the bridge's lifted
+segregated start `apply (pointMass (segState n m)) (uniformCountFiberMembership ;
+localLift)`.  Because `rawExchange = D ; K ; L` and the `D` read-back depends
+only on the input's membership pushforward, `run rawExchange (n+1) μ` is a
+function of `μ`'s membership-marginal alone — the planned route is to show the
+family's ideal-leg output has the bridge start's membership-marginal (or a
+membership-marginal-equivalent one), collapsing the start gap.
+
+**Next step:** 2b-step-3b (cont.) — (i) the corollary
+`exchangeThenLocalReset … (rawExchange p) = rawExchange p` (kernel algebra from
+`localLift_preserves_membership`); (ii) the membership-marginal start-collapse
+lemma routing `run rawExchange (n+1)` to the bridge; (iii) re-verify the six
+headline row parameters against the planner first (AUTHORITATIVE rows at
+`human-time-planner-ledger.md:1940-1946`).  Then 2b-step-4 family assembly +
+cost accounting.  In parallel B2's only remaining piece stays blocked pending
+rigorous cut/route charging.  **NOT COMPLETE.**
