@@ -4438,3 +4438,94 @@ ideal side through G2.13 + the exchange-chain bridge instead of the
 accounting (generalize `deterministic99Family148_cost_and_tv`) to machine-check
 the N=52/99/100 rows.  In parallel B2's only remaining piece stays blocked
 pending rigorous cut/route charging.  **NOT COMPLETE.**
+## 2026-12-23 (addendum 26) — Increment 2b-step-3a LANDED: the general (n, m, k, X) two-pile family ideal-leg collapse (`TwoPileIdealLeg.lean`) — `apply mu (compList (idealLegList R C (n+1))) = run E (n+1) mu` for abstract kernels, instantiated at the two-pile `R = D;L`, `C = cut`, `E = D;K;L`; module in aggregator + gate list, gate-verified
+
+**What landed (code):** `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean` (new module,
+in the aggregator + gate list).  It generalizes the 99-specialized ideal-leg
+collapse (`deterministic99IdealList_apply_eq_run`, which leans on the
+99-specific `TerminalReset`/`L = PAK` noise-invariance) into a *family* identity
+over arbitrary kernels, then instantiates it at the two-pile protocol:
+
+1. **Generic collapse (`section IdealLegCollapse`, hypothesis-free).**  Over
+   abstract `R C E : FiniteKernel alpha alpha` with the two algebraic laws
+   `hrcr : comp (comp R C) R = E` and `helcr : comp E R = E`, the theorem
+   `idealLeg_collapse_gen (n) (mu) : apply mu (compList (idealLegList R C (n+1)))
+   = run E (n+1) mu` holds by induction on `n`.  Base: `idealLegList R C 1 =
+   [R,C,R]` collapses to `E` via `comp_assoc` + `hrcr`, and `run E 1 mu =
+   apply mu E`.  Step: peel the trailing `[C,R]` (`compList_append_gen`), fold
+   via `crE_gen` (the `E ; C ; R = E` law derived from `hrcr`/`helcr`), apply the
+   IH, and reindex `run E (n+2) = apply (run E (n+1)) E`.
+   - `idealLegList R C n` is the recursive list `[R, C, R, C, …, R]` with `n`
+     copies of `C` and `n+1` of `R` (`0 => [R]`, `n+1 => idealLegList R C n ++
+     [C, R]`).  (The earlier design note's `List.replicate X [R,C] ++ [R]` was
+     wrong — `replicate` nests; the recursive def replaces it.)
+   - Helper laws: `apply_reset_cut_reset_gen`, `apply_E_reset_gen`,
+     `apply_E_cut_reset_gen`, `crE_gen` — all hypothesis-free.
+
+2. **Two-pile instantiation (`section TwoPileIdealLegInstance`).**  Top-level
+   kernel defs take the feasibility hypotheses as *explicit binders* (no section
+   capture — a section `variable (h : Prop)` would make `h` an explicit parameter
+   of any def using it and break higher-order `comp`):
+   `twoPileResetKernel = sourceIdealResetKernel (twoPilePartition …)` (= `D;L`
+   by `resetP_twoPile_eq_D_L`), `twoPileDetMembership`, `twoPileLocalLift`,
+   `twoPileCutKernel`, `twoPileExchangeKernel`, `twoPileChainKernel = D;K;L`.
+   Then:
+   - `twoPile_rcr : comp (comp R C) R = E` (via `twoPile_square`, which folds
+     `D;K = fun d => K (membership d)` and applies `resetP_cut_D_eq_D_K`).
+   - `twoPile_elcr : comp E R = E` (via `twoPileLocalLift_comp_D` =
+     `localLift_preserves_membership`, regroups with explicit
+     `(comp_assoc L D L).symm`, then `comp_id_left`).
+   - `twoPileIdealLeg_collapse (hm0 hmn hkpos hk0 hk1) (n) (mu) :
+     apply mu (compList (idealLegList R C (n+1))) = run (twoPileChainKernel …)
+     (n+1) mu` — the family ideal-leg identity at the two-pile protocol.
+   - `subsetExchangeMembershipKernel_congr` (the `exchangeAdm` proof-arg
+     congruence) proved by `rfl`-based `Dist` extensionality
+     (`StdSimplex.ext` + `Finsupp.ext` + `rfl`), avoiding the
+     `subsetExchangeMembershipKernel_mass` rewrite that fails under
+     `Membership N m` vs `Membership (exchangeAdm …).N (exchangeAdm …).m`
+     implicit-transparency.
+
+**Status of the TV bound (honest, NOT established here).**  This module delivers
+the *structural collapse* — the ideal-leg pushforward from an arbitrary start law
+`mu` equals `run E (n+1)`.  Turning it into the headline bound
+`TV ≤ exchangeChainTV N m k X + (X+1)·telescope` is increment **2b-step-3b/4**:
+it must route `run E (n+1) (pointMass d)` through the certified bridge
+`two_pile_physical_exchange_chain_tv_eq_exchangeChainTV` (whose start is the
+*segregated* deck `segState`, not an arbitrary `d`) and then add the phase
+telescope budget.  That start-independence step is **not** established: the
+ideal-leg kernel `E = D;K;L` is not a permutation-action kernel, so the 99
+noise-invariance argument (`L = PAK`) does not transfer verbatim.  Resolving the
+arbitrary-start design decision is the named next increment.
+
+**Build notes (reusable):**
+
+- **Section-variable capture:** a section `variable (h : Prop)` makes `h` an
+  *explicit* parameter of every def that mentions it, which breaks higher-order
+  `FiniteKernel.comp`.  Pattern that works: prove the collapse *generically*
+  over hypothesis-free abstract kernels, define the concrete kernels as top-level
+  defs taking the hypotheses as explicit binders, then instantiate via
+  `idealLeg_collapse_gen (twoPile_rcr …) (twoPile_elcr …) n mu`.
+- **`rw [subsetExchangeMembershipKernel_mass]` fails** when the index has type
+  `Membership N m` but the lemma wants `Membership (exchangeAdm …).N
+  (exchangeAdm …).m` (not unifiable under implicit transparency).  Use `rfl`-based
+  `Dist` extensionality instead.
+- **`calc` step RHS must syntactically match the next step's LHS;** `comp_assoc`
+  direction is fragile — prefer `← comp_assoc` or an explicit
+  `show … from (comp_assoc …).symm` to disambiguate the inner regrouping.
+- **Truncate + concat** (`head -n N file > /tmp/head.lean; cat /tmp/head.lean
+  /tmp/tail.lean > file`) is the robust way to replace a file tail when the
+  replacement is large (Edit/Write cannot truncate to a prefix).
+
+**Next step:** 2b-step-3b — route `run E (n+1) (pointMass d)` through the
+exchange-chain bridge + telescope budget (resolve the arbitrary-start design
+decision); re-verify the six headline row parameters against the planner first
+(the carried six-row table disagrees with the ledger table at
+`human-time-planner-ledger.md:1940-1946`; AUTHORITATIVE rows: N=52 ε=1/100
+split (8,44) k=7 X=2 r=(11,16) TV 0.00908 269 s; N=52 ε=1/1000 split (7,45)
+k=6 X=3 r=(14,19) TV 0.00092 434 s; N=99 ε=1/100 split (50,49) k=25 X=2
+r=(15,15) TV 0.00987 296 s; N=100 ε=1/100 split (50,50) k=25 X=2 r=(15,16) TV
+0.00819 305 s; N=100 ε=1/1000 split (50,50) k=25 X=3 r=(18,19) TV 0.000977
+482 s; N=99 ε=1/1000 = certified family148 482 s).  Then 2b-step-4 family
+assembly + cost accounting (generalize `deterministic99Family148_cost_and_tv`).
+In parallel B2's only remaining piece stays blocked pending rigorous cut/route
+charging.  **NOT COMPLETE.**
