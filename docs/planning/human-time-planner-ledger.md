@@ -4794,3 +4794,97 @@ Next step: (a) prove the four equivariance pieces above to settle the
 worst-case-vs-segregated-start question (expected: `exchangeChainTV` is the
 worst case, so the rows need no start correction); (b) 2b-step-4 cost
 accounting generalizing `deterministic99Family148_cost_and_tv` to N=52/99/100.
+## Addendum 31 — Lean increment 2b-step-4: chain unrolling (deck → membership bridge)
+
+**Date:** 2026-12-23.  **Module:** `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean`,
+new `section StartIndependence` (inside `TwoPileIdealLegInstance`).
+
+### What landed
+
+Four lemmas that bridge the **deck-level** exchange chain to the
+**membership-level** exchange chain, the first structural piece of the
+start-independence theorem (review step 5, "general two-pile theorem"):
+
+1. `twoPileDetMembership_pointMass (hmn) (d)` —
+   `apply (pointMass d) D = pointMass (membership d)`: the membership
+   read-back kernel `D = twoPileDetMembership` sends a point mass to the
+   point mass on its membership.  Proof: `apply_pointMass` + `rfl`
+   (`twoPileDetMembership N m hmn d = pointMass (membership … d)` is
+   definitional).
+
+2. `twoPile_apply_L_then_D (hmn) (μ : Dist (Membership N m))` —
+   `apply (apply μ L) D = μ`: applying the local lift `L =
+   twoPileLocalLift` and reading the membership back is the identity on
+   membership distributions.  Proof: `apply_comp` + `twoPileLocalLift_comp_D`
+   (`L ; D = identity`) + `apply_id_left`.  (Note `μ` lives on the
+   **membership** type, not the deck type — `L : Membership → Deck`,
+   `D : Deck → Membership`.)
+
+3. `twoPile_apply_chainKernel (hm0 hmn hkpos hk0 hk1) (μ : Dist (Deck N))` —
+   `apply μ E = apply (apply (apply μ D) K) L`: one step of the chain kernel
+   `E = D ; K ; L` from any deck distribution.  Proof: unfold `E` and two
+   `← apply_comp`.
+
+4. `twoPileChain_run_unroll (hm0 hmn hkpos hk0 hk1) (j) (d)` — the headline:
+
+   `run E (j+1) (pointMass d) = apply (run K (j+1) (pointMass (membership d))) L`.
+
+   Proof by induction on `j` using 1–3 and `D ; L` collapse
+   (`twoPile_apply_L_then_D`): the base case reads the membership off the
+   point mass and runs one `K` step; the inductive step peels one `E`
+   (`run_succ_add`), applies the IH, expands `E`, collapses the interior
+   `L ; D` pair, and re-assembles one more `K` step (`run_succ_add`).
+
+### Why it matters
+
+Combined with `fiberLaw_apply_tv_eq_marginal_tv`
+(`Shufflemath/FiberDisintegration.lean:314`, since
+`twoPileLocalLift = fiberLaw (membership …) membership_surjective`), the
+unrolling reduces the deck-level TV to the membership-level TV:
+
+`TV(run E (j+1) (pointMass d) → uniform) = TV(run K (j+1) (pointMass (membership d)) → marginalLaw)`.
+
+The membership-level quantity is then constant over the size-`m` subset
+`membership d` by `K`-equivariance (`subsetExchangeKernel_equivariant`) +
+`marginalLaw` invariance + `tv_bijective_invariance`, and equals
+`exchangeChainTV` (the certified bridge quantity).  So `exchangeChainTV`
+is the TV from **every** deck start — settling the worst-case-vs-segregated
+start question affirmatively (the rows need no start correction).  This
+corrects addendum 28's open question.
+
+### Proof-development notes
+
+- `congr 1` on `apply X L = apply Y L` produces **one** goal `X = Y`, not
+  two; the earlier two-`show`-bullet structure was wrong.  Replaced with a
+  direct `rw`-chain over the helper lemmas, which is robust to the actual
+  goal shape.
+- The `show … from` terms that invoked `deterministic_apply_pointMass`
+  directly triggered a 200k-heartbeat `isDefEq` timeout (unfolding
+  `membership`/`leftCards`); the helper-lemma route (`apply_pointMass` +
+  definitional `rfl`) avoids it.
+- `twoPile_apply_L_then_D` must take `μ : Dist (Membership N m)` (not
+  `Dist (Deck N)`): `L : Membership → Deck`, so `apply μ L` needs a
+  membership distribution.
+- In the succ case the final `run_succ_add` rewrite makes both sides
+  syntactically identical, so `rw` closes the goal and a trailing `rfl`
+  is redundant ("no goals"); the base case keeps its `rfl` (the two sides
+  differ by a `run K 0` reduction that `rw` does not close).
+
+### Verification
+
+`lake build Shufflemath.FiniteDeck.TwoPileIdealLeg` → exit 0;
+`lake build Shufflemath` (aggregator) → exit 0.  No `sorry`, no new
+warnings on the added declarations.
+
+### Status
+
+NOT COMPLETE.  Intervals unchanged: N=500 [228, 5041] ≈22.1× (ε=1/1000),
+[228, 3528] (ε=1/100); N=1000 [513, 24556] ≈47.9×; N=503 cap47 [921/2,
+10231.7]; N=200 [78, 1188]; N=99 [33, 482]; N=52 [15, 434]; N=100 [33, 482].
+Next step: (a) the TV-reduction lemma
+`TV(run E (j+1) (pointMass d)) = TV(run K (j+1) (pointMass (membership d)) →
+marginalLaw)` via `fiberLaw_apply_tv_eq_marginal_tv` (needs the
+`uniformDist (Deck N) = GSR.uniformDist (Deck N)` identification); (b) the
+membership-level constancy over the subset; (c) combine to
+`TV(run E (j+1) (pointMass d)) = exchangeChainTV`; (d) 2b-step-4 cost
+accounting.

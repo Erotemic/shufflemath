@@ -1002,4 +1002,96 @@ theorem twoPileChain_run_marginal (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
 
 end IdealLegIdentity
 
+section StartIndependence
+
+/-- **Membership read-back of a point mass.**  `D` sends `pointMass d` to the
+point mass on the membership `membership d`. -/
+theorem twoPileDetMembership_pointMass (hmn : m < N) (d : Deck N) :
+    FiniteKernel.apply (Dist.pointMass d) (twoPileDetMembership N m hmn) =
+      Dist.pointMass (membership N m (Nat.le_of_lt hmn) d) := by
+  have h1 : FiniteKernel.apply (Dist.pointMass d) (twoPileDetMembership N m hmn) =
+      twoPileDetMembership N m hmn d :=
+    FiniteKernel.apply_pointMass d (twoPileDetMembership N m hmn)
+  have h2 : twoPileDetMembership N m hmn d =
+      Dist.pointMass (membership N m (Nat.le_of_lt hmn) d) := rfl
+  exact h1.trans h2
+
+/-- **`L ; D` collapses.**  Applying the local lift and then reading the
+membership back is the identity on membership distributions
+(`twoPileLocalLift_comp_D`). -/
+theorem twoPile_apply_L_then_D (hmn : m < N) (μ : Dist (Membership N m)) :
+    FiniteKernel.apply (FiniteKernel.apply μ (twoPileLocalLift N m hmn))
+      (twoPileDetMembership N m hmn) = μ := by
+  rw [FiniteKernel.apply_comp, twoPileLocalLift_comp_D hmn, FiniteKernel.apply_id_left]
+
+/-- **One step of `E` from any deck distribution.**  `E = D ; K ; L`, so
+`apply μ E = apply (apply (apply μ D) K) L`. -/
+theorem twoPile_apply_chainKernel (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (μ : Dist (Deck N)) :
+    FiniteKernel.apply μ (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) =
+      FiniteKernel.apply
+        (FiniteKernel.apply
+          (FiniteKernel.apply μ (twoPileDetMembership N m hmn))
+          (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+        (twoPileLocalLift N m hmn) := by
+  show FiniteKernel.apply μ (FiniteKernel.comp
+      (FiniteKernel.comp (twoPileDetMembership N m hmn)
+        (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+      (twoPileLocalLift N m hmn)) =
+    FiniteKernel.apply
+      (FiniteKernel.apply
+        (FiniteKernel.apply μ (twoPileDetMembership N m hmn))
+        (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+      (twoPileLocalLift N m hmn)
+  rw [← FiniteKernel.apply_comp, ← FiniteKernel.apply_comp]
+
+/-- **Chain unrolling.**  One step of `E = D ; K ; L` from a point mass reads the
+membership and ends in the local lift, and every intermediate `D ; L` pair
+collapses by `localLift ; membership-read-back = identity`
+(`twoPileLocalLift_comp_D`).  Hence `j + 1` steps from `pointMass d` are exactly
+the local lift of `j + 1` exchange-kernel steps from the membership
+`membership d`:
+
+`run E (j+1) (pointMass d) = apply (run K (j+1) (pointMass (membership d))) L`.
+
+This is the bridge that reduces the **deck-level** exchange-chain TV to the
+**membership-level** TV: combined with `fiberLaw_apply_tv_eq_marginal_tv`
+(`L = fiberLaw membership`), it gives
+
+`TV(run E (j+1) (pointMass d) → uniform) = TV(run K (j+1) (pointMass (membership d)) → marginalLaw)`,
+
+so the deck-level start-gap question collapses to the membership-level one. -/
+theorem twoPileChain_run_unroll (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (j : Nat) (d : Deck N) :
+    FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass d) =
+      FiniteKernel.apply
+        (FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
+          (Dist.pointMass (membership N m (Nat.le_of_lt hmn) d)))
+        (twoPileLocalLift N m hmn) := by
+  induction j with
+  | zero =>
+      -- run E (0+1) (pointMass d) = apply (run K (0+1) μ₀) L
+      have h0 : FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) 0
+          (Dist.pointMass d) = Dist.pointMass d := rfl
+      rw [FiniteKernel.run_succ_add 0
+          (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (Dist.pointMass d),
+        h0, twoPile_apply_chainKernel hm0 hmn hkpos hk0 hk1,
+        twoPileDetMembership_pointMass hmn d,
+        FiniteKernel.run_succ_add 0
+          (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1)
+          (Dist.pointMass (membership N m (Nat.le_of_lt hmn) d))]
+      rfl
+  | succ j ih =>
+      -- run E (j+1+1) (pointMass d) = apply (run K (j+1+1) μ₀) L
+      rw [FiniteKernel.run_succ_add (j + 1)
+          (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (Dist.pointMass d),
+        ih, twoPile_apply_chainKernel hm0 hmn hkpos hk0 hk1,
+        twoPile_apply_L_then_D hmn,
+        FiniteKernel.run_succ_add (j + 1)
+          (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1)
+          (Dist.pointMass (membership N m (Nat.le_of_lt hmn) d))]
+
+end StartIndependence
+
 end TwoPileIdealLegInstance
