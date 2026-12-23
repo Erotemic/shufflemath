@@ -1398,3 +1398,326 @@ theorem twoPileChain_run_deck_start_independence (hm0 : 0 < m) (hmn : m < N)
 end StartIndependence
 
 end TwoPileIdealLegInstance
+
+section ScalarRouting
+
+/-! ## Scalar routing: from any point-mass start to the certified exchange chain
+
+This section completes the routing planned in addendum 35: the certified
+bridge `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV` computes the
+TV of the physical exchange chain from the *segregated* start, and the
+start-independence theorem of the previous section moves any point-mass start
+there.  The bridge's start law is `apply (pointMass segState) (UCFM ; localLift)`;
+at `r = m` the count fiber is the singleton `{markedSet}`, so that start law is
+`fiberLaw (membership) markedSet`, which has the same membership pushforward
+`pointMass markedSet` as `pointMass d0` for any deck `d0` with that membership
+(`twoPileChain_run_marginal`), and the bridge kernel collapses to
+`twoPileChainKernel` (`exchange_reset_collapse`).  Chaining these gives
+`tv (run E (j+1) (pointMass d) → uniform) = exchangeChainTV n m k (j+1)` for
+every start deck `d`, and the family theorem then bounds the physical
+`(j+2)`-phase two-pile family from any point-mass start by
+`exchangeChainTV n m k (j+1) + (j+2) * pileTelescopeBoundExact`. -/
+
+/-- **Cardinality characterization of the segregated fiber.**  At `r = m` (all
+special cards in the left pile), a pile `S` has marked count `m` iff `S` is
+exactly the marked set: `(S.1 ∩ markedSet).card = m` forces `S.1 = markedSet`
+because the intersection already has cardinality `m` and both sets have
+cardinality `m`. -/
+theorem countInPileVal_segState_iff (n m : Nat) (hmn : m < n) (S : Membership n m) :
+    countInPileVal n m m (Nat.le_of_lt hmn) (Nat.le_of_lt hmn) S = m ↔
+      S = ⟨markedSet n m (Nat.le_of_lt hmn),
+        markedSet_card n m (Nat.le_of_lt hmn)⟩ := by
+  constructor
+  · intro hS
+    have hM : (markedSet n m (Nat.le_of_lt hmn)).card = m :=
+      markedSet_card n m (Nat.le_of_lt hmn)
+    have hScard : S.1.card = m := S.2
+    -- omega cannot see through the `countInPileVal` abbreviation, so hand it
+    -- the intersection cardinality in unfolded (definitionally equal) form.
+    have hIntercard : (S.1 ∩ markedSet n m (Nat.le_of_lt hmn)).card = m := hS
+    have hsub : S.1 ∩ markedSet n m (Nat.le_of_lt hmn) =
+        markedSet n m (Nat.le_of_lt hmn) :=
+      Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by omega)
+    have hMsub : markedSet n m (Nat.le_of_lt hmn) ⊆ S.1 := by
+      rw [← hsub]
+      exact Finset.inter_subset_left
+    have hSeq : S.1 = markedSet n m (Nat.le_of_lt hmn) :=
+      (Finset.eq_of_subset_of_card_le hMsub (by omega)).symm
+    exact Subtype.ext hSeq
+  · intro hS
+    rw [hS]
+    simp [countInPileVal, markedSet_card]
+
+/-- **The count fiber at the segregated start state is a singleton.**  With
+`r = m` and the start state carrying all `m` special cards, the hypergeometric
+fiber cardinality `countFiberMemb_card` gives `choose m m * choose (n - m) 0 = 1`. -/
+theorem countFiberMemb_segState_card (n m : Nat) (hmn : m < n) :
+    (countFiberMemb n m m (Nat.le_of_lt hmn) (segState n m hmn)).card = 1 := by
+  rw [countFiberMemb_card n m m (Nat.le_of_lt hmn) (Nat.le_of_lt hmn)
+    (segState n m hmn), segState_val, Nat.choose_self, Nat.sub_self,
+    Nat.choose_zero_right, Nat.mul_one]
+
+/-- **The uniform count-fiber membership at the segregated start state is the
+point mass at the marked set.**  Since `r = m`, the fiber of piles with marked
+count `m` is the singleton `{markedSet}`, and the uniform law on it is the
+point mass. -/
+theorem uniformCountFiberMembership_segState_eq_pointMass (n m k : Nat) (hm0 : 0 < m)
+    (hmn : m < n) (hk0 : 0 < k) (hk : k ≤ min m (n - m)) :
+    uniformCountFiberMembership (exchangeAdm n m k hm0 hmn hk0 hk) (segState n m hmn) =
+      Dist.pointMass
+        ⟨markedSet n m (Nat.le_of_lt hmn),
+          markedSet_card n m (Nat.le_of_lt hmn)⟩ := by
+  classical
+  apply Convexity.StdSimplex.ext
+  apply Finsupp.ext
+  intro S
+  show Dist.mass (uniformCountFiberMembership (exchangeAdm n m k hm0 hmn hk0 hk)
+      (segState n m hmn)) S =
+    Dist.mass (Dist.pointMass
+      ⟨markedSet n m (Nat.le_of_lt hmn),
+        markedSet_card n m (Nat.le_of_lt hmn)⟩) S
+  rw [uniformCountFiberMembership_mass_ite
+    (exchangeAdm n m k hm0 hmn hk0 hk) (segState n m hmn) S]
+  -- Normalize the `exchangeAdm` field projections by definitional equality:
+  -- the raw rewrite leaves unreduced projections, which make the goal
+  -- ill-typed under implicit transparency and break later `rw` pattern
+  -- search (`kabstract` aborts on the whole target).
+  show (if (countInPileVal n m m (Nat.le_of_lt hmn) (Nat.le_of_lt hmn)) S = m
+        then (1 : Rat) / ↑(countFiberMemb n m m (Nat.le_of_lt hmn)
+          (segState n m hmn)).card
+        else 0) =
+    Dist.mass (Dist.pointMass
+      ⟨markedSet n m (Nat.le_of_lt hmn),
+        markedSet_card n m (Nat.le_of_lt hmn)⟩) S
+  rw [countFiberMemb_segState_card n m hmn, Nat.cast_one, div_one,
+    Dist.mass_pointMass]
+  -- The `ite` condition carries a `Decidable` instance that mentions the
+  -- condition, so plain `rw` cannot form the rewrite motive; `if_congr`
+  -- takes the instance as an implicit argument and unifies directly.
+  exact if_congr (countInPileVal_segState_iff n m hmn S) rfl rfl
+
+/-- **Bridge kernel = two-pile chain kernel.**  The certified bridge kernel
+`exchangeThenLocalReset (membership) (localLift) (rawExchange p)` collapses to
+`rawExchange p` — the trailing local reset is absorbed because `rawExchange`
+already ends in the local lift (`exchange_reset_collapse`) — and
+`rawExchange (exchangeAdm …) = twoPileChainKernel`. -/
+theorem twoPile_bridge_kernel_eq_twoPileChainKernel (n m k : Nat) (hm0 : 0 < m) (hmn : m < n)
+    (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ n - m) (hkmin : k ≤ min m (n - m)) :
+    PhysicalExchangeReduction.exchangeThenLocalReset
+        (membership n m (Nat.le_of_lt hmn))
+        (localLift n m (Nat.le_of_lt hmn))
+        (rawExchange (exchangeAdm n m k hm0 hmn hkpos hkmin)) =
+    twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1 := by
+  rw [twoPileChainKernel_eq_rawExchange n m k hm0 hmn hkpos hk0 hk1 hkmin]
+  simp only [PhysicalExchangeReduction.exchangeThenLocalReset,
+    PhysicalExchangeReduction.localReset, rawExchange,
+    exchangeAdm_N, exchangeAdm_m]
+  exact exchange_reset_collapse
+    (FiniteKernel.deterministic (membership n m (Nat.le_of_lt hmn)))
+    (subsetExchangeMembershipKernel (exchangeAdm n m k hm0 hmn hkpos hkmin))
+    (localLift n m (Nat.le_of_lt hmn))
+    (localLift_preserves_membership n m (Nat.le_of_lt hmn))
+
+/-- **Bridge start law = fiber law at the marked set.**  The bridge's start
+law `apply (pointMass segState) (UCFM ; localLift)` equals
+`fiberLaw (membership) markedSet`: the count fiber at `segState` is the
+singleton `{markedSet}`, and the local lift of a point mass is its fiber law. -/
+theorem twoPile_bridge_start_law_eq_fiberLaw (n m k : Nat) (hm0 : 0 < m) (hmn : m < n)
+    (hkpos : 0 < k) (hkmin : k ≤ min m (n - m)) :
+    FiniteKernel.apply (Dist.pointMass (segState n m hmn))
+      (FiniteKernel.comp
+        (uniformCountFiberMembership (exchangeAdm n m k hm0 hmn hkpos hkmin))
+        (localLift n m (Nat.le_of_lt hmn))) =
+    FiberDisintegration.fiberLaw (membership n m (Nat.le_of_lt hmn))
+      (membership_surjective n m (Nat.le_of_lt hmn))
+      ⟨markedSet n m (Nat.le_of_lt hmn),
+        markedSet_card n m (Nat.le_of_lt hmn)⟩ := by
+  -- Peeling the point mass must happen in term mode: the `exchangeAdm`
+  -- projections in `uniformCountFiberMembership`'s kernel type reduce only
+  -- at default transparency, which tactic `rw` pattern matching does not
+  -- use (it aborts the whole pattern search on the type mismatch).  Then
+  -- unfold `comp`, evaluate the count fiber at the segregated state, and
+  -- fold back through `apply`.
+  have h1 : FiniteKernel.apply (Dist.pointMass (segState n m hmn))
+      (FiniteKernel.comp
+        (uniformCountFiberMembership (exchangeAdm n m k hm0 hmn hkpos hkmin))
+        (localLift n m (Nat.le_of_lt hmn))) =
+    FiniteKernel.comp
+      (uniformCountFiberMembership (exchangeAdm n m k hm0 hmn hkpos hkmin))
+      (localLift n m (Nat.le_of_lt hmn))
+      (segState n m hmn) :=
+    FiniteKernel.apply_pointMass (segState n m hmn)
+      (FiniteKernel.comp
+        (uniformCountFiberMembership (exchangeAdm n m k hm0 hmn hkpos hkmin))
+        (localLift n m (Nat.le_of_lt hmn)))
+  rw [h1]
+  simp only [FiniteKernel.comp]
+  rw [uniformCountFiberMembership_segState_eq_pointMass n m k hm0 hmn hkpos hkmin]
+  show FiniteKernel.apply
+    (Dist.pointMass ⟨markedSet n m (Nat.le_of_lt hmn),
+      markedSet_card n m (Nat.le_of_lt hmn)⟩)
+    (localLift n m (Nat.le_of_lt hmn)) =
+    FiberDisintegration.fiberLaw (membership n m (Nat.le_of_lt hmn))
+      (membership_surjective n m (Nat.le_of_lt hmn))
+      ⟨markedSet n m (Nat.le_of_lt hmn),
+        markedSet_card n m (Nat.le_of_lt hmn)⟩
+  rw [FiniteKernel.apply_pointMass]
+  rfl
+
+/-- **Fiber-law start = point-mass start for the chain run.**  For any deck
+`d0` whose membership is the marked set, the `(j+1)`-step chain run from the
+fiber law at the marked set equals the run from `pointMass d0`: both start
+distributions have the same membership pushforward `pointMass markedSet`
+(`twoPileChain_run_marginal`). -/
+theorem twoPileChain_run_fiberLaw_segStart_eq_pointMass (n m k : Nat) (hm0 : 0 < m)
+    (hmn : m < n) (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ n - m) (j : Nat)
+    (d0 : Deck n)
+    (hd0 : membership n m (Nat.le_of_lt hmn) d0 =
+      ⟨markedSet n m (Nat.le_of_lt hmn),
+        markedSet_card n m (Nat.le_of_lt hmn)⟩) :
+    FiniteKernel.run
+      (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
+      (FiberDisintegration.fiberLaw (membership n m (Nat.le_of_lt hmn))
+        (membership_surjective n m (Nat.le_of_lt hmn))
+        ⟨markedSet n m (Nat.le_of_lt hmn),
+          markedSet_card n m (Nat.le_of_lt hmn)⟩) =
+    FiniteKernel.run
+      (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
+      (Dist.pointMass d0) := by
+  apply twoPileChain_run_marginal hm0 hmn hkpos hk0 hk1 j
+  have hrow : FiniteKernel.apply
+      (FiberDisintegration.fiberLaw (membership n m (Nat.le_of_lt hmn))
+        (membership_surjective n m (Nat.le_of_lt hmn))
+        ⟨markedSet n m (Nat.le_of_lt hmn),
+          markedSet_card n m (Nat.le_of_lt hmn)⟩)
+      (FiniteKernel.deterministic (membership n m (Nat.le_of_lt hmn))) =
+      Dist.pointMass
+        ⟨markedSet n m (Nat.le_of_lt hmn),
+          markedSet_card n m (Nat.le_of_lt hmn)⟩ :=
+    congrFun (localLift_preserves_membership n m (Nat.le_of_lt hmn))
+      ⟨markedSet n m (Nat.le_of_lt hmn),
+        markedSet_card n m (Nat.le_of_lt hmn)⟩
+  simp only [twoPileDetMembership]
+  rw [hrow, FiniteKernel.deterministic_apply_pointMass, hd0]
+
+/-- **Routing theorem: from any point-mass start, the chain TV equals the
+certified exchange-chain value.**  For every deck `d`, the TV distance from
+the `(j+1)`-step exchange-chain run started at `pointMass d` to the uniform
+deck distribution equals `exchangeChainTV n m k (j+1)`: start-independence
+moves the start to a deck `d0` whose membership is the marked set, the
+fiber-law start gives the same law, the kernel identity routes into the
+certified bridge, and the bridge pins the value. -/
+theorem twoPileChain_run_pointMass_tv_eq_exchangeChainTV (n m k : Nat) (hm0 : 0 < m)
+    (hmn : m < n) (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ n - m)
+    (hkmin : k ≤ min m (n - m)) (j : Nat) (d : Deck n) :
+    Dist.tv
+      (FiniteKernel.run (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass d))
+      (GSR.uniformDist (Deck n)) =
+    exchangeChainTV n m k (j + 1) := by
+  obtain ⟨d0, hd0⟩ := membership_surjective n m (Nat.le_of_lt hmn)
+    ⟨markedSet n m (Nat.le_of_lt hmn),
+      markedSet_card n m (Nat.le_of_lt hmn)⟩
+  rw [twoPileChain_run_deck_start_independence hm0 hmn hkpos hk0 hk1 j d d0,
+    ← twoPileChain_run_fiberLaw_segStart_eq_pointMass n m k hm0 hmn hkpos hk0 hk1 j d0 hd0,
+    ← twoPile_bridge_kernel_eq_twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1 hkmin,
+    ← twoPile_bridge_start_law_eq_fiberLaw n m k hm0 hmn hkpos hkmin]
+  exact two_pile_physical_exchange_chain_tv_eq_exchangeChainTV n m k (j + 1)
+    hm0 hmn hkpos hkmin
+
+/-- **TV invariance of the two-pile cut kernel.**  `twoPileCutKernel` is the
+deterministic kernel of `fixedCutDeck`, a bijection on decks, so it preserves
+TV distance (the `hcut` hypothesis of the family bound, at the two-pile split). -/
+theorem twoPileCutKernel_tv_invariant (n m k : Nat) (hmn : m < n) (hk0 : k ≤ m)
+    (hk1 : k ≤ n - m) (μ1 μ2 : Dist (Deck n)) :
+    Dist.tv (FiniteKernel.apply μ1 (twoPileCutKernel n m k hmn hk0 hk1))
+        (FiniteKernel.apply μ2 (twoPileCutKernel n m k hmn hk0 hk1)) =
+      Dist.tv μ1 μ2 := by
+  classical
+  simp only [twoPileCutKernel]
+  rw [FiniteKernel.apply_deterministic_eq_map, FiniteKernel.apply_deterministic_eq_map]
+  exact Dist.tv_map_eq_injective _ _ _
+    (fixedCutDeck_injective (Nat.le_of_lt hmn) hk0 hk1)
+
+/-- **Family theorem with scalar routing.**  The physical `(j+2)`-phase
+two-pile family — `j + 1` interleaved `(phase, cut)` pairs followed by the
+final phase — from any point-mass start `d` is within
+`exchangeChainTV n m k (j+1) + (j+2) * pileTelescopeBoundExact` of the
+uniform deck distribution.  The family bound gives the physical-vs-ideal gap,
+the ideal side is the exchange-chain run (`twoPileFamily_ideal_side_eq_run`),
+and the routing theorem pins the run's TV to the certified `exchangeChainTV`.
+This is the machine-checked family U-side assembly: ideal two-pile family +
+certified exchange chain + telescope. -/
+theorem twoPileFamily_physical_from_pointMass_tv_le (n m k : Nat) (hm0 : 0 < m)
+    (hmn : m < n) (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ n - m)
+    (hkmin : k ≤ min m (n - m)) (j : Nat) (t : Fin 2 → Nat) (d : Deck n) :
+    Dist.tv
+      (FiniteKernel.apply
+        (FiniteKernel.apply (Dist.pointMass d)
+          (twoPileInterleave n (fun i : Fin 2 => if i = 0 then m else n - m)
+            (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t
+            (twoPileCutKernel n m k hmn hk0 hk1) (j + 1)))
+        (twoPilePhaseKernel n (fun i : Fin 2 => if i = 0 then m else n - m)
+          (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t))
+      (GSR.uniformDist (Deck n)) ≤
+    exchangeChainTV n m k (j + 1) +
+      ((j + 2 : Nat) : Rat) *
+        pileTelescopeBoundExact 2 (fun i : Fin 2 => if i = 0 then m else n - m) t := by
+  have hn : ∀ i : Fin 2, 0 < (fun i : Fin 2 => if i = 0 then m else n - m) i := by
+    intro i
+    by_cases h : i = 0
+    · simp [h]
+      exact hm0
+    · simp [h]
+      omega
+  have hph := twoPileFamily_phases_tv_le n
+    (fun i : Fin 2 => if i = 0 then m else n - m)
+    (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t hn
+    (twoPileCutKernel n m k hmn hk0 hk1)
+    (twoPileCutKernel_tv_invariant n m k hmn hk0 hk1)
+    (j + 1) (Dist.pointMass d)
+  rw [twoPileFamily_ideal_side_eq_run hm0 hmn hkpos hk0 hk1 j t
+    (Dist.pointMass d)] at hph
+  have hroute : Dist.tv
+      (FiniteKernel.run (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass d))
+      (GSR.uniformDist (Deck n)) = exchangeChainTV n m k (j + 1) :=
+    twoPileChain_run_pointMass_tv_eq_exchangeChainTV n m k hm0 hmn hkpos hk0 hk1 hkmin j d
+  have htri := Dist.tv_triangle
+    (FiniteKernel.apply
+      (FiniteKernel.apply (Dist.pointMass d)
+        (twoPileInterleave n (fun i : Fin 2 => if i = 0 then m else n - m)
+          (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t
+          (twoPileCutKernel n m k hmn hk0 hk1) (j + 1)))
+      (twoPilePhaseKernel n (fun i : Fin 2 => if i = 0 then m else n - m)
+        (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t))
+    (FiniteKernel.run (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
+      (Dist.pointMass d))
+    (GSR.uniformDist (Deck n))
+  have hcast : ((j + 1 + 1 : Nat) : Rat) *
+      pileTelescopeBoundExact 2 (fun i : Fin 2 => if i = 0 then m else n - m) t =
+      ((j + 2 : Nat) : Rat) *
+        pileTelescopeBoundExact 2 (fun i : Fin 2 => if i = 0 then m else n - m) t := by
+    rw [show j + 1 + 1 = j + 2 from by omega]
+  have hbound : Dist.tv
+      (FiniteKernel.apply
+        (FiniteKernel.apply (Dist.pointMass d)
+          (twoPileInterleave n (fun i : Fin 2 => if i = 0 then m else n - m)
+            (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t
+            (twoPileCutKernel n m k hmn hk0 hk1) (j + 1)))
+        (twoPilePhaseKernel n (fun i : Fin 2 => if i = 0 then m else n - m)
+          (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t))
+      (FiniteKernel.run (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass d)) +
+    Dist.tv
+      (FiniteKernel.run (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
+        (Dist.pointMass d))
+      (GSR.uniformDist (Deck n)) ≤
+    ((j + 2 : Nat) : Rat) *
+      pileTelescopeBoundExact 2 (fun i : Fin 2 => if i = 0 then m else n - m) t +
+    exchangeChainTV n m k (j + 1) := by
+    rw [← hcast]
+    exact add_le_add hph (le_of_eq hroute)
+  exact (htri.trans hbound).trans (le_of_eq (add_comm _ _))
+
+end ScalarRouting

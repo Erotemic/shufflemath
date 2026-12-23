@@ -5192,3 +5192,62 @@ Next step: trace-certificate layer 3 (W_k conditional expectation, C(N,k)
 multiplicity, hook-length tail) for U-side tightening, or the scalar routing +
 telescope assembly for the family theorem; B2 for L remains stall-blocked on
 rigorous cut/route charging.
+
+## Addendum 36 — 2026-12-23: Lean increment 2b-step-5: scalar routing PROVED (`section ScalarRouting`, TwoPileIdealLeg.lean)
+
+### What changed
+
+Nine new declarations after `end TwoPileIdealLegInstance`, all compiled:
+
+1. `countInPileVal_segState_iff` — at `r = m`, a pile carries all `m` marked
+   cards iff it IS the marked set (subset/cardinality argument; `omega` needs
+   the intersection cardinality in unfolded form).
+2. `countFiberMemb_segState_card` — the count fiber at the segregated start is
+   a singleton, via the hypergeometric `countFiberMemb_card`:
+   `choose m m * choose (n-m) 0 = 1`.
+3. `uniformCountFiberMembership_segState_eq_pointMass` — the uniform count-fiber
+   law at the segregated start is the point mass at `markedSet` (mass-wise via
+   `uniformCountFiberMembership_mass_ite` + `Dist.mass_pointMass`; the ite
+   condition carries a `Decidable` instance, so the final step is `if_congr`,
+   not `rw`).
+4. `twoPile_bridge_kernel_eq_twoPileChainKernel` — the certified bridge kernel
+   `exchangeThenLocalReset (membership) (localLift) (rawExchange p)` collapses
+   (`exchange_reset_collapse`) to `twoPileChainKernel`.
+5. `twoPile_bridge_start_law_eq_fiberLaw` — the bridge start law
+   `apply (pointMass (segState …)) (comp UCFM localLift)` equals
+   `fiberLaw membership membership_surjective markedSet` (term-mode
+   `apply_pointMass` peel — tactic `rw` cannot match the projection-laden UCFM
+   type — then `comp` unfold, the point-mass identity, `apply_pointMass` fold,
+   `rfl` since `localLift` is `fiberLaw` by def).
+6. `twoPileChain_run_fiberLaw_segStart_eq_pointMass` — the chain run from the
+   fiber-law start equals the run from the segregated deck point mass
+   (`twoPileChain_run_marginal` + `localLift_preserves_membership`).
+7. `twoPileChain_run_pointMass_tv_eq_exchangeChainTV` — **the routing chain**:
+   deck start → start-independence → segregated start → fiber-law start →
+   bridge kernel → `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV`.
+   `tv (run (twoPileChainKernel …) (j+1) (pointMass d)) uniform =
+   exchangeChainTV n m k (j+1)` for every deck start `d`.
+8. `twoPileCutKernel_tv_invariant` — the cut kernel is a deterministic
+   injective map, so TV to any fixed law is preserved
+   (`Dist.tv_map_eq_injective` + `fixedCutDeck_injective`).
+9. `twoPileFamily_physical_from_pointMass_tv_le` — the physical two-pile family
+   protocol (interleave → cut → phases) from any deck point mass has
+   `TV ≤ exchangeChainTV n m k (j+1) + (j+2) · pileTelescopeBoundExact`
+   (`twoPileFamily_phases_tv_le` + the routing chain + `Dist.tv_triangle`).
+   This is the U-side family bound with the flat residual; the damped-residual
+   weights (guide 2 §2, `weightedTelescope`) will sharpen it later.
+
+### Evidence
+
+`lake build Shufflemath.FiniteDeck.TwoPileIdealLeg` → exit 0 (no new warnings);
+`lake build Shufflemath` → exit 0; `./dev/verify_next_phase.sh` gate →
+GATE_EXIT=0 (full run, 2026-12-23).
+
+### Next step
+
+Per the 2026-12-23 review's priorities (which replace the 2026-12-22 list):
+A. correct the record (the "50-action refutation" is a units error — 50 riffle
+actions = 1100 passes; the B2 lower bound is NOT blocked); B. quick speedups
+(guide 3 §1); C. charged-cuts lower bound (guide 2 §1, verify first);
+D. route pricing fix + damped residual (guide 2 §§2-3); E. finish the two-pile
+family theorem and the Lean trace certificate.
