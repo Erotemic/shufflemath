@@ -893,4 +893,113 @@ theorem twoPileIdealLeg_collapse (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
   idealLeg_collapse_gen (twoPile_rcr hm0 hmn hkpos hk0 hk1)
     (twoPile_elcr hm0 hmn hkpos hk0 hk1) n mu
 
+section IdealLegIdentity
+
+/-- `pileIdealProtocol` is congruent in the capacity function and its sum proof. -/
+theorem pileIdealProtocol_congr (p : Nat) (n n' : Fin p → Nat)
+    (h : n = n') (hs : (∑ i, n i) = N) (hs' : (∑ i, n' i) = N) :
+    pileIdealProtocol N p n hs = pileIdealProtocol N p n' hs' := by
+  subst n'
+  rfl
+
+/-- **Ideal-leg identity at the two-pile split.** When the family capacity
+function is the two-pile capacity `n = (m, N - m)`, the sequential ideal
+protocol `pileIdealProtocol` equals the ideal two-pile reset kernel
+`twoPileResetKernel`. -/
+theorem pileIdealProtocol_twoPile_eq_reset (hmn : m < N)
+    (n : Fin 2 → Nat) (hsum : (∑ k, n k) = N)
+    (hn : n = (fun i : Fin 2 => if i = 0 then m else N - m)) :
+    pileIdealProtocol N 2 n hsum = twoPileResetKernel N m hmn := by
+  calc
+    pileIdealProtocol N 2 n hsum
+      = pileIdealProtocol N 2 (fun i : Fin 2 => if i = 0 then m else N - m)
+          (twoPilePartition_sum N m (Nat.le_of_lt hmn)) :=
+        pileIdealProtocol_congr 2 n _ hn hsum (twoPilePartition_sum N m (Nat.le_of_lt hmn))
+    _ = twoPileResetKernel N m hmn := by
+        rw [pileIdealProtocol_eq_reset]
+        rfl
+
+/-- **Family ideal side = exchange-chain run.** At the two-pile split with the
+block-swap cut, the `(j + 2)`-phase ideal family kernel — `j + 1` interleaved
+`(idealPhase, cut)` pairs followed by the final ideal phase, exactly the ideal
+side of `twoPileFamily_phases_tv_le` at interleaving count `j + 1` — applied to
+`μ` is the `j + 1`-step exchange-chain run `run E (j + 1)` from `μ`. -/
+theorem twoPileFamily_ideal_side_eq_run (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (j : Nat) (t : Fin 2 → Nat)
+    (μ : Dist (Deck N)) :
+    FiniteKernel.apply
+      (FiniteKernel.apply μ
+        (twoPileInterleaveIdeal N (fun i : Fin 2 => if i = 0 then m else N - m)
+          (twoPilePartition_sum N m (Nat.le_of_lt hmn)) t
+          (twoPileCutKernel N m k hmn hk0 hk1) (j + 1)))
+      (pileIdealProtocol N 2 (fun i : Fin 2 => if i = 0 then m else N - m)
+        (twoPilePartition_sum N m (Nat.le_of_lt hmn))) =
+    FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1) μ := by
+  have hid : pileIdealProtocol N 2 (fun i : Fin 2 => if i = 0 then m else N - m)
+      (twoPilePartition_sum N m (Nat.le_of_lt hmn)) = twoPileResetKernel N m hmn :=
+    pileIdealProtocol_twoPile_eq_reset hmn
+      (fun i : Fin 2 => if i = 0 then m else N - m)
+      (twoPilePartition_sum N m (Nat.le_of_lt hmn)) rfl
+  rw [FiniteKernel.apply_comp,
+    twoPileInterleaveIdeal_comp_protocol N (fun i : Fin 2 => if i = 0 then m else N - m)
+      (twoPilePartition_sum N m (Nat.le_of_lt hmn)) t
+      (twoPileCutKernel N m k hmn hk0 hk1) (j + 1),
+    hid]
+  exact twoPileIdealLeg_collapse hm0 hmn hkpos hk0 hk1 j μ
+
+/-- **Start-independence core (marginal form).**  One step of the chain kernel
+`E = D ; K ; L` factors as `L ; K ; D`, so `run E 1 μ` depends on `μ` only
+through its membership pushforward `μ.map D`.  Hence for any `Y`, two start laws
+with the same membership pushforward have the same `run E (Y + 1)`: the base
+case `Y = 0` is the factorization, and the inductive step pushes the equality
+through one more application.  This is the structural core of the two-pile
+start-gap collapse — any two starts whose left-pile membership read-back agrees
+produce the same exchange-chain law. -/
+theorem twoPileChain_run_marginal (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (Y : Nat)
+    (μ1 μ2 : Dist (Deck N))
+    (hD : FiniteKernel.apply μ1 (twoPileDetMembership N m hmn) =
+        FiniteKernel.apply μ2 (twoPileDetMembership N m hmn)) :
+    FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (Y + 1) μ1 =
+      FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (Y + 1) μ2 := by
+  induction Y with
+  | zero =>
+      have hE : ∀ μ : Dist (Deck N),
+          FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) 1 μ =
+            FiniteKernel.apply
+              (FiniteKernel.apply
+                (FiniteKernel.apply μ (twoPileDetMembership N m hmn))
+                (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+              (twoPileLocalLift N m hmn) := by
+        intro μ
+        have hr : FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) 1 μ =
+            FiniteKernel.apply μ (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) := by
+          rw [show FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) 1 μ =
+              FiniteKernel.apply
+                (FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) 0 μ)
+                (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1)
+              from FiniteKernel.run_succ_add 0 _ _,
+            show FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) 0 μ = μ
+              from rfl]
+        rw [hr]
+        show FiniteKernel.apply μ (FiniteKernel.comp
+            (FiniteKernel.comp (twoPileDetMembership N m hmn)
+              (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+            (twoPileLocalLift N m hmn)) =
+          FiniteKernel.apply
+            (FiniteKernel.apply
+              (FiniteKernel.apply μ (twoPileDetMembership N m hmn))
+              (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+            (twoPileLocalLift N m hmn)
+        rw [← FiniteKernel.apply_comp, ← FiniteKernel.apply_comp]
+      rw [hE μ1, hE μ2, hD]
+  | succ Y ih =>
+      have h1 := FiniteKernel.run_succ_add (Y + 1)
+        (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) μ1
+      have h2 := FiniteKernel.run_succ_add (Y + 1)
+        (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) μ2
+      rw [h1, h2, ih]
+
+end IdealLegIdentity
+
 end TwoPileIdealLegInstance

@@ -4695,3 +4695,102 @@ Next step: (a) settle the worst-case-vs-segregated-start question for
 `exchangeChainTV` (addendum 28); (b) 2b-step-4 family assembly + cost
 accounting generalizing `deterministic99Family148_cost_and_tv` to
 N=52/99/100 once (a) is resolved or a start-restricted certificate is chosen.
+## Addendum 30 — Lean increment 2b-step-4 (first piece): ideal-leg identity + family assembly + start-independence core, AND the corrected start-gap analysis
+
+**Commit:** (this commit) — `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean`,
+section `IdealLegIdentity`.  Gate: `./dev/verify_next_phase.sh` GATE_EXIT=0
+(`/tmp/gate_marginal.log`).  Build: `lake build Shufflemath.FiniteDeck.TwoPileIdealLeg`
+exit=0; aggregator `lake build Shufflemath` exit=0.
+
+### What was added (four lemmas)
+
+1. **`pileIdealProtocol_congr`** — `pileIdealProtocol` is congruent in the
+   capacity function and its sum proof (`subst n'; rfl`, the 99
+   `pileIdealProtocol_congr99` template generalized to abstract `p`).
+
+2. **`pileIdealProtocol_twoPile_eq_reset`** — the **ideal-leg identity at the
+   two-pile split**: when the family capacity is the canonical two-pile split
+   `n = fun i => if i = 0 then m else N - m`, then
+   `pileIdealProtocol N 2 n hsum = twoPileResetKernel N m hmn` (i.e. the family
+   ideal phase IS the two-pile `D ; L` reset).  Proof: congruence to the
+   canonical capacity, then `pileIdealProtocol_eq_reset` + `rfl`.
+
+3. **`twoPileFamily_ideal_side_eq_run`** — **family ideal side = exchange-chain
+   run**: the ideal side of `twoPileFamily_phases_tv_le`,
+   `apply (apply μ (twoPileInterleaveIdeal j+1)) (pileIdealProtocol N 2 …)`,
+   equals `run (twoPileChainKernel …) (j+1) μ`.  This chains addendum 29's
+   `twoPileInterleaveIdeal_comp_protocol` + `twoPileIdealLeg_collapse` through
+   the new ideal-leg identity, closing the family-assembly route:
+   family physical run → ideal run `run E (j+1) μ` → (addendum 27/28) the
+   certified exchange-chain bridge.
+
+4. **`twoPileChain_run_marginal`** — **start-independence core (marginal
+   form)**: `run E (Y+1) μ1 = run E (Y+1) μ2` whenever
+   `apply μ1 (twoPileDetMembership) = apply μ2 (twoPileDetMembership)` (the
+   membership pushforward agrees).  Core: one step `run E 1 μ = L_* K_* D_* μ`
+   depends only on `D_* μ`; induction pushes the equality through `Y+1` steps
+   via `run_succ_add`.  (Build lesson: `rw [run_succ_add]` binds the tail
+   argument from the first match only, so the induction's successor case needs
+   one explicit `have := run_succ_add (Y+1) E μ₁` / `… μ₂` per side.)
+
+### The start gap, CORRECTED (addendum 28's claim was wrong)
+
+Addendum 28 ("The start gap, precisely") asserted that the bridge start
+`σ = apply (pointMass segState) (uniformCountFiberMembership ; localLift)` has
+membership-marginal **"uniform over all size-`m` subsets"**.  That is false.
+
+- `uniformCountFiberMembership` (BLRefinement.lean:1501) maps a `BLState`
+  count `x` to the uniform distribution on `{S : Membership N m :
+  countInPile S = x.val}`.  For the bridge `r = m`, so
+  `countInPile S = (S ∩ markedSet N m).card`.  `segState` has `val = m`, and
+  `markedSet N m = {0, …, m-1}` has cardinality `m`, so the unique size-`m`
+  subset with marked-count `m` is `markedSet` itself:
+  `uniformCountFiberMembership (segState) = pointMass markedSet`.
+- Hence `σ = localLift_*(pointMass markedSet)` (uniform over decks whose left
+  pile is exactly `markedSet`), and since `localLift ; membership-read-back =
+  identity` (`twoPileLocalLift_comp_D`), `D_* σ = pointMass markedSet`.
+
+So the bridge start's membership-marginal is a **point mass on `markedSet`**,
+not uniform over all size-`m` subsets.  The addendum-28 framing of the gap as
+"point mass vs uniform-over-subsets" was a misreading; the real comparison is
+between `D_* (pointMass d) = pointMass (leftCards d)` and `pointMass markedSet`.
+
+### The reduced start-gap question (what remains)
+
+Because `E = D ; K ; L` and `D ; L = identity`, unrolling gives
+`run E (j+1) (pointMass d) = localLift_* (K^{j+1} (pointMass (leftCards d)))`
+— the run depends on the start deck `d` **only through the membership subset**
+`S = leftCards d`.  The marginal lemma above is exactly this reduction in
+equality form.  So the worst-case-over-all-starts question of addendum 28
+collapses to a single symmetric question:
+
+> Is `TV(localLift_* (K^{j+1} (pointMass S)) → uniform)` the **same for every
+> size-`m` subset `S`**?
+
+If yes, then `exchangeChainTV` (the `S = markedSet` value, via the bridge) is
+the TV for **every** start `d`, so `exchangeChainTV` is trivially the worst
+case and the headline rows are worst-case-valid with no start correction.
+
+The building block already exists: `subsetExchangeKernel_equivariant`
+(SubsetExchange.lean:233) gives `K(σS, σT) = K(S, T)` for any bijection
+`σ : Fin N → Fin N`, i.e. pointwise card-relabeling equivariance of the
+exchange kernel.  The remaining pieces are (i) lifting that pointwise kernel
+equivariance to distribution equivariance `K_*(σ·ν) = σ·K_*(ν)`; (ii) the
+local-lift equivariance `localLift_*(σ·ν) = σ·localLift_*(ν)`; (iii) the deck
+card-relabeling action compatibility
+`leftCards (d.trans σ) = σ · leftCards d`; (iv) TV invariance under the deck
+permutation (`tv_bijective_invariance` + `uniformDeck_relabel_invariant`, both
+already used by `action_run_tv_noise` in Gate6K1Bridges.lean).  Note the deck
+action needed here is **post-composition** (`d.trans σ`, card relabeling), not
+the codebase's `act p d = p.trans d` (pre-composition); the membership
+equivariance is under the post-composition action.
+
+### Status
+
+NOT COMPLETE.  Intervals unchanged: N=500 [228, 5041] ≈22.1× (ε=1/1000),
+[228, 3528] (ε=1/100); N=1000 [513, 24556] ≈47.9×; N=503 cap47 [921/2,
+10231.7]; N=200 [78, 1188]; N=99 [33, 482]; N=52 [15, 434]; N=100 [33, 482].
+Next step: (a) prove the four equivariance pieces above to settle the
+worst-case-vs-segregated-start question (expected: `exchangeChainTV` is the
+worst case, so the rows need no start correction); (b) 2b-step-4 cost
+accounting generalizing `deterministic99Family148_cost_and_tv` to N=52/99/100.
