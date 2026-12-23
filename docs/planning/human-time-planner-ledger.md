@@ -11,18 +11,18 @@
 >
 > | Headline (reference profile, ideal model) | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
-> | N=500, eps=1/1000 | 228 s | 5041 s | ~22.1x | BOUNDED; U = Plancherel trace certificate (p=10, 4 routes, mixed r=21-22 — 9 piles at 21, one at 22, 211 actions/route (addendum 18); **paper proof + exact Python, Lean pending**; planner legacy routing family still 230496 s); L = deck-support knapsack 228 s — the per-card 330 s bound was REFUTED 2026-12-22 (addendum 16) |
-> | N=500, eps=1/100 | 228 s | 3528 s | ~15.5x | BOUNDED; U = Plancherel trace certificate (p=10, 3 routes, mixed r=17-18 (addendum 18); paper proof + exact Python, Lean pending; legacy family 190476 s); L = deck-support knapsack 228 s |
-> | N=200, eps=1/1000 | 78 s | 1188 s | ~15.2x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, mixed r=20-21 (addendum 18); paper proof + exact Python, Lean pending; legacy family 23564 s); L = dyadic-granularity exclusion 78 s (subsumes deck-support knapsack 75 s) |
-> | N=200, eps=1/100 | 75 s | 984 s | ~13.1x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, mixed r=16-17 (addendum 18); paper proof + exact Python, Lean pending; legacy family 18956 s); L = deck-support knapsack 75 s |
-> | N=1000, eps=1/1000 | 513 s | 24556 s | ~47.9x | BOUNDED; U = Plancherel trace certificate (p=20, 7 routes, r=23; **paper proof + exact Python, Lean pending**; hook-length dimension bound closes the guide §5.4 gap — tail ln d lifted from ~e^130 to ~e^598, ~70x below the legacy 1705276 s); L = deck-support knapsack 513 s (per-card 1260 s bound REFUTED 2026-12-22, addendum 16) |
-> | N=1000, eps=1/100 | 513 s | 19744 s | ~38.5x | BOUNDED; U = Plancherel trace certificate (p=20, 6 routes, mixed r=19-20 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound; legacy family 1417156 s); L = deck-support knapsack 513 s |
-> | N=99, eps=1/1000 | 33 s | 482 s | ~14.6x | BOUNDED; Lean-proved 148-riffle family protocol (four (19,18) phases + three size-25 block swaps on the (50,49) split), exact `rifflePassTV` telescope scalar kernel-certified (`deterministic99Family148_cost_and_tv`, 2026-12-19); planner family `plan_deterministic_exchange` returns 482 s; supersedes the 187-riffle 599 s protocol |
-> | N=99, eps=1/100 | 33 s | 296 s | ~9x | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,49), k=25, X=2, three (15,15) phases, exact TV 0.00987 <= 1/100; interpreter-priced 296 s; general Lean theorem pending |
-> | N=52, eps=1/100 | 15 s | 269 s | ~18x | BOUNDED; general two-pile family (A3, 2026-12-21): split (8,44), k=7, X=2, r=(11,16), exact TV 0.00908 <= 1/100; interpreter-priced 269 s (was 2656 s); general Lean theorem pending |
-> | N=52, eps=1/1000 | 15 s | 434 s | ~29x | BOUNDED; general two-pile family (A3, 2026-12-21): split (7,45), k=6, X=3, r=(14,19), exact TV 0.00092 <= 1/1000; interpreter-priced 434 s; general Lean theorem pending |
-> | N=100, eps=1/100 | 33 s | 305 s | ~9.2x | BOUNDED; L = support knapsack (2026-12-15, matrix; per-card bound 12 s subsumed); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=2, r=(15,16), exact TV 0.00819 <= 1/100; interpreter-priced 305 s (was 3892 s at eps=1/1000); general Lean theorem pending |
-> | N=100, eps=1/1000 | 33 s | 482 s | ~14.6x | BOUNDED; L = support knapsack (2026-12-15, matrix; per-card bound 18 s subsumed); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=3, r=(18,19), exact TV 0.000977 <= 1/1000; interpreter-priced 482 s (was 3892 s); general Lean theorem pending |
+> | N=500, eps=1/1000 | 285 s | 5041 s | ~17.7x | BOUNDED; U = Plancherel trace certificate (p=10, 4 routes, mixed r=21-22 — 9 piles at 21, one at 22, 211 actions/route (addendum 18); **paper proof + exact Python, Lean pending**; planner legacy routing family still 230496 s); L = charged-cuts adjacency bound 285 s (9 cuts, 4042 pass gaps; **paper proof + exact Python, Lean pending**, addendum 39) — subsumes deck-support knapsack 228 s (per-card 330 s bound REFUTED 2026-12-22, addendum 16) |
+> | N=500, eps=1/100 | 264 s | 3528 s | ~13.4x | BOUNDED; U = Plancherel trace certificate (p=10, 3 routes, mixed r=17-18 (addendum 18); paper proof + exact Python, Lean pending; legacy family 190476 s); L = charged-cuts bound 264 s (support knapsack + 9 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=200, eps=1/1000 | 102 s | 1188 s | ~11.6x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, mixed r=20-21 (addendum 18); paper proof + exact Python, Lean pending; legacy family 23564 s); L = charged-cuts adjacency bound 102 s (3 cuts, 1425 pass gaps; paper proof + exact Python, Lean pending, addendum 39) — subsumes dyadic-granularity 78 s and deck-support knapsack 75 s |
+> | N=200, eps=1/100 | 87 s | 984 s | ~11.3x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, mixed r=16-17 (addendum 18); paper proof + exact Python, Lean pending; legacy family 18956 s); L = charged-cuts bound 87 s (support knapsack + 3 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=1000, eps=1/1000 | 607 s | 24556 s | ~40.5x | BOUNDED; U = Plancherel trace certificate (p=20, 7 routes, r=23; **paper proof + exact Python, Lean pending**; hook-length dimension bound closes the guide §5.4 gap — tail ln d lifted from ~e^130 to ~e^598, ~70x below the legacy 1705276 s); L = charged-cuts adjacency bound 607 s (19 cuts, 8651 pass gaps; paper proof + exact Python, Lean pending, addendum 39) — subsumes deck-support knapsack 513 s (per-card 1260 s bound REFUTED 2026-12-22, addendum 16) |
+> | N=1000, eps=1/100 | 589 s | 19744 s | ~33.5x | BOUNDED; U = Plancherel trace certificate (p=20, 6 routes, mixed r=19-20 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound; legacy family 1417156 s); L = charged-cuts bound 589 s (support knapsack + 19 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=99, eps=1/1000 | 43 s | 482 s | ~11.2x | BOUNDED; Lean-proved 148-riffle family protocol (four (19,18) phases + three size-25 block swaps on the (50,49) split), exact `rifflePassTV` telescope scalar kernel-certified (`deterministic99Family148_cost_and_tv`, 2026-12-19); planner family `plan_deterministic_exchange` returns 482 s; supersedes the 187-riffle 599 s protocol; L = charged-cuts adjacency bound 43 s (1 cut, 622 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=99, eps=1/100 | 37 s | 296 s | ~8x | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,49), k=25, X=2, three (15,15) phases, exact TV 0.00987 <= 1/100; interpreter-priced 296 s; general Lean theorem pending; L = charged-cuts bound 37 s (support knapsack + 1 cut/stack; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=52, eps=1/100 | 22 s | 269 s | ~12.2x | BOUNDED; general two-pile family (A3, 2026-12-21): split (8,44), k=7, X=2, r=(11,16), exact TV 0.00908 <= 1/100; interpreter-priced 269 s (was 2656 s); general Lean theorem pending; L = charged-cuts adjacency bound 22 s (1 cut, 248 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=52, eps=1/1000 | 22 s | 434 s | ~19.7x | BOUNDED; general two-pile family (A3, 2026-12-21): split (7,45), k=6, X=3, r=(14,19), exact TV 0.00092 <= 1/1000; interpreter-priced 434 s; general Lean theorem pending; L = charged-cuts adjacency bound 22 s (1 cut, 275 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=100, eps=1/100 | 40 s | 305 s | ~7.6x | BOUNDED; L = charged-cuts adjacency bound 40 s (1 cut, 546 pass gaps; paper proof + exact Python, Lean pending, addendum 39; subsumes support knapsack 33 s; per-card bound 12 s REFUTED); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=2, r=(15,16), exact TV 0.00819 <= 1/100; interpreter-priced 305 s (was 3892 s at eps=1/1000); general Lean theorem pending |
+> | N=100, eps=1/1000 | 43 s | 482 s | ~11.2x | BOUNDED; L = charged-cuts adjacency bound 43 s (1 cut, 630 pass gaps; paper proof + exact Python, Lean pending, addendum 39; subsumes support knapsack 33 s; per-card bound 18 s REFUTED); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=3, r=(18,19), exact TV 0.000977 <= 1/1000; interpreter-priced 482 s (was 3892 s); general Lean theorem pending |
 > | N=6, eps=1/100 | 9 s | 24 s | ~2.7x | BOUNDED (exact oracle not completed) |
 > | N<=4 | — | — | 1 | OPTIMAL |
 >
@@ -30,8 +30,8 @@
 >
 > | Instance | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
-> | N=503 cap=47, eps=1/100 | 921/2 s | 7305.2 s | ~15.9x | BOUNDED; U = Plancherel trace certificate (p=11, 3 routes, mixed r=19-20 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→3, legacy family 425616.48 s); L = deck-support knapsack 921/2 s — per-card 6713/10 s bound REFUTED 2026-12-22 (addendum 16) |
-> | N=503 cap=47, eps=1/1000 | 921/2 s | 10231.7 s | ~22.2x | BOUNDED; U = Plancherel trace certificate (p=11, 4 routes, mixed r=22-23 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→4, legacy family 514248.813 s); L = deck-support knapsack 921/2 s |
+> | N=503 cap=47, eps=1/100 | 492.9 s | 7305.2 s | ~14.8x | BOUNDED; U = Plancherel trace certificate (p=11, 3 routes, mixed r=19-20 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→3, legacy family 425616.48 s); L = charged-cuts bound 492.9 s (support knapsack + 10 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) — subsumes deck-support knapsack 921/2 s (per-card 6713/10 s bound REFUTED 2026-12-22, addendum 16) |
+> | N=503 cap=47, eps=1/1000 | 535.9 s | 10231.7 s | ~19.1x | BOUNDED; U = Plancherel trace certificate (p=11, 4 routes, mixed r=22-23 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→4, legacy family 514248.813 s); L = charged-cuts adjacency bound 535.9 s (10 cuts, 4056 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
 
 Goal: `docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md`
 (scaffold: `docs/planning/proof-strategies/2026-12-15-human-time-planner.md`).
@@ -5427,3 +5427,126 @@ Item C: independently verify the charged-cuts proof (guide 2 §1), move
 `adjacency_lower_bound.py` into `bounds.py`, wire into `_knapsack_lower`,
 update the headline rows to 285 labeled "paper proof + exact Python, Lean
 pending", then prove it in Lean in the Rat product form. **NOT COMPLETE.**
+
+## Addendum 39 — 2026-12-23: item C Python wiring LANDED (charged-cuts lower bound, guide 2 §1) — every headline L moves up; Lean proof next
+
+### What changed
+
+1. **Proof independently verified first** (operator's "check the proof
+   yourself"), against guide 2 §1 and the checker
+   `dev/human_shuffle_planner/adjacency_lower_bound.py`:
+   - column-sum word count re-derived by hand: for output gap g', the event
+     `{o[g'+1] = o[g']+1}` holds in exactly `2^(s-1)+1` of the `2^s` GSR
+     words (two all-zero/all-one-free classes give `2^(s-2)` each, the
+     `(0,1)` pattern exactly one word, `(1,0)` none), so the gap kernel's
+     column sums are `a = 1/2 + 2^-s` — matches
+     `test_gap_transition_is_doubly_stochastic`;
+   - `h(t) - h(at) < 1` re-checked: the ratio is bounded by
+     `2^K / (2^(K-1) + 1/2 + 2^(K-s) - 2^-s) < 1`;
+   - Jensen direction, cut `<= K` (one gap destroyed, `h <= K`),
+     stack/move `0` (gaps preserved, junction gaps add), and the TV
+     endpoint `phi(g) <= 1/n + eps` all re-checked; the bits inequality
+     `sum_i (s_i - 1) + K*c >= bits_needed(n, eps, K)` follows because the
+     total H-drop is at most `sum(s_i-1) + K*c` while `H_final <=
+     (n-1) h(1/n+eps)`, and the left side is an integer;
+   - **route-decomposition gap FOUND AND FILLED** (new this segment; the
+     guide §1.3 min-cuts argument as written omitted `route_fixed`).
+     Unified accounting: treat each route as its physical decomposition —
+     source cuts, chunk moves, destination stacks, exactly how
+     `actions.apply_action` prices it. Then a route merging `k` source
+     piles into `p` destination piles lowers H by at most `(k-p)K`
+     (chunk-boundary gaps destroyed, each `<= K`; junction gaps add), and
+     the PRICED cut count (explicit + route-internal) is what the planner's
+     `canonical_seconds` charges too, so the checker's `c` is exactly this
+     unified count and `#priced stacks = #priced cuts` (routes preserve
+     pile count). The bound docstring in `bounds.py` records this.
+   - `handling_price` extreme-sampling assumption verified for both
+     checked-in profiles: reference profile is constant-time;
+     size-dependent cut `2 + min(k, s-k)/5` is minimized at sampled `k=1`
+     (true min, `min(k,s-k) >= 1`) and stack `1 + (s+t)/50` at sampled
+     `(1,1)` (true min, `s,t >= 1`). A non-monotone profile would need the
+     full price grid — flagged in the docstring.
+2. **Moved into the library**: `experiments/human_shuffle/bounds.py` gains
+   `charged_cuts_time_lower_bound(profile, n, eps) -> (Fraction, str)`
+   (plus private helpers `_charged_ceil_log2/_bits_needed/_min_cuts/
+   _handling_price/_cover_costs` and `CHARGED_CUTS_K_MAX = 48`), logic
+   byte-equivalent to the checker, returning the better of the adjacency
+   candidate `cover[need]/unit + c*kappa` (minimized over `c >=
+   ceil(n/cap)-1`) and `support knapsack + c0*kappa`. `0` for the trivial
+   guard `eps >= 1 - 1/n` or `cap < 2`.
+3. **Wired into the planner**: `_knapsack_lower` now returns the charged
+   bound when it is at least the support knapsack (it subsumes it via the
+   `support + c0*kappa` candidate), keeping the knapsack as fallback for
+   the `eps >= 1 - 1/n` corner where the charged bound degenerates to 0
+   while the knapsack still certifies (verified: N=500, eps=999/1000 ->
+   228 s "support knapsack (ideal model)"). Ideal-model call sites only;
+   the randomized-count model is untouched.
+4. **Dev checker is a thin wrapper**: `adjacency_lower_bound.py` re-exports
+   `charged_cuts_time_lower_bound` under the historical name
+   `adjacency_lower_bound` and keeps its CLI; existing tests import it
+   unchanged.
+5. **Tests**: new `TestChargedCutsBound` in `tests/test_human_shuffle_bounds.py`
+   pins the full 12-value reference table, the size-dependent 503 values
+   (492.9 / 535.9), the trivial guard, the planner integration, and the
+   wrapper identity. Updated pins that the wiring moved: the refuted-per-card
+   test (228 -> 285/264, 33 -> 43, 921/2 -> 5359/10), deterministic99 merge
+   (L 33 -> 43, gap 449 -> 439), and the two n=6 dyadic tests (value stays
+   9 — the charged bound independently reproduces it — but the source label
+   is now "adjacency: 0 cuts, 13 pass gaps" because the merge keeps the
+   first bound on ties). n=4 keeps its dyadic 12 (charged 6 < 12).
+
+### Evidence
+
+- Checker CLI through the wrapper reproduces the guide's table EXACTLY on
+  both profiles: N=500 285/264, N=1000 607/589, N=200 102/87, N=100 43/40,
+  N=99 43/37, N=52 22/22; size-dependent N=503 cap47 535.9/492.9.
+- `tests/test_charged_cuts_and_damped_residual.py`: 7 passed (word counts,
+  antisymmetric statistics, 150 random scripts, feasibility sanity,
+  headline values, damped residual).
+- Five affected test files pass individually: bounds, charged-cuts,
+  planner, planner CLI, deterministic99.
+- Planner integration: `_knapsack_lower` returns 285 (N=500, eps=1/1000,
+  "adjacency: 9 cuts, 4042 pass gaps"), 264 (eps=1/100, "support knapsack
+  + 9 cuts/stacks"), 607 (N=1000), 43 (N=99), 22 (N=52), 5359/10 (N=503
+  size-dep); corner eps=999/1000 -> 228 support knapsack (fallback works).
+- Full gate `./dev/verify_next_phase.sh` re-run after the commit (result
+  recorded in the commit message / next addendum).
+
+### Intervals
+
+L moves at every headline instance (charged-cuts bound, paper proof +
+exact Python, Lean pending — the Lean-certified L remains the 228-class
+knapsack values until the Lean proof lands):
+
+| Instance | New [L, U] | U/L |
+|---|---|---|
+| N=500 ε=1/1000 | [285, 5041] | ~17.7x |
+| N=500 ε=1/100 | [264, 3528] | ~13.4x |
+| N=1000 ε=1/1000 | [607, 24556] | ~40.5x |
+| N=1000 ε=1/100 | [589, 19744] | ~33.5x |
+| N=503 cap47 ε=1/1000 | [535.9, 10231.7] | ~19.1x |
+| N=503 cap47 ε=1/100 | [492.9, 7305.2] | ~14.8x |
+| N=200 ε=1/1000 | [102, 1188] | ~11.6x |
+| N=200 ε=1/100 | [87, 984] | ~11.3x |
+| N=100 ε=1/1000 | [43, 482] | ~11.2x |
+| N=100 ε=1/100 | [40, 305] | ~7.6x |
+| N=99 ε=1/1000 | [43, 482] | ~11.2x |
+| N=99 ε=1/100 | [37, 296] | ~8x |
+| N=52 ε=1/1000 | [22, 434] | ~19.7x |
+| N=52 ε=1/100 | [22, 269] | ~12.2x |
+| N=6 ε=1/100 | [9, 24] (unchanged; charged reproduces 9) | ~2.7x |
+| N=6 ε=1/1000 | [9, 33] (unchanged) | ~3.7x |
+| N<=4 | OPTIMAL | 1 |
+
+### Next step
+
+Prove the charged-cuts bound in Lean in the Rat product form
+(`prod_g (1 + z*phi(g))` over `Rat`, no logarithms — guide 2 §1.4: two
+word counts, Jensen for the doubly stochastic kernel, a potential over a
+script, min-cuts via the unified priced-cuts accounting above, TV
+endpoint), as a new `module`-shaped file building quiet under
+`lake build Shufflemath`. Then item D: route stack-pricing bug (guide 2
+§3), damped residual in the planner (guide 2 §2; Lean side = existing
+`weightedTelescope` in `Shufflemath/Perturbation.lean`, do not re-prove),
+then item E (two-pile family theorem, Lean trace certificate).
+**NOT COMPLETE.**

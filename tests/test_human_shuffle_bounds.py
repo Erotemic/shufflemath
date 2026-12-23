@@ -95,7 +95,9 @@ class TestPerCardSupport(unittest.TestCase):
     card's path.  An explicit N=500 plan with 50 riffle actions has every
     card participating exactly 5 times with TV <= 5.2e-4
     (docs/planning/reviews/2026-12-22-progress-review.md §1).  The
-    certified ideal-model lower bound is the deck-support knapsack only.
+    certified ideal-model lower bound is the charged-cuts adjacency bound
+    (:func:`experiments.human_shuffle.bounds.charged_cuts_time_lower_bound`,
+    2026-12-23 item C), which subsumes the deck-support knapsack.
     The arithmetic tests below guard the historical helper functions; the
     values they compute (330 s at N=500 etc.) are NOT lower bounds.
     """
@@ -186,19 +188,21 @@ class TestPerCardSupport(unittest.TestCase):
     def test_per_card_bound_is_refuted_not_certified(self):
         # The refuted per-card values (330 s at N=500, 1260 s at N=1000,
         # 6713/10 s at N=503) must NOT be reported as the planner's lower
-        # bound; the certified ideal-model LB is the deck-support knapsack.
+        # bound; the planner's ideal-model LB is the charged-cuts adjacency
+        # bound (2026-12-23 item C), which subsumes the deck-support
+        # knapsack (228 s at N=500, eps=1/1000 -> now 285).
         from experiments.human_shuffle.planner import _knapsack_lower
         prof = self._profile("reference_constant_time.json")
-        for eps in (F(1, 1000), F(1, 100)):
+        for eps, want in ((F(1, 1000), F(285)), (F(1, 100), F(264))):
             lb, src = _knapsack_lower(prof, 500, eps)
-            self.assertEqual(lb, F(228))
-            self.assertIn("knapsack", src)
+            self.assertEqual(lb, want)
+            self.assertNotIn("per-card", src)
         lb, src = _knapsack_lower(prof, 100, F(1, 1000))
-        self.assertEqual(lb, F(33))
-        self.assertIn("knapsack", src)
+        self.assertEqual(lb, F(43))
+        self.assertNotIn("per-card", src)
         prof503 = self._profile("size_dependent_example.json")
         lb, _ = _knapsack_lower(prof503, 503, F(1, 1000))
-        self.assertEqual(lb, F(921, 2))
+        self.assertEqual(lb, F(5359, 10))
 
     def test_refuted_per_card_values_still_computed_by_legacy_helper(self):
         # Record only: the legacy (refuted) helper still computes its
@@ -208,6 +212,81 @@ class TestPerCardSupport(unittest.TestCase):
             prof, 500, F(1, 1000))
         self.assertEqual(seconds, F(330))
         self.assertIn("per-card", note)
+
+
+class TestChargedCutsBound(unittest.TestCase):
+    """Charged-cuts adjacency bound in :mod:`experiments.human_shuffle.bounds`
+    (2026-12-23 item C; moved verbatim from
+    ``dev/human_shuffle_planner/adjacency_lower_bound.py``, whose proof is
+    documented in
+    ``docs/planning/proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md``
+    §1).  Status: paper proof + exact Python, Lean pending."""
+
+    def _profile(self, name):
+        return load_profile(os.path.join(REPO, "examples", "profiles", name))
+
+    def test_headline_table_reference_profile(self):
+        prof = self._profile("reference_constant_time.json")
+        table = (
+            (500, F(1, 1000), F(285)), (500, F(1, 100), F(264)),
+            (1000, F(1, 1000), F(607)), (1000, F(1, 100), F(589)),
+            (200, F(1, 1000), F(102)), (200, F(1, 100), F(87)),
+            (100, F(1, 1000), F(43)), (100, F(1, 100), F(40)),
+            (99, F(1, 1000), F(43)), (99, F(1, 100), F(37)),
+            (52, F(1, 1000), F(22)), (52, F(1, 100), F(22)),
+        )
+        for n, eps, want in table:
+            sec, note = B.charged_cuts_time_lower_bound(prof, n, eps)
+            self.assertEqual(sec, want, f"N={n} eps={eps}")
+            self.assertTrue(note, f"empty note at N={n}")
+
+    def test_size_dependent_profile_503(self):
+        prof = self._profile("size_dependent_example.json")
+        self.assertEqual(
+            B.charged_cuts_time_lower_bound(prof, 503, F(1, 1000))[0],
+            F(5359, 10))
+        self.assertEqual(
+            B.charged_cuts_time_lower_bound(prof, 503, F(1, 100))[0],
+            F(4929, 10))
+
+    def test_trivial_guard_and_no_riffle(self):
+        prof = self._profile("reference_constant_time.json")
+        # eps >= 1 - 1/n: the charged argument's endpoint does not force a
+        # riffle participation, so the bound degenerates to 0.
+        sec, note = B.charged_cuts_time_lower_bound(prof, 500, F(999, 1000))
+        self.assertEqual(sec, F(0))
+        self.assertIn("trivial", note)
+        # cap < 2: no legal riffle at all.
+        from experiments.human_shuffle.profile import synthetic_profile
+        cap1 = synthetic_profile("cap1_cc", 1, {"riffle": "1", "cut": "1",
+                                                "stack": "1"})
+        sec, note = B.charged_cuts_time_lower_bound(cap1, 6, F(1, 2))
+        self.assertEqual(sec, F(0))
+        self.assertIn("no riffle", note)
+        # riffle-only profile (no cut/stack prices): sound 0, knapsack
+        # still certifies (gate regression: test_end_to_end_small_plan).
+        riffle_only = synthetic_profile("riffle_only_cc", 2, {"riffle": "3"})
+        sec, note = B.charged_cuts_time_lower_bound(riffle_only, 2, F(1, 100))
+        self.assertEqual(sec, F(0))
+        self.assertIn("cut and stack prices", note)
+
+    def test_planner_lower_bound_integration(self):
+        from experiments.human_shuffle.planner import _knapsack_lower
+        prof = self._profile("reference_constant_time.json")
+        lb, src = _knapsack_lower(prof, 500, F(1, 1000))
+        self.assertEqual(lb, F(285))
+        self.assertIn("adjacency", src)
+        # Corner: charged bound degenerates to 0 at eps >= 1 - 1/n while the
+        # support knapsack still certifies -> the knapsack must win.
+        lb, src = _knapsack_lower(prof, 500, F(999, 1000))
+        self.assertEqual(lb, F(228))
+        self.assertIn("knapsack", src)
+
+    def test_dev_checker_wrapper_is_the_same_function(self):
+        sys.path.insert(0, os.path.join(REPO, "dev", "human_shuffle_planner"))
+        import adjacency_lower_bound as dev
+        self.assertIs(dev.adjacency_lower_bound,
+                      B.charged_cuts_time_lower_bound)
 
 
 class TestEntropyAuxiliary(unittest.TestCase):

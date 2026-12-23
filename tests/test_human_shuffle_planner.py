@@ -374,13 +374,15 @@ class TestPlannerSmallDeckIntegration(unittest.TestCase):
         res = plan(prof, 6, F(1, 100))
         self.assertEqual(res.status, "BOUNDED")
         self.assertEqual(res.incumbent_seconds, F(24))
+        # The charged-cuts bound (item C) independently reproduces the
+        # dyadic 9 s and, tying it, carries the label first.
         self.assertEqual(res.lower_bound_seconds, F(9))
-        self.assertIn("dyadic granularity", res.lower_bound_source)
+        self.assertIn("adjacency", res.lower_bound_source)
         self.assertEqual(res.tv_upper, F(17107658349, 2199023255552))
         self.assertEqual(len(res.actions), 8)
         self.assertTrue(all(a.kind == "riffle" and a.args == (0, 1)
                             for a in res.actions))
-        # The eps=1/1000 row: U=33 (eleven passes), same dyadic L=9.
+        # The eps=1/1000 row: U=33 (eleven passes), same charged L=9.
         res = plan(prof, 6, F(1, 1000))
         self.assertEqual(res.status, "BOUNDED")
         self.assertEqual(res.incumbent_seconds, F(33))

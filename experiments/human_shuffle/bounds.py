@@ -14,6 +14,11 @@ Contents
 * :func:`budget_support_lower` — relaxed knapsack in integer time ticks.
 * :func:`profile_time_lower_bound` — the knapsack generalization to an
   actual profile's exact rational costs, converted back to seconds.
+* :func:`charged_cuts_time_lower_bound` — the charged-cuts adjacency bound:
+  adjacency potential with every cut charged ``K`` bits and every card
+  charged a riffle participation; subsumes the support knapsack plus the
+  mandatory ``ceil(n/cap)-1`` cuts (ideal model, exact rational; paper
+  proof + exact Python, Lean pending).
 * :func:`per_card_participation_lower` / :func:`profile_per_card_time_lower_bound`
   — the per-card support-growth bound (one card's position support grows
   ``<= cap-1`` per riffle action) and its profile-priced covering-knapsack
@@ -192,6 +197,149 @@ def profile_time_lower_bound(
         return None, ("even unlimited riffles below the capacity cannot reach "
                       "(1-eps)*n! support; no ideal-model plan is feasible")
     return ticks * unit, "support knapsack (ideal model)"
+
+
+# ---------------------------------------------------------------------------
+# Charged-cuts adjacency lower bound (ideal model, exact)
+# ---------------------------------------------------------------------------
+
+#: Largest adjacency exponent K charged by
+#: :func:`charged_cuts_time_lower_bound`.
+CHARGED_CUTS_K_MAX = 48
+
+
+def _charged_ceil_log2(x: Fraction) -> int:
+    """Least integer b >= 0 with 2^b >= x."""
+    b = max(0, x.numerator.bit_length() - x.denominator.bit_length() - 1)
+    while (x.denominator << b) < x.numerator:
+        b += 1
+    return b
+
+
+def _charged_bits_needed(n: int, eps: Fraction, K: int) -> int:
+    """Integer lower bound on (total pass gaps) + K * (number of cuts)."""
+    q = Fraction(1, n) + eps
+    return _charged_ceil_log2(
+        (Fraction(2 ** K) / (1 + q * (2 ** K - 1))) ** (n - 1))
+
+
+def _charged_min_cuts(n: int, cap: int) -> int:
+    """Mandatory cut count: every card must be riffled and a riffle only
+    works on piles of at most ``cap`` cards, so the deck must be split into
+    at least ``ceil(n/cap)`` piles, i.e. at least this many cuts happen."""
+    return -(-n // cap) - 1
+
+
+def _charged_handling_price(profile: HumanProfile, n: int) -> Fraction:
+    """Cheapest possible cut plus cheapest possible stack."""
+    cut = min(profile.cost("cut", s=s, k=k)
+              for s in range(2, n + 1) for k in {1, s // 2})
+    stack = min(profile.cost("stack", s=a, t=b)
+                for a in (1, n - 1) for b in (1, n - 1))
+    return cut + stack
+
+
+def _charged_cover_costs(profile: HumanProfile, n: int, need: int):
+    """cover[b] = least riffle time whose passes have >= b gaps in total."""
+    cap = min(n, profile.max_riffle_cards)
+    price = {s: profile.cost("riffle", s=s) for s in range(2, cap + 1)}
+    unit = lcm(*(c.denominator for c in price.values()))
+    items = [(s - 1, int(c * unit)) for s, c in price.items()]
+    cover = [0]
+    for b in range(1, need + 1):
+        cover.append(min(c + cover[max(0, b - g)] for g, c in items))
+    return cover, unit
+
+
+def charged_cuts_time_lower_bound(
+    profile: HumanProfile, n: int, eps: Fraction,
+) -> Tuple[Fraction, str]:
+    """Exact ideal-model time lower bound with cuts charged.
+
+    Returns ``(seconds_lower_bound, note)`` — never ``None``; the bound is
+    ``0`` for a trivial threshold, no legal riffle, or a profile without cut
+    and stack prices (nothing to charge).  The value is the better of
+
+    * ``cover[need]/unit + c*kappa`` minimized over cut counts
+      ``c >= ceil(n/cap) - 1`` (adjacency + charged cuts), and
+    * ``profile_time_lower_bound + c0*kappa`` (support knapsack + mandatory
+      cuts/stacks),
+
+    where ``kappa`` is the cheapest cut plus the cheapest stack and ``need``
+    ranges over ``max(0, bits_needed(n, eps, K) - K*c)`` for
+    ``1 <= K <= CHARGED_CUTS_K_MAX``.
+
+    Proof (paper proof + exact Python here; Lean formalization pending —
+    ``docs/planning/proof-strategies/2026-12-23-charged-cuts-and-damped-
+    residual.md`` section 1; independently checked 2026-12-23, including the
+    route-fixed accounting extension noted below).  Let ``phi(g)`` be the
+    probability that gap ``g`` of the current layout holds an initially
+    adjacent pair ``x, x+1`` in order, ``z = 2^K - 1``,
+    ``h(t) = log2(1 + z t)``, and ``H = sum_g h(phi(g))``.  Then for every
+    integer ``K >= 1``:
+
+    * start: ``H = (n-1) K`` (every gap holds an adjacent pair);
+    * a pass on ``s`` cards lowers ``H`` by ``< s-1`` (the GSR gap kernel's
+      column sums are ``2^(s-1)+1`` of ``2^s`` words, i.e.
+      ``1/2 + 2^-s``; Jensen for the doubly stochastic kernel);
+    * a cut lowers ``H`` by ``<= K`` (it destroys one gap and ``h <= K``);
+    * stacks and moves never lower ``H`` (gaps are preserved; junction gaps
+      only add);
+    * ``TV <= eps`` forces ``phi(g) <= 1/n + eps`` for every gap, hence
+      ``H_final <= (n-1) log2(1 + z (1/n + eps))``.
+
+    The total drop is therefore at most ``sum_i (s_i - 1) + K*c`` for ``c``
+    cuts, while ``H_final`` is at most ``(n-1) h(1/n + eps)``; rearranging
+    and using that the left side is an integer gives
+
+        sum_i (s_i - 1) + K*c  >=  bits_needed(n, eps, K)
+
+    for every ``K``.  The knapsack's items are ``(s-1`` gaps,
+    ``cost("riffle", s))``, ``cover`` is its exact optimum, and every cut is
+    paired with a stack (pile count), so each priced cut costs at least
+    ``kappa``; handling time adds ``c*kappa`` on top of pass time.
+
+    Cuts are counted in the UNIFIED priced sense: explicit cuts plus the
+    cuts a ``route``/``route_fixed`` action performs internally.  (Guide
+    section 1.3 as originally written omitted ``route_fixed``; treat each
+    route as its physical decomposition — source cuts, chunk moves,
+    destination stacks, exactly how :mod:`.actions` prices it — then a route
+    merging ``k`` source piles into ``p`` destination piles lowers ``H`` by
+    at most ``(k-p) K`` (chunk-boundary gaps destroyed, each ``<= K``;
+    junction gaps add), and the priced cut count is the same count the
+    planner's ``canonical_seconds`` charges.)  Every card must be riffled,
+    giving ``c >= c0 = ceil(n/cap) - 1``.
+
+    Assumption: cut and stack prices are monotone in the sizes/offset, as in
+    all checked-in profiles — ``_charged_handling_price`` samples only the
+    extremes.  A non-monotone profile would need the full price grid.
+    NOT valid for the randomized-count model.
+    """
+    cap = min(n, profile.max_riffle_cards)
+    if eps >= 1 - Fraction(1, n) or cap < 2:
+        return Fraction(0), "threshold trivial or no riffle"
+    if not (profile.has_cost("cut") and profile.has_cost("stack")):
+        # The bound charges kappa = cheapest cut + cheapest stack per cut;
+        # without both prices there is nothing to charge.  Sound (claims
+        # nothing); the support knapsack still certifies such profiles.
+        return Fraction(0), "charged bound needs cut and stack prices"
+    c0 = _charged_min_cuts(n, cap)
+    kappa = _charged_handling_price(profile, n)
+    bits = {K: _charged_bits_needed(n, eps, K)
+            for K in range(1, CHARGED_CUTS_K_MAX + 1)}
+    cover, unit = _charged_cover_costs(profile, n, max(bits.values()))
+    best, c = None, c0
+    while best is None or c * kappa < best[0]:
+        need = max(0, max(b - K * c for K, b in bits.items()))
+        cand = (Fraction(cover[need], unit) + c * kappa, c, need)
+        best = cand if best is None else min(best, cand)
+        c += 1
+    out = [(best[0], f"adjacency: {best[1]} cuts, {best[2]} pass gaps")]
+    sup = profile_time_lower_bound(profile, n, eps)
+    if sup is not None and sup[0] is not None:
+        out.append((sup[0] + c0 * kappa,
+                    f"support knapsack + {c0} cuts/stacks"))
+    return max(out)
 
 
 # ---------------------------------------------------------------------------

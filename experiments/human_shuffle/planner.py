@@ -108,20 +108,35 @@ class PlannerResult:
 
 def _knapsack_lower(profile: HumanProfile, n: int,
                     eps: Fraction) -> Tuple[Optional[Fraction], str]:
-    """Best exact ideal-model LB: deck-support knapsack only.
+    """Best exact ideal-model LB: charged-cuts adjacency bound, with the
+    deck-support knapsack as fallback.
+
+    The charged-cuts bound (:func:`experiments.human_shuffle.bounds
+    .charged_cuts_time_lower_bound`, guide 2 §1) charges every cut ``K`` bits
+    of adjacency potential and every card a riffle participation, and
+    subsumes the support knapsack plus the mandatory ``ceil(n/cap)-1``
+    cuts/stacks (285 s at N=500, eps=1/1000; the support knapsack alone
+    gives 228).  Status: paper proof + exact Python, Lean pending — the
+    same certification level as the Plancherel U certificates.  The support
+    knapsack is kept as fallback for the corner where the charged bound
+    degenerates to 0 (``eps >= 1 - 1/n``) while the knapsack still
+    certifies.
 
     The per-card participation bound (``B.profile_per_card_time_lower_bound``)
     is deliberately NOT combined here: its derivation was REFUTED on
     2026-12-22 (docs/planning/reviews/2026-12-22-progress-review.md §1) by
     an explicit N=500 routing plan with 50 riffle actions in which every
     card participates exactly 5 times and TV <= 5.2e-4, so "TV <= eps forces
-    r_min participations per card" is false.  The certified ideal-model
-    lower bound is the deck-support knapsack (228 s at N=500, eps=1/1000).
+    r_min participations per card" is false.
     """
     res = B.profile_time_lower_bound(profile, n, eps)
-    if res is None:
-        return None, "no exact knapsack bound available"
-    return res
+    support = res if res is not None \
+        else (None, "no exact knapsack bound available")
+    charged_sec, charged_note = B.charged_cuts_time_lower_bound(
+        profile, n, eps)
+    if support[0] is None or charged_sec >= support[0]:
+        return charged_sec, charged_note
+    return support
 
 
 def _single_pile_pass_candidate(

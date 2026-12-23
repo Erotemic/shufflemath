@@ -312,10 +312,10 @@ class TestDeterministic99Actions(unittest.TestCase):
             PLR.plan_plancherel_routing = orig_plc
         self.assertEqual(r.status, "BOUNDED")
         self.assertEqual(r.incumbent_seconds, F(482))
-        self.assertEqual(r.lower_bound_seconds, F(33))
+        self.assertEqual(r.lower_bound_seconds, F(43))  # charged cuts (item C)
         self.assertEqual(r.tv_upper, RT.deterministic99_certified_tv())
         self.assertEqual(len(r.actions), 12)
-        self.assertEqual(r.gap, F(449))
+        self.assertEqual(r.gap, F(439))
         self.assertEqual(r2.incumbent_seconds, F(482))
         self.assertEqual(r2.tv_upper, RT.deterministic99_certified_tv())
 
