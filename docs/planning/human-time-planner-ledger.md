@@ -5028,3 +5028,85 @@ NOT COMPLETE.  Intervals unchanged: N=500 [228, 5041] ≈22.1× (ε=1/1000),
 Next step: pivot to 2b-step-4 cost accounting (generalize the certified family
 cost/Tv identity beyond N=99), which machine-checks a headline row's cost; the
 membership constancy stays parked with its structure recorded here.
+## Addendum 34 — 2026-12-23: row + run equivariance PROVED (supersedes addendum 33's "stalled" record)
+
+### What changed
+
+Addendum 33 parked the membership start-constancy as "stalled on plumbing, not
+mathematics". That stall is **overcome**. The two equivariance lemmas it flagged
+as the blockers are now proved in `TwoPileIdealLeg.lean` (commit `def4ab5`):
+
+1. **`twoPileExchangeKernel_perm_row_equivariant`** — `K (σ·S) = (K S).map σ`.
+   Proved via `Convexity.StdSimplex.weights_inj` + `Finsupp.ext` + folding the
+   masses back with `← Dist.mass` (the CommanderMembershipKernels pattern), a new
+   proof-irrelevance mass lemma `twoPileExchangeKernel_mass`, and
+   `subsetExchangeKernel_equivariant` with the target re-indexed by `σ⁻¹`.  The
+   addendum-33 obstacle "the `exchangeAdm`-carried `by omega` fields don't match
+   the ambient `hk0`/`hk1`" is resolved by `twoPileExchangeKernel_mass`:
+   `subsetExchangeKernel`'s body is an `ite` on the four cardinality conditions and
+   never reads the proof arguments, so unfolding makes the two sets of proofs
+   irrelevant and both sides normalise to the ambient `hk0`/`hk1`.
+
+2. **`twoPileExchangeKernel_run_perm`** — `run K n (pointMass (σ·S)) =
+   (run K n (pointMass S)).map σ`, by induction on `n`.  The step pushes the
+   equality through one more kernel application using `GSR.apply_map_kernel`, the
+   row equivariance, and a new `twoPile_apply_map_perm` (apply/map commutation),
+   which rests on a new `map_dist_join` — the public form of the monad interchange
+   `(ν.join).map g = (ν.map (fun d => d.map g)).join` that Mathlib proves only
+   *privately* (`StdSimplex.map_join`, ConvexSpace/Defs.lean:320), replicated here
+   with the same `ext1; simp [Finsupp.mapDomain, add_smul, …]` proof.
+
+Also resolved: the `membershipPermEquiv` **name collision** with
+`SignedPairEigenfunction.lean:42` (an identical card-relabeling action carrying
+its own `@[simp] membershipPermEquiv_toFun_val`) by importing and reusing the
+pre-existing equivalence instead of redefining it.  `lake build
+Shufflemath.FiniteDeck.TwoPileIdealLeg` and `lake build Shufflemath` both exit 0.
+
+### What remains for the full constancy (structure recorded, not re-litigated)
+
+The constancy `tv (run K (j+1) (pointMass S)) (marginalLaw membership)` constant
+in `S` still needs, on top of the run equivariance:
+
+3. **marginalLaw invariance.**  Cleanest route: `marginalLaw observe =
+   (uniformDist β).map observe` (the pushforward mass at `x` is
+   `#fiberSet observe x / #β`, matching `marginalLaw_mass`).  Then
+   `μ.map e = (uniformDeck).map (e ∘ membership) = (uniformDeck).map (membership ∘ τ)`
+   where `τ(d) = σ ∘ d` is the deck relabelling and `e ∘ membership = membership ∘ τ`
+   (since `membership (σ ∘ d) = σ(leftCards d) = membershipPermEquiv σ (membership d)`);
+   and `(uniformDeck).map τ = uniformDeck` by `GSR.map_bijective_uniformDist`.
+   Requires: (a) the marginalLaw-uniform-pushforward lemma, (b) `τ` as a `Perm` on
+   `Deck N` (left composition), (c) the `leftCards`/`Finset.image` computation.
+
+4. **Transitivity of the action.**  `∀ S1 S2 : Membership N m, ∃ σ,
+   membershipPermEquiv N m σ S2 = S1`, i.e. `∃ σ : Perm (Fin N), S2.1.image σ = S1.1`.
+   No Mathlib lemma found (no `IsTransitive`/orbit instance for the Perm action on
+   finsets, no partial-bijection-to-permutation extension).  Must be built by hand:
+   `Finset.equivOfCardEq` gives `S2 ≃ S1` and `(univ \ S2) ≃ (univ \ S1)` (equal
+   cards), glued by an `ite` on membership and promoted with `Equiv.ofBijective`.
+   This is the main remaining work.
+
+5. **Assembly.**  `tv_bijective_invariance` (RelabelInvariance.lean:76, needs an
+   import into the TwoPile chain) + run equivariance + marginalLaw invariance +
+   transitivity, then combine with `twoPileChain_run_unroll_tv` and the bridge
+   `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV`.
+
+### Why still parked (priority, not difficulty)
+
+The constancy machine-checks the U-side bridge; the certified intervals already
+reflect it numerically, so it **does not move the optimality gap**.  Per the
+standing direction ("prioritize whichever item moves the optimality gap at
+headline sizes") and the work-program rule, steps 3-5 are recorded here and the
+effort pivots to gap-moving items.  Steps 1-2 — the hard equivariance core that
+addendum 33 stalled on — are done and committed.
+
+### Verification
+
+`lake build Shufflemath.FiniteDeck.TwoPileIdealLeg` → exit 0;
+`lake build Shufflemath` → exit 0.  Commit `def4ab5`.
+
+### Status
+
+NOT COMPLETE.  Intervals unchanged: N=500 [228, 5041] ≈22.1× (ε=1/1000),
+[228, 3528] (ε=1/100); N=1000 [513, 24556] ≈47.9×; N=503 cap47 [921/2, 10231.7];
+N=200 [78, 1188]; N=99 [33, 482]; N=52 [15, 434]; N=100 [33, 482].
+Next step: pivot to gap-moving work (trace-certificate layer 3 for U, or B2 for L).
