@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.FiniteDeck.WordDestEquiv
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Fin.Basic
 public import Mathlib.Logic.Function.Basic
@@ -672,5 +673,76 @@ theorem card_colEvent (g' : Fin (s - 1)) (hs : 2 ≤ s) :
     calc 2 ^ (s - 1) = 2 ^ (s - 2 + 1) := by rw [h1]
       _ = 2 * 2 ^ (s - 2) := by rw [Nat.pow_succ]; exact Nat.mul_comm _ _
   omega
+
+/-- **Pivot identity** (a Vandermonde-style convolution; this is the missing
+binomial input for the row count of the gap kernel `A`, increment E2): for all
+`a`, `b`, `n`,
+
+`∑ j ∈ range (n+1), C(j, a) * C(n - j, b) = C(n + 1, a + b + 1)`.
+
+Combinatorial content: classify the `(a+b+1)`-element subsets of
+`{0, …, n}` by the position `j` of their `(a+1)`-st smallest element — `a`
+elements below `j` (`C(j, a)` ways) and `b` elements above (`C(n - j, b)`
+ways).
+
+Inductive proof, on `n` with the second index generalized: the step splits on
+that index.  Index `0` is the hockey-stick identity `Nat.sum_Icc_choose`; for
+index `c+1` the `j = n+1` term vanishes, Pascal's rule
+`Nat.choose_succ_succ'` splits `C(n+1-j, c+1)`, and the two induction
+hypotheses recombine via Pascal once more. -/
+lemma choose_pivot_sum (a b n : Nat) :
+    (∑ j ∈ range (n + 1), j.choose a * (n - j).choose b)
+      = (n + 1).choose (a + b + 1) := by
+  have key : ∀ (m c : Nat),
+      (∑ j ∈ range (m + 1), j.choose a * (m - j).choose c)
+        = (m + 1).choose (a + c + 1) := by
+    intro m
+    induction m with
+    | zero =>
+      intro c
+      simp
+      rcases a with _ | a <;> rcases c with _ | c
+      · decide
+      · simp
+        exact (choose_eq_zero_of_lt (by omega)).symm
+      · simp
+        exact (choose_eq_zero_of_lt (by omega)).symm
+      · simp
+        exact (choose_eq_zero_of_lt (by omega)).symm
+    | succ m ih =>
+      intro c
+      rcases c with _ | c
+      · -- index `0`: hockey-stick identity
+        simp only [choose_zero_right, mul_one]
+        have hsub : Icc a (m + 1) ⊆ range (m + 1 + 1) := by
+          intro j hj
+          simp only [mem_Icc, mem_range] at hj ⊢
+          omega
+        have hzero : ∀ j ∈ range (m + 1 + 1), j ∉ Icc a (m + 1) → j.choose a = 0 := by
+          intro j hj hni
+          simp only [mem_range, mem_Icc] at hj hni
+          exact choose_eq_zero_of_lt (by omega)
+        have h1 : (∑ j ∈ range (m + 1 + 1), j.choose a)
+            = ∑ j ∈ Icc a (m + 1), j.choose a :=
+          (Finset.sum_subset hsub hzero).symm
+        rw [h1, sum_Icc_choose]
+      · -- index `c+1`: peel off `j = m+1`, Pascal, two induction hypotheses
+        rw [Finset.sum_range_succ]
+        have hlast : (m + 1).choose a * (m + 1 - (m + 1)).choose (c + 1) = 0 := by
+          rw [show m + 1 - (m + 1) = 0 from by omega,
+            choose_eq_zero_of_lt (by omega : 0 < c + 1)]
+          exact Nat.mul_zero _
+        rw [hlast, add_zero]
+        have hpascal : ∀ j ∈ range (m + 1),
+            j.choose a * (m + 1 - j).choose (c + 1)
+              = j.choose a * (m - j).choose c + j.choose a * (m - j).choose (c + 1) := by
+          intro j hj
+          simp only [mem_range] at hj
+          rw [show m + 1 - j = m - j + 1 from by omega, choose_succ_succ']
+          ring
+        rw [Finset.sum_congr rfl hpascal, Finset.sum_add_distrib, ih c, ih (c + 1)]
+        rw [show a + (c + 1) + 1 = (a + c + 1) + 1 from by omega]
+        exact (choose_succ_succ' (m + 1) (a + c + 1)).symm
+  exact key n b
 
 end Shufflemath.HumanTime
