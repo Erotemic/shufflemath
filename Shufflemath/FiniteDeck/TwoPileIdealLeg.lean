@@ -11,6 +11,7 @@ public import Shufflemath.FiniteDeck.IdealResetBridge
 public import Shufflemath.FiniteDeck.A3KernelLaw
 public import Shufflemath.PhysicalExchangeReduction
 public import Shufflemath.FiniteDeck.TwoPile
+public import Shufflemath.FiniteDeck.SignedPairEigenfunction
 public import Mathlib.Tactic
 
 @[expose] public section
@@ -1126,29 +1127,59 @@ theorem twoPileChain_run_unroll_tv (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
     (FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
       (Dist.pointMass (membership N m (Nat.le_of_lt hmn) d)))
 
-/-- **The card-relabeling action on memberships.**  A deck permutation `σ` acts on
-an `m`-pile `S` by relabelling its cards, `S ↦ σ(S)`; since `σ` is a bijection this
-is a bijection of `Membership N m`, with inverse the `σ⁻¹`-action. -/
-noncomputable def membershipPermEquiv (N m : Nat) (σ : Equiv.Perm (Fin N)) :
-    Membership N m ≃ Membership N m where
-  toFun S := ⟨S.1.image σ,
-    (Finset.card_image_of_injective (f := σ) S.1 σ.injective).trans S.2⟩
-  invFun T := ⟨T.1.image σ.symm,
-    (Finset.card_image_of_injective (f := σ.symm) T.1 σ.symm.injective).trans T.2⟩
-  left_inv S := by
-    apply Subtype.ext
-    show (S.1.image σ).image σ.symm = S.1
-    ext x
-    simp only [Finset.mem_image]
-    constructor
-    · rintro ⟨y, ⟨z, hz, hzy⟩, hxy⟩
-      have hxz : x = z := by rw [← hxy, ← hzy]; exact σ.symm_apply_apply z
-      rw [hxz]; exact hz
-    · rintro hx
-      exact ⟨σ x, ⟨x, hx, rfl⟩, σ.symm_apply_apply x⟩
-  right_inv T := by
-    apply Subtype.ext
-    show (T.1.image σ.symm).image σ = T.1
+/-- **Row mass of the exchange kernel.**  The mass of `twoPileExchangeKernel` at
+a target membership is the T3 subset-exchange kernel value on the underlying
+`Finset`s, with the ambient `hk0`/`hk1` proofs.  The `exchangeAdm` carried inside
+the kernel has its own `by omega` proof fields; since `subsetExchangeKernel`'s
+body is an `ite` on the four cardinality conditions and never reads the proof
+arguments, unfolding makes the two sets of proofs irrelevant and the values agree. -/
+theorem twoPileExchangeKernel_mass (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (S T : Membership N m) :
+    Dist.mass (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 S) T =
+      subsetExchangeKernel N m k (Nat.le_of_lt hmn) hk0 hk1 S.1 T.1 := by
+  simp only [twoPileExchangeKernel, subsetExchangeMembershipKernel, Dist.mass_ofFun,
+    exchangeAdm_N, exchangeAdm_m, exchangeAdm_k, subsetExchangeKernel]
+  rfl
+
+/-- **Row equivariance of the exchange kernel.**  The perfect-local `k`-exchange
+kernel commutes with the card-relabeling action on `Membership N m`: relabelling
+the input pile by `σ` and then exchanging gives the same law as exchanging and
+then relabelling the output by `σ`.  This lifts the pointwise T4 equivariance
+`subsetExchangeKernel_equivariant` to the row-distribution level. -/
+theorem twoPileExchangeKernel_perm_row_equivariant (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (σ : Equiv.Perm (Fin N)) (S : Membership N m) :
+    twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 (membershipPermEquiv N m σ S) =
+      (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 S).map
+        (membershipPermEquiv N m σ) := by
+  apply (Convexity.StdSimplex.weights_inj
+    (f := twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1
+      (membershipPermEquiv N m σ S))
+    (g := (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 S).map
+      (membershipPermEquiv N m σ))).mp
+  apply Finsupp.ext
+  intro T
+  rw [← Dist.mass, ← Dist.mass]
+  -- RHS: an equiv pushforward reads the source at `σ⁻¹`.
+  have hmap : Dist.mass
+      ((twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 S).map
+        (membershipPermEquiv N m σ)) T
+      = Dist.mass (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 S)
+        ((membershipPermEquiv N m σ).symm T) := by
+    dsimp only [Dist.mass, Convexity.StdSimplex.map]
+    rw [Finsupp.mapDomain_equiv_apply]
+  rw [hmap]
+  rw [twoPileExchangeKernel_mass hm0 hmn hkpos hk0 hk1,
+    twoPileExchangeKernel_mass hm0 hmn hkpos hk0 hk1]
+  -- Projections of the relabelling action (the pre-existing `SignedPairEigenfunction`
+  -- equivalence; its `symm` is the `σ⁻¹`-action by construction).
+  have hp1 : (membershipPermEquiv N m σ S).1 = S.1.image σ :=
+    membershipPermEquiv_toFun_val N m σ S
+  have hp2 : ((membershipPermEquiv N m σ).symm T).1 = T.1.image σ.symm := rfl
+  rw [hp1, hp2]
+  -- Core: T4 equivariance with the target re-indexed by `σ⁻¹`.
+  have h2 := subsetExchangeKernel_equivariant N m k (Nat.le_of_lt hmn) hk0 hk1 σ
+    S.1 (T.1.image σ.symm)
+  have h3 : (T.1.image σ.symm).image σ = T.1 := by
     ext x
     simp only [Finset.mem_image]
     constructor
@@ -1157,6 +1188,78 @@ noncomputable def membershipPermEquiv (N m : Nat) (σ : Equiv.Perm (Fin N)) :
       rw [hxz]; exact hz
     · rintro hx
       exact ⟨σ.symm x, ⟨x, hx, rfl⟩, σ.apply_symm_apply x⟩
+  rw [h3] at h2
+  exact h2
+
+/-- **Mapping a join by an element map.**  For a distribution of distributions and
+a function on the element type, relabelling each row and then joining equals
+joining and then relabelling: both sides are the `g`-image of the joined law,
+because `map` is linear (an affine pushforward) and `join` is the convex
+combination of the rows.  This is the public form of the monad interchange law
+(Mathlib proves it privately as `StdSimplex.map_join`). -/
+theorem map_dist_join {β γ : Type*} (nu : Dist (Dist β)) (g : β → γ) :
+    (nu.join).map g = (nu.map (fun d => d.map g)).join := by
+  ext1
+  simp [Finsupp.mapDomain, add_smul, Finsupp.sum_sum_index, Finsupp.sum_smul_index,
+    Finsupp.smul_sum]
+
+/-- **Kernel application commutes with a card-relabeling pushforward.**  For the
+exchange kernel and a deck permutation `σ` acting on memberships, applying the
+kernel to a membership distribution `μ` and then pushing the result forward by `σ`
+is the same as pushing each kernel row forward by `σ` and then applying to `μ`.
+This is the `join`/`map` commutation `map_dist_join` together with `map_map`,
+specialised to the exchange kernel. -/
+theorem twoPile_apply_map_perm (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (σ : Equiv.Perm (Fin N))
+    (μ : Dist (Membership N m)) :
+    (FiniteKernel.apply μ (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1)).map
+        (membershipPermEquiv N m σ) =
+      FiniteKernel.apply μ
+        (fun S => (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 S).map
+          (membershipPermEquiv N m σ)) := by
+  show ((μ.map (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1)).join).map
+      (membershipPermEquiv N m σ) =
+    (μ.map (fun S => (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 S).map
+      (membershipPermEquiv N m σ))).join
+  rw [map_dist_join, Convexity.StdSimplex.map_map]
+
+/-- **Run equivariance under card relabelling.**  Iterating the exchange kernel
+`n` times from the relabelled membership `σ(S)` is the same as iterating from
+`S` and then relabelling the outcome by `σ`:
+
+`run K n (pointMass (σ·S)) = (run K n (pointMass S)).map σ`.
+
+Proved by induction on `n`: the base case is the point-mass pushforward
+`map_single`, and the step pushes the equality through one more kernel
+application using `apply_map_kernel`, the row equivariance
+`twoPileExchangeKernel_perm_row_equivariant`, and the `apply`/`map` commutation
+`twoPile_apply_map_perm`.  This is the equivariance half of the membership
+start-independence: the whole `n`-step chain law commutes with the card
+relabeling action. -/
+theorem twoPileExchangeKernel_run_perm (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (σ : Equiv.Perm (Fin N)) (S : Membership N m) :
+    ∀ n : Nat,
+      FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) n
+          (Dist.pointMass (membershipPermEquiv N m σ S)) =
+        (FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) n
+          (Dist.pointMass S)).map (membershipPermEquiv N m σ) := by
+  intro n
+  induction n with
+  | zero =>
+      show Dist.pointMass (membershipPermEquiv N m σ S) =
+        (Dist.pointMass S).map (membershipPermEquiv N m σ)
+      simp [Dist.pointMass, Convexity.StdSimplex.map_single]
+  | succ n ih =>
+      conv_lhs => rw [FiniteKernel.run_succ]
+      rw [ih, GSR.apply_map_kernel]
+      have hfun : (fun T => twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1
+            (membershipPermEquiv N m σ T)) =
+          (fun T => (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 T).map
+            (membershipPermEquiv N m σ)) := by
+        funext T
+        exact twoPileExchangeKernel_perm_row_equivariant hm0 hmn hkpos hk0 hk1 σ T
+      rw [hfun, ← twoPile_apply_map_perm hm0 hmn hkpos hk0 hk1 σ]
+      conv_lhs => rw [← FiniteKernel.run_succ]
 
 end StartIndependence
 
