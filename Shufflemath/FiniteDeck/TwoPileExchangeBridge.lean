@@ -1,6 +1,7 @@
 module
 
 public import Shufflemath.FiniteDeck.TwoPileExchange
+public import Shufflemath.FiniteDeck.BLDisintegration
 public import Shufflemath.BernoulliLaplaceGeneral
 public import Shufflemath.Finite
 public import Mathlib.Tactic
@@ -505,6 +506,43 @@ theorem tv_run_blExchangeKernel_99_50_25_3_eq_q3 :
       = q3 := by
   rw [← exchangeChainTV_eq_tv_run 99 50 25 3 (by omega) (by omega) (by omega) (by omega)]
   exact exchangeChainTV_99_50_25_3_eq_q3
+
+/-! ## The deck-level face: the general `(n, m, k, X)` exchange-chain theorem -/
+
+/-- **The general two-pile exchange-chain theorem (deck level).**  For the
+two-pile family parameters `(n, m, k)` with complete segregation start, the
+deck-level physical exchange chain — `X` perfect physical `k`-exchanges
+(`rawExchange`) interleaved with perfect-local pile resampling
+(`exchangeThenLocalReset`) — run from the lifted segregated macrostate and
+compared to the **uniform distribution on the whole deck**, has total
+variation exactly the array-engine scalar `exchangeChainTV n m k X`.
+
+This is the deck-level face of the general `(n, m, k, X)` theorem promised by
+the A3 certification: it composes the generic G2.13 deck-uniform headline
+(`two_physical_perfect_exchanges_uniform_deck`) with the array↔`Dist` bridge
+`exchangeChainTV_eq_tv_run`.  With the `native_decide` instance exports of
+`exchangeChainTV`, the exchange-chain TV leg of every headline two-pile row
+is machine-checked at the deck level. -/
+theorem two_pile_physical_exchange_chain_tv_eq_exchangeChainTV
+    (n m k X : Nat) (hm : 0 < m) (hmn : m < n) (hk0 : 0 < k)
+    (hk : k ≤ min m (n - m)) :
+    Dist.tv
+      (FiniteKernel.run
+        (PhysicalExchangeReduction.exchangeThenLocalReset
+          (membership n m (Nat.le_of_lt hmn))
+          (localLift n m (Nat.le_of_lt hmn))
+          (rawExchange (exchangeAdm n m k hm hmn hk0 hk)))
+        X
+        (FiniteKernel.apply (Dist.pointMass (segState n m hmn))
+          (FiniteKernel.comp
+            (uniformCountFiberMembership (exchangeAdm n m k hm hmn hk0 hk))
+            (localLift n m (Nat.le_of_lt hmn)))))
+      (GSR.uniformDist (Deck n))
+    = exchangeChainTV n m k X := by
+  have h1 := two_physical_perfect_exchanges_uniform_deck
+    (exchangeAdm n m k hm hmn hk0 hk) (segState n m hmn) X
+  have h2 := exchangeChainTV_eq_tv_run n m k X hm hmn hk0 hk
+  exact h1.trans h2.symm
 
 end FiniteDeck
 end Shufflemath

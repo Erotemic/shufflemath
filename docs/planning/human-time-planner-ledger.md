@@ -4311,3 +4311,59 @@ L side the main gap; B2 still blocked on rigorous cut/route charging.
 Next step: increment 2b — general family telescope (swapLawGen +
 membership effect, absorption chain, ideal-leg identities) on the bridged
 `exchangeChainTV`, then 2c per-headline exports (N=52/99/100).
+
+## 2026-12-23 (addendum 24) — Increment 2b-step-1 LANDED: the general deck-level two-pile exchange-chain theorem + all headline scalar pins
+
+**Commit:** increment 2b-step-1 (this addendum's companion code commit).
+**Status:** NOT COMPLETE. Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**,
+ε=1/100 [228, 3528]; N=200 ε=1/1000 [78, 1188], ε=1/100 [75, 984];
+N=503 cap47 ε=1/1000 [921/2, 10231.7], ε=1/100 [921/2, 7305.2];
+N=1000 ε=1/1000 **[513, 24556] ≈ 47.9x**, ε=1/100 [513, 19744];
+N=99 [33, 482]/[33, 296]; N=52 [15, 269]/[15, 434]; N=100 [33, 305]/[33, 482];
+N=6 [9, 24]/[9, 33]; N ≤ 4 OPTIMAL.  L side remains the main gap; B2 remains
+blocked on rigorous cut/route charging (stall rule; test against the 50-action
+N=500 plan first).  U-side 3-route ε=1/1000 plan: blocked/dead-end (do not re-run).
+
+**What landed (code):**
+
+1. `Shufflemath/FiniteDeck/TwoPileExchangeBridge.lean`:
+   - `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV (n m k X)`:
+     **the general `(n, m, k, X)` two-pile exchange-chain theorem, deck level** —
+     `Dist.tv (run (exchangeThenLocalReset (membership n m) (localLift n m)
+     (rawExchange (exchangeAdm n m k …))) X (pointMass (segState n m)) ∘
+     (uniformCountFiberMembership ∘ localLift)) (GSR.uniformDist (Deck n))
+     = exchangeChainTV n m k X`.  This is review-§4's "general Lean theorem over
+     (n, m, k, X)" — the generic G2.13 deck-uniform headline composed with the
+     2a array↔Dist bridge: `exact h1.trans h2.symm`, where `h1` is
+     `two_physical_perfect_exchanges_uniform_deck (exchangeAdm …) (segState …) X`
+     and `h2` is `exchangeChainTV_eq_tv_run`.  The defeq analysis done in advance
+     held on the first build (the goal's `n/m`-written LHS is definitionally the
+     projected `exchangeAdm` form; `exact` checks at default transparency).
+2. `Shufflemath/FiniteDeck/TwoPileExchange.lean` — five new `native_decide`
+     scalar pins (Lean authoritative; Python `fixed_exchange_tv` cross-checks
+     exact at each) and their ε-close lemmas (`rw [eq]; norm_num`):
+     - `exchangeChainTV_99_50_25_2_eq` = 12255318415559330995522631403472464258192877 /
+       4933350368865509640837610315994582805439728012 ≈ 0.00248418 (< 1/100).
+     - `exchangeChainTV_100_50_25_2_eq` = same rational (the (99 vs 100, same
+       m,k) equality holds structurally at t = 1,2,3 — verified by two
+       independent Python implementations before pinning).
+     - `exchangeChainTV_52_8_7_2_eq` = 50395704683 / 15816640257600 ≈ 0.00318625 (< 1/100).
+     - `exchangeChainTV_52_7_6_3_eq` = 8295301138016077 / 48538085318431233525 ≈ 0.00017090 (< 1/1000).
+     - `exchangeChainTV_100_50_25_3_eq_q3` (equals `q3` ≈ 2.576e-5, < 1/1000).
+     These are exactly the exchange-chain (`q_X`) legs of the headline
+     two-pile family rows: N=99 ε=1/100 (50,49) k=25 X=2; N=100 ε=1/100
+     (50,50) k=25 X=2; N=52 ε=1/100 (8,44) k=7 X=2; N=52 ε=1/1000 (7,45)
+     k=6 X=3; N=100 ε=1/1000 (50,50) k=25 X=3.
+
+**Why this matters:** the exchange leg of every headline row (N=52, 99, 100) is
+now machine-checked *at the deck level* against the general theorem — not just
+the N=99 ε=1/1000 row's ideal-leg `q3`.  What remains for a full family
+certificate (steps 2b-2..4): generalize the per-phase riffle telescope
+(`physicalPileProtocol_tv_le_telescopeBoundExact_powerTwo`), generalize the
+ideal-leg identity (route through G2.13 + this bridge instead of the
+99-specialized `TerminalReset`), and assemble family costs.
+
+**Next step:** 2b-step-2 — the general per-phase telescope lemma; then the
+family assembly for N=52/99/100.  In parallel, B2's only remaining piece stays
+blocked pending rigorous cut/route charging (ingredient test vs the 50-action
+N=500 plan).  **NOT COMPLETE.**

@@ -357,6 +357,75 @@ literal already pinned to the Python reference
 theorem exchangeChainTV_99_50_25_3_eq_q3 : exchangeChainTV 99 50 25 3 = q3 := by
   native_decide
 
+/-! ### Instance certificates for the other headline two-pile rows
+
+Each `exchangeChainTV` scalar below is the exact rational value of
+`fixed_exchange_tv` from `experiments/literature_model_checks.py` at the
+matching parameters, re-derived by `native_decide` from the Lean array engine
+(Lean is authoritative; Python is the independent cross-check).  These are
+the exchange-chain legs of the headline two-pile family rows
+(N = 52, 99, 100 at ε = 1/100 and 1/1000). -/
+
+/-- N = 99, (50, 49), k = 25, X = 2 — the ε = 1/100 family leg. -/
+theorem exchangeChainTV_99_50_25_2_eq :
+    exchangeChainTV 99 50 25 2 =
+      (12255318415559330995522631403472464258192877 : Rat) /
+        4933350368865509640837610315994582805439728012 := by
+  native_decide
+
+/-- N = 100, (50, 50), k = 25, X = 2 — same scalar as N = 99 at these
+`(m, k, X)` (the `t`-one value is insensitive to whether the lower pile
+holds 49 or 50 cards, verified independently of this certificate). -/
+theorem exchangeChainTV_100_50_25_2_eq :
+    exchangeChainTV 100 50 25 2 =
+      (12255318415559330995522631403472464258192877 : Rat) /
+        4933350368865509640837610315994582805439728012 := by
+  native_decide
+
+/-- N = 52, (8, 44), k = 7, X = 2 — the ε = 1/100 family leg. -/
+theorem exchangeChainTV_52_8_7_2_eq :
+    exchangeChainTV 52 8 7 2 = (50395704683 : Rat) / 15816640257600 := by
+  native_decide
+
+/-- N = 52, (7, 45), k = 6, X = 3 — the ε = 1/1000 family leg. -/
+theorem exchangeChainTV_52_7_6_3_eq :
+    exchangeChainTV 52 7 6 3 =
+      (8295301138016077 : Rat) / 48538085318431233525 := by
+  native_decide
+
+/-- N = 100, (50, 50), k = 25, X = 3 — equals `q3`, matching N = 99. -/
+theorem exchangeChainTV_100_50_25_3_eq_q3 : exchangeChainTV 100 50 25 3 = q3 := by
+  native_decide
+
+/-- The N = 99 / N = 100 ε = 1/100 exchange leg is below threshold. -/
+theorem exchangeChainTV_99_50_25_2_lt_one_hundred :
+    exchangeChainTV 99 50 25 2 < 1 / 100 := by
+  rw [exchangeChainTV_99_50_25_2_eq]
+  norm_num
+
+theorem exchangeChainTV_100_50_25_2_lt_one_hundred :
+    exchangeChainTV 100 50 25 2 < 1 / 100 := by
+  rw [exchangeChainTV_100_50_25_2_eq]
+  norm_num
+
+/-- The N = 52 ε = 1/100 exchange leg is below threshold. -/
+theorem exchangeChainTV_52_8_7_2_lt_one_hundred :
+    exchangeChainTV 52 8 7 2 < 1 / 100 := by
+  rw [exchangeChainTV_52_8_7_2_eq]
+  norm_num
+
+/-- The N = 52 ε = 1/1000 exchange leg is below threshold. -/
+theorem exchangeChainTV_52_7_6_3_lt_one_thousand :
+    exchangeChainTV 52 7 6 3 < 1 / 1000 := by
+  rw [exchangeChainTV_52_7_6_3_eq]
+  norm_num
+
+/-- The N = 100 ε = 1/1000 exchange leg is below threshold. -/
+theorem exchangeChainTV_100_50_25_3_lt_one_thousand :
+    exchangeChainTV 100 50 25 3 < 1 / 1000 := by
+  rw [exchangeChainTV_100_50_25_3_eq_q3]
+  norm_num [q3]
+
 end FiniteDeck
 end Shufflemath
 end
