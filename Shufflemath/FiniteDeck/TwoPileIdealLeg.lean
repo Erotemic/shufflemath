@@ -1,0 +1,736 @@
+module
+
+public import Shufflemath.FiniteDeck.TwoPileExchangeBridge
+public import Shufflemath.FiniteDeck.TwoPileFamily
+public import Shufflemath.FiniteDeck.DeterministicCutCertificate
+public import Shufflemath.FiniteDeck.BLRefinement
+public import Shufflemath.FiniteDeck.FixedPairExchange
+public import Shufflemath.FiniteDeck.AllocationProjection
+public import Shufflemath.FiniteDeck.Redistribution
+public import Shufflemath.FiniteDeck.IdealResetBridge
+public import Shufflemath.FiniteDeck.A3KernelLaw
+public import Shufflemath.PhysicalExchangeReduction
+public import Shufflemath.FiniteDeck.TwoPile
+public import Mathlib.Tactic
+
+@[expose] public section
+
+namespace Shufflemath.FiniteDeck
+
+open Finset BernoulliLaplaceGeneral
+
+/-!
+# The general two-pile ideal leg: family bound via the exchange chain
+
+This module proves the general `(n, m, k, X)` ideal-leg bound that turns the
+certified N = 99 four-phase descent into a statement about *every* headline
+two-pile row.  The new content is a fully generic allocation square
+
+```
+(R ; C) ; D  =  D ; K
+```
+
+where `R = sourceIdealResetKernel (twoPilePartition N m)` is the ideal reset,
+`C = deterministic (fixedCutDeck …)` the contiguous cut, `D = deterministic
+(membership N m)` the membership read-back and `K = subsetExchangeMembershipKernel`
+the perfect-local `k`-exchange.  Pushing the square through the forget map
+`allocationForgetMembershipGen` and a new generic pushforward
+`fixedPair_forget_pushforward` yields the membership-level square, from which the
+peeling identities `R C R = E`, `E R = E`, `(ν E) C R = (ν E) E` collapse the
+ideal riffle-interleave chain `[I C]^X I` to `run E X`, where
+
+```
+E = exchangeThenLocalReset (membership) (localLift) (rawExchange p) = rawExchange p
+  = D ; K ; L.
+```
+
+The collapse is proved **generically** over abstract `R`, `C`, `E` with only the
+two algebraic hypotheses `(R ; C) ; R = E` and `E ; R = E`, so the inducting
+kernels never capture the admissibility hypotheses as explicit parameters.  The
+two-pile instance supplies `twoPileResetKernel`, `twoPileCutKernel` and
+`twoPileChainKernel = D ; K ; L` and discharges `twoPile_rcr` / `twoPile_elcr`
+through the membership-level square.
+
+**Status of the TV bound.**  `twoPileIdealLeg_collapse` identifies the ideal-leg
+pushforward from an *arbitrary* start law `mu` with `run E (n+1)`.  Turning this
+into the headline bound `TV ≤ exchangeChainTV N m k X + (X+1)·telescope` is
+increment 2b-step-3b/4: it must route `run E (n+1) (pointMass d)` through the
+certified bridge `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV` (whose
+start is the *segregated* deck, not an arbitrary `d`) and then add the phase
+telescope budget.  That start-independence step is **not** established here — the
+ideal-leg kernel `E = D ; K ; L` is not a permutation-action kernel, so the 99
+noise-invariance argument (`L = PAK`) does not transfer verbatim.  This module
+delivers the structural collapse; the scalar TV assembly is the next increment.
+-/
+
+section TwoPileIdealLeg
+
+variable {N m k : Nat}
+
+/-- The generic forget map: an allocation of the two-pile partition to its
+left-pile (pile-0) membership.  Generic counterpart of the N = 99
+`allocationForgetMembership`. -/
+noncomputable def allocationForgetMembershipGen (hm : m ≤ N)
+    (A : Allocation N 2 (fun i => (twoPilePartition N m i).card)) : Membership N m :=
+  ⟨pileCard A 0, by
+    rw [pileCard_card]
+    have hcard := twoPilePartition_card N m hm (0 : Fin 2)
+    rw [hcard]
+    simp⟩
+
+theorem allocationForgetMembershipGen_injective (hm : m ≤ N)
+    {A B : Allocation N 2 (fun i => (twoPilePartition N m i).card)}
+    (h : allocationForgetMembershipGen hm A = allocationForgetMembershipGen hm B) :
+    A = B := by
+  apply Subtype.ext
+  funext x
+  have hset : pileCard A 0 = pileCard B 0 := congrArg Subtype.val h
+  have hmem : A.val x = 0 ↔ B.val x = 0 := by
+    constructor
+    · intro hA
+      have h : x ∈ pileCard A 0 := by
+        simp only [pileCard, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact hA
+      rw [hset] at h
+      simp only [pileCard, Finset.mem_filter, Finset.mem_univ, true_and] at h
+      exact h
+    · intro hB
+      have h : x ∈ pileCard B 0 := by
+        simp only [pileCard, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact hB
+      rw [← hset] at h
+      simp only [pileCard, Finset.mem_filter, Finset.mem_univ, true_and] at h
+      exact h
+  apply Fin.eq_of_val_eq
+  have h1 : (A.val x).val = 0 ↔ (B.val x).val = 0 := by
+    constructor
+    · intro hA0
+      have hA : A.val x = 0 := by apply Fin.eq_of_val_eq; exact hA0
+      have hB : B.val x = 0 := hmem.mp hA
+      simp [hB]
+    · intro hB0
+      have hB : B.val x = 0 := by apply Fin.eq_of_val_eq; exact hB0
+      have hA : A.val x = 0 := hmem.mpr hB
+      simp [hA]
+  by_cases hA0 : (A.val x).val = 0
+  · have hB0 : (B.val x).val = 0 := h1.mp hA0
+    exact hA0.trans hB0.symm
+  · have hB0 : ¬ (B.val x).val = 0 := fun hh => hA0 (h1.mpr hh)
+    have hA1 : (A.val x).val = 1 := by
+      have h2 : (A.val x).val < 2 := Fin.is_lt _
+      omega
+    have hB1 : (B.val x).val = 1 := by
+      have h2 : (B.val x).val < 2 := Fin.is_lt _
+      omega
+    exact hA1.trans hB1.symm
+
+theorem forget_obsAlloc_gen (hm : m ≤ N) (d : Deck N) :
+    allocationForgetMembershipGen hm
+      (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d) =
+    membership N m hm d := by
+  apply Subtype.ext
+  show pileCard (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d) 0 =
+    leftCards N m hm d
+  rw [obsAlloc_pileCard, twoPilePartition_zero_eq_leftPositions N m hm]
+  rfl
+
+theorem obsP_eq_iff_membership (hm : m ≤ N) (e d : Deck N) :
+    obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm) e =
+      obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d ↔
+    membership N m hm e = membership N m hm d := by
+  constructor
+  · intro h
+    have h' := congrArg (allocationForgetMembershipGen hm) h
+    simpa only [forget_obsAlloc_gen] using h'
+  · intro h
+    apply allocationForgetMembershipGen_injective hm
+    rw [forget_obsAlloc_gen, forget_obsAlloc_gen, h]
+
+/-- The ideal two-pile reset is the membership read-back followed by the local
+lift: `R = D ; L`.  Generic counterpart of `reset99_eq_idealLocalReset`. -/
+theorem resetP_twoPile_eq_D_L (hm : m ≤ N) :
+    sourceIdealResetKernel (twoPilePartition N m) (twoPilePartition_isPartition N m hm) =
+    FiniteKernel.comp (FiniteKernel.deterministic (membership N m hm)) (localLift N m hm) := by
+  classical
+  rw [GSR.comp_deterministic_left]
+  funext d
+  have hfib :
+      FiberDisintegration.fiberSet
+        (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm))
+        ((obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)) d) =
+      FiberDisintegration.fiberSet (membership N m hm) (membership N m hm d) := by
+    ext e
+    simp only [FiberDisintegration.fiberSet, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact obsP_eq_iff_membership hm e d
+  apply Convexity.StdSimplex.ext
+  apply Finsupp.ext
+  intro e
+  show Dist.mass
+      (FiberDisintegration.fiberLaw
+        (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm))
+        (obsAlloc_surj (twoPilePartition N m) (twoPilePartition_isPartition N m hm))
+        ((obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm)) d)) e =
+    Dist.mass
+      (FiberDisintegration.fiberLaw (membership N m hm) (membership_surjective N m hm)
+        (membership N m hm d)) e
+  rw [FiberDisintegration.fiberLaw_mass, FiberDisintegration.fiberLaw_mass]
+  simp only [hfib, obsP_eq_iff_membership hm]
+
+/-- Transporting a `pileCardSet` element back through `mapPickEquiv` and
+re-mapping gives the original card set. -/
+theorem mapPick_mapPickEquiv_symm {N p : Nat} {n : Fin p → Nat}
+    (A : Allocation N p n) (i : Fin p) (k : Nat) (W : pileCardSet A i k) :
+    mapPick A i ((mapPickEquiv A i k).symm W) = W.1 :=
+  congrArg Subtype.val (Equiv.apply_symm_apply (mapPickEquiv A i k) W)
+
+/-- The complement of pile 0 is pile 1 for a two-pile allocation. -/
+theorem pileCard_two_compl {N : Nat} {n : Fin 2 → Nat} (A : Allocation N 2 n) :
+    (Finset.univ : Finset (Fin N)) \ pileCard A 0 = pileCard A 1 := by
+  ext x
+  simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, pileCard, Finset.mem_filter,
+    Finset.mem_univ, true_and]
+  constructor
+  · intro h
+    have hne : (A.val x).val ≠ 0 := fun hh => h (Fin.eq_of_val_eq hh)
+    have hlt : (A.val x).val < 2 := Fin.isLt _
+    have : (A.val x).val = 1 := by omega
+    exact Fin.eq_of_val_eq this
+  · intro h h0
+    have hcontra : (1 : Fin 2) = 0 := h.symm.trans h0
+    exact absurd hcontra (by decide)
+
+/-- **The generic cut-then-forget pushforward.**  Pushing the fixed-pair
+allocation law through the membership forget map lands exactly on the perfect
+local `k`-exchange law `subsetExchangeMembershipKernel`: the cut picks a uniform
+`k`-subset from each pile and swaps them, which is a bijection onto the
+reachable `m`-piles, each hit with mass `1 / (C(m,k)·C(N−m,k))` — exactly the T3
+weight. -/
+theorem fixedPair_forget_pushforward (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k) (d : Deck N) :
+    (fixedPairKernel
+        (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d)
+        0 1 k (by decide)
+        (by
+          have hh : (twoPilePartition N m 0).card = m := twoPilePartition_card N m hm 0
+          rw [hh]; exact hk0)
+        (by
+          have hh : (twoPilePartition N m 1).card = N - m := by
+            rw [twoPilePartition_card N m hm]
+            simp
+          rw [hh]; exact hk1)).map
+      (allocationForgetMembershipGen hm) =
+    subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos (by omega))
+      (membership N m hm d) := by
+  classical
+  apply Convexity.StdSimplex.ext
+  apply Finsupp.ext
+  intro T
+  show Dist.mass ((fixedPairKernel
+      (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d)
+      0 1 k (by decide)
+      (by
+        have hh : (twoPilePartition N m 0).card = m := twoPilePartition_card N m hm 0
+        rw [hh]; exact hk0)
+      (by
+        have hh : (twoPilePartition N m 1).card = N - m := by
+          rw [twoPilePartition_card N m hm]
+          simp
+        rw [hh]; exact hk1)).map
+      (allocationForgetMembershipGen hm)) T =
+    Dist.mass (subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos (by omega))
+      (membership N m hm d)) T
+  set A := obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d with hAdef
+  set S := pileCard A 0 with hSdef
+  have hcard0 : (twoPilePartition N m 0).card = m := twoPilePartition_card N m hm 0
+  have hcard1 : (twoPilePartition N m 1).card = N - m := by
+    rw [twoPilePartition_card N m hm]; simp
+  haveI : Nonempty (Pick (twoPilePartition N m 0).card k × Pick (twoPilePartition N m 1).card k) :=
+    fixedPair_nonempty A 0 1 k (by decide) (by rw [hcard0]; exact hk0)
+      (by rw [hcard1]; exact hk1)
+  have hS : S = (membership N m hm d).1 := by
+    have hmem : (membership N m hm d).1 = leftCards N m hm d := rfl
+    rw [hmem, hSdef, hAdef, obsAlloc_pileCard, twoPilePartition_zero_eq_leftPositions N m hm]
+    rfl
+  have hdisjSP1 : Disjoint S (pileCard A 1) := by
+    rw [hSdef]; exact pileCard_disjoint A (by decide)
+  have hTcard : T.1.card = m := T.property
+  have hScard : S.card = m := by
+    rw [hS]; exact (membership N m hm d).property
+  -- The reachable condition on memberships.
+  have hcond : (∃ z : Pick (twoPilePartition N m 0).card k × Pick (twoPilePartition N m 1).card k,
+      allocationForgetMembershipGen hm (fixedPairAlloc A 0 1 k (by decide) z) = T) ↔
+      (S \ T.1).card = k ∧ (T.1 \ S).card = k := by
+    constructor
+    · rintro ⟨z, hz⟩
+      have hT : pileCard (fixedPairAlloc A 0 1 k (by decide) z) 0 = T.1 :=
+        congrArg Subtype.val hz
+      have hfilt : pileCard (fixedPairAlloc A 0 1 k (by decide) z) 0 =
+          (S \ mapPick A 0 z.1) ∪ mapPick A 1 z.2 := by
+        show (Finset.univ.filter (fun x => (fixedPairAlloc A 0 1 k (by decide) z).val x = 0)) = _
+        have hval : (fixedPairAlloc A 0 1 k (by decide) z).val = fixedPairOwner A 0 1 k z := rfl
+        rw [hval, fixedPairOwner_filter_i A 0 1 k (by decide) z, ← hSdef]
+      have hTeq : T.1 = (S \ mapPick A 0 z.1) ∪ mapPick A 1 z.2 := hT.symm.trans hfilt
+      have hUsub : mapPick A 0 z.1 ⊆ S := by
+        rw [hSdef]; exact mapPick_subset A 0 z.1
+      have hVsub : mapPick A 1 z.2 ⊆ pileCard A 1 := mapPick_subset A 1 z.2
+      have hVnS : Disjoint (mapPick A 1 z.2) S := by
+        rw [Finset.disjoint_left]
+        intro a ha
+        exact Finset.disjoint_left.mp hdisjSP1.symm (hVsub ha)
+      have hUVdisj : Disjoint (mapPick A 0 z.1) (mapPick A 1 z.2) := by
+        rw [Finset.disjoint_left]
+        intro a ha
+        have haS : a ∈ S := hUsub ha
+        intro ha1
+        exact Finset.disjoint_left.mp hdisjSP1.symm (hVsub ha1) haS
+      have hsetA : S \ ((S \ mapPick A 0 z.1) ∪ mapPick A 1 z.2) = mapPick A 0 z.1 := by
+        apply Finset.ext; intro x
+        have hUV : x ∈ mapPick A 0 z.1 → x ∉ mapPick A 1 z.2 :=
+          fun hx => Finset.disjoint_left.mp hUVdisj hx
+        simp only [Finset.mem_sdiff, Finset.mem_union]
+        constructor
+        · rintro ⟨hxS, hxnot⟩
+          by_contra hnu
+          exact hxnot (Or.inl ⟨hxS, hnu⟩)
+        · intro hxU
+          refine ⟨hUsub hxU, ?_⟩
+          rintro (h | h)
+          · exact h.2 hxU
+          · exact hUV hxU h
+      have hsetB : ((S \ mapPick A 0 z.1) ∪ mapPick A 1 z.2) \ S = mapPick A 1 z.2 := by
+        apply Finset.ext; intro x
+        have hVS : x ∈ mapPick A 1 z.2 → x ∉ S :=
+          fun hx => Finset.disjoint_left.mp hVnS hx
+        simp only [Finset.mem_sdiff, Finset.mem_union]
+        constructor
+        · rintro ⟨hX, hnotS⟩
+          cases hX with
+          | inl h => exact absurd h.1 hnotS
+          | inr h => exact h
+        · intro hxV
+          exact ⟨Or.inr hxV, hVS hxV⟩
+      constructor
+      · rw [hTeq, hsetA]; exact mapPick_card A 0 z.1
+      · rw [hTeq, hsetB]; exact mapPick_card A 1 z.2
+    · rintro ⟨h1, h2⟩
+      have hUsub : S \ T.1 ⊆ S := fun x hx => (Finset.mem_sdiff.mp hx).1
+      have hVsub : T.1 \ S ⊆ pileCard A 1 := by
+        have hsub : T.1 \ S ⊆ (Finset.univ : Finset (Fin N)) \ S := by
+          intro x hx
+          exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, (Finset.mem_sdiff.mp hx).2⟩
+        have hcomp : (Finset.univ : Finset (Fin N)) \ S = pileCard A 1 := by
+          rw [hSdef]; exact pileCard_two_compl A
+        rw [hcomp] at hsub
+        exact hsub
+      refine ⟨⟨(mapPickEquiv A 0 k).symm ⟨S \ T.1, hUsub, h1⟩,
+        (mapPickEquiv A 1 k).symm ⟨T.1 \ S, hVsub, h2⟩⟩, ?_⟩
+      have hU : mapPick A 0 ((mapPickEquiv A 0 k).symm ⟨S \ T.1, hUsub, h1⟩) = S \ T.1 :=
+        mapPick_mapPickEquiv_symm A 0 k ⟨S \ T.1, hUsub, h1⟩
+      have hV : mapPick A 1 ((mapPickEquiv A 1 k).symm ⟨T.1 \ S, hVsub, h2⟩) = T.1 \ S :=
+        mapPick_mapPickEquiv_symm A 1 k ⟨T.1 \ S, hVsub, h2⟩
+      have hfilt : pileCard (fixedPairAlloc A 0 1 k (by decide)
+          ⟨(mapPickEquiv A 0 k).symm ⟨S \ T.1, hUsub, h1⟩,
+            (mapPickEquiv A 1 k).symm ⟨T.1 \ S, hVsub, h2⟩⟩) 0 =
+          (S \ (S \ T.1)) ∪ (T.1 \ S) := by
+        show (Finset.univ.filter (fun x =>
+            (fixedPairAlloc A 0 1 k (by decide) _).val x = 0)) = _
+        have hval : (fixedPairAlloc A 0 1 k (by decide)
+            ⟨(mapPickEquiv A 0 k).symm ⟨S \ T.1, hUsub, h1⟩,
+              (mapPickEquiv A 1 k).symm ⟨T.1 \ S, hVsub, h2⟩⟩).val =
+            fixedPairOwner A 0 1 k
+            ⟨(mapPickEquiv A 0 k).symm ⟨S \ T.1, hUsub, h1⟩,
+              (mapPickEquiv A 1 k).symm ⟨T.1 \ S, hVsub, h2⟩⟩ := rfl
+        rw [hval, fixedPairOwner_filter_i A 0 1 k (by decide) _, hU, hV, ← hSdef]
+      have hset : (S \ (S \ T.1)) ∪ (T.1 \ S) = T.1 := by
+        apply Finset.ext; intro x
+        simp only [Finset.mem_union, Finset.mem_sdiff]
+        constructor
+        · rintro (h | h)
+          · by_contra hnt
+            exact h.2 ⟨h.1, hnt⟩
+          · exact h.1
+        · intro hxT
+          by_cases hxS : x ∈ S
+          · exact Or.inl ⟨hxS, fun h => h.2 hxT⟩
+          · exact Or.inr ⟨hxT, hxS⟩
+      rw [hset] at hfilt
+      apply Subtype.ext
+      exact hfilt
+  -- LHS mass.
+  have hLHS : Dist.mass
+      ((fixedPairKernel
+          A
+          0 1 k (by decide)
+          (by
+            have hh : (twoPilePartition N m 0).card = m := twoPilePartition_card N m hm 0
+            rw [hh]; exact hk0)
+          (by
+            have hh : (twoPilePartition N m 1).card = N - m := by
+              rw [twoPilePartition_card N m hm]
+              simp
+            rw [hh]; exact hk1)).map
+        (allocationForgetMembershipGen hm)) T =
+      (if ∃ z : Pick (twoPilePartition N m 0).card k × Pick (twoPilePartition N m 1).card k,
+          allocationForgetMembershipGen hm (fixedPairAlloc A 0 1 k (by decide) z) = T
+        then (Fintype.card
+            (Pick (twoPilePartition N m 0).card k × Pick (twoPilePartition N m 1).card k) : Rat)⁻¹
+        else 0) := by
+    have hmap : (fixedPairKernel
+          A
+          0 1 k (by decide)
+          (by
+            have hh : (twoPilePartition N m 0).card = m := twoPilePartition_card N m hm 0
+            rw [hh]; exact hk0)
+          (by
+            have hh : (twoPilePartition N m 1).card = N - m := by
+              rw [twoPilePartition_card N m hm]
+              simp
+            rw [hh]; exact hk1)).map
+        (allocationForgetMembershipGen hm) =
+      (GSR.uniformDist
+          (Pick (twoPilePartition N m 0).card k × Pick (twoPilePartition N m 1).card k)).map
+        (fun z => allocationForgetMembershipGen hm (fixedPairAlloc A 0 1 k (by decide) z)) := by
+      unfold fixedPairKernel
+      rw [Convexity.StdSimplex.map_map]
+    rw [hmap]
+    have hfinj : Function.Injective
+        (fun z => allocationForgetMembershipGen hm (fixedPairAlloc A 0 1 k (by decide) z)) := by
+      intro z1 z2 hz
+      have hA : fixedPairAlloc A 0 1 k (by decide) z1 = fixedPairAlloc A 0 1 k (by decide) z2 :=
+        allocationForgetMembershipGen_injective hm hz
+      exact fixedPairAlloc_injective A 0 1 k (by decide) hA
+    exact GSR.map_injective_uniform_mass _ hfinj T
+  -- RHS mass.
+  have hRHS : Dist.mass
+      (subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos (by omega))
+        (membership N m hm d)) T =
+      (if (S \ T.1).card = k ∧ (T.1 \ S).card = k
+        then (Nat.choose m k * Nat.choose (N - m) k : Rat)⁻¹
+        else 0) := by
+    show subsetExchangeKernel N m k (Nat.le_of_lt hmn) hk0 hk1
+        (membership N m hm d).1 T.1 =
+      (if (S \ T.1).card = k ∧ (T.1 \ S).card = k
+        then (Nat.choose m k * Nat.choose (N - m) k : Rat)⁻¹
+        else 0)
+    rw [← hS]
+    dsimp only [subsetExchangeKernel]
+    simp only [hScard, hTcard, true_and]
+  -- Cardinality of the noise space.
+  have hcardF : Fintype.card
+      (Pick (twoPilePartition N m 0).card k × Pick (twoPilePartition N m 1).card k) =
+      Nat.choose m k * Nat.choose (N - m) k := by
+    rw [Fintype.card_prod, Pick.card, Pick.card, hcard0, hcard1]
+  -- Assemble.
+  rw [hLHS, hRHS]
+  simp only [hcond, hcardF, Nat.cast_mul]
+
+/-- **The generic membership-level square.**  Resetting the ideal two-pile
+kernel, cutting, and reading membership equals reading membership and then
+performing the perfect local `k`-exchange: `(R ; C) ; D = D ; K`.  This pushes
+the allocation-level `fixedCut_afterReset_obs_square` through the forget map and
+the generic pushforward. -/
+theorem resetP_cut_D_eq_D_K (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k) :
+    FiniteKernel.comp
+      (FiniteKernel.comp
+        (sourceIdealResetKernel (twoPilePartition N m) (twoPilePartition_isPartition N m hm))
+        (FiniteKernel.deterministic (fixedCutDeck hm hk0 hk1)))
+      (FiniteKernel.deterministic (membership N m hm)) =
+    fun d => subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos (by omega))
+      (membership N m hm d) := by
+  classical
+  funext d
+  change FiniteKernel.apply
+      (FiniteKernel.apply
+        (sourceIdealResetKernel (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d)
+        (FiniteKernel.deterministic (fixedCutDeck hm hk0 hk1)))
+      (FiniteKernel.deterministic (membership N m hm)) =
+    subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos (by omega))
+      (membership N m hm d)
+  rw [GSR.apply_deterministic]
+  have hs := fixedCut_afterReset_obs_square N m k hm hk0 hk1
+  rw [GSR.comp_deterministic_left] at hs
+  have hrow := congrFun hs d
+  change FiniteKernel.apply
+      (FiniteKernel.apply
+        (sourceIdealResetKernel (twoPilePartition N m) (twoPilePartition_isPartition N m hm) d)
+        (FiniteKernel.deterministic (fixedCutDeck hm hk0 hk1)))
+      (FiniteKernel.deterministic
+        (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm))) = _ at hrow
+  rw [GSR.apply_deterministic] at hrow
+  have h := congrArg
+    (fun (mu : Dist (Allocation N 2 (fun i => (twoPilePartition N m i).card))) =>
+      mu.map (allocationForgetMembershipGen hm)) hrow
+  rw [Convexity.StdSimplex.map_map] at h
+  have hforget : (fun e => allocationForgetMembershipGen hm
+      (obsAlloc (twoPilePartition N m) (twoPilePartition_isPartition N m hm) e)) =
+      membership N m hm := by
+    funext e
+    exact forget_obsAlloc_gen hm e
+  rw [hforget] at h
+  exact h.trans (fixedPair_forget_pushforward hm hk0 hk1 hm0 hmn hkpos d)
+
+end TwoPileIdealLeg
+
+/-! ### The general two-pile ideal-leg collapse
+
+The collapse is proved **generically** over three abstract kernels `R`, `C`, `E`
+on a common type, using only the two algebraic hypotheses
+`hrcr : (R ; C) ; R = E` and `helcr : E ; R = E`.  Keeping the induction
+hypothesis-free means the composed kernels never capture the admissibility
+hypotheses as explicit parameters (which would break higher-order `comp`).  The
+two-pile instance is then obtained by supplying the concrete
+`twoPileResetKernel` / `twoPileCutKernel` / `twoPileChainKernel` and proving the
+two algebraic identities for them.
+
+The ideal leg with `X` cuts is the flat kernel list `(R ; C) ; … ; R` with `X`
+occurrences of `C` and `X + 1` of `R`, i.e. `idealLegList R C X`.  The collapse
+theorem identifies its pushforward with `run E X`.
+-/
+
+/-- `compList` distributes over append (public, homogeneous-kernel version of the
+private `PhysicalProtocol.compList_append'`). -/
+theorem compList_append_gen {alpha : Type*} (xs ys : List (FiniteKernel alpha alpha)) :
+    compList (xs ++ ys) = FiniteKernel.comp (compList xs) (compList ys) := by
+  induction xs with
+  | nil => simp [compList]
+  | cons K xs ih =>
+    show compList (K :: xs ++ ys) = _
+    rw [List.cons_append, compList_cons, ih, ← FiniteKernel.comp_assoc]
+    rfl
+
+/-- The ideal two-pile leg with `n` cuts: `[R, C, R, C, …, R]`, `n` copies of `C`
+and `n + 1` copies of `R`. -/
+def idealLegList {alpha : Type*} (R C : FiniteKernel alpha alpha) :
+    Nat -> List (FiniteKernel alpha alpha)
+  | 0 => [R]
+  | n + 1 => idealLegList R C n ++ [C, R]
+
+section IdealLegCollapse
+
+variable {alpha : Type*}
+variable {R C E : FiniteKernel alpha alpha}
+
+/-- `(mu ; R ; C ; R) = mu ; E`. -/
+theorem apply_reset_cut_reset_gen (hrcr : FiniteKernel.comp (FiniteKernel.comp R C) R = E)
+    (mu : Dist alpha) :
+    FiniteKernel.apply (FiniteKernel.apply (FiniteKernel.apply mu R) C) R =
+      FiniteKernel.apply mu E := by
+  calc
+    _ = FiniteKernel.apply mu (FiniteKernel.comp (FiniteKernel.comp R C) R) := by
+      rw [← FiniteKernel.apply_comp, ← FiniteKernel.apply_comp]
+    _ = _ := by rw [hrcr]
+
+/-- Idempotence of `E` under the reset: `(nu ; E) ; R = nu ; E`. -/
+theorem apply_E_reset_gen (helcr : FiniteKernel.comp E R = E) (nu : Dist alpha) :
+    FiniteKernel.apply (FiniteKernel.apply nu E) R = FiniteKernel.apply nu E := by
+  rw [FiniteKernel.apply_comp, helcr]
+
+/-- The peeling square at the chain kernel: `((nu ; E) ; C) ; R = nu ; E ; E`. -/
+theorem apply_E_cut_reset_gen (hrcr : FiniteKernel.comp (FiniteKernel.comp R C) R = E)
+    (helcr : FiniteKernel.comp E R = E) (nu : Dist alpha) :
+    FiniteKernel.apply (FiniteKernel.apply (FiniteKernel.apply nu E) C) R =
+      FiniteKernel.apply (FiniteKernel.apply nu E) E := by
+  have h : FiniteKernel.apply (FiniteKernel.apply nu E) R = FiniteKernel.apply nu E :=
+    apply_E_reset_gen helcr nu
+  calc
+    _ = FiniteKernel.apply (FiniteKernel.apply
+          (FiniteKernel.apply (FiniteKernel.apply nu E) R) C) R := by rw [h]
+    _ = _ := apply_reset_cut_reset_gen hrcr (FiniteKernel.apply nu E)
+
+/-- `((nu ; E) ; (C ; R)) = nu ; E ; E`. -/
+theorem crE_gen (hrcr : FiniteKernel.comp (FiniteKernel.comp R C) R = E)
+    (helcr : FiniteKernel.comp E R = E) (nu : Dist alpha) :
+    FiniteKernel.apply (FiniteKernel.apply nu E) (FiniteKernel.comp C R) =
+      FiniteKernel.apply (FiniteKernel.apply nu E) E := by
+  rw [← FiniteKernel.apply_comp]
+  exact apply_E_cut_reset_gen hrcr helcr nu
+
+/-- **The general ideal-leg collapse.** The ideal leg with `n` cuts pushforwards
+to `run E n`. -/
+theorem idealLeg_collapse_gen (hrcr : FiniteKernel.comp (FiniteKernel.comp R C) R = E)
+    (helcr : FiniteKernel.comp E R = E) (n : Nat) (mu : Dist alpha) :
+    FiniteKernel.apply mu (compList (idealLegList R C (n + 1))) =
+      FiniteKernel.run E (n + 1) mu := by
+  induction n with
+  | zero =>
+    have h1 : idealLegList R C 1 = [R, C, R] := by simp [idealLegList]
+    have hcr3 : compList [R, C, R] = E := by
+      have h : compList [R, C, R] = FiniteKernel.comp R (FiniteKernel.comp C R) := by
+        simp [compList, compList_nil, FiniteKernel.comp_id_right]
+      rw [h, ← FiniteKernel.comp_assoc, hrcr]
+    rw [h1, hcr3]
+    simp [FiniteKernel.run_succ_add]
+  | succ n ih =>
+    have hleg : idealLegList R C (n + 2) = idealLegList R C (n + 1) ++ [C, R] := by
+      simp [idealLegList]
+    have hCR : compList [C, R] = FiniteKernel.comp C R := by
+      simp [compList, compList_nil, FiniteKernel.comp_id_right]
+    have hnu : FiniteKernel.run E (n + 1) mu =
+        FiniteKernel.apply (FiniteKernel.run E n mu) E :=
+      FiniteKernel.run_succ_add n E mu
+    rw [hleg, compList_append_gen, hCR, ← FiniteKernel.apply_comp, ih, hnu,
+      crE_gen hrcr helcr (FiniteKernel.run E n mu)]
+    rw [show FiniteKernel.run E (n + 2) mu =
+        FiniteKernel.apply (FiniteKernel.run E (n + 1) mu) E from
+        FiniteKernel.run_succ_add (n + 1) E mu, hnu]
+
+end IdealLegCollapse
+
+/-- Two admissibility proofs for the same `(N, m, k)` give the same membership
+kernel: the `subsetExchangeKernel` body only reads `N`, `m`, `k` and the two
+Finsets, so the `ExchangeAdmissible` proof fields are irrelevant. -/
+theorem subsetExchangeMembershipKernel_congr (N m k : Nat) (hm0 : 0 < m) (hmn : m < N)
+    (hkpos : 0 < k) {hkA hkB : k ≤ min m (N - m)} :
+    subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos hkA) =
+      subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos hkB) := by
+  funext j
+  apply Convexity.StdSimplex.ext
+  apply Finsupp.ext
+  intro S
+  rfl
+
+/-- Ideal two-pile reset at the canonical split proof. -/
+noncomputable def twoPileResetKernel (N m : Nat) (hmn : m < N) :
+    FiniteKernel (Deck N) (Deck N) :=
+  sourceIdealResetKernel (twoPilePartition N m)
+    (twoPilePartition_isPartition N m (Nat.le_of_lt hmn))
+
+/-- Membership read-back at the canonical split proof. -/
+noncomputable def twoPileDetMembership (N m : Nat) (hmn : m < N) :
+    FiniteKernel (Deck N) (Membership N m) :=
+  FiniteKernel.deterministic (membership N m (Nat.le_of_lt hmn))
+
+/-- Local lift at the canonical split proof. -/
+noncomputable def twoPileLocalLift (N m : Nat) (hmn : m < N) :
+    FiniteKernel (Membership N m) (Deck N) :=
+  localLift N m (Nat.le_of_lt hmn)
+
+/-- Contiguous cut at the canonical split proof. -/
+noncomputable def twoPileCutKernel (N m k : Nat) (hmn : m < N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    FiniteKernel (Deck N) (Deck N) :=
+  FiniteKernel.deterministic (fixedCutDeck (Nat.le_of_lt hmn) hk0 hk1)
+
+/-- Perfect-local `k`-exchange on memberships. -/
+noncomputable def twoPileExchangeKernel (N m k : Nat) (hm0 : 0 < m) (hmn : m < N)
+    (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    FiniteKernel (Membership N m) (Membership N m) :=
+  subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos (by omega))
+
+/-- The composed exchange-chain kernel `E = D ; K ; L`, definitionally
+`rawExchange (exchangeAdm N m k hm0 hmn hkpos _)`. -/
+noncomputable def twoPileChainKernel (N m k : Nat) (hm0 : 0 < m) (hmn : m < N)
+    (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) : FiniteKernel (Deck N) (Deck N) :=
+  FiniteKernel.comp
+    (FiniteKernel.comp (twoPileDetMembership N m hmn)
+      (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+    (twoPileLocalLift N m hmn)
+
+section TwoPileIdealLegInstance
+
+variable {N m k : Nat}
+
+/-- The ideal reset is the membership read-back followed by the local lift. -/
+theorem twoPileResetKernel_eq_D_L (hmn : m < N) :
+    twoPileResetKernel N m hmn =
+      FiniteKernel.comp (twoPileDetMembership N m hmn) (twoPileLocalLift N m hmn) :=
+  resetP_twoPile_eq_D_L (Nat.le_of_lt hmn)
+
+/-- The local lift followed by the membership read-back is the identity. -/
+theorem twoPileLocalLift_comp_D (hmn : m < N) :
+    FiniteKernel.comp (twoPileLocalLift N m hmn) (twoPileDetMembership N m hmn) =
+      FiniteKernel.identity :=
+  localLift_preserves_membership N m (Nat.le_of_lt hmn)
+
+/-- **The membership-level square, folded.** `(R ; C) ; D = D ; K`. -/
+theorem twoPile_square (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    FiniteKernel.comp
+      (FiniteKernel.comp (twoPileResetKernel N m hmn) (twoPileCutKernel N m k hmn hk0 hk1))
+      (twoPileDetMembership N m hmn) =
+      FiniteKernel.comp (twoPileDetMembership N m hmn)
+        (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) := by
+  have hfold : FiniteKernel.comp (twoPileDetMembership N m hmn)
+      (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) =
+      fun d => twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1
+        (membership N m (Nat.le_of_lt hmn) d) := by
+    funext d
+    show FiniteKernel.apply (twoPileDetMembership N m hmn d)
+        (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) =
+        twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1
+          (membership N m (Nat.le_of_lt hmn) d)
+    rw [show twoPileDetMembership N m hmn d =
+        Dist.pointMass (membership N m (Nat.le_of_lt hmn) d) from rfl]
+    rw [FiniteKernel.apply_pointMass]
+  rw [hfold]
+  exact resetP_cut_D_eq_D_K (Nat.le_of_lt hmn) hk0 hk1 hm0 hmn hkpos
+
+/-- **The peeling square.** `(R ; C) ; R = E`. -/
+theorem twoPile_rcr (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    FiniteKernel.comp
+      (FiniteKernel.comp (twoPileResetKernel N m hmn) (twoPileCutKernel N m k hmn hk0 hk1))
+      (twoPileResetKernel N m hmn) =
+      twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1 := by
+  have hstep :
+      FiniteKernel.comp
+        (FiniteKernel.comp (twoPileResetKernel N m hmn) (twoPileCutKernel N m k hmn hk0 hk1))
+        (twoPileResetKernel N m hmn) =
+      FiniteKernel.comp
+        (FiniteKernel.comp (twoPileResetKernel N m hmn) (twoPileCutKernel N m k hmn hk0 hk1))
+        (FiniteKernel.comp (twoPileDetMembership N m hmn) (twoPileLocalLift N m hmn)) :=
+    congrArg _ (twoPileResetKernel_eq_D_L hmn)
+  calc
+    FiniteKernel.comp
+      (FiniteKernel.comp (twoPileResetKernel N m hmn) (twoPileCutKernel N m k hmn hk0 hk1))
+      (twoPileResetKernel N m hmn)
+      = FiniteKernel.comp
+        (FiniteKernel.comp (twoPileResetKernel N m hmn) (twoPileCutKernel N m k hmn hk0 hk1))
+        (FiniteKernel.comp (twoPileDetMembership N m hmn) (twoPileLocalLift N m hmn)) := hstep
+    _ = FiniteKernel.comp
+          (FiniteKernel.comp
+            (FiniteKernel.comp (twoPileResetKernel N m hmn)
+              (twoPileCutKernel N m k hmn hk0 hk1))
+            (twoPileDetMembership N m hmn))
+          (twoPileLocalLift N m hmn) := by rw [← FiniteKernel.comp_assoc]
+    _ = FiniteKernel.comp
+          (FiniteKernel.comp (twoPileDetMembership N m hmn)
+            (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+          (twoPileLocalLift N m hmn) := by
+          rw [twoPile_square hm0 hmn hkpos hk0 hk1]
+    _ = twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1 := rfl
+
+/-- **Idempotence under reset.** `E ; R = E`. -/
+theorem twoPile_elcr (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    FiniteKernel.comp (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1)
+      (twoPileResetKernel N m hmn) =
+      twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1 := by
+  have hLD : FiniteKernel.comp (twoPileLocalLift N m hmn) (twoPileDetMembership N m hmn) =
+      FiniteKernel.identity := twoPileLocalLift_comp_D hmn
+  rw [twoPileResetKernel_eq_D_L hmn]
+  show FiniteKernel.comp
+    (FiniteKernel.comp (FiniteKernel.comp (twoPileDetMembership N m hmn)
+      (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1)) (twoPileLocalLift N m hmn))
+    (FiniteKernel.comp (twoPileDetMembership N m hmn) (twoPileLocalLift N m hmn)) =
+    twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1
+  rw [FiniteKernel.comp_assoc]
+  rw [show FiniteKernel.comp (twoPileLocalLift N m hmn)
+      (FiniteKernel.comp (twoPileDetMembership N m hmn) (twoPileLocalLift N m hmn)) =
+      FiniteKernel.comp
+        (FiniteKernel.comp (twoPileLocalLift N m hmn) (twoPileDetMembership N m hmn))
+        (twoPileLocalLift N m hmn) from
+      (FiniteKernel.comp_assoc (twoPileLocalLift N m hmn) (twoPileDetMembership N m hmn)
+        (twoPileLocalLift N m hmn)).symm]
+  rw [hLD, FiniteKernel.comp_id_left]
+  rfl
+
+/-- **The two-pile ideal-leg collapse.** The ideal leg with `n` cuts on a deck of
+size `N` split `(m, N - m)` with `k`-exchange pushforwards to `run E (n + 1)`,
+where `E` is the certified exchange-chain kernel. -/
+theorem twoPileIdealLeg_collapse (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
+    (hk0 : k ≤ m) (hk1 : k ≤ N - m) (n : Nat) (mu : Dist (Deck N)) :
+    FiniteKernel.apply mu (compList (idealLegList (twoPileResetKernel N m hmn)
+        (twoPileCutKernel N m k hmn hk0 hk1) (n + 1))) =
+      FiniteKernel.run (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) (n + 1) mu :=
+  idealLeg_collapse_gen (twoPile_rcr hm0 hmn hkpos hk0 hk1)
+    (twoPile_elcr hm0 hmn hkpos hk0 hk1) n mu
+
+end TwoPileIdealLegInstance

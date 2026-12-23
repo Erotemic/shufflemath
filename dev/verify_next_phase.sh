@@ -150,6 +150,7 @@ lake build \
   Shufflemath.FiniteDeck.TwoPileExchange \
   Shufflemath.FiniteDeck.TwoPileExchangeBridge \
   Shufflemath.FiniteDeck.TwoPileFamily \
+  Shufflemath.FiniteDeck.TwoPileIdealLeg \
   Shufflemath.FiniteDeck.PhysicalProtocol \
   Shufflemath.FiniteDeck.TerminalCertificate \
   Shufflemath.FiniteDeck.SixCardWitness \
