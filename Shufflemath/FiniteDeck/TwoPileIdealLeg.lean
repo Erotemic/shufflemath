@@ -626,6 +626,39 @@ noncomputable def twoPileChainKernel (N m k : Nat) (hm0 : 0 < m) (hmn : m < N)
       (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
     (twoPileLocalLift N m hmn)
 
+/-- **The two-pile chain kernel is the deck-level physical `k`-exchange.**
+`twoPileChainKernel N m k … = rawExchange (exchangeAdm N m k …)`: the composed
+kernel `D ; K ; L` (membership read-back, perfect-local `k`-exchange, local
+lift) is exactly the generic physical exchange `rawExchange`, whose body is the
+same three-fold composition (A3KernelLaw).  This is the kernel identity that
+routes the ideal-leg collapse's `run E (n+1)` into the certified exchange-chain
+bridge `two_pile_physical_exchange_chain_tv_eq_exchangeChainTV`. -/
+theorem twoPileChainKernel_eq_rawExchange (N m k : Nat) (hm0 : 0 < m) (hmn : m < N)
+    (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (hkmin : k ≤ min m (N - m)) :
+    twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1 =
+      rawExchange (exchangeAdm N m k hm0 hmn hkpos hkmin) := by
+  have hK : twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1 =
+      subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos hkmin) := by
+    unfold twoPileExchangeKernel
+    exact subsetExchangeMembershipKernel_congr N m k hm0 hmn hkpos
+  have hrw : rawExchange (exchangeAdm N m k hm0 hmn hkpos hkmin) =
+      FiniteKernel.comp
+        (FiniteKernel.comp
+          (FiniteKernel.deterministic (membership N m (Nat.le_of_lt hmn)))
+          (subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos hkmin)))
+        (localLift N m (Nat.le_of_lt hmn)) := by
+    simp [rawExchange]
+  have hL : twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1 =
+      FiniteKernel.comp
+        (FiniteKernel.comp
+          (FiniteKernel.deterministic (membership N m (Nat.le_of_lt hmn)))
+          (subsetExchangeMembershipKernel (exchangeAdm N m k hm0 hmn hkpos hkmin)))
+        (localLift N m (Nat.le_of_lt hmn)) := by
+    unfold twoPileChainKernel twoPileDetMembership twoPileLocalLift
+    rw [hK]
+    rfl
+  exact hL.trans hrw.symm
+
 section TwoPileIdealLegInstance
 
 variable {N m k : Nat}
