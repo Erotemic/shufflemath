@@ -1126,6 +1126,38 @@ theorem twoPileChain_run_unroll_tv (hm0 : 0 < m) (hmn : m < N) (hkpos : 0 < k)
     (FiniteKernel.run (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1) (j + 1)
       (Dist.pointMass (membership N m (Nat.le_of_lt hmn) d)))
 
+/-- **The card-relabeling action on memberships.**  A deck permutation `σ` acts on
+an `m`-pile `S` by relabelling its cards, `S ↦ σ(S)`; since `σ` is a bijection this
+is a bijection of `Membership N m`, with inverse the `σ⁻¹`-action. -/
+noncomputable def membershipPermEquiv (N m : Nat) (σ : Equiv.Perm (Fin N)) :
+    Membership N m ≃ Membership N m where
+  toFun S := ⟨S.1.image σ,
+    (Finset.card_image_of_injective (f := σ) S.1 σ.injective).trans S.2⟩
+  invFun T := ⟨T.1.image σ.symm,
+    (Finset.card_image_of_injective (f := σ.symm) T.1 σ.symm.injective).trans T.2⟩
+  left_inv S := by
+    apply Subtype.ext
+    show (S.1.image σ).image σ.symm = S.1
+    ext x
+    simp only [Finset.mem_image]
+    constructor
+    · rintro ⟨y, ⟨z, hz, hzy⟩, hxy⟩
+      have hxz : x = z := by rw [← hxy, ← hzy]; exact σ.symm_apply_apply z
+      rw [hxz]; exact hz
+    · rintro hx
+      exact ⟨σ x, ⟨x, hx, rfl⟩, σ.symm_apply_apply x⟩
+  right_inv T := by
+    apply Subtype.ext
+    show (T.1.image σ.symm).image σ = T.1
+    ext x
+    simp only [Finset.mem_image]
+    constructor
+    · rintro ⟨y, ⟨z, hz, hzy⟩, hxy⟩
+      have hxz : x = z := by rw [← hxy, ← hzy]; exact σ.apply_symm_apply z
+      rw [hxz]; exact hz
+    · rintro hx
+      exact ⟨σ.symm x, ⟨x, hx, rfl⟩, σ.apply_symm_apply x⟩
+
 end StartIndependence
 
 end TwoPileIdealLegInstance

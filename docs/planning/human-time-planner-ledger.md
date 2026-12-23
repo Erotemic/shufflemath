@@ -4942,3 +4942,89 @@ Next step: (a) membership-level constancy of
 (K-equivariance lift + marginalLaw invariance + `tv_bijective_invariance`);
 (b) combine to `TV(run E (j+1) (pointMass d)) = exchangeChainTV` and tie to
 the certified bridge; (c) 2b-step-4 cost accounting.
+## Addendum 33 — Lean increment 2b-step-4: card-relabeling action on `Membership`, and the membership-constancy blocker
+
+**Date:** 2026-12-23.  **Module:** `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean`,
+`section StartIndependence`.
+
+### What landed
+
+`membershipPermEquiv (N m) (σ : Equiv.Perm (Fin N)) : Membership N m ≃ Membership N m`
+— the card-relabeling action `S ↦ σ(S)` on size-`m` piles, with inverse the
+`σ⁻¹`-action.  Built as an `Equiv` (toFun/invFun/left_inv/right_inv); the
+inverse laws are element-chased through `Finset.mem_image` and
+`Equiv.symm_apply_apply` / `Equiv.apply_symm_apply`.  This is the bijection that
+`tv_bijective_invariance` and the run-equivariance lift need.  Builds clean
+(`lake build Shufflemath.FiniteDeck.TwoPileIdealLeg` → exit 0).
+
+### The remaining gap: membership-level constancy
+
+Addendum 32 reduced the deck start-gap to: is
+`TV(run K (j+1) (pointMass S) → marginalLaw (membership …))` constant over the
+size-`m` subset `S`?  Since the symmetric group acts transitively on size-`m`
+subsets and `marginalLaw` is uniform (all fibers have cardinality `m!(N-m)!`),
+the plan is:
+
+1. **Row equivariance** `K (σ·S) = (K S)·σ` for `K = twoPileExchangeKernel`
+   (lift of `subsetExchangeKernel_equivariant`, SubsetExchange.lean:233, to the
+   row-distribution level).
+2. **Apply/run equivariance**: `apply (μ.map e) K = apply μ (fun x => K (e x))`
+   (`apply_map_kernel`, GSR.lean:548) + `Convexity.StdSimplex.map_map` +
+   `K (e x) = (K x).map e` give `run K n (pointMass S) =
+   (run K n (pointMass (e⁻¹·S))).map e` by induction.
+3. **marginalLaw invariance**: uniform on `Membership N m`, hence `σ`-invariant.
+4. **`tv_bijective_invariance`** (RelabelInvariance.lean:76) + transitivity.
+
+### Why it is deferred (the blocker)
+
+Step 1 was attempted and **stalled on plumbing, not mathematics**.  The
+obstacles, all standard but compounding:
+
+- `Convexity.StdSimplex.ext` / `weights_inj` + `Finsupp.ext` put the goal at the
+  `weights` level; `Dist.mass` must be folded back with `rw [← Dist.mass]`
+  (pattern from CommanderMembershipKernels.lean:505-512).
+- `twoPileExchangeKernel` is `subsetExchangeMembershipKernel (exchangeAdm …)`,
+  and `exchangeAdm`'s `hkm`/`hknm` fields are opaque `by omega` terms, so they
+  do not syntactically match the ambient `hk0`/`hk1`.  (Mitigation found: both
+  sides of the row equivariance use the *same* `exchangeAdm`, so the proof
+  fields cancel and `subsetExchangeKernel_equivariant` can be applied with the
+  field proofs themselves — no proof-irrelevance lemma needed — but the terms
+  must then be kept in that form rather than normalized to `hk0`/`hk1`.)
+- `(membershipPermEquiv N m σ S).1` and `((membershipPermEquiv N m σ).symm T).1`
+  do not reduce under `simp only […, membershipPermEquiv]` (the def is flagged
+  "unused simp arg"); they need explicit `show … from rfl` or `Equiv.symm_toFun`
+  unfolding.
+
+None of this is deep, but each is a fragile reduction and the cumulative
+iteration cost is high for a result that **does not move the optimality gap**
+(it machine-checks the U-side bridge, which the certified intervals already
+reflect numerically).  Per the work-program rule ("when an item stalls, write
+down what is blocking it and switch"), the constancy is parked with its proof
+structure recorded above; `membershipPermEquiv` is kept as the reusable building
+block.  The deck-level PlancherelRouting machinery does **not** transfer: the
+subset-image action on `Membership N m` is not the deck position action.
+
+### Mixed-start subtlety (resolved, recorded so it is not re-litigated)
+
+The bridge start is the mixed law `localLift markedSet` (since
+`UCFM(segState) = pointMass markedSet`).  At the membership level the first `D`
+collapses it to `pointMass markedSet`, so
+`exchangeChainTV = TV(run K (j+1) (pointMass markedSet) → marginalLaw)`.  The
+point-mass deck TV from any `d` equals the membership TV from `membership d`
+(addendum 32); the constancy above would make that equal the `markedSet` value,
+hence `exchangeChainTV`, for every `d`.  The claim is correct; constancy is the
+only missing piece.
+
+### Verification
+
+`lake build Shufflemath.FiniteDeck.TwoPileIdealLeg` → exit 0 (action equiv only;
+the stalled row-equivariance attempt was reverted, not committed).
+
+### Status
+
+NOT COMPLETE.  Intervals unchanged: N=500 [228, 5041] ≈22.1× (ε=1/1000),
+[228, 3528] (ε=1/100); N=1000 [513, 24556] ≈47.9×; N=503 cap47 [921/2,
+10231.7]; N=200 [78, 1188]; N=99 [33, 482]; N=52 [15, 434]; N=100 [33, 482].
+Next step: pivot to 2b-step-4 cost accounting (generalize the certified family
+cost/Tv identity beyond N=99), which machine-checks a headline row's cost; the
+membership constancy stays parked with its structure recorded here.
