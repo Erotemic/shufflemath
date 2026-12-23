@@ -4564,3 +4564,77 @@ headline row parameters against the planner first (AUTHORITATIVE rows at
 `human-time-planner-ledger.md:1940-1946`).  Then 2b-step-4 family assembly +
 cost accounting.  In parallel B2's only remaining piece stays blocked pending
 rigorous cut/route charging.  **NOT COMPLETE.**
+## 2026-12-23 (addendum 28) — Increment 2b-step-3b (second piece): the bridge's per-step map is the identity on the two-pile chain kernel (`exchange_reset_collapse` + two corollaries) — the ideal-leg collapse and the exchange-chain bridge now provably run the SAME kernel
+
+**What landed (code):** `Shufflemath/FiniteDeck/TwoPileIdealLeg.lean` gains three
+declarations:
+
+1. `exchange_reset_collapse {X Y} (A : FiniteKernel X Y) (B : FiniteKernel Y Y)
+   (C : FiniteKernel Y X) (h : comp C A = identity)`:
+   `comp (comp (comp A B) C) (comp A C) = comp (comp A B) C`.  Generic kernel
+   algebra: for a lift `C` whose membership read-back `A` satisfies `C ; A = id`,
+   the trailing composite `(A ; C)` is absorbed by `(A ; B ; C)`.  Proof is a
+   four-step `calc` using `comp_assoc`, the hypothesis `h`, and `comp_id_left`.
+
+2. `twoPile_exchangeThenLocalReset_chainKernel (N m k) (hm0 hmn hkpos hk0 hk1)`:
+   `PhysicalExchangeReduction.exchangeThenLocalReset (membership N m _)
+   (localLift N m _) (twoPileChainKernel N m k …) = twoPileChainKernel N m k …`.
+   Instantiates (1) at `A = twoPileDetMembership`, `B = twoPileExchangeKernel`,
+   `C = twoPileLocalLift`, with `h = localLift_preserves_membership` (the
+   `L ; D = identity` law, A3KernelLaw.lean:50).  The `show` step re-expresses
+   the goal in the unfolded `comp` form so `exact` closes by defeq.
+
+3. `twoPile_exchangeThenLocalReset_rawExchange (N m k) (hm0 hmn hkpos hk0 hk1)
+   (hkmin)`: the same statement in terms of `rawExchange (exchangeAdm N m k …)`
+   (the kernel the exchange-chain bridge actually runs), obtained by rewriting
+   with `twoPileChainKernel_eq_rawExchange` and applying (2).
+
+Gate-verified (`./dev/verify_next_phase.sh`, GATE_EXIT=0).
+
+**Why it matters for 2b-step-3b.**  Addendum 27 established the kernel identity
+`twoPileChainKernel = rawExchange`; addendum 28 establishes that the bridge's
+per-step map `exchangeThenLocalReset (membership) (localLift) (·)` is the
+**identity on that kernel** — appending the trailing `localReset = D ; L` after
+`E = D ; K ; L` changes nothing, because `E` already ends in the local lift and
+`L ; D = identity`.  Concretely the bridge's run
+`run (exchangeThenLocalReset …) X σ` equals `run E X σ` for the same start `σ`.
+So the ideal-leg collapse's `run E (n+1)` and the bridge's `run (exchangeThenLocalReset)
+X` are not merely "the same kernel" (addendum 27) — they are the *same run map*,
+pointwise in the start.  The only remaining 2b-step-3b gap is therefore **purely
+the start law**: the collapse's `pointMass d` versus the bridge's lifted
+segregated start `apply (pointMass (segState n m)) (uniformCountFiberMembership ;
+localLift)`.  Because `E = D ; K ; L` and the `D` read-back depends only on the
+input's membership pushforward, `run E (n+1) μ` is a function of `μ`'s
+membership-marginal alone — the planned route is to show the family's ideal-leg
+output has the bridge start's membership-marginal (or a membership-marginal-
+equivalent one), collapsing the start gap.
+
+**The start gap, precisely.**  `membership N m hm d` is the *set* of cards in the
+left pile (`TwoPile.lean:134`), and `localLift = FiberDisintegration.fiberLaw`
+(`A3KernelLaw.lean:43-45`) — uniform within each membership fiber.  So
+`run E (j+1) μ` is order-randomized and its TV to uniform is governed by the
+membership-marginal after the exchanges; `run E (j+1) μ` depends on `μ` only
+through `μ.map membership`.  The bridge start
+`σ = apply (pointMass (segState n m)) (uniformCountFiberMembership ; localLift)`
+has membership-marginal **uniform over all size-`m` subsets**, while the family
+certificate's start `pointMass d` has membership-marginal a **point mass on one
+subset**.  These are *not* equal, so the addendum-27 "match the membership-
+marginal" route does **not** close for arbitrary `d`.  The genuine open question
+is whether `exchangeChainTV n m k X` (the segregated/uniform-over-memberships
+start) is the **worst case over all starts** `d` — i.e. whether
+`sup_d TV(run E (j+1) (pointMass d) → uniform) = TV(run E X σ → uniform)`.  The
+99 escaped this only because its ideal round is a PAK kernel with
+`ideal3_anyDeck_tv_le_q3` (start-independent); the general `E = D ; K ; L` is not
+PAK, so that argument does not transfer.  Resolving this decides whether the
+headline rows' `exchangeChainTV`-based TV bounds are worst-case-valid or only
+segregated-start-valid.
+
+**Next step:** 2b-step-3b (cont.) — (i) settle the worst-case-vs-segregated-start
+question above (the last structural gap; if the segregated start is not worst
+case, the row bounds need a worst-case correction or a start-restricted
+certificate); (ii) re-verify the six headline row parameters against the planner
+first (AUTHORITATIVE rows at `human-time-planner-ledger.md:1940-1946`);
+(iii) scalar pins / `norm_num` for `exchangeChainTV` + `(X+1)·telescope < ε` per
+row.  Then 2b-step-4 family assembly + cost accounting.  In parallel B2's only
+remaining piece stays blocked pending rigorous cut/route charging.
+**NOT COMPLETE.**

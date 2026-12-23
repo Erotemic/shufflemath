@@ -659,6 +659,78 @@ theorem twoPileChainKernel_eq_rawExchange (N m k : Nat) (hm0 : 0 < m) (hmn : m <
     rfl
   exact hL.trans hrw.symm
 
+/-- **Reset-collapse kernel algebra.**  For kernels `A : X → Y`, `B : Y → Y`,
+`C : Y → X` with `C ; A = identity` (the local lift followed by the membership
+read-back is the identity), the composite `(A ; B ; C) ; (A ; C)` collapses to
+`A ; B ; C`:
+`comp (comp (comp A B) C) (comp A C) = comp (comp A B) C`.  This is the algebra
+behind `exchangeThenLocalReset … (rawExchange p) = rawExchange p` — the trailing
+`localReset` is absorbed because `rawExchange` already ends in the local lift. -/
+theorem exchange_reset_collapse {X Y : Type*} (A : FiniteKernel X Y)
+    (B : FiniteKernel Y Y) (C : FiniteKernel Y X)
+    (h : FiniteKernel.comp C A = FiniteKernel.identity) :
+    FiniteKernel.comp (FiniteKernel.comp (FiniteKernel.comp A B) C)
+      (FiniteKernel.comp A C) =
+    FiniteKernel.comp (FiniteKernel.comp A B) C := by
+  calc FiniteKernel.comp (FiniteKernel.comp (FiniteKernel.comp A B) C)
+        (FiniteKernel.comp A C)
+      = FiniteKernel.comp (FiniteKernel.comp A B)
+          (FiniteKernel.comp C (FiniteKernel.comp A C)) :=
+        FiniteKernel.comp_assoc (FiniteKernel.comp A B) C (FiniteKernel.comp A C)
+    _ = FiniteKernel.comp (FiniteKernel.comp A B)
+          (FiniteKernel.comp (FiniteKernel.comp C A) C) := by
+        rw [(FiniteKernel.comp_assoc C A C).symm]
+    _ = FiniteKernel.comp (FiniteKernel.comp A B)
+          (FiniteKernel.comp FiniteKernel.identity C) := by rw [h]
+    _ = FiniteKernel.comp (FiniteKernel.comp A B) C := by
+        rw [FiniteKernel.comp_id_left]
+
+/-- **Bridge-kernel corollary.**  The two-pile chain kernel `E = twoPileChainKernel`
+is a fixed point of the exchange bridge's per-step map: appending the trailing
+`localReset` after `E` changes nothing, because `E` already ends in the local lift
+and `localLift ; membership-read-back = identity`.  Concretely
+`exchangeThenLocalReset (membership) (localLift) (twoPileChainKernel …) = twoPileChainKernel …`,
+which (via `twoPileChainKernel_eq_rawExchange`) is exactly
+`exchangeThenLocalReset (membership) (localLift) (rawExchange p) = rawExchange p`.
+This is what routes the ideal-leg collapse's `run E (n+1)` into the exchange-chain
+bridge at the same kernel. -/
+theorem twoPile_exchangeThenLocalReset_chainKernel (N m k : Nat) (hm0 : 0 < m) (hmn : m < N)
+    (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
+    PhysicalExchangeReduction.exchangeThenLocalReset
+      (membership N m (Nat.le_of_lt hmn)) (localLift N m (Nat.le_of_lt hmn))
+      (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) =
+    twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1 := by
+  have hcollapse := exchange_reset_collapse
+    (twoPileDetMembership N m hmn)
+    (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1)
+    (twoPileLocalLift N m hmn)
+    (localLift_preserves_membership N m (Nat.le_of_lt hmn))
+  show FiniteKernel.comp
+      (FiniteKernel.comp
+        (FiniteKernel.comp (twoPileDetMembership N m hmn)
+          (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+        (twoPileLocalLift N m hmn))
+      (FiniteKernel.comp (twoPileDetMembership N m hmn) (twoPileLocalLift N m hmn)) =
+    FiniteKernel.comp
+      (FiniteKernel.comp (twoPileDetMembership N m hmn)
+        (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
+      (twoPileLocalLift N m hmn)
+  exact hcollapse
+
+/-- **Bridge-kernel corollary, rawExchange form.**  Restating
+`twoPile_exchangeThenLocalReset_chainKernel` in terms of `rawExchange (exchangeAdm …)`
+(the kernel the exchange-chain bridge actually runs): the trailing `localReset` is
+absorbed, so the bridge's per-step map is the identity on `rawExchange`. -/
+theorem twoPile_exchangeThenLocalReset_rawExchange (N m k : Nat) (hm0 : 0 < m)
+    (hmn : m < N) (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
+    (hkmin : k ≤ min m (N - m)) :
+    PhysicalExchangeReduction.exchangeThenLocalReset
+      (membership N m (Nat.le_of_lt hmn)) (localLift N m (Nat.le_of_lt hmn))
+      (rawExchange (exchangeAdm N m k hm0 hmn hkpos hkmin)) =
+    rawExchange (exchangeAdm N m k hm0 hmn hkpos hkmin) := by
+  rw [(twoPileChainKernel_eq_rawExchange N m k hm0 hmn hkpos hk0 hk1 hkmin).symm]
+  exact twoPile_exchangeThenLocalReset_chainKernel N m k hm0 hmn hkpos hk0 hk1
+
 section TwoPileIdealLegInstance
 
 variable {N m k : Nat}
