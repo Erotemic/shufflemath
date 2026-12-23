@@ -7,8 +7,12 @@ riffle phase j, a phase with k routes still to come contributes
 
     w_k D_j,   w_0 = 1,   w_k = min(1, 2 c_{k-1}).
 
-The search uses floats; the returned plan is re-verified with exact rationals
-and priced by the production interpreter.  Paper proof + exact Python, not Lean.
+The core search lives in experiments/human_shuffle/plancherel.py (used by the
+production planner); this script keeps the standalone CLI over a fixed pile
+count and route list.  The search uses floats; returned plans are re-verified
+with exact rationals and priced by the production interpreter.  The bound is
+the weightedTelescope product form (Shufflemath/Perturbation.lean).  Paper
+proof + exact Python for the search, not Lean.
 
     python3 dev/human_shuffle_planner/damped_residual_plan.py --n 500
 """
@@ -22,64 +26,22 @@ sys.path[:0] = [str(ROOT)]
 
 from experiments.human_shuffle.actions import Action, interpret  # noqa: E402
 from experiments.human_shuffle.plancherel import (  # noqa: E402
-    RoutingBound, _final_stack_actions, _setup_cut_actions, balanced_sizes_p,
-    d, sqrt_up)
+    RoutingBound, _damped_search, _damped_tv_bound, _damped_weights,
+    _phase_error, _spread, _final_stack_actions, _setup_cut_actions,
+    balanced_sizes_p, d, sqrt_up,
+)
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 
-
-def phase_error(sizes, passes):
-    """TV error of riffling pile i passes[i] times (independent piles)."""
-    keep = F(1)
-    for s, r in zip(sizes, passes):
-        keep *= 1 - (d(s, r) if r else F(1))
-    return 1 - keep
-
-
-def spread(sizes, total):
-    """Split `total` passes as evenly as possible, larger piles first."""
-    q, extra = divmod(total, len(sizes))
-    out = [q] * len(sizes)
-    for i in sorted(range(len(sizes)), key=lambda i: -sizes[i])[:extra]:
-        out[i] += 1
-    return tuple(out)
-
-
-def weights(chain):
-    """chain[k] = c_k; weights for phases with R, R-1, ..., 0 routes to come."""
-    return [F(1) if k == 0 else min(F(1), 2 * chain[k - 1])
-            for k in range(len(chain) - 1, -1, -1)]
-
-
-def tv_bound(sizes, chain, phases):
-    return chain[-1] + sum(w * phase_error(sizes, ph)
-                           for w, ph in zip(weights(chain), phases))
+# Stable names kept for tests and notes: the library functions are the
+# single source of truth for the damped-residual arithmetic.
+phase_error = _phase_error
+spread = _spread
+weights = _damped_weights
+tv_bound = _damped_tv_bound
 
 
 def search(sizes, chain, eps, r_max=26):
-    """Fewest total passes with tv_bound <= eps (float DP, exact recheck)."""
-    if chain[-1] >= eps:
-        return None
-    p, t_max = len(sizes), len(sizes) * r_max
-    err = [float(phase_error(sizes, spread(sizes, t))) for t in range(t_max + 1)]
-    budget = float(eps - chain[-1]) * (1 - 1e-9)
-    dp, back = {0: 0.0}, []
-    for w in map(float, weights(chain)):
-        new, choice = {}, {}
-        for t, base in dp.items():
-            for extra, e in enumerate(err):
-                v = base + w * e
-                if v <= budget and v < new.get(t + extra, 9.0):
-                    new[t + extra], choice[t + extra] = v, extra
-        dp = new
-        back.append(choice)
-    if not dp:
-        return None
-    t, phases = min(dp), []
-    for choice in reversed(back):
-        phases.append(spread(sizes, choice[t]))
-        t -= choice[t]
-    phases = tuple(reversed(phases))
-    return phases if tv_bound(sizes, chain, phases) <= eps else None
+    return _damped_search(sizes, chain, eps, r_max)
 
 
 def best_plan(profile, n, p, eps, routes):

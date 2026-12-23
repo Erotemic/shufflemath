@@ -216,7 +216,10 @@ def apply_action(
                 cost += profile.cost("cut", s=size_i, k=at)
         for j in range(len(layout)):
             recv = [table[i][j] for i in range(len(table)) if table[i][j] > 0]
-            total = 0
+            # The first received chunk lands on the empty destination (no stack
+            # cost); every later chunk is stacked on the actual cumulative size
+            # of everything already placed, starting from recv[0].
+            total = recv[0]
             for c in recv[1:]:
                 cost += profile.cost("stack", s=total, t=c)
                 total += c

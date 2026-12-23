@@ -478,26 +478,156 @@ def best_plan(n, eps, profile, r_max=26, R_max=12):
     return best
 
 
+def _phase_error(sizes, passes):
+    """Exact TV error of riffling pile i passes[i] times, independent piles:
+    1 - prod_i (1 - d(s_i, r_i))."""
+    keep = F(1)
+    for s, r in zip(sizes, passes):
+        keep *= 1 - (d(s, r) if r else F(1))
+    return 1 - keep
+
+
+def _spread(sizes, total):
+    """Split `total` passes as evenly as possible, larger piles first."""
+    q, extra = divmod(total, len(sizes))
+    out = [q] * len(sizes)
+    for i in sorted(range(len(sizes)), key=lambda i: -sizes[i])[:extra]:
+        out[i] += 1
+    return tuple(out)
+
+
+def _damped_weights(chain):
+    """Per-phase weights, phases ordered by routes still to come:
+    w_0 = 1, w_k = min(1, 2 c_{k-1}) for k >= 1 (guide 2, section 2)."""
+    return [F(1) if k == 0 else min(F(1), 2 * chain[k - 1])
+            for k in range(len(chain) - 1, -1, -1)]
+
+
+def _damped_tv_bound(sizes, chain, phases):
+    """Damped-residual TV bound: c_R + sum_j w_j D_j.  This is exactly the
+    product-weighted telescope of the Lean theorem ``weightedTelescope``
+    (Shufflemath/Perturbation.lean); every step is exact rational."""
+    return chain[-1] + sum(w * _phase_error(sizes, ph)
+                           for w, ph in zip(_damped_weights(chain), phases))
+
+
+def _damped_search(sizes, chain, eps, r_max):
+    """Fewest total passes with _damped_tv_bound <= eps (float DP, exact
+    recheck).  Returns a tuple of per-phase pass vectors, or None."""
+    if chain[-1] >= eps:
+        return None
+    p, t_max = len(sizes), len(sizes) * r_max
+    err = [float(_phase_error(sizes, _spread(sizes, t)))
+           for t in range(t_max + 1)]
+    budget = float(eps - chain[-1]) * (1 - 1e-9)
+    dp, back = {0: 0.0}, []
+    for w in map(float, _damped_weights(chain)):
+        new, choice = {}, {}
+        for t, base in dp.items():
+            for extra, e in enumerate(err):
+                v = base + w * e
+                if v <= budget and v < new.get(t + extra, 9.0):
+                    new[t + extra], choice[t + extra] = v, extra
+        dp = new
+        back.append(choice)
+    if not dp:
+        return None
+    t, phases = min(dp), []
+    for choice in reversed(back):
+        phases.append(_spread(sizes, choice[t]))
+        t -= choice[t]
+    phases = tuple(reversed(phases))
+    return phases if _damped_tv_bound(sizes, chain, phases) <= eps else None
+
+
+def best_plan_damped(n, eps, profile, r_max=26, R_max=12):
+    """Cheapest certified row under the damped residual, or None.
+
+    Same search shape as `best_plan`, but the residual is
+        TV <= c_R + sum_j w_j D_j,   w_0 = 1,  w_k = min(1, 2 c_{k-1}),
+    so an error committed in an early riffle phase is damped by the later
+    ideal rounds instead of being charged in full (guide 2, section 2;
+    docs/planning/proof-strategies/2026-12-23-charged-cuts-and-damped-
+    residual.md).  Returns
+    (seconds, p, R, phases, chain_R, tv, actions): ``phases[j]`` is the
+    per-pile pass vector of riffle phase j and the phases are separated by
+    exactly R routes.  The bound is the weightedTelescope form, so the
+    Lean side needs no new theorem; the search certificate is paper +
+    exact Python.
+    """
+    cap = profile.max_riffle_cards
+    best = None
+    p0 = -(-n // cap)
+    for p in range(p0, p0 + 2):
+        if p > n:
+            continue          # balanced_sizes_p needs p <= n (e.g. cap = 1)
+        sizes = balanced_sizes_p(n, p)
+        if min(sizes) < 2:
+            continue          # every pile must be riffled (2 <= s <= cap)
+        rb = RoutingBound(sizes)
+        chain = [F(1)]
+        for R in range(1, R_max + 1):
+            chain.append(min(F(1), sqrt_up(rb.chi2(R)) / 2))
+            phases = _damped_search(sizes, chain, eps, r_max)
+            if phases is None:
+                continue
+            acts = list(_setup_cut_actions(sizes))
+            for j, ph in enumerate(phases):
+                if j:
+                    acts.append(Action("route_fixed", (rb.table,)))
+                acts += [Action("riffle", (i, r))
+                         for i, r in enumerate(ph) if r]
+            acts += _final_stack_actions(p)
+            try:
+                sec = interpret(profile, acts, n, model="ideal").total_seconds
+            except PlanError:
+                continue
+            tv = _damped_tv_bound(sizes, chain, phases)
+            row = (sec, p, R, phases, chain[-1], tv, tuple(acts))
+            if best is None or row[:6] < best[:6]:
+                best = row
+            if R > 1 and chain[-1] < eps / 1000:
+                break
+    return best
+
+
 def plan_plancherel_routing(
     profile: HumanProfile, n: int, eps: F, *,
     r_max: int = 26, R_max: int = 12,
 ) -> Optional[Tuple[F, F, Tuple[Action, ...], Tuple[str, ...]]]:
     """Planner candidate (cost, tv_upper, actions, notes) or None.
 
-    Ideal model only.  The TV bound is the Plancherel trace certificate
-    with the flat residual; status is *paper proof + exact Python
-    certificate*, Lean pending — NOT machine-checked, so the planner keeps
-    the overall status BOUNDED unless the lower bound catches up.
+    Ideal model only.  Two certified residual families compete and the
+    cheaper wins: the flat residual chain + (R+1) sum_i d(s_i, r_i)
+    (`best_plan`), and the damped residual c_R + sum_j w_j D_j
+    (`best_plan_damped`, the weightedTelescope product form).  Status is
+    *paper proof + exact Python certificate*, Lean pending — NOT
+    machine-checked, so the planner keeps the overall status BOUNDED
+    unless the lower bound catches up.
     """
-    row = best_plan(n, eps, profile, r_max=r_max, R_max=R_max)
-    if row is None:
+    flat = best_plan(n, eps, profile, r_max=r_max, R_max=R_max)
+    damped = best_plan_damped(n, eps, profile, r_max=r_max, R_max=R_max)
+    if flat is not None and (damped is None or (flat[0], flat[5]) <= (damped[0], damped[5])):
+        row, kind = flat, "flat"
+    elif damped is None:
         return None
-    sec, p, R, r_vec, chain, tv, acts = row
-    note = (f"Plancherel trace certificate: p={p} piles, R={R} routes, "
-            f"r={_fmt_r(r_vec)} passes/route; chain<={float(chain):.3e}, "
-            f"TV<={float(tv):.4e} <= eps; paper proof + exact Python "
-            f"checker (experiments/human_shuffle/plancherel.py), "
-            f"Lean pending — NOT machine-checked")
+    else:
+        row, kind = damped, "damped"
+    sec, p, R, mid, chain, tv, acts = row
+    if kind == "damped":
+        note = (f"Plancherel trace certificate (damped residual): p={p} piles, "
+                f"R={R} routes, passes/phase={[sum(x) for x in mid]}; "
+                f"chain<={float(chain):.3e}, TV<={float(tv):.4e} <= eps; "
+                f"bound is the weightedTelescope product form "
+                f"(Shufflemath/Perturbation.lean), search paper proof + "
+                f"exact Python (experiments/human_shuffle/plancherel.py), "
+                f"Lean certificate pending — NOT machine-checked")
+    else:
+        note = (f"Plancherel trace certificate: p={p} piles, R={R} routes, "
+                f"r={_fmt_r(mid)} passes/route; chain<={float(chain):.3e}, "
+                f"TV<={float(tv):.4e} <= eps; paper proof + exact Python "
+                f"checker (experiments/human_shuffle/plancherel.py), "
+                f"Lean pending — NOT machine-checked")
     return sec, tv, acts, (note,)
 
 

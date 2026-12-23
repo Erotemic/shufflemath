@@ -11,18 +11,18 @@
 >
 > | Headline (reference profile, ideal model) | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
-> | N=500, eps=1/1000 | 285 s | 5041 s | ~17.7x | BOUNDED; U = Plancherel trace certificate (p=10, 4 routes, mixed r=21-22 — 9 piles at 21, one at 22, 211 actions/route (addendum 18); **paper proof + exact Python, Lean pending**; planner legacy routing family still 230496 s); L = charged-cuts adjacency bound 285 s (9 cuts, 4042 pass gaps; **paper proof + exact Python, Lean pending**, addendum 39) — subsumes deck-support knapsack 228 s (per-card 330 s bound REFUTED 2026-12-22, addendum 16) |
-> | N=500, eps=1/100 | 264 s | 3528 s | ~13.4x | BOUNDED; U = Plancherel trace certificate (p=10, 3 routes, mixed r=17-18 (addendum 18); paper proof + exact Python, Lean pending; legacy family 190476 s); L = charged-cuts bound 264 s (support knapsack + 9 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) |
-> | N=200, eps=1/1000 | 102 s | 1188 s | ~11.6x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, mixed r=20-21 (addendum 18); paper proof + exact Python, Lean pending; legacy family 23564 s); L = charged-cuts adjacency bound 102 s (3 cuts, 1425 pass gaps; paper proof + exact Python, Lean pending, addendum 39) — subsumes dyadic-granularity 78 s and deck-support knapsack 75 s |
-> | N=200, eps=1/100 | 87 s | 984 s | ~11.3x | BOUNDED; U = Plancherel trace certificate (p=4, 3 routes, mixed r=16-17 (addendum 18); paper proof + exact Python, Lean pending; legacy family 18956 s); L = charged-cuts bound 87 s (support knapsack + 3 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) |
-> | N=1000, eps=1/1000 | 607 s | 24556 s | ~40.5x | BOUNDED; U = Plancherel trace certificate (p=20, 7 routes, r=23; **paper proof + exact Python, Lean pending**; hook-length dimension bound closes the guide §5.4 gap — tail ln d lifted from ~e^130 to ~e^598, ~70x below the legacy 1705276 s); L = charged-cuts adjacency bound 607 s (19 cuts, 8651 pass gaps; paper proof + exact Python, Lean pending, addendum 39) — subsumes deck-support knapsack 513 s (per-card 1260 s bound REFUTED 2026-12-22, addendum 16) |
-> | N=1000, eps=1/100 | 589 s | 19744 s | ~33.5x | BOUNDED; U = Plancherel trace certificate (p=20, 6 routes, mixed r=19-20 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound; legacy family 1417156 s); L = charged-cuts bound 589 s (support knapsack + 19 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) |
-> | N=99, eps=1/1000 | 43 s | 482 s | ~11.2x | BOUNDED; Lean-proved 148-riffle family protocol (four (19,18) phases + three size-25 block swaps on the (50,49) split), exact `rifflePassTV` telescope scalar kernel-certified (`deterministic99Family148_cost_and_tv`, 2026-12-19); planner family `plan_deterministic_exchange` returns 482 s; supersedes the 187-riffle 599 s protocol; L = charged-cuts adjacency bound 43 s (1 cut, 622 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
-> | N=99, eps=1/100 | 37 s | 296 s | ~8x | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,49), k=25, X=2, three (15,15) phases, exact TV 0.00987 <= 1/100; interpreter-priced 296 s; general Lean theorem pending; L = charged-cuts bound 37 s (support knapsack + 1 cut/stack; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=500, eps=1/1000 | 285 s | 4672 s | ~16.4x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=10, 4 routes, passes/phase [122,180,210,210,210]; bound = `weightedTelescope` product form, Shufflemath/Perturbation.lean; paper proof + exact Python, Lean pending — addendum 40; supersedes flat-residual 5041 s (addendum 18); planner legacy routing family still 230496 s); L = charged-cuts adjacency bound 285 s (9 cuts, 4042 pass gaps; **paper proof + exact Python, Lean pending**, addendum 39) — subsumes deck-support knapsack 228 s (per-card 330 s bound REFUTED 2026-12-22, addendum 16) |
+> | N=500, eps=1/100 | 264 s | 3435 s | ~13.0x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=10, 3 routes, passes/phase [140,180,173,180]; `weightedTelescope` form; paper proof + exact Python, Lean pending — addendum 40; supersedes flat-residual 3528 s (addendum 18); legacy family 190476 s); L = charged-cuts bound 264 s (support knapsack + 9 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=200, eps=1/1000 | 102 s | 1134 s | ~11.1x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=4, 3 routes, passes/phase [64,80,82,84]; `weightedTelescope` form; paper proof + exact Python, Lean pending — addendum 40; supersedes flat-residual 1188 s (addendum 18); legacy family 23564 s); L = charged-cuts adjacency bound 102 s (3 cuts, 1425 pass gaps; paper proof + exact Python, Lean pending, addendum 39) — subsumes dyadic-granularity 78 s and deck-support knapsack 75 s |
+> | N=200, eps=1/100 | 87 s | 927 s | ~10.7x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=4, 3 routes, passes/phase [48,64,64,65]; `weightedTelescope` form; paper proof + exact Python, Lean pending — addendum 40; supersedes flat-residual 984 s (addendum 18); legacy family 18956 s); L = charged-cuts bound 87 s (support knapsack + 3 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=1000, eps=1/1000 | 607 s | 24016 s | ~39.6x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=20, 7 routes, passes/phase [280,460,460,460,460,460,460,460]; `weightedTelescope` form; **paper proof + exact Python, Lean pending** — addendum 40; supersedes flat-residual 24556 s (addendum 18); hook-length dimension bound; legacy family 1705276 s); L = charged-cuts adjacency bound 607 s (19 cuts, 8651 pass gaps; paper proof + exact Python, Lean pending, addendum 39) — subsumes deck-support knapsack 513 s (per-card 1260 s bound REFUTED 2026-12-22, addendum 16) |
+> | N=1000, eps=1/100 | 589 s | 19738 s | ~33.5x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=20, 6 routes, passes/phase [380,380,394,400,400,380,380]; `weightedTelescope` form; paper proof + exact Python, Lean pending — addendum 40; supersedes flat-residual 19744 s (addendum 18); hook-length dimension bound; legacy family 1417156 s); L = charged-cuts bound 589 s (support knapsack + 19 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=99, eps=1/1000 | 43 s | 445 s | ~10.3x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=2, 3 routes, passes/phase [24,37,37,37]; `weightedTelescope` form; paper proof + exact Python, Lean pending — addendum 40; beats the deterministic-99 exchange family 482 s and the Lean-proved 148-riffle protocol cost; the exchange family itself remains Lean-certified (`deterministic99Family148_cost_and_tv`, 2026-12-19)); L = charged-cuts adjacency bound 43 s (1 cut, 622 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=99, eps=1/100 | 37 s | 296 s | ~8x | BOUNDED; general two-pile family (A3, 2026-12-21): split (50,49), k=25, X=2, three (15,15) phases, exact TV 0.00987 <= 1/100; interpreter-priced 296 s (damped Plancherel candidate 313 s does not beat it); general Lean theorem pending; L = charged-cuts bound 37 s (support knapsack + 1 cut/stack; paper proof + exact Python, Lean pending, addendum 39) |
 > | N=52, eps=1/100 | 22 s | 269 s | ~12.2x | BOUNDED; general two-pile family (A3, 2026-12-21): split (8,44), k=7, X=2, r=(11,16), exact TV 0.00908 <= 1/100; interpreter-priced 269 s (was 2656 s); general Lean theorem pending; L = charged-cuts adjacency bound 22 s (1 cut, 248 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
-> | N=52, eps=1/1000 | 22 s | 434 s | ~19.7x | BOUNDED; general two-pile family (A3, 2026-12-21): split (7,45), k=6, X=3, r=(14,19), exact TV 0.00092 <= 1/1000; interpreter-priced 434 s; general Lean theorem pending; L = charged-cuts adjacency bound 22 s (1 cut, 275 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
-> | N=100, eps=1/100 | 40 s | 305 s | ~7.6x | BOUNDED; L = charged-cuts adjacency bound 40 s (1 cut, 546 pass gaps; paper proof + exact Python, Lean pending, addendum 39; subsumes support knapsack 33 s; per-card bound 12 s REFUTED); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=2, r=(15,16), exact TV 0.00819 <= 1/100; interpreter-priced 305 s (was 3892 s at eps=1/1000); general Lean theorem pending |
-> | N=100, eps=1/1000 | 43 s | 482 s | ~11.2x | BOUNDED; L = charged-cuts adjacency bound 43 s (1 cut, 630 pass gaps; paper proof + exact Python, Lean pending, addendum 39; subsumes support knapsack 33 s; per-card bound 18 s REFUTED); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=3, r=(18,19), exact TV 0.000977 <= 1/1000; interpreter-priced 482 s (was 3892 s); general Lean theorem pending |
+> | N=52, eps=1/1000 | 22 s | 418 s | ~19.0x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=2, 3 routes, passes/phase [22,36,34,34]; `weightedTelescope` form; paper proof + exact Python, Lean pending — addendum 40; beats the two-pile family 434 s (A3, split (7,45), k=6, X=3)); L = charged-cuts adjacency bound 22 s (1 cut, 275 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=100, eps=1/100 | 40 s | 305 s | ~7.6x | BOUNDED; L = charged-cuts adjacency bound 40 s (1 cut, 546 pass gaps; paper proof + exact Python, Lean pending, addendum 39; subsumes support knapsack 33 s; per-card bound 12 s REFUTED); general two-pile family (A3, 2026-12-21): split (50,50), k=25, X=2, r=(15,16), exact TV 0.00819 <= 1/100; interpreter-priced 305 s (was 3892 s at eps=1/1000; damped Plancherel candidate 307 s does not beat it); general Lean theorem pending |
+> | N=100, eps=1/1000 | 43 s | 442 s | ~10.3x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=2, 3 routes, passes/phase [22,38,36,38]; `weightedTelescope` form; paper proof + exact Python, Lean pending — addendum 40; beats the two-pile family 482 s (A3, split (50,50), k=25, X=3)); L = charged-cuts adjacency bound 43 s (1 cut, 630 pass gaps; paper proof + exact Python, Lean pending, addendum 39; subsumes support knapsack 33 s; per-card bound 18 s REFUTED) |
 > | N=6, eps=1/100 | 9 s | 24 s | ~2.7x | BOUNDED (exact oracle not completed) |
 > | N<=4 | — | — | 1 | OPTIMAL |
 >
@@ -30,8 +30,8 @@
 >
 > | Instance | Certified L | Certified U | U/L | Status |
 > |---|---|---|---|---|
-> | N=503 cap=47, eps=1/100 | 492.9 s | 7305.2 s | ~14.8x | BOUNDED; U = Plancherel trace certificate (p=11, 3 routes, mixed r=19-20 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→3, legacy family 425616.48 s); L = charged-cuts bound 492.9 s (support knapsack + 10 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) — subsumes deck-support knapsack 921/2 s (per-card 6713/10 s bound REFUTED 2026-12-22, addendum 16) |
-> | N=503 cap=47, eps=1/1000 | 535.9 s | 10231.7 s | ~19.1x | BOUNDED; U = Plancherel trace certificate (p=11, 4 routes, mixed r=22-23 (addendum 18); paper proof + exact Python, Lean pending; hook-length dimension bound cuts routes 5→4, legacy family 514248.813 s); L = charged-cuts adjacency bound 535.9 s (10 cuts, 4056 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
+> | N=503 cap=47, eps=1/100 | 492.9 s | 7327.22 s | ~14.9x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=11, 3 routes, passes/phase [216,217,209,209]; `weightedTelescope` form; paper proof + exact Python, Lean pending — addendum 40; priced with the FIXED route stack costs (guide 2 §3: first chunk lands on the empty destination, later chunks stack on the cumulative size), which corrects the underpriced addendum-18 7305.2 s; hook-length dimension bound cuts routes 5→3, legacy family 425616.48 s); L = charged-cuts bound 492.9 s (support knapsack + 10 cuts/stacks; paper proof + exact Python, Lean pending, addendum 39) — subsumes deck-support knapsack 921/2 s (per-card 6713/10 s bound REFUTED 2026-12-22, addendum 16) |
+> | N=503 cap=47, eps=1/1000 | 535.9 s | 9878.27 s | ~18.4x | BOUNDED; U = Plancherel trace certificate, **damped residual** (p=11, 4 routes, passes/phase [176,247,242,250,250]; `weightedTelescope` form; paper proof + exact Python, Lean pending — addendum 40; FIXED route stack pricing; beats flat-residual 10231.7 s (addendum 18) even after the pricing correction; hook-length dimension bound cuts routes 5→4, legacy family 514248.813 s); L = charged-cuts adjacency bound 535.9 s (10 cuts, 4056 pass gaps; paper proof + exact Python, Lean pending, addendum 39) |
 
 Goal: `docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md`
 (scaffold: `docs/planning/proof-strategies/2026-12-15-human-time-planner.md`).
@@ -5549,4 +5549,98 @@ endpoint), as a new `module`-shaped file building quiet under
 §3), damped residual in the planner (guide 2 §2; Lean side = existing
 `weightedTelescope` in `Shufflemath/Perturbation.lean`, do not re-prove),
 then item E (two-pile family theorem, Lean trace certificate).
+**NOT COMPLETE.**
+
+## Addendum 40 — 2026-12-23: item D LANDED — damped residual wired into the planner (guide 2 §2) + route stack-pricing fix (guide 2 §3); U moves at 10 of 14 headline rows
+
+### What changed
+
+1. **Route stack-pricing bug FIXED** (`experiments/human_shuffle/actions.py`,
+   guide 2 §3): `apply_action` for route/route_fixed priced destination stacks
+   with `total = 0` before looping `recv[1:]`, so the first received chunk was
+   stacked as if onto an empty destination and every later chunk onto a
+   too-small cumulative size. Correct: the first chunk lands on the empty
+   destination for free; later chunks stack on the actual cumulative size,
+   starting from `recv[0]`. Constant-price profiles (reference, slow_*) are
+   unaffected; `size_dependent_example` was undercharged ~9.2 s/route at
+   N=503 (~28 s for 3 routes, ~37 s for 4). Source-cut pricing was already
+   correct and is unchanged. All routing/planner tests pass with the fix.
+
+2. **Damped residual wired into the planner library**
+   (`experiments/human_shuffle/plancherel.py`, guide 2 §2): new
+   `_phase_error` / `_spread` / `_damped_weights` / `_damped_tv_bound` /
+   `_damped_search` and `best_plan_damped(n, eps, profile)`. With `c_k` the
+   ideal k-route chain bound (`c_0 = 1`, `c_k = min(1, sqrt_up(chi2(k))/2)`)
+   and `D_j = 1 - prod_i (1 - d(s_i, r_ij))` the TV error of riffle phase j,
+   a phase with `k` routes still to come contributes `w_k D_j` with
+   `w_0 = 1`, `w_k = min(1, 2 c_{k-1})` — early riffle error is damped by the
+   later ideal rounds instead of charged in full. Per-phase pass vectors come
+   from a float DP with exact rational re-verification (`_damped_search`),
+   and plans are priced through the production `interpret`.
+   `plan_plancherel_routing` now computes BOTH the flat-residual plan
+   (`best_plan`) and the damped plan (`best_plan_damped`) and returns the
+   cheaper. **Lean side: the bound is exactly the product-weighted telescope
+   of the existing theorem `weightedTelescope`
+   (`Shufflemath/Perturbation.lean`, lines 398ff) — per the operator, NOT
+   re-proved.** The search certificate remains paper + exact Python.
+   `dev/human_shuffle_planner/damped_residual_plan.py` now re-exports the
+   library core (stable names `phase_error`/`spread`/`weights`/`tv_bound`/
+   `search`/`best_plan` kept for tests); its CLI still reproduces the guide's
+   table exactly (N=500 U=3435 R=3 [140,180,173,180]; U=4672 R=4
+   [122,180,210,210,210]).
+
+3. **Evidence**: `./dev/verify_next_phase.sh` exit 0 (all test files pass);
+   `tests/test_charged_cuts_and_damped_residual.py` 28 passed (includes the
+   exact-rational damped-bound brute force on a 5-card deck and the N=200
+   improvement 1188→1134); deterministic99 + two-pile 21 passed + 5 subtests
+   (merge pin N=99 eps=1/100 316→313 updated: flat→damped with other
+   families stubbed); planner + Plancherel bound 43 passed; bounds 33
+   passed; `dev/human_shuffle_planner/check_reference.py` all controls PASS.
+   Flat-vs-damped at every headline instance (fixed pricing): damped ≤ flat
+   everywhere — N=500 3528→3435 / 5041→4672; N=1000 19744→19738 /
+   24556→24016; N=200 984→927 / 1188→1134; N=100 307→307 / 484→442;
+   N=99 316→313 / 484→445; N=52 307→301 / 460→418.
+
+### New certified intervals (L from addendum 39, U = merged planner)
+
+| Instance | New [L, U] | U/L | moved? |
+|---|---|---|---|
+| N=500 ε=1/1000 | [285, 4672] | ~16.4x | U 5041→4672 |
+| N=500 ε=1/100 | [264, 3435] | ~13.0x | U 3528→3435 |
+| N=1000 ε=1/1000 | [607, 24016] | ~39.6x | U 24556→24016 |
+| N=1000 ε=1/100 | [589, 19738] | ~33.5x | U 19744→19738 |
+| N=503 cap47 ε=1/1000 | [535.9, 9878.27] | ~18.4x | U 10231.7→9878.27 (pricing fix included) |
+| N=503 cap47 ε=1/100 | [492.9, 7327.22] | ~14.9x | U 7305.2→7327.22 (pricing fix raises the old underpriced plan; damped plan is the new incumbent) |
+| N=200 ε=1/1000 | [102, 1134] | ~11.1x | U 1188→1134 |
+| N=200 ε=1/100 | [87, 927] | ~10.7x | U 984→927 |
+| N=100 ε=1/1000 | [43, 442] | ~10.3x | U 482→442 (damped Plancherel now beats two-pile family) |
+| N=100 ε=1/100 | [40, 305] | ~7.6x | unchanged (two-pile 305 still wins over damped 307) |
+| N=99 ε=1/1000 | [43, 445] | ~10.3x | U 482→445 (damped beats exchange family) |
+| N=99 ε=1/100 | [37, 296] | ~8x | unchanged (two-pile 296 still wins over damped 313) |
+| N=52 ε=1/1000 | [22, 418] | ~19.0x | U 434→418 (damped beats two-pile family) |
+| N=52 ε=1/100 | [22, 269] | ~12.2x | unchanged (two-pile 269 still wins over damped 301) |
+| N=6 | [9, 24] / [9, 33] | — | unchanged |
+| N≤4 | OPTIMAL | 1 | unchanged |
+
+The N=503 ε=1/100 U **increase** (7305.2→7327.22) is a correction, not a
+regression: the old value underpriced route stacks (bug 1). With correct
+pricing the damped plan is the incumbent.
+
+### Lean status
+
+- Item C: E1 column-count theorem `card_colEvent` landed (3e93378,
+  `(univ.filter (colEvent s w g')).card = 2^(s-1) + 1`). E2 (row count,
+  non-local three-case via the pivot identity `sum_j C(j,a)C(n-j,b) =
+  C(n+1,a+b+1)`, not in Mathlib) then `gapKernelA` + `A = a*M`
+  doublyStochastic over Rat, Jensen/product, potential, knapsack assembly.
+- Item D: no new Lean theorem required — the damped bound is
+  `weightedTelescope` (existing, Perturbation.lean). The Lean trace
+  certificate for the planner family remains part of item E.
+
+### Next step
+
+Resume item C's Lean proof: E2 row count (pivot identity from scratch, then
+the three-case emission count per `dev/human_shuffle_planner/
+plancherel_b2_lower_bound.py`), then the kernel/potential/knapsack modules.
+Then item E: two-pile family theorem + Lean trace certificate.
 **NOT COMPLETE.**
