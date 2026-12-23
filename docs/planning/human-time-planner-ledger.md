@@ -4227,3 +4227,87 @@ Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
 L side the main gap; B2 still blocked on rigorous cut/route charging.
 Next step: increment 2 — general telescope assembly on
 `exchangeChainTV` + per-headline exports.
+
+## 2026-12-23 (addendum 23) — Lean increment 2, A3 increment 2a LANDED (`TwoPileExchangeBridge.lean`): the array-engine TV **is** the `Dist`-level TV — the macro bridge to the G2 machinery, machine-checked
+
+New module `Shufflemath/FiniteDeck/TwoPileExchangeBridge.lean`
+(namespace `Shufflemath.FiniteDeck`), registered in the aggregator and in
+`dev/verify_next_phase.sh`.  This closes the addendum-22 deferral "target is
+a distribution + bridge" and connects increment 1's `native_decide`-able
+array engine to the general Bernoulli–Laplace (G2) machinery: the main
+theorem
+
+- **`exchangeChainTV_eq_tv_run`**: `exchangeChainTV n m k X =
+  Dist.tv (FiniteKernel.run (blExchangeKernel (exchangeAdm n m k …)) X
+  (pointMass (segState n m …))) (blStationaryDist (exchangeAdm n m k …))`
+  for `0 < m < n`, `0 < k ≤ min m (n−m)`.
+
+  G2.13 `two_physical_perfect_exchanges_uniform_deck`
+  (BLDisintegration.lean:179) has exactly this RHS at `p = exchangeAdm`,
+  `x0 = segState`, so the bridge is the missing link between the exchange
+  chain and the uniform-deck disintegration route.
+
+**Ingredients (all proved, no `native_decide`):**
+
+- `exchangeAdm n m k hm hmn hk0 hk : ExchangeAdmissible` (N=n, m=m, r=m) +
+  rfl projections; `segState` (all-`m`-special segregated macrostate);
+  `blStateOf` (feasible `ExchangeState m` → `BLState n m m`, feasibility
+  `m − x ≤ n − m` is exactly the lower window bound once `blLo`/`blHi`
+  unfold).
+- Pointwise identities, all `rfl` (definitional):
+  `transitionWeight_gen_eq_3arg`, `blStationary_eq_exchangeTarget`,
+  `exchangeMatrix_eq_mass_kernel` (kernel entry = `Dist.mass` of the
+  `blExchangeKernel` entry).
+- Window closure: `transitionNumerator_below_window` and
+  `exchangeMatrix_below_window` — `m − y > n − m` forces
+  `C(n−m, m−y) = 0` (`Nat.choose_eq_zero_of_lt` + omega).
+- Arrayification compatibility: `exchangeArrayGet_ofFn`,
+  `exchangeTable_getElem`, and the pos/zero split step lemmas
+  `stepExchangeArray_mass_pos` / `_zero` (one array step = one
+  `FiniteKernel.apply` mass on the window, `0` outside, via
+  `sum_subset` + `sum_bij` with `blStateOf`), generalized by
+  `runExchangeArray_mass_rep` (induction over `X`, conjunction of the
+  window and outside-window statements, matching `run`'s recursion), with
+  `exchangeInitialArray_mass_pos` / `_zero` and hence
+  `exchangeRun_mass_pos` / `_zero`.
+- TV transport: the `X`-step sum localizes to the feasible window on both
+  sides (`sum_subset` + `sum_bij` over the window), giving the bridge; the
+  final alpha-equivalence (`BLState n m m` vs the elaborated kernel state
+  space) closes by `rfl`.
+- `exchangeTarget_sum` (`m ≤ n`): the hypergeometric target sums to `1` —
+  deferred increment-1 item, via `nat_vandermonde` + `sum_bij` reindex +
+  `sum_div` + `div_self`.
+- Instance export `tv_run_blExchangeKernel_99_50_25_3_eq_q3`: at the
+  N=99 headline the `Dist`-level three-exchange TV from segregation equals
+  the pinned literal `q3` (bridge + increment-1 `native_decide`).
+
+**Build notes (reusable):**
+
+- **`rw`/`simp` pattern matching fails on projection-typed arguments**:
+  `blExchangeKernel p` expects `BLState p.N p.m p.r`, but an argument
+  elaborated at `BLState n m m` leaves unreduced projections
+  `(exchangeAdm …).N` that the rw matcher will not see through.  The
+  identities are still *definitional* (`mass ∘ ofFun` is `rfl`), so use
+  **`rfl`, not `rw`**, for mass→scalar chains.
+- **omega atomizes projections of anonymous constructors**
+  (`(⟨z.val, ⋯⟩).val` becomes an opaque atom it cannot connect to
+  `z.val`): hoist the omega proof into a `have` about `z.val` directly;
+  the elaborator's defeq check at default transparency does iota-reduce
+  the projection when the finished proof term is passed.
+- `x ∉ univ.filter p` → `¬ p x` via
+  `Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfeas⟩` (the `intro x _ hinf`
+  hypothesis is not directly the negation).
+- `((T[x]!)[y]!)` must be parenthesized — `![` is vector notation and
+  swallows the first `[`.
+- `simp only` cannot see through `blLo`/`blHi`; unfold
+  (`simp only [blLo, blHi]`) before omega.
+- A multi-rewrite `rw [hL, hR]` can leave an alpha-equivalent goal that
+  its trailing `rfl` does not close (different but defeq binder types);
+  add an explicit `rfl`.
+
+Intervals unchanged: N=500 ε=1/1000 **[228, 5041] ≈ 22.1x**, ε=1/100
+[228, 3528]; N=1000 ε=1/1000 [513, 24556] ≈ 47.9x.  **NOT COMPLETE** —
+L side the main gap; B2 still blocked on rigorous cut/route charging.
+Next step: increment 2b — general family telescope (swapLawGen +
+membership effect, absorption chain, ideal-leg identities) on the bridged
+`exchangeChainTV`, then 2c per-headline exports (N=52/99/100).
