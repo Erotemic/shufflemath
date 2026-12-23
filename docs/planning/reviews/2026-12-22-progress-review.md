@@ -99,6 +99,9 @@ With U fixed, L becomes the main gap: 5176/228 is about 23x.
   estimate with cuts does not beat 228 s by itself. Treat this as an ingredient
   to combine with the support knapsack, not a ready bound.
 - Test any new bound against the 50-action N=500 plan before formalizing it.
+  (Correction, 2026-12-23: that plan has 50 riffle actions but 1100 **passes**.
+  It does not contradict the 86-pass figure. Cuts can be charged; see the
+  [2026-12-23 review](2026-12-23-progress-review.md).)
   That check would have caught section 1 at once.
 
 ## Prioritized next steps

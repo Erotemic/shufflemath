@@ -115,7 +115,7 @@ accompanies it:
 
 - Current status, numbers and gaps: [`docs/planning/human-time-planner-ledger.md`](planning/human-time-planner-ledger.md)
 - Latest independent review and prioritized next steps (newest file in
-  `docs/planning/reviews/` wins): [`2026-12-22-progress-review.md`](planning/reviews/2026-12-22-progress-review.md)
+  `docs/planning/reviews/` wins): [`2026-12-23-progress-review.md`](planning/reviews/2026-12-23-progress-review.md)
   (follows the [2026-12-18 acceptance audit](planning/reviews/2026-12-18-acceptance-audit.md))
 - Mathematical scaffold: [`docs/planning/proof-strategies/2026-12-15-human-time-planner.md`](planning/proof-strategies/2026-12-15-human-time-planner.md)
 - Original problem statement: [`docs/problem.md`](problem.md)

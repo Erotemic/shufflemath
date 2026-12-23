@@ -29,7 +29,7 @@ handoff in the repo. Hard rules:
   raise it with the operator.
 - Current status and gaps: `docs/planning/human-time-planner-ledger.md`.
   Latest independent review and prioritized next steps:
-  `docs/planning/reviews/2026-12-22-progress-review.md` (newest review wins).
+  `docs/planning/reviews/2026-12-23-progress-review.md` (newest review wins).
 
 ## What this is
 
