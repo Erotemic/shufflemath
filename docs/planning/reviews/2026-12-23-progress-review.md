@@ -43,6 +43,9 @@ theorem from this list, return to the top of it.
 
 ## Where the work could be more elegant
 
+Measured speedups, working code and a compiled general lemma:
+[`2026-12-23-simpler-and-faster-proofs.md`](../proof-strategies/2026-12-23-simpler-and-faster-proofs.md).
+
 The proofs are careful but each one is built for its instance. The habit to
 change: **before proving a lemma about a protocol, ask what property of a kernel
 it uses, and search for that.** Three cases:
