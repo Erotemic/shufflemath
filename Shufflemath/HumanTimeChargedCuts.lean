@@ -249,4 +249,176 @@ lemma lCount_eq_cut_sub_one_imp (w : Fin s → Bool) {i : Fin s} (hw : w i = fal
       _ ≤ B.card := card_le_card hsub
   omega
 
+/-- Every Bool equals `b` or its negation. -/
+lemma eq_or_eq_not (a b : Bool) : a = b ∨ a = !b := by
+  cases ha : a <;> cases hb : b <;> simp
+
+/-- Negation of a whole word is an involution of `Fin s → Bool`. -/
+def boolNotEquiv (s : Nat) : (Fin s → Bool) ≃ (Fin s → Bool) where
+  toFun w := fun i => ! w i
+  invFun w := fun i => ! w i
+  left_inv := by
+    intro w
+    funext k
+    simp
+  right_inv := by
+    intro w
+    funext k
+    simp
+
+/-- Flipping one coordinate of a word is an involution; used to move between
+the `w i = b ∧ w j = b` and `w i = b ∧ w j = !b` fibers. -/
+def flipAt (s : Nat) (j : Fin s) : (Fin s → Bool) ≃ (Fin s → Bool) where
+  toFun w := fun k => if k = j then ! w j else w k
+  invFun w := fun k => if k = j then ! w j else w k
+  left_inv := by
+    intro w
+    funext k
+    by_cases h : k = j
+    · subst h
+      simp
+    · simp [h]
+  right_inv := by
+    intro w
+    funext k
+    by_cases h : k = j
+    · subst h
+      simp
+    · simp [h]
+
+@[simp] lemma flipAt_apply (s : Nat) (j : Fin s) (w : Fin s → Bool) (k : Fin s) :
+    flipAt s j w k = if k = j then ! w j else w k := rfl
+
+lemma flipAt_same (s : Nat) (j : Fin s) (w : Fin s → Bool) : flipAt s j w j = ! w j := by
+  simp [flipAt_apply]
+
+lemma flipAt_noteq (s : Nat) (j : Fin s) (w : Fin s → Bool) {k : Fin s} (h : k ≠ j) :
+    flipAt s j w k = w k := by
+  simp [flipAt_apply, h]
+
+/-- One fixed coordinate leaves half of all words: `2^(s-1)`. -/
+lemma card_bool_one_fixed (i : Fin s) (b : Bool) (hs : 1 ≤ s) :
+    (univ.filter (fun w : Fin s → Bool => w i = b)).card = 2 ^ (s - 1) := by
+  -- partition by the value of `w i`
+  have hunion : (univ.filter (fun w : Fin s → Bool => w i = true)) ∪
+      (univ.filter (fun w : Fin s → Bool => w i = false)) = univ := by
+    ext w
+    simp only [mem_union, mem_filter, mem_univ, true_and]
+    constructor
+    · intro _; trivial
+    · intro _
+      rcases eq_or_eq_not (w i) true with h | h
+      · exact Or.inl h
+      · exact Or.inr h
+  have hdisj : Disjoint (univ.filter (fun w : Fin s → Bool => w i = true))
+      (univ.filter (fun w : Fin s → Bool => w i = false)) := by
+    rw [disjoint_left]; intro w hw hwn
+    simp only [mem_filter, mem_univ, true_and] at hw hwn
+    simp_all
+  have hpart : (univ.filter (fun w : Fin s → Bool => w i = true)).card +
+      (univ.filter (fun w : Fin s → Bool => w i = false)).card = 2 ^ s := by
+    have h1 := card_union_of_disjoint hdisj
+    rw [hunion, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_bool] at h1
+    omega
+  -- negation swaps the two fibers
+  have hne : (univ.filter (fun w : Fin s → Bool => w i = true)).card =
+      (univ.filter (fun w : Fin s → Bool => w i = false)).card := by
+    have himage : (univ.filter (fun w : Fin s → Bool => w i = true)).image
+        (boolNotEquiv s) = univ.filter (fun w : Fin s → Bool => w i = false) := by
+      ext v
+      simp only [mem_image, mem_filter, mem_univ, true_and]
+      constructor
+      · rintro ⟨w, hw, hv⟩
+        have hvi : v i = ! w i := by rw [hv.symm]; simp [boolNotEquiv]
+        rw [hw] at hvi
+        simp at hvi
+        exact hvi
+      · intro hv
+        refine ⟨boolNotEquiv s v, ?_, ?_⟩
+        · show (boolNotEquiv s v) i = true
+          simp [boolNotEquiv, hv]
+        · exact (boolNotEquiv s).left_inv v
+    have h1 := (Finset.card_image_of_injective _ (boolNotEquiv s).injective :
+      ((univ.filter (fun w : Fin s → Bool => w i = true)).image (boolNotEquiv s)).card =
+        (univ.filter (fun w : Fin s → Bool => w i = true)).card)
+    rw [himage] at h1
+    exact h1.symm
+  -- 2 * card(true-fiber) = 2^s = 2 * 2^(s-1)
+  have hpow : 2 ^ s = 2 * 2 ^ (s - 1) := by
+    have h1 : s - 1 + 1 = s := by omega
+    calc 2 ^ s = 2 ^ (s - 1 + 1) := by rw [h1]
+      _ = 2 * 2 ^ (s - 1) := by rw [Nat.pow_succ]; exact Nat.mul_comm _ _
+  cases b with
+  | true => omega
+  | false => omega
+
+/-- Two fixed coordinates (both equal to `b`, positions distinct) leave a
+quarter of all words: `2^(s-2)`. -/
+lemma card_bool_two_fixed_same (i j : Fin s) (hij : i ≠ j) (b : Bool) (hs : 2 ≤ s) :
+    (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = b)).card = 2 ^ (s - 2) := by
+  -- X = card{i=b, j=b}, Y = card{i=b, j=!b}; X = Y via flipAt s j, X + Y = 2^(s-1)
+  have hXY : (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = b)).card =
+      (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = !b)).card := by
+    have himage : (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = !b)).image
+        (flipAt s j) = univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = b) := by
+      ext v
+      simp only [mem_image, mem_filter, mem_univ, true_and]
+      constructor
+      · rintro ⟨w, hw, hv⟩
+        rcases hw with ⟨hwi, hwj⟩
+        have hvi : v i = w i := by rw [← hv]; exact flipAt_noteq s j w hij
+        have hvj : v j = ! w j := by rw [← hv]; exact flipAt_same s j w
+        constructor
+        · rw [hvi, hwi]
+        · rw [hvj, hwj]; simp
+      · intro hv
+        use flipAt s j v
+        constructor
+        · constructor
+          · rw [flipAt_noteq s j v hij, hv.1]
+          · rw [flipAt_same s j v, hv.2]
+        · exact (flipAt s j).left_inv v
+    have h1 := (Finset.card_image_of_injective _ (flipAt s j).injective :
+      ((univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = !b)).image (flipAt s j)).card =
+        (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = !b)).card)
+    rw [himage] at h1
+    exact h1
+  have hunion : (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = b)) ∪
+      (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = !b)) =
+      univ.filter (fun w : Fin s → Bool => w i = b) := by
+    ext w
+    simp only [mem_union, mem_filter, mem_univ, true_and]
+    constructor
+    · intro h
+      cases h with
+      | inl h => exact h.1
+      | inr h => exact h.1
+    · intro h1
+      rcases eq_or_eq_not (w j) b with hj | hj
+      · exact Or.inl ⟨h1, hj⟩
+      · exact Or.inr ⟨h1, hj⟩
+  have hdisj : Disjoint (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = b))
+      (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = !b)) := by
+    rw [disjoint_left]; intro w hw hwn
+    simp only [mem_filter, mem_univ, true_and] at hw hwn
+    rcases hw with ⟨-, hwb⟩; rcases hwn with ⟨-, hwjb⟩
+    have hcon : b = !b := hwb.symm.trans hwjb
+    cases b with
+    | false => exact absurd hcon (by decide)
+    | true => exact absurd hcon (by decide)
+  have hpart : (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = b)).card +
+      (univ.filter (fun w : Fin s → Bool => w i = b ∧ w j = !b)).card =
+      2 ^ (s - 1) := by
+    have h1 := card_union_of_disjoint hdisj
+    rw [hunion] at h1
+    have h3 : (univ.filter (fun w : Fin s → Bool => w i = b)).card = 2 ^ (s - 1) :=
+      card_bool_one_fixed s i b (by omega)
+    omega
+  -- X = Y and X + Y = 2^(s-1) = 2 * 2^(s-2) forces X = 2^(s-2)
+  have hpow : 2 ^ (s - 1) = 2 * 2 ^ (s - 2) := by
+    have h1 : s - 2 + 1 = s - 1 := by omega
+    calc 2 ^ (s - 1) = 2 ^ (s - 2 + 1) := by rw [h1]
+      _ = 2 * 2 ^ (s - 2) := by rw [Nat.pow_succ]; exact Nat.mul_comm _ _
+  omega
+
 end Shufflemath.HumanTime
