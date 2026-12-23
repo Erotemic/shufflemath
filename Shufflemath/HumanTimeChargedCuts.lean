@@ -745,4 +745,208 @@ lemma choose_pivot_sum (a b n : Nat) :
         exact (choose_succ_succ' (m + 1) (a + c + 1)).symm
   exact key n b
 
+/-! ### Row count: the non-local three-case survival characterization
+
+The **row sum** (fixed input gap `g`) counts the words for which cards `g` and
+`g+1` are dealt to consecutive output positions *in order*.  Unlike the column
+count, the event is **non-local**: it depends on how the L/R symbols are
+arranged around the witnessing output gap pair.  This increment characterizes
+it as a three-case trichotomy:
+
+* `FF` — an L-symbol pair at output positions `k`, `k+1` with exactly `g`
+  L-symbols strictly before `k`: both cards are dealt from the left pile;
+* **boundary** — `w = specWord (gapI g)`, so `cutOf w = g+1`: card `g` is the
+  last left-pile card and card `g+1` the first right-pile card;
+* `TT` — an R-symbol pair at output positions `k`, `k+1` with
+  `cutOf w + rCount w k = g`: both cards are dealt from the right pile.
+
+The `FT` pair is impossible (`lCount ≤ cutOf ≤ g` blocks the required
+`lCount = g+1`), and the `TF` pair forces the boundary word: `lCount i = g`
+with `w i = false` and `cutOf + rCount i = g+1` pins `i = g`, `cutOf = g+1`,
+all positions `≤ g` are L-symbols and all positions `> g` are R-symbols. -/
+
+/-- Charged-cuts **survival event** for input gap `g`: cards `g` and `g+1`
+are dealt to consecutive output positions in order. -/
+def rowEvent (w : Fin s → Bool) (g : Fin (s - 1)) : Prop :=
+  ∃ k : Fin (s - 1),
+    (wordDestFn s w (gapI s k)).val = (g : Nat) ∧
+    (wordDestFn s w (gapJ s k)).val = (g : Nat) + 1
+
+instance instDecidableRowEvent (w : Fin s → Bool) (g : Fin (s - 1)) :
+    Decidable (rowEvent s w g) := by
+  show Decidable (∃ k : Fin (s - 1),
+    (wordDestFn s w (gapI s k)).val = (g : Nat) ∧
+    (wordDestFn s w (gapJ s k)).val = (g : Nat) + 1)
+  infer_instance
+
+/-- L-symbols and R-symbols strictly before a position partition the prefix:
+their counts sum to the position value. -/
+lemma lCount_add_rCount (w : Fin s → Bool) (i : Fin s) :
+    lCount s w i + rCount s w i = (i : Nat) := by
+  have hunion : (univ.filter (fun k : Fin s => ¬ w k = true ∧ (k : Nat) < (i : Nat))) ∪
+      (univ.filter (fun k : Fin s => w k = true ∧ (k : Nat) < (i : Nat))) =
+      Finset.Iio i := by
+    ext k
+    simp only [mem_union, mem_filter, mem_univ, true_and, mem_Iio, Fin.lt_def]
+    constructor
+    · rintro (⟨-, h2⟩ | ⟨-, h2⟩)
+      · exact h2
+      · exact h2
+    · intro h2
+      by_cases hw : w k = true
+      · exact Or.inr ⟨hw, h2⟩
+      · exact Or.inl ⟨hw, h2⟩
+  have hdisj : Disjoint
+      (univ.filter (fun k : Fin s => ¬ w k = true ∧ (k : Nat) < (i : Nat)))
+      (univ.filter (fun k : Fin s => w k = true ∧ (k : Nat) < (i : Nat))) := by
+    rw [disjoint_left]
+    intro k hk1 hk2
+    simp only [mem_filter, mem_univ, true_and] at hk1 hk2
+    exact hk1.1 hk2.1
+  calc lCount s w i + rCount s w i
+      = (univ.filter (fun k : Fin s => ¬ w k = true ∧ (k : Nat) < (i : Nat))).card +
+          (univ.filter (fun k : Fin s => w k = true ∧ (k : Nat) < (i : Nat))).card := rfl
+    _ = (Finset.Iio i).card := by rw [← card_union_of_disjoint hdisj, hunion]
+    _ = (i : Nat) := Fin.card_Iio i
+
+/-- The count of L-symbols strictly before a position is at most the position
+value. -/
+lemma lCount_le_val (w : Fin s → Bool) (i : Fin s) : lCount s w i ≤ (i : Nat) := by
+  have h := lCount_add_rCount s w i
+  have hr : 0 ≤ rCount s w i := Nat.zero_le _
+  omega
+
+/-- If `lCount s w i` equals the position value, every position strictly
+before `i` is an L-symbol. -/
+lemma lCount_eq_val_imp (w : Fin s → Bool) {i : Fin s} (hl : lCount s w i = (i : Nat)) :
+    ∀ k : Fin s, (k : Nat) < (i : Nat) → w k = false := by
+  intro k hk
+  by_contra hwk
+  have hwk' : w k = true := by
+    cases h : w k <;> simp_all
+  have hsub : (univ.filter (fun m : Fin s => ¬ w m = true ∧ (m : Nat) < (i : Nat))) ∪ {k}
+      ⊆ Finset.Iio i := by
+    intro m hm
+    simp only [mem_union, mem_singleton, mem_filter, mem_univ, true_and, mem_Iio, Fin.lt_def] at hm ⊢
+    rcases hm with (⟨-, hm2⟩ | hmk)
+    · exact hm2
+    · subst hmk
+      exact hk
+  have hdisj : Disjoint
+      (univ.filter (fun m : Fin s => ¬ w m = true ∧ (m : Nat) < (i : Nat))) ({k} : Finset (Fin s)) := by
+    rw [disjoint_left]
+    intro m hm hmk
+    simp only [mem_singleton] at hmk
+    subst hmk
+    simp only [mem_filter, mem_univ, true_and] at hm
+    exact hm.1 hwk'
+  have hle : lCount s w i + 1 ≤ (i : Nat) := by
+    calc lCount s w i + 1
+        = (univ.filter (fun m : Fin s => ¬ w m = true ∧ (m : Nat) < (i : Nat))).card +
+            ({k} : Finset (Fin s)).card := by simp only [lCount, card_singleton]
+      _ = (univ.filter (fun m : Fin s => ¬ w m = true ∧ (m : Nat) < (i : Nat)) ∪ {k}).card :=
+            (card_union_of_disjoint hdisj).symm
+      _ ≤ (Finset.Iio i).card := card_le_card hsub
+      _ = (i : Nat) := Fin.card_Iio i
+  omega
+
+/-- The boundary word `specWord (gapI g)` satisfies the row event for input
+gap `g`: card `g` is the last left-pile card and card `g+1` the first
+right-pile card, so they stay adjacent in order. -/
+lemma specWord_rowEvent (g : Fin (s - 1)) : rowEvent s (specWord s (gapI s g)) g := by
+  refine ⟨g, ?_, ?_⟩
+  · rw [wordDestFn_val s (specWord s (gapI s g)),
+      ite_eq_right (not_eq_true_of_eq_false (specWord_self s (gapI s g)))]
+    rw [specWord_lCount, gapI_val]
+  · have hwt : specWord s (gapI s g) (gapJ s g) = true :=
+      specWord_ge s (gapI s g) (gapJ s g) (by rw [gapI_val, gapJ_val]; omega)
+    rw [wordDestFn_val s (specWord s (gapI s g)), ite_eq_left hwt, specWord_cutOf,
+      specWord_rCount s (gapI s g) (gapJ s g) (by rw [gapI_val, gapJ_val]), gapI_val]
+
+/-- **Row-event trichotomy.**  The survival event for input gap `g` holds for
+word `w` exactly when one of three cases holds: an `FF` L-symbol pair with
+`lCount = g` (both cards from the left pile), the boundary word
+`specWord (gapI g)` (cut exactly `g+1`), or a `TT` R-symbol pair with
+`cutOf + rCount = g` (both cards from the right pile). -/
+theorem rowEvent_iff (w : Fin s → Bool) (g : Fin (s - 1)) :
+    rowEvent s w g ↔
+      (∃ k : Fin (s - 1), w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+        lCount s w (gapI s k) = (g : Nat))
+    ∨ (w = specWord s (gapI s g))
+    ∨ (∃ k : Fin (s - 1), w (gapI s k) = true ∧ w (gapJ s k) = true ∧
+      cutOf s w + rCount s w (gapI s k) = (g : Nat)) := by
+  constructor
+  · -- the row event implies one of the three cases
+    rintro ⟨k, hdi, hdj⟩
+    have hij : (gapJ s k : Nat) = (gapI s k : Nat) + 1 := by rw [gapI_val, gapJ_val]
+    by_cases hwi : w (gapI s k) = true
+    · rw [wordDestFn_val s w, ite_eq_left hwi] at hdi
+      by_cases hwj : w (gapJ s k) = true
+      · exact Or.inr (Or.inr ⟨k, hwi, hwj, hdi⟩)
+      · -- FT pair: impossible
+        rw [wordDestFn_val s w, ite_eq_right hwj] at hdj
+        have hlc : lCount s w (gapJ s k) = lCount s w (gapI s k) := by
+          rw [lCount_val_succ s w (gapI s k) (gapJ s k) hij, ite_eq_left hwi, Nat.add_zero]
+        have hle : lCount s w (gapI s k) ≤ cutOf s w := lCount_le_cutOf s w (gapI s k)
+        exfalso
+        omega
+    · -- w i = false: dest i = lCount i = g
+      have hwif : w (gapI s k) = false := by
+        cases h : w (gapI s k) <;> simp_all
+      rw [wordDestFn_val s w, ite_eq_right hwi] at hdi
+      by_cases hwj : w (gapJ s k) = true
+      · -- TF pair: the boundary word
+        rw [wordDestFn_val s w, ite_eq_left hwj] at hdj
+        have hrc : rCount s w (gapJ s k) = rCount s w (gapI s k) := by
+          rw [rCount_val_succ s w (gapI s k) (gapJ s k) hij, ite_eq_right hwi, Nat.add_zero]
+        rw [hrc] at hdj
+        have hlr : lCount s w (gapI s k) + rCount s w (gapI s k) = (gapI s k : Nat) :=
+          lCount_add_rCount s w (gapI s k)
+        have hge : lCount s w (gapI s k) + 1 ≤ cutOf s w := lCount_add_one_le_cutOf s w hwif
+        have hle : lCount s w (gapI s k) ≤ (gapI s k : Nat) := lCount_le_val s w (gapI s k)
+        have hr0 : rCount s w (gapI s k) = 0 := by omega
+        have hcut1 : cutOf s w = (g : Nat) + 1 := by omega
+        have hvi : (gapI s k : Nat) = (g : Nat) := by omega
+        have hspec : w = specWord s (gapI s g) := by
+          have hik : gapI s k = gapI s g := by
+            have h1 := gapI_val s k
+            have h2 := gapI_val s g
+            exact Fin.ext (by omega)
+          rw [← hik]
+          have hl' : lCount s w (gapI s k) = (gapI s k : Nat) := by omega
+          have hcut' : lCount s w (gapI s k) = cutOf s w - 1 := by omega
+          funext m
+          rcases lt_trichotomy (m : Nat) (gapI s k : Nat) with hlt | heq | hgt
+          · have hwm : w m = false := lCount_eq_val_imp s w hl' m hlt
+            rw [hwm, specWord_lt s (gapI s k) m hlt]
+          · have hmk : m = gapI s k := Fin.ext heq
+            subst hmk
+            rw [hwif, specWord_self]
+          · have hwm : w m = true :=
+              lCount_eq_cut_sub_one_imp s w hwif hcut' m hgt
+            rw [hwm, specWord_ge s (gapI s k) m hgt]
+        exact Or.inr (Or.inl hspec)
+      · -- FF pair
+        exact Or.inl ⟨k, hwif, by
+          cases h : w (gapJ s k) <;> simp_all, hdi⟩
+  · -- each case implies the row event
+    rintro (hFF | hBnd | hTT)
+    · rcases hFF with ⟨k, hwfi, hwfj, hl⟩
+      refine ⟨k, ?_, ?_⟩
+      · rw [wordDestFn_val s w, ite_eq_right (not_eq_true_of_eq_false hwfi)]
+        exact hl
+      · rw [wordDestFn_val s w, ite_eq_right (not_eq_true_of_eq_false hwfj)]
+        rw [lCount_val_succ s w (gapI s k) (gapJ s k) (by rw [gapI_val, gapJ_val])]
+        rw [hl, ite_eq_right (not_eq_true_of_eq_false hwfi)]
+    · subst hBnd
+      exact specWord_rowEvent s g
+    · rcases hTT with ⟨k, hwiti, hwitj, hcr⟩
+      refine ⟨k, ?_, ?_⟩
+      · rw [wordDestFn_val s w, ite_eq_left hwiti]
+        exact hcr
+      · rw [wordDestFn_val s w, ite_eq_left hwitj]
+        rw [rCount_val_succ s w (gapI s k) (gapJ s k) (by rw [gapI_val, gapJ_val])]
+        rw [ite_eq_left hwiti]
+        omega
+
 end Shufflemath.HumanTime
