@@ -126,12 +126,20 @@ price-free lower bounds: passes and cuts that every legal script needs.
    against the planner's 3 and 4.
 4. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
    statements for all prices, and for all N and eps where possible. **L is done**: `Script.Plays.time_ge_any`
-   (`AnySize.lean`) is one formula in N, cap, eps and constant prices. U still comes one deck at a time. Wanted: a
-   plan for every N with a proved time within a constant factor of that formula.
+   (`AnySize.lean`) is one formula in N, cap, eps and constant prices. U is done for decks that fit in one hand
+   (`one_hand`, `OneHand.lean`): plain riffling is within a factor of about two of any plan as N grows with eps
+   fixed. Wanted: the same for a fixed number of hands, then for any number.
 
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, every deck that fits in one hand, both directions, in Lean** (`one_hand`, `OneHand.lean`). For 3 <= N <= cap,
+  eps = 2^-k, L = floor(log2(N-1)) and constant prices at which a cut and a stack cost at least (L+1)/(N-1) passes: 2L + 1 + k
+  passes reach eps, and no legal script, with cuts or without, takes less time than L - 1/2 - eps(L^2+3L+8)/2 passes.
+  At N=50 and eps = 1/128 that is 18 against 4.3 passes; the ratio tends to 2 as N grows with eps fixed. The upper side is
+  the birthday bound TV <= N(N-1)/2^(m+1) after m passes (`riffles_tv`, `Riffles.lean`). Small decks have better
+  numbers one by one, so no interval moves. Evidence: full gate, standard axioms only. Next: two hands, any N.
 
 - **2026-12-24, a fastest plan exists, in Lean** (`Exists.lean`). `exists_plan`: for every N, every eps > 0 and every hand
   of at least two cards, two slots are enough to get within eps of uniform. (Riffle the top two cards, move the top card

@@ -1,7 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.FewCuts
-public import Shufflemath.HumanTime.Passes
+public import Shufflemath.HumanTime.Riffles
 
 @[expose] public section
 
@@ -209,13 +209,6 @@ variable {ι : Type*} [DecidableEq ι] [Fintype ι] {n cap : ℕ}
 /-- From slot `a` to slot `b`: riffle the top two cards, move the top card to the bottom. -/
 def beat (a b : ι) : Script ι := [.cut a b 2, .riffle a, .stack a b, .cut a b 1, .stack b a]
 
-lemma onePile_ext {α : Type*} {S : ι → List α} {r : ι} {l : List α} (h : S r = l)
-    (h' : ∀ i ≠ r, S i = []) : S = onePile r l := by
-  funext i
-  by_cases c : i = r
-  · subst c; rw [h, onePile_same]
-  · rw [h' i c, onePile_other c]
-
 /-- Taking the top `k` cards away and putting them back. -/
 lemma doStack_doCut {α : Type*} {a b : ι} (hab : a ≠ b) (k : ℕ) (l : List α) :
     doStack a b (doCut a b k (onePile a l)) = onePile a l := by
@@ -363,21 +356,7 @@ theorem exists_plan [Nontrivial ι] (n : ℕ) (hcap : 2 ≤ cap) (r : ι) {ε : 
   classical
   obtain ⟨b, hb⟩ := exists_ne r
   rcases Nat.lt_or_ge n 3 with small | big
-  · -- riffle the whole deck, or do nothing
-    have legal : ∀ (m : ℕ) (l : List (Option ℕ)), l.length = 2 →
-        Script.Legal cap (List.replicate m (.riffle r)) (onePile r l) ∧
-          ∀ i ≠ r, Script.view (List.replicate m (.riffle r)) (onePile r l) i = [] := by
-      intro m
-      induction m with
-      | zero => exact fun l _ => ⟨trivial, fun i hi => onePile_other hi _⟩
-      | succ m ih =>
-        intro l hl
-        have e : (Action.riffle r).view (onePile r l) = onePile r (List.replicate 2 none) :=
-          onePile_ext (by simp [Action.view, onePile_same, hl]) fun i hi => by
-            simp [Action.view, hi, onePile_other hi]
-        have := ih (List.replicate 2 none) (by simp)
-        simp only [List.replicate_succ, Script.Legal, Script.view, e]
-        exact ⟨⟨⟨by simp [onePile_same, hl], by simp [onePile_same, hl, hcap]⟩, this.1⟩, this.2⟩
+  · -- do nothing, or riffle the whole deck
     rcases Nat.lt_or_ge n 2 with tiny | two
     · refine ⟨[], ⟨trivial, fun i hi => onePile_other hi _⟩, ?_⟩
       have : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.mpr (by omega)
@@ -392,38 +371,10 @@ theorem exists_plan [Nontrivial ι] (n : ℕ) (hcap : 2 ≤ cap) (r : ι) {ε : 
       simp only [e, f1]
       simpa using hε.le
     · obtain rfl : n = 2 := by omega
-      have step : ∀ (F : (ι → List ℕ) → ℝ) (l : List ℕ), l.length = 2 →
-          (Action.riffle r).expect F (onePile r l) = stir id flip2 (fun l => F (onePile r l)) l := by
-        intro F l hl
-        obtain ⟨x, y, rfl⟩ := List.length_eq_two.mp hl
-        have e : ∀ u : List ℕ, update (onePile r [x, y]) r u = onePile r u := fun u => by simp [onePile]
-        simp only [Action.expect, onePile_same, e, List.length_cons, List.length_nil, Nat.zero_add,
-          Nat.reduceAdd, coin_two]
-        simp [stir, flip2, riffle, merge]
-        ring
-      have run : ∀ (m : ℕ) (F : (ι → List ℕ) → ℝ) (l : List ℕ), l.length = 2 →
-          Script.expect (List.replicate m (.riffle r)) F (onePile r l) =
-            (stir id flip2)^[1 * m] (fun l => F (onePile r l)) l := by
-        intro m F
-        rw [one_mul]
-        induction m with
-        | zero => exact fun _ _ => rfl
-        | succ m ih =>
-          intro l hl
-          rw [List.replicate_succ, Script.expect, step _ l hl, iterate_succ_apply', stir, stir,
-            id, ih _ hl, ih _ ((flip2_perm l).length_eq.trans hl)]
-      obtain ⟨m, hm⟩ := exists_near (n := 2) (φ := id) (ψ := flip2) (fun _ => .refl _) flip2_perm injective_id
-        (Function.LeftInverse.injective flip2_flip2) r (K := 1) (fun x hx y hy => by
-          obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp
-            (show x.length = 2 by simpa using (mem_decks.mp hx).length_eq)
-          obtain ⟨c, d, rfl⟩ := List.length_eq_two.mp
-            (show y.length = 2 by simpa using (mem_decks.mp hy).length_eq)
-          have p := (mem_decks.mp hy).trans (mem_decks.mp hx).symm
-          rcases List.perm_pair.mp p with e | e
-          · rw [e]; exact .left (.nil _)
-          · rw [e]; exact .right (.nil _))
-        (fun m => List.replicate m (.riffle r)) (fun m F => run m F _ (by simp)) hε
-      exact ⟨_, ⟨(legal m _ (by simp)).1, (legal m _ (by simp)).2⟩, hm⟩
+      obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one hε (show (1 / 2 : ℝ) < 1 by norm_num)
+      have legal := riffles_legal r le_rfl hcap m (l := (List.range 2).map some) (by simp)
+      refine ⟨_, ⟨legal.1, legal.2⟩, (riffles_tv r le_rfl m).trans (le_trans (le_of_eq ?_) hm.le)⟩
+      rw [pow_succ, one_div, inv_pow]; field_simp; norm_num
   · -- turn the deck over and over
     have reach : ∀ x ∈ decks n, ∀ y ∈ decks n, ∃ k, Path down down2 (n * k) x y := fun x hx y hy => by
       have := path_perm ((mem_decks.mp hx).trans (mem_decks.mp hy).symm)
