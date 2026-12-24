@@ -8,7 +8,7 @@ of one round on S^lam and H_lam = ||A_lam||_HS^2,
 
 Write k = N - lam_1.  Three facts bound the sum:
 
-* degree 1 is a p x p matrix, so its term is exact;
+* degrees 1 and 2 are the one- and two-card chains, so their terms are exact;
 * degree k: sum d_lam H_lam <= C(N,k) h_k with h_k <= (T_J - 1)/C(J,k) for any
   J >= k, T_J the trace on J marked cards;
 * all degrees: sum d_lam H_lam = T_N, so H_lam <= T_N / d_lam.
@@ -24,12 +24,12 @@ from __future__ import annotations
 
 from fractions import Fraction as F
 from functools import lru_cache
-from math import comb, exp, factorial, inf, isqrt, lgamma, log
+from math import comb, exp, factorial, inf, isqrt, lcm, lgamma, log
 
 from .routing import balanced_overlap
 from ..literature_model_checks import single_tv
 
-BITS = 2400
+BITS = 400
 ONE = 1 << BITS
 PAD = 1e-6          # far above the rounding error of the log arithmetic
 
@@ -48,8 +48,8 @@ def mul_up(a, b, deg):
     return [-((-v) >> BITS) for v in out]
 
 
-def _row_poly(row, n):
-    """sum_r z^r [sum_{|a|=r} prod_j C(m_j,a_j)^2 a_j!] / ((n)_r)^2."""
+def _row_poly(row, n, scale):
+    """sum_r (scale z)^r [sum_{|a|=r} prod_j C(m_j,a_j)^2 a_j!] / ((n)_r)^2."""
     poly = [1]
     for m in row:
         w = [comb(m, a) ** 2 * factorial(a) for a in range(m + 1)]
@@ -58,25 +58,30 @@ def _row_poly(row, n):
             for a, y in enumerate(w):
                 new[i + a] += x * y
         poly = new
-    return [up(F(v * factorial(n - r) ** 2, factorial(n) ** 2))
+    return [up(F(v * scale ** r * factorial(n - r) ** 2, factorial(n) ** 2))
             for r, v in enumerate(poly)]
 
 
 def trace_upper(sizes, table, jmax):
-    """[T_0..T_jmax] upper bounds (F), by Cauchy-Schwarz over rows/columns."""
+    """[T_0..T_jmax] upper bounds (F), by Cauchy-Schwarz over rows/columns.
+
+    T_j / j! is a polynomial coefficient of size about 1/j!; scaling the variable
+    by N/e keeps all of them above 1, so fixed-point rounding costs nothing.
+    """
+    scale = max(1, sum(sizes) * 100 // 272)
     def side(rows):
         acc, cache = [ONE], {}
         for row, n in zip(rows, sizes):
             key = (tuple(sorted(row)), n)
             if key not in cache:
-                cache[key] = _row_poly(row, n)
+                cache[key] = _row_poly(row, n, scale)
             acc = mul_up(acc, cache[key], jmax)
         return acc
     a, b = side(table), side(tuple(zip(*table)))
     out = []
     for j in range(jmax + 1):
         x = a[j] if a[j] == b[j] else isqrt(a[j] * b[j]) + 1
-        out.append(F(factorial(j) * x, ONE))
+        out.append(F(factorial(j) * x, ONE * scale ** j))
     return out
 
 
@@ -211,18 +216,44 @@ def log_min_dims(n, p):
     return [first_row(n, n - k) if p * (n - k) >= n else inf for k in range(n)]
 
 
+class _Run:
+    """Exact trace of the R-step chain with counts w and integer step."""
+
+    def __init__(self, w, step):
+        cells = [(i, j) for i, row in enumerate(w) for j, x in enumerate(row) if x]
+        self.w, self.step, self.lcm = w, step, lcm(*(w[i][j] for i, j in cells))
+        self.states = [(w[a][b] * (1 if len(w[0]) == 1 else 1 + (a != b)),
+                        [[int((i, j) == (a, b)) for j in range(len(w[0]))]
+                         for i in range(len(w))])
+                       for a, b in cells if a <= b or len(w[0]) == 1]
+        self.traces = []
+
+    def trace(self, R) -> F:
+        while len(self.traces) < R:
+            scale = [[self.lcm // x if x else 0 for x in row] for row in self.w]
+            self.states = [
+                (c, self.step([[a * b for a, b in zip(r, q)]
+                               for r, q in zip(v, scale)]))
+                for c, v in self.states]
+            total = sum(c * sum(a * a * b for r, q in zip(v, scale)
+                                for a, b in zip(r, q)) for c, v in self.states)
+            self.traces.append(F(total, self.lcm ** (2 * len(self.traces) + 3)))
+        return self.traces[R - 1]
+
+
 class RoutingBound:
     def __init__(self, sizes, table=None):
         self.sizes = tuple(sizes)
         self.table = table or balanced_overlap(self.sizes)
         self.n, self.p = sum(self.sizes), len(self.sizes)
         n, self.k2 = self.n, self.n // 2
-        T = trace_upper(self.sizes, self.table, self.k2)
+        T = trace_upper(self.sizes, self.table, n)
         self.h = [F(1), h1_exact(self.sizes, self.table),
                   h2_exact(self.sizes, self.table)]
+        rest = [t - 1 - j * self.h[1] - comb(j, 2) * self.h[2]
+                for j, t in enumerate(T)]          # degrees >= 3
         for k in range(3, self.k2 + 1):
-            self.h.append(min((T[j] - 1) / comb(j, k)
-                              for j in range(k, self.k2 + 1)))
+            self.h.append(min(rest[j] / comb(j, k) for j in range(k, n - k + 1)))
         cells = {m for row in self.table for m in row}
         if len(cells) == 1:
             ex = h_exact_constant(self.p, cells.pop(), min(12, self.k2))
@@ -237,21 +268,36 @@ class RoutingBound:
         self.log_full = flog(F(den, num))      # T_N = 1 / P(overlap table = m)
         self.log_h = [flog(h) for h in self.h]
         self.log_dim = log_min_dims(n, self.p)
+        self._runs = []
 
-    def degree1(self, R) -> F:
-        """||A^R||_HS^2 on degree 1, exactly: A_ij = m_ij / sqrt(s_i s_j) there."""
-        def matrix(m):
-            return [[F(x, s) for x in row] for row, s in zip(m, self.sizes)]
+    def low_degrees(self, R) -> tuple:
+        """sum f^mu ||A_lam^R||_HS^2 over degree 1 and over degree 2, exactly.
 
-        def mul(x, y):
-            columns = list(zip(*y))
-            return [[sum(a * b for a, b in zip(r, c)) for c in columns] for r in x]
+        Runs the one- and two-card chains through R routes from every start x:
+        T_j^(R) = sum_x sum_y w_x P^R(x,y)^2 / w_y, w the number of placements.
+        """
+        if not self._runs:
+            s, p, m = self.sizes, self.p, self.table
+            columns = list(zip(*m))
+            w1 = [[x] for x in s]
+            w2 = [[x * y - (i == j) * x for j, y in enumerate(s)]
+                  for i, x in enumerate(s)]
 
-        a, b = matrix(self.table), matrix(zip(*self.table))
-        x, y = a, b
-        for _ in range(R - 1):
-            x, y = mul(x, a), mul(y, b)
-        return sum(u * v for r, c in zip(x, zip(*y)) for u, v in zip(r, c)) - 1
+            def step1(v):
+                return [[sum(a[0] * b for a, b in zip(v, col))] for col in columns]
+
+            def step2(v):               # m^T v m, less pairs using one card twice
+                half = [[sum(a * b for a, b in zip(col, c)) for c in zip(*v)]
+                        for col in columns]
+                out = [[sum(a * b for a, b in zip(row, col)) for col in columns]
+                       for row in half]
+                for j in range(p):
+                    out[j][j] -= sum(v[i][i] * m[i][j] for i in range(p))
+                return out
+
+            self._runs = [_Run(w1, step1), _Run(w2, step2)]
+        t1, t2 = (run.trace(R) for run in self._runs)
+        return t1 - 1, t2 - 2 * t1 + 1
 
     def tv(self, R) -> F:
         """Upper bound on the TV distance after R >= 1 routes, from any deck."""
@@ -261,9 +307,10 @@ class RoutingBound:
             least = min(least, self.log_dim[k])
             if k <= self.k2 + 1:               # all degrees >= k
                 tail[k - 1] = exp(min(9.0, R * full - (R - 1) * least))
-        low = float((n - 1) * self.degree1(R))
-        best = low + tail[1] if self.k2 else tail[0]
-        for k in range(2, self.k2 + 1):
+        one, two = self.low_degrees(R)
+        low = float((n - 1) * one + comb(n, 2) * two)
+        best = min(9.0, low + tail[min(2, self.k2)])
+        for k in range(3, self.k2 + 1):
             h = self.log_h[k]
             low += exp(min(9.0, log_choose(n, k) + h
                            + (R - 1) * min(h, full - self.log_dim[k])))
@@ -272,6 +319,8 @@ class RoutingBound:
 
 
 def sqrt_up(x: F) -> F:
+    if x == 0:
+        return F(0)
     s = 10 ** 30
     return F(isqrt(x.numerator * s * s // x.denominator) + 1, s)
 

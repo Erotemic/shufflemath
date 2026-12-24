@@ -11,6 +11,7 @@ sys.path[:0] = [str(ROOT)]
 
 from experiments.human_shuffle.actions import interpret  # noqa: E402
 from experiments.human_shuffle.plancherel import d  # noqa: E402
+from experiments.literature_model_checks import chain as exchange_chain  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 from experiments.human_shuffle.two_sided import (  # noqa: E402
     junction_variance, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
@@ -150,11 +151,46 @@ class TwoSided(unittest.TestCase):
                 total += term
             self.assertEqual(two_sided_bound(chain, errs, cancels), total)
 
+    def test_resting_pile_against_exact_law(self):
+        """Riffle only the big pile; the small one swaps all its cards."""
+        for big, small in ((3, 1), (4, 1), (3, 2), (4, 2)):
+            n = big + small
+            table = ((big - small, small), (small, 0))
+            route = (*range(big - small), *range(big, n), *range(big - small, big))
+            perms = [(q, sum(q.index(i) > q.index(i + 1) for i in range(big - 1)))
+                     for q in permutations(range(big))]
+
+            def run(schedule):
+                law = {tuple(range(n)): F(1)}
+                for j, r in enumerate(schedule):
+                    if j:
+                        law = {tuple(e[y] for y in route): v for e, v in law.items()}
+                    out, a = {}, None if r is None else 2 ** r
+                    for q, desc in perms:
+                        w = (F(1, factorial(big)) if a is None
+                             else F(comb(a + big - 1 - desc, big), a ** big))
+                        for e, v in law.items():
+                            key = tuple(e[y] for y in q) + e[big:]
+                            out[key] = out.get(key, 0) + w * v
+                    law = out
+                uni = F(1, factorial(n))
+                return (sum(abs(v - uni) for v in law.values())
+                        + (factorial(n) - len(law)) * uni) / 2
+
+            chain = exchange_chain(n, small, small, 3)
+            for R in (1, 2, 3):              # the ideal chain is exact
+                self.assertEqual(run([None] * (R + 1)), chain[R])
+            chain[0] = F(1)
+            for rs in ((4, 4), (3, 5, 3), (6, 4, 5), (4, 5, 5, 3), (5, 5, 5, 5)):
+                errs = [phase_errors((big, small), (r, 0), table) for r in rs]
+                self.assertLessEqual(
+                    run(rs), two_sided_bound(chain[:len(rs)], errs, False))
+
     def test_headline_plans(self):
         prof = load_profile(
             str(ROOT / "examples/profiles/reference_constant_time.json"))
-        for n, eps, most in ((52, F(1, 1000), 283), (99, F(1, 100), 265),
-                             (200, F(1, 1000), 915), (500, F(1, 100), 2814)):
+        for n, eps, most in ((52, F(1, 1000), 166), (99, F(1, 100), 256),
+                             (200, F(1, 1000), 879), (500, F(1, 100), 2814)):
             sec, tv, acts, _ = plan_two_sided(prof, n, eps, R_max=3)
             self.assertLessEqual(sec, most)
             self.assertLessEqual(tv, eps)

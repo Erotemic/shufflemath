@@ -13,6 +13,9 @@ docs/planning/proof-strategies/2026-12-24-two-sided-residual.md):
   junctions once an ideal phase precedes it, which leaves little of it.  For
   equal piles and a constant table it vanishes entirely as soon as two ideal
   phases lie on either side;
+* resting piles: with two piles, a small one that swaps all its cards on every
+  route only ever holds a slice of a freshly riffled pile.  Its order is already
+  uniform, so it is never riffled (0 passes);
 * independent piles: errors combine in chi^2, not by adding pile TVs.
 
 Status: paper proof + exact rational Python, Lean pending.  Searches use
@@ -30,7 +33,8 @@ from ..literature_model_checks import chain as exchange_chain
 from ..literature_model_checks import likelihoods
 from .actions import Action, PlanError, interpret
 from .plancherel import RoutingBound, d, sqrt_up
-from .routing import _final_stack_actions, _setup_cut_actions, balanced_sizes_p
+from .routing import (_final_stack_actions, _setup_cut_actions, balanced_overlap,
+                      balanced_sizes_p)
 
 
 @lru_cache(maxsize=None)
@@ -68,18 +72,23 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
 
     D: from any law.  H: when an ideal phase and a route precede it.
     Q: when its first-order part cancels (see :func:`two_sided_bound`).
+    A pile with 0 passes rests.  Its cards may still lie in a fixed order when
+    phase 1 starts, so its slice counts as slices of one card.
     """
-    if any(r < 1 for r in passes):
-        return F(1), F(1), F(1)
     prod, cross, square, keep = F(1), F(0), F(0), F(1)
     for (s, r), mult in Counter(zip(sizes, passes)).items():
+        if r == 0:
+            continue
         chi2, lx, xx = pile_moments(s, r)
         prod *= (1 + chi2) ** mult
         cross += mult * lx
         square += mult * xx
         keep *= (1 - d(s, r)) ** mult
-    left = sum(F(s, 2 * 2 ** r) ** 2 * junction_variance(col)
-               for s, r, col in zip(sizes, passes, zip(*table)) if s > 1)
+    left = F(0)
+    for s, r, col in zip(sizes, passes, zip(*table)):
+        if s > 1 and r:
+            slices = [x for m, q in zip(col, passes) for x in ([m] if q else [1] * m)]
+            left += F(s, 2 * 2 ** r) ** 2 * junction_variance(slices)
     big = min(1 - keep, sqrt_up(prod - 1) / 2)
     rest = min(big, sqrt_up(prod - 1 - 2 * cross + square) / 2)
     head = min(big, rest + sqrt_up(left) / 2)
@@ -120,18 +129,18 @@ def two_sided_bound(chain: Sequence, errors: Sequence[Tuple], cancels: bool):
     return total
 
 
-def _spread(sizes, total):
-    """Split `total` passes as evenly as possible, larger piles first."""
-    q, extra = divmod(total, len(sizes))
-    out = [q] * len(sizes)
-    for i in sorted(range(len(sizes)), key=lambda i: -sizes[i])[:extra]:
+def _spread(sizes, total, active):
+    """Split `total` passes evenly over the first `active` piles, larger first."""
+    q, extra = divmod(total, active)
+    out = [q] * active + [0] * (len(sizes) - active)
+    for i in sorted(range(active), key=lambda i: -sizes[i])[:extra]:
         out[i] += 1
     return tuple(out)
 
 
-def _search(sizes, table, chain, eps, r_max, r_min=6):
+def _search(sizes, table, active, chain, eps, r_max, r_min=6):
     """Heuristic: few total passes with two_sided_bound <= eps, or None."""
-    R, p = len(chain) - 1, len(sizes)
+    R = len(chain) - 1
     if chain[R] >= eps:
         return None
     cancels = constant_route(sizes, table)
@@ -140,10 +149,10 @@ def _search(sizes, table, chain, eps, r_max, r_min=6):
 
     def tv(totals):
         return two_sided_bound(c, [
-            tuple(map(float, phase_errors(sizes, _spread(sizes, t), table)))
+            tuple(map(float, phase_errors(sizes, _spread(sizes, t, active), table)))
             for t in totals], cancels)
 
-    start = next((t for t in range(r_min * p, r_max * p + 1)
+    start = next((t for t in range(r_min * active, r_max * active + 1)
                   if tv([t] * (R + 1)) <= limit), None)
     if start is None:
         return None
@@ -157,16 +166,16 @@ def _search(sizes, table, chain, eps, r_max, r_min=6):
 
     while True:
         options = [best[:i] + [best[i] - 1] + best[i + 1:]
-                   for i in range(R + 1) if best[i] > p]
+                   for i in range(R + 1) if best[i] > active]
         value, new = min((tv(o), o) for o in options)
         if value <= limit:
             best = new
             continue
         new = next((o for a in (1, 2, 3, 5, 8, 12) for i in range(R + 1)
-                    for j in range(R + 1) if i != j and best[j] - a - 1 >= p
+                    for j in range(R + 1) if i != j and best[j] - a - 1 >= active
                     for o in [shift(i, j, a)] if tv(o) <= limit), None)
         if new is None:
-            return [_spread(sizes, t) for t in best]
+            return [_spread(sizes, t, active) for t in best]
         best = new
 
 
@@ -177,22 +186,32 @@ def _pile_counts(n, cap):
     return sorted(p for p in out if p >= 2 and n // p >= 2)
 
 
+def _layouts(n, cap):
+    """(sizes, table, number of riffled piles) of every protocol to try."""
+    for p in _pile_counts(n, cap):
+        sizes = tuple(balanced_sizes_p(n, p))
+        yield sizes, tuple(map(tuple, balanced_overlap(sizes))), p
+    small = n - cap
+    if 0 < small <= cap - small:
+        yield (cap, small), ((cap - small, small), (small, 0)), 1
+
+
 def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                    ) -> Optional[Tuple[F, F, Tuple[Action, ...], Tuple[str, ...]]]:
     """Planner candidate (cost, tv_upper, actions, notes) or None."""
     best = None
-    for p in _pile_counts(n, profile.max_riffle_cards):
-        sizes = tuple(balanced_sizes_p(n, p))
-        rb = RoutingBound(sizes)
-        table = tuple(map(tuple, rb.table))
+    for sizes, table, active in _layouts(n, profile.max_riffle_cards):
+        p = len(sizes)
         cancels = constant_route(sizes, table)
+        if p == 2:                                 # exact ideal chain
+            small = sizes.index(min(sizes))
+            ideal = exchange_chain(n, sizes[small], table[0][1], R_max).__getitem__
+        else:
+            ideal = RoutingBound(sizes, table).tv
         chain = [F(1)]
         for R in range(1, R_max + 1):
-            if p == 2 and cancels:                 # exact ideal chain
-                chain.append(exchange_chain(n, sizes[0], table[0][1], R)[R])
-            else:
-                chain.append(rb.tv(R))
-            phases = _search(sizes, table, chain, eps, r_max)
+            chain.append(ideal(R))
+            phases = _search(sizes, table, active, chain, eps, r_max)
             if phases is None:
                 continue
             tv = two_sided_bound(
@@ -204,7 +223,7 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
             for j, ph in enumerate(phases):
                 if j:
                     acts.append(Action("route_fixed", (table,)))
-                acts += [Action("riffle", (i, r)) for i, r in enumerate(ph)]
+                acts += [Action("riffle", (i, r)) for i, r in enumerate(ph) if r]
             acts += _final_stack_actions(p)
             try:
                 sec = interpret(profile, acts, n, model="ideal").total_seconds
@@ -214,11 +233,15 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                 if R > 1 and chain[-1] < eps / 1000:
                     break
                 continue
-            note = (f"two-sided residual certificate: p={p} piles, R={R} routes, "
-                    f"passes/phase={[sum(x) for x in phases]}; "
+            note = (f"two-sided residual certificate: piles={_show(sizes)}, "
+                    f"R={R} routes, passes/phase={[sum(x) for x in phases]}; "
                     f"chain<={float(chain[-1]):.3e}, TV<={float(tv):.4e} <= eps; "
                     f"paper proof + exact Python "
                     f"(experiments/human_shuffle/two_sided.py), "
                     f"Lean pending — NOT machine-checked")
             best = (sec, tv, tuple(acts), (note,))
     return best
+
+
+def _show(sizes):
+    return "+".join(f"{m}x{s}" for s, m in Counter(sizes).items())

@@ -70,6 +70,17 @@ What remains is N_j minus its first-order part, computed exactly in L2.
 sum. The remainder after removing first-order parts x_i is, exactly,
 prod(1+chi2_i) - 1 - 2 sum E[L_i x_i] + sum E[x_i^2].
 
+## 4. A resting pile
+
+Two piles, M (the cap) and b = N - M <= M/2, with route table ((M-b, b), (b, 0)). Let
+e' make only the big pile uniform. After a route the small pile is one slice of the
+big pile, so its order is uniform given the contents, and on the next route it moves
+as a whole into the big pile. Hence `e'(Te')^R = e(Te)^R` for R >= 1, and sections 1
+and 3 hold with e' in place of e, with errors from the big pile only. In section 2 the
+slice from the small pile may still be in its starting order at phase 1; it is
+counted as b slices of one card, which is exact for a fixed order. The ideal chain is
+the exact overlap chain on b-subsets.
+
 ## Result
 
 | Instance | before | now |

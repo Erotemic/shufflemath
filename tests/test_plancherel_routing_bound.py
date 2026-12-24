@@ -121,16 +121,32 @@ class TestPlancherelRoutingBound(unittest.TestCase):
         self.assertEqual(rb.h[2], F(9, 490) ** 2)
         self.assertLess(rb.tv(4), F(1, 10000))
 
-    def test_degree1_is_exact(self):
-        """R = 1 is the one-card trace; R = 2 is checked on the card chain."""
+    def test_low_degrees_are_exact(self):
+        """Against the labelled one- and two-card chains, by matrix powers."""
         for sizes, table in self.CASES:
-            rb, p = prb.RoutingBound(sizes, table), len(sizes)
-            self.assertEqual(rb.degree1(1), rb.h[1])
-            two = [[sum(F(table[i][j] * table[j][k], sizes[i] * sizes[j])
-                        for j in range(p)) for k in range(p)] for i in range(p)]
-            want = sum(two[i][k] ** 2 * F(sizes[i], sizes[k])
-                       for i in range(p) for k in range(p)) - 1
-            self.assertEqual(rb.degree1(2), want)
+            p, rb = len(sizes), prb.RoutingBound(sizes, table)
+            self.assertEqual(rb.low_degrees(1), (rb.h[1], rb.h[2]))
+            traces = []
+            for j in (1, 2):
+                states, w, step = list(product(range(p), repeat=j)), {}, {}
+                for x in states:
+                    w[x] = 1
+                    for i in range(p):
+                        w[x] *= ff(sizes[i], x.count(i))
+                for x in states:
+                    for y in states:
+                        cells, v = list(zip(x, y)), 1
+                        for i, k in set(cells):
+                            v *= ff(table[i][k], cells.count((i, k)))
+                        step[x, y] = F(v, w[x]) if w[x] else F(0)
+                power = step
+                for _ in range(2):
+                    power = {(x, y): sum(power[x, z] * step[z, y] for z in states)
+                             for x in states for y in states}
+                traces.append(sum(w[x] * power[x, y] ** 2 / w[y]
+                                  for x in states for y in states if w[y]))
+            t1, t2 = traces
+            self.assertEqual(rb.low_degrees(3), (t1 - 1, t2 - 2 * t1 + 1))
 
     def test_min_dims_against_every_shape(self):
         def parts(n, mx, rows):
@@ -155,9 +171,9 @@ class TestPlancherelRoutingBound(unittest.TestCase):
                         bound[k], prb.flog(F(factorial(n), hooks)) + 1e-9, (p, lam))
                 self.assertEqual(seen, {k for k in range(n) if bound[k] < prb.inf})
 
-    def test_n1000_five_routes(self):
+    def test_n1000_four_routes(self):
         rb = prb.RoutingBound((50,) * 20)
-        self.assertLess(rb.tv(5), F(1, 10000))
+        self.assertLess(rb.tv(4), F(1, 1000))
         self.assertGreater(rb.log_dim[500], 295 * prb.log(10))
 
 
