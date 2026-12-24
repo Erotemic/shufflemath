@@ -11,7 +11,7 @@ public import Shufflemath.HumanTime.Words
 `T i j` cards go from pile `i` to pile `j`; all piles have `s` cards.  The trace of the square
 of one round on the statistics of `J` cards is at most `total weight J / s! ^ (2 p)`
 (`trace_table`), and `gen_weight` writes that total as a coefficient of a product of `p`
-polynomials.
+polynomials.  `eigen_one` bounds eigenvalues of statistics of one card by the table itself.
 -/
 
 namespace Shufflemath.HumanTime
@@ -142,6 +142,113 @@ theorem trace_table {κ : Perm (Fin N)} (hκ : κ * κ = 1) (hroom : ∀ i, room
   rw [Fintype.card_coe, total_comp] at c'
   rw [← sum_div, ← sum_div, sum_add_distrib, ← Nat.cast_sum, ← Nat.cast_sum, ← c, ← c']
   ring
+
+/-! ### One card -/
+
+lemma sum_place (c : Fin N) (H : Fin N → ℝ) :
+    (N : ℝ) * ∑ σ : Perm (Fin N), H (σ c) = Fintype.card (Perm (Fin N)) * ∑ x, H x := by
+  have same : ∀ d, ∑ σ : Perm (Fin N), H (σ d) = ∑ σ : Perm (Fin N), H (σ c) := fun d => by
+    rw [← Equiv.sum_comp (Equiv.mulRight (swap c d)) fun σ => H (σ d)]
+    simp
+  have each : ∀ σ : Perm (Fin N), ∑ d, H (σ d) = ∑ x, H x := fun σ => Equiv.sum_comp σ H
+  calc _ = ∑ d : Fin N, ∑ σ : Perm (Fin N), H (σ d) := by simp [same]
+    _ = _ := by rw [sum_comm]; simp [each]
+
+/-- Statistics of one card see only the table: if all entries of its square are near `t`, their
+eigenvalues are small. -/
+theorem eigen_one {κ : Perm (Fin N)} (s0 : 0 < s) (hroom : ∀ i, room u i = s)
+    (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = T i j) (sym : ∀ i j, T i j = T j i)
+    {t b : ℤ} (hb : ∀ i, ∑ j, |∑ l, (T i l * T l j : ℤ) - t| ≤ b) {a : ℝ} (a0 : a ≠ 0)
+    {S : Finset (Fin N)} (hS : #S = 1)
+    (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) : a ^ 2 * (s : ℝ) ^ 2 ≤ b := by
+  classical
+  obtain ⟨c, rfl⟩ := card_eq_one.mp hS
+  obtain ⟨g, ⟨hg, hc⟩, g0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ne
+  have ev := Module.End.mem_eigenspace_iff.mp hg
+  have col : Coloured u g := by
+    have : g = a⁻¹ • round u κ g := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
+    intro π hπ σ
+    rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured κ g π hπ]
+  have loc : g ∈ locals {c} := cleans_le le_rfl hc
+  -- `g` is a function `φ` of the pile of `c`
+  have pick : ∀ i, ∃ x, u x = i := fun i => by
+    obtain ⟨x, hx⟩ := card_pos.mp (show 0 < room u i by rw [hroom]; exact s0)
+    exact ⟨x, (mem_filter.mp hx).2⟩
+  choose x hx using pick
+  set φ : Fin p → ℝ := fun i => g (swap c (x i))
+  have val : ∀ σ, g σ = φ (u (σ c)) := fun σ => coloured_eq loc col fun d hd => by
+    rw [mem_singleton.mp hd, swap_apply_left, hx]
+  have N0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr fun z => by subst z; exact c.elim0
+  have fact : (Fintype.card (Perm (Fin N)) : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have s0' : (0 : ℝ) < s := Nat.cast_pos.mpr s0
+  have by_pile : ∀ F : Fin p → ℝ, ∑ y, F (u y) = s * ∑ i, F i := fun F => by
+    rw [← sum_fiberwise_of_maps_to (s := univ) (t := univ) (g := u) fun _ _ => mem_univ _, mul_sum]
+    refine sum_congr rfl fun i _ => ?_
+    rw [sum_congr rfl fun y hy => by rw [(mem_filter.mp hy).2], sum_const, nsmul_eq_mul, ← hroom i]
+    rfl
+  have mean0 : ∑ σ, g σ = 0 := by
+    have := clean_orth hc (S' := ∅) (h := fun _ => 1) (fun _ _ _ _ _ => rfl) (by simp)
+    simpa using this
+  have zero : ∑ i, φ i = 0 := by
+    have := sum_place c fun y => φ (u y)
+    simp only [← val, mean0, by_pile, mul_zero] at this
+    rcases mul_eq_zero.mp this.symm with h | h
+    · exact absurd h fact
+    · exact (mul_eq_zero.mp h).resolve_left s0'.ne'
+  -- one round is the table
+  have step : ∀ i, a * (s * φ i) = ∑ j, (T i j : ℝ) * φ j := by
+    intro i
+    let I : Fin N → ℝ := fun y => if u y = i then 1 else 0
+    have form := round_form κ g (fun σ => I (σ c)) col fun π hπ σ => by
+      simp only [I, Perm.mul_apply, hπ]
+    rw [ev, mean0, mul_zero, zero_div, sub_zero] at form
+    simp only [Pi.smul_apply, smul_eq_mul, val, Perm.mul_apply] at form
+    have l := sum_place c fun y => I y * (a * φ (u y))
+    have r := sum_place c fun y => I y * φ (u (κ y))
+    rw [form, r] at l
+    have l := mul_left_cancel₀ fact l
+    have e1 : ∑ y, I y * (a * φ (u y)) = a * (s * φ i) := by
+      rw [by_pile fun j => (if j = i then 1 else 0) * (a * φ j)]
+      simp; ring
+    rw [← e1, ← l]
+    rw [← sum_fiberwise_of_maps_to (s := univ) (t := univ) (g := fun y => u (κ y))
+      fun _ _ => mem_univ _]
+    refine sum_congr rfl fun j _ => ?_
+    rw [sum_congr rfl fun y hy => by rw [(mem_filter.mp hy).2], ← sum_mul, sym, ← hT, room]
+    congr 1
+    rw [sum_boole, filter_filter]
+    simp [Prod.ext_iff]
+  -- the largest value
+  have p0 : (univ : Finset (Fin p)).Nonempty := ⟨u c, mem_univ _⟩
+  obtain ⟨k, -, hk⟩ := exists_max_image univ (fun i => |φ i|) p0
+  have pos : 0 < |φ k| := by
+    obtain ⟨σ, hσ⟩ := Function.ne_iff.mp g0
+    rw [val] at hσ
+    exact (abs_pos.mpr hσ).trans_le (hk _ (mem_univ _))
+  have twice : a ^ 2 * (s : ℝ) ^ 2 * φ k = ∑ j, ((∑ l, (T k l * T l j : ℤ) - t : ℤ) : ℝ) * φ j := by
+    have : ∑ j, ((∑ l, (T k l * T l j : ℤ) - t : ℤ) : ℝ) * φ j =
+        ∑ l, (T k l : ℝ) * ∑ j, (T l j : ℝ) * φ j := by
+      push_cast
+      simp only [sub_mul, sum_sub_distrib, ← mul_sum, zero, mul_zero, sub_zero, sum_mul]
+      rw [sum_comm]
+      exact sum_congr rfl fun l _ => by rw [mul_sum]; exact sum_congr rfl fun j _ => by ring
+    rw [this]
+    simp only [← step]
+    rw [show ∑ l, (T k l : ℝ) * (a * (s * φ l)) = a * s * ∑ l, (T k l : ℝ) * φ l by
+      rw [mul_sum]; exact sum_congr rfl fun _ _ => by ring, ← step]
+    ring
+  refine le_of_mul_le_mul_right ?_ pos
+  calc a ^ 2 * (s : ℝ) ^ 2 * |φ k| = |a ^ 2 * (s : ℝ) ^ 2 * φ k| := by
+        rw [abs_mul, abs_of_nonneg (a := a ^ 2 * (s : ℝ) ^ 2) (by positivity)]
+    _ ≤ ∑ j, |((∑ l, (T k l * T l j : ℤ) - t : ℤ) : ℝ)| * |φ k| := by
+        rw [twice]
+        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_)
+        rw [abs_mul]
+        exact mul_le_mul_of_nonneg_left (hk j (mem_univ _)) (abs_nonneg _)
+    _ ≤ b * |φ k| := by
+        rw [← sum_mul]
+        refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+        exact_mod_cast hb k
 
 /-! ### Generating functions -/
 

@@ -114,3 +114,18 @@ One block is too little for large decks: at degree 450 of 500 it gives fewer dim
   N=500, D(m) = 2^floor((80 m - 12113) / 100) will do, and D(500) = 10^83.7.
 
 Result for N=500: TV of the ideal chain at most 3.42e-3 after 3 routes and 2.8e-5 after 4 (`rates`).
+
+### 1000 cards (floating point, not in Lean)
+
+With 20 piles the full trace is 10^204, and `Grows` gives only about 10^208 dimensions in the worst
+case (N - k near 250), so eigenvalues are hardly bounded. Two changes repair it:
+
+- Always peel off the largest free set. A later block then never has a larger one, so
+  at most one free set's worth of cards is left over without a partner.
+- Work inside J < N cards: the space V ∩ locals J has the same properties, its trace T_J is much
+  smaller, and free sets still have at most N - k cards (N - k, not J - k).
+
+`dev/human_shuffle_planner/block_dimension_bound.py` then gives squared eigenvalues below 10^-37 for all
+degrees from 200 up, against 10^204 for the full trace: enough for 7 routes, not for 6. The worst
+degrees are the highest, 950 = N - 50. There a member averaged over all piles at once is symmetric
+in 20 sets of 50 cards, and ten pairs of them should give 10^273 dimensions instead of 10^233.

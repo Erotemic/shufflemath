@@ -88,8 +88,12 @@ have had no independent review.
    after 2 routes, which would damp the errors two routes from an end, and a sharper one after 3
    (2.3e-3 in Lean, 2.3e-4 in the paper certificate). Both need degrees 2 to 4 more exactly.
    **N=500 has one too** (`FiveHundred.lean`: 3033 s at 1/100 and 4026 s at 1/1000, free moves).
-   N=1000 can use the same theorems (`EvenPiles.lean`); by floating point the ideal chain is then
-   within 6.7e-3 after 5 routes. An exact eigenvalue at degree 1 would save a route or two.
+   N=1000 needs one more step: `dim_ge` gives too few dimensions for statistics of about 700 to 900
+   cards. Peeling off the largest free set first, inside J < N cards, repairs that in floating
+   point (`dev/human_shuffle_planner/block_dimension_bound.py`: squared eigenvalues below 10^-37
+   from degree 200 up), which would allow 7 routes. To do in Lean: that recursion, and a
+   certificate for it that the kernel can check. For 6 routes, `eigen_one` sharpens degree 1, but
+   the top degrees (930 to 950) need more as well.
 4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
    planner's `stack` and the Lean `Script` join any two piles for free. L holds either
    way. The planner's plans do not rely on it: they pay a move for every routed slice and
@@ -109,7 +113,9 @@ One entry per landed change: what changed, evidence, next step.
   dimensions multiply (`copies_space`, `dim_ge`, `Fair.eigen_top`). `EvenPiles.lean` holds all that
   does not depend on numbers, for p piles of 50 and a symmetric table; `Sizes.lean` checks legality
   and time from one route, however many phases there are. Evidence: full gate; both theorems use
-  only the standard axioms. Next: N=1000 by the same route.
+  only the standard axioms. Next: N=1000, see "Next steps". (Corrected the same day: this entry's
+  commit said the same theorems cover N=1000 with 5 routes. They do not. That estimate
+  counted only statistics of up to 300 cards.)
 - **2026-12-24, the gate now builds the whole library.** `dev/verify_next_phase.sh` built a fixed list of
   modules without `Shufflemath/HumanTime/`, so earlier gate passes say nothing about those
   proofs; they were only built one by one. It now builds the aggregator `Shufflemath`, which
