@@ -43,8 +43,8 @@ The profile is `reference_constant_time` unless the row says otherwise.
 | U, N=99 fallback, 482 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | charged cuts and support, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1; number of cuts, [2026-12-24](proof-strategies/2026-12-24-mixing-cuts.md) | Lean | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...) |
 
-The Lean theorems give the L column exactly, except the size-dependent rows: 534.9
-and 492 there against 535.9 and 492.9 from the exact knapsack. Their scripts are the
+The Lean theorems give the L column exactly, except the size-dependent rows: 612.5
+and 609.2 there against 612.78 and 609.54 from the exact knapsack. Their scripts are the
 planner's grammar (`Shufflemath/HumanTime/Script.lean`): riffles by coin words, cuts,
 stacks; a route is cuts and stacks, and moves are free. The paper proofs behind U
 have had no independent review.
@@ -59,6 +59,20 @@ have had no independent review.
 | 4. Lean proofs against production semantics | L done for the headline rows; U done for N=52 at 1/100 (141 s), open elsewhere |
 | 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
+
+## Next steps
+
+1. **U, riffles.** They are 57% of U at N=500 and 1/1000, at 11 to 15 passes per pile and
+   phase, because interior errors are not damped. Prove damping for tables that are not
+   constant, or a second-order version of the cancellation.
+2. **L, mixing.** `Script.Plays.mixing` assumes every riffle pools perfectly. Bounding what
+   a few passes can pool would tie the cut count to the pass count.
+3. **Lean for U.** Two-sided residual first (finite kernels only), then the N=52 plans at
+   123 s and 166 s.
+4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
+   planner's `stack` and the Lean `Script` join any two piles for free. L holds either
+   way. The planner's plans do not rely on it: they pay a move for every routed slice and
+   finally stack neighbours. The Lean plan for N=52 (141 s) does not count its moves.
 
 ## Log
 

@@ -28,8 +28,8 @@ handoff in the repo. Hard rules:
   unattainable, argue it mathematically, keep working on the rest, and
   raise it with the operator.
 - Current status and gaps: `docs/planning/human-time-planner-ledger.md`.
-  Latest independent review and prioritized next steps:
-  `docs/planning/reviews/2026-12-23-progress-review.md` (newest review wins).
+  Its "Next steps" section is the current priority list; the reviews in
+  `docs/planning/reviews/` are older.
 
 ## What this is
 
