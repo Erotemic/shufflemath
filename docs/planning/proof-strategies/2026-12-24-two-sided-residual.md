@@ -3,8 +3,8 @@
 **Author:** Claude Opus 5.6, 2026-12-24. **Status:** paper proof, exact Python
 (`experiments/human_shuffle/two_sided.py`), brute-force checks
 (`tests/test_two_sided_residual.py`). Section 1 is in Lean for a plan split in two
-(`plan_near`, `Shufflemath/HumanTime/Damping.lean`); sections 2 and 3 are not. No
-independent review.
+(`plan_near`, `Shufflemath/HumanTime/Damping.lean`); sections 2 and 3 are not. No outside
+review; a separate Claude agent checked it on 2026-12-24 (see the ledger).
 Replaces the flat residual and the 2026-12-23 damped residual.
 
 ## Setting
@@ -33,7 +33,12 @@ plan, and put gamma_0 = 1, gamma_g = min(1, 2 c_{g-1}).
 
 A term with S = {j_1 < ... < j_m} and gaps g_0, ..., g_m is therefore at most
 2^{m-1} prod gamma_{g_i} prod ||N_{j_i}||. All 2^{R+1} - 1 terms are summed by a
-short transfer recursion.
+short transfer recursion. Two points used silently above:
+
+- e is idempotent, so the ideal phase next to an error can be split in two. A gap of g
+  still gives gamma_g when one copy is used for the averaging in section 2.
+- If two neighbouring errors both cancel across one gap, both first-order parts X_i go at
+  once: X_1 M = 0 = M X_2 gives (N_1 - X_1) M (N_2 - X_2) = N_1 M N_2.
 
 ## 2. The leading error mostly cancels
 
@@ -64,7 +69,8 @@ treats x and y alike, so the two signs cancel. *Before:* the slices at a junctio
 come from two piles u, u+1 whose contents are exchangeable, so P(a then b) =
 P(b then a).
 
-What remains is N_j minus its first-order part, computed exactly in L2.
+What remains is N_j minus its first-order part, computed exactly in L2. The code uses the
+smaller of that and ||N_j||; in the second case nothing is subtracted.
 
 ## 3. Piles are independent, so errors add in chi^2
 

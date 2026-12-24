@@ -24,7 +24,9 @@ floats; every returned plan is re-verified with exact rationals.
 """
 from __future__ import annotations
 
+import math
 from collections import Counter
+from decimal import ROUND_CEILING, Context, Decimal
 from fractions import Fraction as F
 from functools import lru_cache
 from math import factorial
@@ -94,18 +96,23 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
     return big, min(big, rest + sqrt_up(left) / 2), rest
 
 
+def _equal_slices(table):
+    """Do piles fall into groups that share one source set and one cell size?"""
+    rows = set(map(tuple, table))
+    return (len({m for row in rows for m in row} - {0}) == 1
+            and all(sum(m > 0 for m in col) == 1 for col in zip(*rows)))
+
+
 def cancellations(sizes, tables):
     """Per phase: does its first-order error cancel (before, after) it, given two
-    ideal phases on that side?  The nearer route needs equal slices, and the
-    farther one must treat all piles alike."""
-    def cells(j):                       # route j = 1..R
-        return {m for row in tables[j - 1] for m in row} if 0 < j <= R else {0, 1, 2}
+    ideal phases on that side?  The nearer route must deal equal slices within
+    groups of piles, and the farther one must treat all piles alike."""
     R = len(tables)
     if len(set(sizes)) > 1:
         return [(False, False)] * (R + 1)
-    even = [len(cells(j) - {0}) == 1 for j in range(R + 3)]
-    const = [len(cells(j)) == 1 for j in range(R + 3)]
-    return [(j >= 2 and even[j] and const[j - 1], even[j + 1] and const[j + 2])
+    near = [False, *map(_equal_slices, tables), False, False]     # route j = 1..R
+    far = [False, *(len({m for row in t for m in row}) == 1 for t in tables), False, False]
+    return [(j >= 2 and near[j] and far[j - 1], near[j + 1] and far[j + 2])
             for j in range(R + 1)]
 
 
@@ -276,14 +283,20 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                     continue
                 note = (f"two-sided residual certificate: piles={_show(sizes)}, "
                         f"routes={word}, passes/phase={[sum(x) for x in phases]}; "
-                        f"chain<={float(ideal_tv(word)):.3e}, "
-                        f"TV<={float(tv):.4e} <= eps; paper proof + exact Python "
+                        f"chain<={_up(ideal_tv(word), 3)}, "
+                        f"TV<={_up(tv, 4)} <= eps; paper proof + exact Python "
                         f"(experiments/human_shuffle/two_sided.py), "
                         f"Lean pending — NOT machine-checked")
                 best = (sec, tv, tuple(acts), (note,))
             if best is not None and ideal_tv("F" * R) < eps / 1000:
                 break
     return best
+
+
+def _up(x, digits):
+    """x in scientific notation, rounded up."""
+    return format(Decimal(math.nextafter(float(x), math.inf)).normalize(
+        Context(prec=digits + 1, rounding=ROUND_CEILING)), f".{digits}e")
 
 
 def _show(sizes):

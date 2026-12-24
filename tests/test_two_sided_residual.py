@@ -129,6 +129,10 @@ class TwoSided(unittest.TestCase):
         self.assertLess(half_norm(out), 1e-9)
         # the rule itself
         const, swap = ((1,) * 4,) * 4, swap_table((4,) * 4, 2)
+        # equal cells, but piles fed by different sources: nothing cancels
+        ring = ((2, 2, 0, 0), (0, 2, 2, 0), (0, 0, 2, 2), (2, 0, 0, 2))
+        for tables in ([ring, const], [const, ring]):
+            self.assertEqual(cancellations((4,) * 4, tables), [(False, False)] * 3)
         self.assertEqual(cancellations((4,) * 4, [swap, const, const]),
                          [(False, True), (False, True), (False, False), (True, False)])
         self.assertEqual(cancellations((4,) * 4, [const, swap, const]),

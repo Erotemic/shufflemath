@@ -45,7 +45,8 @@ every swap round is a contraction, so
 
 The first-order part of an error cancels when two ideal phases lie on one side, if
 
-- the nearer route has equal slices (full constant table, or a swap with equal cells), and
+- the nearer route deals equal slices within groups of piles (full constant table, or a swap
+  with equal cells; equal nonzero cells alone are not enough), and
 - the farther route is a constant full table.
 
 After the error: exchanging slices x and y of the bad pile flips the sign, and exchanging

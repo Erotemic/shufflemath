@@ -87,6 +87,13 @@ have had no independent review.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, review of the two-sided residual: no plan affected.** A second separate
+  Claude agent found no violated bound on about 400 small plans with exact deck laws.
+  Fixed: `cancellations` accepted swap tables with equal cells whose piles have different
+  sources, where nothing cancels (no planner layout has one), and reports now round printed
+  TV bounds up. Two steps the note used silently are written out. The headline table is
+  unchanged. Both reviews are Claude checking Claude; an outside review is still wanted.
+
 - **2026-12-24, review of the ideal chain bound: one error, fixed.** A separate Claude agent,
   asked to break the Plancherel bound, confirmed its derivation and found a wrong use of
   `class_traces`: it assumed the four pairs of row and column class are equally common.
