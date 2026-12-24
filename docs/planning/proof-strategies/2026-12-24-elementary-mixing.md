@@ -59,9 +59,33 @@ cards (`trace_upper`), and T_N = 1/pi.
 - The 5.1e-4 uses exact values of degrees 1 to 6 (`h_exact`). Lean needs degrees 1 and 2 exactly;
   how much of 3 to 6 it needs is open.
 
-## Order of work in Lean
+## Simpler version for Lean, 200 cards
 
-Steps 1 and 2 first: they are self-contained and carry the new idea. Then 3 and 5 (eigenspaces of
-A*A closed under renaming), then T_J as a finite sum, then 4. For N=500 and 1000 a better
-version of step 4 has to be found first: at degree 450 of 500 it gives fewer dimensions
-than 1/pi = 10^52 needs.
+Take a route whose table is symmetric (13 where row and column are in the same half). Then A
+is self-adjoint and 4 TV^2 <= sum of a^(2R) dim M over the eigenspaces M of A with
+eigenvalue a other than the constants. No split by degree is needed:
+
+- M is closed under renaming cards, so it is spanned by its clean members (`clean_span`), and
+  dim M <= sum over card sets S of dim (M and clean S).
+- If M has a clean member for k cards, `copies_dim` with F empty gives
+  a^2 C(J,k) / overlap(N,J,k) <= T_J - 1, and with F not empty a^2 dim(n,q) <= T_N = 1/pi.
+- The sum over all M of a^2 dim (M and clean S) is at most T_k - 1, and of a^2 dim M at most T_N.
+
+This uses only the numbers T_J. In floating point it gives TV <= 2.3e-3 for 3 routes and
+4.4e-5 for 4 routes at N=200 (Cauchy-Schwarz bound of T_J, J <= 120). So 3 routes should do for
+1/100 and 1/1000 needs a fourth, unless degrees 2 to 4 are done exactly.
+
+## Lean status
+
+| Step | Where | State |
+|---|---|---|
+| 1 correlation, among cards that are not fixed | `Clean.lean`, `clean_corr` | done |
+| 2 rank | `Clean.lean`, `rank_bound` | done |
+| clean members span | `Clean.lean`, `clean_span` | done |
+| 2 and 4, dimensions, with fixed cards | `Copies.lean`, `copies_dim` | done |
+| eigenspaces, sum over them, TV | | open |
+| T_J as a finite sum, and its value | | open |
+| `Mixes` for the 200-card route with a symmetric table | | open |
+
+For N=500 and 1000 a better version of step 4 has to be found: at degree 450 of 500 it gives
+fewer dimensions than 1/pi = 10^52 needs.

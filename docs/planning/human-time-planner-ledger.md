@@ -100,6 +100,13 @@ have had no independent review.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, dimension count in Lean.** `clean_span` (`Clean.lean`): a space of statistics
+  closed under renaming cards is spanned by clean ones. `copies_dim` (`Copies.lean`): the copies
+  of one clean statistic span about `J.choose k` dimensions, also with some cards fixed. This
+  is what the paper proof took from the representations of S_N. A symmetric table then makes
+  the rest a sum over eigenspaces; estimate for 200 cards: 2.3e-3 after 3 routes, 4.4e-5 after 4.
+  No bound moved. Next: the sum over eigenspaces, then the traces T_J.
+
 - **2026-12-24, a way to prove `Mixes` without representation theory.**
   `proof-strategies/2026-12-24-elementary-mixing.md`: ideal chain of the 200-card route within
   5.1e-4 of uniform after 3 routes (floating point; the certificate in use says 2.3e-4), from
