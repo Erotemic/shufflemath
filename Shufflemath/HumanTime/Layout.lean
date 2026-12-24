@@ -403,12 +403,13 @@ variable (p)
 def slice (i e : ℕ) : ℕ := if e = 0 then i else p + i * (p - 1) + (e - 1)
 
 /-- Cut every pile `i` into slices of `T i i, T i (i + 1), …` cards (mod `p`), then stack the
-slices meant for pile `j` under the one that is there. -/
+slices meant for pile `j` under the one that is there, in the order `j`, `j + 1`, … of the piles
+they come from.  For a symmetric `T` the route then undoes itself. -/
 def tableRoute (T : ℕ → ℕ → ℕ) : List (Action ℕ) :=
   ((List.range p).flatMap fun i => (List.range (p - 1)).map fun e =>
     .cut (slice p i e) (slice p i (e + 1)) (T i ((i + e) % p))) ++
   (List.range p).flatMap fun j => (List.range (p - 1)).map fun e =>
-    .stack j (slice p ((j + p - (e + 1)) % p) (e + 1))
+    .stack j (slice p ((j + e + 1) % p) (p - 1 - e))
 
 end Tables
 

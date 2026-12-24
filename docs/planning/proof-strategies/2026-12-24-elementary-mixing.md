@@ -1,9 +1,8 @@
 # Mixing of a route between p piles, without representation theory
 
 Author: Claude Opus 5.6, 2026-12-24. Project status: **NOT COMPLETE**.
-Status of this note: paper proof, checked numerically, not reviewed by anyone else. In Lean:
-steps 1 and 2 (`Shufflemath/HumanTime/Clean.lean`; step 1 by a shorter induction, exchanging one card
-at a time).
+Status of this note: the simpler version for 200 cards (below) is proved in Lean, see the table at
+the end. The general version is a paper proof, checked numerically, not reviewed by anyone else.
 Purpose: a proof of `Mixes` (`Shufflemath/HumanTime/Layout.lean`) that Lean can follow. It
 replaces sections 2 to 4 of `2026-12-22-plancherel-routing-certificate.md`.
 
@@ -86,12 +85,14 @@ This uses only the numbers T_J. In floating point it gives TV <= 2.3e-3 for 3 ro
 | eigenvalues of clean statistics of few and of many cards | `Modes.lean`, `Fair.eigen_low`, `Fair.eigen_high` | done |
 | sum over eigenspaces, distance after n steps | `Modes.lean`, `Fair.modes_le`, `Fair.far_le` | done |
 | squared norms on the basis of statistics of J cards bound the trace | `Modes.lean`, `sum_sq_eigen_le` | done |
-| T_J as a finite sum, and its value | | open |
-| `Mixes` for the 200-card route with a symmetric table | | open |
+| T_J as a finite sum | `Colours.lean`, `trace_colours`, `count_colours` | done |
+| a round has no clean eigenvector of more than N - n cards | `Colours.lean`, `clean_coloured` | done |
+| ideal phase as a group average; `Mixes` from powers of a round | `Rounds.lean`, `mixes_of_round` | done |
+| value of T_J for a symmetric table with equal piles | `Words.lean`, `Tables.lean` | done |
+| `Mixes` for the 200-card route | `FourPiles.lean`, `mixes` | done |
 
-What the open rows have to supply: that the ideal round minus the uniform one is `Fair` (it
-commutes with renaming, is symmetric for a symmetric table, and kills constants), and `TraceLe`
-for J cards, from `sum_sq_eigen_le` with the indicators of the places of J cards as basis.
+The sum T_J has 1/(rows * columns) in it. Bounding that by the mean of the two squares, and using
+the symmetry of the table, splits the sum by rows: T_J <= J! [z^J] g(z)^4 for four piles.
 
 For N=500 and 1000 a better version of step 4 has to be found: at degree 450 of 500 it gives
 fewer dimensions than 1/pi = 10^52 needs.

@@ -195,10 +195,13 @@ public import Shufflemath.HumanTimeForcing
 public import Shufflemath.HumanTimeCutTree
 public import Shufflemath.HumanTime.UpperBound
 public import Shufflemath.HumanTime.FourPiles
-public import Shufflemath.HumanTime.TwoHundred
 public import Shufflemath.HumanTime.Clean
 public import Shufflemath.HumanTime.Copies
 public import Shufflemath.HumanTime.Modes
+public import Shufflemath.HumanTime.Words
+public import Shufflemath.HumanTime.Colours
+public import Shufflemath.HumanTime.Rounds
+public import Shufflemath.HumanTime.Tables
 public import Shufflemath.IntegerMassTV
 public import Shufflemath.FiniteDeck.UniformComponent
 public import Shufflemath.FiniteDeck.TranspositionDistance

@@ -82,23 +82,33 @@ have had no independent review.
 3. **Lean for U.** For N <= 100, one ideal round before an error is used in full. Still missing:
    full cancellation behind two ideal rounds, and the chi^2 sum over piles. The first needs
    equal slices, so of these decks it applies to N=100 only; by a rough estimate it saves
-   one pass per pile in late phases, 6 s at 1/100. **Do N >= 200 first.** The script side is
-   done for any number of piles (`Layout.lean`): `Deals.tv_le` bounds a script by `planTV q`
-   once its ideal chain satisfies `Mixes hs K q`. Missing: a proof of `Mixes`, for N=200
-   with q 3 near 2.3e-4 (`FourPiles.lean`). A coupling by transpositions gives only
-   N (1 - 1/p)^R, about 37 rounds against the 2 to 4 in use, so the Plancherel bound itself
-   has to go into Lean. Lean does have a slower plan for N=200 (2060 s and 2680 s, against
-   756 s and 876 s), by nesting two-pile plans (`Halving.lean`). Nesting costs a factor of
-   5 to 8 per doubling, about 65000 s at N=500, so it is no way to the larger decks. After `Mixes`, `slices_near` for p slices (the junction variance).
+   one pass per pile in late phases, 6 s at 1/100. **N=200 is done** (`FourPiles.lean`:
+   948 s and 1248 s with free moves), with every phase riffled to full accuracy. Next there:
+   `slices_near` for p slices (the junction variance), which should save about 3 to 4 passes
+   per pile in each phase after the first (rough estimate). Then N=500 and N=1000: `Mixes` for
+   them needs a stronger bound at the highest degrees (see the elementary-mixing note).
 4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
    planner's `stack` and the Lean `Script` join any two piles for free. L holds either
    way. The planner's plans do not rely on it: they pay a move for every routed slice and
    finally stack neighbours. The Lean plans do not count theirs: at 1 s a chunk
-   they add 3 s (N=52) or 4 s (N=99, 100) per route, 6 to 12 s in all.
+   they add 3 s (N=52) or 4 s (N=99, 100) per route, 6 to 12 s in all. For N=200 they add 48 s with 3 routes (756 against
+   708 s for the planner's plan), and by the same count about 60 s with 4.
 
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, the mixing rate of a four-pile route in Lean; 200 cards at 948 s and 1248 s.**
+  `FourPiles.hundredth`: 119 to 948 s; `FourPiles.thousandth`: 128 to 1248 s (moves free; before
+  2060 s and 2680 s). `FourPiles.mixes`: the ideal chain is within 2.3e-3 of uniform after 3
+  routes and 4.4e-5 after 4, with no representation theory. New: the trace of a round is a sum
+  over pile assignments (`Colours.lean`), an ideal phase is an average over a group of
+  permutations (`Rounds.lean`), and the sum is a coefficient of a product of polynomials, read off
+  one large number (`Words.lean`, `Tables.lean`). The route's stacking order changed so that it
+  undoes itself. Removed: `Halving.lean` and `TwoHundred.lean`, the slower nested plans, no longer
+  used (last in commit 2358bc9). The planner's 756 s and 876 s are still better and still rest
+  on the paper proof, so **no entry of the headline table moved**. Next: cancellation of riffle
+  errors behind a route for p slices.
 
 - **2026-12-24, from traces to distance in Lean.** `Modes.lean`: for a symmetric operator that
   treats all cards alike, `Fair.modes_le` and `Fair.far_le` bound the distance from uniform after
