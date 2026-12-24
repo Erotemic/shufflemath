@@ -262,22 +262,22 @@ def h2_exact(sizes, table):
     """T_2 - 2 T_1 + 1 over the labelled two-card chain."""
     p = len(sizes)
     cells = [(i, j, table[i][j]) for i in range(p) for j in range(p)]
-    ff = [n * (n - 1) for n in sizes]
+    pair = [F(1, n * (n - 1)) if n > 1 else F(0) for n in sizes]  # one card is no pair
     tot = sum(F(m * m, sizes[i] * sizes[j]) for i, j, m in cells)
     rowsum = [sum(F(table[i][j] ** 2, sizes[j]) for j in range(p)) for i in range(p)]
     colsum = [sum(F(table[i][j] ** 2, sizes[i]) for i in range(p)) for j in range(p)]
     # start from the "all different" product formula, then correct shared lines
     t2 = tot * tot
     for i in range(p):                              # same row, any columns
-        t2 += rowsum[i] ** 2 * (F(1, ff[i]) - F(1, sizes[i] ** 2))
+        t2 += rowsum[i] ** 2 * (pair[i] - F(1, sizes[i] ** 2))
     for j in range(p):                              # same column, any rows
-        t2 += colsum[j] ** 2 * (F(1, ff[j]) - F(1, sizes[j] ** 2))
+        t2 += colsum[j] ** 2 * (pair[j] - F(1, sizes[j] ** 2))
     for i, j, m in cells:                           # same cell: exact weight
         ni, nj = sizes[i], sizes[j]
         used = F(m ** 4) * (F(1, ni ** 2 * nj ** 2)
-                            + F(1, nj ** 2) * (F(1, ff[i]) - F(1, ni ** 2))
-                            + F(1, ni ** 2) * (F(1, ff[j]) - F(1, nj ** 2)))
-        t2 += F((m * (m - 1)) ** 2, ff[i] * ff[j]) - used
+                            + F(1, nj ** 2) * (pair[i] - F(1, ni ** 2))
+                            + F(1, ni ** 2) * (pair[j] - F(1, nj ** 2)))
+        t2 += (m * (m - 1)) ** 2 * pair[i] * pair[j] - used
     return t2 - 2 * (1 + h1_exact(sizes, table)) + 1
 
 
@@ -619,9 +619,10 @@ class RoutingBound:
         self.sizes = tuple(sizes)
         self.table = tuple(map(tuple, table or full_table(self.sizes)))
         self.tables = {"F": self.table}
-        self.tables.update((str(g), swap_table(self.sizes, g)) for g in range(2, 10))
-        self.tables.update((w[1], cross_table(self.sizes, int(w[0])))
-                           for w in split_pairs(len(self.sizes)) if w[0].isdigit())
+        if max(self.sizes) - min(self.sizes) <= 1:         # near-equal piles only
+            self.tables.update((str(g), swap_table(self.sizes, g)) for g in range(2, 10))
+            self.tables.update((w[1], cross_table(self.sizes, int(w[0])))
+                               for w in split_pairs(len(self.sizes)) if w[0].isdigit())
         self.n, self.p = sum(self.sizes), len(self.sizes)
         n = self.n
         self.h = [F(1), h1_exact(self.sizes, self.table),

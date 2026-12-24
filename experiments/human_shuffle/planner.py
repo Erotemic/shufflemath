@@ -36,12 +36,6 @@ from .two_sided import plan_two_sided
 #: Deck sizes at or below which the exact oracle is attempted by default.
 DEFAULT_EXACT_MAX_N = 5
 
-#: Deck sizes at or below which the exact single-pile pass-count incumbent
-#: is computed by default.  Whole-deck forward-GSR TV is exact and cheap
-#: while ``n!`` x ``2**n`` stays small (n = 6: instantaneous; the §4 matrix
-#: rows need n <= 6).  Larger n is opt-in via ``pass_max_n``.
-DEFAULT_EXACT_PASS_N = 6
-
 
 @dataclass(frozen=True)
 class PlannerResult:
@@ -150,6 +144,8 @@ def _single_pile_pass_candidate(
     no pass count within the cap certifies, or when the profile cannot
     legally/priceably execute the plan (e.g. ``n`` above riffle capacity).
     """
+    if n > profile.max_riffle_cards:
+        return None
     res = exact_single_pile_min_passes(n, eps)
     if res is None:
         return None
@@ -167,7 +163,6 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
          exact_max_n: int = DEFAULT_EXACT_MAX_N,
          r_max: int = 24,
          p_max: Optional[int] = None,
-         pass_max_n: Optional[int] = None,
          all_pairs: bool = False) -> PlannerResult:
     """Produce the best available answer for (profile, n, eps, model).
 
@@ -176,7 +171,6 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
     ``(n-1)(1-q)^t``; see :func:`experiments.human_shuffle.routing
     .macro_tv_bound` for the empirical support and its measured caveat.
     """
-    pass_n = DEFAULT_EXACT_PASS_N if pass_max_n is None else pass_max_n
     if eps <= 0 or eps > 1:
         raise ValueError("epsilon must be in (0, 1]")
     if model not in ("ideal", "randomized_counts"):
@@ -201,8 +195,7 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
         # run with horizon C: Dijkstra then decides EVERY script of cost
         # <= C, and a feasible plan at C exists, so the first feasible pop
         # is the global optimum.  (Without it the search is unbounded.)
-        pc = (_single_pile_pass_candidate(profile, n, eps)
-              if n <= pass_n else None)
+        pc = _single_pile_pass_candidate(profile, n, eps)
         limit = pc[0] if pc is not None else None
         witness = exact_min_time(profile, n, eps, allow_swap=allow_swap,
                                  limit=limit)
@@ -251,10 +244,8 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
             notes=("exhaustive search over all reachable states found no "
                    "feasible plan in this model/grammar",))
 
-    # --- exact single-pile pass-count incumbent (ideal model, small n) -----
-    pc = None
-    if model == "ideal" and n <= pass_n:
-        pc = _single_pile_pass_candidate(profile, n, eps)
+    # --- exact single-pile pass-count incumbent (ideal model, one hand) ----
+    pc = _single_pile_pass_candidate(profile, n, eps) if model == "ideal" else None
 
     # --- scalable family incumbents ----------------------------------------
     # Lean-proved deterministic two-pile family (A1).

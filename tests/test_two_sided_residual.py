@@ -168,6 +168,50 @@ class TwoSided(unittest.TestCase):
             self.assertLessEqual(err, float(head))
             self.assertLess(head, big)
 
+    def test_resting_pile_beside_two_piles(self):
+        """Piles of 3, 3 and 1 on all 7! decks: the single card is never riffled."""
+        from experiments.human_shuffle.plancherel import RoutingBound
+        from experiments.human_shuffle.two_sided import _resting_table
+        sizes = (3, 3, 1)
+        table = _resting_table(sizes)
+        self.assertEqual([sum(r) for r in table], list(sizes))
+        self.assertEqual([sum(c) for c in zip(*table)], list(sizes))
+        starts = [[sum(sizes[:i]) + sum(table[i][:j]) for j in range(3)] for i in range(3)]
+        order = [starts[i][j] + k for j in range(3) for i in range(3) for k in range(table[i][j])]
+        patterns = [(q, sum(q.index(i) > q.index(i + 1) for i in range(2)))
+                    for q in permutations(range(3))]
+
+        def phase(law, weight):
+            for lo in (0, 3):
+                out = {}
+                for q, desc in patterns:
+                    for deck, pr in law.items():
+                        new = deck[:lo] + tuple(deck[lo + y] for y in q) + deck[lo + 3:]
+                        out[new] = out.get(new, 0) + weight(desc) / 6 * pr
+                law = out
+            return law
+
+        def tv(weights):
+            law = {tuple(range(7)): 1.0}
+            for j, w in enumerate(weights):
+                if j:
+                    law = {tuple(d[y] for y in order): v for d, v in law.items()}
+                law = phase(law, w)
+            u = 1 / factorial(7)
+            return (sum(abs(v - u) for v in law.values()) + (factorial(7) - len(law)) * u) / 2
+
+        def riffle(r):
+            return lambda k: comb(2 ** r + 2 - k, 3) * 6 / 8 ** r
+
+        rb = RoutingBound(sizes, table)
+        exact = [F(1)] + [F(tv([lambda k: 1] * (R + 1))) + F(1, 10 ** 9) for R in (1, 2, 3, 4)]
+        for R in (1, 2, 3, 4):
+            self.assertLessEqual(exact[R], rb.tv("F" * R) + F(1, 10 ** 8))
+        for rs in ((3, 3, 3), (4, 3, 4, 4), (2, 5, 5, 3, 4)):
+            errs = [phase_errors(sizes, (r, r, 0), table) for r in rs]
+            bound = two_sided_bound(windows(exact), errs, cancellations(sizes, [table] * (len(rs) - 1)))
+            self.assertLessEqual(tv([riffle(r) for r in rs]), float(bound) + 1e-9)
+
     def test_junction_variance(self):
         for m in ((1, 2, 1), (2, 2), (1, 1, 1, 1), (3, 1, 2)):
             slices = [j for j, x in enumerate(m) for _ in range(x)]

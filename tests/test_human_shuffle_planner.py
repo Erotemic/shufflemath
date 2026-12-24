@@ -14,6 +14,7 @@ from fractions import Fraction as F
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from experiments.literature_model_checks import single_tv
 from experiments.human_shuffle.profile import (
     HumanProfile, ProfileError, eval_cost_expression, load_profile,
     synthetic_profile,
@@ -387,6 +388,20 @@ class TestExactPassCount(unittest.TestCase):
                          (6, F(1, 128)))
         self.assertEqual(exact_single_pile_min_passes(2, F(1, 1000)),
                          (9, F(1, 1024)))
+
+    def test_closed_form_is_the_literal_law(self):
+        for n in (3, 5, 7):
+            t, v = exact_single_pile_min_passes(n, F(1, 20))
+            law = TV.riffle_steps(TV.point_mass(tuple(range(n))), 0, n, t)
+            self.assertEqual(TV.tv(law, n), v)
+
+    def test_one_hand_decks_stay_in_one_pile(self):
+        for n, passes in ((13, 10), (50, 13)):
+            res = plan(self._reference(), n, F(1, 100))
+            self.assertTrue(all(a.kind == "riffle" for a in res.actions))
+            self.assertEqual(len(res.actions), passes)
+            self.assertLessEqual(single_tv(n, passes), F(1, 100))
+            self.assertGreater(single_tv(n, passes - 1), F(1, 100))
 
     def test_n4_eps_1000(self):
         # Eleven 4-card passes: exact TV 2446677/2**32 ~ 5.70e-4 <= 1/1000,

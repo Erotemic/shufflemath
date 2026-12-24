@@ -60,7 +60,8 @@ from typing import Dict, List, Optional, Tuple
 
 from .bounds import dyadic_first_bad_bits
 from .profile import HumanProfile, ProfileError
-from .tv import forward_noise, point_mass, riffle_step, tv
+from ..literature_model_checks import single_tv
+from .tv import forward_noise, point_mass, tv
 
 # Integer-mass law: (bits, entries) with entries a tuple of (perm, mass)
 # pairs sorted by perm; the integer masses sum to 2**bits and the pair is
@@ -159,10 +160,9 @@ def exact_single_pile_min_passes(n: int, eps: Fraction,
                                  ) -> Optional[Tuple[int, Fraction]]:
     """Minimal count of whole-deck forward-GSR passes with exact TV <= eps.
 
-    Starts from the point-mass law on ``n`` cards and applies ``t``
-    consecutive one-pass riffles over the whole deck (``tv.riffle_step``,
-    the literal forward binary GSR), returning ``(t, tv_value)`` at the
-    first ``t`` whose EXACT full-deck TV is ``<= eps``; ``None`` when no
+    ``t`` passes are one 2^t-shuffle, whose exact TV is the Bayer-Diaconis sum
+    over descents (``single_tv``), so any ``n`` is cheap.  Returns
+    ``(t, tv_value)`` at the first ``t`` with TV ``<= eps``; ``None`` when no
     ``t <= max_passes`` qualifies.  This is the exact-certified
     single-pile incumbent path: the count is a pass count, and pricing is
     the caller's job (``t`` passes at the profile's per-pass riffle price).
@@ -174,10 +174,8 @@ def exact_single_pile_min_passes(n: int, eps: Fraction,
         raise ValueError("epsilon must be in (0, 1]")
     if max_passes < 1:
         raise ValueError("max_passes must be >= 1")
-    law = point_mass(tuple(range(n)))
     for t in range(1, max_passes + 1):
-        law = riffle_step(law, 0, n)
-        value = tv(law, n)
+        value = single_tv(n, t)
         if value <= eps:
             return t, value
     return None

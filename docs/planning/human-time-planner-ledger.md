@@ -131,6 +131,14 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, sizes between the headline ones.** A sweep over other N found two holes. (1) Decks that fit in
+  one hand were cut into piles from N=7 on, because the exact one-pile count was enumerated and stopped
+  at N=6. It now uses the closed Bayer-Diaconis sum for every N: N=13 falls from 220 to 30 s at 1/100
+  (2.5x), N=30 is 33 s (2.2x) and N=50 is 39 s (2.2x), with exact TV. (2) A remainder of one or two
+  cards beside full piles now rests: N=101 falls from 473 to 374 s at 1/100. Headline rows
+  unchanged, L unchanged. Evidence: closed sum against the literal law for N=3, 5, 7; brute force on 7! decks;
+  full gate. Next: larger remainders still cost a whole extra pile (N=104: 476 s against 226 s at N=100).
+
 - **2026-12-24, a full deal in two cheap steps; N=1000 falls by about a fifth.** Deal inside groups of
   piles, riffle, deal across the groups. On a grid the first and last pile of a card determine the middle
   one, so the trace of the pair has a closed sum, bounded in every degree (`split_trace_upper`,

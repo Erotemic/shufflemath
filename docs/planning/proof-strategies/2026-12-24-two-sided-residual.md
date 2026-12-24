@@ -91,6 +91,12 @@ slice from the small pile may still be in its starting order at phase 1; it is
 counted as b slices of one card, which is exact for a fixed order. The ideal chain is
 the exact overlap chain on b-subsets.
 
+The same holds beside several big piles, if the small pile swaps as a whole with a slice of one of
+them (`_resting_table`): the argument only uses that the small pile is one slice of a uniform pile and
+moves back as a block. The trace certificate then bounds the ideal chain. That chain is slow, so
+this pays only for a remainder of one or two cards (N=101: 473 to 374 s at 1/100). Checked against
+all 7! decks for piles 3, 3, 1 (`test_resting_pile_beside_two_piles`).
+
 ## Result
 
 | Instance | before | now |

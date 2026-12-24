@@ -14,8 +14,8 @@ docs/planning/proof-strategies/2026-12-24-two-sided-residual.md):
   junctions once an ideal phase precedes it, which leaves little of it.  With
   equal slices it vanishes entirely as soon as two ideal phases lie on either
   side and the outer of the two routes is a constant table;
-* resting piles: with two piles, a small one that swaps all its cards on every
-  route only ever holds a slice of a freshly riffled pile.  Its order is already
+* resting piles: a small one that swaps all its cards on every route with one big
+  pile only ever holds a slice of a freshly riffled pile.  Its order is already
   uniform, so it is never riffled (0 passes);
 * independent piles: errors combine in chi^2, not by adding pile TVs.
 
@@ -37,7 +37,8 @@ from ..literature_model_checks import chain as exchange_chain
 from ..literature_model_checks import likelihoods
 from .actions import Action, PlanError, interpret
 from .plancherel import RoutingBound, d, full_table, split_pairs, sqrt_up
-from .routing import _final_stack_actions, _setup_cut_actions, balanced_sizes_p
+from .routing import (
+    _final_stack_actions, _setup_cut_actions, balanced_overlap, balanced_sizes_p)
 
 
 @lru_cache(maxsize=None)
@@ -218,6 +219,28 @@ def _layouts(n, cap):
     small = n - cap
     if 0 < small <= cap - small:
         yield (cap, small), ((cap - small, small), (small, 0)), 1
+    big, small = divmod(n, cap)
+    if big >= 2 and 0 < small <= min(2, cap // 2):      # more cards mix too slowly
+        sizes = (cap,) * big + (small,)
+        yield sizes, _resting_table(sizes), big
+
+
+def _resting_table(sizes):
+    """Deal the big piles evenly, but swap the small last pile as a block with a
+    slice of the first, so that its order is always uniform and it can rest."""
+    *big, small = sizes
+    table = [list(row) for row in balanced_overlap(big)]
+    # Pile 0 keeps back `small` cards: `less` from each of its cells, in its row and
+    # its column; the others make up for it among themselves.
+    whole, extra = divmod(small, len(big))
+    first, *less = (whole + (i < extra) for i in range(len(big)))
+    table[0][0] -= first
+    for i, row in enumerate(balanced_overlap(less), 1):
+        table[0][i] -= less[i - 1]
+        table[i][0] -= less[i - 1]
+        table[i][1:] = map(sum, zip(table[i][1:], row))
+    return (*((*row, 0 if i else small) for i, row in enumerate(table)),
+            (small, *[0] * len(big)))
 
 
 def _words(R, p):
@@ -266,7 +289,8 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
         light = _spread(sizes, fewest * active, active)
 
         for R in range(1, R_max + 1):
-            for word in _words(R, p):
+            # a resting pile must move as a block, which swaps would break up
+            for word in _words(R, p) if active == p else ["F" * R]:
                 def ideal(i, j):
                     return ideal_tv(word[i - 1:j])
 
