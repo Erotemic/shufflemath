@@ -194,6 +194,7 @@ public import Shufflemath.HumanTimeDyadic
 public import Shufflemath.HumanTimeForcing
 public import Shufflemath.HumanTimeCutTree
 public import Shufflemath.HumanTime.UpperBound
+public import Shufflemath.HumanTime.FourPiles
 public import Shufflemath.IntegerMassTV
 public import Shufflemath.FiniteDeck.UniformComponent
 public import Shufflemath.FiniteDeck.TranspositionDistance

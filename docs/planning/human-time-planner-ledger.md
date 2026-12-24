@@ -82,12 +82,12 @@ have had no independent review.
 3. **Lean for U.** For N <= 100, one ideal round before an error is used in full. Still missing:
    full cancellation behind two ideal rounds, and the chi^2 sum over piles. The first needs
    equal slices, so of these decks it applies to N=100 only; by a rough estimate it saves
-   one pass per pile in late phases, 6 s at 1/100. **Do N >= 200 first.** It needs, in order:
-   (a) `Script`s that deal p piles by a table, as kernels on decks (`Piles.lean` for p = 2);
-   (b) a bound on the ideal chain for p piles. `plan_near` and `slices_near` then apply,
-   the latter once the junction variance is known for p slices. For (b), a coupling by
-   transpositions gives only N (1 - 1/p)^R, about 37 rounds for N=200 in 4 piles against
-   the 2 to 4 in use, so the Plancherel bound itself has to go into Lean.
+   one pass per pile in late phases, 6 s at 1/100. **Do N >= 200 first.** The script side is
+   done for any number of piles (`Layout.lean`): `Deals.tv_le` bounds a script by `planTV q`
+   once its ideal chain satisfies `Mixes hs K q`. Missing: a proof of `Mixes`, for N=200
+   with q 3 near 2.3e-4 (`FourPiles.lean`). A coupling by transpositions gives only
+   N (1 - 1/p)^R, about 37 rounds against the 2 to 4 in use, so the Plancherel bound itself
+   has to go into Lean. After that, `slices_near` for p slices (the junction variance).
 4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
    planner's `stack` and the Lean `Script` join any two piles for free. L holds either
    way. The planner's plans do not rely on it: they pay a move for every routed slice and
@@ -97,6 +97,14 @@ have had no independent review.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, scripts with any number of piles in Lean.** Cuts and stacks only move
+  positions, so a route is run once on the positions, by computation, and then acts on every
+  deck by one permutation (`Shufflemath/HumanTime/Layout.lean`). `Deals.tv_le` turns a script
+  into a plan for `plan_near`. `FourPiles.lean` has the planner's 200-card plan at 1/100 as
+  an instance: legal, 708 s with free moves. **This is not an upper bound yet**: the mixing
+  rate `Mixes` of the ideal chain is a hypothesis of `Deals.tv_le` and is not proved. The
+  headline table is unchanged. Next: `Mixes` for four piles of 50.
 
 - **2026-12-24, the first-order cancellation behind one ideal round, in Lean.** Such a round
   leaves a pile in slices of uniform order. Neighbours inside a slice are as likely either

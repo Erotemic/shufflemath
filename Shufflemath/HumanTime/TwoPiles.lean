@@ -225,7 +225,7 @@ theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l 
       simp only [ex_protocol]; exact (avg_ideal hs 0 _).trans (avg_ideal hs 1 G))
     (phase_near hm h0m hs) (ideal_near hm h0m h0k hk0 hk1)
     ((within_event E).comp (fixedCutDeck hm.le hk0 hk1))
-    (fixedCutDeck_involutive hm.le hk0 hk1) (ideal_idem hs hm.le)
+    (Involutive.bijective (fixedCutDeck_involutive hm.le hk0 hk1)) (ideal_idem hs hm.le)
     (fun r _ _ hG σ => phase_sliced hs hm hk0 hk1 hG σ v0 v1 r) l l' (n := rs.length)
     (by simpa using (congrArg List.length split).symm) 1
   rw [avg_cut hm.le hk0 hk1 fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split]

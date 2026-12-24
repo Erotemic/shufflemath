@@ -203,7 +203,7 @@ theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (l l' : List ℕ) (split : r
     (h := fun τ : Deck N => if E (deck (fixedCutDeck hm.le hk le_rfl τ)) then (1 : ℝ) else 0)
     (avg_passes hs 0) (avg_ideal hs 0) (passes_near hs 0 h0m) (resting_near hk hm h0m)
     ((within_event E).comp (fixedCutDeck hm.le hk le_rfl))
-    (fixedCutDeck_involutive hm.le hk le_rfl)
+    (Involutive.bijective (fixedCutDeck_involutive hm.le hk le_rfl))
     (fun G σ => by
       have e : (fun y => ex (pileIdealKernel N 2 (caps N m) hs 0 y) G) = mix hs 0 G :=
         funext fun y => ex_ideal hs 0 y G

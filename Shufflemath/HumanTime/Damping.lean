@@ -136,7 +136,7 @@ lemma plan_sub_le (l : List ρ) (x : α) :
       (ex (A r x) fun y => (idealStep P κ)^[l.length] h (κ y))
       (ex (P x) fun y => (idealStep P κ)^[l.length] h (κ y))]
 
-variable (hκ : Involutive κ) (hPP : ∀ (G : α → ℝ) x, ex (P x) (fun y => ex (P y) G) = ex (P x) G)
+variable (hκ : Bijective κ) (hPP : ∀ (G : α → ℝ) x, ex (P x) (fun y => ex (P y) G) = ex (P x) G)
   (he' : ∀ r (G : α → ℝ) (w : ℝ), Within w G → ∀ x,
     |idealStep P κ (fun y => ex (A r y) G - ex (P y) G) x| ≤ w * e' r)
 
@@ -144,18 +144,22 @@ include hP hq hκ hPP in
 /-- After `n + 1` rounds, a statistic of mean 0 counts for what one round leaves of it. -/
 lemma damped {d : α → ℝ} {δ : ℝ} (mean : avg d = 0) (hd : ∀ x, |idealStep P κ d x| ≤ δ)
     (n : ℕ) (x : α) : |(idealStep P κ)^[n + 1] d x| ≤ (reach q (n + 1) : ℚ) * δ := by
-  set G : α → ℝ := fun y => idealStep P κ d (κ y)
+  set e := Equiv.ofBijective κ hκ
+  set G : α → ℝ := fun y => idealStep P κ d (e.symm y)
   have cut : ∀ F : α → ℝ, avg (fun y => F (κ y)) = avg F := fun F =>
-    congrArg (· / _) (Equiv.sum_comp hκ.toPerm F)
+    congrArg (· / _) (Equiv.sum_comp e F)
   have same : idealStep P κ G = idealStep P κ d := by
     funext y
-    simp only [G, idealStep, hκ _]
+    have back : ∀ z, e.symm (κ z) = z := e.symm_apply_apply
+    simp only [G, idealStep, back]
     exact hPP _ y
   have zero : avg G = 0 := by
-    rw [cut, ← mean, ← cut d]; exact hP fun y => d (κ y)
+    have inv : avg G = avg fun y => idealStep P κ d y := by
+      rw [← cut]; exact congrArg avg (funext fun y => congrArg (idealStep P κ d) (e.symm_apply_apply y))
+    rw [inv, ← mean, ← cut d]; exact hP fun y => d (κ y)
   have a : |(idealStep P κ)^[n + 1] d x| ≤ δ := by
     rw [iterate_succ_apply]; exact abs_step_le n hd x
-  have b := hq n G (2 * δ) (.of_near (z := 0) (fun y => by simpa using hd (κ y)) le_rfl) x
+  have b := hq n G (2 * δ) (.of_near (z := 0) (fun y => by simpa using hd (e.symm y)) le_rfl) x
   rw [zero, sub_zero, iterate_succ_apply, same, ← iterate_succ_apply (idealStep P κ)] at b
   rw [reach]; push_cast
   rcases min_choice (1 : ℝ) (2 * (q n : ℚ)) with m | m <;> rw [m] <;> linarith
