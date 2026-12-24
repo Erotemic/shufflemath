@@ -11,6 +11,7 @@ A plan alternates phases `A r` with one fixed bijection `κ`.  Compare it with t
 whose phases are all `P`, when both keep the uniform law, `A r` is within `e r` of `P`,
 and `n + 1` rounds of the ideal plan are within `q n` of uniform.  An error matters only
 as far as the ideal rounds after it (`early`) or before it (`late`) let it: `plan_near`.
+Behind an ideal round it is enough to bound the error averaged over that round, `e'`.
 Nothing here is about cards.
 -/
 
@@ -65,12 +66,14 @@ def early (q : ℕ → ℚ) (n : ℕ) (E : ℚ) : List ℚ → ℚ
   | [] => 0
   | e :: l => (reach q (l.length + n) + 2 * E) * e + early q n E l
 
-/-- Errors of the phases after `n` rounds, damped by the rounds before them. -/
-def late (q : ℕ → ℚ) : ℕ → List ℚ → ℚ
+/-- Errors of the phases after `n` rounds, damped by the rounds before them.  The second
+error of a phase is the one that counts once a round precedes it. -/
+def late (q : ℕ → ℚ) : ℕ → List (ℚ × ℚ) → ℚ
   | _, [] => 0
-  | n, e :: l => reach q n * e + late q (n + 1) l
+  | 0, e :: l => e.1 + late q 1 l
+  | n + 1, e :: l => reach q (n + 1) * e.2 + late q (n + 2) l
 
-variable {P κ A h} {e : ρ → ℚ} {q : ℕ → ℚ}
+variable {P κ A h} {e e' : ρ → ℚ} {q : ℕ → ℚ}
 
 lemma step_sub (n : ℕ) (g g' : α → ℝ) (x : α) :
     (idealStep P κ)^[n] g x - (idealStep P κ)^[n] g' x =
@@ -133,41 +136,65 @@ lemma plan_sub_le (l : List ρ) (x : α) :
       (ex (A r x) fun y => (idealStep P κ)^[l.length] h (κ y))
       (ex (P x) fun y => (idealStep P κ)^[l.length] h (κ y))]
 
-include hA hP he hq hh in
+variable (hκ : Involutive κ) (hPP : ∀ (G : α → ℝ) x, ex (P x) (fun y => ex (P y) G) = ex (P x) G)
+  (he' : ∀ r (G : α → ℝ) (w : ℝ), Within w G → ∀ x,
+    |idealStep P κ (fun y => ex (A r y) G - ex (P y) G) x| ≤ w * e' r)
+
+include hP hq hκ hPP in
+/-- After `n + 1` rounds, a statistic of mean 0 counts for what one round leaves of it. -/
+lemma damped {d : α → ℝ} {δ : ℝ} (mean : avg d = 0) (hd : ∀ x, |idealStep P κ d x| ≤ δ)
+    (n : ℕ) (x : α) : |(idealStep P κ)^[n + 1] d x| ≤ (reach q (n + 1) : ℚ) * δ := by
+  set G : α → ℝ := fun y => idealStep P κ d (κ y)
+  have cut : ∀ F : α → ℝ, avg (fun y => F (κ y)) = avg F := fun F =>
+    congrArg (· / _) (Equiv.sum_comp hκ.toPerm F)
+  have same : idealStep P κ G = idealStep P κ d := by
+    funext y
+    simp only [G, idealStep, hκ _]
+    exact hPP _ y
+  have zero : avg G = 0 := by
+    rw [cut, ← mean, ← cut d]; exact hP fun y => d (κ y)
+  have a : |(idealStep P κ)^[n + 1] d x| ≤ δ := by
+    rw [iterate_succ_apply]; exact abs_step_le n hd x
+  have b := hq n G (2 * δ) (.of_near (z := 0) (fun y => by simpa using hd (κ y)) le_rfl) x
+  rw [zero, sub_zero, iterate_succ_apply, same, ← iterate_succ_apply (idealStep P κ)] at b
+  rw [reach]; push_cast
+  rcases min_choice (1 : ℝ) (2 * (q n : ℚ)) with m | m <;> rw [m] <;> linarith
+
+include hA hP he hq hh hκ hPP he' in
 lemma late_le (l : List ρ) (n : ℕ) (x : α) :
     |(idealStep P κ)^[n] (plan κ A h l) x - (idealStep P κ)^[n + l.length] h x| ≤
-      (late q n (l.map e) : ℚ) := by
+      (late q n (l.map fun r => (e r, e' r)) : ℚ) := by
   induction l generalizing n with
   | nil => simp [plan, late]
   | cons r l ih =>
     set G : α → ℝ := fun y => plan κ A h l (κ y)
     have hG : Within 1 G := (plan_within hh l).comp κ
     set d : α → ℝ := fun y => ex (A r y) G - ex (P y) G
-    have small : ∀ y, |d y| ≤ (e r : ℚ) := fun y => by simpa using he r G 1 hG y
     have mean : avg d = 0 := by
       have : avg d = avg (fun x => ex (A r x) G) - avg fun x => ex (P x) G := by
         simp [avg, d, Finset.sum_sub_distrib, sub_div]
       rw [this, hA, hP, sub_self]
-    have one : |(idealStep P κ)^[n] d x| ≤ ((reach q n * e r : ℚ) : ℝ) := by
-      cases n with
-      | zero => simpa [reach] using small x
-      | succ n =>
-        have a := abs_step_le (P := P) (κ := κ) (n + 1) small x
-        have b := hq n d (2 * (e r : ℚ)) (.of_near (z := 0) (by simpa using small) le_rfl) x
-        rw [mean, sub_zero] at b
-        rw [reach]; push_cast
-        rcases min_choice (1 : ℝ) (2 * (q n : ℚ)) with m | m <;> rw [m] <;> linarith
     have split := step_sub (P := P) (κ := κ) n (plan κ A h (r :: l))
       (idealStep P κ (plan κ A h l)) x
     have next := ih (n + 1)
     rw [iterate_succ_apply] at next
-    rw [List.length_cons, List.map_cons, late, show n + (l.length + 1) = n + 1 + l.length by ring]
-    have := abs_sub_le ((idealStep P κ)^[n] (plan κ A h (r :: l)) x)
+    have tri := abs_sub_le ((idealStep P κ)^[n] (plan κ A h (r :: l)) x)
       ((idealStep P κ)^[n] (idealStep P κ (plan κ A h l)) x)
       ((idealStep P κ)^[n + 1 + l.length] h x)
-    rw [split] at this
-    push_cast at one next ⊢
-    exact this.trans (add_le_add one next)
+    rw [split] at tri
+    rw [List.length_cons, List.map_cons, show n + (l.length + 1) = n + 1 + l.length by ring]
+    refine tri.trans ?_
+    cases n with
+    | zero =>
+      rw [late]; push_cast
+      have one := he r G 1 hG x
+      rw [one_mul] at one
+      exact add_le_add one next
+    | succ n =>
+      rw [late]; push_cast
+      have small : ∀ y, |idealStep P κ d y| ≤ (e' r : ℚ) := fun y => by
+        simpa using he' r G 1 hG y
+      exact add_le_add (damped hP hq hκ hPP mean small n x) next
 
 include he hq hh in
 lemma early_le (l l' : List ρ) (x : α) :
@@ -191,13 +218,13 @@ lemma early_le (l l' : List ρ) (x : α) :
       (ex (A r x) fun y => (idealStep P κ)^[l.length] (plan κ A h l') (κ y))
       (ex (P x) fun y => (idealStep P κ)^[l.length] (plan κ A h l') (κ y))]
 
-include hA hP he hq hh in
+include hA hP he hq hh hκ hPP he' in
 /-- A plan of `n + 1` phases, split anywhere, is near uniform. -/
 theorem plan_near (l l' : List ρ) {n : ℕ} (hn : l.length + l'.length = n + 1) (x : α) :
     |plan κ A h (l ++ l') x - avg h| ≤ ((q n + early q l'.length (l'.map e).sum (l.map e) +
-      late q l.length (l'.map e) : ℚ) : ℝ) := by
+      late q l.length (l'.map fun r => (e r, e' r)) : ℚ) : ℝ) := by
   have a := early_le he hq hh l l' x
-  have b := late_le hA hP he hq hh l' l.length x
+  have b := late_le hA hP he hq hh hκ hPP he' l' l.length x
   have c := hq n h 1 hh x
   rw [hn] at b
   rw [abs_le] at a b c ⊢
@@ -214,7 +241,8 @@ lemma avg_mem [Nonempty α] {lo w : ℝ} {g : α → ℝ} (hg : ∀ x, lo ≤ g 
   constructor <;> linarith
 
 /-- One round tells nothing beyond the window itself. -/
-lemma one_step_near [Nonempty α] {w : ℝ} {G : α → ℝ} (hG : Within w G) (x : α) : |idealStep P κ G x - avg G| ≤ w := by
+lemma one_step_near [Nonempty α] {w : ℝ} {G : α → ℝ} (hG : Within w G) (x : α) :
+    |idealStep P κ G x - avg G| ≤ w := by
   obtain ⟨lo, h⟩ := hG
   have a := avg_mem h
   have b : lo ≤ idealStep P κ G x ∧ idealStep P κ G x ≤ lo + w :=

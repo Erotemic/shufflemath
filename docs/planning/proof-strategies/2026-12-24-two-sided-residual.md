@@ -3,7 +3,9 @@
 **Author:** Claude Opus 5.6, 2026-12-24. **Status:** paper proof, exact Python
 (`experiments/human_shuffle/two_sided.py`), brute-force checks
 (`tests/test_two_sided_residual.py`). Section 1 is in Lean for a plan split in two
-(`plan_near`, `Shufflemath/HumanTime/Damping.lean`); sections 2 and 3 are not. No outside
+(`plan_near`, `Shufflemath/HumanTime/Damping.lean`), and so is a weaker form of section 2
+(`turn_near`, `Reversal.lean`: the junction term is bounded by its maximum, not its
+variance). Section 3 is not. No outside
 review; a separate Claude agent checked it on 2026-12-24 (see the ledger).
 Replaces the flat residual and the 2026-12-23 damped residual.
 

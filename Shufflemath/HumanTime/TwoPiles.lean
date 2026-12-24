@@ -1,7 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.Damping
-public import Shufflemath.FiniteDeck.TwoPileIdealLeg
+public import Shufflemath.HumanTime.Piles
 
 @[expose] public section
 
@@ -19,172 +18,7 @@ namespace Shufflemath.HumanTime
 
 open Function Equiv FiniteDeck
 
-/-! ### Expectations through kernels -/
-
-section Kernels
-
-variable {α β : Type*} [Fintype α] [Fintype β]
-
-lemma ex_apply (μ : Dist α) (K : FiniteKernel α β) (g : β → ℝ) :
-    ex (FiniteKernel.apply μ K) g = ex μ fun x => ex (K x) g := by
-  classical
-  simp only [ex, FiniteKernel.apply_mass, Finset.mul_sum]
-  push_cast
-  simp only [Finset.sum_mul, mul_assoc]
-  exact Finset.sum_comm
-
-lemma ex_pointMass (x : α) (g : α → ℝ) : ex (Dist.pointMass x) g = g x := by
-  classical
-  rw [ex, Finset.sum_eq_single x] <;> simp +contextual [Dist.mass_pointMass]
-
-lemma ex_comp (K L : FiniteKernel α α) (x : α) (g : α → ℝ) :
-    ex (FiniteKernel.comp K L x) g = ex (K x) fun y => ex (L y) g :=
-  ex_apply (K x) L g
-
-end Kernels
-
-/-! ### Two piles holding a deck -/
-
-variable {ι : Type*} [DecidableEq ι] {N m k : ℕ} {a b c d : ι}
-
-/-- The top `m` cards of the deck in slot `a`, the others in slot `b`. -/
-def halves (hm : m ≤ N) (a b : ι) (σ : Deck N) : ι → List ℕ :=
-  update (onePile a (List.ofFn fun i : Fin m => (σ (Fin.castLE hm i) : ℕ))) b
-    (List.ofFn fun j : Fin (N - m) => (σ ⟨m + j, by omega⟩ : ℕ))
-
-/-- The two pile sizes. -/
-abbrev caps (N m : ℕ) : Fin 2 → ℕ := fun i => if i = 0 then m else N - m
-
-lemma embed_left (hs : ∑ i, caps N m i = N) (σ : Perm (Fin (caps N m 0))) (i : Fin m) (hm : m ≤ N) :
-    embedOneDeck N 2 (caps N m) hs 0 σ (Fin.castLE hm i) = Fin.castLE hm (σ i) := by
-  have e : ∀ y : Fin (caps N m 0),
-      (blockEnumeration N 2 (caps N m) hs 0 y).val = Fin.castLE hm y := fun y =>
-    Fin.ext (show prefixCap 2 (caps N m) 0 + y.val = y.val by simp [prefixCap])
-  have := embedOneDeck_eval_subtype N 2 (caps N m) hs 0 σ i
-  rwa [e, e] at this
-
-lemma embed_right (hs : ∑ i, caps N m i = N) (σ : Perm (Fin (N - m))) (j : Fin (N - m)) (hm : m ≤ N) :
-    embedOneDeck N 2 (caps N m) hs 1 σ ⟨m + j, by omega⟩ = ⟨m + σ j, by omega⟩ := by
-  have e : ∀ y : Fin (N - m), (blockEnumeration N 2 (caps N m) hs 1 y).val =
-      ⟨m + y, by omega⟩ := fun y =>
-    Fin.ext (show prefixCap 2 (caps N m) 1 + y.val = m + y.val by simp [prefixCap])
-  have := embedOneDeck_eval_subtype N 2 (caps N m) hs 1 σ j
-  rwa [e, e] at this
-
-lemma embed_left_right (hs : ∑ i, caps N m i = N) (σ : Perm (Fin (caps N m 0))) (j : Fin (N - m)) (hm : m ≤ N) :
-    embedOneDeck N 2 (caps N m) hs 0 σ ⟨m + j, by omega⟩ = ⟨m + j, by omega⟩ :=
-  embedOneDeck_not_block N 2 (caps N m) hs 0 σ _ 1 (by decide)
-    ((memBlockCap_iff ..).2 (by
-      simp only [prefixCap]; simp; show m ≤ m + j.val ∧ m + j.val < m + (N - m); omega))
-
-lemma embed_right_left (hs : ∑ i, caps N m i = N) (σ : Perm (Fin (caps N m 1))) (i : Fin m) (hm : m ≤ N) :
-    embedOneDeck N 2 (caps N m) hs 1 σ (Fin.castLE hm i) = Fin.castLE hm i :=
-  embedOneDeck_not_block N 2 (caps N m) hs 1 σ _ 0 (by decide)
-    ((memBlockCap_iff ..).2 (by simp [prefixCap]; exact i.isLt))
-
-/-! ### One phase -/
-
-variable {f : (ι → List ℕ) → ℝ}
-
-lemma ex_ideal {p : ℕ} {n : Fin p → ℕ} (hs) (i : Fin p) (σ : Deck N) (G : Deck N → ℝ) :
-    ex (pileIdealKernel N p n hs i σ) G = avg fun q => G ((embedOneDeck N p n hs i q).trans σ) := by
-  rw [pileIdealKernel, permutationActionKernel_eq_map, ex_map, pileIdealNoise, ex_map, ex_uniform,
-    avg]
-
-/-- `r` passes over pile `i`, as a move on decks. -/
-noncomputable def passes (hs : ∑ i, caps N m i = N) (i : Fin 2) (r : ℕ) :
-    FiniteKernel (Deck N) (Deck N) := fun σ =>
-  (powConv (singleRiffleLaw (caps N m i)) r).map fun q =>
-    (embedOneDeck N 2 (caps N m) hs i q).trans σ
-
-lemma left_eq (hab : a ≠ b) (hm : m ≤ N) (hs : ∑ i, caps N m i = N) (r : ℕ) (σ : Deck N) :
-    Script.expect (List.replicate r (.riffle a)) f (halves hm a b σ) =
-      ex (passes hs 0 r σ) fun τ => f (halves hm a b τ) := by
-  rw [expect_passes a r f (halves hm a b σ) (fun i : Fin m => (σ (Fin.castLE hm i) : ℕ))
-    (by rw [halves, update_of_ne hab, onePile_same]), passes, ex_map]
-  congr 1; funext q; congr 1
-  rw [halves, halves, onePile, onePile, update_comm hab.symm, update_idem]
-  congr 1
-  · congr 1; congr 1; funext i
-    exact (congrArg (fun x => (σ x : ℕ)) (embed_left hs q i hm)).symm
-  · congr 1; funext j
-    exact (congrArg (fun x => (σ x : ℕ)) (embed_left_right hs q j hm)).symm
-
-lemma right_eq (hm : m ≤ N) (hs : ∑ i, caps N m i = N) (r : ℕ) (σ : Deck N) :
-    Script.expect (List.replicate r (.riffle b)) f (halves hm a b σ) =
-      ex (passes hs 1 r σ) fun τ => f (halves hm a b τ) := by
-  rw [expect_passes b r f (halves hm a b σ) (fun j : Fin (N - m) => (σ ⟨m + j, by omega⟩ : ℕ))
-    (by rw [halves, update_self]), passes, ex_map]
-  congr 1; funext q; congr 1
-  rw [halves, halves, update_idem]
-  congr 1
-  · congr 1; congr 1; funext i
-    exact (congrArg (fun x => (σ x : ℕ)) (embed_right_left hs q i hm)).symm
-  · congr 1; funext j
-    exact (congrArg (fun x => (σ x : ℕ)) (embed_right hs q j hm)).symm
-
-lemma passes_near (hs : ∑ i, caps N m i = N) (i : Fin 2) (hi : 0 < caps N m i) (r : ℕ) (G : Deck N → ℝ) (w : ℝ)
-    (hG : Within w G) (σ : Deck N) :
-    |ex (passes hs i r σ) G - ex (pileIdealKernel N 2 (caps N m) hs i σ) G| ≤
-      w * (rifflePassTV (caps N m i) r : ℚ) := by
-  rw [passes, ex_map, ex_ideal, rifflePassTV_eq_tv _ hi r]
-  exact abs_ex_sub_avg_le _ (hG.comp _)
-
-/-- Reordering positions at random keeps the uniform law. -/
-lemma avg_act {β : Type*} [Fintype β] (p : Dist β) (E : β → Perm (Fin N)) (G : Deck N → ℝ) :
-    avg (fun σ : Deck N => ex p fun q => G ((E q).trans σ)) = avg G := by
-  have one : ∀ q, ∑ σ : Deck N, G ((E q).trans σ) = ∑ σ, G σ := fun q =>
-    Equiv.sum_comp (Equiv.mulRight (E q)) G
-  simp only [avg, ex]
-  rw [Finset.sum_comm]
-  simp only [← Finset.mul_sum, one]
-  rw [← Finset.sum_mul, sum_mass, one_mul]
-
-lemma avg_passes (hs : ∑ i, caps N m i = N) (i : Fin 2) (r : ℕ) (G : Deck N → ℝ) :
-    avg (fun σ => ex (passes (m := m) hs i r σ) G) = avg G := by
-  simp only [passes, ex_map]; exact avg_act _ _ G
-
-lemma avg_ideal (hs : ∑ i, caps N m i = N) (i : Fin 2) (G : Deck N → ℝ) :
-    avg (fun σ => ex (pileIdealKernel N 2 (caps N m) hs i σ) G) = avg G := by
-  simp only [pileIdealKernel, permutationActionKernel_eq_map, ex_map]; exact avg_act _ _ G
-
-/-- Riffle both piles, `r.1` and `r.2` times. -/
-def phase (a b : ι) (r : ℕ × ℕ) : Script ι :=
-  List.replicate r.1 (.riffle a) ++ List.replicate r.2 (.riffle b)
-
-noncomputable def phaseKernel (hs : ∑ i, caps N m i = N) (r : ℕ × ℕ) :
-    FiniteKernel (Deck N) (Deck N) := FiniteKernel.comp (passes hs 0 r.1) (passes hs 1 r.2)
-
-/-- Distance of one phase from uniform piles. -/
-def phaseTV (N m : ℕ) (r : ℕ × ℕ) : ℚ := rifflePassTV m r.1 + rifflePassTV (N - m) r.2
-
-lemma phase_eq (hab : a ≠ b) (hm : m ≤ N) (hs : ∑ i, caps N m i = N) (r : ℕ × ℕ) (σ : Deck N) :
-    (phase a b r).expect f (halves hm a b σ) =
-      ex (phaseKernel hs r σ) fun τ => f (halves hm a b τ) := by
-  rw [phase, Script.expect_append, left_eq hab hm hs, phaseKernel, ex_comp]
-  congr 1; funext τ
-  exact right_eq hm hs r.2 τ
-
-lemma ex_protocol (hs : ∑ i, caps N m i = N) (σ : Deck N) (G : Deck N → ℝ) :
-    ex (pileIdealProtocol N 2 (caps N m) hs σ) G =
-      ex (pileIdealKernel N 2 (caps N m) hs 0 σ) fun τ =>
-        ex (pileIdealKernel N 2 (caps N m) hs 1 τ) G := by
-  change ex (FiniteKernel.comp _ (FiniteKernel.comp _ FiniteKernel.identity) σ) _ = _
-  rw [FiniteKernel.comp_id_right, ex_comp]; rfl
-
-lemma phase_near (hm : m < N) (h0m : 0 < m) (hs : ∑ i, caps N m i = N) (r : ℕ × ℕ) (G : Deck N → ℝ) (w : ℝ)
-    (hG : Within w G) (σ : Deck N) :
-    |ex (phaseKernel hs r σ) G - ex (pileIdealProtocol N 2 (caps N m) hs σ) G| ≤
-      w * (phaseTV N m r : ℚ) := by
-  rw [phaseKernel, ex_comp, ex_protocol, phaseTV]
-  have x := abs_ex_sub_le (passes hs 0 r.1 σ)
-    (passes_near hs 1 (show 0 < N - m by omega) r.2 G w hG)
-  have y := passes_near hs 0 (show 0 < m from h0m) r.1 _ w
-    (hG.ex (pileIdealKernel N 2 (caps N m) hs 1)) σ
-  push_cast
-  refine (abs_sub_le _ _ _).trans ((add_le_add x y).trans (le_of_eq ?_))
-  change w * (rifflePassTV (N - m) r.2 : ℚ) + w * (rifflePassTV m r.1 : ℚ) = _
-  ring
+variable {ι : Type*} [DecidableEq ι] {N m k : ℕ} {a b c d : ι} {f : (ι → List ℕ) → ℝ}
 
 /-! ### The exchange -/
 
@@ -366,8 +200,8 @@ lemma avg_event (E : List ℕ → Prop) [DecidablePred E] :
   rw [avg, Finset.sum_boole, Fintype.card_perm, Fintype.card_fin]
 
 /-- Total bound for phase errors `l` before and `l'` after a split. -/
-def planTV (q : ℕ → ℚ) (l l' : List ℚ) : ℚ :=
-  q (l.length + l'.length - 1) + early q l'.length l'.sum l + late q l.length l'
+def planTV (q : ℕ → ℚ) (l : List ℚ) (l' : List (ℚ × ℚ)) : ℚ :=
+  q (l.length + l'.length - 1) + early q l'.length (l'.map Prod.fst).sum l + late q l.length l'
 
 /-- Four slots: two piles and two places to put cut-off cards. -/
 def twoPiles (m k : ℕ) (r : ℕ × ℕ) (rs : List (ℕ × ℕ)) : Script (Fin 4) :=
@@ -378,7 +212,7 @@ theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l 
     (h0k : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
     (h : (twoPiles m k r rs).Plays cap N 0 0) :
     (twoPiles m k r rs).tv N 0 0 ≤
-      (planTV (far N m k) (l.map (phaseTV N m)) (l'.map (phaseTV N m)) : ℚ) := by
+      (planTV (far N m k) (l.map (phaseTV N m)) (l'.map fun r => (phaseTV N m r, phaseTurnedTV N m r)) : ℚ) := by
   refine h.tv_le fun E _ => ?_
   have hs := twoPilePartition_sum N m hm.le
   have near := plan_near (P := pileIdealProtocol N 2 (caps N m) hs)
@@ -390,7 +224,9 @@ theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l 
     (fun G => by
       simp only [ex_protocol]; exact (avg_ideal hs 0 _).trans (avg_ideal hs 1 G))
     (phase_near hm h0m hs) (ideal_near hm h0m h0k hk0 hk1)
-    ((within_event E).comp (fixedCutDeck hm.le hk0 hk1)) l l' (n := rs.length)
+    ((within_event E).comp (fixedCutDeck hm.le hk0 hk1))
+    (fixedCutDeck_involutive hm.le hk0 hk1) (ideal_idem hs hm.le)
+    (fun r _ _ hG σ => phase_turned hs hm h0m hk0 hk1 hG σ r) l l' (n := rs.length)
     (by simpa using (congrArg List.length split).symm) 1
   rw [avg_cut hm.le hk0 hk1 fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split]
     at near
@@ -400,7 +236,9 @@ theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l 
   simp only [onePile_same]
   have len : l.length + l'.length - 1 = rs.length := by
     have := congrArg List.length split; simp at this; omega
-  rw [planTV, List.length_map, List.length_map, len]
+  rw [planTV, List.length_map, List.length_map, List.map_map, len]
+  change _ ≤ _
+  simp only [Function.comp_def] at near ⊢
   linarith [(abs_le.mp near).1]
 
 end Shufflemath.HumanTime
