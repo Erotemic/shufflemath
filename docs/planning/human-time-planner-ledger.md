@@ -129,12 +129,20 @@ price-free lower bounds: passes and cuts that every legal script needs.
    statements for all prices, and for all N and eps where possible. **L is done**: `Script.Plays.time_ge_any`
    (`AnySize.lean`) is one formula in N, cap, eps and constant prices. U is done for decks that fit in one hand
    (`one_hand`, `OneHand.lean`): plain riffling is within a factor of about two of any plan as N grows with eps
-   fixed. Two hands likewise (`two_hands_between`, `TwoHands.lean`), a factor of about six in passes, for N divisible by 4.
-   Wanted: every N up to two hands, then a fixed number of hands, then any number.
+   fixed. Two hands likewise (`two_hands_between`, `TwoHands.lean`), a factor of about six in passes, for every N >= 4^(k+3) at eps = 2^-k.
+   Wanted: a fixed number of hands, then any number.
 
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, two hands for every N, in Lean** (`two_hands_between`). No longer only N divisible by 4: piles of floor(N/2) and
+  ceil(N/2) cards exchange floor(N/4), for every N with 4^(k+3) <= N <= 2 cap, eps = 2^-k. The counts stay 6(2L + k + 3) passes,
+  5 cuts, 5 stacks, 3 carries, and the lower side is unchanged. The price is the size condition, which was 8 * 4^k for N = 4q.
+  `two_hands_reaches` with any number R + 2 of exchanges now needs 256^(R+1) 9N <= (2d)^4 N^(3(R+1)) and N >= 64. New and general:
+  `full_trace` and `one_trace` give the traces of a round on all cards and on one card for any piles and any
+  route that undoes itself. With uneven piles one-card statistics survive, with an eigenvalue of at most 4.3/N.
+  No interval moves. Evidence: full gate, standard axioms only. Next: a fixed number of hands.
 
 - **2026-12-24, second-order riffle errors average out, U falls by 1 to 5%.** Behind an ideal phase only the contents of the slices matter,
   not the order inside them. The certificate used that for the part of the error of first order in 2^-r; now also for the

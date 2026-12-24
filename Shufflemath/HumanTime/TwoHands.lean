@@ -7,11 +7,11 @@ public import Shufflemath.HumanTime.Sizes
 @[expose] public section
 
 /-!
-# Two hands, both directions
+# Two hands, every deck, both directions
 
-A deck of `N = 4 q` cards in two piles of `2 q ≤ cap`: riffle both piles, exchange `q` cards, and repeat.
-`two_hands_reaches` prices any number of exchanges.  Since the exchange chain mixes at a rate that improves with `N`
-(`halves_powers`), two exchanges are enough for `ε = 2 ^ -k` once `N ≥ 8 · 4 ^ k` (`two_hands`): about `12 log₂ N`
+A deck of `N` cards in two piles of `⌊N / 2⌋` and `⌈N / 2⌉ ≤ cap`: riffle both piles, exchange `⌊N / 4⌋` cards, and
+repeat.  `two_hands_reaches` prices any number of exchanges.  Since the exchange chain mixes at a rate that improves with
+`N` (`halves_powers`), two exchanges are enough for `ε = 2 ^ -k` once `N ≥ 4 ^ (k + 3)` (`two_hands`): about `12 log₂ N`
 riffles of half the deck, five cuts and five stacks, however large the deck.
 -/
 
@@ -49,64 +49,52 @@ lemma rifflePassTV_le {n : ℕ} (hn : 0 < n) (r : ℕ) : rifflePassTV n r ≤ n 
 
 /-! ### The exchange as a round -/
 
-variable {q : ℕ}
+variable {N : ℕ}
 
 /-- The pile of a place. -/
-def side (q : ℕ) (x : Fin (4 * q)) : Fin 2 := if (x : ℕ) < 2 * q then 0 else 1
+def side (N : ℕ) (x : Fin N) : Fin 2 := if (x : ℕ) < N / 2 then 0 else 1
 
-lemma card_places {N a b : ℕ} (hb : b ≤ N) : #(univ.filter fun x : Fin N => a ≤ x ∧ x < b) = b - a := by
+lemma room_places {C : Type*} [DecidableEq C] {v : Fin N → C} {i : C} (a : ℕ) {b : ℕ} (hb : b ≤ N)
+    (h : ∀ x : Fin N, v x = i ↔ a ≤ (x : ℕ) ∧ (x : ℕ) < b) : room v i = b - a := by
   rw [← Nat.card_Ico]
-  refine card_bij (fun x _ => x) (fun x hx => by simpa using hx) (fun x _ y _ h => Fin.ext h) fun x hx => ?_
+  refine card_bij (fun x _ => x) (fun x hx => by simpa [h] using hx) (fun x _ y _ h => Fin.ext h) fun x hx => ?_
   have hx := mem_Ico.mp hx
-  exact ⟨⟨x, by omega⟩, by simpa using hx, rfl⟩
+  exact ⟨⟨x, by omega⟩, by simpa [h] using hx, rfl⟩
 
-lemma room_side (i : Fin 2) : room (side q) i = 2 * q := by
-  have a := card_places (N := 4 * q) (a := 0) (b := 2 * q) (by omega)
-  have b := card_places (N := 4 * q) (a := 2 * q) (b := 4 * q) le_rfl
-  fin_cases i
-  · refine Eq.trans (congrArg Finset.card (filter_congr fun x _ => ?_)) a
-    simp [side]
-  · refine Eq.trans (congrArg Finset.card (filter_congr fun x _ => ?_)) (b.trans (by omega))
-    have := x.isLt
-    simp [side]
+/-- The exchange of a quarter of the deck. -/
+noncomputable abbrev swapHalves (N : ℕ) : Deck N :=
+  twoPileSwap N (N / 2) (N / 4) (by omega) (by omega) (by omega)
 
-/-- The exchange of `q` cards. -/
-noncomputable abbrev swapHalves (q : ℕ) : Deck (4 * q) :=
-  twoPileSwap (4 * q) (2 * q) q (by omega) (by omega) (by omega)
-
-lemma room_exchange (i j : Fin 2) : room (fun x => (side q (swapHalves q x), side q x)) (i, j) = q := by
-  have v := swap_val (N := 4 * q) (m := 2 * q) (k := q) (by omega) (by omega) (by omega)
-  have go : ∀ a b, b ≤ 4 * q → b - a = q →
-      (∀ x : Fin (4 * q), (side q (swapHalves q x), side q x) = (i, j) ↔ a ≤ (x : ℕ) ∧ (x : ℕ) < b) →
-      room (fun x => (side q (swapHalves q x), side q x)) (i, j) = q := fun a b hb e h =>
-    (congrArg Finset.card (filter_congr fun x _ => h x)).trans ((card_places hb).trans e)
+lemma room_exchange (i j : Fin 2) : room (fun x => (side N (swapHalves N x), side N x)) (i, j) =
+    table₂ (N / 4) (N / 2 - 2 * (N / 4)) (N - N / 2 - 2 * (N / 4)) i j := by
+  have v := swap_val (N := N) (m := N / 2) (k := N / 4) (by omega) (by omega) (by omega)
   fin_cases i <;> fin_cases j
-  · refine go 0 q (by omega) (by omega) fun x => ?_
+  · refine (room_places 0 (b := N / 2 - N / 4) (by omega) fun x => ?_).trans (by simp [table₂]; omega)
     have := x.isLt
     simp only [side, v, Prod.mk.injEq]; split_ifs <;> simp <;> omega
-  · refine go (2 * q) (3 * q) (by omega) (by omega) fun x => ?_
+  · refine (room_places (N / 2) (b := N / 2 + N / 4) (by omega) fun x => ?_).trans (by simp [table₂])
     have := x.isLt
     simp only [side, v, Prod.mk.injEq]; split_ifs <;> simp <;> omega
-  · refine go q (2 * q) (by omega) (by omega) fun x => ?_
+  · refine (room_places (N / 2 - N / 4) (b := N / 2) (by omega) fun x => ?_).trans (by simp [table₂]; omega)
     have := x.isLt
     simp only [side, v, Prod.mk.injEq]; split_ifs <;> simp <;> omega
-  · refine go (3 * q) (4 * q) (by omega) (by omega) fun x => ?_
+  · refine (room_places (N / 2 + N / 4) (b := N) le_rfl fun x => ?_).trans (by simp [table₂]; omega)
     have := x.isLt
     simp only [side, v, Prod.mk.injEq]; split_ifs <;> simp <;> omega
 
 /-- `R + 2` exchanges bring the ideal chain within `d` of uniform. -/
-lemma halves_mixes (hq : 0 < q) (hs : ∑ i, caps (4 * q) (2 * q) i = 4 * q) {R : ℕ} {d : ℚ} (d0 : 0 ≤ d)
-    (hd : (64 : ℚ) ^ (R + 1) * (4 * q) ≤ (2 * d) ^ 4 * ((4 * q) ^ 3) ^ (R + 1)) :
-    Mixes hs (swapHalves q) fun k => if k = R + 2 then d else 1 := by
-  have inv : swapHalves q * swapHalves q = 1 := swap_mul_self (by omega) (by omega) (by omega)
-  refine mixes_of_round (u := side q) hs (fun i j => ?_) inv fun k => ?_
-  · have : (posn hs i j : ℕ) = prefixCap 2 (caps (4 * q) (2 * q)) i + j := rfl
+lemma halves_mixes (hN : 64 ≤ N) (hs : ∑ i, caps N (N / 2) i = N) {R : ℕ} {d : ℚ} (d0 : 0 ≤ d)
+    (hd : (256 : ℚ) ^ (R + 1) * (9 * N) ≤ (2 * d) ^ 4 * (N ^ 3) ^ (R + 1)) :
+    Mixes hs (swapHalves N) fun k => if k = R + 2 then d else 1 := by
+  have inv : swapHalves N * swapHalves N = 1 := swap_mul_self (by omega) (by omega) (by omega)
+  refine mixes_of_round (u := side N) hs (fun i j => ?_) inv fun k => ?_
+  · have : (posn hs i j : ℕ) = prefixCap 2 (caps N (N / 2)) i + j := rfl
     have lt := j.isLt
     fin_cases i
-    · have p : prefixCap 2 (caps (4 * q) (2 * q)) 0 = 0 := by simp [prefixCap]
-      have lt : (j : ℕ) < 2 * q := lt
+    · have p : prefixCap 2 (caps N (N / 2)) 0 = 0 := by simp [prefixCap]
+      have lt : (j : ℕ) < N / 2 := lt
       simp only [side]; simp_all
-    · have p : prefixCap 2 (caps (4 * q) (2 * q)) 1 = 2 * q := by simp [prefixCap]
+    · have p : prefixCap 2 (caps N (N / 2)) 1 = N / 2 := by simp [prefixCap]
       simp only [side]; simp_all
   by_cases hk : k = R + 2
   swap
@@ -115,28 +103,23 @@ lemma halves_mixes (hq : 0 < q) (hs : ∑ i, caps (4 * q) (2 * q) i = 4 * q) {R 
   subst hk
   refine ⟨by omega, ?_⟩
   rw [ite_eq_left rfl]
-  have q0 : (1 : ℝ) ≤ q := by exact_mod_cast hq
-  set n : ℝ := 4 * q with hn
-  have n4 : 4 ≤ n := by linarith
-  have pw := halves_powers hq inv room_side room_exchange rfl (halves_total hq) R
-  have c2 : (((4 * q).choose 2 : ℕ) : ℝ) = n * (n - 1) / 2 := by rw [Nat.cast_choose_two]; push_cast; ring
-  have s0 := Real.sqrt_nonneg n
-  have ss : Real.sqrt n ^ 2 = n := Real.sq_sqrt (by linarith)
-  have rate : 3 * Real.sqrt n / ((4 * q).choose 2 : ℕ) ≤ 8 * Real.sqrt n / n ^ 2 := by
-    rw [c2, div_le_div_iff₀ (by nlinarith) (by positivity)]
-    have : 0 ≤ Real.sqrt n * (n * (n - 4)) := mul_nonneg s0 (mul_nonneg (by linarith) (by linarith))
-    nlinarith
+  have r0 : room (side N) 0 = 2 * (N / 4) + (N / 2 - 2 * (N / 4)) :=
+    (room_places 0 (b := N / 2) (by omega) fun x => by simp [side]).trans (by omega)
+  have r1 : room (side N) 1 = 2 * (N / 4) + (N - N / 2 - 2 * (N / 4)) :=
+    (room_places (N / 2) (b := N) le_rfl fun x => by simp [side]).trans (by omega)
+  have pw := halves_powers (by omega) (by omega) (by omega) (by omega) (by omega) inv r0 r1 room_exchange R
+  have n64 : (64 : ℝ) ≤ N := by exact_mod_cast hN
+  have ss : Real.sqrt N ^ 2 = N := Real.sq_sqrt (by linarith)
   have hd := (Rat.cast_le (K := ℝ)).mpr hd
   push_cast at hd
-  rw [← hn] at hd
   have d0 : (0 : ℝ) ≤ d := by exact_mod_cast d0
-  have key : (3 * Real.sqrt n / ((4 * q).choose 2 : ℕ)) ^ (R + 1) * Real.sqrt n ≤ (2 * d) ^ 2 := by
-    refine (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) rate _) s0).trans ?_
+  have key : (16 * Real.sqrt N / (N : ℝ) ^ 2) ^ (R + 1) * (3 * Real.sqrt N) ≤ (2 * d) ^ 2 := by
     refine le_of_pow_le_pow_left₀ (n := 2) (by norm_num) (by positivity) ?_
-    have e : ((8 * Real.sqrt n / n ^ 2) ^ (R + 1) * Real.sqrt n) ^ 2 = 64 ^ (R + 1) * n / (n ^ 3) ^ (R + 1) := by
-      rw [mul_pow, ss, ← pow_mul, mul_comm (R + 1) 2, pow_mul, div_pow, mul_pow, ss]
-      have : (8 : ℝ) ^ 2 * n / (n ^ 2) ^ 2 = 64 / n ^ 3 := by
-        have : n ≠ 0 := by linarith
+    have e : ((16 * Real.sqrt N / (N : ℝ) ^ 2) ^ (R + 1) * (3 * Real.sqrt N)) ^ 2 =
+        256 ^ (R + 1) * (9 * N) / ((N : ℝ) ^ 3) ^ (R + 1) := by
+      rw [mul_pow, mul_pow 3, ss, ← pow_mul, mul_comm (R + 1) 2, pow_mul, div_pow, mul_pow, ss]
+      have : (16 : ℝ) ^ 2 * N / ((N : ℝ) ^ 2) ^ 2 = 256 / (N : ℝ) ^ 3 := by
+        have : (N : ℝ) ≠ 0 := by linarith
         field_simp; norm_num
       rw [this, div_pow]; ring
     rw [e, div_le_iff₀ (by positivity)]
@@ -147,7 +130,7 @@ lemma halves_mixes (hq : 0 < q) (hs : ∑ i, caps (4 * q) (2 * q) i = 4 * q) {R 
 
 /-! ### The plan -/
 
-variable {N m k cap : ℕ}
+variable {m k cap : ℕ}
 
 /-- Phase errors add to the distance of the ideal chain. -/
 theorem twoPiles_tv_le' {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (hm : m < N) (h0m : 0 < m) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
@@ -195,23 +178,23 @@ lemma apart_four {i j : Fin 4} {s : Fin 4 → ℕ} : Apart i j s ↔
 def two (b : Fin 4) (x y : ℕ) : Fin 4 → ℕ := update (onlySize 0 x) b y
 
 /-- What the plan costs: in every second exchange both packets pass another pile, in the others one. -/
-lemma rounds_runs (hq : 0 < q) (hcap : 2 * q ≤ cap) (r n : ℕ) (b c : Fin 4) (hbc : b = 2 ∧ c = 1 ∨ b = 1 ∧ c = 2) :
-    Script.Runs cap Action.tallyOf (rounds (2 * q) q (r, r) (List.replicate n (r, r)) 0 b c 3) (two b (2 * q) (2 * q))
-      (onlySize 0 (4 * q)) (2 * (n + 1) * r, 2 * n, 2 * n + 1, if b = 2 then n + n / 2 else n + (n + 1) / 2) := by
-  have ph : ∀ b : Fin 4, b ≠ 0 → Script.Runs cap Action.tallyOf (phase 0 b (r, r)) (two b (2 * q) (2 * q))
-      (two b (2 * q) (2 * q)) (r + r, 0, 0, 0) := fun b hb => by
-    have p : ∀ i : Fin 4, i = 0 ∨ i = b → Script.Runs cap Action.tallyOf (List.replicate r (.riffle i)) (two b (2 * q) (2 * q))
-        (two b (2 * q) (2 * q)) (r, 0, 0, 0) := fun i hi => by
-      have v : two b (2 * q) (2 * q) i = 2 * q := by
-        rcases hi with rfl | rfl <;> simp [two, onlySize, hb.symm]
-      have := Script.Runs.passes (f := Action.tallyOf) (cap := cap) (i := i) (s := two b (2 * q) (2 * q))
-        (by omega) (by omega) r
+lemma rounds_runs {l q : ℕ} (hq : 0 < q) (hm : q < m) (hl : q < l) (hm' : m ≤ cap) (hl' : l ≤ cap) (r n : ℕ) (b c : Fin 4) (hbc : b = 2 ∧ c = 1 ∨ b = 1 ∧ c = 2) :
+    Script.Runs cap Action.tallyOf (rounds m q (r, r) (List.replicate n (r, r)) 0 b c 3) (two b m l)
+      (onlySize 0 (m + l)) (2 * (n + 1) * r, 2 * n, 2 * n + 1, if b = 2 then n + n / 2 else n + (n + 1) / 2) := by
+  have ph : ∀ b : Fin 4, b ≠ 0 → Script.Runs cap Action.tallyOf (phase 0 b (r, r)) (two b m l)
+      (two b m l) (r + r, 0, 0, 0) := fun b hb => by
+    have p : ∀ i : Fin 4, i = 0 ∨ i = b → Script.Runs cap Action.tallyOf (List.replicate r (.riffle i)) (two b m l)
+        (two b m l) (r, 0, 0, 0) := fun i hi => by
+      have v : 2 ≤ two b m l i ∧ two b m l i ≤ cap := by
+        rcases hi with rfl | rfl <;> simp [two, onlySize, hb.symm] <;> omega
+      have := Script.Runs.passes (f := Action.tallyOf) (cap := cap) (i := i) (s := two b m l)
+        v.1 v.2 r
       simpa [Action.weigh] using this
     exact (p 0 (.inl rfl)).append (p b (.inr rfl))
   induction n generalizing b c with
   | zero =>
     have b0 : b ≠ 0 := by rcases hbc with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide
-    have e : Script.Runs cap Action.tallyOf [.stack 0 b] (two b (2 * q) (2 * q)) (onlySize 0 (4 * q)) (0, 0, 1, 0) := by
+    have e : Script.Runs cap Action.tallyOf [.stack 0 b] (two b m l) (onlySize 0 (m + l)) (0, 0, 1, 0) := by
       refine ⟨⟨⟨b0.symm, ?_, ?_⟩, trivial⟩, ?_, ?_⟩
       · simp [two, onlySize, b0.symm]; omega
       · simp [two]; omega
@@ -225,16 +208,18 @@ lemma rounds_runs (hq : 0 < q) (hcap : 2 * q ≤ cap) (r n : ℕ) (b c : Fin 4) 
     simp; ring
   | succ n ih =>
     have b0 : b ≠ 0 := by rcases hbc with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide
-    have ex : Script.Runs cap Action.tallyOf (exchange 0 b c 3 (2 * q) q) (two b (2 * q) (2 * q)) (two c (2 * q) (2 * q))
+    have ex : Script.Runs cap Action.tallyOf (exchange 0 b c 3 m q) (two b m l) (two c m l)
         (0, 2, 2, if b = 2 then 1 else 2) := by
-      have e : 2 * q - (2 * q - q) = q := by omega
+      have e : m - (m - q) = q := by omega
+      have e' : l - q ≠ 0 := by omega
+      have e'' : l ≠ 0 := by omega
       rcases hbc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩
       · simp [exchange, Script.Ok, Action.Ok, Action.after, two, onlySize]; omega
-      · funext x; fin_cases x <;> simp [exchange, Script.after, Action.after, two, onlySize]; omega
-      · simp [exchange, Script.sumOf, Action.weigh, Action.after, apart_four, two, onlySize, e, hq.ne']
+      · funext x; fin_cases x <;> simp [exchange, Script.after, Action.after, two, onlySize] <;> omega
+      · simp [exchange, Script.sumOf, Action.weigh, Action.after, apart_four, two, onlySize, e, e', e'', hq.ne']
       · simp [exchange, Script.Ok, Action.Ok, Action.after, two, onlySize]; omega
-      · funext x; fin_cases x <;> simp [exchange, Script.after, Action.after, two, onlySize]; omega
-      · simp [exchange, Script.sumOf, Action.weigh, Action.after, apart_four, two, onlySize, e, hq.ne']
+      · funext x; fin_cases x <;> simp [exchange, Script.after, Action.after, two, onlySize] <;> omega
+      · simp [exchange, Script.sumOf, Action.weigh, Action.after, apart_four, two, onlySize, e, e', e'', hq.ne']
     have := (ph b b0).append (ex.append (ih c b (by tauto)))
     rw [List.replicate_succ]
     refine ⟨this.ok, this.after, this.sum.trans ?_⟩
@@ -243,26 +228,34 @@ lemma rounds_runs (hq : 0 < q) (hcap : 2 * q ≤ cap) (r n : ℕ) (b c : Fin 4) 
     rcases hbc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp <;> omega
 
 /-- **Two hands.**  `R + 2` exchanges, with `r` riffles of both piles before, between and after them. -/
-theorem two_hands_reaches (hq : 0 < q) (hcap : 2 * q ≤ cap) {R r : ℕ} {d ε : ℚ} (d0 : 0 ≤ d)
-    (hd : (64 : ℚ) ^ (R + 1) * (4 * q) ≤ (2 * d) ^ 4 * ((4 * q) ^ 3) ^ (R + 1))
-    (hε : d + (R + 3) * (2 * (2 * q * (2 * q - 1) / 2 ^ (r + 1))) ≤ ε) :
-    Reaches cap (4 * q) ε (2 * (R + 3) * r, 2 * R + 5, 2 * R + 5, R + 2 + (R + 2) / 2) := by
-  have start : Script.Runs cap Action.tallyOf [.cut 0 2 (2 * q)] (onlySize (0 : Fin 4) (4 * q)) (two 2 (2 * q) (2 * q))
+theorem two_hands_reaches (hN : 64 ≤ N) (hcap : N ≤ 2 * cap) {R r : ℕ} {d ε : ℚ} (d0 : 0 ≤ d)
+    (hd : (256 : ℚ) ^ (R + 1) * (9 * N) ≤ (2 * d) ^ 4 * (N ^ 3) ^ (R + 1))
+    (hε : d + (R + 3) * (N ^ 2 / 2 ^ (r + 2)) ≤ ε) :
+    Reaches cap N ε (2 * (R + 3) * r, 2 * R + 5, 2 * R + 5, R + 2 + (R + 2) / 2) := by
+  have start : Script.Runs cap Action.tallyOf [.cut 0 2 (N / 2)] (onlySize (0 : Fin 4) N) (two 2 (N / 2) (N - N / 2))
       (0, 1, 0, 0) := by
     refine ⟨⟨⟨by decide, by simp [onlySize], by omega, by simp [onlySize]; omega⟩, trivial⟩, ?_, ?_⟩
     · funext x; fin_cases x <;> simp [Script.after, Action.after, two, onlySize]; omega
     · simp [Script.sumOf, Action.weigh, apart_four, onlySize]
-  have run := start.append (rounds_runs hq hcap r (R + 2) 2 1 (.inl ⟨rfl, rfl⟩))
+  have run := start.append (rounds_runs (cap := cap) (m := N / 2) (l := N - N / 2) (q := N / 4) (by omega) (by omega)
+    (by omega) (by omega) (by omega) r (R + 2) 2 1 (.inl ⟨rfl, rfl⟩))
   obtain ⟨plays, sum⟩ := run.plays Script.tally_lens (b := 0) fun i hi => by simp [onlySize, hi]
   refine ⟨3, _, plays, ?_, sum.trans ?_⟩
-  · have hs : ∑ i, caps (4 * q) (2 * q) i = 4 * q := twoPilePartition_sum _ _ (by omega)
-    refine (twoPiles_tv_le' (by omega) (by omega) (by omega) (by omega) (halves_mixes hq hs d0 hd) plays).trans
+  · have hs : ∑ i, caps N (N / 2) i = N := twoPilePartition_sum _ _ (by omega)
+    refine (twoPiles_tv_le' (by omega) (by omega) (by omega) (by omega) (halves_mixes hN hs d0 hd) plays).trans
       (Rat.cast_le.mpr (le_trans ?_ hε))
     rw [List.length_replicate, ite_eq_left rfl]
-    have one : phaseTV (4 * q) (2 * q) (r, r) ≤ 2 * (2 * q * (2 * q - 1) / 2 ^ (r + 1)) := by
-      have := rifflePassTV_le (show 0 < 2 * q by omega) r
-      push_cast at this
-      rw [phaseTV, show 4 * q - 2 * q = 2 * q by omega]; linarith
+    have one : phaseTV N (N / 2) (r, r) ≤ N ^ 2 / 2 ^ (r + 2) := by
+      have each : ∀ n : ℕ, 0 < n → 2 * n ≤ N + 1 → rifflePassTV n r ≤ N ^ 2 / 2 ^ (r + 2) / 2 := fun n hn le => by
+        refine (rifflePassTV_le hn r).trans ?_
+        have le : (2 * n : ℚ) ≤ N + 1 := by exact_mod_cast le
+        have hn : (1 : ℚ) ≤ n := by exact_mod_cast hn
+        rw [div_div, show (2 : ℚ) ^ (r + 2) * 2 = 2 ^ (r + 1) * 4 by ring, ← div_div, div_right_comm]
+        gcongr
+        rw [le_div_iff₀ (by norm_num)]; nlinarith
+      have := each (N / 2) (by omega) (by omega)
+      have := each (N - N / 2) (by omega) (by omega)
+      rw [phaseTV]; linarith
     rw [← List.replicate_succ, List.map_replicate, List.sum_replicate, nsmul_eq_mul]
     have := mul_le_mul_of_nonneg_left one (Nat.cast_nonneg (α := ℚ) (R + 2 + 1))
     push_cast at this ⊢
@@ -270,57 +263,56 @@ theorem two_hands_reaches (hq : 0 < q) (hcap : 2 * q ≤ cap) {R r : ℕ} {d ε 
   · simp only [Prod.mk_add_mk, Prod.mk.injEq]
     refine ⟨by ring, by ring, by ring, by simp⟩
 
-/-- **Two exchanges are enough**, for `ε = 2 ^ -k` and every deck of `N = 4 q ≥ 8 · 4 ^ k` cards that fits in two
+/-- **Two exchanges are enough**, for `ε = 2 ^ -k` and every deck of `N ≥ 4 ^ (k + 3)` cards that fits in two
 hands: with `L = ⌊log₂ (N - 1)⌋`, `6 (2 L + k + 3)` riffles, five cuts, five stacks and three carried packets. -/
-theorem two_hands {L : ℕ} (hcap : 2 * q ≤ cap) (k : ℕ) (hN : 8 * 4 ^ k ≤ 4 * q) (hL : L = Nat.log 2 (4 * q - 1)) :
-    Reaches cap (4 * q) (1 / 2 ^ k) (6 * (2 * L + k + 3), 5, 5, 3) := by
+theorem two_hands {L : ℕ} (hcap : N ≤ 2 * cap) (k : ℕ) (hN : 4 ^ (k + 3) ≤ N) (hL : L = Nat.log 2 (N - 1)) :
+    Reaches cap N (1 / 2 ^ k) (6 * (2 * L + k + 3), 5, 5, 3) := by
   have p4 : 0 < 4 ^ k := by positivity
-  have hq : 0 < q := by omega
-  have q0 : (0 : ℚ) < q := by exact_mod_cast hq
-  have := two_hands_reaches (cap := cap) (R := 0) (r := 2 * L + k + 3) (d := 1 / 2 ^ (k + 1)) (ε := 1 / 2 ^ k) hq hcap
+  have h64 : 64 ≤ N := by rw [pow_add] at hN; omega
+  have n0 : (0 : ℚ) < N := by exact_mod_cast (by omega : 0 < N)
+  have := two_hands_reaches (cap := cap) (R := 0) (r := 2 * L + k + 3) (d := 1 / 2 ^ (k + 1)) (ε := 1 / 2 ^ k) h64 hcap
     (by positivity) ?_ ?_
   · simpa using this
-  · have hN : (8 * 4 ^ k : ℚ) ≤ 4 * q := by exact_mod_cast hN
+  · have hN : (4 ^ (k + 3) : ℚ) ≤ N := by exact_mod_cast hN
     have e : (2 * (1 / 2 ^ (k + 1)) : ℚ) ^ 4 = 1 / (4 ^ k) ^ 2 := by
       rw [show (4 : ℚ) = 2 ^ 2 by norm_num, ← pow_mul, ← pow_mul, pow_succ]; field_simp; ring
     rw [e, one_div, inv_mul_eq_div, le_div_iff₀ (by positivity)]
     have := pow_le_pow_left₀ (by positivity) hN 2
-    calc _ = 4 * (q : ℚ) * (8 * 4 ^ k) ^ 2 := by ring
-      _ ≤ 4 * q * (4 * q) ^ 2 := mul_le_mul_of_nonneg_left this (by positivity)
+    have p : (0 : ℚ) < (4 ^ k) ^ 2 := by positivity
+    calc _ = (N : ℚ) * (2304 * (4 ^ k) ^ 2) := by ring
+      _ ≤ N * (4 ^ (k + 3)) ^ 2 := mul_le_mul_of_nonneg_left (by rw [pow_add]; nlinarith) n0.le
+      _ ≤ N * N ^ 2 := mul_le_mul_of_nonneg_left this n0.le
       _ = _ := by ring
-  · have up : 2 * q ≤ 2 ^ L := by
-      have := Nat.lt_pow_succ_log_self (b := 2) (by norm_num) (4 * q - 1)
-      rw [← hL, pow_succ] at this; omega
-    have up : (2 * q : ℚ) ≤ 2 ^ L := by exact_mod_cast up
-    have sq : (2 * q * (2 * q - 1) : ℚ) ≤ 2 ^ L * 2 ^ L := by nlinarith
-    have : (2 * q * (2 * q - 1) / 2 ^ (2 * L + k + 3 + 1) : ℚ) ≤ 1 / 2 ^ (k + 4) := by
+  · have up : N ≤ 2 ^ (L + 1) := by
+      have := Nat.lt_pow_succ_log_self (b := 2) (by norm_num) (N - 1)
+      rw [← hL] at this; omega
+    have up : (N : ℚ) ≤ 2 ^ (L + 1) := by exact_mod_cast up
+    have : (N ^ 2 / 2 ^ (2 * L + k + 3 + 2) : ℚ) ≤ 1 / 2 ^ (k + 3) := by
       rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      calc _ ≤ 2 ^ L * 2 ^ L * 2 ^ (k + 4) := mul_le_mul_of_nonneg_right sq (by positivity)
+      calc _ ≤ (2 ^ (L + 1)) ^ 2 * 2 ^ (k + 3) := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ n0.le up 2) (by positivity)
         _ = _ := by ring
-    calc _ ≤ 1 / 2 ^ (k + 1) + (((0 : ℕ) : ℚ) + 3) * (2 * (1 / 2 ^ (k + 4))) := by gcongr
+    calc _ ≤ 1 / 2 ^ (k + 1) + (((0 : ℕ) : ℚ) + 3) * (1 / 2 ^ (k + 3)) := by gcongr
       _ ≤ (1 : ℚ) / 2 ^ k := by
         rw [pow_succ, pow_add]
         have : (0 : ℚ) < 1 / 2 ^ k := by positivity
         field_simp; norm_num
 
-/-- **Two hands, both directions**, for constant prices at which a cut and a stack cost at least `(L + 1) / (cap - 1)`
-riffles: the plan takes `6 (2 L + k + 3)` riffles, five cuts, five stacks and three carries, and nothing takes less time
-than `(N - 1) / (cap - 1)` times `L - 1/2 - ε (L² + 3 L + 8) / 2` riffles.  For piles as large as the hand
-the riffles of the two are a factor of about six apart as the deck grows. -/
-theorem two_hands_between {L : ℕ} (hcap : 2 * q ≤ cap) (k : ℕ) (hN : 8 * 4 ^ k ≤ 4 * q)
-    (hL : L = Nat.log 2 (4 * q - 1)) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c) (dear : ρ * (L + 1) ≤ (x + y) * (cap - 1)) :
-    (∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays cap (4 * q) 0 0 ∧ as.tv (4 * q) 0 0 ≤ ((1 / 2 ^ k : ℚ) : ℝ) ∧
-      as.time (constant ρ x y c) (4 * q) 0 = ρ * (6 * (2 * L + k + 3)) + 5 * (x + y) + 3 * c) ∧
-    ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (as : Script ι) (r r' : ι), as.Plays cap (4 * q) r r' →
-      as.tv (4 * q) r r' ≤ 1 / 2 ^ k →
-        (ρ : ℝ) * ((4 * q - 1) * (L - 1 / 2 - 1 / 2 ^ k * (L ^ 2 + 3 * L + 8) / 2)) ≤
-          (cap - 1) * as.time (constant ρ x y c) (4 * q) r := by
+/-- **Two hands, both directions**, for every deck of `4 ^ (k + 3) ≤ N ≤ 2 cap` cards, `ε = 2 ^ -k` and constant prices at
+which a cut and a stack cost at least `(L + 1) / (cap - 1)` riffles: the plan takes `6 (2 L + k + 3)` riffles, five cuts, five
+stacks and three carries, and nothing takes less time than `(N - 1) / (cap - 1)` times `L - 1/2 - ε (L² + 3 L + 8) / 2`
+riffles.  For piles as large as the hand the riffles of the two are a factor of about six apart as the deck grows. -/
+theorem two_hands_between {L : ℕ} (hcap : N ≤ 2 * cap) (k : ℕ) (hN : 4 ^ (k + 3) ≤ N)
+    (hL : L = Nat.log 2 (N - 1)) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c) (dear : ρ * (L + 1) ≤ (x + y) * (cap - 1)) :
+    (∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays cap N 0 0 ∧ as.tv N 0 0 ≤ ((1 / 2 ^ k : ℚ) : ℝ) ∧
+      as.time (constant ρ x y c) N 0 = ρ * (6 * (2 * L + k + 3)) + 5 * (x + y) + 3 * c) ∧
+    ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (as : Script ι) (r r' : ι), as.Plays cap N r r' →
+      as.tv N r r' ≤ 1 / 2 ^ k →
+        (ρ : ℝ) * ((N - 1) * (L - 1 / 2 - 1 / 2 ^ k * (L ^ 2 + 3 * L + 8) / 2)) ≤
+          (cap - 1) * as.time (constant ρ x y c) N r := by
   have p4 : 0 < 4 ^ k := by positivity
-  refine ⟨?_, fun ι _ _ as r r' h tv => ?_⟩
-  · obtain ⟨p, as, h1, h2, h3⟩ := (two_hands hcap k hN hL).time
-    exact ⟨p, as, h1, h2, by rw [h3]; push_cast; ring⟩
-  · have := h.time_ge_passes (by omega) (by omega) (by positivity) tv hρ hc hL dear
-    push_cast at this
-    exact this
+  have h64 : 64 ≤ N := by rw [pow_add] at hN; omega
+  refine ⟨?_, fun ι _ _ as r r' h tv => h.time_ge_passes (by omega) (by omega) (by positivity) tv hρ hc hL dear⟩
+  obtain ⟨p, as, h1, h2, h3⟩ := (two_hands hcap k hN hL).time
+  exact ⟨p, as, h1, h2, by rw [h3]; push_cast; ring⟩
 
 end Shufflemath.HumanTime
