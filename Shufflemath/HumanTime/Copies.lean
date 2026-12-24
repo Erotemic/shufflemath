@@ -104,6 +104,26 @@ lemma card_far {J T : Finset (Fin N)} (hT : T ⊆ J) {q : ℕ} (hq : #T = q) (j 
       rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.mpr h.1.1, empty_union,
         Finset.sdiff_eq_self_iff_disjoint, disjoint_iff_inter_eq_empty, d]
 
+/-- The squared correlations of the copy on `T` with the copies on all sets of `J`. -/
+lemma sum_far {J T : Finset (Fin N)} (hT : T ⊆ J) {q u : ℕ} (hq : #T = q) :
+    ∑ T' : J.powersetCard q, 1 / ((u - q).choose #(T'.1 \ T) : ℝ) ^ 2 = overlap u #J q := by
+  calc _ = ∑ T' ∈ J.powersetCard q, 1 / ((u - q).choose #(T' \ T) : ℝ) ^ 2 :=
+          sum_coe_sort (J.powersetCard q) fun T' => 1 / ((u - q).choose #(T' \ T) : ℝ) ^ 2
+      _ = ∑ j ∈ range (min q (#J - q) + 1), ∑ T' ∈ (J.powersetCard q).filter
+            (fun T' => #(T' \ T) = j), 1 / ((u - q).choose #(T' \ T) : ℝ) ^ 2 := by
+          refine (sum_fiberwise_of_maps_to (fun T' hT' => ?_) _).symm
+          have h' := mem_powersetCard.mp hT'
+          have a := card_le_card (sdiff_subset : T' \ T ⊆ T')
+          have b := card_le_card (sdiff_subset_sdiff h'.1 (le_refl T))
+          rw [card_sdiff_of_subset hT] at b
+          rw [mem_range]; omega
+      _ = overlap u #J q := by
+          refine sum_congr rfl fun j hj => ?_
+          have hj' : j ≤ q := by rw [mem_range] at hj; omega
+          rw [sum_congr rfl fun T' hT' => by rw [(mem_filter.mp hT').2], sum_const,
+            card_far hT hq j hj', nsmul_eq_mul]
+          push_cast; ring
+
 theorem copies_dim {F Q J : Finset (Fin N)} {g : Perm (Fin N) → ℝ} (hg : g ∈ cleans (F ∪ Q))
     (g0 : g ≠ 0) (hQ : Disjoint F Q) (hJ : Disjoint F J) (hq : #Q ≤ #J)
     {V : Submodule ℝ (Perm (Fin N) → ℝ)}
@@ -211,22 +231,7 @@ theorem copies_dim {F Q J : Finset (Fin N)} {g : Perm (Fin N) → ℝ} (hg : g �
           rw [scaled, mul_pow, inv_pow]
           refine (mul_le_mul_of_nonneg_left (near T T') (by positivity)).trans (le_of_eq ?_)
           field_simp
-      _ = ∑ T' ∈ J.powersetCard #Q, 1 / ((#U - #Q).choose #(T' \ T.1) : ℝ) ^ 2 :=
-          sum_coe_sort (J.powersetCard #Q) fun T' => 1 / ((#U - #Q).choose #(T' \ T.1) : ℝ) ^ 2
-      _ = ∑ j ∈ range (min #Q (#J - #Q) + 1), ∑ T' ∈ (J.powersetCard #Q).filter
-            (fun T' => #(T' \ T.1) = j), 1 / ((#U - #Q).choose #(T' \ T.1) : ℝ) ^ 2 := by
-          refine (sum_fiberwise_of_maps_to (fun T' hT' => ?_) _).symm
-          have h' := mem_powersetCard.mp hT'
-          have a := card_le_card (sdiff_subset : T' \ T.1 ⊆ T')
-          have b := card_le_card (sdiff_subset_sdiff h'.1 (le_refl T.1))
-          rw [card_sdiff_of_subset h.1] at b
-          rw [mem_range]; omega
-      _ = overlap (N - #F) #J #Q := by
-          refine sum_congr rfl fun j hj => ?_
-          have hj' : j ≤ #Q := by rw [mem_range] at hj; omega
-          rw [sum_congr rfl fun T' hT' => by rw [(mem_filter.mp hT').2], sum_const,
-            card_far h.1 h.2 j hj', nsmul_eq_mul, cardU]
-          push_cast; ring
+      _ = overlap (N - #F) #J #Q := by rw [cardU]; exact sum_far h.1 h.2
   have cardJ : Fintype.card (J.powersetCard #Q) = (#J).choose #Q := by
     rw [Fintype.card_coe, card_powersetCard]
   have total := sum_le_sum fun T (_ : T ∈ (univ : Finset (J.powersetCard #Q))) => row T

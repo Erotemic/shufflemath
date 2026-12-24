@@ -178,9 +178,9 @@ lemma exists_orth {α : Type*} [Fintype α] (D : Submodule ℝ (α → ℝ)) (f 
   rw [ez] at o
   simpa [L, PiLp.inner_apply] using o
 
-/-- The clean statistics of the cards `S`. -/
-def cleans (S : Finset (Fin N)) : Submodule ℝ (Perm (Fin N) → ℝ) where
-  carrier := {f | Clean univ S f}
+/-- The statistics that are clean among the cards `U`, for the cards `S`. -/
+def cleansIn (U S : Finset (Fin N)) : Submodule ℝ (Perm (Fin N) → ℝ) where
+  carrier := {f | Clean U S f}
   zero_mem' := ⟨fun _ _ _ _ _ => rfl, fun _ _ _ => by simp⟩
   add_mem' {f h} hf hh := ⟨fun a ha b hb σ => by
       simp only [Pi.add_apply, hf.other a ha b hb, hh.other a ha b hb],
@@ -188,6 +188,20 @@ def cleans (S : Finset (Fin N)) : Submodule ℝ (Perm (Fin N) → ℝ) where
   smul_mem' c f hf := ⟨fun a ha b hb σ => by
       simp only [Pi.smul_apply, hf.other a ha b hb],
     fun i hi σ => by simp only [Pi.smul_apply, ← smul_sum, hf.mean i hi, smul_neg]⟩
+
+/-- Statistics that see of the cards `U` only the places of `S`. -/
+def localsIn (U S : Finset (Fin N)) : Submodule ℝ (Perm (Fin N) → ℝ) where
+  carrier := {f | ∀ a ∈ U \ S, ∀ b ∈ U \ S, ∀ σ, f (σ * swap a b) = f σ}
+  zero_mem' := fun _ _ _ _ _ => rfl
+  add_mem' hf hh := fun a ha b hb σ => by simp only [Pi.add_apply, hf a ha b hb, hh a ha b hb]
+  smul_mem' c f hf := fun a ha b hb σ => by simp only [Pi.smul_apply, hf a ha b hb]
+
+/-- `M` is closed under renaming the cards `U`. -/
+def RenamesIn (U : Finset (Fin N)) (M : Submodule ℝ (Perm (Fin N) → ℝ)) : Prop :=
+  ∀ f ∈ M, ∀ π : Perm (Fin N), (∀ c ∉ U, π c = c) → (fun σ => f (σ * π)) ∈ M
+
+/-- The clean statistics of the cards `S`. -/
+abbrev cleans (S : Finset (Fin N)) : Submodule ℝ (Perm (Fin N) → ℝ) := cleansIn univ S
 
 /-- Statistics of the places of the cards `S`. -/
 def locals (S : Finset (Fin N)) : Submodule ℝ (Perm (Fin N) → ℝ) where
@@ -202,15 +216,15 @@ def Renames (M : Submodule ℝ (Perm (Fin N) → ℝ)) : Prop :=
 
 /-- Moving card `i` of `S` to the place of `c`, after exchanging `a` and `b`, is the same as
 moving it to the place of `swap a b c`. -/
-lemma place_swap {g : Perm (Fin N) → ℝ} (hg : g ∈ locals S) {i a b c : Fin N} (hi : i ∈ S)
-    (ha : a ∉ S.erase i) (hb : b ∉ S.erase i) (hc : c ∈ (S.erase i)ᶜ) (σ : Perm (Fin N)) :
+lemma place_swap {g : Perm (Fin N) → ℝ} (hg : g ∈ localsIn U S) {i a b c : Fin N} (hi : i ∈ S)
+    (ha : a ∈ U \ S.erase i) (hb : b ∈ U \ S.erase i) (hc : c ∈ U \ S.erase i) (σ : Perm (Fin N)) :
     g (σ * swap a b * swap i c) = g (σ * swap i (swap a b c)) := by
-  have out : ∀ {x}, x ∉ S.erase i → x ≠ i → x ∉ S := fun h n m => h (mem_erase.mpr ⟨n, m⟩)
-  have hc := mem_compl.mp hc
+  have out : ∀ {x}, x ∈ U \ S.erase i → x ≠ i → x ∈ U \ S := fun h n =>
+    mem_sdiff.mpr ⟨(mem_sdiff.mp h).1, fun m => (mem_sdiff.mp h).2 (mem_erase.mpr ⟨n, m⟩)⟩
   -- the case that `i` itself is exchanged
-  have key : ∀ b ∉ S, g (σ * swap i b * swap i c) = g (σ * swap i (swap i b c)) := by
+  have key : ∀ b ∈ U \ S, g (σ * swap i b * swap i c) = g (σ * swap i (swap i b c)) := by
     intro b hb
-    have ib : b ≠ i := fun e => hb (e ▸ hi)
+    have ib : b ≠ i := fun e => (mem_sdiff.mp hb).2 (e ▸ hi)
     by_cases ci : c = i
     · subst ci; rw [swap_self, swap_apply_left]; exact congrArg g (Equiv.ext fun _ => rfl)
     by_cases cb : c = b
@@ -230,58 +244,64 @@ lemma place_swap {g : Perm (Fin N) → ℝ} (hg : g ∈ locals S) {i a b c : Fin
   rw [mul_assoc, Equiv.mul_swap_eq_swap_mul, ← mul_assoc, hg a (out ha ai) b (out hb bi),
     swap_apply_of_ne_of_ne (Ne.symm ai) (Ne.symm bi)]
 
-/-- In a space closed under renaming, statistics of the cards `S` are sums of clean ones. -/
-theorem clean_span {M : Submodule ℝ (Perm (Fin N) → ℝ)} (hM : Renames M) (S : Finset (Fin N)) :
-    M ⊓ locals S ≤ ⨆ T ∈ S.powerset, M ⊓ cleans T := by
+/-- In a space closed under renaming the cards `U`, statistics of the cards `S` of `U` are sums of
+clean ones. -/
+theorem clean_span_in {M : Submodule ℝ (Perm (Fin N) → ℝ)} (hM : RenamesIn U M) (S : Finset (Fin N))
+    (hS : S ⊆ U) : M ⊓ localsIn U S ≤ ⨆ T ∈ S.powerset, M ⊓ cleansIn U T := by
   induction S using Finset.strongInduction with
   | H S ih =>
     intro f hf
-    set D : Submodule ℝ (Perm (Fin N) → ℝ) := ⨆ i ∈ S, M ⊓ locals (S.erase i)
-    have small : ∀ i ∈ S, M ⊓ locals (S.erase i) ≤ D := fun i hi =>
-      le_iSup₂_of_le (f := fun i (_ : i ∈ S) => M ⊓ locals (S.erase i)) i hi le_rfl
-    have hD : D ≤ M ⊓ locals S := iSup₂_le fun i _ => inf_le_inf le_rfl fun g hg a ha b hb =>
-      hg a (fun m => ha (mem_of_mem_erase m)) b (fun m => hb (mem_of_mem_erase m))
-    have hD' : D ≤ ⨆ T ∈ S.powerset, M ⊓ cleans T := iSup₂_le fun i hi =>
-      (ih _ (erase_ssubset hi)).trans (iSup₂_le fun T hT =>
-        le_iSup₂_of_le (f := fun T (_ : T ∈ S.powerset) => M ⊓ cleans T) T
+    set D : Submodule ℝ (Perm (Fin N) → ℝ) := ⨆ i ∈ S, M ⊓ localsIn U (S.erase i)
+    have small : ∀ i ∈ S, M ⊓ localsIn U (S.erase i) ≤ D := fun i hi =>
+      le_iSup₂_of_le (f := fun i (_ : i ∈ S) => M ⊓ localsIn U (S.erase i)) i hi le_rfl
+    have hD : D ≤ M ⊓ localsIn U S := iSup₂_le fun i _ => inf_le_inf le_rfl fun g hg a ha b hb =>
+      hg a (sdiff_subset_sdiff le_rfl (erase_subset _ _) ha) b
+        (sdiff_subset_sdiff le_rfl (erase_subset _ _) hb)
+    have hD' : D ≤ ⨆ T ∈ S.powerset, M ⊓ cleansIn U T := iSup₂_le fun i hi =>
+      (ih _ (erase_ssubset hi) ((erase_subset _ _).trans hS)).trans (iSup₂_le fun T hT =>
+        le_iSup₂_of_le (f := fun T (_ : T ∈ S.powerset) => M ⊓ cleansIn U T) T
           (mem_powerset.mpr ((mem_powerset.mp hT).trans (erase_subset _ _))) le_rfl)
     obtain ⟨d, hd, orth⟩ := exists_orth D f
-    have hg : f - d ∈ M ⊓ locals S := Submodule.sub_mem _ hf (hD hd)
+    have hg : f - d ∈ M ⊓ localsIn U S := Submodule.sub_mem _ hf (hD hd)
     -- the rest is clean
-    have clean : f - d ∈ cleans S := by
-      refine ⟨fun a ha b hb => hg.2 a (mem_sdiff.mp ha).2 b (mem_sdiff.mp hb).2, fun i hi => ?_⟩
+    have clean : f - d ∈ cleansIn U S := by
+      refine ⟨fun a ha b hb => hg.2 a ha b hb, fun i hi => ?_⟩
       set g := f - d
-      set m : Perm (Fin N) → ℝ := fun σ => ∑ c ∈ (S.erase i)ᶜ, g (σ * swap i c)
-      have hm : m ∈ M ⊓ locals (S.erase i) := by
+      set m : Perm (Fin N) → ℝ := fun σ => ∑ c ∈ U \ S.erase i, g (σ * swap i c)
+      have hm : m ∈ M ⊓ localsIn U (S.erase i) := by
         refine ⟨?_, fun a ha b hb σ => ?_⟩
-        · have : m = ∑ c ∈ (S.erase i)ᶜ, fun σ => g (σ * swap i c) := by
+        · have : m = ∑ c ∈ U \ S.erase i, fun σ => g (σ * swap i c) := by
             funext σ; simp [m]
           rw [this]
-          exact Submodule.sum_mem _ fun c _ => hM g hg.1 _
+          exact Submodule.sum_mem _ fun c hc => hM g hg.1 _ fun x hx =>
+            swap_apply_of_ne_of_ne (fun e => hx (e ▸ hS hi)) fun e => hx (e ▸ (mem_sdiff.mp hc).1)
         · -- `c` and `swap a b c` contribute alike
           refine sum_bij (fun c _ => swap a b c) (fun c hc => ?_) (fun _ _ _ _ h =>
             (swap a b).injective h) (fun c hc => ⟨swap a b c, ?_, by simp⟩) fun c hc => ?_
-          · rw [← map_swap (mem_compl.mpr ha) (mem_compl.mpr hb)]
+          · rw [← map_swap ha hb]
             exact mem_map_of_mem _ hc
-          · rw [← map_swap (mem_compl.mpr ha) (mem_compl.mpr hb)]
+          · rw [← map_swap ha hb]
             exact mem_map_of_mem _ hc
           · exact place_swap hg.2 hi ha hb hc σ
       have perp : ∑ σ, g σ * m σ = 0 := orth m (small i hi hm)
       have zero : ∑ σ, m σ * m σ = 0 := by
-        have e : ∀ c ∈ (S.erase i)ᶜ, ∑ σ, g (σ * swap i c) * m σ = 0 := by
+        have e : ∀ c ∈ U \ S.erase i, ∑ σ, g (σ * swap i c) * m σ = 0 := by
           intro c hc
           rw [← perp, ← Equiv.sum_comp (Equiv.mulRight (swap i c)) fun σ => g σ * m σ]
           refine sum_congr rfl fun σ _ => ?_
           exact congrArg (g (σ * swap i c) * ·)
-            (hm.2 i (notMem_erase i S) c (mem_compl.mp hc) σ).symm
-        calc ∑ σ, m σ * m σ = ∑ σ, ∑ c ∈ (S.erase i)ᶜ, g (σ * swap i c) * m σ :=
+            (hm.2 i (mem_sdiff.mpr ⟨hS hi, notMem_erase i S⟩) c hc σ).symm
+        calc ∑ σ, m σ * m σ = ∑ σ, ∑ c ∈ U \ S.erase i, g (σ * swap i c) * m σ :=
               sum_congr rfl fun σ _ => sum_mul _ _ _
           _ = 0 := by rw [sum_comm]; exact sum_eq_zero e
       intro σ
       have mz : m σ = 0 := mul_self_eq_zero.mp
         ((sum_eq_zero_iff_of_nonneg fun _ _ => mul_self_nonneg _).mp zero σ (mem_univ σ))
-      have set_eq : (S.erase i)ᶜ = insert i (univ \ S) := by
-        ext x; by_cases x = i <;> simp_all
+      have set_eq : U \ S.erase i = insert i (U \ S) := by
+        ext x
+        by_cases e : x = i
+        · subst e; simp [hS hi]
+        · simp [e]
       simp only [m] at mz
       rw [set_eq, sum_insert (by simp [hi]), swap_self] at mz
       change g (σ * 1) + _ = 0 at mz
@@ -291,5 +311,11 @@ theorem clean_span {M : Submodule ℝ (Perm (Fin N) → ℝ)} (hM : Renames M) (
     rw [this]
     exact Submodule.add_mem _ (hD' hd) (Submodule.mem_iSup_of_mem S
       (Submodule.mem_iSup_of_mem (mem_powerset_self S) ⟨hg.1, clean⟩))
+
+/-- The same for all cards. -/
+theorem clean_span {M : Submodule ℝ (Perm (Fin N) → ℝ)} (hM : Renames M) (S : Finset (Fin N)) :
+    M ⊓ locals S ≤ ⨆ T ∈ S.powerset, M ⊓ cleans T :=
+  le_trans (inf_le_inf le_rfl fun _ hf a ha b hb => hf a (mem_sdiff.mp ha).2 b (mem_sdiff.mp hb).2)
+    (clean_span_in (fun f hf π _ => hM f hf π) S (subset_univ S))
 
 end Shufflemath.HumanTime

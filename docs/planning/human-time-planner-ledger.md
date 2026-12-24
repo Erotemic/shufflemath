@@ -87,8 +87,9 @@ have had no independent review.
    plan at 1/100 on the same terms). What is left there: a distance bound for the ideal chain
    after 2 routes, which would damp the errors two routes from an end, and a sharper one after 3
    (2.3e-3 in Lean, 2.3e-4 in the paper certificate). Both need degrees 2 to 4 more exactly.
-   Then N=500 and N=1000: `Mixes` for them needs a stronger bound at the highest degrees (see
-   the elementary-mixing note). `sliced_phase` (`ManySlices.lean`) already covers any piles.
+   **N=500 has one too** (`FiveHundred.lean`: 3033 s at 1/100 and 4026 s at 1/1000, free moves).
+   N=1000 can use the same theorems (`EvenPiles.lean`); by floating point the ideal chain is then
+   within 6.7e-3 after 5 routes. An exact eigenvalue at degree 1 would save a route or two.
 4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
    planner's `stack` and the Lean `Script` join any two piles for free. L holds either
    way. The planner's plans do not rely on it: they pay a move for every routed slice and
@@ -100,6 +101,15 @@ have had no independent review.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, 500 cards in Lean, both directions.** The fastest legal script takes 396 to 3033 s at
+  1/100 and 400 to 4026 s at 1/1000 (U/L 7.7x and 10.1x; reference prices, piles of at most 50, free
+  moves). These are the first Lean plans above 200 cards. The table's own U (2814 and 3477 s, paper proof) is
+  lower, so the headline gaps do not move. What was missing: one block of copies gives too few
+  dimensions for statistics of nearly all cards. `Blocks.lean` peels off block after block, and the
+  dimensions multiply (`copies_space`, `dim_ge`, `Fair.eigen_top`). `EvenPiles.lean` holds all that
+  does not depend on numbers, for p piles of 50 and a symmetric table; `Sizes.lean` checks legality
+  and time from one route, however many phases there are. Evidence: full gate; both theorems use
+  only the standard axioms. Next: N=1000 by the same route.
 - **2026-12-24, the gate now builds the whole library.** `dev/verify_next_phase.sh` built a fixed list of
   modules without `Shufflemath/HumanTime/`, so earlier gate passes say nothing about those
   proofs; they were only built one by one. It now builds the aggregator `Shufflemath`, which

@@ -1,7 +1,7 @@
 # Mixing of a route between p piles, without representation theory
 
 Author: Claude Opus 5.6, 2026-12-24. Project status: **NOT COMPLETE**.
-Status of this note: the simpler version for 200 cards (below) is proved in Lean, see the table at
+Status of this note: the simpler version for 200 and 500 cards (below) is proved in Lean, see the table at
 the end. The general version is a paper proof, checked numerically, not reviewed by anyone else.
 Purpose: a proof of `Mixes` (`Shufflemath/HumanTime/Layout.lean`) that Lean can follow. It
 replaces sections 2 to 4 of `2026-12-22-plancherel-routing-certificate.md`.
@@ -12,7 +12,7 @@ Checker (floating point): `python3 dev/human_shuffle_planner/elementary_mixing_b
 |---|---|---|
 | N=200, p=4, 3 routes | 5.1e-4 (existing certificate 2.3e-4) | enough for 1/100, tight for 1/1000 |
 | N=200, p=4, 4 routes | 1.9e-5 | |
-| N=500, p=10 and N=1000, p=20 | **fails**: step 4 is too weak at the highest degrees | open |
+| N=500, p=10 and N=1000, p=20 | **fails**: step 4 is too weak at the highest degrees | see "Many blocks" |
 
 ## Setting
 
@@ -90,9 +90,27 @@ This uses only the numbers T_J. In floating point it gives TV <= 2.3e-3 for 3 ro
 | ideal phase as a group average; `Mixes` from powers of a round | `Rounds.lean`, `mixes_of_round` | done |
 | value of T_J for a symmetric table with equal piles | `Words.lean`, `Tables.lean` | done |
 | `Mixes` for the 200-card route | `FourPiles.lean`, `mixes` | done |
+| dimensions from many blocks | `Blocks.lean`, `copies_space`, `dim_ge`, `Fair.eigen_top` | done |
+| `Mixes` for p piles of 50, from numbers | `EvenPiles.lean`, `Rates.mixes` | done |
+| the numbers for 500 cards | `FiveHundred.lean`, `rates` | done |
 
 The sum T_J has 1/(rows * columns) in it. Bounding that by the mean of the two squares, and using
 the symmetry of the table, splits the sum by rows: T_J <= J! [z^J] g(z)^4 for four piles.
 
-For N=500 and 1000 a better version of step 4 has to be found: at degree 450 of 500 it gives
-fewer dimensions than 1/pi = 10^52 needs.
+## Many blocks, for statistics of nearly all cards
+
+One block is too little for large decks: at degree 450 of 500 it gives fewer dimensions than
+1/pi = 10^52 needs. More blocks help (`Blocks.lean`):
+
+- Let V be the statistics of an eigenspace that are orthogonal to all statistics of fewer than k
+  cards. A member of V that is symmetric in more than N - k cards is 0.
+- Members of V see only the piles of the cards. Take a deck where one is not 0. Among any m cards at
+  least m/p share a pile there; averaging over their orders keeps the value at this deck. So the
+  space has a nonzero member symmetric in f >= m/p of the m cards, and a clean one (`exists_free`).
+- These f cards and q = min(f, m - f) others form a block. The members that are clean on the block
+  are closed under renaming the rest, so the argument repeats there. Copies of a whole space of
+  clean statistics multiply its dimension by C(f+q, q) / (q + 1) (`copies_space`).
+- Hence dim V >= D(N), if D(m) (q + 1) <= C(f+q, q) D(m - f - q) for all allowed f (`Grows`). For
+  N=500, D(m) = 2^floor((80 m - 12113) / 100) will do, and D(500) = 10^83.7.
+
+Result for N=500: TV of the ideal chain at most 3.42e-3 after 3 routes and 2.8e-5 after 4 (`rates`).
