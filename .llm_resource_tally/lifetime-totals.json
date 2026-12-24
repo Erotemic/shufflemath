@@ -19,16 +19,16 @@
     "non_committing_work": "requires_reconcile",
     "compaction_usage": "measured_signals_only_when_runtime_omits_usage"
   },
-  "through": "2026-12-24T09:48:50.616900+00:00",
-  "ledger_rows": 2159,
-  "commits_accounted": 1849,
-  "turns": 82427,
+  "through": "2026-12-24T10:18:51.963294+00:00",
+  "ledger_rows": 2163,
+  "commits_accounted": 1852,
+  "turns": 82456,
   "tokens": {
-    "input": 231523912,
-    "cache_write": 2167352,
-    "cache_read": 9695467992,
-    "output": 111766874,
-    "billable_input": 9929159256
+    "input": 231523976,
+    "cache_write": 2621390,
+    "cache_read": 9699951499,
+    "output": 111833676,
+    "billable_input": 9934096865
   },
   "by_model": {
     "litellm/qwen3.8-27b-dbirks-hyperqwen-long": {
@@ -98,18 +98,18 @@
       "output": 95930
     },
     "claude-opus-5-6": {
-      "input": 468,
-      "cache_write": 1831388,
-      "cache_read": 50834527,
-      "output": 720008
+      "input": 532,
+      "cache_write": 2285426,
+      "cache_read": 55318034,
+      "output": 786810
     }
   },
   "by_activity": {
     "unlabeled": {
-      "input": 231523912,
-      "cache_write": 2167352,
-      "cache_read": 9695467992,
-      "output": 111766874
+      "input": 231523976,
+      "cache_write": 2621390,
+      "cache_read": 9699951499,
+      "output": 111833676
     }
   },
   "by_agent": {
@@ -120,10 +120,10 @@
       "output": 81458872
     },
     "claude-code": {
-      "input": 46939931,
-      "cache_write": 2167352,
-      "cache_read": 1274782979,
-      "output": 30308002
+      "input": 46939995,
+      "cache_write": 2621390,
+      "cache_read": 1279266486,
+      "output": 30374804
     }
   },
   "server_tool_calls": {
@@ -131,12 +131,12 @@
     "web_fetch": 0
   },
   "time": {
-    "wall_clock_s": 4768920.1
+    "wall_clock_s": 4770352.8
   },
   "compaction_signals": {
-    "events": 305,
-    "peak_context_tokens": 48363992,
-    "summary_chars": 7233746
+    "events": 306,
+    "peak_context_tokens": 48728998,
+    "summary_chars": 7246937
   },
   "modeled_post_hoc": "inference_seconds, energy_kwh, carbon_gco2e, usd — derived from the measurements above by `estimate`; not stored here."
 }
