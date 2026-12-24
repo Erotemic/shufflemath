@@ -172,4 +172,37 @@ theorem passes_ge (i : ι) (r : ℕ) {f : (ι → List ℕ) → ℝ} (h0 : ∀ S
   rw [expect_passes i r f S v h, rifflePassTV_eq_tv s hs r]
   exact ex_ge_avg _ (fun _ => h0 _) fun _ => h1 _
 
+/-! ### Scripts, piece by piece -/
+
+lemma Script.expect_append (as bs : Script ι) (f : (ι → List ℕ) → ℝ) :
+    Script.expect (as ++ bs) f = Script.expect as (Script.expect bs f) := by
+  induction as with
+  | nil => rfl
+  | cons a as ih => simp [Script.expect, ih]
+
+lemma Script.expect_mem (as : Script ι) {f : (ι → List ℕ) → ℝ} (h0 : ∀ S, 0 ≤ f S)
+    (h1 : ∀ S, f S ≤ 1) (S : ι → List ℕ) : 0 ≤ as.expect f S ∧ as.expect f S ≤ 1 := by
+  induction as generalizing S with
+  | nil => exact ⟨h0 S, h1 S⟩
+  | cons a as ih =>
+    cases a with
+    | riffle i =>
+      constructor
+      · exact (coin_const _ 0).ge.trans (coin_mono fun w _ => (ih _).1)
+      · exact (coin_mono fun w _ => (ih _).2).trans (coin_const _ 1).le
+    | cut i j k => exact ih _
+    | stack i j => exact ih _
+
+/-! ### Legality is decidable -/
+
+instance (cap : ℕ) : ∀ (a : Action ι) (D : ι → List (Option ℕ)), Decidable (a.Legal cap D)
+  | .riffle _, _ => inferInstanceAs (Decidable (_ ∧ _))
+  | .cut _ _ _, _ => inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
+  | .stack _ _, _ => inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+
+instance decidableLegal (cap : ℕ) :
+    ∀ (as : Script ι) (D : ι → List (Option ℕ)), Decidable (as.Legal cap D)
+  | [], _ => inferInstanceAs (Decidable True)
+  | a :: as, D => @instDecidableAnd _ _ _ (decidableLegal cap as (a.view D))
+
 end Shufflemath.HumanTime

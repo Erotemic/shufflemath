@@ -1,127 +1,253 @@
 module
 
-public import Shufflemath.HumanTime.Passes
+public import Shufflemath.HumanTime.TwoPiles
 
 @[expose] public section
 
 /-!
-# A resting pile: riffle one pile, swap two cards
+# A resting pile
 
-Positions are `Fin (m + 2) ⊕ Fin 2`: a big pile, which is riffled, and two resting
-cards, which change places with the bottom two cards of the big pile on every
-route.  `routed_ge`: after three uniform phases and two routes every deck has at
-least `m (m - 1) (m!)²` of the `((m + 2)!)³` outcomes.
+If every exchange moves the whole second pile, that pile need not be riffled: a uniform
+first pile absorbs its order on either side of the exchange (`right_absorbed`,
+`absorbed_right`).  So `resting` is as good as `twoPiles` with an ideal second pile, and
+its route is one cut and one stack.
 -/
 
 namespace Shufflemath.HumanTime
 
-open Equiv Finset
+open Function Equiv FiniteDeck
 
-variable {m : ℕ}
+variable {ι : Type*} [DecidableEq ι] {N m : ℕ} {a b c : ι}
 
-abbrev Pos (m : ℕ) := Fin (m + 2) ⊕ Fin 2
+/-! ### Uniform piles absorb -/
 
-/-- Reorder the big pile. -/
-abbrev big (σ : Perm (Fin (m + 2))) : Perm (Pos m) := sumCongr σ 1
+/-- Average over all orders of one pile. -/
+noncomputable def mix (hs : ∑ i, caps N m i = N) (i : Fin 2) (G : Deck N → ℝ) (σ : Deck N) : ℝ :=
+  avg fun q => G ((embedOneDeck N 2 (caps N m) hs i q).trans σ)
 
-/-- The bottom two cards of the big pile trade places with the resting cards. -/
-def route (m : ℕ) : Perm (Pos m) :=
-  swap (Sum.inl (Fin.natAdd m 0)) (Sum.inr 0) * swap (Sum.inl (Fin.natAdd m 1)) (Sum.inr 1)
+lemma avg_mul_left {s : ℕ} (p : Perm (Fin s)) (g : Perm (Fin s) → ℝ) :
+    avg (fun q => g (p * q)) = avg g := by
+  rw [avg, avg]; exact congrArg (· / _) (Equiv.sum_comp (Equiv.mulLeft p) g)
 
-lemma route_top (i : Fin m) : route m (.inl (Fin.castAdd 2 i)) = .inl (Fin.castAdd 2 i) := by
-  have : ∀ j : Fin 2, Fin.castAdd 2 i ≠ Fin.natAdd m j := fun j h => by
-    have := congrArg Fin.val h; simp at this; omega
-  simp [route, Perm.mul_apply, swap_apply_of_ne_of_ne, this]
+lemma avg_mul_right {s : ℕ} (p : Perm (Fin s)) (g : Perm (Fin s) → ℝ) :
+    avg (fun q => g (q * p)) = avg g := by
+  rw [avg, avg]; exact congrArg (· / _) (Equiv.sum_comp (Equiv.mulRight p) g)
 
-lemma route_bottom (j : Fin 2) : route m (.inl (Fin.natAdd m j)) = .inr j := by
-  have : Fin.natAdd m (0 : Fin 2) ≠ Fin.natAdd m 1 := fun h => by simpa using congrArg Fin.val h
-  fin_cases j <;> simp [route, Perm.mul_apply, swap_apply_of_ne_of_ne, this]
+lemma avg_const {s : ℕ} (x : ℝ) : avg (fun _ : Perm (Fin s) => x) = x := by
+  have : (s.factorial : ℝ) ≠ 0 := by positivity
+  simp [avg, Fintype.card_perm, this]
 
-lemma route_rest (j : Fin 2) : route m (.inr j) = .inl (Fin.natAdd m j) := by
-  have : Fin.natAdd m (0 : Fin 2) ≠ Fin.natAdd m 1 := fun h => by simpa using congrArg Fin.val h
-  fin_cases j <;> simp [route, Perm.mul_apply, swap_apply_of_ne_of_ne, this.symm]
+variable (hs : ∑ i, caps N m i = N)
 
-/-- A permutation that leaves both resting cards alone reorders the big pile. -/
-lemma exists_big {g : Perm (Pos m)} (h : ∀ j, g (.inr j) = .inr j) : ∃ σ, big σ = g := by
-  have : ∀ i, ∃ k, g (.inl i) = .inl k := fun i => by
-    rcases hg : g (.inl i) with k | j
-    · exact ⟨k, rfl⟩
-    · have := g.injective (hg.trans (h j).symm); simp at this
-  choose f hf using this
-  have inj : Function.Injective f := fun a b e => by
-    have : g (.inl a) = g (.inl b) := by rw [hf, hf, e]
-    simpa using g.injective this
+/-- A permutation that fixes the second pile reorders the first. -/
+lemma exists_left (hm : m ≤ N) (π : Perm (Fin N)) (h : ∀ x : Fin N, m ≤ x → π x = x) :
+    ∃ q, embedOneDeck N 2 (caps N m) hs 0 q = π := by
+  have low : ∀ x : Fin N, (x : ℕ) < m → (π x : ℕ) < m := fun x hx => by
+    by_contra c
+    have := π.injective (h (π x) (by omega))
+    omega
+  let f : Fin m → Fin m := fun i => ⟨π (Fin.castLE hm i), low _ i.isLt⟩
+  have inj : Injective f := fun i j e => by
+    have v : (f i : ℕ) = f j := congrArg Fin.val e
+    have : π (Fin.castLE hm i) = π (Fin.castLE hm j) := Fin.ext v
+    simpa using π.injective this
   refine ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.mp inj), ?_⟩
-  ext x; rcases x with i | j <;> simp [hf, h]
+  ext x
+  by_cases hx : (x : ℕ) < m
+  · exact congrArg Fin.val (embed_left hs _ ⟨x, hx⟩ hm)
+  · have e : x = ⟨m + (⟨x - m, by omega⟩ : Fin (N - m)), by simp; omega⟩ := by
+      ext; simp; omega
+    rw [h x (by omega), e, embed_left_right hs _ _ hm]
 
-/-- Orders of the big pile that keep two given cards away from its bottom. -/
-lemma card_away (c d : Fin (m + 2)) (hcd : c ≠ d) :
-    m * (m - 1) * m.factorial ≤ #{σ : Perm (Fin (m + 2)) |
-      (σ⁻¹ c : ℕ) < m ∧ (σ⁻¹ d : ℕ) < m} := by
-  have inv : #{σ : Perm (Fin (m + 2)) | (σ⁻¹ c : ℕ) < m ∧ (σ⁻¹ d : ℕ) < m} =
-      #{σ : Perm (Fin (m + 2)) | (σ c : ℕ) < m ∧ (σ d : ℕ) < m} :=
-    card_bij (fun σ _ => σ⁻¹) (by simp) (by simp) fun σ h => ⟨σ⁻¹, by
-      simpa only [mem_filter, mem_univ, true_and, inv_inv] using h, inv_inv σ⟩
-  rw [inv, card_eq_sum_card_fiberwise
-    (t := (univ : Finset (Fin m)).offDiag.image fun p => (Fin.castAdd 2 p.1, Fin.castAdd 2 p.2))
-    (f := fun σ => (σ c, σ d))]
-  · rw [sum_image (by simp [Set.InjOn, Prod.ext_iff]), sum_congr rfl fun p hp => ?_, sum_const,
-      offDiag_card, card_univ, Fintype.card_fin, smul_eq_mul, Nat.mul_sub_one]
-    have hp : p.1 ≠ p.2 := by simpa using hp
-    rw [filter_filter, ← card_two hcd (x := Fin.castAdd 2 p.1) (y := Fin.castAdd 2 p.2)
-      (by simpa using hp)]
-    congr 1; ext σ
-    simp only [mem_filter, mem_univ, true_and, Prod.ext_iff]
-    refine ⟨fun h => h.2, fun h => ⟨by simp [h.1, h.2], h⟩⟩
-  · intro σ hσ
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hσ
-    simp only [coe_image, Set.mem_image, mem_coe, mem_offDiag, mem_univ, true_and]
-    exact ⟨(⟨σ c, hσ.1⟩, ⟨σ d, hσ.2⟩), fun h => hcd (σ.injective (Fin.ext (by simpa using h))), rfl⟩
+variable (hm : m ≤ N) (hk : N - m ≤ m)
 
-/-- Every deck is about as likely as it should be after two routes. -/
-theorem routed_ge (g : Perm (Pos m)) :
-    m * (m - 1) * m.factorial * m.factorial ≤
-      ∑ σ₀, ∑ σ₁, ∑ σ₂, if big σ₀ * route m * big σ₁ * route m * big σ₂ = g then 1 else 0 := by
-  -- the cards `c`, `d` that must not be at the bottom after the first phase
-  obtain ⟨c, hc, hinj⟩ : ∃ c : Fin 2 → Fin (m + 2),
-      (∀ j k, g (.inr j) = .inl k → c j = k) ∧ c 0 ≠ c 1 := by
-    have ne : g (.inr 0) ≠ g (.inr 1) := g.injective.ne (by simp)
-    have other : ∀ k : Fin (m + 2), ∃ k', k' ≠ k := exists_ne
-    rcases h0 : g (.inr 0) with a | a <;> rcases h1 : g (.inr 1) with b | b
-    · exact ⟨![a, b], by simp [Fin.forall_fin_two, h0, h1], by simpa [h0, h1] using ne⟩
-    · obtain ⟨b', hb⟩ := other a
-      exact ⟨![a, b'], by simp [Fin.forall_fin_two, h0, h1], by simpa using hb.symm⟩
-    · obtain ⟨a', ha⟩ := other b
-      exact ⟨![a', b], by simp [Fin.forall_fin_two, h0, h1], by simpa using ha⟩
-    · exact ⟨![0, 1], by simp [Fin.forall_fin_two, h0, h1], by simp⟩
-  refine (Nat.mul_le_mul_right _ (card_away _ _ hinj)).trans ?_
-  rw [← smul_eq_mul, ← sum_const, ]
-  refine (sum_le_sum fun σ₀ h₀ => ?_).trans (sum_le_univ_sum_of_nonneg fun _ => Nat.zero_le _)
-  -- where the second phase must take the final resting cards from
-  obtain ⟨x, hx⟩ : ∃ x : Fin 2 → Fin (m + 2),
-      ∀ j, big σ₀ (route m (.inl (x j))) = g (.inr j) := by
-    have h₀ : ∀ j, (σ₀⁻¹ (c j) : ℕ) < m := by simpa [Fin.forall_fin_two] using h₀
-    suffices h : ∀ j, ∃ y, big σ₀ (route m (.inl y)) = g (.inr j) from
-      ⟨fun j => (h j).choose, fun j => (h j).choose_spec⟩
-    intro j
-    rcases h : g (.inr j) with k | k
-    · have := route_top ⟨_, h₀ j⟩
-      simp only [Fin.castAdd_mk, Fin.eta] at this
-      exact ⟨σ₀⁻¹ (c j), by rw [this]; simp [hc j k h]⟩
-    · exact ⟨Fin.natAdd m k, by simp [route_bottom]⟩
-  have hx01 : x 0 ≠ x 1 := fun e => by
-    have := hx 0
-    rw [e, hx 1] at this
-    simpa using g.injective this
-  have h01 : Fin.natAdd m (0 : Fin 2) ≠ Fin.natAdd m 1 := by simp
-  rw [← card_two h01 hx01, card_eq_sum_ones]
-  refine (sum_le_sum fun σ₁ h₁ => ?_).trans (sum_le_univ_sum_of_nonneg fun _ => Nat.zero_le _)
-  have h₁ : ∀ j, σ₁ (Fin.natAdd m j) = x j := by simpa [Fin.forall_fin_two] using h₁
-  set k := big σ₀ * route m * big σ₁ * route m
-  obtain ⟨σ₂, h₂⟩ : ∃ σ, big σ = k⁻¹ * g := exists_big fun j => by
-    rw [Perm.mul_apply, Perm.inv_eq_iff_eq, ← hx j]
-    simp [k, Perm.mul_apply, route_rest, h₁]
-  refine le_trans ?_ (single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ σ₂))
-  rw [h₂]; simp
+/-- Exchanging the whole second pile turns its reorderings into reorderings of the first. -/
+lemma exists_conj (q) : ∃ q', twoPileSwap N m (N - m) hm hk le_rfl *
+      embedOneDeck N 2 (caps N m) hs 1 q * twoPileSwap N m (N - m) hm hk le_rfl =
+    embedOneDeck N 2 (caps N m) hs 0 q' := by
+  refine (exists_left hs hm _ fun x hx => ?_).imp fun _ => Eq.symm
+  have down : twoPileSwap N m (N - m) hm hk le_rfl x = ⟨x - (N - m), by omega⟩ :=
+    tpSwapCore_of_blockB N m (N - m) hm hk le_rfl ⟨hx, by omega⟩
+  have fix : embedOneDeck N 2 (caps N m) hs 1 q ⟨x - (N - m), by omega⟩ = ⟨x - (N - m), by omega⟩ :=
+    embed_right_left hs q ⟨x - (N - m), by omega⟩ hm
+  rw [Perm.mul_apply, Perm.mul_apply, down, fix, ← down]
+  exact twoPileSwap_involutive N m (N - m) hm hk le_rfl x
+
+/-- Exchange, seen by a statistic. -/
+noncomputable def swapped (G : Deck N → ℝ) (σ : Deck N) : ℝ :=
+  G (fixedCutDeck hm hk le_rfl σ)
+
+lemma swap_sq : twoPileSwap N m (N - m) hm hk le_rfl * twoPileSwap N m (N - m) hm hk le_rfl = 1 :=
+  Equiv.ext (twoPileSwap_involutive _ _ _ _ _ _)
+
+lemma right_absorbed (G : Deck N → ℝ) :
+    mix hs 0 (swapped hm hk (mix hs 1 G)) = mix hs 0 (swapped hm hk G) := by
+  funext σ
+  have swap : ∀ F : Perm (Fin (caps N m 0)) → Perm (Fin (caps N m 1)) → ℝ,
+      avg (fun q => avg (F q)) = avg fun p => avg fun q => F q p := fun F => by
+    simp only [avg, ← Finset.sum_div]; rw [Finset.sum_comm, div_right_comm]
+  simp only [mix, swapped]
+  rw [swap]
+  refine (congrArg avg (funext fun p => ?_)).trans (avg_const _)
+  obtain ⟨p', hp⟩ := exists_conj hs hm hk p
+  refine Eq.trans (congrArg avg (funext fun q => ?_)) (avg_mul_right p' _)
+  refine congrArg G ?_
+  rw [embedOneDeck_mul, ← hp]
+  change σ * _ * _ * _ = σ * (_ * (_ * _ * _)) * _
+  simp only [mul_assoc, swap_sq, mul_one]
+
+lemma absorbed_right (G : Deck N → ℝ) :
+    mix hs 1 (swapped hm hk (mix hs 0 G)) = swapped hm hk (mix hs 0 G) := by
+  funext σ
+  simp only [mix, swapped]
+  refine (congrArg avg (funext fun p => ?_)).trans (avg_const _)
+  obtain ⟨p', hp⟩ := exists_conj hs hm hk p
+  refine Eq.trans (congrArg avg (funext fun q => ?_)) (avg_mul_left p' _)
+  refine congrArg G ?_
+  rw [embedOneDeck_mul, ← hp]
+  change σ * _ * _ * _ = σ * _ * (_ * _ * _ * _)
+  have e : ∀ x y : Perm (Fin N), twoPileSwap N m (N - m) hm hk le_rfl *
+      (twoPileSwap N m (N - m) hm hk le_rfl * x) = x := fun x _ => by
+    rw [← mul_assoc, swap_sq, one_mul]
+  simp only [mul_assoc, e _ 1]
+
+lemma ideal_eq_mix (G : Deck N → ℝ) (σ : Deck N) :
+    ex (pileIdealProtocol N 2 (caps N m) hs σ) G = mix hs 0 (mix hs 1 G) σ := by
+  change ex (FiniteKernel.comp _ (FiniteKernel.comp _ FiniteKernel.identity) σ) _ = _
+  rw [FiniteKernel.comp_id_right, ex_comp]
+  refine (ex_ideal hs 0 σ _).trans (congrArg avg (funext fun q => ex_ideal hs 1 _ G))
+
+lemma mix_idem (G : Deck N → ℝ) : mix hs 0 (mix hs 0 G) = mix hs 0 G := by
+  funext σ
+  simp only [mix]
+  refine (congrArg avg (funext fun p => ?_)).trans (avg_const _)
+  refine Eq.trans (congrArg avg (funext fun q => ?_)) (avg_mul_left p _)
+  refine congrArg G ?_
+  rw [embedOneDeck_mul]; rfl
+
+include hm in
+lemma mix_comm (G : Deck N → ℝ) : mix hs 0 (mix hs 1 G) = mix hs 1 (mix hs 0 G) := by
+  funext σ
+  simp only [mix, avg, ← Finset.sum_div]
+  rw [Finset.sum_comm, div_right_comm]
+  congr 2
+  refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
+  congr 1
+  ext x
+  change (σ (embedOneDeck N 2 (caps N m) hs 0 q (embedOneDeck N 2 (caps N m) hs 1 p x)) : ℕ) =
+    σ (embedOneDeck N 2 (caps N m) hs 1 p (embedOneDeck N 2 (caps N m) hs 0 q x))
+  by_cases hx : (x : ℕ) < m
+  · have e : x = Fin.castLE hm ⟨x, hx⟩ := rfl
+    rw [e, embed_right_left hs p _ hm, embed_left hs q _ hm, embed_right_left hs p _ hm]
+  · have e : x = ⟨m + (⟨x - m, by omega⟩ : Fin (N - m)), by simp; omega⟩ := by
+      ext; simp; omega
+    rw [e, embed_left_right hs q _ hm, embed_right hs p _ hm, embed_left_right hs q _ hm]
+
+/-- Riffling the second pile changes nothing once there is an exchange. -/
+lemma resting_ideal (R : ℕ) (G : Deck N → ℝ) :
+    (fun G => mix hs 0 (swapped hm hk G))^[R + 1] (mix hs 0 G) =
+      (idealRound hm hk le_rfl hs)^[R + 1] fun σ => ex (pileIdealProtocol N 2 (caps N m) hs σ) G := by
+  have round : idealRound hm hk le_rfl hs = fun G => mix hs 0 (mix hs 1 (swapped hm hk G)) :=
+    funext fun G => funext fun σ => ideal_eq_mix hs _ σ
+  have last : (fun σ => ex (pileIdealProtocol N 2 (caps N m) hs σ) G) = mix hs 0 (mix hs 1 G) :=
+    funext fun σ => ideal_eq_mix hs G σ
+  rw [round, last]
+  induction R with
+  | zero =>
+    simp only [zero_add, iterate_one]
+    rw [absorbed_right, mix_comm hs hm, right_absorbed]
+  | succ R ih =>
+    rw [iterate_succ_apply', ih, iterate_succ_apply' _ (R + 1), iterate_succ_apply']
+    rw [absorbed_right]
+
+/-! ### The script -/
+
+/-- Riffle the first pile; swap its bottom cards with the resting pile; repeat. -/
+def restingRounds (t : ℕ) : ℕ → List ℕ → ι → ι → ι → Script ι
+  | r, [], a, b, _ => List.replicate r (.riffle a) ++ [.stack a b]
+  | r, r' :: rs, a, b, c =>
+    List.replicate r (.riffle a) ++ (.cut a c t :: .stack a b :: restingRounds t r' rs a c b)
+
+lemma do_rest (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (σ : Deck N) :
+    doStack a b (doCut a c (m - (N - m)) (halves hm a b σ)) =
+      halves hm a c (fixedCutDeck hm hk le_rfl σ) := by
+  rw [halves, halves, left_of_cut, right_of_cut]
+  funext x
+  simp only [doStack, doCut, onePile, update_apply]
+  by_cases xa : x = a
+  · subst xa; simp [hab, hac, hab.symm, hbc]
+  by_cases xb : x = b
+  · subst xb; simp [xa, hbc]
+  by_cases xc : x = c
+  · subst xc; simp [xa, xb, hab]
+  · simp [xa, xb, xc]
+
+theorem resting_ge {f : (ι → List ℕ) → ℝ} (h0m : 0 < m) (h0 : ∀ S, 0 ≤ f S) (h1 : ∀ S, f S ≤ 1)
+    (r : ℕ) (rs : List ℕ) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (σ : Deck N) :
+    (fun G => mix hs 0 (swapped hm hk G))^[rs.length]
+        (mix hs 0 fun τ => f (onePile a (deck τ))) σ -
+        ((((r :: rs).map (rifflePassTV m)).sum : ℚ) : ℝ) ≤
+      (restingRounds (m - (N - m)) r rs a b c).expect f (halves hm a b σ) := by
+  induction rs generalizing r b c σ with
+  | nil =>
+    have mem := Script.expect_mem [.stack a b] h0 h1
+    rw [restingRounds, Script.expect_append]
+    refine le_trans (le_of_eq ?_)
+      (left_ge hab hm h0m hs r (fun S => (mem S).1) (fun S => (mem S).2) σ)
+    rw [ex_ideal]
+    simp only [List.length_nil, iterate_zero, id, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero]
+    congr 1
+    exact congrArg avg (funext fun q => congrArg f (do_join hab hm _).symm)
+  | cons r' rs ih =>
+    have mem := Script.expect_mem (.cut a c (m - (N - m)) :: .stack a b ::
+      restingRounds (m - (N - m)) r' rs a c b) h0 h1
+    rw [restingRounds, Script.expect_append]
+    refine le_trans ?_ (left_ge hab hm h0m hs r (fun S => (mem S).1) (fun S => (mem S).2) σ)
+    have := ex_mono (pileIdealKernel N 2 (caps N m) hs 0 σ) fun τ =>
+      ih r' hac hab hbc.symm (fixedCutDeck hm hk le_rfl τ)
+    rw [ex_sub_const, ex_ideal] at this
+    have step : ∀ τ, Script.expect (.cut a c (m - (N - m)) :: .stack a b ::
+        restingRounds (m - (N - m)) r' rs a c b) f (halves hm a b τ) =
+        Script.expect (restingRounds (m - (N - m)) r' rs a c b) f
+          (halves hm a c (fixedCutDeck hm hk le_rfl τ)) := fun τ =>
+      congrArg (Script.expect (restingRounds (m - (N - m)) r' rs a c b) f)
+        (do_rest hm hk hab hac hbc τ)
+    simp only [step]
+    rw [List.length_cons, iterate_succ_apply', List.map_cons, List.sum_cons]
+    push_cast at this ⊢
+    have e : ∀ x : ℝ, mix hs 0 (swapped hm hk ((fun G => mix hs 0 (swapped hm hk G))^[rs.length]
+      (mix hs 0 fun τ => f (onePile a (deck τ))))) σ - x = _ - x := fun x => rfl
+    simp only [mix, swapped] at this ⊢
+    linarith
+
+/-- Three slots: the riffled pile, the resting pile, and room for the next one. -/
+def resting (N m r : ℕ) (rs : List ℕ) : Script (Fin 3) :=
+  .cut 0 1 m :: restingRounds (m - (N - m)) r rs 0 1 2
+
+theorem resting_tv_le {cap r r' : ℕ} {rs : List ℕ} (hm : m < N) (hk : N - m ≤ m)
+    (h : (resting N m r (r' :: rs)).Plays cap N 0 0) :
+    (resting N m r (r' :: rs)).tv N 0 0 ≤ ((exchangeChainTV N m (N - m) (rs.length + 1) +
+      ((r :: r' :: rs).map (rifflePassTV m)).sum : ℚ) : ℝ) := by
+  refine h.tv_le fun E _ => ?_
+  have h0m : 0 < m := by omega
+  have hE : ∀ S : Fin 3 → List ℕ, (0 : ℝ) ≤ (if E (S 0) then 1 else 0) ∧
+      (if E (S 0) then 1 else 0) ≤ (1 : ℝ) := fun S => by split <;> norm_num
+  have real := resting_ge (twoPilePartition_sum N m hm.le) hm.le hk h0m
+    (fun S => (hE S).1) (fun S => (hE S).2) r (r' :: rs) (a := 0) (b := 1) (c := 2)
+    (by decide) (by decide) (by decide) 1
+  rw [List.length_cons, resting_ideal,
+    ideal_eq_run hm h0m (by omega) hk le_rfl] at real
+  have ideal := ex_ge_avg (FiniteKernel.run
+    (twoPileChainKernel N m (N - m) h0m hm (by omega) hk le_rfl) (rs.length + 1)
+    (Dist.pointMass (1 : Deck N))) (fun σ => (hE (onePile 0 (deck σ))).1)
+    fun σ => (hE (onePile 0 (deck σ))).2
+  rw [twoPileChain_run_pointMass_tv_eq_exchangeChainTV N m (N - m) h0m hm (by omega) hk le_rfl
+    (by omega)] at ideal
+  simp only [onePile_same, avg, Finset.sum_boole] at ideal real
+  change _ ≤ Script.expect _ _ (doCut 0 1 m (newDeck N 0))
+  rw [do_split (by decide) hm.le]
+  push_cast at real ideal ⊢
+  linarith
 
 end Shufflemath.HumanTime
