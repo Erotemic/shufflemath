@@ -424,25 +424,23 @@ class TestPlannerSmallDeckIntegration(unittest.TestCase):
         return load_profile(os.path.join(
             REPO, "examples", "profiles", "reference_constant_time.json"))
 
-    def test_n6_interval_9_24(self):
-        # The operator's [9, 24] optimality interval at eps=1/100.
+    def test_n6_interval_10_24(self):
         prof = self._reference()
         res = plan(prof, 6, F(1, 100))
         self.assertEqual(res.status, "BOUNDED")
         self.assertEqual(res.incumbent_seconds, F(24))
-        # The charged-cuts bound (item C) independently reproduces the
-        # dyadic 9 s and, tying it, carries the label first.
-        self.assertEqual(res.lower_bound_seconds, F(9))
-        self.assertIn("adjacency", res.lower_bound_source)
+        # Two passes, a cut and a stack; without a cut 24 s are needed.
+        self.assertEqual(res.lower_bound_seconds, F(10))
+        self.assertIn("1 cuts", res.lower_bound_source)
         self.assertEqual(res.tv_upper, F(17107658349, 2199023255552))
         self.assertEqual(len(res.actions), 8)
         self.assertTrue(all(a.kind == "riffle" and a.args == (0, 1)
                             for a in res.actions))
-        # The eps=1/1000 row: U=33 (eleven passes), same charged L=9.
+        # The eps=1/1000 row: U=33 (eleven passes), same L.
         res = plan(prof, 6, F(1, 1000))
         self.assertEqual(res.status, "BOUNDED")
         self.assertEqual(res.incumbent_seconds, F(33))
-        self.assertEqual(res.lower_bound_seconds, F(9))
+        self.assertEqual(res.lower_bound_seconds, F(10))
         self.assertEqual(res.tv_upper, F(70075500881517, 72057594037927936))
         self.assertEqual(len(res.actions), 11)
 

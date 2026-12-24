@@ -44,12 +44,11 @@ class TestPlanner(unittest.TestCase):
         self.assertEqual(res.status, "BOUNDED")
         # The exact single-pile pass count (8 whole-deck GSR passes, 24 s,
         # exact TV 17107658349/2199023255552) beats the loose-q family
-        # search; the charged-cuts bound (item C) reproduces the dyadic
-        # granularity bound (9 s: <= 2 passes cannot certify eps=1/100) and
-        # beats the support knapsack (6 s), tying the dyadic 9.
+        # search.  Lower bound: 24 s without a cut (exact), else two passes,
+        # a cut and a stack (10 s).
         self.assertEqual(res.incumbent_seconds, F(24))
-        self.assertEqual(res.lower_bound_seconds, F(9))
-        self.assertIn("adjacency", res.lower_bound_source)
+        self.assertEqual(res.lower_bound_seconds, F(10))
+        self.assertIn("1 cuts", res.lower_bound_source)
         self.assertEqual(res.tv_upper, F(17107658349, 2199023255552))
         self.assertGreater(res.gap, 0)
         # Incumbent executes end-to-end.

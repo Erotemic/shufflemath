@@ -132,6 +132,14 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, L for one hand.** A plan without cuts is plain riffling, whose fewest passes are known exactly, so for N <= cap
+  only plans with a cut need the general bound. L rises by 1 to 4 s for every such deck, at N=50 from 18 to 19 and 22 s
+  (U is 39 and 48 s). No headline row changes. Evidence: paper proof, never above the known optima for 4 to 7
+  cards, full gate. Measured, not proved: with one cut and p passes in all (4 to 7 cards, up to 8 to 4 passes, exact laws),
+  TV stays above that of p + 1 plain passes. The best use of a cut is one pass, swap the halves, then the other
+  passes. So a cut gains something, and may pay when cut + stack is cheaper than a pass. Next: prove that a cut and
+  a stack are worth at most one pass, for any number of cuts. That would close N <= 50 at the reference prices.
+
 - **2026-12-24, two full hands need five cuts.** `few_cuts` runs through all 185 billion scripts with four cuts for 99 and 100
   cards and a hand of 50, for any riffling: TV >= 2/N for each. L at N=99 goes from 49 to 53 and 52 to 56 s, at N=100
   from 45 to 53 and 55 to 56 s. At 1/100 the planner's plans use five cuts, the fewest possible. Three cuts

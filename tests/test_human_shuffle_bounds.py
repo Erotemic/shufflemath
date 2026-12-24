@@ -240,6 +240,17 @@ class TestChargedCutsBound(unittest.TestCase):
             self.assertEqual(sec, want, f"N={n} eps={eps}")
             self.assertTrue(note, f"empty note at N={n}")
 
+    def test_one_hand(self):
+        """Without a cut the plan is plain riffling, which is known exactly."""
+        prof = self._profile("reference_constant_time.json")
+        for n, eps, want in ((50, F(1, 1000), 22), (50, F(1, 100), 19), (20, F(1, 100), 16),
+                             (3, F(1, 10), 9)):      # 9 s is three passes, the optimum
+            self.assertEqual(B.charged_cuts_time_lower_bound(prof, n, eps)[0], want)
+        # never above the known optima (small_decks.c)
+        for n, eps, best in ((4, F(1, 100), 21), (4, F(1, 1000), 33), (5, F(1, 100), 21),
+                             (6, F(1, 100), 24), (6, F(1, 1000), 33), (7, F(1, 100), 24)):
+            self.assertLessEqual(B.charged_cuts_time_lower_bound(prof, n, eps)[0], best)
+
     def test_size_dependent_profile_503(self):
         prof = self._profile("size_dependent_example.json")
         self.assertEqual(

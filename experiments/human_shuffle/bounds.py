@@ -342,6 +342,10 @@ def charged_cuts_time_lower_bound(
     all checked-in profiles — ``_charged_handling_price`` samples only the
     extremes.  A non-monotone profile would need the full price grid.
     NOT valid for the randomized-count model.
+
+    If the deck fits in one hand, a plan without cuts is plain riffling, whose
+    fewest passes are known exactly.  The bound is then the smaller of that
+    time and of the above with at least one cut.
     """
     cap = min(n, profile.max_riffle_cards)
     if eps >= 1 - Fraction(1, n) or cap < 2:
@@ -351,7 +355,12 @@ def charged_cuts_time_lower_bound(
         # without both prices there is nothing to charge.  Sound (claims
         # nothing); the support knapsack still certifies such profiles.
         return Fraction(0), "charged bound needs cut and stack prices"
-    c0 = min_cuts(n, cap, eps)
+    plain = None
+    if n <= cap:
+        from .oracle import exact_single_pile_min_passes    # it imports this module
+        found = exact_single_pile_min_passes(n, eps)
+        plain = found and found[0] * profile.cost("riffle", s=n)
+    c0 = max(min_cuts(n, cap, eps), 1 if plain else 0)
     kappa = _charged_handling_price(profile, n)
     bits = {K: _charged_bits_needed(n, eps, K)
             for K in range(1, CHARGED_CUTS_K_MAX + 1)}
@@ -367,7 +376,8 @@ def charged_cuts_time_lower_bound(
     if sup is not None and sup[0] is not None:
         out.append((sup[0] + c0 * kappa,
                     f"support knapsack + {c0} cuts/stacks"))
-    return max(out)
+    best = max(out)
+    return min(best, (plain, "plain riffling, exact")) if plain else best
 
 
 # ---------------------------------------------------------------------------
