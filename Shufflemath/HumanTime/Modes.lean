@@ -180,24 +180,6 @@ lemma Fair.eigen_low (h : Fair B) {a t : ℝ} {S J : Finset (Fin N)} (hJ : #S �
     _ = _ * overlap N #J #S := (mul_assoc _ _ _).symm
     _ ≤ _ := mul_le_mul_of_nonneg_right (tr.one a) ov
 
-/-- The same for many cards, keeping all but `q` of them fixed. -/
-lemma Fair.eigen_high (h : Fair B) {a t : ℝ} {S : Finset (Fin N)} {q : ℕ} (hq : q ≤ #S)
-    (hn : #S ≤ N) (tr : TraceLe B univ t) (ne : Module.End.eigenspace B a ⊓ cleans S ≠ ⊥) :
-    a ^ 2 * (N - (#S - q)).choose q ≤ t * overlap (N - (#S - q)) (N - (#S - q)) q := by
-  obtain ⟨g, ⟨hg, hc⟩, g0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ne
-  obtain ⟨Q, hQ, rfl⟩ := exists_subset_card_eq hq
-  have cF : #(S \ Q) = #S - #Q := card_sdiff_of_subset hQ
-  have cJ : #(S \ Q)ᶜ = N - (#S - #Q) := by rw [card_compl, Fintype.card_fin, cF]
-  have dim := copies_dim (F := S \ Q) (Q := Q) (J := (S \ Q)ᶜ) (g := g)
-    (by rw [sdiff_union_of_subset hQ]; exact hc) g0 sdiff_disjoint disjoint_compl_right
-    (by omega) (V := Module.End.eigenspace B a ⊓ locals univ) fun π _ _ =>
-      ⟨h.renames a g hg π, by rw [locals_univ]; trivial⟩
-  rw [cJ, cF] at dim
-  have ov : 0 ≤ overlap (N - (#S - #Q)) (N - (#S - #Q)) #Q := sum_nonneg fun _ _ => by positivity
-  calc _ ≤ a ^ 2 * (_ * overlap _ _ #Q) := mul_le_mul_of_nonneg_left dim (sq_nonneg a)
-    _ = _ * overlap _ _ #Q := (mul_assoc _ _ _).symm
-    _ ≤ _ := mul_le_mul_of_nonneg_right (tr.one a) ov
-
 lemma finrank_biSup_le {V ι : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
     (W : ι → Submodule ℝ V) (s : Finset ι) :
     Module.finrank ℝ (⨆ i ∈ s, W i : Submodule ℝ V) ≤ ∑ i ∈ s, Module.finrank ℝ (W i) := by

@@ -144,6 +144,87 @@ def joint (c c' : C) : ℚ := (∑ i : Fin (s - 1),
 def junctionVar : ℚ := 1 / 3 * (∑ c, width d c * (∑ c', (joint d c c' - joint d c' c) * width d c') ^ 2 +
   ∑ c, ∑ c', width d c * width d c' * (joint d c c' ^ 2 - joint d c c' * joint d c' c))
 
+/-- Number of places where `c` is followed by `c' ≠ c`. -/
+def meets (c c' : C) : ℕ := #(univ.filter fun i : Fin (s - 1) =>
+  d ⟨i, by omega⟩ = c ∧ d ⟨i + 1, by omega⟩ = c' ∧ c ≠ c')
+
+/-- `junctionVar`, from the places where slices meet. -/
+def meetVar : ℚ := 1 / 3 * (
+  ∑ c, ((#(univ.filter fun i : Fin (s - 1) => d ⟨i, by omega⟩ = c ∧ c ≠ d ⟨i + 1, by omega⟩) : ℚ) -
+    #(univ.filter fun i : Fin (s - 1) => d ⟨i + 1, by omega⟩ = c ∧ d ⟨i, by omega⟩ ≠ c)) ^ 2 / width d c +
+  ∑ i : Fin (s - 1), if d ⟨i, by omega⟩ = d ⟨i + 1, by omega⟩ then 0 else
+    ((meets d (d ⟨i, by omega⟩) (d ⟨i + 1, by omega⟩) : ℚ) -
+      meets d (d ⟨i + 1, by omega⟩) (d ⟨i, by omega⟩)) /
+      (width d (d ⟨i, by omega⟩) * width d (d ⟨i + 1, by omega⟩)))
+
+theorem junctionVar_eq : junctionVar d = meetVar d := by
+  have j : ∀ c c', joint d c c' = meets d c c' / (width d c * width d c') := fun c c' => by
+    rw [joint, meets, sum_boole]
+  have w0 : ∀ x, (width d (d x) : ℚ) ≠ 0 := fun x => by
+    exact_mod_cast (card_pos.mpr ⟨x, by simp⟩).ne'
+  have m0 : ∀ c c', (width d c : ℚ) = 0 ∨ (width d c' : ℚ) = 0 → (meets d c c' : ℚ) = 0 := by
+    intro c c' h
+    rw [Nat.cast_eq_zero, meets, card_eq_zero, filter_eq_empty_iff]
+    rintro i - ⟨a, b, -⟩
+    rcases h with h | h
+    · exact w0 _ (a ▸ h)
+    · exact w0 _ (b ▸ h)
+  have sum1 : ∀ c, (∑ c', meets d c c' : ℕ) =
+      #(univ.filter fun i : Fin (s - 1) => d ⟨i, by omega⟩ = c ∧ c ≠ d ⟨i + 1, by omega⟩) := by
+    intro c
+    rw [card_eq_sum_card_fiberwise (f := fun i : Fin (s - 1) => d ⟨i + 1, by omega⟩) (t := univ)
+      fun _ _ => mem_univ _]
+    refine sum_congr rfl fun c' _ => ?_
+    rw [meets, filter_filter]
+    congr 1; ext i; simp only [mem_filter, mem_univ, true_and]
+    constructor
+    · rintro ⟨a, b, n⟩; exact ⟨⟨a, b ▸ n⟩, b⟩
+    · rintro ⟨⟨a, n⟩, b⟩; exact ⟨a, b, b ▸ n⟩
+  have sum2 : ∀ c, (∑ c', meets d c' c : ℕ) =
+      #(univ.filter fun i : Fin (s - 1) => d ⟨i + 1, by omega⟩ = c ∧ d ⟨i, by omega⟩ ≠ c) := by
+    intro c
+    rw [card_eq_sum_card_fiberwise (f := fun i : Fin (s - 1) => d ⟨i, by omega⟩) (t := univ)
+      fun _ _ => mem_univ _]
+    refine sum_congr rfl fun c' _ => ?_
+    rw [meets, filter_filter]
+    congr 1; ext i; simp only [mem_filter, mem_univ, true_and]
+    constructor
+    · rintro ⟨a, b, n⟩; exact ⟨⟨b, a ▸ n⟩, a⟩
+    · rintro ⟨⟨a, n⟩, b⟩; exact ⟨b, a, b ▸ n⟩
+  rw [junctionVar, meetVar]
+  congr 2
+  · refine sum_congr rfl fun c _ => ?_
+    rw [← sum1, ← sum2]
+    push_cast
+    by_cases h : (width d c : ℚ) = 0
+    · rw [h]; simp
+    have : ∀ c', (joint d c c' - joint d c' c) * width d c' =
+        ((meets d c c' : ℚ) - meets d c' c) / width d c := by
+      intro c'
+      rw [j, j]
+      by_cases h' : (width d c' : ℚ) = 0
+      · rw [m0 c c' (.inr h'), m0 c' c (.inl h'), h']; simp
+      · field_simp
+    simp only [this, ← sum_div, sum_sub_distrib]
+    field_simp
+  · have each : ∀ c c', (width d c * width d c' : ℚ) * (joint d c c' ^ 2 - joint d c c' * joint d c' c) =
+        ∑ i : Fin (s - 1), if d ⟨i, by omega⟩ = c ∧ d ⟨i + 1, by omega⟩ = c' ∧ c ≠ c' then
+          ((meets d c c' : ℚ) - meets d c' c) / (width d c * width d c') else 0 := by
+      intro c c'
+      rw [← sum_filter, sum_const, nsmul_eq_mul]
+      change _ = (meets d c c' : ℚ) * _
+      rw [j, j]
+      by_cases h : (width d c : ℚ) = 0
+      · rw [h]; simp
+      by_cases h' : (width d c' : ℚ) = 0
+      · rw [h']; simp
+      field_simp
+    simp only [each]
+    rw [sum_congr rfl fun c _ => sum_comm, sum_comm]
+    refine sum_congr rfl fun i _ => ?_
+    rw [sum_eq_single (d ⟨i, by omega⟩) (fun c _ h => sum_eq_zero fun c' _ => by simp [Ne.symm h]) (by simp),
+      sum_eq_single (d ⟨i + 1, by omega⟩) (fun c _ h => by simp [Ne.symm h]) (by simp)]
+    by_cases h : d ⟨i, by omega⟩ = d ⟨i + 1, by omega⟩ <;> simp [h]
 variable {d}
 
 omit [Fintype C] [DecidableEq C] in

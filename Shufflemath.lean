@@ -199,6 +199,7 @@ public import Shufflemath.HumanTime.Colours
 public import Shufflemath.HumanTime.Copies
 public import Shufflemath.HumanTime.EvenPiles
 public import Shufflemath.HumanTime.FiveHundred
+public import Shufflemath.HumanTime.Thousand
 public import Shufflemath.HumanTime.FourPiles
 public import Shufflemath.HumanTime.ManySlices
 public import Shufflemath.HumanTime.Modes

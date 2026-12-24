@@ -62,7 +62,9 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 | N=200, 1/100 | 119 | 220 | 39 | 33 | 816 | 849 |
 | N=200, 1/1000 | 128 | 302 | 51 | 44 | 1110 | 1154 |
 | N=500, 1/100 | 396 | 639 | 279 | 267 | 3033 | 3300 |
-| N=500, 1/1000 | 400 | 930 | 369 | 356 | 4026 | 4382 |
+| N=500, 1/1000 | 400 | 850 | 369 | 356 | 4026 | 4382 |
+| N=1000, 1/100 | 933 | 2900 | 2679 | 2653 | 19416 | 22069 |
+| N=1000, 1/1000 | 937 | 3486 | 2679 | 2653 | 21174 | 23827 |
 
 L does not count carries, so it holds for every c. `needs_500` and its like are the
 price-free lower bounds: passes and cuts that every legal script needs.
@@ -74,7 +76,7 @@ price-free lower bounds: passes and cuts that every legal script needs.
 | 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | L done for the headline rows; U done for N=52, 99, 100 at both thresholds (within -5% to +12% of the planner's U, which also pays for moves), open for N >= 200 and the size-dependent rows |
+| 4. Lean proofs against production semantics | L done for the headline rows; U done for N=52, 99, 100, 200, 500 and 1000 at both thresholds, but above the planner's U from N=200 on (2.0x at N=1000); open for the size-dependent rows |
 | 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
@@ -106,12 +108,11 @@ price-free lower bounds: passes and cuts that every legal script needs.
    after 2 routes, which would damp the errors two routes from an end, and a sharper one after 3
    (2.3e-3 in Lean, 2.3e-4 in the paper certificate). Both need degrees 2 to 4 more exactly.
    **N=500 has one too** (`FiveHundred.lean`: 3033 s at 1/100 and 4026 s at 1/1000, plus carries).
-   N=1000 needs one more step: `dim_ge` gives too few dimensions for statistics of about 700 to 900
-   cards. Peeling off the largest free set first, inside J < N cards, repairs that in floating
-   point (`dev/human_shuffle_planner/block_dimension_bound.py`: squared eigenvalues below 10^-37
-   from degree 200 up), which would allow 7 routes. To do in Lean: that recursion, and a
-   certificate for it that the kernel can check. For 6 routes, `eigen_one` sharpens degree 1, but
-   the top degrees (930 to 950) need more as well.
+   **So has N=1000** (`Thousand.lean`: 7 routes, 19416 s and 21174 s plus carries). The planner uses 3 or 4
+   routes. The gap to it is the trace bound: with 20 piles the full trace is 10^204, so few routes need
+   high degrees bounded far better than 10^-36 (see "Many blocks" in the note), and no damping between
+   phases is used, since `far` is 1 before the last route.
+   Next: N=503 with cap 47, which needs `gen_weight` and `EvenPiles.lean` for piles of unequal size.
 4. **N=52 at 1/100.** The Lean plan takes 119 s at c = 1 and the table's 121 s. The table's U should
    take the better of the two: let the planner offer the Lean plans with their own certificate.
 5. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
@@ -122,6 +123,16 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, 1000 cards in Lean, both directions.** At the reference prices, and for every price c >= 0
+  of a carry, the fastest legal script takes at least 933 s and at most 19416 + 2653 c at 1/100, and
+  937 and 21174 + 2653 c at 1/1000. The planner's U (9532 and 11761 s, paper proof) is lower, so the
+  table does not move. New: `dim_ge` peels off the largest free set first and works inside J cards;
+  `BlockTable.lean` has the kernel compute the resulting dimensions column by column. One scheme now
+  bounds the high degrees for 200, 500 and 1000 cards, and the older ones (`eigen_high`,
+  `clean_coloured`) are gone. Checking is faster: `Script.Runs.packed` keeps pile sizes in one number,
+  `junctionVar_eq` sums only over places where slices meet. `FiveHundred.lean` takes 80 s,
+  `Thousand.lean` 330 s. Evidence: full gate. Correction: the table above said 930 passes for N=500 at
+  1/1000; the theorem says 850, and the time was right. Next: N=503 in Lean.
 - **2026-12-24, a packet that stays in its pile costs no move.** The planner charged one for it, though
   its own `cut`, `move` and `stack` do that route without. `route_seconds` in `actions.py` is now
   the only place that prices a route. U falls by one move per pile and route: N=500 at 1/1000

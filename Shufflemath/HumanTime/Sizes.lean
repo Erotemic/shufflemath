@@ -118,6 +118,282 @@ lemma Runs.time (h : Runs cap as s s' t) {D : ι → List (Option ℕ)} (hD : le
 
 end Script
 
+/-! ### Sizes packed into one number
+
+For many slots a kernel is slow on `Runs`, which looks through all updates so far.  Here the sizes
+are the digits of one number: a cut or stack takes one addition and one subtraction, and the
+slots between two others are one block of digits. -/
+
+namespace Packed
+
+/-- Digits `f 0, …, f (n - 1)` in base `2 ^ 12`. -/
+def pack (n : ℕ) (f : ℕ → ℕ) : ℕ := ∑ x ∈ Finset.range n, f x * 2 ^ (12 * x)
+
+lemma pack_lt {n : ℕ} {f : ℕ → ℕ} (h : ∀ x, f x < 2 ^ 12) : pack n f < 2 ^ (12 * n) := by
+  induction n with
+  | zero => simp [pack]
+  | succ n ih =>
+    rw [pack, Finset.sum_range_succ, ← pack, mul_add, mul_one, pow_add]
+    have := Nat.mul_le_mul_right (2 ^ (12 * n)) (Nat.le_sub_one_of_lt (h n))
+    rw [Nat.sub_mul, one_mul, mul_comm (2 ^ 12)] at this
+    have : 2 ^ (12 * n) ≤ 2 ^ (12 * n) * 2 ^ 12 := Nat.le_mul_of_pos_right _ (by positivity)
+    omega
+
+lemma pack_add (i m : ℕ) (f : ℕ → ℕ) :
+    pack (i + m) f = pack i f + 2 ^ (12 * i) * pack m fun x => f (i + x) := by
+  rw [pack, Finset.sum_range_add, ← pack, pack, pack, Finset.mul_sum]
+  congr 1
+  exact Finset.sum_congr rfl fun x _ => by rw [mul_add 12, pow_add]; ring
+
+/-- `m` digits from place `i` on. -/
+def part (S i m : ℕ) : ℕ :=
+  Nat.mod (Nat.shiftRight S (Nat.mul 12 i)) (Nat.pow 2 (Nat.mul 12 m))
+
+lemma part_eq {n i m : ℕ} {f : ℕ → ℕ} (h : ∀ x, f x < 2 ^ 12) (im : i + m ≤ n) :
+    part (pack n f) i m = pack m fun x => f (i + x) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le im
+  change (pack (i + m + k) f >>> (12 * i)) % 2 ^ (12 * m) = _
+  rw [Nat.shiftRight_eq_div_pow, add_assoc, pack_add, Nat.add_mul_div_left _ _ (by positivity),
+    Nat.div_eq_of_lt (pack_lt h), zero_add, pack_add, Nat.add_mul_mod_self_left,
+    Nat.mod_eq_of_lt (pack_lt fun x => h _)]
+
+lemma part_one {n i : ℕ} {f : ℕ → ℕ} (h : ∀ x, f x < 2 ^ 12) (hi : i < n) :
+    part (pack n f) i 1 = f i := by
+  rw [part_eq h hi]; simp [pack]
+
+lemma pack_zero {m : ℕ} {f : ℕ → ℕ} : pack m f = 0 ↔ ∀ x < m, f x = 0 := by
+  simp [pack, Finset.sum_eq_zero_iff]
+
+lemma pack_update {n i v : ℕ} {f : ℕ → ℕ} (hi : i < n) :
+    pack n (update f i v) + f i * 2 ^ (12 * i) = pack n f + v * 2 ^ (12 * i) := by
+  have m := Finset.mem_range.mpr hi
+  rw [pack, pack, ← Finset.add_sum_erase _ _ m, ← Finset.add_sum_erase _ (fun x => f x * _) m,
+    update_self, Finset.sum_congr rfl fun x hx => by rw [update_of_ne (Finset.ne_of_mem_erase hx)]]
+  ring
+
+/-- `k n`, with `n` evaluated first. -/
+def force {α : Type} (n : ℕ) (k : ℕ → α) : α := Nat.rec (k 0) (fun m _ => k (m + 1)) n
+
+@[simp] lemma force_eq {α : Type} (n : ℕ) (k : ℕ → α) : force n k = k n := by cases n <;> rfl
+
+/-- Is a pile strictly between places `i < j`? -/
+def between (S i j : ℕ) : ℕ :=
+  cond (Nat.beq (part S (Nat.succ i) (Nat.sub j (Nat.succ i))) 0) 0 1
+
+/-- `t` cards from place `i` to place `j`. -/
+def shift (S i j t : ℕ) : ℕ :=
+  Nat.sub (Nat.add S (Nat.mul t (Nat.pow 2 (Nat.mul 12 j)))) (Nat.mul t (Nat.pow 2 (Nat.mul 12 i)))
+
+/-- Run cuts and stacks on `n` packed sizes: are they legal, do they end in `E`, and do they count to
+`C` cuts, `R` stacks and `M` carries, given `c`, `r`, `m` so far? -/
+def runs (n E C R M : ℕ) (as : List (Action ℕ)) : ℕ → ℕ → ℕ → ℕ → Bool :=
+  List.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ → Bool)
+    (fun S c r m => Nat.beq S E && (Nat.beq c C && (Nat.beq r R && Nat.beq m M)))
+    (fun a _ next S c r m => match a with
+      | .riffle _ => false
+      | .cut i j k => force i fun i => force j fun j => force k fun k =>
+          force (part S i 1) fun x =>
+          (Nat.blt i j && (Nat.blt j n && (Nat.beq (part S j 1) 0 && (Nat.blt 0 k && Nat.blt k x)))) &&
+          force (shift S i j (Nat.sub x k)) fun S' => force (Nat.add m (between S i j)) fun m =>
+          force (Nat.succ c) fun c => next S' c r m
+      | .stack i j => force i fun i => force j fun j => force (part S j 1) fun y =>
+          (Nat.blt i n && (Nat.blt j n && (Nat.blt 0 (part S i 1) && (Nat.blt 0 y &&
+            cond (Nat.beq i j) false true)))) &&
+          force (shift S j i y) fun S' =>
+          force (Nat.add m (cond (Nat.ble i j) (between S i j) (between S j i))) fun m =>
+          force (Nat.succ r) fun r => next S' c r m) as
+
+/-- Sizes on `Fin (q + 1)`, on all numbers. -/
+def ext {q : ℕ} (s : Fin (q + 1) → ℕ) (x : ℕ) : ℕ := if h : x < q + 1 then s ⟨x, h⟩ else 0
+
+lemma ext_val {q : ℕ} (s : Fin (q + 1) → ℕ) (i : Fin (q + 1)) : ext s i = s i :=
+  dite_eq_left i.isLt
+
+lemma ext_update {q : ℕ} (s : Fin (q + 1) → ℕ) (i : Fin (q + 1)) (v : ℕ) :
+    ext (update s i v) = update (ext s) i v := by
+  funext x
+  by_cases h : x < q + 1
+  · by_cases e : x = i
+    · subst e; rw [ext_val, update_self, update_self]
+    · have : (⟨x, h⟩ : Fin (q + 1)) ≠ i := fun c => e (congrArg Fin.val c)
+      simp [ext, h, update_of_ne e, update_of_ne this]
+  · have : x ≠ i := fun c => h (c ▸ i.isLt)
+    simp [ext, h, update_of_ne this]
+
+lemma between_eq {q i j : ℕ} {s : Fin (q + 1) → ℕ} (h : ∀ x, ext s x < 2 ^ 12) (ij : i < j)
+    (hj : j < q + 1) : between (pack (q + 1) (ext s)) i j =
+      if Apart (Fin.ofNat (q + 1) i) (Fin.ofNat (q + 1) j) s then 1 else 0 := by
+  have iff : part (pack (q + 1) (ext s)) (i + 1) (j - (i + 1)) = 0 ↔
+      ¬Apart (Fin.ofNat (q + 1) i) (Fin.ofNat (q + 1) j) s := by
+    rw [part_eq h (by omega), pack_zero, Apart, not_exists]
+    have vi : (Fin.ofNat (q + 1) i : ℕ) = i := Nat.mod_eq_of_lt (by omega)
+    have vj : (Fin.ofNat (q + 1) j : ℕ) = j := Nat.mod_eq_of_lt hj
+    constructor
+    · rintro z x ⟨b, x0⟩
+      simp only [Fin.lt_def, vi, vj] at b
+      have := z (x - (i + 1)) (by omega)
+      rw [show i + 1 + (x - (i + 1)) = x by omega, ext, dite_eq_left x.isLt] at this
+      exact x0 this
+    · intro z x hx
+      rw [ext, dite_eq_left (by omega : i + 1 + x < q + 1)]
+      by_contra x0
+      exact z ⟨i + 1 + x, by omega⟩ ⟨.inl (by simp only [Fin.lt_def, vi, vj]; omega), x0⟩
+  change cond (Nat.beq (part _ (i + 1) (j - (i + 1))) 0) 0 1 = _
+  by_cases c : part (pack (q + 1) (ext s)) (i + 1) (j - (i + 1)) = 0
+  · rw [c, ite_eq_right (iff.mp c)]; rfl
+  · rw [ite_eq_left (not_not.mp fun n => c (iff.mpr n))]
+    cases e : Nat.beq (part (pack (q + 1) (ext s)) (i + 1) (j - (i + 1))) 0
+    · rfl
+    · exact absurd (Nat.eq_of_beq_eq_true e) c
+
+lemma apart_comm {ι : Type*} [LT ι] (i j : ι) (s : ι → ℕ) : Apart i j s ↔ Apart j i s := by
+  simp only [Apart, or_comm]
+
+/-- The packed run is right. -/
+theorem runs_ok {cap q E C R M : ℕ} {s' : Fin (q + 1) → ℕ} (h' : ∀ x, ext s' x < 2 ^ 12)
+    (hE : pack (q + 1) (ext s') = E) (as : List (Action ℕ)) :
+    ∀ (s : Fin (q + 1) → ℕ) (c r m : ℕ), (∑ x, s x < 2 ^ 12) →
+      runs (q + 1) E C R M as (pack (q + 1) (ext s)) c r m = true →
+      ∃ c' r' m', c + c' = C ∧ r + r' = R ∧ m + m' = M ∧
+        Script.Runs cap (onSlots q as) s s' (0, c', r', m') := by
+  have small : ∀ s : Fin (q + 1) → ℕ, ∑ x, s x < 2 ^ 12 → ∀ x, ext s x < 2 ^ 12 := by
+    intro s h x
+    unfold ext; split_ifs with c
+    · exact (Finset.single_le_sum (f := s) (fun _ _ => Nat.zero_le _) (Finset.mem_univ _)).trans_lt h
+    · norm_num
+  induction as with
+  | nil =>
+    intro s c r m h H
+    have H : (Nat.beq (pack (q + 1) (ext s)) E && (Nat.beq c C && (Nat.beq r R && Nat.beq m M))) =
+      true := H
+    simp only [Bool.and_eq_true, Nat.beq_eq] at H
+    obtain ⟨e, rfl, rfl, rfl⟩ := H
+    refine ⟨0, 0, 0, rfl, rfl, rfl, trivial, ?_, rfl⟩
+    funext x
+    have := part_one (small s h) x.isLt
+    rw [e, ← hE, part_one h' x.isLt] at this
+    rw [ext_val, ext_val] at this
+    exact this.symm
+  | cons a as ih =>
+    intro s c r m h H
+    have val : ∀ i, i < q + 1 → ext s i = s (Fin.ofNat (q + 1) i) := fun i hi => by
+      rw [ext, dite_eq_left hi]; congr 1; exact Fin.ext (Nat.mod_eq_of_lt hi).symm
+    have at' : ∀ i, i < q + 1 → ((Fin.ofNat (q + 1) i : Fin (q + 1)) : ℕ) = i := fun i hi =>
+      Nat.mod_eq_of_lt hi
+    have ne : ∀ i j, i < q + 1 → j < q + 1 → i ≠ j → Fin.ofNat (q + 1) i ≠ Fin.ofNat (q + 1) j :=
+      fun i j hi hj n e => n (by rw [← at' i hi, ← at' j hj, e])
+    -- moving cards keeps the sum and the packing
+    have move : ∀ (i j : Fin (q + 1)) (v w : ℕ), i ≠ j → v + w = s i + s j → s j ≤ w →
+        (∑ x, update (update s j w) i v x < 2 ^ 12) ∧
+          shift (pack (q + 1) (ext s)) i j (w - s j) =
+            pack (q + 1) (ext (update (update s j w) i v)) := by
+      intro i j v w ij e le
+      have ei : ext s i = s i := ext_val s i
+      have ej : ext s j = s j := ext_val s j
+      have nn : (i : ℕ) ≠ j := fun c => ij (Fin.ext c)
+      constructor
+      · refine lt_of_eq_of_lt ?_ h
+        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), ← Finset.add_sum_erase _ s (Finset.mem_univ i),
+          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨ij.symm, Finset.mem_univ j⟩),
+          ← Finset.add_sum_erase _ s (Finset.mem_erase.mpr ⟨ij.symm, Finset.mem_univ j⟩),
+          Finset.sum_congr rfl fun x hx => by
+            rw [update_of_ne (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hx)),
+              update_of_ne (Finset.ne_of_mem_erase hx)],
+          update_self, update_of_ne ij.symm, update_self]
+        have : ((Finset.univ.erase i).erase j).sum s = ∑ x ∈ (Finset.univ.erase i).erase j, s x := rfl
+        rw [this]; omega
+      · have a := pack_update (f := ext s) (v := w) j.isLt
+        have b := pack_update (f := update (ext s) j w) (v := v) i.isLt
+        rw [update_of_ne nn, ei] at b
+        rw [ej] at a
+        rw [ext_update, ext_update]
+        change pack (q + 1) (ext s) + (w - s j) * 2 ^ (12 * (j : ℕ)) - (w - s j) * 2 ^ (12 * (i : ℕ)) = _
+        have vw : s i = v + (w - s j) := by omega
+        have ww : w = s j + (w - s j) := by omega
+        generalize w - s j = t at *
+        rw [vw, add_mul] at b
+        rw [ww, add_mul] at a
+        rw [← ww] at a
+        omega
+    rcases a with i | ⟨i, j, k⟩ | ⟨i, j⟩
+    · exact absurd H (by simp [runs])
+    · set S := pack (q + 1) (ext s)
+      have H : (force i fun i => force j fun j => force k fun k => force (part S i 1) fun x =>
+          (Nat.blt i j && (Nat.blt j (q + 1) && (Nat.beq (part S j 1) 0 && (Nat.blt 0 k && Nat.blt k x)))) &&
+          force (shift S i j (x - k)) fun S' => force (m + between S i j) fun m =>
+          force (c + 1) fun c => runs (q + 1) E C R M as S' c r m) = true := H
+      simp only [force_eq, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at H
+      obtain ⟨⟨ij, jq, j0, k0, kx⟩, H⟩ := H
+      have iq : i < q + 1 := ij.trans jq
+      rw [part_one (small s h) iq, val i iq] at kx H
+      rw [part_one (small s h) jq, val j jq] at j0
+      have n := ne i j iq jq ij.ne
+      obtain ⟨h1, h2⟩ := move (Fin.ofNat _ i) (Fin.ofNat _ j) k (s (Fin.ofNat _ i) - k) n
+        (by omega) (by omega)
+      rw [at' i iq, at' j jq, j0, Nat.sub_zero] at h2
+      rw [h2] at H
+      obtain ⟨c', r', m', e1, e2, e3, R'⟩ := ih _ _ _ _ h1 H
+      have aft : (Action.cut (Fin.ofNat (q + 1) i) (Fin.ofNat (q + 1) j) k).after s =
+          update (update s (Fin.ofNat _ j) (s (Fin.ofNat _ i) - k)) (Fin.ofNat _ i) k := by
+        rw [Action.after, min_eq_left kx.le]
+      refine ⟨c' + 1, r', between S i j + m', by omega, e2, by omega, ⟨⟨n, j0, k0, kx⟩, ?_⟩, ?_, ?_⟩
+      · rw [aft]; exact R'.ok
+      · change Script.after _ (Action.after _ s) = s'
+        rw [aft]; exact R'.after
+      · change Action.tallyOf _ s + Script.tallyOf _ (Action.after _ s) = _
+        rw [aft]
+        refine (congrArg _ R'.tally).trans ?_
+        rw [Action.tallyOf, ← between_eq (small s h) ij jq]
+        ext <;> simp [add_comm]; rfl
+    · set S := pack (q + 1) (ext s)
+      have H : (force i fun i => force j fun j => force (part S j 1) fun y =>
+          (Nat.blt i (q + 1) && (Nat.blt j (q + 1) && (Nat.blt 0 (part S i 1) && (Nat.blt 0 y &&
+            cond (Nat.beq i j) false true)))) &&
+          force (shift S j i y) fun S' =>
+          force (m + cond (Nat.ble i j) (between S i j) (between S j i)) fun m =>
+          force (r + 1) fun r => runs (q + 1) E C R M as S' c r m) = true := H
+      simp only [force_eq, Bool.and_eq_true, Nat.blt_eq] at H
+      obtain ⟨⟨iq, jq, i0, j0, nij⟩, H⟩ := H
+      have nij : i ≠ j := fun e => by subst e; simp at nij
+      rw [part_one (small s h) iq, val i iq] at i0
+      rw [part_one (small s h) jq, val j jq] at j0 H
+      have n := ne i j iq jq nij
+      obtain ⟨h1, h2⟩ := move (Fin.ofNat _ j) (Fin.ofNat _ i) 0 (s (Fin.ofNat _ i) + s (Fin.ofNat _ j))
+        n.symm (by omega) (by omega)
+      rw [at' i iq, at' j jq, Nat.add_sub_cancel_left] at h2
+      rw [h2] at H
+      obtain ⟨c', r', m', e1, e2, e3, R'⟩ := ih _ _ _ _ h1 H
+      set b := cond (Nat.ble i j) (between S i j) (between S j i)
+      have hb : b = if Apart (Fin.ofNat (q + 1) i) (Fin.ofNat (q + 1) j) s then 1 else 0 := by
+        rcases lt_or_gt_of_ne nij with l | l
+        · rw [show b = _ from congrArg (cond · _ _) (Nat.ble_eq_true_of_le l.le)]
+          exact between_eq (small s h) l jq
+        · have : Nat.ble i j = false := by
+            cases e : Nat.ble i j
+            · rfl
+            · exact absurd (Nat.le_of_ble_eq_true e) (by omega)
+          rw [show b = _ from congrArg (cond · _ _) this]
+          simp only [Bool.cond_false, apart_comm (Fin.ofNat (q + 1) i)]
+          exact between_eq (small s h) l iq
+      refine ⟨c', r' + 1, b + m', e1, by omega, by omega, ⟨⟨n, i0.ne', j0.ne'⟩, R'.ok⟩, R'.after, ?_⟩
+      change Action.tallyOf _ s + Script.tallyOf _ (Action.after _ s) = _
+      refine (congrArg _ R'.tally).trans ?_
+      rw [Action.tallyOf, ← hb]
+      ext <;> simp [add_comm]
+
+theorem _root_.Shufflemath.HumanTime.Script.Runs.packed {cap q C R M : ℕ} {as : List (Action ℕ)} {s s' : Fin (q + 1) → ℕ}
+    (h : ∑ x, s x < 2 ^ 12) (h' : ∀ x, s' x < 2 ^ 12)
+    (H : force (pack (q + 1) (ext s')) (fun E => force (pack (q + 1) (ext s)) fun S =>
+      runs (q + 1) E C R M as S 0 0 0) = true) : Script.Runs cap (onSlots q as) s s' (0, C, R, M) := by
+  rw [force_eq, force_eq] at H
+  obtain ⟨c, r, m, rfl, rfl, rfl, ok⟩ := runs_ok (cap := cap) (s' := s') (fun x => by
+    unfold ext; split_ifs
+    · exact h' _
+    · norm_num) rfl as s 0 0 0 h H
+  simpa only [zero_add] using ok
+
+end Packed
+
 /-- One pile of `N` cards in slot `a`. -/
 def onlySize (a : ι) (N : ℕ) : ι → ℕ := update (fun _ => 0) a N
 

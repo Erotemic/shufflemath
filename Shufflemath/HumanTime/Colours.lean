@@ -223,44 +223,6 @@ lemma clean_orth {S S' : Finset (Fin N)} {g h : Perm (Fin N) → ℝ} (hg : g �
   have : (#((univ \ S).filter fun d => ¬d ∈ S') + 1 : ℝ) * ∑ σ, g σ * h σ = 0 := by linarith
   exact (mul_eq_zero.mp this).resolve_left (by positivity)
 
-omit [Fintype C] in
-/-- The cards outside the pile `a` tell all colours, so no clean statistic of more cards than
-that sees only colours. -/
-lemma clean_coloured {u : Fin N → C} {S : Finset (Fin N)} {g : Perm (Fin N) → ℝ}
-    (hg : g ∈ cleans S) (hc : Coloured u g) (a : C) (big : N - room u a < #S) : g = 0 := by
-  funext τ
-  let out : Perm (Fin N) → Finset (Fin N) := fun σ => univ.filter fun c => u (σ c) ≠ a
-  have size : ∀ σ, #(out σ) = N - room u a := by
-    intro σ
-    have h1 : #(univ.filter fun d => u (σ d) = a) = room u a := card_equiv σ fun d => by simp
-    have h2 := card_filter_add_card_filter_not (s := (univ : Finset (Fin N))) fun d => u (σ d) = a
-    rw [h1, card_univ, Fintype.card_fin] at h2
-    simp only [out, ne_eq]; omega
-  let h : Perm (Fin N) → ℝ := fun σ => if Wears u (out τ) (fun c => u (τ c)) σ then 1 else 0
-  have hh : h ∈ locals (out τ) := fun x hx y hy σ => by
-    refine if_congr (forall₂_congr fun c hc => ?_) rfl rfl
-    rw [Perm.mul_apply, swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem hc hx)
-      (ne_of_mem_of_not_mem hc hy)]
-  have orth := clean_orth hg hh (by rw [size]; exact big)
-  have val : ∀ σ, g σ * h σ = g τ * h σ := by
-    intro σ
-    by_cases w : Wears u (out τ) (fun c => u (τ c)) σ
-    · congr 1
-      refine coloured_eq (cleans_le subset_rfl hg) hc fun c _ => ?_
-      by_cases m : c ∈ out τ
-      · exact w c m
-      have sub : out τ ⊆ out σ := fun c hc => mem_filter.mpr
-        ⟨mem_univ _, by rw [w c hc]; exact (mem_filter.mp hc).2⟩
-      have e := eq_of_subset_of_card_le sub (by rw [size, size])
-      have m' : c ∉ out σ := e ▸ m
-      simp only [out, mem_filter, mem_univ, true_and, not_not] at m m'
-      rw [m, m']
-    · simp [h, w]
-  rw [sum_congr rfl fun σ _ => val σ, ← mul_sum] at orth
-  refine (mul_eq_zero.mp orth).resolve_right (ne_of_gt ?_)
-  refine sum_pos' (fun σ _ => by simp only [h]; split_ifs <;> norm_num) ⟨τ, mem_univ _, ?_⟩
-  simp [h, Wears]
-
 /-- Fill up an assignment for the cards `S`. -/
 def paint (S : Finset (Fin N)) (a : C) (x : S → C) (c : Fin N) : C := if h : c ∈ S then x ⟨c, h⟩ else a
 

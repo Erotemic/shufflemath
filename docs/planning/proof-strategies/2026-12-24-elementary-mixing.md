@@ -12,7 +12,7 @@ Checker (floating point): `python3 dev/human_shuffle_planner/elementary_mixing_b
 |---|---|---|
 | N=200, p=4, 3 routes | 5.1e-4 (existing certificate 2.3e-4) | enough for 1/100, tight for 1/1000 |
 | N=200, p=4, 4 routes | 1.9e-5 | |
-| N=500, p=10 and N=1000, p=20 | **fails**: step 4 is too weak at the highest degrees | see "Many blocks" |
+| N=500, p=10 and N=1000, p=20 | **fails**: step 4 is too weak at the highest degrees | see "Many blocks", which repairs it |
 
 ## Setting
 
@@ -82,17 +82,17 @@ This uses only the numbers T_J. In floating point it gives TV <= 2.3e-3 for 3 ro
 | 2 rank | `Clean.lean`, `rank_bound` | done |
 | clean members span | `Clean.lean`, `clean_span` | done |
 | 2 and 4, dimensions, with fixed cards | `Copies.lean`, `copies_dim` | done |
-| eigenvalues of clean statistics of few and of many cards | `Modes.lean`, `Fair.eigen_low`, `Fair.eigen_high` | done |
+| eigenvalues of clean statistics of few cards | `Modes.lean`, `Fair.eigen_low`, `overlap_le'` in `Blocks.lean` | done |
 | sum over eigenspaces, distance after n steps | `Modes.lean`, `Fair.modes_le`, `Fair.far_le` | done |
 | squared norms on the basis of statistics of J cards bound the trace | `Modes.lean`, `sum_sq_eigen_le` | done |
 | T_J as a finite sum | `Colours.lean`, `trace_colours`, `count_colours` | done |
-| a round has no clean eigenvector of more than N - n cards | `Colours.lean`, `clean_coloured` | done |
 | ideal phase as a group average; `Mixes` from powers of a round | `Rounds.lean`, `mixes_of_round` | done |
 | value of T_J for a symmetric table with equal piles | `Words.lean`, `Tables.lean` | done |
-| `Mixes` for the 200-card route | `FourPiles.lean`, `mixes` | done |
+| the numbers for 200 cards | `FourPiles.lean`, `rates` | done |
 | dimensions from many blocks | `Blocks.lean`, `copies_space`, `dim_ge`, `Fair.eigen_top` | done |
 | `Mixes` for p piles of 50, from numbers | `EvenPiles.lean`, `Rates.mixes` | done |
-| the numbers for 500 cards | `FiveHundred.lean`, `rates` | done |
+| the dimension table, computed by the kernel | `BlockTable.lean`, `grows`, `run_all` | done |
+| the numbers for 500 and 1000 cards | `FiveHundred.lean`, `Thousand.lean`, `rates` | done |
 
 The sum T_J has 1/(rows * columns) in it. Bounding that by the mean of the two squares, and using
 the symmetry of the table, splits the sum by rows: T_J <= J! [z^J] g(z)^4 for four piles.
@@ -110,22 +110,24 @@ One block is too little for large decks: at degree 450 of 500 it gives fewer dim
 - These f cards and q = min(f, m - f) others form a block. The members that are clean on the block
   are closed under renaming the rest, so the argument repeats there. Copies of a whole space of
   clean statistics multiply its dimension by C(f+q, q) / (q + 1) (`copies_space`).
-- Hence dim V >= D(N), if D(m) (q + 1) <= C(f+q, q) D(m - f - q) for all allowed f (`Grows`). For
-  N=500, D(m) = 2^floor((80 m - 12113) / 100) will do, and D(500) = 10^83.7.
-
-Result for N=500: TV of the ideal chain at most 3.42e-3 after 3 routes and 2.8e-5 after 4 (`rates`).
-
-### 1000 cards (floating point, not in Lean)
-
-With 20 piles the full trace is 10^204, and `Grows` gives only about 10^208 dimensions in the worst
-case (N - k near 250), so eigenvalues are hardly bounded. Two changes repair it:
-
-- Always peel off the largest free set. A later block then never has a larger one, so
-  at most one free set's worth of cards is left over without a partner.
+- Always peel off the largest free set. Later blocks then never have a larger one, so the bound
+  depends on the number m of cards and on the largest free set c still allowed: dim V >= D(m, c), if
+  D(m, c) (q + 1) <= C(f+q, q) D(m - f - q, f) for all allowed f <= c (`Grows`, `dim_ge`).
 - Work inside J < N cards: the space V ∩ locals J has the same properties, its trace T_J is much
-  smaller, and free sets still have at most N - k cards (N - k, not J - k).
+  smaller, and free sets still have at most N - k cards (N - k, not J - k) (`Fair.eigen_top`).
 
-`dev/human_shuffle_planner/block_dimension_bound.py` then gives squared eigenvalues below 10^-37 for all
-degrees from 200 up, against 10^204 for the full trace: enough for 7 routes, not for 6. The worst
-degrees are the highest, 950 = N - 50. There a member averaged over all piles at once is symmetric
-in 20 sets of 50 cards, and ten pairs of them should give 10^273 dimensions instead of 10^233.
+The best D is a minimum over f, and D(m, c) = min(D(m, c - 1), gain(c) + D(m - 2c, c)) for m >= 2c:
+column c needs only column c - 1 and itself. So the kernel computes it with two packed numbers in hand,
+about 250000 entries for N=1000 in about a minute (`BlockTable.lean`).
+
+`dev/human_shuffle_planner/even_piles_numbers.py` finds the numbers; Lean checks them.
+
+| Deck | full trace | squared eigenvalues of high degree | TV of the ideal chain |
+|---|---|---|---|
+| N=200 | 10^6.8 | 10^-30.5 | 2.31e-3 after 3 routes, 4.4e-5 after 4 |
+| N=500 | 10^52.3 | 10^-49.2 | 3.33e-3 after 3 routes, 2.7e-5 after 4 |
+| N=1000 | 10^204.1 | 10^-36.4 | 2.04e-4 after 7 routes |
+
+For N=1000, 6 routes need 10^-40.8 or so. The worst degrees are the highest, near 950 = N - 50. There a
+member averaged over all piles at once is symmetric in 20 sets of 50 cards, and ten pairs of them
+should give 10^273 dimensions instead of 10^233 (not proved).

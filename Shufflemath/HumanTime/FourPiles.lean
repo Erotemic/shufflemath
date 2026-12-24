@@ -40,9 +40,9 @@ lemma fits : EvenPiles.Fits 200 4 table source (1 / 4) 11 where
   symm := by decide
   row := by decide
   v0 := by norm_num
-  start_runs := ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
-  route_runs := ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
-  finish_runs := ⟨by decide +kernel, rfl, by decide +kernel⟩
+  start_runs := .packed (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  route_runs := .packed (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  finish_runs := .packed (by decide +kernel) (by decide +kernel) (by decide +kernel)
   one := by decide +kernel
   var := by decide +kernel
 
@@ -73,73 +73,67 @@ lemma total_eq_digit (J : ℕ) :
   · rfl
   · rw [eval_pow, row_eval small, big]; decide +kernel
 
-/-- Traces minus 1, rounded up. -/
-def tr : ℕ → ℚ
-  | 1 => 1600000 / 10 ^ 9
-  | 2 => 3498630 / 10 ^ 9
-  | 3 => 5697834 / 10 ^ 9
-  | 4 => 8199873 / 10 ^ 9
-  | 5 => 1100734 / 10 ^ 8
-  | 6 => 1412313 / 10 ^ 8
-  | 7 => 1755049 / 10 ^ 8
-  | 8 => 2129301 / 10 ^ 8
-  | 34 => 2505860 / 10 ^ 7
-  | 69 => 1366026 / 10 ^ 6
-  | 88 => 3183965 / 10 ^ 6
-  | 100 => 5697360 / 10 ^ 6
-  | 108 => 8750805 / 10 ^ 6
-  | 114 => 1248009 / 10 ^ 5
-  | 119 => 1730341 / 10 ^ 5
-  | 200 => 6748821
-  | _ => 0
+/-- Traces less 1 on `J` cards, rounded up, as `(J, want J, m, e)` for `m / 10 ^ e`. -/
+def traces : List (ℕ × ℕ × ℕ × ℕ) := [
+    (1, 369, 1600, 6), (2, 373, 3499, 6), (3, 376, 5698, 6), (4, 378, 8200, 6), (5, 380, 1101, 5),
+    (6, 381, 1413, 5), (7, 382, 1756, 5), (8, 384, 2130, 5), (9, 385, 2536, 5), (10, 385, 2974, 5),
+    (11, 386, 3446, 5), (12, 387, 3950, 5), (13, 388, 4489, 5), (14, 389, 5062, 5),
+    (15, 389, 5670, 5), (16, 390, 6313, 5), (17, 390, 6993, 5), (18, 391, 7711, 5),
+    (19, 391, 8466, 5), (20, 392, 9260, 5), (21, 393, 1010, 4), (22, 393, 1097, 4),
+    (23, 393, 1189, 4), (24, 394, 1285, 4), (25, 394, 1385, 4), (26, 395, 1490, 4),
+    (27, 395, 1599, 4), (28, 396, 1713, 4), (29, 396, 1832, 4), (30, 396, 1956, 4),
+    (31, 397, 2086, 4), (32, 397, 2220, 4), (33, 397, 2360, 4), (34, 398, 2506, 4),
+    (35, 398, 2658, 4), (36, 398, 2816, 4), (37, 399, 2980, 4), (38, 399, 3151, 4),
+    (39, 399, 3328, 4), (70, 408, 1428, 3), (90, 413, 3495, 3), (100, 416, 5698, 3),
+    (110, 419, 9814, 3), (120, 423, 1856, 2), (130, 427, 4151, 2), (140, 433, 1211, 1),
+    (150, 441, 4751, 1), (160, 451, 2484, 0), (170, 462, 16537, 0), (180, 474, 131381, 0),
+    (190, 485, 1001788, 0), (200, 496, 6748820, 0)]
 
 /-- Squared eigenvalues of clean statistics of `k` cards, rounded up. -/
-def ev : ℕ → ℚ
-  | 1 => 1600000 / 10 ^ 9
-  | 2 => 4474072 / 10 ^ 10
-  | 3 => 2620566 / 10 ^ 11
-  | 4 => 1377422 / 10 ^ 12
-  | 5 => 7662953 / 10 ^ 14
-  | 6 => 4648446 / 10 ^ 15
-  | 7 => 3095117 / 10 ^ 16
-  | 8 => 2260671 / 10 ^ 17
-  | _ => 0
-
-/-- The same for more than 8 cards. -/
-def evHigh : ℚ := 6 / 10 ^ 8
+def eigens : List (ℕ × ℕ) := [
+    (0, 0), (1600, 6), (4503, 7), (2623, 8), (1381, 9), (7664, 11), (4660, 12), (3145, 13),
+    (2264, 14), (1825, 15), (1612, 16), (1483, 17), (1501, 18), (1659, 19), (1960, 20), (2343, 21),
+    (3011, 22), (4145, 23), (6090, 24), (9271, 25), (1422, 25), (2308, 26), (3955, 27), (7140, 28),
+    (1337, 28), (2470, 29), (4783, 30), (9690, 31), (2052, 31), (4443, 32), (9513, 33), (2120, 33),
+    (4913, 34), (1183, 34), (2764, 35), (6078, 36), (1339, 36), (3049, 37), (7177, 38), (1746, 38)]
 
 /-- Number of cards whose trace bounds `ev k`. -/
-def best : ℕ → ℕ
-  | 1 => 1 | 2 => 34 | 3 => 69 | 4 => 88 | 5 => 100 | 6 => 108 | 7 => 114 | _ => 119
+def viaLow : List ℕ := [
+    0, 1, 30, 70, 90, 100, 110, 110, 120, 120, 130, 130, 130, 130, 140, 140, 140, 140, 140, 150,
+    150, 150, 150, 150, 160, 160, 160, 160, 160, 170, 170, 170, 170, 170, 180, 200, 200, 200, 200,
+    200]
 
-/-- Distances of the ideal chain, rounded up. -/
+/-- The same for `k` in the tens. -/
+def viaHigh : List ℕ := [
+    0, 0, 0, 0, 200, 200, 200, 200, 200, 200, 180, 170, 200, 200, 200, 200, 170, 180, 190, 200,
+    200]
+
+def evHigh : ℚ := 318 / 10 ^ 33
+
+/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/even_piles_numbers.py`. -/
 def far : ℕ → ℚ
-  | 3 => 2298 / 10 ^ 6
-  | 4 => 44 / 10 ^ 6
+  | 3 => 2308 / 10 ^ 6
+  | 4 => 4418 / 10 ^ 8
   | _ => 1
 
 lemma far_nonneg (k : ℕ) : 0 ≤ far k := by unfold far; split <;> norm_num
 
-/-- Of 200 cards, more than 49 share a pile, so no statistic leaves fewer than 50 free: any
-number is a lower bound on the dimension. -/
-lemma grows : Grows 200 4 49 fun m => if m = 200 then 2 ^ 50 else 0 :=
-  ⟨by decide, fun m _ f hf _ big _ => by
-    have : m ≠ 200 := by omega
-    simp [this]⟩
-
-lemma rates : Rates 200 4 table (List.range 9 ++ [34, 69, 88, 100, 108, 114, 119, 200]) tr ev best
-    evHigh 8 49 (fun m => if m = 200 then 2 ^ 50 else 0) far where
-  pos := by norm_num
+lemma rates : Rates 200 4 table (traces.map (·.1)) (trOf traces) (evOf eigens)
+    (viaOf 39 viaLow viaHigh) (wantOf traces) evHigh 39 80 far where
+  piles := by norm_num
+  room := by norm_num
   tr_ok J hJ := by
     rw [total_eq_digit]
     revert J
     decide +kernel
-  all := by decide
+  all := by decide +kernel
+  via_ok := by decide +kernel
+  one := by decide +kernel
   few := by decide +kernel
   high0 := by norm_num [evHigh]
-  side := by decide +kernel
-  grows := grows
-  top := by decide +kernel
+  mid := by decide +kernel
+  want_ok := by decide +kernel
+  cols := by decide +kernel
   far_ok
     | 3 => .inr (by decide +kernel)
     | 4 => .inr (by decide +kernel)

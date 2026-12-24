@@ -2,7 +2,7 @@ module
 
 public import Shufflemath.HumanTime.Tables
 public import Shufflemath.HumanTime.ManySlices
-public import Shufflemath.HumanTime.Blocks
+public import Shufflemath.HumanTime.BlockTable
 public import Shufflemath.HumanTime.UpperBound
 public import Shufflemath.HumanTime.Sizes
 
@@ -66,7 +66,7 @@ structure Fits (N p : ℕ) (T : ℕ → ℕ → ℕ) (source : ℕ → ℕ) (v :
   route_runs : (route p T).Runs 50 (full p) (full p) (0, p * (p - 1), p * (p - 1), M)
   finish_runs : (finish p).Runs 50 (full p) ((finish p).after (full p)) (0, 0, p - 1, 0)
   one : ∀ i ≠ 0, (finish p).after (full p) i = 0
-  var : ∀ i : Fin p, junctionVar (fun j : Fin 50 =>
+  var : ∀ i : Fin p, meetVar (fun j : Fin 50 =>
     (⟨source (50 * i + j) / 50 % p, Nat.mod_lt _ i.pos⟩ : Fin p)) ≤ v ^ 2
 
 lemma sum_sizes {N : ℕ} (h : p * 50 = N) : ∑ i, sizes p i = N := by simpa using h
@@ -140,6 +140,7 @@ lemma Fits.behind : Behind (sum_sizes F.size) K (slicedSum (sizes p) v) := by
     rw [hK, at'] at lt ⊢
     exact (Nat.mod_eq_of_lt lt).symm
   rw [o]
+  rw [junctionVar_eq]
   exact F.var i
 
 end
@@ -159,35 +160,54 @@ lemma overlap_eq (u J q : ℕ) : overlap u J q = (overlapD u J q : ℝ) := by
   have : (j.factorial : ℝ) ≠ 0 := by positivity
   rw [mul_pow, mul_mul_mul_comm, ← sq, mul_div_mul_left _ _ (pow_ne_zero 2 this)]
 
-/-- Numbers from which the mixing rate follows. `tr J` bounds the trace on `J` cards, `ev k` the
-squared eigenvalues of clean statistics of `k ≤ low` cards, `evHigh` those of more, by one block
-(`side`) or by many (`top`); `far k` bounds the distance after `k` routes. -/
-structure Rates (N p : ℕ) (T : ℕ → ℕ → ℕ) (Js : List ℕ) (tr ev : ℕ → ℚ) (best : ℕ → ℕ) (evHigh : ℚ)
-    (low cap : ℕ) (D : ℕ → ℕ) (far : ℕ → ℚ) : Prop where
-  pos : 0 < p
+/-- Numbers from which the mixing rate follows.  `tr J` bounds the trace on `J` cards.  It bounds
+squared eigenvalues of clean statistics of `k` cards through any `J ≥ k`, here `J = via k`: by `ev k`
+for `k ≤ low`, and by `evHigh` for more, through copies (`mid`) or, if at most `cap` cards are free,
+through the table of dimensions (`cols`, where `want J` quarter bits are enough for `J` cards).
+`far k` bounds the distance after `k` routes. -/
+structure Rates (N p : ℕ) (T : ℕ → ℕ → ℕ) (Js : List ℕ) (tr ev : ℕ → ℚ) (via want : ℕ → ℕ)
+    (evHigh : ℚ) (low cap : ℕ) (far : ℕ → ℚ) : Prop where
+  piles : 2 ≤ p
+  room : 2 * cap ≤ N
   tr_ok : ∀ J ∈ Js, (total univ (weight 50 fun i j : Fin p => T i j) J : ℚ) /
     (Nat.factorial 50 : ℚ) ^ (2 * p) - 1 ≤ tr J
   all : N ∈ Js
-  few : ∀ k ∈ Icc 1 low, k ∈ Js ∧ best k ∈ Js ∧ k ≤ best k ∧ best k ≤ N ∧ 0 ≤ ev k ∧
-    tr (best k) * overlapD N (best k) k * k.factorial ≤ ev k * (best k).descFactorial k
+  via_ok : ∀ k ∈ Icc 1 N, via k ∈ Js ∧ k ≤ via k ∧ via k ≤ N
+  one : ∀ k ∈ Icc 1 low, k ∈ Js
+  few : ∀ k ∈ Icc 1 low, 0 ≤ ev k ∧
+    tr (via k) * overlapD N (via k) k * k.factorial ≤ ev k * (via k).descFactorial k
   high0 : 0 ≤ evHigh
-  side : ∀ k ∈ Ioc low (N - cap - 1), tr N * (min k (N - k) + 1) * (min k (N - k)).factorial ≤
-    evHigh * (N - k + min k (N - k)).descFactorial (min k (N - k))
-  grows : Grows N p cap D
-  top : tr N ≤ evHigh * D N
+  mid : ∀ k ∈ Ioc low (N - cap - 1), k * (via k - k) ≤ (N - k) ^ 2 ∧
+    tr (via k) * (via k - k + 1 : ℕ) * k.factorial ≤ evHigh * (via k).descFactorial k
+  want_ok : ∀ J ∈ Js, tr J ^ 4 ≤ evHigh ^ 4 * 2 ^ want J
+  cols : BlockTable.run N p (fun c A =>
+    Nat.ble (want (via (N - c))) (BlockTable.look A (via (N - c)))) cap 0 (BlockTable.none N) = true
   far_ok : ∀ k, 1 ≤ far k ∨ 0 < k ∧ 0 ≤ far k ∧
     ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * (ev j ^ (k - 1) * tr j) +
       evHigh ^ (k - 1) * tr N ≤ (2 * far k) ^ 2
 
+/-! The numbers come as lists. -/
+
+def scaled (x : ℕ × ℕ) : ℚ := x.1 / 10 ^ x.2
+
+def trOf (traces : List (ℕ × ℕ × ℕ × ℕ)) (J : ℕ) : ℚ := scaled ((traces.lookup J).getD (0, 0, 0)).2
+
+def wantOf (traces : List (ℕ × ℕ × ℕ × ℕ)) (J : ℕ) : ℕ := ((traces.lookup J).getD (0, 0, 0)).1
+
+def evOf (eigens : List (ℕ × ℕ)) (k : ℕ) : ℚ := scaled (eigens.getD k (0, 0))
+
+def viaOf (low : ℕ) (viaLow viaHigh : List ℕ) (k : ℕ) : ℕ :=
+  if k ≤ low then viaLow.getD k 0 else viaHigh.getD (k / 10) 0
+
 theorem Rates.mixes {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {M : ℕ}
     (F : Fits N p T source v M) {K : Deck N}
-    (hK : ∀ x : Fin N, (K x : ℕ) = source x) {Js : List ℕ} {tr ev : ℕ → ℚ} {best : ℕ → ℕ}
-    {evHigh : ℚ} {low cap : ℕ} {D : ℕ → ℕ} {far : ℕ → ℚ}
-    (R : Rates N p T Js tr ev best evHigh low cap D far) : Mixes (sum_sizes F.size) K far := by
+    (hK : ∀ x : Fin N, (K x : ℕ) = source x) {Js : List ℕ} {tr ev : ℕ → ℚ}
+    {via want : ℕ → ℕ} {evHigh : ℚ} {low cap : ℕ} {far : ℕ → ℚ}
+    (R : Rates N p T Js tr ev via want evHigh low cap far) : Mixes (sum_sizes F.size) K far := by
   have fair := round_fair (u := pile F.size) (F.involution hK)
   have trace : ∀ S : Finset (Fin N), #S ∈ Js → TraceLe (round (pile F.size) K) S (tr #S : ℚ) := by
     intro S hS s
-    refine (F.trace_le hK R.pos S s).trans ?_
+    refine (F.trace_le hK (two_pos.trans_le R.piles) S s).trans ?_
     have := (Rat.cast_le (K := ℝ)).mpr (R.tr_ok _ hS)
     push_cast at this ⊢
     exact this
@@ -196,22 +216,28 @@ theorem Rates.mixes {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {M : ℕ}
     rwa [card_univ, Fintype.card_fin] at this
   have ev0 : ∀ k, 0 ≤ ((if k ∈ Icc 1 low then ev k else 0 : ℚ) : ℝ) := fun k => by
     split_ifs with h
-    · exact_mod_cast (R.few k h).2.2.2.2.1
+    · exact_mod_cast (R.few k h).1
     · simp
+  have choose : ∀ S : Finset (Fin N), S.Nonempty → ∃ J : Finset (Fin N), #J = via #S := by
+    intro S hS
+    have SN : #S ≤ N := by simpa using card_le_univ S
+    obtain ⟨J, -, hJ⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := via #S) (by
+      rw [card_univ, Fintype.card_fin]; exact (R.via_ok _ (mem_Icc.mpr ⟨card_pos.mpr hS, SN⟩)).2.2)
+    exact ⟨J, hJ⟩
   have lowB : ∀ (a : ℝ) (S : Finset (Fin N)), #S ∈ Icc 1 low →
       Module.End.eigenspace (round (pile F.size) K) a ⊓ cleans S ≠ ⊥ →
       a ^ 2 ≤ ((if #S ∈ Icc 1 low then ev #S else 0 : ℚ) : ℝ) := by
     intro a S hS ne
-    obtain ⟨-, mem, le, leN, -, num⟩ := R.few _ hS
+    obtain ⟨-, num⟩ := R.few _ hS
+    obtain ⟨mem, le, -⟩ := R.via_ok _ (mem_Icc.mpr ⟨(mem_Icc.mp hS).1, by simpa using card_le_univ S⟩)
     rw [ite_eq_left hS]
-    obtain ⟨J, -, hJ⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := best #S) (by
-      rwa [card_univ, Fintype.card_fin])
+    obtain ⟨J, hJ⟩ := choose S (card_pos.mp (mem_Icc.mp hS).1)
     have b := fair.eigen_low (by rw [hJ]; exact le) (trace J (hJ ▸ mem)) ne
     rw [hJ, overlap_eq] at b
     have num := (Rat.cast_le (K := ℝ)).mpr num
     push_cast [Nat.descFactorial_eq_factorial_mul_choose] at num
     have f0 : (0 : ℝ) < (#S).factorial := by positivity
-    have c0 : (0 : ℝ) < (best #S).choose #S := by exact_mod_cast Nat.choose_pos le
+    have c0 : (0 : ℝ) < (via #S).choose #S := by exact_mod_cast Nat.choose_pos le
     refine le_of_mul_le_mul_right (b.trans ?_) c0
     refine le_of_mul_le_mul_right ?_ f0
     linarith
@@ -219,20 +245,22 @@ theorem Rates.mixes {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {M : ℕ}
       Module.End.eigenspace (round (pile F.size) K) a ⊓ cleans S ≠ ⊥ → a ^ 2 ≤ (evHigh : ℚ) := by
     intro a S hS ne
     have SN : #S ≤ N := by simpa using card_le_univ S
+    obtain ⟨mem, le, leN⟩ := R.via_ok #S (mem_Icc.mpr ⟨by omega, SN⟩)
+    obtain ⟨J, hJ⟩ := choose S (card_pos.mp (by omega))
     by_cases a0 : a = 0
     · rw [a0]; simpa using R.high0
     by_cases h : #S ≤ N - cap - 1
-    · have num := R.side #S (mem_Ioc.mpr ⟨hS, h⟩)
-      set q := min #S (N - #S)
-      have e : N - (#S - q) = N - #S + q := by have : q ≤ #S := min_le_left _ _; omega
-      have b := fair.eigen_high (q := q) (min_le_left _ _) SN allN ne
-      rw [e] at b
-      have t0 : (0 : ℝ) ≤ (tr N : ℚ) := by simpa using allN ∅
-      have b := b.trans (mul_le_mul_of_nonneg_left (overlap_le (min_le_right _ _)) t0)
+    · obtain ⟨side, num⟩ := R.mid #S (mem_Ioc.mpr ⟨hS, h⟩)
+      have b := fair.eigen_low (by rw [hJ]; exact le) (trace J (hJ ▸ mem)) ne
+      rw [hJ] at b
+      have t0 : (0 : ℝ) ≤ (tr (via #S) : ℚ) := by
+        have := trace J (hJ ▸ mem) ∅
+        rwa [sum_empty, hJ] at this
+      have b := b.trans (mul_le_mul_of_nonneg_left (overlap_le' le leN side) t0)
       have num := (Rat.cast_le (K := ℝ)).mpr num
-      push_cast [Nat.descFactorial_eq_factorial_mul_choose] at num
-      have f0 : (0 : ℝ) < q.factorial := by positivity
-      have c0 : (0 : ℝ) < (N - #S + q).choose q := by exact_mod_cast Nat.choose_pos (by omega)
+      push_cast [Nat.descFactorial_eq_factorial_mul_choose, le] at num
+      have f0 : (0 : ℝ) < (#S).factorial := by positivity
+      have c0 : (0 : ℝ) < (via #S).choose #S := by exact_mod_cast Nat.choose_pos le
       refine le_of_mul_le_mul_right (b.trans ?_) c0
       refine le_of_mul_le_mul_right ?_ f0
       linarith
@@ -242,25 +270,25 @@ theorem Rates.mixes {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {M : ℕ}
         have : f = a⁻¹ • round (pile F.size) K f := by
           rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
         rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured K f π hπ]
-      have b := fair.eigen_top R.grows col (S := S) (by omega) allN ne
-      have num := (Rat.cast_le (K := ℝ)).mpr R.top
+      have cc : N - #S ≤ cap := by omega
+      have b := fair.eigen_top (BlockTable.grows R.piles R.room) cc col (by rw [hJ]; exact le)
+        (by omega) (trace J (hJ ▸ mem)) ne
+      have look := Nat.le_of_ble_eq_true (BlockTable.run_all R.cols (N - #S) cc)
+      rw [Nat.sub_sub_self SN] at look
+      rw [hJ] at b
+      have num := (Rat.cast_le (K := ℝ)).mpr (R.want_ok _ mem)
       push_cast at num
-      by_cases D0 : (D N : ℝ) = 0
-      · -- then the trace of everything vanishes
-        have z : (tr N : ℝ) ≤ 0 := by rw [D0, mul_zero] at num; exact num
-        have one := allN.all {a}
-        rw [sum_singleton] at one
-        have dim : (1 : ℝ) ≤ Module.finrank ℝ (Module.End.eigenspace (round (pile F.size) K) a) := by
-          have : Module.End.eigenspace (round (pile F.size) K) a ≠ ⊥ := fun z => ne (by rw [z, bot_inf_eq])
-          exact_mod_cast Submodule.one_le_finrank_iff.mpr this
-        have : 0 < a ^ 2 := by positivity
-        nlinarith
-      · have : (0 : ℝ) < D N := lt_of_le_of_ne (Nat.cast_nonneg _) (Ne.symm D0)
-        exact le_of_mul_le_mul_right (b.trans num) this
+      have r0 : 0 < BlockTable.root := one_pos.trans_le BlockTable.root_ge
+      have e0 : (0 : ℝ) ≤ evHigh := by exact_mod_cast R.high0
+      have t : ((tr (via #S) : ℚ) : ℝ) ≤ evHigh * BlockTable.root ^ want (via #S) := by
+        refine le_of_pow_le_pow_left₀ (n := 4) (by norm_num) (by positivity) ?_
+        rwa [mul_pow, ← pow_mul, mul_comm (want _), pow_mul, BlockTable.root_pow]
+      refine le_of_mul_le_mul_right ((b.trans t).trans ?_) (pow_pos r0 _)
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ BlockTable.root_ge look) e0
   refine mixes_of_round (u := pile F.size) _ (pile_posn F.size) (F.involution hK) fun k => ?_
   refine (R.far_ok k).imp id fun ⟨k0, f0, num⟩ => ⟨k0, ?_⟩
   have b := fair.modes_le (t := fun j => (tr j : ℚ)) low (k - 1) ev0
-    (by exact_mod_cast R.high0) (fun S hS => trace S (R.few _ hS).1) allN lowB highB
+    (by exact_mod_cast R.high0) (fun S hS => trace S (R.one _ hS)) allN lowB highB
   rw [Nat.sub_add_cancel k0] at b
   have num := (Rat.cast_le (K := ℝ)).mpr num
   push_cast at num
