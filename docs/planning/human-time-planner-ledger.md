@@ -40,9 +40,13 @@ The profile is `reference_constant_time` unless the row says otherwise.
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | U, N=99 fallback, 482 s | `deterministic99Family148_cost_and_tv` | | **yes** |
-| L | charged cuts, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1 | paper + exact Python | in progress: `HumanTimeChargedCuts.lean` |
+| L, N >= 52 | charged cuts and support, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1 | Lean | **yes**, for every legal script: `Shufflemath/HumanTime/LowerBound.lean` (`time_ge_500`, ...) |
 
-None of the paper proofs has had an independent review.
+The Lean theorems give the L column exactly, except the size-dependent rows: 534.9
+and 492 there against 535.9 and 492.9 from the exact knapsack. Their scripts are the
+planner's grammar (`Shufflemath/HumanTime/Script.lean`): riffles by coin words, cuts,
+stacks; a route is cuts and stacks, and moves are free. The paper proofs behind U
+have had no independent review.
 
 ## Definition of done
 
@@ -51,13 +55,19 @@ None of the paper proofs has had an independent review.
 | 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | open |
-| 5. Defect model | open |
+| 4. Lean proofs against production semantics | L done for the headline rows; U open |
+| 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, lower bound in Lean.** Every headline L is now a Lean theorem over
+  all legal scripts, standard axioms only. Doubling one letter of a riffle word shows
+  that the gap kernel contains half an ordinary riffle on one card fewer, so no word
+  counting is needed; this replaces the 1741-line `HumanTimeChargedCuts.lean`.
+  Next: the two-sided upper bound in Lean, and a stronger lower bound.
 
 - **2026-12-24, two-sided residual.** Riffle errors are damped by ideal rounds on
   both sides and their leading part mostly cancels. U falls 7-32% on every row
