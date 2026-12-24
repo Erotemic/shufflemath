@@ -1502,4 +1502,241 @@ lemma card_rowTT_cut (g c : Nat) (hc : c ≤ g) (hs : 2 ≤ s) (hg : g + 2 ≤ s
   rw [himage, Finset.card_image_of_injOn hinj,
     card_rowFF_cut s (g - c) (s - c) (by omega) hs]
 
+/-! ### Row count, part 3: the FF/TT event counts via the cutOf split
+
+The FF event filter splits by `cutOf`: every FF word has `cutOf ∈ [g+2, s]`
+(two L-symbols at the witness plus `g` before it), and the slice at
+`cutOf = c` is exactly the filter of `card_rowFF_cut`, so it has
+`C(s-1, c-1)` words.  Dually the TT event filter splits by `cutOf ∈ [0, g]`
+(`cutOf + rCount = g` forces `cutOf ≤ g`), each slice having `C(s-1, s-c-1)`
+words. -/
+
+/-- **FF event count.**  The words with an FF witness at gap `g` number
+`∑_{c=g+2}^{s} C(s-1, c-1)`. -/
+lemma card_rowFF_event (g : Fin (s - 1)) (hs : 2 ≤ s) :
+    (univ.filter (fun w : Fin s → Bool =>
+        ∃ k : Fin (s - 1), w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+          lCount s w (gapI s k) = (g : Nat))).card
+      = ∑ c ∈ Icc ((g : Nat) + 2) s, (s - 1).choose (c - 1) := by
+  set pieceFF : ℕ → Finset (Fin s → Bool) := fun c =>
+    univ.filter (fun w : Fin s → Bool => cutOf s w = c ∧
+      ∃ k : Fin (s - 1), w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+        lCount s w (gapI s k) = (g : Nat)) with hpieceFF
+  have hbnd : ∀ w : Fin s → Bool,
+      (∃ k : Fin (s - 1), w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+        lCount s w (gapI s k) = (g : Nat)) →
+      (g : Nat) + 2 ≤ cutOf s w ∧ cutOf s w ≤ s := by
+    intro w ⟨k, hwi, hwj, hl⟩
+    have hij : (gapJ s k : Nat) = (gapI s k : Nat) + 1 := by rw [gapI_val, gapJ_val]
+    have hcut := cutOf_eq_lCount_add_two_add_tail s w hij hwi hwj
+    have htail : 0 ≤ (univ.filter
+      (fun m : Fin s => ¬ w m = true ∧ ((gapI s k : Nat) + 2 ≤ (m : Nat)))).card :=
+      Nat.zero_le _
+    refine ⟨?_, ?_⟩
+    · omega
+    · calc cutOf s w = (univ.filter (fun a : Fin s => ¬ w a = true)).card := rfl
+      _ ≤ univ.card := Finset.card_filter_le _ _
+      _ = s := by rw [Finset.card_univ, Fintype.card_fin]
+  have hsplit : univ.filter (fun w : Fin s → Bool =>
+        ∃ k : Fin (s - 1), w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+          lCount s w (gapI s k) = (g : Nat))
+      = (Icc ((g : Nat) + 2) s).biUnion pieceFF := by
+    ext w
+    simp only [hpieceFF, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
+      Finset.mem_Icc]
+    constructor
+    · rintro ⟨k, hwi, hwj, hl⟩
+      have hb := hbnd w ⟨k, hwi, hwj, hl⟩
+      refine ⟨cutOf s w, ?_, ?_⟩
+      · exact hb
+      · exact ⟨rfl, ⟨k, hwi, hwj, hl⟩⟩
+    · rintro ⟨c, hc, hw⟩
+      exact hw.2
+  have hdisj : Set.PairwiseDisjoint (↑(Icc ((g : Nat) + 2) s)) pieceFF := by
+    intro c _ c' _ hne
+    simp only [Function.onFun]
+    rw [Finset.disjoint_left]
+    intro w hw hw'
+    simp only [hpieceFF, Finset.mem_filter, Finset.mem_univ, true_and] at hw hw'
+    exact hne (hw.1.symm.trans hw'.1)
+  rw [hsplit, Finset.card_biUnion hdisj]
+  refine Finset.sum_congr rfl (fun c hc => ?_)
+  simp only [hpieceFF]
+  exact card_rowFF_cut s (g : Nat) c (by
+    simp only [Finset.mem_Icc] at hc; omega) hs
+
+/-- **TT event count.**  The words with a TT witness at gap `g` number
+`∑_{c=0}^{g} C(s-1, s-c-1)`. -/
+lemma card_rowTT_event (g : Fin (s - 1)) (hs : 2 ≤ s) :
+    (univ.filter (fun w : Fin s → Bool =>
+        ∃ k : Fin (s - 1), w (gapI s k) = true ∧ w (gapJ s k) = true ∧
+          cutOf s w + rCount s w (gapI s k) = (g : Nat))).card
+      = ∑ c ∈ Icc 0 (g : Nat), (s - 1).choose (s - c - 1) := by
+  set pieceTT : ℕ → Finset (Fin s → Bool) := fun c =>
+    univ.filter (fun w : Fin s → Bool => cutOf s w = c ∧
+      ∃ k : Fin (s - 1), w (gapI s k) = true ∧ w (gapJ s k) = true ∧
+        cutOf s w + rCount s w (gapI s k) = (g : Nat)) with hpieceTT
+  have hbnd : ∀ w : Fin s → Bool,
+      (∃ k : Fin (s - 1), w (gapI s k) = true ∧ w (gapJ s k) = true ∧
+        cutOf s w + rCount s w (gapI s k) = (g : Nat)) →
+      0 ≤ cutOf s w ∧ cutOf s w ≤ (g : Nat) := by
+    intro w ⟨k, _, _, hcr⟩
+    have hr : 0 ≤ rCount s w (gapI s k) := Nat.zero_le _
+    exact ⟨Nat.zero_le _, by omega⟩
+  have hsplit : univ.filter (fun w : Fin s → Bool =>
+        ∃ k : Fin (s - 1), w (gapI s k) = true ∧ w (gapJ s k) = true ∧
+          cutOf s w + rCount s w (gapI s k) = (g : Nat))
+      = (Icc 0 (g : Nat)).biUnion pieceTT := by
+    ext w
+    simp only [hpieceTT, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
+      Finset.mem_Icc]
+    constructor
+    · rintro ⟨k, hwi, hwj, hcr⟩
+      have hb := hbnd w ⟨k, hwi, hwj, hcr⟩
+      refine ⟨cutOf s w, ?_, ?_⟩
+      · exact hb
+      · exact ⟨rfl, ⟨k, hwi, hwj, hcr⟩⟩
+    · rintro ⟨c, hc, hw⟩
+      exact hw.2
+  have hdisj : Set.PairwiseDisjoint (↑(Icc 0 (g : Nat))) pieceTT := by
+    intro c _ c' _ hne
+    simp only [Function.onFun]
+    rw [Finset.disjoint_left]
+    intro w hw hw'
+    simp only [hpieceTT, Finset.mem_filter, Finset.mem_univ, true_and] at hw hw'
+    exact hne (hw.1.symm.trans hw'.1)
+  rw [hsplit, Finset.card_biUnion hdisj]
+  refine Finset.sum_congr rfl (fun c hc => ?_)
+  simp only [hpieceTT]
+  exact card_rowTT_cut s (g : Nat) c (by
+    simp only [Finset.mem_Icc] at hc; omega) hs (by
+    have := g.isLt; omega)
+
+/-- **Row-event count.**  For every input gap `g` of a deck of `s ≥ 2` cards,
+exactly `2^(s-1) + 1` words keep the input gap `g` alive.  The FF, boundary and
+TT cases of the trichotomy are pairwise disjoint — their `cutOf` values lie in
+`[g+2, s]`, `{g+1}` and `[0, g]` respectively — and the per-cut counts
+`C(s-1, c-1)` (FF) and `C(s-1, s-c-1) = C(s-1, c)` (TT) recombine via the
+binomial theorem to `2^(s-1)`. -/
+theorem card_rowEvent (g : Fin (s - 1)) (hs : 2 ≤ s) :
+    (univ.filter (fun w : Fin s → Bool => rowEvent s w g)).card = 2 ^ (s - 1) + 1 := by
+  set FFset := univ.filter (fun w : Fin s → Bool =>
+    ∃ k : Fin (s - 1), w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+      lCount s w (gapI s k) = (g : Nat)) with hFFset
+  set Bset := univ.filter (fun w : Fin s → Bool => w = specWord s (gapI s g)) with hBset
+  set TTset := univ.filter (fun w : Fin s → Bool =>
+    ∃ k : Fin (s - 1), w (gapI s k) = true ∧ w (gapJ s k) = true ∧
+      cutOf s w + rCount s w (gapI s k) = (g : Nat)) with hTTset
+  -- cutOf bounds separating the three cases
+  have hFFcut : ∀ w : Fin s → Bool,
+      (∃ k : Fin (s - 1), w (gapI s k) = false ∧ w (gapJ s k) = false ∧
+        lCount s w (gapI s k) = (g : Nat)) → (g : Nat) + 2 ≤ cutOf s w := by
+    intro w ⟨k, hwi, hwj, hl⟩
+    have hij : (gapJ s k : Nat) = (gapI s k : Nat) + 1 := by rw [gapI_val, gapJ_val]
+    have hcut := cutOf_eq_lCount_add_two_add_tail s w hij hwi hwj
+    have htail : 0 ≤ (univ.filter
+      (fun m : Fin s => ¬ w m = true ∧ ((gapI s k : Nat) + 2 ≤ (m : Nat)))).card :=
+      Nat.zero_le _
+    omega
+  have hTTcut : ∀ w : Fin s → Bool,
+      (∃ k : Fin (s - 1), w (gapI s k) = true ∧ w (gapJ s k) = true ∧
+        cutOf s w + rCount s w (gapI s k) = (g : Nat)) → cutOf s w ≤ (g : Nat) := by
+    intro w ⟨k, _, _, hcr⟩
+    have hr : 0 ≤ rCount s w (gapI s k) := Nat.zero_le _
+    omega
+  have hBcut : cutOf s (specWord s (gapI s g)) = (g : Nat) + 1 := by
+    rw [specWord_cutOf, gapI_val]
+  -- trichotomy decomposition
+  have htri : univ.filter (fun w : Fin s → Bool => rowEvent s w g)
+      = FFset ∪ Bset ∪ TTset := by
+    ext w
+    simp only [hFFset, hBset, hTTset, Finset.mem_filter, Finset.mem_univ, true_and,
+      Finset.mem_union]
+    rw [rowEvent_iff]
+    exact or_assoc.symm
+  -- pairwise disjointness via the cutOf bounds
+  have hFFTT : Disjoint FFset TTset := by
+    rw [Finset.disjoint_left]
+    intro w hw hw'
+    simp only [hFFset, hTTset, Finset.mem_filter, Finset.mem_univ, true_and] at hw hw'
+    have h1 := hFFcut w hw
+    have h2 := hTTcut w hw'
+    omega
+  have hFFB : Disjoint FFset Bset := by
+    rw [Finset.disjoint_left]
+    intro w hw hw'
+    simp only [hFFset, hBset, Finset.mem_filter, Finset.mem_univ, true_and] at hw hw'
+    have h1 := hFFcut w hw
+    have h2 : cutOf s w = (g : Nat) + 1 := by rw [hw', hBcut]
+    omega
+  have hBTT : Disjoint Bset TTset := by
+    rw [Finset.disjoint_left]
+    intro w hw hw'
+    simp only [hBset, hTTset, Finset.mem_filter, Finset.mem_univ, true_and] at hw hw'
+    have h2 : cutOf s w = (g : Nat) + 1 := by rw [hw, hBcut]
+    have h1 := hTTcut w hw'
+    omega
+  have hcard : (FFset ∪ Bset ∪ TTset).card = FFset.card + Bset.card + TTset.card := by
+    have h2 : Disjoint (FFset ∪ Bset) TTset := by
+      rw [Finset.disjoint_union_left]
+      exact ⟨hFFTT, hBTT⟩
+    rw [Finset.card_union_of_disjoint h2, Finset.card_union_of_disjoint hFFB]
+  have hBcard : Bset.card = 1 := by
+    have hset : Bset = {specWord s (gapI s g)} := by
+      ext w
+      simp only [hBset, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    rw [hset, Finset.card_singleton]
+  -- TT sum: choose_symm turns C(s-1, s-c-1) into C(s-1, c) over range (g+1)
+  have hTTsum : ∑ c ∈ Icc 0 (g : Nat), (s - 1).choose (s - c - 1)
+      = ∑ c ∈ range ((g : Nat) + 1), (s - 1).choose c := by
+    have h1 : ∑ c ∈ Icc 0 (g : Nat), (s - 1).choose (s - c - 1)
+        = ∑ c ∈ Icc 0 (g : Nat), (s - 1).choose c := by
+      refine Finset.sum_congr rfl (fun c hc => ?_)
+      have hcl : c ≤ (g : Nat) := by simp only [Finset.mem_Icc] at hc; omega
+      have hcs : s - c - 1 = s - 1 - c := by omega
+      rw [hcs]
+      exact Nat.choose_symm (by omega)
+    have h2 : (Icc 0 (g : Nat) : Finset ℕ) = range ((g : Nat) + 1) := by
+      ext x; simp only [Finset.mem_Icc, Finset.mem_range]; omega
+    rw [h1, h2]
+  -- FF sum: reindex c ↦ c-1 onto Ico (g+1) s
+  have hFFsum : ∑ c ∈ Icc ((g : Nat) + 2) s, (s - 1).choose (c - 1)
+      = ∑ j ∈ Ico ((g : Nat) + 1) s, (s - 1).choose j := by
+    refine Finset.sum_bij (fun (c : ℕ) (_ : c ∈ Icc ((g : Nat) + 2) s) => c - 1) ?_ ?_ ?_ ?_
+    · intro c hc
+      simp only [Finset.mem_Icc, Finset.mem_Ico] at hc ⊢
+      omega
+    · intro c1 hc1 c2 hc2 h
+      simp only [Finset.mem_Icc] at hc1 hc2
+      omega
+    · intro j hj
+      refine ⟨j + 1, ?_, ?_⟩
+      · simp only [Finset.mem_Icc, Finset.mem_Ico] at hj ⊢
+        omega
+      · omega
+    · intro c hc
+      rfl
+  -- the two sums recombine to 2^(s-1)
+  have hsum : (∑ c ∈ Icc ((g : Nat) + 2) s, (s - 1).choose (c - 1))
+      + (∑ c ∈ Icc 0 (g : Nat), (s - 1).choose (s - c - 1)) = 2 ^ (s - 1) := by
+    rw [hFFsum, hTTsum, add_comm]
+    have hle : (g : Nat) + 1 ≤ s := by have := g.isLt; omega
+    have h3 : ∑ c ∈ range ((g : Nat) + 1), (s - 1).choose c
+        + ∑ c ∈ Ico ((g : Nat) + 1) s, (s - 1).choose c
+        = ∑ c ∈ range s, (s - 1).choose c :=
+      Finset.sum_range_add_sum_Ico (fun c => (s - 1).choose c) hle
+    rw [h3]
+    have h5 : ∑ c ∈ range ((s - 1) + 1), (s - 1).choose c = 2 ^ (s - 1) :=
+      Nat.sum_range_choose (s - 1)
+    have h6 : (s - 1) + 1 = s := by omega
+    rw [h6] at h5
+    exact h5
+  rw [htri, hcard]
+  have hFFcard : FFset.card = ∑ c ∈ Icc ((g : Nat) + 2) s, (s - 1).choose (c - 1) :=
+    card_rowFF_event s g hs
+  have hTTcard : TTset.card = ∑ c ∈ Icc 0 (g : Nat), (s - 1).choose (s - c - 1) :=
+    card_rowTT_event s g hs
+  rw [hFFcard, hTTcard, hBcard]
+  omega
+
 end Shufflemath.HumanTime
