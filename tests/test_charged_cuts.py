@@ -1,4 +1,4 @@
-"""Brute-force checks of the 2026-12-23 charged-cuts lower bound."""
+"""Brute-force checks of the 2026-12-23 charged-cuts potential, the one that Lean proves."""
 import random
 import sys
 import unittest
@@ -8,9 +8,9 @@ from math import log2
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "dev/human_shuffle_planner")]
+sys.path[:0] = [str(ROOT)]
 
-import adjacency_lower_bound as LB  # noqa: E402
+from experiments.human_shuffle.bounds import charged_cuts_time_lower_bound  # noqa: E402
 from experiments.human_shuffle.plancherel import d  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 
@@ -105,13 +105,7 @@ class LowerBound(unittest.TestCase):
         for n in range(2, 51, 4):
             for eps in (F(1, 100), F(1, 1000)):
                 r = next(r for r in range(1, 40) if d(n, r) <= eps)
-                self.assertLessEqual(LB.adjacency_lower_bound(prof, n, eps)[0], 3 * r)
-
-    def test_headline_values(self):
-        prof = profile()
-        for n, eps, want in ((500, F(1, 1000), 400), (500, F(1, 100), 396),
-                             (200, F(1, 1000), 128)):
-            self.assertEqual(LB.adjacency_lower_bound(prof, n, eps)[0], want)
+                self.assertLessEqual(charged_cuts_time_lower_bound(prof, n, eps)[0], 3 * r)
 
 
 if __name__ == "__main__":

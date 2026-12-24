@@ -190,19 +190,19 @@ class TestPerCardSupport(unittest.TestCase):
         # 6713/10 s at N=503) must NOT be reported as the planner's lower
         # bound; the planner's ideal-model LB is the charged-cuts adjacency
         # bound (2026-12-23 item C), which subsumes the deck-support
-        # knapsack (228 s at N=500, eps=1/1000 -> now 400).
+        # knapsack (228 s at N=500, eps=1/1000).
         from experiments.human_shuffle.planner import _knapsack_lower
         prof = self._profile("reference_constant_time.json")
-        for eps, want in ((F(1, 1000), F(400)), (F(1, 100), F(396))):
+        for eps, want in ((F(1, 1000), F(421)), (F(1, 100), F(408))):
             lb, src = _knapsack_lower(prof, 500, eps)
             self.assertEqual(lb, want)
             self.assertNotIn("per-card", src)
         lb, src = _knapsack_lower(prof, 100, F(1, 1000))
-        self.assertEqual(lb, F(56))
+        self.assertEqual(lb, F(59))
         self.assertNotIn("per-card", src)
         prof503 = self._profile("size_dependent_example.json")
         lb, _ = _knapsack_lower(prof503, 503, F(1, 1000))
-        self.assertEqual(lb, F(30639, 50))
+        self.assertEqual(lb, F(32549, 50))
 
     def test_refuted_per_card_values_still_computed_by_legacy_helper(self):
         # Record only: the legacy (refuted) helper still computes its
@@ -216,11 +216,7 @@ class TestPerCardSupport(unittest.TestCase):
 
 class TestChargedCutsBound(unittest.TestCase):
     """Charged-cuts adjacency bound in :mod:`experiments.human_shuffle.bounds`
-    (2026-12-23 item C; moved verbatim from
-    ``dev/human_shuffle_planner/adjacency_lower_bound.py``, whose proof is
-    documented in
-    ``docs/planning/proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md``
-    §1).  Lean: ``Shufflemath/HumanTime/Headline.lean``."""
+    (``docs/planning/proof-strategies/2026-12-24-surviving-pairs.md``)."""
 
     def _profile(self, name):
         return load_profile(os.path.join(REPO, "examples", "profiles", name))
@@ -228,12 +224,12 @@ class TestChargedCutsBound(unittest.TestCase):
     def test_headline_table_reference_profile(self):
         prof = self._profile("reference_constant_time.json")
         table = (
-            (500, F(1, 1000), F(400)), (500, F(1, 100), F(396)),
-            (1000, F(1, 1000), F(937)), (1000, F(1, 100), F(933)),
-            (200, F(1, 1000), F(128)), (200, F(1, 100), F(119)),
-            (100, F(1, 1000), F(56)), (100, F(1, 100), F(53)),
-            (99, F(1, 1000), F(56)), (99, F(1, 100), F(53)),
-            (52, F(1, 1000), F(30)), (52, F(1, 100), F(27)),
+            (500, F(1, 1000), F(421)), (500, F(1, 100), F(408)),
+            (1000, F(1, 1000), F(961)), (1000, F(1, 100), F(933)),
+            (200, F(1, 1000), F(134)), (200, F(1, 100), F(131)),
+            (100, F(1, 1000), F(59)), (100, F(1, 100), F(59)),
+            (99, F(1, 1000), F(59)), (99, F(1, 100), F(59)),
+            (52, F(1, 1000), F(30)), (52, F(1, 100), F(30)),
         )
         for n, eps, want in table:
             sec, note = B.charged_cuts_time_lower_bound(prof, n, eps)
@@ -243,7 +239,7 @@ class TestChargedCutsBound(unittest.TestCase):
     def test_one_hand(self):
         """Without a cut the plan is plain riffling, which is known exactly."""
         prof = self._profile("reference_constant_time.json")
-        for n, eps, want in ((50, F(1, 1000), 22), (50, F(1, 100), 19), (20, F(1, 100), 16),
+        for n, eps, want in ((50, F(1, 1000), 22), (50, F(1, 100), 22), (20, F(1, 100), 16),
                              (3, F(1, 10), 9)):      # 9 s is three passes, the optimum
             self.assertEqual(B.charged_cuts_time_lower_bound(prof, n, eps)[0], want)
         # never above the known optima (small_decks.c)
@@ -255,10 +251,10 @@ class TestChargedCutsBound(unittest.TestCase):
         prof = self._profile("size_dependent_example.json")
         self.assertEqual(
             B.charged_cuts_time_lower_bound(prof, 503, F(1, 1000))[0],
-            F(30639, 50))
+            F(32549, 50))
         self.assertEqual(
             B.charged_cuts_time_lower_bound(prof, 503, F(1, 100))[0],
-            F(30477, 50))
+            F(31387, 50))
 
     def test_trivial_guard_and_no_riffle(self):
         prof = self._profile("reference_constant_time.json")
@@ -285,19 +281,13 @@ class TestChargedCutsBound(unittest.TestCase):
         from experiments.human_shuffle.planner import _knapsack_lower
         prof = self._profile("reference_constant_time.json")
         lb, src = _knapsack_lower(prof, 500, F(1, 1000))
-        self.assertEqual(lb, F(400))
+        self.assertEqual(lb, F(421))
         self.assertIn("cuts", src)
         # Corner: charged bound degenerates to 0 at eps >= 1 - 1/n while the
         # support knapsack still certifies -> the knapsack must win.
         lb, src = _knapsack_lower(prof, 500, F(999, 1000))
         self.assertEqual(lb, F(228))
         self.assertIn("knapsack", src)
-
-    def test_dev_checker_wrapper_is_the_same_function(self):
-        sys.path.insert(0, os.path.join(REPO, "dev", "human_shuffle_planner"))
-        import adjacency_lower_bound as dev
-        self.assertIs(dev.adjacency_lower_bound,
-                      B.charged_cuts_time_lower_bound)
 
 
 class TestEntropyAuxiliary(unittest.TestCase):

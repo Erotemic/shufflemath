@@ -16,7 +16,7 @@ The review checked this by enumeration for s = 2..11.  This module:
    law (`experiments.human_shuffle.tv.forward_noise` semantics) for s <= 18.
 3. Records the status of the full B2 lower bound: the missing piece was the
    rigorous cut charge, and it now exists as the charged-cuts potential
-   (guide 2026-12-23 §1; checker `dev/human_shuffle_planner/adjacency_lower_bound.py`,
+   (guide 2026-12-23 §1; now `experiments/human_shuffle/bounds.py`,
    paper proof + exact Python, Lean pending).  The earlier "50-action
    REFUTATION" recorded here was a UNITS ERROR (corrected 2026-12-23): the
    plan has 50 riffle actions of r = 22 passes = 1100 passes, not 50, so it
@@ -145,7 +145,7 @@ The GAIN term is therefore beta_s = C(s-1, floor((s-1)/2)) / 2^s ~
   as the charged-cuts bound (guide 2 §1): with #stacks = #cuts and at least
   ceil(n/cap) - 1 cuts, N=500 eps=1/1000 gives 83 passes + 9 cuts = 285 s
   (knapsack floor 228 + 36).  STATUS: paper proof + exact Python checker
-  (`adjacency_lower_bound.py`), NOT independently reviewed, Lean pending;
+  (`experiments/human_shuffle/bounds.py`), NOT independently reviewed, Lean pending;
   certified L stays 228 s until it is verified and wired in.
 
 Status: INGREDIENT PROVEN (structural, exact, position-independent);

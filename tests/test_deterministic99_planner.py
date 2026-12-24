@@ -311,10 +311,10 @@ class TestDeterministic99Actions(unittest.TestCase):
             PL.plan_two_sided = orig_two
         self.assertEqual(r.status, "BOUNDED")
         self.assertEqual(r.incumbent_seconds, F(473))
-        self.assertEqual(r.lower_bound_seconds, F(56))  # charged cuts, at least five
+        self.assertEqual(r.lower_bound_seconds, F(59))  # five cuts, surviving pairs
         self.assertEqual(r.tv_upper, RT.deterministic99_certified_tv())
         self.assertEqual(len(r.actions), 12)
-        self.assertEqual(r.gap, F(417))
+        self.assertEqual(r.gap, F(414))
         self.assertEqual(r2.incumbent_seconds, F(473))
         self.assertEqual(r2.tv_upper, RT.deterministic99_certified_tv())
 

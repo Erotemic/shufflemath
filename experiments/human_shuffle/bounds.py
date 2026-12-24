@@ -14,11 +14,10 @@ Contents
 * :func:`budget_support_lower` — relaxed knapsack in integer time ticks.
 * :func:`profile_time_lower_bound` — the knapsack generalization to an
   actual profile's exact rational costs, converted back to seconds.
-* :func:`charged_cuts_time_lower_bound` — the charged-cuts adjacency bound:
-  adjacency potential with every cut charged ``K`` bits and every card
-  charged a riffle participation; subsumes the support knapsack plus the
-  mandatory cuts of :func:`min_cuts` (ideal model, exact rational; Lean:
-  ``Shufflemath/HumanTime/Headline.lean``).
+* :func:`charged_cuts_time_lower_bound` — the bound in use: passes that
+  separate neighbours (:func:`pass_gaps_needed`) or reach enough orders,
+  plus the mandatory cuts of :func:`min_cuts` (ideal model, exact rational;
+  Lean has a weaker form, ``Shufflemath/HumanTime/Headline.lean``).
 * :func:`per_card_participation_lower` / :func:`profile_per_card_time_lower_bound`
   — the per-card support-growth bound (one card's position support grows
   ``<= cap-1`` per riffle action) and its profile-priced covering-knapsack
@@ -36,6 +35,7 @@ from __future__ import annotations
 
 import math
 from fractions import Fraction
+from functools import lru_cache
 from math import factorial, lcm
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -203,24 +203,71 @@ def profile_time_lower_bound(
 # Charged-cuts adjacency lower bound (ideal model, exact)
 # ---------------------------------------------------------------------------
 
-#: Largest adjacency exponent K charged by
-#: :func:`charged_cuts_time_lower_bound`.
-CHARGED_CUTS_K_MAX = 48
+def _uniform_neighbours(n: int, top: int) -> List[Fraction]:
+    """E min(W, m) for m = 0..top; W counts the x directly followed by x + 1 in a uniform deck."""
+    none = [1, 1, 1]            # orders of j cards with W = 0
+    for j in range(3, n + 1):
+        none.append((j - 1) * none[-1] + (j - 2) * none[-2])
+    out, tail = [Fraction(0)], Fraction(1)
+    for m in range(top):
+        if m < n:
+            tail -= Fraction(math.comb(n - 1, m) * none[n - m], factorial(n))
+        out.append(out[-1] + tail)
+    return out
 
 
-def _charged_ceil_log2(x: Fraction) -> int:
-    """Least integer b >= 0 with 2^b >= x."""
-    b = max(0, x.numerator.bit_length() - x.denominator.bit_length() - 1)
-    while (x.denominator << b) < x.numerator:
-        b += 1
-    return b
+@lru_cache(maxsize=None)
+def surviving_pairs(n: int, eps: Fraction) -> List[Fraction]:
+    """b[r]: TV <= eps allows at most b[r] expected survivors with r or more passes.
+
+    A survivor is a pair x, x + 1 that no riffle and no cut has separated.  Those with
+    r passes or more are at most Binomial(n - 1, 2^-r) =: N many, whatever the plan, and all
+    survivors are neighbours in the final deck, so for every m
+
+        E survivors <= E min(W, m) + E (N - m)+ <= E_uniform min(W, m) + m eps + E (N - m)+.
+    """
+    out = []
+    uniform = _uniform_neighbours(n, min(n - 1, 40))
+    for r in range(math.ceil(math.log2(n)) + 4):
+        q = 2 ** r
+        total = q ** (n - 1)
+        best = uniform[-1] + (n - 1) * eps if n <= 41 else Fraction(n - 1, n) + (n - 1) * eps
+        # integers over ``total``: P(N = m - 1), P(N >= m), E (N - m)+
+        point, tail, excess = (q - 1) ** (n - 1), total, (n - 1) * total // q
+        for m in range(1, n - 1):
+            tail -= point
+            excess -= tail
+            near = uniform[m] if m < len(uniform) else Fraction(n - 1, n)
+            value = near + m * eps + Fraction(excess, total)
+            if value >= best and m > 2 * (n - 1) // q + 20:
+                break
+            best = min(best, value)
+            point = point * (n - m) // (m * (q - 1)) if q > 1 else 0
+        out.append(best)
+    return out
 
 
-def _charged_bits_needed(n: int, eps: Fraction, K: int) -> int:
-    """Integer lower bound on (total pass gaps) + K * (number of cuts)."""
-    q = Fraction(1, n) + eps
-    return _charged_ceil_log2(
-        (Fraction(2 ** K) / (1 + q * (2 ** K - 1))) ** (n - 1))
+@lru_cache(maxsize=None)
+def _gap_tariffs(n: int, eps: Fraction) -> List[Tuple[Fraction, Fraction]]:
+    """(mu, t) such that every plan with c cuts has at least mu (n - 1 - c) - t pass gaps."""
+    b = surviving_pairs(n, eps)
+    out = []
+    for i in range(8 * len(b)):
+        mu, weight, t = Fraction(i, 8), Fraction(0), Fraction(0)
+        for r, most in enumerate(b):
+            new = max(weight, 2 ** r * (mu - r))
+            t += (new - weight) * most
+            weight = new
+        out.append((mu, Fraction(math.ceil(t * 2 ** 20), 2 ** 20)))
+    return out
+
+
+def pass_gaps_needed(n: int, eps: Fraction, cuts: int) -> int:
+    """Least sum of (s - 1) over the passes of any plan with this many cuts and TV <= eps.
+
+    docs/planning/proof-strategies/2026-12-24-surviving-pairs.md
+    """
+    return max(0, max(math.ceil(mu * (n - 1 - cuts) - t) for mu, t in _gap_tariffs(n, eps)))
 
 
 #: cap -> {cuts: deck sizes} where TV >= 2/n with that many cuts: `few_cuts.tv_lower`.
@@ -289,54 +336,19 @@ def charged_cuts_time_lower_bound(
     and stack prices (nothing to charge).  The value is the better of
 
     * ``cover[need]/unit + c*kappa`` minimized over cut counts
-      ``c >= c0 = min_cuts(n, cap, eps)`` (adjacency + charged cuts), and
+      ``c >= c0 = min_cuts(n, cap, eps)``, where ``need`` is
+      ``pass_gaps_needed(n, eps, c)`` and ``cover`` the cheapest passes with
+      that many gaps, and
     * ``profile_time_lower_bound + c0*kappa`` (support knapsack + mandatory
       cuts/stacks),
 
-    where ``kappa`` is the cheapest cut plus the cheapest stack and ``need``
-    ranges over ``max(0, bits_needed(n, eps, K) - K*c)`` for
-    ``1 <= K <= CHARGED_CUTS_K_MAX``.
+    where ``kappa`` is the cheapest cut plus the cheapest stack.  Every cut is
+    paired with a stack (pile count), so it costs at least ``kappa``.  Proof:
+    ``docs/planning/proof-strategies/2026-12-24-surviving-pairs.md``.  Lean has
+    an older, weaker count of the pass gaps (``Shufflemath/HumanTime/LowerBound.lean``).
 
-    Proof (Lean: ``Shufflemath/HumanTime/LowerBound.lean`` and ``Mixing.lean``;
-    ``docs/planning/proof-strategies/2026-12-23-charged-cuts-and-damped-
-    residual.md`` section 1; independently checked 2026-12-23, including the
-    route-fixed accounting extension noted below).  Let ``phi(g)`` be the
-    probability that gap ``g`` of the current layout holds an initially
-    adjacent pair ``x, x+1`` in order, ``z = 2^K - 1``,
-    ``h(t) = log2(1 + z t)``, and ``H = sum_g h(phi(g))``.  Then for every
-    integer ``K >= 1``:
-
-    * start: ``H = (n-1) K`` (every gap holds an adjacent pair);
-    * a pass on ``s`` cards lowers ``H`` by ``< s-1`` (the GSR gap kernel's
-      column sums are ``2^(s-1)+1`` of ``2^s`` words, i.e.
-      ``1/2 + 2^-s``; Jensen for the doubly stochastic kernel);
-    * a cut lowers ``H`` by ``<= K`` (it destroys one gap and ``h <= K``);
-    * stacks and moves never lower ``H`` (gaps are preserved; junction gaps
-      only add);
-    * ``TV <= eps`` forces ``phi(g) <= 1/n + eps`` for every gap, hence
-      ``H_final <= (n-1) log2(1 + z (1/n + eps))``.
-
-    The total drop is therefore at most ``sum_i (s_i - 1) + K*c`` for ``c``
-    cuts, while ``H_final`` is at most ``(n-1) h(1/n + eps)``; rearranging
-    and using that the left side is an integer gives
-
-        sum_i (s_i - 1) + K*c  >=  bits_needed(n, eps, K)
-
-    for every ``K``.  The knapsack's items are ``(s-1`` gaps,
-    ``cost("riffle", s))``, ``cover`` is its exact optimum, and every cut is
-    paired with a stack (pile count), so each priced cut costs at least
-    ``kappa``; handling time adds ``c*kappa`` on top of pass time.
-
-    Cuts are counted in the UNIFIED priced sense: explicit cuts plus the
-    cuts a ``route``/``route_fixed`` action performs internally.  (Guide
-    section 1.3 as originally written omitted ``route_fixed``; treat each
-    route as its physical decomposition — source cuts, chunk moves,
-    destination stacks, exactly how :mod:`.actions` prices it — then a route
-    merging ``k`` source piles into ``p`` destination piles lowers ``H`` by
-    at most ``(k-p) K`` (chunk-boundary gaps destroyed, each ``<= K``;
-    junction gaps add), and the priced cut count is the same count the
-    planner's ``canonical_seconds`` charges.)  :func:`min_cuts` gives
-    ``c >= c0`` by a separate potential.
+    Cuts are explicit cuts plus those that a ``route``/``route_fixed`` action
+    performs, the count that the planner's ``canonical_seconds`` charges.
 
     Assumption: cut and stack prices are monotone in the sizes/offset, as in
     all checked-in profiles — ``_charged_handling_price`` samples only the
@@ -362,16 +374,14 @@ def charged_cuts_time_lower_bound(
         plain = found and found[0] * profile.cost("riffle", s=n)
     c0 = max(min_cuts(n, cap, eps), 1 if plain else 0)
     kappa = _charged_handling_price(profile, n)
-    bits = {K: _charged_bits_needed(n, eps, K)
-            for K in range(1, CHARGED_CUTS_K_MAX + 1)}
-    cover, unit = _charged_cover_costs(profile, n, max(bits.values()))
+    cover, unit = _charged_cover_costs(profile, n, pass_gaps_needed(n, eps, c0))
     best, c = None, c0
     while best is None or c * kappa < best[0]:
-        need = max(0, max(b - K * c for K, b in bits.items()))
+        need = pass_gaps_needed(n, eps, c)
         cand = (Fraction(cover[need], unit) + c * kappa, c, need)
         best = cand if best is None else min(best, cand)
         c += 1
-    out = [(best[0], f"adjacency: {best[1]} cuts, {best[2]} pass gaps")]
+    out = [(best[0], f"surviving pairs: {best[1]} cuts, {best[2]} pass gaps")]
     sup = profile_time_lower_bound(profile, n, eps)
     if sup is not None and sup[0] is not None:
         out.append((sup[0] + c0 * kappa,

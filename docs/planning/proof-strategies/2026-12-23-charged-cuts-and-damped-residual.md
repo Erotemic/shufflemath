@@ -18,7 +18,7 @@
 | N=503 size-dep., 1/1000 | 460.5 | **535.9** | 10231.7 | **9841.5** (see 3) |
 | N=503 size-dep., 1/100 | 460.5 | **492.9** | 7305.2 | **7299.6** (see 3) |
 
-Checkers: `dev/human_shuffle_planner/adjacency_lower_bound.py` and
+Checkers: `experiments/human_shuffle/bounds.py` (since 2026-12-24 with the stronger count of [surviving pairs](2026-12-24-surviving-pairs.md)) and
 `damped_residual_plan.py`. Tests: `tests/test_charged_cuts_and_damped_residual.py`.
 
 ## 1. Lower bound: cuts can be charged
