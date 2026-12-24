@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 lake exe cache get
-lake build \
+lake build Shufflemath \
   Shufflemath.FiberLifting \
   Shufflemath.KernelReset \
   Shufflemath.BernoulliLaplaceSemantic \
