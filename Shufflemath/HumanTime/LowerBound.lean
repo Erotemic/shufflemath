@@ -55,28 +55,33 @@ lemma card_value (a c : Fin n) : n * #{σ : Perm (Fin n) | σ a = c} = n.factori
     (f := fun σ => σ a) (by simp)
   simpa [same, Fintype.card_perm] using this.symm
 
-/-- A uniform deck has the original successor at a given gap with probability `1/n`. -/
-lemma card_adjacent {a b : Fin n} (hab : a ≠ b) :
-    n * #{σ : Perm (Fin n) | (σ b : ℕ) = σ a + 1} = n.factorial := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by
-    have := a.isLt; have := b.isLt; have := Fin.val_ne_of_ne hab; omega⟩
-  set N := #{σ : Perm (Fin (m + 2)) | σ a = 0 ∧ σ b = 1}
-  have pair : ∀ x y : Fin (m + 2), x ≠ y → #{σ : Perm (Fin (m + 2)) | σ a = x ∧ σ b = y} = N :=
-    fun x y h => card_two_values h (by simp)
-  have value : (m + 1) * N = #{σ : Perm (Fin (m + 2)) | σ a = 0} := by
-    rw [card_eq_sum_card_fiberwise (t := univ.erase 0) (f := fun σ => σ b)]
+lemma card_two {m : ℕ} {a b x y : Fin (m + 2)} (hab : a ≠ b) (hxy : x ≠ y) :
+    #{σ : Perm (Fin (m + 2)) | σ a = x ∧ σ b = y} = m.factorial := by
+  have value : (m + 1) * #{σ : Perm (Fin (m + 2)) | σ a = x ∧ σ b = y} =
+      #{σ : Perm (Fin (m + 2)) | σ a = x} := by
+    rw [card_eq_sum_card_fiberwise (s := {σ : Perm (Fin (m + 2)) | σ a = x})
+      (t := univ.erase x) (f := fun σ => σ b)]
     · simp only [filter_filter]
-      rw [sum_congr rfl fun y hy => pair 0 y (ne_of_mem_erase hy).symm]
+      rw [sum_congr rfl fun z hz => card_two_values (ne_of_mem_erase hz).symm hxy]
       simp
     · intro σ hσ
       simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hσ
       simp only [coe_erase, coe_univ, Set.mem_sdiff, Set.mem_univ, Set.mem_singleton_iff, true_and]
       exact fun h => hab (σ.injective (hσ.trans h.symm))
-  have total : #{σ : Perm (Fin (m + 2)) | (σ b : ℕ) = σ a + 1} = (m + 1) * N := by
+  have := card_value a x
+  rw [← value, Nat.factorial_succ, Nat.factorial_succ] at this
+  exact Nat.eq_of_mul_eq_mul_left (by positivity : 0 < (m + 2) * (m + 1)) (by linarith)
+
+/-- A uniform deck has the original successor at a given gap with probability `1/n`. -/
+lemma card_adjacent {a b : Fin n} (hab : a ≠ b) :
+    n * #{σ : Perm (Fin n) | (σ b : ℕ) = σ a + 1} = n.factorial := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by
+    have := a.isLt; have := b.isLt; have := Fin.val_ne_of_ne hab; omega⟩
+  have total : #{σ : Perm (Fin (m + 2)) | (σ b : ℕ) = σ a + 1} = (m + 1) * m.factorial := by
     rw [card_eq_sum_card_fiberwise (t := univ.image Fin.castSucc) (f := fun σ => σ a)]
     · rw [sum_image fun _ _ _ _ h => Fin.castSucc_injective _ h,
         sum_congr rfl fun x _ => ?_, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
-      rw [filter_filter, ← pair x.castSucc x.succ Fin.castSucc_lt_succ.ne]
+      rw [filter_filter, ← card_two hab (Fin.castSucc_lt_succ (i := x)).ne]
       congr 1; ext σ
       simp only [mem_filter, mem_univ, true_and, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ]
       omega
@@ -84,14 +89,16 @@ lemma card_adjacent {a b : Fin n} (hab : a ≠ b) :
       simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hσ
       simp only [coe_image, coe_univ, Set.image_univ, Set.mem_range]
       exact ⟨⟨σ a, by have := (σ b).isLt; omega⟩, rfl⟩
-  rw [total, value, card_value]
+  rw [total, Nat.factorial_succ, Nat.factorial_succ]
 
 end uniform
 
 /-! ### Events at the end of a script -/
 
+omit [Fintype ι] in
 lemma onePile_same {α : Type*} (r : ι) (l : List α) : onePile r l r = l := by simp [onePile]
 
+omit [Fintype ι] in
 lemma onePile_other {α : Type*} {r i : ι} (h : i ≠ r) (l : List α) : onePile r l i = [] := by
   simp [onePile, h]
 
@@ -159,33 +166,36 @@ lemma Script.Plays.fits_deck {S : ι → List ℕ}
   obtain ⟨σ, hσ⟩ := exists_deck (Multiset.coe_eq_coe.mp hc)
   exact ⟨σ, by rw [← hσ]; exact e⟩
 
+lemma Script.Plays.expect_eq_sum (f : List ℕ → ℝ) :
+    as.expect (fun S => f (S r')) (newDeck n r) =
+      ∑ σ : Equiv.Perm (Fin n), as.prob r r' σ * f (deck σ) := by
+  classical
+  have L := isLaw h.legal
+  simp only [Script.prob, mul_comm _ (f _), ← L.mul, ← L.sum]
+  refine L.congr fun S hS => ?_
+  obtain ⟨σ, rfl⟩ := h.fits_deck hS
+  rw [Finset.sum_eq_single σ]
+  · simp [onePile_same]
+  · intro τ _ hτ
+    rw [ite_eq_right, mul_zero]
+    intro e
+    exact hτ (deck_injective (by simpa [onePile_same] using (congrFun e r').symm))
+  · simp
+
+lemma Script.Plays.sum_prob_sub :
+    ∑ σ : Equiv.Perm (Fin n), (as.prob r r' σ - 1 / n.factorial) = 0 := by
+  have one := h.expect_eq_sum fun _ => 1
+  rw [(isLaw h.legal).one] at one
+  simp only [mul_one] at one
+  rw [Finset.sum_sub_distrib, ← one]
+  simp [Fintype.card_perm, Nat.factorial_ne_zero]
+
 /-- An event cannot be likelier than under uniform by more than the TV distance. -/
 lemma Script.Plays.event_le (E : List ℕ → Prop) [DecidablePred E] :
     as.expect (fun S => if E (S r') then 1 else 0) (newDeck n r) ≤
       (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => E (deck σ)).card / n.factorial
         + as.tv n r r' := by
-  classical
-  have L := isLaw h.legal
-  have expand : ∀ f : List ℕ → ℝ, as.expect (fun S => f (S r')) (newDeck n r) =
-      ∑ σ : Equiv.Perm (Fin n), as.prob r r' σ * f (deck σ) := by
-    intro f
-    simp only [Script.prob, mul_comm _ (f _), ← L.mul, ← L.sum]
-    refine L.congr fun S hS => ?_
-    obtain ⟨σ, rfl⟩ := h.fits_deck hS
-    rw [Finset.sum_eq_single σ]
-    · simp [onePile_same]
-    · intro τ _ hτ
-      rw [ite_eq_right, mul_zero]
-      intro e
-      exact hτ (deck_injective (by simpa [onePile_same] using (congrFun e r').symm))
-    · simp
-  have one : ∑ σ : Equiv.Perm (Fin n), as.prob r r' σ = 1 := by
-    have := expand fun _ => 1
-    simp only [mul_one] at this
-    rw [← this]; exact L.one
-  have hu : ∑ _σ : Equiv.Perm (Fin n), (1 / n.factorial : ℝ) = 1 := by
-    simp [Fintype.card_perm, Nat.factorial_ne_zero]
-  rw [expand fun l => if E l then 1 else 0]
+  rw [h.expect_eq_sum fun l => if E l then 1 else 0]
   have key : ∀ σ : Equiv.Perm (Fin n), as.prob r r' σ * (if E (deck σ) then 1 else 0) ≤
       (if E (deck σ) then 1 else 0) * (1 / n.factorial) +
         (|as.prob r r' σ - 1 / n.factorial| + (as.prob r r' σ - 1 / n.factorial)) / 2 := by
@@ -195,8 +205,30 @@ lemma Script.Plays.event_le (E : List ℕ → Prop) [DecidablePred E] :
     split <;> linarith
   refine (Finset.sum_le_sum fun σ _ => key σ).trans (le_of_eq ?_)
   rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_boole, ← Finset.sum_div,
-    Finset.sum_add_distrib, Finset.sum_sub_distrib, one, hu, Script.tv]
+    Finset.sum_add_distrib, h.sum_prob_sub, Script.tv]
   ring
+
+/-- Conversely, if no event is much rarer than under uniform, the TV distance is small. -/
+lemma Script.Plays.tv_le {δ : ℝ} (hδ : ∀ (E : List ℕ → Prop) [DecidablePred E],
+    (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => E (deck σ)).card / n.factorial - δ ≤
+      as.expect (fun S => if E (S r') then 1 else 0) (newDeck n r)) : as.tv n r r' ≤ δ := by
+  classical
+  set E : List ℕ → Prop := fun l => ∃ σ, l = deck σ ∧ as.prob r r' σ < 1 / n.factorial
+  have hE : ∀ σ : Equiv.Perm (Fin n), E (deck σ) ↔ as.prob r r' σ < 1 / n.factorial := fun σ =>
+    ⟨fun ⟨τ, e, hτ⟩ => deck_injective e ▸ hτ, fun hσ => ⟨σ, rfl, hσ⟩⟩
+  have := hδ E
+  rw [h.expect_eq_sum fun l => if E l then 1 else 0, sub_le_iff_le_add'] at this
+  have key : ∀ σ : Equiv.Perm (Fin n), (if E (deck σ) then 1 else 0) * (1 / n.factorial : ℝ) =
+      as.prob r r' σ * (if E (deck σ) then 1 else 0) +
+        (|as.prob r r' σ - 1 / n.factorial| - (as.prob r r' σ - 1 / n.factorial)) / 2 := by
+    intro σ
+    by_cases hσ : as.prob r r' σ < 1 / n.factorial
+    · rw [ite_eq_left ((hE σ).mpr hσ), abs_of_neg (sub_neg.mpr hσ)]; ring
+    · rw [ite_eq_right (mt (hE σ).mp hσ), abs_of_nonneg (sub_nonneg.mpr (not_lt.mp hσ))]; ring
+  have total := Finset.sum_congr rfl fun σ (_ : σ ∈ Finset.univ) => key σ
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_boole, ← Finset.sum_div,
+    Finset.sum_sub_distrib, h.sum_prob_sub, sub_zero, mul_one_div] at total
+  rw [Script.tv]; linarith
 
 lemma Script.Plays.length : (as.view (newView n r) r').length = n := by
   have L := isLaw h.legal

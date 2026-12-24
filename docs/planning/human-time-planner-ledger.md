@@ -39,6 +39,7 @@ The profile is `reference_constant_time` unless the row says otherwise.
 |---|---|---|---|
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
+| N=52 at 1/100: 22 <= optimum <= 141 | `fifty_two` in `Shufflemath/HumanTime/UpperBound.lean` | Lean | **yes, both directions, one model** |
 | U, N=99 fallback, 482 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | charged cuts and support, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1 | Lean | **yes**, for every legal script: `Shufflemath/HumanTime/LowerBound.lean` (`time_ge_500`, ...) |
 
@@ -55,7 +56,7 @@ have had no independent review.
 | 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | L done for the headline rows; U open |
+| 4. Lean proofs against production semantics | L done for the headline rows; U done for N=52 at 1/100 (141 s), open elsewhere |
 | 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
@@ -63,6 +64,14 @@ have had no independent review.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, first machine-checked interval.** `fifty_two`: some legal script brings
+  52 cards within 1/100 of uniform in 141 s, and no legal script does it in under 22 s.
+  Same `Script` semantics on both sides, standard axioms only. The proof links coin
+  words to the exact r-pass law (`expect_passes`), adds up phase errors, and shows that
+  two uniform routes leave every deck at least 99.67% of its probability. Moves are
+  free in the Lean model; the planner charges 1 s each, so its price for the same plan
+  is higher. Next: the two-sided residual in Lean would bring 141 down to the
+  planner's plan.
 - **2026-12-24, resting pile.** With a cap of 50 and 52 cards, riffle one pile of 50
   and swap the other two cards on every route. Those two always come from a freshly
   riffled pile, so they never need riffling. N=52: U 214 to 123 at 1/100 and 283 to
