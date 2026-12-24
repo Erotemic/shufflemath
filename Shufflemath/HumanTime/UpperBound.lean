@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.HumanTime.Headline
 public import Shufflemath.HumanTime.RestingPile
+public import Shufflemath.HumanTime.PackedChain
 
 @[expose] public section
 
@@ -86,14 +87,26 @@ def far99 : ℕ → ℚ
   | 3 => 258 / 10000000
   | _ => 1
 
+/-- `chain_le`, for a bound given as one number. -/
+lemma chain_below {N m k W X : ℕ} {q : ℚ} (hm : m ≤ N) (hk : k ≤ min m (N - m)) (hq : 0 ≤ q)
+    (h : ChainBelow N m k W X q.num.toNat q.den) : exchangeChainTV N m k X ≤ q := by
+  refine (chain_le hm hk q.den_pos h).trans (le_of_eq ?_)
+  have e : ((q.num.toNat : ℕ) : ℤ) = q.num := Int.toNat_of_nonneg (Rat.num_nonneg.mpr hq)
+  rw [show ((q.num.toNat : ℕ) : ℚ) = (q.num : ℚ) by exact_mod_cast e, Rat.num_div_den]
+
 lemma chain_52 : exchangeChainTV 52 50 2 1 ≤ far52 1 ∧ exchangeChainTV 52 50 2 2 ≤ far52 2 ∧
-    exchangeChainTV 52 50 2 3 ≤ far52 3 := by decide +kernel
+    exchangeChainTV 52 50 2 3 ≤ far52 3 := by
+  refine ⟨?_, ?_, ?_⟩ <;> exact chain_below (W := 2 ^ 100) (by norm_num) (by norm_num)
+    (by norm_num [far52]) (by decide +kernel)
 
 lemma chain_99 : exchangeChainTV 99 50 25 2 ≤ far99 2 ∧ exchangeChainTV 99 50 25 3 ≤ far99 3 := by
-  decide +kernel
+  constructor <;> exact chain_below (W := 2 ^ 400) (by norm_num) (by norm_num)
+    (by norm_num [far99]) (by decide +kernel)
 
 lemma chain_100 : exchangeChainTV 100 50 25 2 ≤ far99 2 ∧
-    exchangeChainTV 100 50 25 3 ≤ far99 3 := by decide +kernel
+    exchangeChainTV 100 50 25 3 ≤ far99 3 := by
+  constructor <;> exact chain_below (W := 2 ^ 400) (by norm_num) (by norm_num)
+    (by norm_num [far99]) (by decide +kernel)
 
 /-- `Q` rounds `q` up, or says nothing. -/
 def Above (q Q : ℕ → ℚ) : Prop := ∀ n, 0 ≤ Q n ∧ (q n ≤ Q n ∨ Q n = 1)

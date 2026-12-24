@@ -87,7 +87,9 @@ have had no independent review.
    once its ideal chain satisfies `Mixes hs K q`. Missing: a proof of `Mixes`, for N=200
    with q 3 near 2.3e-4 (`FourPiles.lean`). A coupling by transpositions gives only
    N (1 - 1/p)^R, about 37 rounds against the 2 to 4 in use, so the Plancherel bound itself
-   has to go into Lean. After that, `slices_near` for p slices (the junction variance).
+   has to go into Lean. Lean does have a slower plan for N=200 (2060 s and 2680 s, against
+   756 s and 876 s), by nesting two-pile plans (`Halving.lean`). Nesting costs a factor of
+   5 to 8 per doubling, about 65000 s at N=500, so it is no way to the larger decks. After `Mixes`, `slices_near` for p slices (the junction variance).
 4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
    planner's `stack` and the Lean `Script` join any two piles for free. L holds either
    way. The planner's plans do not rely on it: they pay a move for every routed slice and
@@ -97,6 +99,18 @@ have had no independent review.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, 200 cards in Lean, both directions.** `two_hundred_hundredth`: 119 to 2060 s;
+  `two_hundred_thousandth`: 128 to 2680 s (moves free, `Shufflemath/HumanTime/TwoHundred.lean`).
+  `halving_shuffles` (`Halving.lean`) says that a way to shuffle both halves gives, with
+  exchanges, a way to shuffle the whole, at any depth. The planner's 756 s and 876 s stay the
+  U of the headline table and still rest on the paper proof, so **no entry of the table moved**.
+  `PackedChain.lean` keeps the law of the exchange chain in one large number, so that an
+  exchange is m + 1 products: the check of 200 cards went from 300 s to a few seconds and
+  `UpperBound.lean` from 136 s to 17 s. Tried and dropped for N=200: four piles with swaps in
+  pairs, bounded by L2 norms of two-pile chains (2316 s), and regrouped pair swaps with
+  undamped errors (2162 s); both rough estimates in floating point. Next: `Mixes` for the
+  four-pile route.
 
 - **2026-12-24, scripts with any number of piles in Lean.** Cuts and stacks only move
   positions, so a route is run once on the positions, by computation, and then acts on every
