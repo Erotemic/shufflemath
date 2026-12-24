@@ -193,6 +193,7 @@ public import Shufflemath.HumanTimeMinorization
 public import Shufflemath.HumanTimeDyadic
 public import Shufflemath.HumanTimeForcing
 public import Shufflemath.HumanTimeCutTree
+public import Shufflemath.HumanTime.AnySize
 public import Shufflemath.HumanTime.Blocks
 public import Shufflemath.HumanTime.Clean
 public import Shufflemath.HumanTime.Colours

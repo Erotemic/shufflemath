@@ -125,12 +125,22 @@ price-free lower bounds: passes and cuts that every legal script needs.
    **And N=503** with cap 47 and size-dependent prices (`FiveHundredThree.lean`), with 4 and 5 routes
    against the planner's 3 and 4.
 4. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
-   statements for all prices, and for all N and eps where possible. Prices are done for plans
-   and for the support bound; N and eps still come one deck at a time.
+   statements for all prices, and for all N and eps where possible. **L is done**: `Script.Plays.time_ge_any`
+   (`AnySize.lean`) is one formula in N, cap, eps and constant prices. U still comes one deck at a time. Wanted: a
+   plan for every N with a proved time within a constant factor of that formula.
 
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, one lower bound for every deck, in Lean** (`AnySize.lean`). For every legal script, n >= 3, 0 < eps with
+  1/n + eps < 1, and L = floor(log2(n-1)):
+  (cap-1) passes + (L+1) cuts >= (n-1)(L - 1/2 - eps(L^2+3L+8)/2)  (`gaps_ge`, there with gaps for (cap-1) passes), and
+  cap cuts >= n log2(n/cap) + n - cap - (1+n eps) log2(1+n eps)  (`cuts_ge_log`).
+  `time_ge_any` prices both, for any constant prices at which a cut and a stack cost at least the (L+1)/(cap-1) passes a cut
+  can save. At the reference prices and 1/1000 it gives 373 s at N=500 and 873 s at N=1000, where the computed bounds
+  give 421 and 961 s, so the headline table does not change. It is weak below 100 cards (14 s at N=52 against 30 s).
+  Evidence: full gate, standard axioms only. Next: a plan for every N.
 
 - **2026-12-24, three cuts beyond one hand, in Lean.** `Script.Plays.three_cuts` (`FewCuts.lean`): for every N > cap and
   eps < 1/N, every legal script has at least three cuts, whatever the prices. With at most two, some card never reaches some place

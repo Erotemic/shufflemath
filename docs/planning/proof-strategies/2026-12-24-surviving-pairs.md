@@ -41,3 +41,12 @@ The code takes the least such L for mu in steps of 1/8.
 **Limits.** Only separation counts here, so one hand gets log2 n passes instead of the true 1.5 log2 n. The missing part is the order of
 cards from different packets, and a single swap of two halves can cancel its first-order part. Also, a plan with W close to its uniform mean may have
 survivors and a matching lack of other neighbours. If that could be excluded, b_r would drop to about eps, which would add up to log2(1/eps) passes per card.
+
+## In closed form
+
+The weights l_q above add up to 2^(nu+1), and sum l_q / 2^q = nu + 2 + nu(nu+1)/4. Take m_q = 2 ceil((n-1)/2^q). Then
+(1 + 2^-q)^(n-1) <= 4^((n-1)/2^q) makes every tail at most 1/2, and nu + 1 = L = floor(log2(n-1)) gives
+
+    gaps + (L+1) cuts >= (n-1) (L - 1/2 - eps (L^2 + 3L + 8)/2)
+
+for every n >= 3, cap and eps. Lean: `Script.Plays.gaps_ge` in `Shufflemath/HumanTime/AnySize.lean`.
