@@ -1,6 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.Tables
+public import Shufflemath.HumanTime.ManySlices
 public import Shufflemath.HumanTime.UpperBound
 
 @[expose] public section
@@ -12,7 +13,7 @@ Four piles of 50 and routes by a symmetric table of 12s and 13s.  `mixes` is the
 the ideal chain: 2.3e-3 after three routes and 4.4e-5 after four.  It uses the traces of one
 round on statistics of up to 8 cards (`trace_low`), the eigenvalues these force (`low_ok`),
 and the trace of everything for the rest (`high_ok`).  `hundredth` and `thousandth` are the
-two-sided theorems.
+two-sided theorems; `behind` lets riffle errors behind a route cancel.
 -/
 
 namespace Shufflemath.HumanTime.FourPiles
@@ -49,6 +50,15 @@ theorem exists_deals : ∃ K : Deck 200, (∀ i < 200, card K i = source i) ∧
 def pile (x : Fin 200) : Fin 4 := ⟨x / 50, by omega⟩
 
 abbrev T (i j : Fin 4) : ℕ := table i j
+
+lemma cap_eq (v : Fin 4) : prefixCap 4 sizes v = 50 * v := by revert v; decide
+
+lemma pile_posn (v : Fin 4) (j : Fin (sizes v)) :
+    pile (posn (n := sizes) (N := 200) (by decide) v j) = v := by
+  apply Fin.ext
+  have lt : (j : ℕ) < 50 := j.isLt
+  simp only [pile, posn, cap_eq]
+  omega
 
 /-- Bases for the numbers that hold the polynomials. -/
 abbrev w₁ : ℕ := 2 ^ 256
@@ -231,39 +241,52 @@ theorem mixes : Mixes (n := sizes) (N := 200) (by decide) K far := by
     have := Real.sqrt_le_iff.mpr ⟨by linarith, b.trans num⟩
     linarith
   refine mixes_of_round (u := pile) _ ?_ (involution hK) fun k => ?_
-  · intro v j
-    apply Fin.ext
-    have : prefixCap 4 sizes v = 50 * v := by revert v; decide
-    have lt : (j : ℕ) < 50 := j.isLt
-    simp only [pile, posn, this]
-    omega
+  · exact pile_posn
   · match k with
     | 3 => exact .inr ⟨by norm_num, key 3 (by decide)⟩
     | 4 => exact .inr ⟨by norm_num, key 4 (by decide)⟩
     | 0 | 1 | 2 | _ + 5 => exact .inl le_rfl
 
+/-- Slices of 12 and 13 cards: the junctions have deviation at most 1/4. -/
+lemma behind : Behind (n := sizes) (N := 200) (by decide) K (slicedSum sizes (1 / 4)) := by
+  refine sliced_phase (u := pile) _ pile_posn K (by decide) (by norm_num) fun v => ?_
+  have o : origin (n := sizes) (N := 200) (by decide) K pile v =
+      fun j : Fin 50 => (⟨source (50 * v + j) / 50 % 4, Nat.mod_lt _ (by norm_num)⟩ : Fin 4) := by
+    funext j
+    apply Fin.ext
+    have at' : (posn (n := sizes) (N := 200) (by decide) v j : ℕ) = 50 * v + j :=
+      congrArg (· + (j : ℕ)) (cap_eq v)
+    have lt : (K (posn (n := sizes) (N := 200) (by decide) v j) : ℕ) < 200 := (K _).isLt
+    simp only [origin, pile]
+    rw [apply_eq hK, at'] at lt ⊢
+    omega
+  rw [o]
+  clear o
+  revert v
+  decide +kernel
+
 end
 
 /-! ### The plans -/
 
-/-- Rounded-up errors of `r` passes over 50 cards. -/
-def pass50 : ℕ → ℚ
-  | 14 => 253741 / 10 ^ 8
-  | 15 => 126872 / 10 ^ 8
-  | 16 => 63437 / 10 ^ 8
-  | 17 => 31719 / 10 ^ 8
-  | 19 => 7931 / 10 ^ 8
-  | 20 => 3966 / 10 ^ 8
-  | _ => 1
+/-- Rounded-up errors of `r` passes over 50 cards: in full, and behind a route. -/
+def pass50 : ℕ → ℚ × ℚ
+  | 11 => (2029099 / 10 ^ 8, 213702 / 10 ^ 8)
+  | 13 => (507469 / 10 ^ 8, 41968 / 10 ^ 8)
+  | 15 => (126871 / 10 ^ 8, 9776 / 10 ^ 8)
+  | 16 => (63436 / 10 ^ 8, 4829 / 10 ^ 8)
+  | 17 => (31718 / 10 ^ 8, 2400 / 10 ^ 8)
+  | _ => (1, 1)
 
-lemma pass50_ok : ∀ r ∈ [14, 15, 16, 17, 19, 20], rifflePassTV 50 r ≤ pass50 r := by
-  simp only [rifflePassTV, localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+lemma pass50_ok : ∀ r ∈ [11, 13, 15, 16, 17], Covers 50 (1 / 4) (pass50 r) r := by
+  simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
+    Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
 /-- Passes over the four piles in one phase. -/
 abbrev Phase := Fin 4 → ℕ
 
-def err (r : Phase) : ℚ × ℚ := (∑ u, pass50 (r u), ∑ u, pass50 (r u))
+def err (r : Phase) : ℚ × ℚ := (∑ u, (pass50 (r u)).1, ∑ u, (pass50 (r u)).2)
 
 /-- The script with phases `r`, `rs`. -/
 def script (r : Phase) (rs : List Phase) : Script (Fin 16) :=
@@ -272,38 +295,40 @@ def script (r : Phase) (rs : List Phase) : Script (Fin 16) :=
 lemma far_above : Above far far := fun n =>
   ⟨by unfold far; split <;> norm_num, .inl le_rfl⟩
 
-attribute [local irreducible] rifflePassTV in
+attribute [local irreducible] rifflePassTV slicedTV in
 theorem reach {r : Phase} {rs : List Phase} {ε U : ℚ} (l l' : List Phase) (split : r :: rs = l ++ l')
-    (mem : ∀ r ∈ l ++ l', ∀ u, r u ∈ [14, 15, 16, 17, 19, 20])
+    (mem : ∀ r ∈ l ++ l', ∀ u, r u ∈ [11, 13, 15, 16, 17])
     (h : (script r rs).Plays 50 200 0 0) (tv : planTV far (l.map fun r => (err r).1) (l'.map err) ≤ ε)
     (time : (script r rs).time reference 200 0 = U) :
     ∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays 50 200 0 0 ∧ as.tv 200 0 0 ≤ ε ∧
       as.time reference 200 0 = U := by
   obtain ⟨K, hK, D⟩ := exists_deals
-  refine ⟨15, _, h, (D.tv_le (by decide) (by decide) (mixes hK) l l' split h).trans
+  refine ⟨15, _, h, (D.tv_le (by decide) (by decide) (mixes hK) (behind hK) l l' split h).trans
     (Rat.cast_le.mpr (le_trans ?_ tv)), time⟩
-  refine planTV_mono (q := far) (Q := far) (e := sweepTV sizes) (e' := sweepTV sizes) (E := err)
-    far_above le_rfl l l' rfl fun r hr => ?_
+  refine planTV_mono (q := far) (Q := far) (e := sweepTV sizes) (e' := slicedSum sizes (1 / 4))
+    (E := err) far_above le_rfl l l' rfl fun r hr => ?_
   have sum : sweepTV sizes r = ∑ u, rifflePassTV 50 (r u) := (Fin.sum_univ_def _).symm
-  have a : 0 ≤ sweepTV sizes r := by
-    rw [sum]; exact Finset.sum_nonneg fun u _ => pass_nonneg (by norm_num) _
-  have b : sweepTV sizes r ≤ ∑ u, pass50 (r u) := by
-    rw [sum]; exact Finset.sum_le_sum fun u _ => pass50_ok _ (mem r hr u)
-  exact ⟨⟨a, b⟩, a, b⟩
+  have sum' : slicedSum sizes (1 / 4) r = ∑ u, slicedTV 50 (1 / 4) (r u) := (Fin.sum_univ_def _).symm
+  have ok := fun u => pass50_ok _ (mem r hr u)
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+  · rw [sum]; exact Finset.sum_nonneg fun u _ => pass_nonneg (by norm_num) _
+  · rw [sum]; exact Finset.sum_le_sum fun u _ => (ok u).1
+  · rw [sum']; exact Finset.sum_nonneg fun u _ => sliced_nonneg _ (by norm_num) _
+  · rw [sum']; exact Finset.sum_le_sum fun u _ => (ok u).2
 
 /-- Three routes. -/
-theorem hundredth : Between 200 (1 / 100) 119 948 :=
-  ⟨reach (r := ![16, 16, 17, 17]) (rs := [![16, 16, 17, 17], ![16, 16, 17, 17], ![16, 16, 17, 17]])
-    [] [![16, 16, 17, 17], ![16, 16, 17, 17], ![16, 16, 17, 17], ![16, 16, 17, 17]] rfl (by decide)
+theorem hundredth : Between 200 (1 / 100) 119 816 :=
+  ⟨reach (r := ![16, 16, 16, 16]) (rs := [![13, 13, 13, 13], ![13, 13, 13, 13], ![13, 13, 13, 13]])
+    [] [![16, 16, 16, 16], ![13, 13, 13, 13], ![13, 13, 13, 13], ![13, 13, 13, 13]] rfl (by decide)
     ⟨by decide +kernel, by decide +kernel⟩ (by decide +kernel) (by decide +kernel),
     fun _ _ _ _ _ _ h hε => time_ge_200' h hε⟩
 
 /-- Four routes. -/
-theorem thousandth : Between 200 (1 / 1000) 128 1248 :=
-  ⟨reach (r := ![14, 14, 14, 14])
-    (rs := [![19, 19, 20, 20], ![19, 19, 20, 20], ![19, 20, 20, 20], ![14, 14, 14, 15]])
-    [![14, 14, 14, 14]]
-    [![19, 19, 20, 20], ![19, 19, 20, 20], ![19, 20, 20, 20], ![14, 14, 14, 15]] rfl (by decide)
+theorem thousandth : Between 200 (1 / 1000) 128 1110 :=
+  ⟨reach (r := ![17, 17, 17, 17])
+    (rs := [![15, 16, 16, 16], ![15, 16, 16, 16], ![16, 16, 16, 16], ![11, 11, 11, 11]])
+    [![17, 17, 17, 17]]
+    [![15, 16, 16, 16], ![15, 16, 16, 16], ![16, 16, 16, 16], ![11, 11, 11, 11]] rfl (by decide)
     ⟨by decide +kernel, by decide +kernel⟩ (by decide +kernel) (by decide +kernel),
     fun _ _ _ _ _ _ h hε => time_ge_200 h hε⟩
 

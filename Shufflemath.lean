@@ -201,6 +201,7 @@ public import Shufflemath.HumanTime.Modes
 public import Shufflemath.HumanTime.Words
 public import Shufflemath.HumanTime.Colours
 public import Shufflemath.HumanTime.Rounds
+public import Shufflemath.HumanTime.ManySlices
 public import Shufflemath.HumanTime.Tables
 public import Shufflemath.IntegerMassTV
 public import Shufflemath.FiniteDeck.UniformComponent

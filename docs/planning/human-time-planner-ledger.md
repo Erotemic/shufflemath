@@ -82,11 +82,13 @@ have had no independent review.
 3. **Lean for U.** For N <= 100, one ideal round before an error is used in full. Still missing:
    full cancellation behind two ideal rounds, and the chi^2 sum over piles. The first needs
    equal slices, so of these decks it applies to N=100 only; by a rough estimate it saves
-   one pass per pile in late phases, 6 s at 1/100. **N=200 is done** (`FourPiles.lean`:
-   948 s and 1248 s with free moves), with every phase riffled to full accuracy. Next there:
-   `slices_near` for p slices (the junction variance), which should save about 3 to 4 passes
-   per pile in each phase after the first (rough estimate). Then N=500 and N=1000: `Mixes` for
-   them needs a stronger bound at the highest degrees (see the elementary-mixing note).
+   one pass per pile in late phases, 6 s at 1/100. **N=200 has a direct
+   plan** (`FourPiles.lean`: 816 s and 1110 s with free moves, against 708 s for the planner's
+   plan at 1/100 on the same terms). What is left there: a distance bound for the ideal chain
+   after 2 routes, which would damp the errors two routes from an end, and a sharper one after 3
+   (2.3e-3 in Lean, 2.3e-4 in the paper certificate). Both need degrees 2 to 4 more exactly.
+   Then N=500 and N=1000: `Mixes` for them needs a stronger bound at the highest degrees (see
+   the elementary-mixing note). `sliced_phase` (`ManySlices.lean`) already covers any piles.
 4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
    planner's `stack` and the Lean `Script` join any two piles for free. L holds either
    way. The planner's plans do not rely on it: they pay a move for every routed slice and
@@ -97,6 +99,19 @@ have had no independent review.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, the gate now builds the whole library.** `dev/verify_next_phase.sh` built a fixed list of
+  modules without `Shufflemath/HumanTime/`, so earlier gate passes say nothing about those
+  proofs; they were only built one by one. It now builds the aggregator `Shufflemath`, which
+  passes.
+
+- **2026-12-24, riffle errors cancel behind a route between any number of piles, in Lean; 200
+  cards at 816 s and 1110 s.** `ManySlices.lean`: behind an ideal phase and a route, a pile is
+  made of slices of uniform order, and the first-order riffle error counts only by its deviation at
+  the junctions (`sliced_phase`). `sum_var` gives the variance of any weighted sum of signs of
+  pairs in closed form. For slices of 12 and 13 cards the deviation is below 1/4, so 13 passes
+  do what 16 did. `FourPiles.hundredth`: 119 to 816 s (was 948); `FourPiles.thousandth`: 128 to
+  1110 s (was 1248), moves free. The headline table is unchanged. Next: a sharper `mixes`.
 
 - **2026-12-24, the mixing rate of a four-pile route in Lean; 200 cards at 948 s and 1248 s.**
   `FourPiles.hundredth`: 119 to 948 s; `FourPiles.thousandth`: 128 to 1248 s (moves free; before
