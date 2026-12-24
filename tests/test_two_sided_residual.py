@@ -2,9 +2,9 @@
 import sys
 import unittest
 from fractions import Fraction as F
-from itertools import permutations, product
+from itertools import combinations, permutations, product
 from operator import mul
-from math import comb, factorial, inf
+from math import comb, factorial, inf, lgamma, log
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -310,6 +310,32 @@ class TwoSided(unittest.TestCase):
                         for q, w in law.items():
                             m[at[h]][at[tuple(h[y] for y in q)]] += float(w)
                     self.assertLessEqual(operator_norm(m), float(operator_error(s, r)))
+
+    def test_smallest_dimensions(self):
+        """For 9 to 50 cards only the trivial and the one-card representation, and their
+        conjugates, have dimension below s (s-3) / 2: hook lengths of every partition."""
+        logs = [lgamma(k + 1) for k in range(101)]
+        gaps = [0.0] + [log(k) for k in range(1, 101)]
+
+        def partitions(n, most):
+            if n == 0:
+                yield ()
+            for a in range(min(n, most), 0, -1):
+                for rest in partitions(n - a, a):
+                    yield (a, *rest)
+
+        for s in (*range(9, 31), 42, 45, 46, 47, 50):
+            small = []
+            for shape in partitions(s, s):
+                k = len(shape)
+                if shape[0] < k:        # the conjugate has the same dimension
+                    continue
+                hooks = [x + k - 1 - i for i, x in enumerate(shape)]
+                size = (logs[s] - sum(logs[h] for h in hooks)
+                        + sum(gaps[a - b] for a, b in combinations(hooks, 2)))
+                if size < log(s * (s - 3) / 2) - 1e-6:
+                    small.append(shape)
+            self.assertEqual(small, [(s,), (s - 1, 1)])
 
     def test_operator_error_on_two_cards(self):
         """10 cards: the two-card chain sees every representation of degree <= 2."""

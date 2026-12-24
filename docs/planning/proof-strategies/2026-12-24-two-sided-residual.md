@@ -117,15 +117,23 @@ a density is at most its L2 norm, so for a term with errors in S
   its one-pass matrix. The sign and the sign times degree 1: exchange the coin letters of two
   neighbours. If the letters differ, the sign flips and the followed card stays, so only words with equal
   letters in every couple count, and each entry is at most a^(-(s-3)/2). All other irreducibles have
-  dimension >= s(s-3)/2 (Rasala 1977), and d_mu ||.||_HS^2 adds up to chi^2.
+  dimension >= s(s-3)/2 (Rasala 1977; also checked here for 9 to 50 cards by the hook lengths of every
+  partition, `test_smallest_dimensions`; a profile with a larger cap relies on the citation), and d_mu ||.||_HS^2 adds up to chi^2.
 
 The L1 bound of a phase grows like sqrt(p) s^(3/2) / a, this one is about 3/a for s = 50 whatever p is. Each
 term takes the smaller one. Tests: the operator on all of S_3, S_4, S_5, the two-card chain of 10 cards, and
 each of the 15 terms of a four-phase plan on all 8! decks.
 
 **What limits it now.** An error in the middle uses up both adjacent routes and so breaks split pairs;
-the middle phases still rest on section 2. Expanding N_j over the set of piles in error, and
-charging the trace only for those piles, should keep most of the pair.
+the middle phases still rest on section 2.
+
+**Tried and dropped: L2 alone, with errors expanded over the piles they touch.** Write N_j as a sum over the
+set W of piles in error; the routes beside it then only lose the piles of W, and their traces are
+computable. It does not help. The norm of such a partial route is close to 1 in every low degree (one card in a
+pile of W still shows which slice it came from), so it contracts nothing, and the other routes must pay
+for all degrees. Prototype, 10 piles of 50, FFF, 10 passes everywhere: the single error in phase 1 alone gives
+1.9e7, from degree 45; errors in all phases give 1e57. More routes do not cure it. Any improvement for
+the middle has to use that the error touches few *cards*, not only few piles.
 
 ## 4. A resting pile
 

@@ -131,14 +131,24 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, two negative results; no bound moves.** (1) Expanding the error of a middle phase over the piles
+  it touches does not work in L2 alone: a route that is ideal except at one pile has norm near 1
+  (end of section 3b, `proof-strategies/2026-12-24-two-sided-residual.md`). (2) Sharpening the neighbour bound
+  on L is worth little at large N. With cuts charged, even its best conceivable form (final chance 1/n per
+  gap, no loss from eps) needs 172 passes at N=1000 against 171 from support, and 80 against 76 at N=500.
+  It could matter at 1/100 for small decks: 13 passes against 11 at N=100 (6 s of 45), 29 against 25 at N=200
+  (12 s of 119). That needs a bound on the *number* of surviving neighbour pairs, whose positions are
+  dependent. (3) The dimension bound behind `operator_error` is now checked by computation for piles of 9 to
+  50 cards, so no headline row rests on the citation. Next: the small-deck lower bound of (2), or the split
+  pairs in Lean.
+
 - **2026-12-24, riffle errors measured by operator norm.** An error between ideal stretches counts with its
   operator norm on L2, that of a single pile (3/2^r for 50 cards), instead of its L1 norm (section 3b of
   `proof-strategies/2026-12-24-two-sided-residual.md`). 13 of the 14 headline rows from N=52 on
   improve, by 1 to 10%: N=99 at 1/1000 from 334 to 301 s, N=503 from 5254 to 5026 s and from 6913 to
   6429 s, N=1000 from 7405 to 7201 s and from 8272 to 7834 s. L unchanged. Evidence: paper proof, the
   operator on S_3 to S_5, each error term on all 8! decks, full gate. Not in Lean, not
-  independently reviewed. Next: expand each error over the piles it touches, since an
-  error in the middle now wastes both routes beside it.
+  independently reviewed. An error in the middle still wastes both routes beside it; see the entry above.
 
 - **2026-12-24, riffle errors also cancel across split deals.** The first-order error of a phase is
   antisymmetric under exchanging two pile places. A route either does not see the exchange, and then
