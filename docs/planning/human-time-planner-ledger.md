@@ -1,7 +1,7 @@
 # Ledger: human-time-optimal shuffle planner
 
 > **Project status: NOT COMPLETE.** Definition of done: [`docs/GOAL.md`](../GOAL.md).
-> Every headline row below is `BOUNDED`; only N <= 4 is `OPTIMAL`.
+> `OPTIMAL` so far: N <= 6 at 1/100 and 1/1000, and N=7 at 1/100. Every row below from N=52 on is `BOUNDED`.
 > Older entries: [`human-time-planner-ledger-history.md`](human-time-planner-ledger-history.md).
 
 ## Headline intervals (ideal model, seconds)
@@ -13,8 +13,8 @@ repeat these numbers elsewhere.
 <!-- headline-table -->
 | Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
 |---|---|---|---|---|---|---|
-| N=6, 1/100 | 9 | 24 | 2.7x | BOUNDED | exact single-pile pass count: 8 passes, exact TV | adjacency: 0 cuts, 13 pass gaps |
-| N=6, 1/1000 | 9 | 33 | 3.7x | BOUNDED | exact single-pile pass count: 11 passes, exact TV | adjacency: 0 cuts, 13 pass gaps |
+| N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
+| N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
 | N=52, 1/100 | 22 | 113 | 5.1x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 12, 10] | adjacency: 1 cuts, 248 pass gaps |
 | N=52, 1/1000 | 22 | 154 | 7.0x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[10, 13, 13, 9] | adjacency: 1 cuts, 275 pass gaps |
 | N=99, 1/100 | 45 | 226 | 5.0x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 24, 22] | support knapsack + 3 cuts/stacks |
@@ -130,6 +130,18 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, N=5, 6 and 7 closed: gap 0.** `small_decks.c` searches every legal script below the incumbent. Renaming
+  the cards changes neither TV nor any future, so laws are searched up to renaming; that cut N=5 at 1/100 from
+  97 million nodes to 37 thousand. Reference prices: N=5 is 21 s and 33 s (1/100, 1/1000), **N=6 is 24 s and
+  33 s**, N=7 is 24 s at 1/100. In each case plain whole-deck riffling is optimal, and one pass fewer
+  leaves about twice the TV (N=6: 0.0156 and 0.0019). L for N=6 rises from 9 to 24 and 33. Evidence: exact integer
+  masses; agreement with the Python oracle on six price tables where cuts pay; two hash seeds for N=6;
+  full gate. Exclusions are exact up to a 54-bit hash collision. Not in Lean.
+  **Conjecture:** at constant prices with a cut plus a stack dearer than a pass, plain riffling is optimal for
+  every N that fits in one hand. Reason to expect it: a rearrangement between riffle blocks multiplies the
+  leading error by a constant, no better than one pass for a few cuts. A proof would close all N <= 50 at once,
+  where the gap is now about 2.2x to 2.5x at 1/100. Next: that proof.
 
 - **2026-12-24, two negative results; no bound moves.** (1) Expanding the error of a middle phase over the piles
   it touches does not work in L2 alone: a route that is ideal except at one pile has norm near 1

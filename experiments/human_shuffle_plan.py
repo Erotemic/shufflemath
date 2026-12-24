@@ -45,7 +45,9 @@ def main(argv=None) -> int:
                     help="max GSR passes per pile per route in family search")
     ap.add_argument("--p-max", type=int, default=None,
                     help="cap on the pile-count search (default: adaptive)")
-    ap.add_argument("--exact-max-n", type=int, default=5)
+    ap.add_argument("--exact-max-n", type=int, default=5,
+                    help="search every script up to this deck size (at most 7; 6 takes "
+                         "seconds at 1/100 and minutes at 1/1000)")
     ap.add_argument("--all-pairs", action="store_true",
                     help="certify the routing family with the chain-free "
                          "(1-q)^t bound (empirical/DP support at calibration "

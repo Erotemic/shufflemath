@@ -26,9 +26,11 @@ INSTANCES += [(503, eps, "size_dependent_example") for eps in (100, 1000)]
 def row(instance):
     n, inv_eps, name = instance
     prof = load_profile(str(ROOT / f"examples/profiles/{name}.json"))
-    r = plan(prof, n, F(1, inv_eps))
+    r = plan(prof, n, F(1, inv_eps), exact_max_n=6)
     low, up = r.lower_bound_seconds, r.incumbent_seconds
     how = next((x for x in r.notes if "certificate" in x or "exact" in x), "")
+    if r.status == "OPTIMAL":
+        how = f"{len(r.actions)} actions: " + ", ".join(sorted({a.kind for a in r.actions}))
     how = (how.split("; paper proof")[0].split("; chain")[0]
            .replace("two-sided residual certificate", "two-sided")
            .replace("whole-deck forward-GSR passes; EXACT TV certificate "

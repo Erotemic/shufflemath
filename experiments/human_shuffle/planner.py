@@ -27,6 +27,7 @@ from typing import List, Optional, Tuple
 from . import bounds as B
 from . import routing as RT
 from .actions import Action, PlanExecution, PlanError, interpret
+from . import small_decks
 from .oracle import (
     exclusion_certificate, exact_min_time, exact_single_pile_min_passes,
 )
@@ -197,6 +198,25 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
         # is the global optimum.  (Without it the search is unbounded.)
         pc = _single_pile_pass_candidate(profile, n, eps)
         limit = pc[0] if pc is not None else None
+        fast = small_decks.search(profile, n, eps, limit) if pc is not None else None
+        if fast is not None:
+            cost, path, actual, _ = fast
+            if cost is None:
+                cost, actual, actions, _ = pc
+            else:
+                actions = _oracle_path_to_actions(path, n)
+            return PlannerResult(
+                status="OPTIMAL", model=model, n=n, eps=eps,
+                profile_name=profile.name, provenance=profile.provenance,
+                incumbent_seconds=cost, incumbent_seconds_float=float(cost),
+                tv_upper=actual, actions=actions,
+                lower_bound_seconds=cost, lower_bound_source="exhaustive search",
+                excluded=True, exact_oracle=True,
+                notes=(f"every legal script below {float(limit):g}s was searched "
+                       f"({fast.nodes} nodes, small_decks.c); "
+                       + ("none reaches eps: the least TV met is "
+                          f"{float(fast.tv):.6g}" if fast.cost is None else
+                          "this is the cheapest that reaches eps"),))
         witness = exact_min_time(profile, n, eps, allow_swap=allow_swap,
                                  limit=limit)
         lb, lb_src = _knapsack_lower(profile, n, eps)
