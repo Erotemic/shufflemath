@@ -1,0 +1,88 @@
+# Two-sided residual: errors are damped from both sides, and mostly cancel
+
+**Author:** Claude Opus 5.6, 2026-12-24. **Status:** paper proof, exact Python
+(`experiments/human_shuffle/two_sided.py`), brute-force checks
+(`tests/test_two_sided_residual.py`). Not in Lean, not independently reviewed.
+Replaces the flat residual and the 2026-12-23 damped residual.
+
+## Setting
+
+A_0 T A_1 T ... T A_R acts on laws from the left to the right. A_j riffles pile
+i r_ij times, T is a fixed route with cell sizes m_ij. Let e make every pile
+uniform and A_j = e + N_j. Then e and T preserve the uniform law U, each row of
+N_j sums to 0, and U N_j = 0. ||.|| below is half the L1 norm, maximised over
+starting decks for kernels. c_k bounds the TV of e(Te)^k; c_0 = 1.
+
+Expanding the product over the set S of phases that contribute N_j:
+
+    A_0 T ... T A_R - e(Te)^R = sum over nonempty S of (product with N_j, j in S).
+
+## 1. Contraction from both sides
+
+Let g ideal phases separate an error from its neighbour or from an end of the
+plan, and put gamma_0 = 1, gamma_g = min(1, 2 c_{g-1}).
+
+- *After an error.* A zero-mass signed measure v satisfies
+  ||v T(eT)^g|| <= gamma_g ||v||: any two starts of e(Te)^{g-1} end within
+  2c_{g-1}.
+- *Before the first error.* With mu the law after g ideal phases,
+  mu N_j = (mu - U) N_j, and ||mu - U|| <= c_{g-1}. So
+  ||mu N_j ...|| <= 2 c_{g-1} ||N_j ...||.
+
+A term with S = {j_1 < ... < j_m} and gaps g_0, ..., g_m is therefore at most
+2^{m-1} prod gamma_{g_i} prod ||N_{j_i}||. All 2^{R+1} - 1 terms are summed by a
+short transfer recursion.
+
+## 2. The leading error mostly cancels
+
+The a-shuffle likelihood ratio (a = 2^r) is prod_{i<s} (1 + (s-1-d-i)/a), d the
+number of descents. Its part of first order in 1/a is exactly
+
+    x = (s/a) ((s-1)/2 - d) = (s/2a) sum_i sign(pos(i+1) - pos(i)).
+
+So x is a sum of signs of *pairs of cards that were adjacent in the pile*.
+
+**One ideal phase before.** Then the pile is made of slices m_1, ..., m_p, each
+uniformly ordered given its contents. Pairs inside a slice average to 0. Only the
+p-1 junctions survive, as the average sign of (a,b) over a in slice j, b in
+slice j+1. In a uniform order these averages have variance
+(m_j + m_{j+1} + 1)/(3 m_j m_{j+1}) and neighbouring covariance -1/(3 m_{j+1}),
+so the total variance is
+
+    V = (1/3) ( 1/m_1 + 1/m_p + sum_j 1/(m_j m_{j+1}) ).
+
+Different piles are independent given the contents, so the first-order part has
+norm at most (1/2) sqrt( sum_i (s_i/2a_i)^2 V_i ). For s = 50 in ten slices of 5,
+sqrt(V) = 0.50, against sqrt(51/3) = 4.1 without the ideal phase.
+
+**Two ideal phases on one side, equal piles, constant table.** Then the
+first-order part vanishes. *After:* T sends the pair (a,b) to piles (x,y) with
+weight antisymmetric in x,y, and all other cards symmetric in x,y. The next route
+treats x and y alike, so the two signs cancel. *Before:* the slices at a junction
+come from two piles u, u+1 whose contents are exchangeable, so P(a then b) =
+P(b then a).
+
+What remains is N_j minus its first-order part, computed exactly in L2.
+
+## 3. Piles are independent, so errors add in chi^2
+
+||N_j|| <= (1/2) sqrt( prod_i (1 + chi2_i) - 1 ): the square root of a sum, not a
+sum. The remainder after removing first-order parts x_i is, exactly,
+prod(1+chi2_i) - 1 - 2 sum E[L_i x_i] + sum E[x_i^2].
+
+## Result
+
+| Instance | before | now |
+|---|---|---|
+| N=500, 1/1000 | 4672 | **3688** |
+| N=500, 1/100 | 3435 | **2814** |
+| N=99, 1/1000 | 445 | **346** |
+| N=52, 1/1000 | 418 | **283** |
+
+Brute force on six small tables (equal and unequal piles) finds no violation.
+
+## Lean shape
+
+Sections 1 and 3 are statements about arbitrary finite kernels: a list of pairs
+(real, ideal), a contraction coefficient for the ideal suffix, and U-invariance.
+Section 2 needs only the a-shuffle likelihood already in the library.

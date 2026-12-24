@@ -1,0 +1,166 @@
+"""Checks of the two-sided residual certificate against brute force."""
+import sys
+import unittest
+from fractions import Fraction as F
+from itertools import permutations
+from math import comb, factorial
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT)]
+
+from experiments.human_shuffle.actions import interpret  # noqa: E402
+from experiments.human_shuffle.plancherel import d  # noqa: E402
+from experiments.human_shuffle.profile import load_profile  # noqa: E402
+from experiments.human_shuffle.two_sided import (  # noqa: E402
+    junction_variance, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
+
+TABLE = ((2, 2), (2, 2))
+
+
+class Deck8:
+    """Two piles of 4, constant 2x2 table of 2s, full law on 8! decks."""
+    S = 4
+    ROUTE = (0, 1, 4, 5, 2, 3, 6, 7)
+
+    def __init__(self):
+        self.patterns = []
+        for q in permutations(range(self.S)):
+            inv = sorted(range(self.S), key=lambda i: q[i])
+            self.patterns.append(
+                (q, sum(inv[i] > inv[i + 1] for i in range(self.S - 1))))
+
+    def pile(self, law, lo, weight):
+        out = {}
+        for q, desc in self.patterns:
+            w = weight(desc) / factorial(self.S)
+            if w:
+                for deck, pr in law.items():
+                    new = (deck[:lo] + tuple(deck[lo + y] for y in q)
+                           + deck[lo + self.S:])
+                    out[new] = out.get(new, 0) + w * pr
+        return {k: v for k, v in out.items() if abs(v) > 1e-15}
+
+    def phase(self, law, left, right):
+        return self.pile(self.pile(law, 0, left), self.S, right)
+
+    def route(self, law):
+        return {tuple(e[y] for y in self.ROUTE): v for e, v in law.items()}
+
+    def riffle(self, r):
+        a, s = 2 ** r, self.S
+        return lambda k: comb(a + s - 1 - k, s) * factorial(s) / a ** s
+
+
+def ideal(_):
+    return 1.0
+
+
+def first(desc):
+    return (Deck8.S - 1) / 2 - desc
+
+
+def half_norm(law):
+    return sum(map(abs, law.values())) / 2
+
+
+class TwoSided(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.deck = Deck8()
+        cls.start = {tuple(range(8)): 1.0}
+
+    def test_first_order_part_is_linear_in_descents(self):
+        for s in range(2, 8):
+            for r in range(1, 6):
+                chi2, lx, xx = pile_moments(s, r)
+                rest = chi2 - 2 * lx + xx
+                self.assertGreaterEqual(rest, 0)
+                # the remainder is second order: it falls by about 16 per pass
+                nxt = pile_moments(s, r + 1)
+                self.assertLessEqual(nxt[0] - 2 * nxt[1] + nxt[2], rest / 8)
+
+    def test_first_order_error_cancels_across_two_ideal_phases(self):
+        k = self.deck
+        after = k.phase(self.start, first, ideal)
+        one = k.phase(k.route(after), ideal, ideal)
+        two = k.phase(k.route(one), ideal, ideal)
+        self.assertGreater(half_norm(one), 0.1)
+        self.assertLess(half_norm(two), 1e-9)
+        head = k.phase(self.start, ideal, ideal)
+        head = k.route(k.phase(k.route(head), ideal, ideal))
+        self.assertLess(half_norm(k.phase(head, first, ideal)), 1e-9)
+
+    def test_bound_dominates_exact_tv(self):
+        k, uni = self.deck, 1 / factorial(8)
+
+        def tv(schedule):
+            law = self.start
+            for j, (a, b) in enumerate(schedule):
+                law = k.phase(k.route(law) if j else law, a, b)
+            return (sum(abs(v - uni) for v in law.values())
+                    + (factorial(8) - len(law)) * uni) / 2
+
+        chain = [F(1)] + [F(tv([(ideal, ideal)] * (R + 1))) + F(1, 10 ** 9)
+                          for R in (1, 2, 3)]
+        for rs in ((3, 3), (4, 3, 4), (3, 5, 3), (5, 5, 5, 5), (6, 4, 4, 6)):
+            errs = [phase_errors((4, 4), (r, r), TABLE) for r in rs]
+            bound = two_sided_bound(chain[:len(rs)], errs, True)
+            exact = tv([(k.riffle(r), k.riffle(r)) for r in rs])
+            self.assertLessEqual(exact, float(bound) + 1e-9)
+
+    def test_one_ideal_phase_shrinks_the_error(self):
+        k = self.deck
+        law = k.route(k.phase(self.start, ideal, ideal))
+        for r in (3, 5):
+            real, exact = k.phase(law, *[k.riffle(r)] * 2), k.phase(law, ideal, ideal)
+            err = half_norm({e: real.get(e, 0) - exact.get(e, 0)
+                             for e in real.keys() | exact.keys()})
+            big, head, _ = phase_errors((4, 4), (r, r), TABLE)
+            self.assertLessEqual(err, float(head))
+            self.assertLess(head, big)
+
+    def test_junction_variance(self):
+        for m in ((1, 2, 1), (2, 2), (1, 1, 1, 1), (3, 1, 2)):
+            slices = [j for j, x in enumerate(m) for _ in range(x)]
+            total = F(0)
+            for pos in permutations(range(len(slices))):
+                x = sum(F(1 if pos[a] < pos[b] else -1, m[i] * m[i + 1])
+                        for a, i in enumerate(slices)
+                        for b, j in enumerate(slices) if j == i + 1)
+                total += x * x
+            self.assertEqual(total / factorial(len(slices)), junction_variance(m))
+
+    def test_transfer_recursion_equals_the_subset_sum(self):
+        chain = [F(1), F(2, 5), F(1, 7), F(1, 30), F(1, 200)]
+        errs = [(F(1, 9 + j), F(1, 20 + j), F(1, 90 + 7 * j)) for j in range(5)]
+        gamma = [F(1)] + [min(F(1), 2 * c) for c in chain]
+        for cancels in (False, True):
+            total = chain[4]
+            for mask in range(1, 32):
+                idx = [j for j in range(5) if mask >> j & 1]
+                gaps = ([idx[0]] + [b - a - 1 for a, b in zip(idx, idx[1:])]
+                        + [4 - idx[-1]])
+                term = F(2) ** (len(idx) - 1)
+                for g in gaps:
+                    term *= gamma[g]
+                for pos, j in enumerate(idx):
+                    both = cancels and max(gaps[pos], gaps[pos + 1]) >= 2
+                    term *= errs[j][2 if both else gaps[pos] >= 1]
+                total += term
+            self.assertEqual(two_sided_bound(chain, errs, cancels), total)
+
+    def test_headline_plans(self):
+        prof = load_profile(
+            str(ROOT / "examples/profiles/reference_constant_time.json"))
+        for n, eps, most in ((52, F(1, 1000), 283), (99, F(1, 100), 265),
+                             (200, F(1, 1000), 915), (500, F(1, 100), 2814)):
+            sec, tv, acts, _ = plan_two_sided(prof, n, eps, R_max=3)
+            self.assertLessEqual(sec, most)
+            self.assertLessEqual(tv, eps)
+            self.assertEqual(
+                interpret(prof, acts, n, model="ideal").total_seconds, sec)
+
+
+if __name__ == "__main__":
+    unittest.main()

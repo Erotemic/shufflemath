@@ -1,19 +1,16 @@
-"""Validation of dev/human_shuffle_planner/plancherel_routing_bound.py.
+"""Validation of experiments/human_shuffle/plancherel.py.
 
 Every quantity is compared with an independent brute-force enumeration.
 """
-import importlib.util
+import sys
 import unittest
 from fractions import Fraction as F
 from itertools import combinations, product
 from math import comb, factorial
 from pathlib import Path
 
-_P = (Path(__file__).resolve().parents[1]
-      / "dev/human_shuffle_planner/plancherel_routing_bound.py")
-_spec = importlib.util.spec_from_file_location("plancherel_routing_bound", _P)
-prb = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(prb)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from experiments.human_shuffle import plancherel as prb  # noqa: E402
 
 
 def ff(a, b):
@@ -193,55 +190,6 @@ class TestPlancherelRoutingBound(unittest.TestCase):
         # and the R=6 split (top = 799) still clears the k=201 wall
         lo6 = prb.min_dim_lower_hook(n, p, 799)
         self.assertGreater(lo6, F(2) ** 700)
-
-
-class TestMixedPasses(unittest.TestCase):
-    """_mixed_passes: exact-DP min-total per-pile pass vector (guide §5.2,
-    addendum 18).  Greedy water-filling is invalid because d(s, r) is not
-    convex in r (flat at 1.0 below the mixing threshold, then steep decay),
-    so these tests pin minimality by brute force, not by construction."""
-
-    def test_n500_mixed_vector_minimal_and_feasible(self):
-        # The winning N=500 eps=1/1000 p=10 R=4 budget: (eps - chain)/5 with
-        # chain = sqrt(chi2(4))/2 ~ 2.0099e-5.
-        rb = prb.RoutingBound((50,) * 10)
-        chain = prb.sqrt_up(rb.chi2(4)) / 2
-        budget = (F(1, 1000) - chain) / 5
-        mv = prb._mixed_passes((50,) * 10, float(budget), 26)
-        self.assertIsNotNone(mv)
-        self.assertEqual(len(mv), 10)
-        self.assertEqual(sum(mv), 211)      # 9 piles at 21 + one at 22
-        # exact-rational feasibility of the returned vector
-        self.assertLessEqual(sum(prb.d(50, r) for r in mv), budget)
-        # the uniform baselines bracket it: 21 infeasible, 22 feasible but
-        # 9 actions/route more expensive (5176 s -> 5041 s at R+1 = 5 blocks)
-        self.assertGreater(sum(prb.d(50, 21) for _ in range(10)), budget)
-        self.assertLess(sum(prb.d(50, 22) for _ in range(10)), budget)
-
-    def test_infeasible_budgets_return_none(self):
-        self.assertIsNone(prb._mixed_passes((50,) * 10, 1e-9, 26))
-        # r_max = 1: every pile stuck at d(50, 1) = 1, total residual 10
-        self.assertIsNone(prb._mixed_passes((50,) * 10, 1e-6, 1))
-
-    def test_heterogeneous_sizes_brute_force_minimal(self):
-        sizes = (50, 49)
-        budget = 4e-4
-        mv = prb._mixed_passes(sizes, budget, 26)
-        self.assertIsNotNone(mv)
-        self.assertEqual(len(mv), 2)
-        self.assertLessEqual(sum(prb.d(s, r) for s, r in zip(sizes, mv)),
-                             F(budget))
-        # no vector with a smaller total is feasible (exhaustive check)
-        for t in range(2, sum(mv)):
-            feasible = any(
-                sum(prb.d(s, r) for s, r in zip(sizes, v)) <= F(budget)
-                for v in product(range(1, 27), repeat=2) if sum(v) == t)
-            self.assertFalse(feasible,
-                             f"total {t} was feasible; DP missed it")
-
-    def test_fmt_r(self):
-        self.assertEqual(prb._fmt_r((21, 21, 21)), "21")
-        self.assertEqual(prb._fmt_r((21, 22, 21)), "21-22 mixed")
 
 
 if __name__ == "__main__":
