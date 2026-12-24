@@ -133,6 +133,14 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, a fastest plan exists, in Lean** (`Exists.lean`). `exists_plan`: for every N, every eps > 0 and every hand
+  of at least two cards, two slots are enough to get within eps of uniform. (Riffle the top two cards, move the top card
+  to the bottom, repeat.) `exists_fastest`: for any profile whose cuts, stacks and passes all cost at least some delta > 0, any
+  fixed table of at least two slots and any starting slot, the least time is attained. So the question in `docs/GOAL.md` has an
+  answer for every such deck and profile, and a search over all scripts by length ends: none longer than (time of a known
+  plan) / delta can win. That search is hopeless in practice beyond the smallest decks, so no interval moves. With free
+  cuts or passes, attainment is not claimed. Evidence: full gate, standard axioms only. Next: a fast plan for every N.
+
 - **2026-12-24, one lower bound for every deck, in Lean** (`AnySize.lean`). For every legal script, n >= 3, 0 < eps with
   1/n + eps < 1, and L = floor(log2(n-1)):
   (cap-1) passes + (L+1) cuts >= (n-1)(L - 1/2 - eps(L^2+3L+8)/2)  (`gaps_ge`, there with gaps for (cap-1) passes), and
