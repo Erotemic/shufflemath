@@ -1,37 +1,39 @@
 #!/usr/bin/env python3
-"""Numbers for the mixing rate of N cards in p piles of 50 (`Rates` in
-Shufflemath/HumanTime/EvenPiles.lean), printed as Lean definitions.
+"""Numbers for the mixing rate of a deck dealt by a symmetric table (`Rates` in
+Shufflemath/HumanTime/PilePlans.lean), printed as Lean definitions.
 
-    python3 dev/human_shuffle_planner/even_piles_numbers.py 1000 2x10 3x10 --routes 6 7
+    python3 dev/human_shuffle_planner/pile_numbers.py 20:10x2+10x3 --routes 6 7
+    python3 dev/human_shuffle_planner/pile_numbers.py 8:9x4+2x5 3:10x4+1x5 --routes 3 4
 
-The row 2x10 3x10 says that a pile sends 2 cards to each of 10 piles and 3 to each of 10
-others.  Nothing here is trusted: Lean checks every number.
+8:9x4+2x5 stands for 8 piles that send 4 cards to 9 piles and 5 to 2 piles, 46 cards each.
+Nothing here is trusted: Lean checks every number.
 """
 import argparse
 from fractions import Fraction as F
-from math import comb, factorial, isqrt, log, log2, log10
-
-S = 50
+from math import comb, factorial, isqrt, log, log10, prod
 
 
 def times(a, b):
-    out = [0] * min(S + 1, len(a) + len(b) - 1)
+    out = [0] * (len(a) + len(b) - 1)
     for i, x in enumerate(a):
-        for j, y in enumerate(b[:len(out) - i]):
+        for j, y in enumerate(b):
             out[i + j] += x * y
     return out
 
 
-def traces(n, p, row, sizes):
-    """Exact trace of a round on J cards, less 1."""
-    poly = [1]
-    for t in row:
-        poly = times(poly, [comb(t, k) ** 2 * factorial(k) for k in range(t + 1)])
-    pile = [c * factorial(S - k) ** 2 for k, c in enumerate(poly)]
-    w = (sum(pile) ** p).bit_length()
-    power = sum(c << (w * k) for k, c in enumerate(pile)) ** p
-    return {J: F(factorial(J) * (power >> (w * J) & (1 << w) - 1), factorial(S) ** (2 * p)) - 1
-            for J in sizes}
+def traces(rows, sizes):
+    """Exact trace of a round on J cards, less 1; `rows` has (number of piles, their row)."""
+    piles, orders = [], 1
+    for m, row in rows:
+        poly, s = [1], sum(row)
+        for t in row:
+            poly = times(poly, [comb(t, k) ** 2 * factorial(k) for k in range(t + 1)])
+        piles.append((m, [c * factorial(s - k) ** 2 for k, c in enumerate(poly)]))
+        orders *= factorial(s) ** (2 * m)
+    w, power = prod(sum(c) ** m for m, c in piles).bit_length(), 1
+    for m, c in piles:
+        power *= sum(x << (w * k) for k, x in enumerate(c)) ** m
+    return {J: F(factorial(J) * (power >> (w * J) & (1 << w) - 1), orders) - 1 for J in sizes}
 
 
 def gain(c, q):
@@ -84,16 +86,18 @@ def show(name, kind, items, doc):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("n", type=int)
-    ap.add_argument("row", nargs="+")
+    ap.add_argument("rows", nargs="+")
     ap.add_argument("--routes", type=int, nargs="+", default=[3, 4])
     a = ap.parse_args()
-    n, p = a.n, a.n // S
-    row = [int(t) for x in a.row for t in [x.split("x")[0]] * int(x.split("x")[1])]
-    tr = traces(n, p, row, sorted(set(range(1, 101)) | set(range(10, n + 1, 10))))
-    big = [J for J in tr if J % 10 == 0]
+    rows = []
+    for x in a.rows:
+        m, row = x.split(":")
+        rows.append((int(m), [int(t) for y in row.split("+") for t in [y.split("x")[1]] * int(y.split("x")[0])]))
+    n, p = sum(m * sum(row) for m, row in rows), sum(m for m, _ in rows)
+    tr = traces(rows, sorted(set(range(1, 101)) | set(range(10, n + 1, 10)) | {n}))
+    big = [J for J in tr if J % 10 == 0 or J == n]
     L = {J: lg(t) for J, t in tr.items()}
-    cap0 = n // 2 // 10 * 10
+    cap0 = (n // 2 - n % 10) // 10 * 10 + n % 10
     D = table(n, p, cap0)
 
     def mid(d):
@@ -109,7 +113,7 @@ def main():
     tops = {d: top(d) for d in range((n - cap0) // 10, n // 10 + 1)}
     high, cap = min((max([mids[d][0] for d in range(8, (n - c) // 10)] +
                          [tops[d][0] for d in range((n - c) // 10, n // 10 + 1)]), c)
-                    for c in range(10, cap0 + 1, 10))
+                    for c in range(10 + n % 10, cap0 + 1, 10))
     ev_high = up(F(10 ** 12) * F(10 ** (high + 40)) / 10 ** 52 * F(1001, 1000), 3)
     first = next(d for d in range(1, 9) if all(mids[e][0] <= high for e in range(d, 9)))
     low = 10 * first - 1
@@ -131,12 +135,16 @@ def main():
          "Number of cards whose trace bounds `ev k`.")
     show("viaHigh", "ℕ", [via.get(d, 0) for d in range(n // 10 + 1)], "The same for `k` in the tens.")
     print(f"def evHigh : ℚ := {ev_high[0]} / 10 ^ {ev_high[1]}\n")
+    print('/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/pile_numbers.py`. -/')
+    print("def far : ℕ → ℚ")
     for R in a.routes:
         total = sum(comb(n, k) * val(ev[k]) ** (R - 1) * val(rounded[k]) for k in range(1, low + 1)) \
             + val(ev_high) ** (R - 1) * val(rounded[n])
         x = total * 10 ** 24 / 4
         far = F(isqrt(-(-x.numerator // x.denominator)) + 1, 10 ** 12)
-        print(f"  | {R} => {up(far)[0]} / 10 ^ {up(far)[1]}  -- {float(far):.3e}")
+        if far < 1:
+            print(f"  | {R} => {up(far)[0]} / 10 ^ {up(far)[1]}")
+    print("  | _ => 1")
 
 
 if __name__ == "__main__":

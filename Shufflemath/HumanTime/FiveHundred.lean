@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.EvenPiles
+public import Shufflemath.HumanTime.PilePlans
 
 @[expose] public section
 
@@ -15,7 +15,7 @@ all cards by many blocks (`grows`).
 
 namespace Shufflemath.HumanTime.FiveHundred
 
-open FiniteDeck Finset Polynomial EvenPiles
+open FiniteDeck Finset Polynomial PilePlans
 
 def table (_ _ : ℕ) : ℕ := 5
 
@@ -23,8 +23,11 @@ def table (_ _ : ℕ) : ℕ := 5
 def source (x : ℕ) : ℕ :=
   50 * ((x / 50 + x % 50 / 5) % 10) + 5 * ((10 - x % 50 / 5) % 10) + x % 5
 
-lemma fits : EvenPiles.Fits 500 10 table source (504 / 1000) 89 where
-  size := by norm_num
+lemma fits : PilePlans.Fits 500 10 (fun _ => 50) (· / 50) table source (504 / 1000) where
+  size := by decide +kernel
+  two := by decide +kernel
+  place := by decide +kernel
+  pl_lt := by decide +kernel
   holds := by decide +kernel
   still := by decide +kernel
   start_eq := by decide +kernel
@@ -34,13 +37,17 @@ lemma fits : EvenPiles.Fits 500 10 table source (504 / 1000) 89 where
   twice := by decide +kernel
   pairs := by decide +kernel
   symm _ _ := rfl
-  row _ := by simp [table]
+  row := by decide +kernel
   v0 := by norm_num
+  var := by decide +kernel
+
+lemma goes : Goes 500 50 10 (fun _ => 50) table Action.tallyOf
+    (0, 9, 0, 0) (0, 90, 90, 89) (0, 0, 9, 0) where
+  small := by decide +kernel
   start_runs := .packed (by decide +kernel) (by decide +kernel) (by decide +kernel)
   route_runs := .packed (by decide +kernel) (by decide +kernel) (by decide +kernel)
   finish_runs := .packed (by decide +kernel) (by decide +kernel) (by decide +kernel)
   one := by decide +kernel
-  var := by decide +kernel
 
 /-! ### Traces -/
 
@@ -52,11 +59,11 @@ abbrev w₂ : ℕ := 2 ^ 4800
 def rows : ℕ := rowVal 50 w₁ (cellVal 5 w₁ ^ 10) w₂ ^ 10
 
 lemma total_eq_digit (J : ℕ) :
-    total univ (weight 50 fun i j : Fin 10 => table i j) J = J.factorial * digit w₂ rows J := by
+    total univ (weight (sizes 10 fun _ => 50) fun i j : Fin 10 => table i j) J = J.factorial * digit w₂ rows J := by
   have small : (cell 5 ^ 10).eval 1 < w₁ := by rw [eval_pow, cell_eval]; decide +kernel
   have big : (cell 5 ^ 10).eval w₁ = cellVal 5 w₁ ^ 10 := by rw [eval_pow, cell_eval]
   rw [gen_weight (by simp [table]) J]
-  simp only [table, prod_const, card_univ, Fintype.card_fin]
+  simp only [table, sizes, prod_const, card_univ, Fintype.card_fin]
   rw [coeff_eq (w := w₂), eval_pow, row_eval small, big]
   · rfl
   · rw [eval_pow, row_eval small, big]; decide +kernel
@@ -124,7 +131,7 @@ def viaHigh : List ℕ := [
 
 def evHigh : ℚ := 639 / 10 ^ 52
 
-/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/even_piles_numbers.py`. -/
+/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/pile_numbers.py`. -/
 def far : ℕ → ℚ
   | 3 => 3334 / 10 ^ 6
   | 4 => 2724 / 10 ^ 8
@@ -132,7 +139,7 @@ def far : ℕ → ℚ
 
 lemma far_nonneg (k : ℕ) : 0 ≤ far k := by unfold far; split <;> norm_num
 
-lemma rates : Rates 500 10 table (traces.map (·.1)) (trOf traces) (evOf eigens)
+lemma rates : Rates 500 10 (fun _ => 50) table (traces.map (·.1)) (trOf traces) (evOf eigens)
     (viaOf 59 viaLow viaHigh) (wantOf traces) evHigh 59 170 far where
   piles := by norm_num
   room := by norm_num
@@ -155,36 +162,36 @@ lemma rates : Rates 500 10 table (traces.map (·.1)) (trOf traces) (evOf eigens)
 
 /-! ### The plans -/
 
-/-- Rounded-up errors of `r` passes over 50 cards: in full, and behind a route. -/
-def pass : ℕ → ℚ × ℚ
-  | 14 => (253740 / 10 ^ 8, 39408 / 10 ^ 8)
-  | 15 => (126871 / 10 ^ 8, 19465 / 10 ^ 8)
-  | 16 => (63436 / 10 ^ 8, 9673 / 10 ^ 8)
-  | 17 => (31718 / 10 ^ 8, 4822 / 10 ^ 8)
-  | 18 => (15859 / 10 ^ 8, 2407 / 10 ^ 8)
+/-- Rounded-up errors of a pile size and a number of passes: in full, and behind a route. -/
+def pass : ℕ × ℕ → ℚ × ℚ
+  | (50, 14) => (253740 / 10 ^ 8, 39408 / 10 ^ 8)
+  | (50, 15) => (126871 / 10 ^ 8, 19465 / 10 ^ 8)
+  | (50, 16) => (63436 / 10 ^ 8, 9673 / 10 ^ 8)
+  | (50, 17) => (31718 / 10 ^ 8, 4822 / 10 ^ 8)
+  | (50, 18) => (15859 / 10 ^ 8, 2407 / 10 ^ 8)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ r ∈ [14, 15, 16, 17, 18], Covers 50 (504 / 1000) (pass r) r := by
+lemma pass_ok : ∀ x ∈ [(50, 14), (50, 15), (50, 16), (50, 17), (50, 18)], Covers x.1 (504 / 1000) (pass x) x.2 := by
   simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
 /-- Three routes; one pile of the last phase gets a pass less. -/
 theorem hundredth_reached : Reaches 50 500 (1 / 100) (639, 279, 279, 267) :=
-  fits.reach far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
+  reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
     (r := fun _ => 18) (rs := [fun _ => 15, fun _ => 15, fun u => if u = 0 then 15 else 16])
     [] [fun _ => 18, fun _ => 15, fun _ => 15, fun u => if u = 0 then 15 else 16] rfl
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem hundredth : Between 500 (1 / 100) 396 3033 267 :=
   hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_500' hc h hε
 
 /-- Four routes. -/
 theorem thousandth_reached : Reaches 50 500 (1 / 1000) (850, 369, 369, 356) :=
-  fits.reach far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
+  reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
     (r := fun _ => 17) (rs := [fun _ => 18, fun _ => 18, fun _ => 18, fun _ => 14])
     [fun _ => 17] [fun _ => 18, fun _ => 18, fun _ => 18, fun _ => 14] rfl
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem thousandth : Between 500 (1 / 1000) 400 4026 356 :=
   thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_500 hc h hε

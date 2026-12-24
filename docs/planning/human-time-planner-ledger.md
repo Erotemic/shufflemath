@@ -66,6 +66,14 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 | N=1000, 1/100 | 933 | 2900 | 2679 | 2653 | 19416 | 22069 |
 | N=1000, 1/1000 | 937 | 3486 | 2679 | 2653 | 21174 | 23827 |
 
+The 503-card row has prices that depend on pile size, so its plans are timed action by action
+(`FiveHundredThree.lean`, piles 8x46 + 3x45, cap 47, carries included):
+
+| Deck, TV | L | routes | passes R | U |
+|---|---|---|---|---|
+| N=503, 1/100 | 609.2 | 4 | 820 | 7171.64 |
+| N=503, 1/1000 | 612.5 | 5 | 1126 | 9481.98 |
+
 L does not count carries, so it holds for every c. `needs_500` and its like are the
 price-free lower bounds: passes and cuts that every legal script needs.
 
@@ -76,7 +84,7 @@ price-free lower bounds: passes and cuts that every legal script needs.
 | 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | L done for the headline rows; U done for N=52, 99, 100, 200, 500 and 1000 at both thresholds, but above the planner's U from N=200 on (2.0x at N=1000); open for the size-dependent rows |
+| 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.2x at N=503, 2.0x at N=1000). Not done: N=6, and equality of the two sides |
 | 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
@@ -112,7 +120,8 @@ price-free lower bounds: passes and cuts that every legal script needs.
    routes. The gap to it is the trace bound: with 20 piles the full trace is 10^204, so few routes need
    high degrees bounded far better than 10^-36 (see "Many blocks" in the note), and no damping between
    phases is used, since `far` is 1 before the last route.
-   Next: N=503 with cap 47, which needs `gen_weight` and `EvenPiles.lean` for piles of unequal size.
+   **And N=503** with cap 47 and size-dependent prices (`FiveHundredThree.lean`), with 4 and 5 routes
+   against the planner's 3 and 4.
 4. **N=52 at 1/100.** The Lean plan takes 119 s at c = 1 and the table's 121 s. The table's U should
    take the better of the two: let the planner offer the Lean plans with their own certificate.
 5. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
@@ -122,6 +131,15 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, 503 cards in Lean, both directions; piles of any sizes, prices of any form.** Cap 47,
+  size-dependent prices, carries included: the fastest legal script takes 609.2 to 7171.64 s at
+  1/100 and 612.5 to 9481.98 s at 1/1000. The planner's U (5835.22 and 7687.77 s, paper proof) is
+  lower, so the headline table does not move. `PilePlans.lean` replaces `EvenPiles.lean`: sizes, cap and
+  table are parameters, and `Fits.plan` gives the total of any quantity that depends on pile sizes
+  only. `Sizes.lean` checks a script under whole-number prices per action (`Action.Weights`); counting
+  is the case where all prices are 1. 200, 500 and 1000 cards are instances. Evidence: full
+  gate. Next: item 4, then fewer routes or damping (items 1 and 3).
 
 - **2026-12-24, 1000 cards in Lean, both directions.** At the reference prices, and for every price c >= 0
   of a carry, the fastest legal script takes at least 933 s and at most 19416 + 2653 c at 1/100, and

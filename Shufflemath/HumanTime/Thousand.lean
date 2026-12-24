@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.EvenPiles
+public import Shufflemath.HumanTime.PilePlans
 
 @[expose] public section
 
@@ -8,12 +8,12 @@ public import Shufflemath.HumanTime.EvenPiles
 # 1000 cards in twenty piles, both directions
 
 Twenty piles of 50; every route deals two or three cards of each pile to each pile.  Seven routes
-come within 2.1e-4 of uniform.  Only numbers here; `EvenPiles.lean` has the argument.
+come within 2.1e-4 of uniform.  Only numbers here; `PilePlans.lean` has the argument.
 -/
 
 namespace Shufflemath.HumanTime.Thousand
 
-open FiniteDeck Finset Polynomial EvenPiles
+open FiniteDeck Finset Polynomial PilePlans
 
 def table (i j : ℕ) : ℕ := if (i + j) % 20 < 10 then 3 else 2
 
@@ -34,8 +34,11 @@ def source (x : ℕ) : ℕ :=
   50 * j + (above (b + (20 - e) % 20) - above b) + (z - above (a + e))
 
 set_option maxHeartbeats 4000000 in -- all of it is arithmetic for the kernel
-lemma fits : EvenPiles.Fits 1000 20 table source (1202 / 1000) 379 where
-  size := by norm_num
+lemma fits : PilePlans.Fits 1000 20 (fun _ => 50) (· / 50) table source (1202 / 1000) where
+  size := by decide +kernel
+  two := by decide +kernel
+  place := by decide +kernel
+  pl_lt := by decide +kernel
   holds := by decide +kernel
   still := by decide +kernel
   start_eq := by decide +kernel
@@ -47,11 +50,15 @@ lemma fits : EvenPiles.Fits 1000 20 table source (1202 / 1000) 379 where
   symm := by decide +kernel
   row := by decide +kernel
   v0 := by norm_num
+  var := by decide +kernel
+
+lemma goes : Goes 1000 50 20 (fun _ => 50) table Action.tallyOf
+    (0, 19, 0, 0) (0, 380, 380, 379) (0, 0, 19, 0) where
+  small := by decide +kernel
   start_runs := .packed (by decide +kernel) (by decide +kernel) (by decide +kernel)
   route_runs := .packed (by decide +kernel) (by decide +kernel) (by decide +kernel)
   finish_runs := .packed (by decide +kernel) (by decide +kernel) (by decide +kernel)
   one := by decide +kernel
-  var := by decide +kernel
 
 /-! ### Traces -/
 
@@ -73,13 +80,13 @@ lemma cells_eq (i : Fin 20) : ∏ j : Fin 20, cell (table i j) = (cell 3 * cell 
   simp only [table, apply_ite cell, prod_ite, prod_const, three, two, mul_pow]
 
 lemma total_eq_digit (J : ℕ) :
-    total univ (weight 50 fun i j : Fin 20 => table i j) J = J.factorial * digit w₂ rows J := by
+    total univ (weight (sizes 20 fun _ => 50) fun i j : Fin 20 => table i j) J = J.factorial * digit w₂ rows J := by
   have small : ((cell 3 * cell 2) ^ 10).eval 1 < w₁ := by
     rw [eval_pow, eval_mul, cell_eval, cell_eval]; decide +kernel
   have big : ((cell 3 * cell 2) ^ 10).eval w₁ = cells := by
     rw [eval_pow, eval_mul, cell_eval, cell_eval]; rfl
   rw [gen_weight (by decide +kernel) J]
-  simp only [cells_eq, prod_const, card_univ, Fintype.card_fin]
+  simp only [cells_eq, sizes, prod_const, card_univ, Fintype.card_fin]
   rw [coeff_eq (w := w₂), eval_pow, row_eval small, big]
   · rfl
   · rw [eval_pow, row_eval small, big]; decide +kernel
@@ -188,7 +195,7 @@ def viaHigh : List ℕ := [
 
 def evHigh : ℚ := 352 / 10 ^ 39
 
-/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/even_piles_numbers.py`. -/
+/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/pile_numbers.py`. -/
 def far : ℕ → ℚ
   | 7 => 2039 / 10 ^ 7
   | _ => 1
@@ -196,7 +203,7 @@ def far : ℕ → ℚ
 lemma far_nonneg (k : ℕ) : 0 ≤ far k := by unfold far; split <;> norm_num
 
 set_option maxHeartbeats 4000000 in -- all of it is arithmetic for the kernel
-lemma rates : Rates 1000 20 table (traces.map (·.1)) (trOf traces) (evOf eigens)
+lemma rates : Rates 1000 20 (fun _ => 50) table (traces.map (·.1)) (trOf traces) (evOf eigens)
     (viaOf 49 viaLow viaHigh) (wantOf traces) evHigh 49 330 far where
   piles := by norm_num
   room := by norm_num
@@ -222,38 +229,38 @@ lemma rates : Rates 1000 20 table (traces.map (·.1)) (trOf traces) (evOf eigens
 
 /-! ### The plans -/
 
-/-- Rounded-up errors of `r` passes over 50 cards: in full, and behind a route. -/
-def pass : ℕ → ℚ × ℚ
-  | 18 => (1585881 / 10 ^ 10, 573532 / 10 ^ 10)
-  | 19 => (792941 / 10 ^ 10, 286673 / 10 ^ 10)
-  | 21 => (198236 / 10 ^ 10, 71651 / 10 ^ 10)
-  | 22 => (99118 / 10 ^ 10, 35824 / 10 ^ 10)
-  | 23 => (49559 / 10 ^ 10, 17912 / 10 ^ 10)
+/-- Rounded-up errors of a pile size and a number of passes: in full, and behind a route. -/
+def pass : ℕ × ℕ → ℚ × ℚ
+  | (50, 18) => (1585881 / 10 ^ 10, 573532 / 10 ^ 10)
+  | (50, 19) => (792941 / 10 ^ 10, 286673 / 10 ^ 10)
+  | (50, 21) => (198236 / 10 ^ 10, 71651 / 10 ^ 10)
+  | (50, 22) => (99118 / 10 ^ 10, 35824 / 10 ^ 10)
+  | (50, 23) => (49559 / 10 ^ 10, 17912 / 10 ^ 10)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ r ∈ [18, 19, 21, 22, 23], Covers 50 (1202 / 1000) (pass r) r := by
+lemma pass_ok : ∀ x ∈ [(50, 18), (50, 19), (50, 21), (50, 22), (50, 23)], Covers x.1 (1202 / 1000) (pass x) x.2 := by
   simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
 /-- Seven routes. -/
 theorem hundredth_reached : Reaches 50 1000 (1 / 100) (2900, 2679, 2679, 2653) :=
-  fits.reach far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
+  reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
     (r := fun _ => 19) (rs := List.replicate 7 fun _ => 18)
     [] ((fun _ => 19) :: List.replicate 7 fun _ => 18) rfl
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem hundredth : Between 1000 (1 / 100) 933 19416 2653 :=
   hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000' hc h hε
 
 /-- Seven routes; in the fourth phase 14 piles get a pass less than the others. -/
 theorem thousandth_reached : Reaches 50 1000 (1 / 1000) (3486, 2679, 2679, 2653) :=
-  fits.reach far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
+  reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
     (r := fun _ => 23) (rs := [fun _ => 21, fun _ => 21, fun u => if u < 14 then 21 else 22] ++
       List.replicate 4 fun _ => 22)
     [] ((fun _ => 23) :: ([fun _ => 21, fun _ => 21, fun u => if u < 14 then 21 else 22] ++
       List.replicate 4 fun _ => 22)) rfl
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem thousandth : Between 1000 (1 / 1000) 937 21174 2653 :=
   thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000 hc h hε

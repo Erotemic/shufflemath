@@ -16,7 +16,7 @@ namespace Shufflemath.HumanTime
 
 open Function
 
-variable {ι : Type*} [DecidableEq ι] [LT ι] [DecidableLT ι] [Fintype ι]
+variable {ι : Type*} [DecidableEq ι] [LT ι] [DecidableLT ι] [Fintype ι] {A : Type*} [AddCommMonoid A]
 
 namespace Action
 
@@ -36,11 +36,27 @@ instance (cap : ℕ) : ∀ (a : Action ι) (s : ι → ℕ), Decidable (a.Ok cap
   | cut _ _ _, _ => inferInstanceAs (Decidable (_ ∧ _))
   | stack _ _, _ => inferInstanceAs (Decidable (_ ∧ _))
 
-/-- `Action.tally`, from sizes. -/
-def tallyOf : Action ι → (ι → ℕ) → ℕ × ℕ × ℕ × ℕ
-  | riffle _, _ => (1, 0, 0, 0)
-  | cut i j _, s => (0, 1, 0, if Apart i j s then 1 else 0)
-  | stack i j, s => (0, 0, 1, if Apart i j s then 1 else 0)
+/-- Whole-number prices of the actions, by sizes. -/
+structure Weights where
+  riffle : ℕ → ℕ := fun _ => 1
+  cut : ℕ → ℕ → ℕ := fun _ _ => 1
+  stack : ℕ → ℕ → ℕ := fun _ _ => 1
+  move : ℕ → ℕ := fun _ => 1
+
+/-- Prices of passes, cuts, stacks and carries, kept apart. -/
+def weigh (W : Weights) : Action ι → (ι → ℕ) → ℕ × ℕ × ℕ × ℕ
+  | riffle i, s => (W.riffle (s i), 0, 0, 0)
+  | cut i j k, s => (0, W.cut (s i) k, 0, if Apart i j s then W.move (s i - k) else 0)
+  | stack i j, s => (0, 0, W.stack (s i) (s j), if Apart i j s then W.move (s j) else 0)
+
+/-- `Action.tally`, from sizes: every price is 1. -/
+abbrev tallyOf : Action ι → (ι → ℕ) → ℕ × ℕ × ℕ × ℕ := weigh {}
+
+/-- `Action.price`, from sizes. -/
+def costOf (P : Profile) : Action ι → (ι → ℕ) → ℚ
+  | riffle i, s => P.riffle (s i)
+  | cut i j k, s => P.cut (s i) k + if Apart i j s then P.move (s i - k) else 0
+  | stack i j, s => P.stack (s i) (s j) + if Apart i j s then P.move (s j) else 0
 
 end Action
 
@@ -58,53 +74,74 @@ instance decidableOk (cap : ℕ) : ∀ (as : Script ι) (s : ι → ℕ), Decida
   | [], _ => inferInstanceAs (Decidable True)
   | _ :: as, _ => have := decidableOk cap as; inferInstanceAs (Decidable (_ ∧ _))
 
-def tallyOf : Script ι → (ι → ℕ) → ℕ × ℕ × ℕ × ℕ
+/-- Sum over the actions of what `f` says from the sizes. -/
+def sumOf (f : Action ι → (ι → ℕ) → A) : Script ι → (ι → ℕ) → A
   | [], _ => 0
-  | a :: as, s => a.tallyOf s + tallyOf as (a.after s)
+  | a :: as, s => f a s + sumOf f as (a.after s)
 
-/-- `as` is legal on sizes `s`, leaves sizes `s'` and has the tally `t`. -/
-structure Runs (cap : ℕ) (as : Script ι) (s s' : ι → ℕ) (t : ℕ × ℕ × ℕ × ℕ) : Prop where
+/-- `as` is legal on sizes `s`, leaves sizes `s'`, and `f` sums to `t`. -/
+structure Runs (cap : ℕ) (f : Action ι → (ι → ℕ) → A) (as : Script ι) (s s' : ι → ℕ) (t : A) :
+    Prop where
   ok : as.Ok cap s
   after : as.after s = s'
-  tally : as.tallyOf s = t
+  sum : as.sumOf f s = t
 
-variable {cap : ℕ} {as bs : Script ι} {s s' s'' : ι → ℕ} {t t' : ℕ × ℕ × ℕ × ℕ}
+variable {cap : ℕ} {f : Action ι → (ι → ℕ) → A} {as bs : Script ι} {s s' s'' : ι → ℕ} {t t' : A}
 
-lemma Runs.append (h : Runs cap as s s' t) (h' : Runs cap bs s' s'' t') :
-    Runs cap (as ++ bs) s s'' (t + t') := by
+omit [LT ι] [DecidableLT ι] [Fintype ι] in
+lemma Runs.append (h : Runs cap f as s s' t) (h' : Runs cap f bs s' s'' t') :
+    Runs cap f (as ++ bs) s s'' (t + t') := by
   induction as generalizing s t with
   | nil =>
     obtain ⟨-, rfl, rfl⟩ := h
-    exact ⟨h'.ok, h'.after, by rw [← h'.tally]; exact (zero_add _).symm⟩
+    exact ⟨h'.ok, h'.after, by rw [← h'.sum]; exact (zero_add _).symm⟩
   | cons a as ih =>
     obtain ⟨⟨o, o'⟩, e, c⟩ := h
     have := ih ⟨o', e, rfl⟩
     refine ⟨⟨o, this.ok⟩, this.after, ?_⟩
     rw [← c]
-    change _ + Script.tallyOf (as ++ bs) _ = _ + Script.tallyOf as _ + _
-    rw [this.tally, add_assoc]
+    change _ + Script.sumOf f (as ++ bs) _ = _ + Script.sumOf f as _ + _
+    rw [this.sum, add_assoc]
 
+omit [LT ι] [DecidableLT ι] [Fintype ι] in
 lemma Runs.passes {i : ι} (h2 : 2 ≤ s i) (hcap : s i ≤ cap) (r : ℕ) :
-    Runs cap (List.replicate r (.riffle i)) s s (r, 0, 0, 0) := by
+    Runs cap f (List.replicate r (.riffle i)) s s (r • f (.riffle i) s) := by
   induction r with
-  | zero => exact ⟨trivial, rfl, rfl⟩
+  | zero => exact ⟨trivial, rfl, (zero_nsmul _).symm⟩
   | succ r ih =>
     refine ⟨⟨⟨h2, hcap⟩, ih.ok⟩, ih.after, ?_⟩
-    change (1, 0, 0, 0) + Script.tallyOf _ s = _
-    rw [ih.tally]; ext <;> simp [add_comm]
+    change _ + Script.sumOf f _ s = _
+    rw [ih.sum, succ_nsmul']
+
+omit [LT ι] [DecidableLT ι] [Fintype ι] in
+/-- Change of quantity; the two need agree only on legal actions. -/
+lemma Runs.map {B : Type*} [AddCommMonoid B] {g : Action ι → (ι → ℕ) → B} (h : Runs cap f as s s' t)
+    (φ : A →+ B) (e : ∀ a s, Action.Ok cap a s → g a s = φ (f a s)) : Runs cap g as s s' (φ t) := by
+  refine ⟨h.ok, h.after, ?_⟩
+  rw [← h.sum]
+  have ok := h.ok
+  clear h
+  induction as generalizing s with
+  | nil => exact φ.map_zero.symm
+  | cons a as ih =>
+    change _ + Script.sumOf g as _ = φ (_ + Script.sumOf f as _)
+    rw [φ.map_add, ih ok.2, e _ _ ok.1]
 
 /-- Sizes of the piles in a view. -/
 def lens (D : ι → List (Option ℕ)) : ι → ℕ := fun x => (D x).length
 
+omit [LT ι] [DecidableLT ι] [Fintype ι] in
 lemma lens_view (a : Action ι) (D : ι → List (Option ℕ)) : lens (a.view D) = a.after (lens D) := by
   funext x
   cases a <;> simp only [lens, Action.view, Action.after, doCut, doStack, update_apply] <;>
     split_ifs <;> simp_all
 
-lemma Runs.time (h : Runs cap as s s' t) {D : ι → List (Option ℕ)} (hD : lens D = s) :
-    as.Legal cap D ∧ lens (as.view D) = s' ∧ as.total Action.tally D = t := by
+omit [LT ι] [DecidableLT ι] [Fintype ι] in
+lemma Runs.time (h : Runs cap f as s s' t) {g : Action ι → (ι → List (Option ℕ)) → A}
+    (fg : ∀ a D, g a D = f a (lens D)) {D : ι → List (Option ℕ)} (hD : lens D = s) :
+    as.Legal cap D ∧ lens (as.view D) = s' ∧ as.total g D = t := by
   induction as generalizing D s t with
-  | nil => exact ⟨trivial, hD.trans h.after, h.tally⟩
+  | nil => exact ⟨trivial, hD.trans h.after, h.sum⟩
   | cons a as ih =>
     subst hD
     obtain ⟨⟨o, o'⟩, e, c⟩ := h
@@ -112,9 +149,17 @@ lemma Runs.time (h : Runs cap as s s' t) {D : ι → List (Option ℕ)} (hD : le
     refine ⟨⟨?_, h1⟩, h2, ?_⟩
     · cases a <;> simpa [Action.Ok, Action.Legal, lens, List.length_eq_zero_iff] using o
     · rw [← c]
-      change _ + total _ as _ = _ + Script.tallyOf as _
-      rw [h3]
-      cases a <;> rfl
+      change _ + total _ as _ = _ + Script.sumOf f as _
+      rw [h3, fg]
+
+omit [DecidableEq ι] in
+lemma tally_lens (a : Action ι) (D : ι → List (Option ℕ)) : a.tally D = a.tallyOf (lens D) := by
+  cases a <;> rfl
+
+omit [DecidableEq ι] in
+lemma price_lens (P : Profile) (a : Action ι) (D : ι → List (Option ℕ)) :
+    a.price P D = a.costOf P (lens D) := by
+  cases a <;> rfl
 
 end Script
 
@@ -184,9 +229,9 @@ def between (S i j : ℕ) : ℕ :=
 def shift (S i j t : ℕ) : ℕ :=
   Nat.sub (Nat.add S (Nat.mul t (Nat.pow 2 (Nat.mul 12 j)))) (Nat.mul t (Nat.pow 2 (Nat.mul 12 i)))
 
-/-- Run cuts and stacks on `n` packed sizes: are they legal, do they end in `E`, and do they count to
-`C` cuts, `R` stacks and `M` carries, given `c`, `r`, `m` so far? -/
-def runs (n E C R M : ℕ) (as : List (Action ℕ)) : ℕ → ℕ → ℕ → ℕ → Bool :=
+/-- Run cuts and stacks on `n` packed sizes: are they legal, do they end in `E`, and do the
+prices of cuts, stacks and carries add up to `C`, `R` and `M`, given `c`, `r`, `m` so far? -/
+def runs (W : Action.Weights) (n E C R M : ℕ) (as : List (Action ℕ)) : ℕ → ℕ → ℕ → ℕ → Bool :=
   List.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ → Bool)
     (fun S c r m => Nat.beq S E && (Nat.beq c C && (Nat.beq r R && Nat.beq m M)))
     (fun a _ next S c r m => match a with
@@ -194,14 +239,14 @@ def runs (n E C R M : ℕ) (as : List (Action ℕ)) : ℕ → ℕ → ℕ → �
       | .cut i j k => force i fun i => force j fun j => force k fun k =>
           force (part S i 1) fun x =>
           (Nat.blt i j && (Nat.blt j n && (Nat.beq (part S j 1) 0 && (Nat.blt 0 k && Nat.blt k x)))) &&
-          force (shift S i j (Nat.sub x k)) fun S' => force (Nat.add m (between S i j)) fun m =>
-          force (Nat.succ c) fun c => next S' c r m
+          force (shift S i j (Nat.sub x k)) fun S' => force (Nat.add m (Nat.mul (W.move (Nat.sub x k)) (between S i j))) fun m =>
+          force (Nat.add c (W.cut x k)) fun c => next S' c r m
       | .stack i j => force i fun i => force j fun j => force (part S j 1) fun y =>
           (Nat.blt i n && (Nat.blt j n && (Nat.blt 0 (part S i 1) && (Nat.blt 0 y &&
             cond (Nat.beq i j) false true)))) &&
           force (shift S j i y) fun S' =>
-          force (Nat.add m (cond (Nat.ble i j) (between S i j) (between S j i))) fun m =>
-          force (Nat.succ r) fun r => next S' c r m) as
+          force (Nat.add m (Nat.mul (W.move y) (cond (Nat.ble i j) (between S i j) (between S j i)))) fun m =>
+          force (Nat.add r (W.stack (part S i 1) y)) fun r => next S' c r m) as
 
 /-- Sizes on `Fin (q + 1)`, on all numbers. -/
 def ext {q : ℕ} (s : Fin (q + 1) → ℕ) (x : ℕ) : ℕ := if h : x < q + 1 then s ⟨x, h⟩ else 0
@@ -249,13 +294,16 @@ lemma between_eq {q i j : ℕ} {s : Fin (q + 1) → ℕ} (h : ∀ x, ext s x < 2
 lemma apart_comm {ι : Type*} [LT ι] (i j : ι) (s : ι → ℕ) : Apart i j s ↔ Apart j i s := by
   simp only [Apart, or_comm]
 
+lemma mul_ite_one (a : ℕ) (c : Prop) [Decidable c] : a * (if c then 1 else 0) = if c then a else 0 := by
+  split_ifs <;> simp
+
 /-- The packed run is right. -/
-theorem runs_ok {cap q E C R M : ℕ} {s' : Fin (q + 1) → ℕ} (h' : ∀ x, ext s' x < 2 ^ 12)
+theorem runs_ok {W : Action.Weights} {cap q E C R M : ℕ} {s' : Fin (q + 1) → ℕ} (h' : ∀ x, ext s' x < 2 ^ 12)
     (hE : pack (q + 1) (ext s') = E) (as : List (Action ℕ)) :
     ∀ (s : Fin (q + 1) → ℕ) (c r m : ℕ), (∑ x, s x < 2 ^ 12) →
-      runs (q + 1) E C R M as (pack (q + 1) (ext s)) c r m = true →
+      runs W (q + 1) E C R M as (pack (q + 1) (ext s)) c r m = true →
       ∃ c' r' m', c + c' = C ∧ r + r' = R ∧ m + m' = M ∧
-        Script.Runs cap (onSlots q as) s s' (0, c', r', m') := by
+        Script.Runs cap (Action.weigh W) (onSlots q as) s s' (0, c', r', m') := by
   have small : ∀ s : Fin (q + 1) → ℕ, ∑ x, s x < 2 ^ 12 → ∀ x, ext s x < 2 ^ 12 := by
     intro s h x
     unfold ext; split_ifs with c
@@ -320,8 +368,8 @@ theorem runs_ok {cap q E C R M : ℕ} {s' : Fin (q + 1) → ℕ} (h' : ∀ x, ex
     · set S := pack (q + 1) (ext s)
       have H : (force i fun i => force j fun j => force k fun k => force (part S i 1) fun x =>
           (Nat.blt i j && (Nat.blt j (q + 1) && (Nat.beq (part S j 1) 0 && (Nat.blt 0 k && Nat.blt k x)))) &&
-          force (shift S i j (x - k)) fun S' => force (m + between S i j) fun m =>
-          force (c + 1) fun c => runs (q + 1) E C R M as S' c r m) = true := H
+          force (shift S i j (x - k)) fun S' => force (m + W.move (x - k) * between S i j) fun m =>
+          force (c + W.cut x k) fun c => runs W (q + 1) E C R M as S' c r m) = true := H
       simp only [force_eq, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at H
       obtain ⟨⟨ij, jq, j0, k0, kx⟩, H⟩ := H
       have iq : i < q + 1 := ij.trans jq
@@ -336,26 +384,27 @@ theorem runs_ok {cap q E C R M : ℕ} {s' : Fin (q + 1) → ℕ} (h' : ∀ x, ex
       have aft : (Action.cut (Fin.ofNat (q + 1) i) (Fin.ofNat (q + 1) j) k).after s =
           update (update s (Fin.ofNat _ j) (s (Fin.ofNat _ i) - k)) (Fin.ofNat _ i) k := by
         rw [Action.after, min_eq_left kx.le]
-      refine ⟨c' + 1, r', between S i j + m', by omega, e2, by omega, ⟨⟨n, j0, k0, kx⟩, ?_⟩, ?_, ?_⟩
+      refine ⟨W.cut (s (Fin.ofNat _ i)) k + c', r', W.move (s (Fin.ofNat _ i) - k) * between S i j + m',
+        by omega, e2, by omega, ⟨⟨n, j0, k0, kx⟩, ?_⟩, ?_, ?_⟩
       · rw [aft]; exact R'.ok
       · change Script.after _ (Action.after _ s) = s'
         rw [aft]; exact R'.after
-      · change Action.tallyOf _ s + Script.tallyOf _ (Action.after _ s) = _
+      · change Action.weigh W _ s + Script.sumOf (Action.weigh W) _ (Action.after _ s) = _
         rw [aft]
-        refine (congrArg _ R'.tally).trans ?_
-        rw [Action.tallyOf, ← between_eq (small s h) ij jq]
-        ext <;> simp [add_comm]; rfl
+        refine (congrArg _ R'.sum).trans ?_
+        rw [Action.weigh, ← mul_ite_one, ← between_eq (small s h) ij jq]
+        ext <;> simp [S]
     · set S := pack (q + 1) (ext s)
       have H : (force i fun i => force j fun j => force (part S j 1) fun y =>
           (Nat.blt i (q + 1) && (Nat.blt j (q + 1) && (Nat.blt 0 (part S i 1) && (Nat.blt 0 y &&
             cond (Nat.beq i j) false true)))) &&
           force (shift S j i y) fun S' =>
-          force (m + cond (Nat.ble i j) (between S i j) (between S j i)) fun m =>
-          force (r + 1) fun r => runs (q + 1) E C R M as S' c r m) = true := H
+          force (m + W.move y * cond (Nat.ble i j) (between S i j) (between S j i)) fun m =>
+          force (r + W.stack (part S i 1) y) fun r => runs W (q + 1) E C R M as S' c r m) = true := H
       simp only [force_eq, Bool.and_eq_true, Nat.blt_eq] at H
       obtain ⟨⟨iq, jq, i0, j0, nij⟩, H⟩ := H
       have nij : i ≠ j := fun e => by subst e; simp at nij
-      rw [part_one (small s h) iq, val i iq] at i0
+      rw [part_one (small s h) iq, val i iq] at i0 H
       rw [part_one (small s h) jq, val j jq] at j0 H
       have n := ne i j iq jq nij
       obtain ⟨h1, h2⟩ := move (Fin.ofNat _ j) (Fin.ofNat _ i) 0 (s (Fin.ofNat _ i) + s (Fin.ofNat _ j))
@@ -375,16 +424,17 @@ theorem runs_ok {cap q E C R M : ℕ} {s' : Fin (q + 1) → ℕ} (h' : ∀ x, ex
           rw [show b = _ from congrArg (cond · _ _) this]
           simp only [Bool.cond_false, apart_comm (Fin.ofNat (q + 1) i)]
           exact between_eq (small s h) l iq
-      refine ⟨c', r' + 1, b + m', e1, by omega, by omega, ⟨⟨n, i0.ne', j0.ne'⟩, R'.ok⟩, R'.after, ?_⟩
-      change Action.tallyOf _ s + Script.tallyOf _ (Action.after _ s) = _
-      refine (congrArg _ R'.tally).trans ?_
-      rw [Action.tallyOf, ← hb]
-      ext <;> simp [add_comm]
+      refine ⟨c', W.stack (s (Fin.ofNat _ i)) (s (Fin.ofNat _ j)) + r', W.move (s (Fin.ofNat _ j)) * b + m',
+        e1, by omega, by omega, ⟨⟨n, i0.ne', j0.ne'⟩, R'.ok⟩, R'.after, ?_⟩
+      change Action.weigh W _ s + Script.sumOf (Action.weigh W) _ (Action.after _ s) = _
+      refine (congrArg _ R'.sum).trans ?_
+      rw [Action.weigh, ← mul_ite_one, ← hb]
+      ext <;> simp
 
-theorem _root_.Shufflemath.HumanTime.Script.Runs.packed {cap q C R M : ℕ} {as : List (Action ℕ)} {s s' : Fin (q + 1) → ℕ}
+theorem _root_.Shufflemath.HumanTime.Script.Runs.packed {W : Action.Weights} {cap q C R M : ℕ} {as : List (Action ℕ)} {s s' : Fin (q + 1) → ℕ}
     (h : ∑ x, s x < 2 ^ 12) (h' : ∀ x, s' x < 2 ^ 12)
     (H : force (pack (q + 1) (ext s')) (fun E => force (pack (q + 1) (ext s)) fun S =>
-      runs (q + 1) E C R M as S 0 0 0) = true) : Script.Runs cap (onSlots q as) s s' (0, C, R, M) := by
+      runs W (q + 1) E C R M as S 0 0 0) = true) : Script.Runs cap (Action.weigh W) (onSlots q as) s s' (0, C, R, M) := by
   rw [force_eq, force_eq] at H
   obtain ⟨c, r, m, rfl, rfl, rfl, ok⟩ := runs_ok (cap := cap) (s' := s') (fun x => by
     unfold ext; split_ifs
@@ -397,49 +447,53 @@ end Packed
 /-- One pile of `N` cards in slot `a`. -/
 def onlySize (a : ι) (N : ℕ) : ι → ℕ := update (fun _ => 0) a N
 
-theorem Script.Runs.plays {cap N : ℕ} {as : Script ι} {a b : ι} {t : ℕ × ℕ × ℕ × ℕ} {s' : ι → ℕ}
-    (h : Script.Runs cap as (onlySize a N) s' t) (hs' : ∀ i ≠ b, s' i = 0) :
-    as.Plays cap N a b ∧ as.total Action.tally (newView N a) = t := by
-  obtain ⟨h1, h2, h3⟩ := h.time (D := newView N a) (by
+omit [LT ι] [DecidableLT ι] [Fintype ι] in
+theorem Script.Runs.plays {cap N : ℕ} {f : Action ι → (ι → ℕ) → A} {as : Script ι} {a b : ι} {t : A}
+    {s' : ι → ℕ} (h : Script.Runs cap f as (onlySize a N) s' t)
+    {g : Action ι → (ι → List (Option ℕ)) → A} (fg : ∀ a D, g a D = f a (Script.lens D))
+    (hs' : ∀ i ≠ b, s' i = 0) : as.Plays cap N a b ∧ as.total g (newView N a) = t := by
+  obtain ⟨h1, h2, h3⟩ := h.time fg (D := newView N a) (by
     funext x; simp only [Script.lens, onlySize, onePile, update_apply]; split_ifs <;> simp)
   exact ⟨⟨h1, fun i hi => List.length_eq_zero_iff.mp ((congrFun h2 i).trans (hs' i hi))⟩, h3⟩
 
 section Deals
 
-variable {p cap m : ℕ} {slot : Fin p → ι} {s s' : ι → ℕ} {route finish : Script ι}
-  {t t' : ℕ × ℕ × ℕ × ℕ}
+variable {p cap : ℕ} {f : Action ι → (ι → ℕ) → A} {slot : Fin p → ι} {s s' : ι → ℕ}
+  {route finish : Script ι} {t t' : A}
 
-lemma sweep_runs (h : ∀ u, s (slot u) = m) (m2 : 2 ≤ m) (hm : m ≤ cap) (r : Fin p → ℕ)
-    (us : List (Fin p)) :
-    Script.Runs cap (sweepScript slot r us) s s ((us.map r).sum, 0, 0, 0) := by
+/-- What a phase sums to. -/
+def phaseSum (f : Action ι → (ι → ℕ) → A) (slot : Fin p → ι) (s : ι → ℕ) (r : Fin p → ℕ) : A :=
+  ((List.finRange p).map fun u => r u • f (.riffle (slot u)) s).sum
+
+omit [LT ι] [DecidableLT ι] [Fintype ι] in
+lemma sweep_runs (h : ∀ u, 2 ≤ s (slot u) ∧ s (slot u) ≤ cap) (r : Fin p → ℕ) (us : List (Fin p)) :
+    Script.Runs cap f (sweepScript slot r us) s s
+      (us.map fun u => r u • f (.riffle (slot u)) s).sum := by
   induction us with
   | nil =>
-    change Script.Runs cap [] s s _
+    change Script.Runs cap f [] s s _
     exact ⟨trivial, rfl, rfl⟩
   | cons u us ih =>
-    have := (Script.Runs.passes (i := slot u) (by rw [h u]; exact m2)
-      (by rw [h u]; exact hm) (r u)).append ih
+    have := (Script.Runs.passes (f := f) (h u).1 (h u).2 (r u)).append ih
     rw [sweepScript, List.flatMap_cons, List.map_cons, List.sum_cons]
     exact this
 
-theorem deals_run (h : ∀ u, s (slot u) = m) (m2 : 2 ≤ m) (hm : m ≤ cap)
-    (hr : Script.Runs cap route s s t) (hf : Script.Runs cap finish s s' t')
+omit [LT ι] [DecidableLT ι] [Fintype ι] in
+theorem deals_run (h : ∀ u, 2 ≤ s (slot u) ∧ s (slot u) ≤ cap)
+    (hr : Script.Runs cap f route s s t) (hf : Script.Runs cap f finish s s' t')
     (r : Fin p → ℕ) (rs : List (Fin p → ℕ)) :
-    Script.Runs cap (deals slot route finish r rs) s s'
-      ((((r :: rs).map fun r => ∑ u, r u).sum, 0, 0, 0) + rs.length • t + t') := by
-  have sum : ∀ r : Fin p → ℕ, ((List.finRange p).map r).sum = ∑ u, r u := fun r =>
-    (Fin.sum_univ_def r).symm
+    Script.Runs cap f (deals slot route finish r rs) s s'
+      (((r :: rs).map (phaseSum f slot s)).sum + rs.length • t + t') := by
   induction rs generalizing r with
   | nil =>
-    have := (sweep_runs h m2 hm r (List.finRange p)).append hf
-    rw [sum] at this
-    simpa [deals] using this
+    have := (sweep_runs h r (List.finRange p)).append hf
+    simpa [deals, phaseSum] using this
   | cons r' rs ih =>
-    have := (sweep_runs h m2 hm r (List.finRange p)).append (hr.append (ih r'))
-    rw [sum] at this
-    refine ⟨this.ok, this.after, this.tally.trans ?_⟩
+    have := (sweep_runs h r (List.finRange p)).append (hr.append (ih r'))
+    refine ⟨this.ok, this.after, this.sum.trans ?_⟩
+    change phaseSum f slot s r + _ = _
     simp only [List.map_cons, List.sum_cons, List.length_cons, succ_nsmul]
-    ext <;> simp <;> ring
+    abel
 
 end Deals
 

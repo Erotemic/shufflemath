@@ -197,8 +197,9 @@ public import Shufflemath.HumanTime.Blocks
 public import Shufflemath.HumanTime.Clean
 public import Shufflemath.HumanTime.Colours
 public import Shufflemath.HumanTime.Copies
-public import Shufflemath.HumanTime.EvenPiles
+public import Shufflemath.HumanTime.PilePlans
 public import Shufflemath.HumanTime.FiveHundred
+public import Shufflemath.HumanTime.FiveHundredThree
 public import Shufflemath.HumanTime.Thousand
 public import Shufflemath.HumanTime.FourPiles
 public import Shufflemath.HumanTime.ManySlices

@@ -87,10 +87,10 @@ This uses only the numbers T_J. In floating point it gives TV <= 2.3e-3 for 3 ro
 | squared norms on the basis of statistics of J cards bound the trace | `Modes.lean`, `sum_sq_eigen_le` | done |
 | T_J as a finite sum | `Colours.lean`, `trace_colours`, `count_colours` | done |
 | ideal phase as a group average; `Mixes` from powers of a round | `Rounds.lean`, `mixes_of_round` | done |
-| value of T_J for a symmetric table with equal piles | `Words.lean`, `Tables.lean` | done |
+| value of T_J for a symmetric table, piles of any sizes | `Words.lean`, `Tables.lean` | done |
 | the numbers for 200 cards | `FourPiles.lean`, `rates` | done |
 | dimensions from many blocks | `Blocks.lean`, `copies_space`, `dim_ge`, `Fair.eigen_top` | done |
-| `Mixes` for p piles of 50, from numbers | `EvenPiles.lean`, `Rates.mixes` | done |
+| `Mixes` for p piles of any sizes, from numbers | `PilePlans.lean`, `Rates.mixes` | done |
 | the dimension table, computed by the kernel | `BlockTable.lean`, `grows`, `run_all` | done |
 | the numbers for 500 and 1000 cards | `FiveHundred.lean`, `Thousand.lean`, `rates` | done |
 
@@ -120,7 +120,7 @@ The best D is a minimum over f, and D(m, c) = min(D(m, c - 1), gain(c) + D(m - 2
 column c needs only column c - 1 and itself. So the kernel computes it with two packed numbers in hand,
 about 250000 entries for N=1000 in about a minute (`BlockTable.lean`).
 
-`dev/human_shuffle_planner/even_piles_numbers.py` finds the numbers; Lean checks them.
+`dev/human_shuffle_planner/pile_numbers.py` finds the numbers; Lean checks them.
 
 | Deck | full trace | squared eigenvalues of high degree | TV of the ideal chain |
 |---|---|---|---|

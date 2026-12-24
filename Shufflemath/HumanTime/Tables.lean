@@ -25,7 +25,12 @@ def rowWeight (s : ℕ) (T : Fin p → Fin p → ℕ) (i : Fin p) (k : Fin p × 
   (s - ∑ a ∈ univ.map ⟨Prod.mk i, Prod.mk_right_injective i⟩, k a).factorial ^ 2 *
     ∏ j, (T i j).descFactorial (k (i, j)) ^ 2
 
-def weight (s : ℕ) (T : Fin p → Fin p → ℕ) (k : Fin p × Fin p → ℕ) : ℕ := ∏ i, rowWeight s T i k
+/-- Pile `i` has `n i` cards. -/
+def weight (n : Fin p → ℕ) (T : Fin p → Fin p → ℕ) (k : Fin p × Fin p → ℕ) : ℕ :=
+  ∏ i, rowWeight (n i) T i k
+
+/-- The orders of all piles, squared. -/
+def orders (n : Fin p → ℕ) : ℕ := ∏ i, (n i).factorial ^ 2
 
 lemma inv_desc_le (s r : ℕ) : ((s.descFactorial r : ℝ))⁻¹ ≤ (s - r).factorial / s.factorial := by
   by_cases h : r ≤ s
@@ -68,27 +73,25 @@ lemma counts_snd {X : Type*} [Fintype X] (v : X → Fin p × Fin p) (j : Fin p) 
   ext x; simp [Prod.ext_iff, and_comm]
 
 /-- One side of the Cauchy–Schwarz bound. -/
-lemma side_le (s : ℕ) (T : Fin p → Fin p → ℕ) (k : Fin p × Fin p → ℕ) :
+lemma side_le (n : Fin p → ℕ) (T : Fin p → Fin p → ℕ) (k : Fin p × Fin p → ℕ) :
     (∏ i, ∏ j, ((T i j).descFactorial (k (i, j)) : ℝ)) ^ 2 *
-      (∏ i, ((s.descFactorial (∑ j, k (i, j)) : ℕ) : ℝ))⁻¹ ^ 2 ≤
-      weight s T k / (s.factorial : ℝ) ^ (2 * p) := by
-  have e : (weight s T k : ℝ) / (s.factorial : ℝ) ^ (2 * p) =
+      (∏ i, (((n i).descFactorial (∑ j, k (i, j)) : ℕ) : ℝ))⁻¹ ^ 2 ≤ weight n T k / orders n := by
+  have e : (weight n T k : ℝ) / orders n =
       (∏ i, ∏ j, ((T i j).descFactorial (k (i, j)) : ℝ)) ^ 2 *
-        (∏ i, ((s - ∑ j, k (i, j)).factorial : ℝ) / s.factorial) ^ 2 := by
-    simp only [weight, rowWeight, sum_map, Function.Embedding.coeFn_mk]
+        (∏ i, ((n i - ∑ j, k (i, j)).factorial : ℝ) / (n i).factorial) ^ 2 := by
+    simp only [weight, orders, rowWeight, sum_map, Function.Embedding.coeFn_mk]
     push_cast
-    rw [prod_mul_distrib, prod_div_distrib, prod_const, card_univ, Fintype.card_fin, div_pow,
-      ← pow_mul, mul_comm p 2, ← prod_pow, ← prod_pow]
+    rw [prod_mul_distrib, prod_div_distrib, div_pow, ← prod_pow, ← prod_pow]
     simp only [← prod_pow]
     ring
   rw [e, ← prod_inv_distrib]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (prod_nonneg fun _ _ => by positivity)
     (prod_le_prod₀ (fun _ _ => by positivity) fun _ _ => inv_desc_le _ _) 2) (by positivity)
 
-theorem trace_table {κ : Perm (Fin N)} (hκ : κ * κ = 1) (hroom : ∀ i, room u i = s)
+theorem trace_table {κ : Perm (Fin N)} (hκ : κ * κ = 1) {n : Fin p → ℕ} (hroom : ∀ i, room u i = n i)
     (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = T i j) (sym : ∀ i j, T i j = T j i)
     (a₀ : Fin p) (S : Finset (Fin N)) :
-    TraceLe (round u κ) S (total univ (weight s T) #S / (s.factorial : ℝ) ^ (2 * p) - 1) := by
+    TraceLe (round u κ) S (total univ (weight n T) #S / orders n - 1) := by
   classical
   refine trace_colours (round_fair hκ) (round_coloured κ) (round_form κ) S a₀ ?_
   let e : (S → Fin p × Fin p) ≃ (S → Fin p) × (S → Fin p) := Equiv.arrowProdEquivProdArrow _ _ _
@@ -98,8 +101,8 @@ theorem trace_table {κ : Perm (Fin N)} (hκ : κ * κ = 1) (hroom : ∀ i, room
       (#(univ.filter fun σ => Wears u S (paint S a₀ (e v).1) (κ * σ) ∧
         Wears u S (paint S a₀ (e v).2) σ) : ℝ) ^ 2 /
         (wears u S (paint S a₀ (e v).1) * wears u S (paint S a₀ (e v).2)) ≤
-      (weight s T (counts v) + weight s T (counts v ∘ Equiv.prodComm _ _)) / 2 /
-        (s.factorial : ℝ) ^ (2 * p) := by
+      (weight n T (counts v) + weight n T (counts v ∘ Equiv.prodComm _ _)) / 2 /
+        orders n := by
     intro v
     have both : #(univ.filter fun σ => Wears u S (paint S a₀ (e v).1) (κ * σ) ∧
         Wears u S (paint S a₀ (e v).2) σ) =
@@ -118,11 +121,11 @@ theorem trace_table {κ : Perm (Fin N)} (hκ : κ * κ = 1) (hroom : ∀ i, room
     rw [Fintype.prod_prod_type]
     simp only [hT]
     set P : ℝ := ∏ i, ∏ j, ((T i j).descFactorial (k (i, j)) : ℝ)
-    set A : ℝ := ∏ i, ((s.descFactorial (∑ j, k (i, j)) : ℕ) : ℝ)
-    set B : ℝ := ∏ i, ((s.descFactorial (∑ j, k (j, i)) : ℕ) : ℝ)
-    have hA : P ^ 2 * A⁻¹ ^ 2 ≤ weight s T k / (s.factorial : ℝ) ^ (2 * p) := side_le s T k
-    have hB : P ^ 2 * B⁻¹ ^ 2 ≤ weight s T (k ∘ Equiv.prodComm _ _) / (s.factorial : ℝ) ^ (2 * p) := by
-      have := side_le s T (k ∘ Equiv.prodComm _ _)
+    set A : ℝ := ∏ i, (((n i).descFactorial (∑ j, k (i, j)) : ℕ) : ℝ)
+    set B : ℝ := ∏ i, (((n i).descFactorial (∑ j, k (j, i)) : ℕ) : ℝ)
+    have hA : P ^ 2 * A⁻¹ ^ 2 ≤ weight n T k / orders n := side_le n T k
+    have hB : P ^ 2 * B⁻¹ ^ 2 ≤ weight n T (k ∘ Equiv.prodComm _ _) / orders n := by
+      have := side_le n T (k ∘ Equiv.prodComm _ _)
       have q : ∏ i, ∏ j, ((T i j).descFactorial ((k ∘ Equiv.prodComm _ _) (i, j)) : ℝ) = P := by
         rw [prod_comm]
         exact prod_congr rfl fun i _ => prod_congr rfl fun j _ => by rw [sym j i]; rfl
@@ -134,11 +137,11 @@ theorem trace_table {κ : Perm (Fin N)} (hκ : κ * κ = 1) (hroom : ∀ i, room
       _ ≤ P ^ 2 * ((A⁻¹ ^ 2 + B⁻¹ ^ 2) / 2) :=
           mul_le_mul_of_nonneg_left (by nlinarith [sq_nonneg (A⁻¹ - B⁻¹)]) (sq_nonneg P)
       _ = (P ^ 2 * A⁻¹ ^ 2 + P ^ 2 * B⁻¹ ^ 2) / 2 := by ring
-      _ ≤ _ := by rw [div_right_comm, add_div (weight s T k : ℝ)]; exact div_le_div_of_nonneg_right (add_le_add hA hB) two_pos.le
+      _ ≤ _ := by rw [div_right_comm, add_div (weight n T k : ℝ)]; exact div_le_div_of_nonneg_right (add_le_add hA hB) two_pos.le
   refine (sum_le_sum fun v _ => each v).trans (le_of_eq ?_)
-  have c := total_eq (X := S) (weight s T)
+  have c := total_eq (X := S) (weight n T)
   rw [Fintype.card_coe] at c
-  have c' := total_eq (X := S) fun k => weight s T (k ∘ Equiv.prodComm _ _)
+  have c' := total_eq (X := S) fun k => weight n T (k ∘ Equiv.prodComm _ _)
   rw [Fintype.card_coe, total_comp] at c'
   rw [← sum_div, ← sum_div, sum_add_distrib, ← Nat.cast_sum, ← Nat.cast_sum, ← c, ← c']
   ring
@@ -296,11 +299,11 @@ lemma gen_row (i : Fin p) (row : ∑ j, T i j = s) :
       have := sum_le_sum fun j (_ : j ∈ (univ : Finset (Fin p))) => cell_degree (T i j)
       omega
 
-theorem gen_weight (row : ∀ i, ∑ j, T i j = s) :
-    Gen univ (weight s T) (∏ i, rowPoly s (∏ j, cell (T i j)).coeff) := by
+theorem gen_weight {n : Fin p → ℕ} (row : ∀ i, ∑ j, T i j = n i) :
+    Gen univ (weight n T) (∏ i, rowPoly (n i) (∏ j, cell (T i j)).coeff) := by
   have := gen_prod (univ : Finset (Fin p))
-    (A := fun i => univ.map ⟨Prod.mk i, Prod.mk_right_injective i⟩) (W := rowWeight s T)
-    (P := fun i => rowPoly s (∏ j, cell (T i j)).coeff)
+    (A := fun i => univ.map ⟨Prod.mk i, Prod.mk_right_injective i⟩) (W := fun i => rowWeight (n i) T i)
+    (P := fun i => rowPoly (n i) (∏ j, cell (T i j)).coeff)
     (fun a _ b _ h => by
       rw [disjoint_left]; rintro x hx hy
       obtain ⟨_, _, rfl⟩ := mem_map.mp hx
