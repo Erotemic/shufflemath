@@ -130,6 +130,19 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, negative result: two full routes are not enough, and a second swap route does not
+  help.** No bound moved, no code changed. (a) All words with two swap routes among the full
+  ones, for N=200, 500, 503 and 1000 at both thresholds: none beats the plan in the table.
+  (b) Could two full routes plus swaps replace three? Not with this certificate. N=500: the best
+  word tried (4F4F) has chain bound 9.2e-3, which leaves no room for riffle errors at 1/100; most of
+  its chi^2 is degree 4 (10^-3.9), where `block_h` is exact. N=503: the bound for degrees 3 to 6 is
+  loose (chi^2 3.7e-2), but exact values would only bring it level with N=500. N=1000: the bound on
+  middle degrees reaches chi^2 10^85 near degree 490, so sharper low degrees do not help. (c) A full route
+  split in two (inside blocks of piles, then across blocks) would cost about 700 s and an extra
+  phase of riffles, against 1900 s for a full route at N=1000. The certificate counts swap
+  routes in degrees 1 and 2 only, so it cannot see the gain. Next: a trace bound for the product of the two
+  halves, which is the open question worth most at N=1000.
+
 - **2026-12-24, routes were overpriced twice; every headline U from N=52 on falls.** `route_seconds`
   charged a move for each packet that changes pile. Dealing for one pile after the other empties the
   row, so the last pile finds its packets side by side: (p-1)^2 carries for a full table, not
