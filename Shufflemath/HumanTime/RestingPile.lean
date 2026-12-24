@@ -182,44 +182,30 @@ lemma do_rest (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (σ : Deck N) :
   · subst xc; simp [xa, xb, hab]
   · simp [xa, xb, xc]
 
-theorem resting_ge {f : (ι → List ℕ) → ℝ} (h0m : 0 < m) (h0 : ∀ S, 0 ≤ f S) (h1 : ∀ S, f S ≤ 1)
+theorem resting_ge {f : (ι → List ℕ) → ℝ} (h0m : 0 < m) {g : Deck N → ℝ} (hg : Within 1 g)
+    {q : ℕ → ℚ} (hq : ∀ R, Within (width q (R + 1) : ℚ)
+      ((fun G => mix hs 0 (swapped hm hk G))^[R] (mix hs 0 g)))
+    (hf : ∀ τ, g τ = f (onePile a (deck τ)))
     (r : ℕ) (rs : List ℕ) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (σ : Deck N) :
-    (fun G => mix hs 0 (swapped hm hk G))^[rs.length]
-        (mix hs 0 fun τ => f (onePile a (deck τ))) σ -
-        ((((r :: rs).map (rifflePassTV m)).sum : ℚ) : ℝ) ≤
+    (fun G => mix hs 0 (swapped hm hk G))^[rs.length] (mix hs 0 g) σ -
+        (loss q ((r :: rs).map (rifflePassTV m)) : ℚ) ≤
       (restingRounds (m - (N - m)) r rs a b c).expect f (halves hm a b σ) := by
   induction rs generalizing r b c σ with
   | nil =>
-    have mem := Script.expect_mem [.stack a b] h0 h1
     rw [restingRounds, Script.expect_append]
-    refine le_trans (le_of_eq ?_)
-      (left_ge hab hm h0m hs r (fun S => (mem S).1) (fun S => (mem S).2) σ)
-    rw [ex_ideal]
-    simp only [List.length_nil, iterate_zero, id, List.map_cons, List.map_nil, List.sum_cons,
-      List.sum_nil, add_zero]
-    congr 1
-    exact congrArg avg (funext fun q => congrArg f (do_join hab hm _).symm)
+    refine le_trans (le_of_eq ?_) (left_ge hab hm h0m hs r (δ := 0) hg (fun τ => ?_) σ)
+    · rw [ex_ideal]; simp [loss, width, mix]
+    · rw [sub_zero, hf]; exact (congrArg f (do_join hab hm τ)).ge
   | cons r' rs ih =>
-    have mem := Script.expect_mem (.cut a c (m - (N - m)) :: .stack a b ::
-      restingRounds (m - (N - m)) r' rs a c b) h0 h1
     rw [restingRounds, Script.expect_append]
-    refine le_trans ?_ (left_ge hab hm h0m hs r (fun S => (mem S).1) (fun S => (mem S).2) σ)
-    have := ex_mono (pileIdealKernel N 2 (caps N m) hs 0 σ) fun τ =>
-      ih r' hac hab hbc.symm (fixedCutDeck hm hk le_rfl τ)
-    rw [ex_sub_const, ex_ideal] at this
-    have step : ∀ τ, Script.expect (.cut a c (m - (N - m)) :: .stack a b ::
-        restingRounds (m - (N - m)) r' rs a c b) f (halves hm a b τ) =
-        Script.expect (restingRounds (m - (N - m)) r' rs a c b) f
-          (halves hm a c (fixedCutDeck hm hk le_rfl τ)) := fun τ =>
-      congrArg (Script.expect (restingRounds (m - (N - m)) r' rs a c b) f)
-        (do_rest hm hk hab hac hbc τ)
-    simp only [step]
-    rw [List.length_cons, iterate_succ_apply', List.map_cons, List.sum_cons]
-    push_cast at this ⊢
-    have e : ∀ x : ℝ, mix hs 0 (swapped hm hk ((fun G => mix hs 0 (swapped hm hk G))^[rs.length]
-      (mix hs 0 fun τ => f (onePile a (deck τ))))) σ - x = _ - x := fun x => rfl
-    simp only [mix, swapped] at this ⊢
-    linarith
+    refine le_trans (le_of_eq ?_) (left_ge hab hm h0m hs r
+      ((hq rs.length).comp (fixedCutDeck hm hk le_rfl))
+      (δ := (loss q ((r' :: rs).map (rifflePassTV m)) : ℚ)) (fun τ => ?_) σ)
+    · rw [ex_ideal, List.length_cons, iterate_succ_apply', List.map_cons, loss]
+      simp [mix, swapped]
+    · refine (ih r' hac hab hbc.symm _).trans (le_of_eq ?_)
+      exact congrArg (Script.expect (restingRounds (m - (N - m)) r' rs a c b) f)
+        (do_rest hm hk hab hac hbc τ).symm
 
 /-- Three slots: the riffled pile, the resting pile, and room for the next one. -/
 def resting (N m r : ℕ) (rs : List ℕ) : Script (Fin 3) :=
@@ -228,26 +214,32 @@ def resting (N m r : ℕ) (rs : List ℕ) : Script (Fin 3) :=
 theorem resting_tv_le {cap r r' : ℕ} {rs : List ℕ} (hm : m < N) (hk : N - m ≤ m)
     (h : (resting N m r (r' :: rs)).Plays cap N 0 0) :
     (resting N m r (r' :: rs)).tv N 0 0 ≤ ((exchangeChainTV N m (N - m) (rs.length + 1) +
-      ((r :: r' :: rs).map (rifflePassTV m)).sum : ℚ) : ℝ) := by
+      loss (exchangeChainTV N m (N - m)) ((r :: r' :: rs).map (rifflePassTV m)) : ℚ) : ℝ) := by
   refine h.tv_le fun E _ => ?_
   have h0m : 0 < m := by omega
-  have hE : ∀ S : Fin 3 → List ℕ, (0 : ℝ) ≤ (if E (S 0) then 1 else 0) ∧
-      (if E (S 0) then 1 else 0) ≤ (1 : ℝ) := fun S => by split <;> norm_num
-  have real := resting_ge (twoPilePartition_sum N m hm.le) hm.le hk h0m
-    (fun S => (hE S).1) (fun S => (hE S).2) r (r' :: rs) (a := 0) (b := 1) (c := 2)
+  have hq : ∀ R, Within (width (exchangeChainTV N m (N - m)) (R + 1) : ℚ)
+      ((fun G => mix (twoPilePartition_sum N m hm.le) 0 (swapped hm.le hk G))^[R]
+        (mix (twoPilePartition_sum N m hm.le) 0 fun σ => if E (deck σ) then (1 : ℝ) else 0)) := by
+    intro R
+    cases R with
+    | zero =>
+      have := (within_event (N := N) E).ex
+        (pileIdealKernel N 2 (caps N m) (twoPilePartition_sum N m hm.le) 0)
+      simp only [ex_ideal] at this
+      rw [show ((width (exchangeChainTV N m (N - m)) (0 + 1) : ℚ) : ℝ) = 1 by simp [width]]
+      exact this
+    | succ R =>
+      rw [resting_ideal]
+      exact ideal_within hm h0m (by omega) hk le_rfl (within_event E) (R + 1)
+  have real := resting_ge (twoPilePartition_sum N m hm.le) hm.le hk h0m (within_event E) hq
+    (f := fun S : Fin 3 → List ℕ => if E (S 0) then 1 else 0) (a := 0) (b := 1) (c := 2)
+    (fun τ => by simp only [onePile_same]) r (r' :: rs)
     (by decide) (by decide) (by decide) 1
-  rw [List.length_cons, resting_ideal,
-    ideal_eq_run hm h0m (by omega) hk le_rfl] at real
-  have ideal := ex_ge_avg (FiniteKernel.run
-    (twoPileChainKernel N m (N - m) h0m hm (by omega) hk le_rfl) (rs.length + 1)
-    (Dist.pointMass (1 : Deck N))) (fun σ => (hE (onePile 0 (deck σ))).1)
-    fun σ => (hE (onePile 0 (deck σ))).2
-  rw [twoPileChain_run_pointMass_tv_eq_exchangeChainTV N m (N - m) h0m hm (by omega) hk le_rfl
-    (by omega)] at ideal
-  simp only [onePile_same, avg, Finset.sum_boole] at ideal real
+  rw [List.length_cons, resting_ideal] at real
+  have ideal := event_ge hm h0m (by omega) hk le_rfl rs.length E
   change _ ≤ Script.expect _ _ (doCut 0 1 m (newDeck N 0))
   rw [do_split (by decide) hm.le]
-  push_cast at real ideal ⊢
-  linarith
+  refine le_trans (le_trans (le_of_eq ?_) (sub_le_sub_right ideal _)) real
+  push_cast; ring
 
 end Shufflemath.HumanTime

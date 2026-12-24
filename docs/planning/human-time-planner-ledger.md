@@ -39,7 +39,7 @@ The profile is `reference_constant_time` unless the row says otherwise.
 |---|---|---|---|
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
-| Both sides: N=52 [22, 141] / [22, 229], N=99 [45, 290] / [51, 472], N=100 [45, 299] / [51, 472] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
+| Both sides: N=52 [22, 132] / [22, 199], N=99 [45, 290] / [51, 430], N=100 [45, 296] / [51, 427] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 482 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | charged cuts and support, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1; number of cuts, [2026-12-24](proof-strategies/2026-12-24-mixing-cuts.md) | Lean | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...) |
 
@@ -56,7 +56,7 @@ have had no independent review.
 | 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | L done for the headline rows; U done for N=52, 99, 100 at both thresholds (13-51% above the planner's U), open for N >= 200 and the size-dependent rows |
+| 4. Lean proofs against production semantics | L done for the headline rows; U done for N=52, 99, 100 at both thresholds (7-36% above the planner's U), open for N >= 200 and the size-dependent rows |
 | 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
@@ -85,6 +85,12 @@ have had no independent review.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, damping in Lean.** A riffle error is charged by how much the rest of the
+  ideal plan can still depend on it (`width`, `loss`), not in full. Lean U: N=52 141 to 132
+  and 229 to 199, N=99 472 to 430, N=100 299 to 296 and 472 to 427. Next: the other half of
+  the two-sided residual, damping by the ideal phases before an error, and the first-order
+  cancellation.
 
 - **2026-12-24, two-pile plans in Lean.** `twoPiles_tv_le` and `resting_tv_le` bound the
   distance of a whole script, for any deck, split and number of routes, by the exact

@@ -140,37 +140,72 @@ theorem expect_passes (i : ι) (r : ℕ) (f : (ι → List ℕ) → ℝ) (S : ι
     simp only [Action.expect, update_self, List.length_ofFn, update_idem]
     exact coin_riffle (v ∘ σ) fun l => f (update S i l)
 
-lemma ex_ge_avg (p : Dist (Perm (Fin s))) {g : Perm (Fin s) → ℝ}
-    (h0 : ∀ σ, 0 ≤ g σ) (h1 : ∀ σ, g σ ≤ 1) :
-    avg g - (Dist.tv p (GSR.uniformDist _) : ℚ) ≤ ex p g := by
+/-- The values of `g` fit in a window of width `w`. -/
+def Within {α : Type*} (w : ℝ) (g : α → ℝ) : Prop := ∃ lo, ∀ x, lo ≤ g x ∧ g x ≤ lo + w
+
+lemma Within.nonneg {α : Type*} [h : Nonempty α] {w : ℝ} {g : α → ℝ} (hg : Within w g) :
+    0 ≤ w := by
+  obtain ⟨lo, hg⟩ := hg; obtain ⟨x⟩ := h; linarith [hg x]
+
+lemma Within.comp {α β : Type*} {w : ℝ} {g : α → ℝ} (hg : Within w g) (F : β → α) :
+    Within w fun x => g (F x) := hg.imp fun _ h x => h (F x)
+
+lemma sum_mass {α : Type*} [Fintype α] (p : Dist α) : ∑ x, (Dist.mass p x : ℝ) = 1 := by
+  exact_mod_cast Dist.sum_mass p
+
+/-- Changing the law costs the width of the window times the distance. -/
+lemma ex_ge_avg (p : Dist (Perm (Fin s))) {g : Perm (Fin s) → ℝ} {w : ℝ} (hg : Within w g) :
+    avg g - w * (Dist.tv p (GSR.uniformDist _) : ℚ) ≤ ex p g := by
+  have hw := hg.nonneg
+  obtain ⟨lo, hg⟩ := hg
   set u := GSR.uniformDist (Perm (Fin s))
   have hu : avg g = ex u g := by rw [ex_uniform, avg, Fintype.card_perm, Fintype.card_fin]
-  have one : ∀ q : Dist (Perm (Fin s)), ∑ σ, (Dist.mass q σ : ℝ) = 1 := fun q => by
-    exact_mod_cast Dist.sum_mass q
   have tv : ((Dist.tv p u : ℚ) : ℝ) = 1 / 2 * ∑ σ, |(Dist.mass p σ : ℝ) - Dist.mass u σ| := by
     simp [Dist.tv, vectorTV]
-  have key : ∑ σ, ((Dist.mass u σ : ℝ) - Dist.mass p σ) * (g σ - 1 / 2) ≤
-      ∑ σ, |(Dist.mass p σ : ℝ) - Dist.mass u σ| * (1 / 2) :=
+  have key : ∑ σ, ((Dist.mass u σ : ℝ) - Dist.mass p σ) * (g σ - (lo + w / 2)) ≤
+      ∑ σ, |(Dist.mass p σ : ℝ) - Dist.mass u σ| * (w / 2) :=
     Finset.sum_le_sum fun σ _ => by
       rw [abs_sub_comm]
       refine (le_abs_self _).trans ?_
       rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (abs_le.mpr ⟨by linarith [h0 σ], by linarith [h1 σ]⟩)
-        (abs_nonneg _)
-  have split : ∑ σ, ((Dist.mass u σ : ℝ) - Dist.mass p σ) * (g σ - 1 / 2) =
-      ex u g - ex p g - 1 / 2 * (∑ σ, (Dist.mass u σ : ℝ) - ∑ σ, (Dist.mass p σ : ℝ)) := by
+      exact mul_le_mul_of_nonneg_left
+        (abs_le.mpr ⟨by linarith [(hg σ).1], by linarith [(hg σ).2]⟩) (abs_nonneg _)
+  have split : ∑ σ, ((Dist.mass u σ : ℝ) - Dist.mass p σ) * (g σ - (lo + w / 2)) =
+      ex u g - ex p g -
+        (lo + w / 2) * (∑ σ, (Dist.mass u σ : ℝ) - ∑ σ, (Dist.mass p σ : ℝ)) := by
     simp only [ex, ← Finset.sum_sub_distrib, Finset.mul_sum]
     exact Finset.sum_congr rfl fun σ _ => by ring
-  rw [split, one, one, ← Finset.sum_mul] at key
+  rw [split, sum_mass, sum_mass, ← Finset.sum_mul] at key
   rw [hu, tv]; linarith
 
-theorem passes_ge (i : ι) (r : ℕ) {f : (ι → List ℕ) → ℝ} (h0 : ∀ S, 0 ≤ f S)
-    (h1 : ∀ S, f S ≤ 1) (S : ι → List ℕ) (v : Fin s → ℕ) (h : S i = List.ofFn v)
-    (hs : 0 < s) :
-    avg (fun σ : Perm (Fin s) => f (update S i (List.ofFn (v ∘ σ)))) - (rifflePassTV s r : ℚ) ≤
-      Script.expect (List.replicate r (.riffle i)) f S := by
-  rw [expect_passes i r f S v h, rifflePassTV_eq_tv s hs r]
-  exact ex_ge_avg _ (fun _ => h0 _) fun _ => h1 _
+lemma ex_mono {α : Type*} [Fintype α] (p : Dist α) {g h : α → ℝ} (l : ∀ x, g x ≤ h x) :
+    ex p g ≤ ex p h :=
+  Finset.sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (l x)
+    (by exact_mod_cast Dist.mass_nonneg p x)
+
+lemma ex_sub_const {α : Type*} [Fintype α] (p : Dist α) (g : α → ℝ) (c : ℝ) :
+    ex p (fun x => g x - c) = ex p g - c := by
+  simp [ex, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, sum_mass]
+
+lemma Within.ex {α β : Type*} [Fintype β] {w : ℝ} {g : β → ℝ} (hg : Within w g)
+    (K : α → Dist β) : Within w fun x => ex (K x) g := by
+  obtain ⟨lo, hg⟩ := hg
+  have c : ∀ (p : Dist β) (z : ℝ), HumanTime.ex p (fun _ => z) = z := fun p z => by
+    simp [HumanTime.ex, ← Finset.sum_mul, sum_mass]
+  exact ⟨lo, fun x => ⟨(c _ _).ge.trans (ex_mono _ fun y => (hg y).1),
+    (ex_mono _ fun y => (hg y).2).trans (c _ _).le⟩⟩
+
+/-- `r` passes are as good as a uniform order for what comes next (`F`), if that is worth
+at least `g - δ`, up to the width of `g` times the distance of `r` passes. -/
+theorem passes_ge (i : ι) (r : ℕ) {F : (ι → List ℕ) → ℝ} (S : ι → List ℕ) (v : Fin s → ℕ)
+    (h : S i = List.ofFn v) (hs : 0 < s) {g : Perm (Fin s) → ℝ} {w δ : ℝ} (hg : Within w g)
+    (below : ∀ σ, g σ - δ ≤ F (update S i (List.ofFn (v ∘ σ)))) :
+    avg g - (w * (rifflePassTV s r : ℚ) + δ) ≤
+      Script.expect (List.replicate r (.riffle i)) F S := by
+  rw [expect_passes i r F S v h, rifflePassTV_eq_tv s hs r]
+  have := ex_mono (powConv (singleRiffleLaw s) r) below
+  rw [ex_sub_const] at this
+  linarith [ex_ge_avg (powConv (singleRiffleLaw s) r) hg]
 
 /-! ### Scripts, piece by piece -/
 
@@ -179,19 +214,6 @@ lemma Script.expect_append (as bs : Script ι) (f : (ι → List ℕ) → ℝ) :
   induction as with
   | nil => rfl
   | cons a as ih => simp [Script.expect, ih]
-
-lemma Script.expect_mem (as : Script ι) {f : (ι → List ℕ) → ℝ} (h0 : ∀ S, 0 ≤ f S)
-    (h1 : ∀ S, f S ≤ 1) (S : ι → List ℕ) : 0 ≤ as.expect f S ∧ as.expect f S ≤ 1 := by
-  induction as generalizing S with
-  | nil => exact ⟨h0 S, h1 S⟩
-  | cons a as ih =>
-    cases a with
-    | riffle i =>
-      constructor
-      · exact (coin_const _ 0).ge.trans (coin_mono fun w _ => (ih _).1)
-      · exact (coin_mono fun w _ => (ih _).2).trans (coin_const _ 1).le
-    | cut i j k => exact ih _
-    | stack i j => exact ih _
 
 /-! ### Legality is decidable -/
 
