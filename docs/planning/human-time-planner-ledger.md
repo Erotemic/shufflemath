@@ -40,12 +40,12 @@ The profile is `reference_constant_time` unless the row says otherwise.
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python (doubles, padded) | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
-| Both sides: N=52 [22, 117] / [22, 172], N=99 and N=100 [51, 248] / [51, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
+| Both sides: N=52 [30, 117] / [30, 172], N=99 and N=100 [51, 248] / [51, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
-| L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except few cuts and rounding, see below |
+| L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except the fourth and fifth cut and rounding, see below |
 
-Lean lower bounds, in seconds at 1/100 and 1/1000: 22 and 22 at N=52, 51 and 51 at N=99 and 100 (few cuts is not in Lean),
-128 and 134 at N=200, 405 and 421 at N=500, 933 and 961 at N=1000, 624.9 and 649.5 at N=503. That is the L column at 200, 500 and 1000 cards,
+Lean lower bounds, in seconds at 1/100 and 1/1000: 30 and 30 at N=52, 51 and 51 at N=99 and 100 (the fourth and fifth cut are not in Lean),
+128 and 134 at N=200, 405 and 421 at N=500, 933 and 961 at N=1000, 624.9 and 649.5 at N=503. That is the L column at 52, 200, 500 and 1000 cards,
 except 131 and 408 at 1/100, where Lean's simpler binomial tail costs one pass. Their scripts are the
 planner's grammar (`Shufflemath/HumanTime/Script.lean`): riffles by coin words, cuts,
 stacks. The slots form a row, and a cut or stack that reaches past another pile carries a
@@ -57,8 +57,8 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 
 | Deck, TV | L | passes R | cuts = stacks C | carries M | U at c = 0 | U at c = 1 |
 |---|---|---|---|---|---|---|
-| N=52, 1/100 | 22 | 35 | 3 | 2 | 117 | 119 |
-| N=52, 1/1000 | 22 | 52 | 4 | 3 | 172 | 175 |
+| N=52, 1/100 | 30 | 35 | 3 | 2 | 117 | 119 |
+| N=52, 1/1000 | 30 | 52 | 4 | 3 | 172 | 175 |
 | N=99 and 100, 1/100 | 51 | 76 | 5 | 3 | 248 | 251 |
 | N=99 and 100, 1/1000 | 51 | 107 | 7 | 4 | 349 | 353 |
 | N=200, 1/100 | 128 | 220 | 39 | 33 | 816 | 849 |
@@ -131,6 +131,12 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, three cuts beyond one hand, in Lean.** `Script.Plays.three_cuts` (`FewCuts.lean`): for every N > cap and
+  eps < 1/N, every legal script has at least three cuts, whatever the prices. With at most two, some card never reaches some place
+  (`Stage` follows which one). Lean L at N=52 rises from 22 to 30 s at both thresholds, the planner's value, so Lean's own U/L there is
+  3.9x and 5.7x at c = 0. The planner's table does not change. Evidence: full gate, standard axioms only. Next: the fourth cut for
+  two full hands, which would lift Lean's N=99 and 100.
 
 - **2026-12-24, surviving pairs are in Lean.** `Survive.lean`: the pairs of a pile survive a riffle by independent fair coins
   (`coin_survive`). `Marks.lean`: marks carried along any legal script, and `Script.Plays.survivors`, for every N, cap, eps, number of cuts

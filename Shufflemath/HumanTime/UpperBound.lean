@@ -257,14 +257,14 @@ theorem fifty_two_hundredth_reached : Reaches 50 52 (1 / 100) (35, 3, 3, 2) :=
   resting_reach (n := 2) [12] [13, 10] rfl rfl chain_52.2.1 ⟨by decide +kernel, by decide +kernel⟩ (by decide)
     (by decide +kernel) (by decide +kernel)
 
-theorem fifty_two_hundredth : Between 52 (1 / 100) 22 117 2 :=
+theorem fifty_two_hundredth : Between 52 (1 / 100) 30 117 2 :=
   fifty_two_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_52 hc h hε
 
 theorem fifty_two_thousandth_reached : Reaches 50 52 (1 / 1000) (52, 4, 4, 3) :=
   resting_reach (n := 3) [14] [15, 13, 10] rfl rfl chain_52.2.2 ⟨by decide +kernel, by decide +kernel⟩ (by decide)
     (by decide +kernel) (by decide +kernel)
 
-theorem fifty_two_thousandth : Between 52 (1 / 1000) 22 172 3 :=
+theorem fifty_two_thousandth : Between 52 (1 / 1000) 30 172 3 :=
   fifty_two_thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => 
     time_ge_52 hc h (hε.trans (Rat.cast_le.mpr (by norm_num)))
 

@@ -17,7 +17,7 @@ Contents
 * :func:`charged_cuts_time_lower_bound` — the bound in use: passes that
   separate neighbours (:func:`pass_gaps_needed`) or reach enough orders,
   plus the mandatory cuts of :func:`min_cuts` (ideal model, exact rational;
-  Lean: ``Shufflemath/HumanTime/Headline.lean``, without ``FEW_CUTS``).
+  Lean: ``Shufflemath/HumanTime/Headline.lean``, without the fourth and fifth cut).
 * :func:`per_card_participation_lower` / :func:`profile_per_card_time_lower_bound`
   — the per-card support-growth bound (one card's position support grows
   ``<= cap-1`` per riffle action) and its profile-priced covering-knapsack
@@ -288,7 +288,7 @@ def min_cuts(n: int, cap: int, eps: Fraction) -> int:
 
     For eps < 1/n, at least three if n > cap, since with two some card cannot reach some
     place, and four if n >= 2 cap - 1.  ``FEW_CUTS`` has what a computer has ruled out, e.g.
-    four cuts for two hands of 50.  Not Lean:
+    four cuts for two hands of 50.  Lean has the three-cut rule only (``Script.Plays.three_cuts``):
     docs/planning/proof-strategies/2026-12-24-few-cuts.md.
     """
     least = -(-n // cap) - 1        # every card must be riffled

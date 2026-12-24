@@ -1,5 +1,6 @@
 module
 
+public import Shufflemath.HumanTime.FewCuts
 public import Shufflemath.HumanTime.Marks
 public import Shufflemath.HumanTime.Mixing
 
@@ -8,7 +9,7 @@ public import Shufflemath.HumanTime.Mixing
 /-!
 # Lower bounds in seconds
 
-Every legal script pays for its stacks and cuts (`Script.Plays.stacks_gt`) and for its
+Every legal script pays for its stacks and cuts (`Script.Plays.stacks_gt`, `Script.Plays.three_cuts`) and for its
 riffles (`Script.Plays.gaps_gt` or `Script.Plays.support`).  `counts_*` are these two counts, checked
 on numbers and free of prices; `time_ge_*` price them: 500 cards within 1/1000 of uniform take at
 least 421 s.
@@ -195,14 +196,14 @@ end prices
 `counts_N` is for 1/1000 and `counts_N'` for 1/100. -/
 
 theorem counts_52 (h : as.Plays 50 52 r r') (hε : as.tv 52 r r' ≤ (1 / 100 : ℚ)) :
-    1 ≤ as.total Action.cutCount (newView 52 r) ∧ 278 < 49 *
+    3 ≤ as.total Action.cutCount (newView 52 r) ∧ 278 < 49 *
       as.total Action.passCount (newView 52 r) + 7 * as.total Action.cutCount (newView 52 r) :=
-  h.counts hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 0 2
-    (by norm_num) (by decide +kernel)) 5 278 [51, 35, 22, 14, 10, 7] (by decide +kernel)
+  h.counts hε (by norm_num) (h.stacks_eq (by norm_num) ▸
+    h.three_cuts (by norm_num) (by norm_num) hε (by norm_num)) 5 278 [51, 35, 22, 14, 10, 7] (by decide +kernel)
 
 theorem time_ge_52 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 52 r r')
-    (hε : as.tv 52 r r' ≤ (1 / 100 : ℚ)) : 22 ≤ as.time (reference c) 52 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 22) (by have := counts_52 h hε; omega)
+    (hε : as.tv 52 r r' ≤ (1 / 100 : ℚ)) : 30 ≤ as.time (reference c) 52 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 30) (by have := counts_52 h hε; omega)
 
 theorem counts_99 (h : as.Plays 50 99 r r') (hε : as.tv 99 r r' ≤ (1 / 1000 : ℚ)) :
     3 ≤ as.total Action.cutCount (newView 99 r) ∧ 649 < 49 *
