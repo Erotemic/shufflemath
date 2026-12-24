@@ -128,11 +128,24 @@ price-free lower bounds: passes and cuts that every legal script needs.
    statements for all prices, and for all N and eps where possible. **L is done**: `Script.Plays.time_ge_any`
    (`AnySize.lean`) is one formula in N, cap, eps and constant prices. U is done for decks that fit in one hand
    (`one_hand`, `OneHand.lean`): plain riffling is within a factor of about two of any plan as N grows with eps
-   fixed. Wanted: the same for a fixed number of hands, then for any number.
+   fixed. Two hands likewise (`two_hands_between`, `TwoHands.lean`), a factor of about six in passes, for N divisible by 4.
+   Wanted: every N up to two hands, then a fixed number of hands, then any number.
 
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, two hands, both directions, in Lean** (`two_hands_between`, `TwoHands.lean`; rate in `Halves.lean`). For
+  N = 4q cards in two piles of 2q <= cap, eps = 2^-k and N >= 8 * 4^k, two exchanges of q cards are enough however large N
+  is: 6(2L + k + 3) passes, 5 cuts, 5 stacks, 3 carries, L = floor(log2(N-1)). `two_hands_reaches` prices any number of
+  exchanges R + 2 for smaller eps: 64^(R+1) N <= (2d)^4 N^(3(R+1)) puts the ideal chain within d. No legal script takes less than
+  (N-1)/(cap-1) * (L - 1/2 - eps(L^2+3L+8)/2) passes' time, if a cut and a stack cost at least (L+1)/(cap-1) passes
+  (`Script.Plays.time_ge_passes`), so with cap = 2q the pass counts are a factor of about 6 apart as N grows with eps fixed.
+  Why it works: the eigenvalues' squares of one round sum to at most sqrt(N), one-card statistics are
+  forgotten at once, statistics of more than 2q cards vanish, and every other eigenvalue has at least about C(N,2)/3 copies.
+  Loose for small decks (N=100, eps=1/100: about 210 passes against 76 for the certified plan), so no interval moves.
+  Not covered: N not divisible by 4, piles of unequal size. Evidence: full gate, standard axioms only.
+  Next: a fixed number of hands, or N not divisible by 4.
 
 - **2026-12-24, every deck that fits in one hand, both directions, in Lean** (`one_hand`, `OneHand.lean`). For 3 <= N <= cap,
   eps = 2^-k, L = floor(log2(N-1)) and constant prices at which a cut and a stack cost at least (L+1)/(N-1) passes: 2L + 1 + k

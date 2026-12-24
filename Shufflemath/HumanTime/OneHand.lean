@@ -59,33 +59,43 @@ lemma Script.Plays.cap_le {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
     | cut i j k => exact this.2
     | stack i j => exact this.2
 
+/-- **Passes alone**, for every deck and hand: if a cut and a stack cost at least `(L + 1) / (cap - 1)` riffles, no
+script takes less time than about `(n - 1) / (cap - 1) · log₂ n` riffles. -/
+theorem Script.Plays.time_ge_passes [LT ι] [DecidableLT ι] {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
+    (hn : 3 ≤ n) (hM : 1 ≤ cap) {ε : ℝ} (h0 : 0 ≤ ε) (hε : as.tv n r r' ≤ ε) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c)
+    {L : ℕ} (hL : L = Nat.log 2 (n - 1)) (dear : ρ * (L + 1) ≤ (x + y) * (cap - 1)) :
+    (ρ : ℝ) * ((n - 1) * (L - 1 / 2 - ε * (L ^ 2 + 3 * L + 8) / 2)) ≤ (cap - 1) * as.time (constant ρ x y c) n r := by
+  have gaps := h.gaps_ge hn h0 hε hL
+  have pass : ((as.total Action.gapCount (newView n r) : ℕ) : ℝ) ≤
+      (cap - 1) * (as.total Action.passCount (newView n r) : ℕ) := by
+    have : ((as.total Action.gapCount (newView n r) : ℕ) : ℝ) ≤
+      ((cap - 1) * as.total Action.passCount (newView n r) : ℕ) := by exact_mod_cast gaps_le as _ h.legal
+    rwa [Nat.cast_mul, Nat.cast_sub hM, Nat.cast_one] at this
+  have price := h.time_constant_ge (ρ := ρ) (x := x) (y := y) (by omega) hc le_rfl
+  have price := (Rat.cast_le (K := ℝ)).mpr price
+  push_cast at price
+  have hM' : (0 : ℝ) ≤ cap - 1 := by
+    have : (1 : ℝ) ≤ cap := by exact_mod_cast hM
+    linarith
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left price hM')
+  have dear := (Rat.cast_le (K := ℝ)).mpr dear
+  push_cast at dear
+  have hρ' : (0 : ℝ) ≤ ρ := by exact_mod_cast hρ
+  have one := mul_le_mul_of_nonneg_left (gaps.trans (add_le_add_left pass _)) hρ'
+  have two := mul_le_mul_of_nonneg_right dear (Nat.cast_nonneg (α := ℝ) (as.total Action.cutCount (newView n r)))
+  linarith
+
 /-- **No script beats about `log₂ n` riffles**, for every deck and hand, if a cut and a stack cost at
 least `(L + 1) / (n - 1)` riffles. -/
 theorem Script.Plays.time_ge_hand [LT ι] [DecidableLT ι] {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
     (hn : 3 ≤ n) {ε : ℝ} (h0 : 0 ≤ ε) (hε : as.tv n r r' ≤ ε) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c) {L : ℕ}
     (hL : L = Nat.log 2 (n - 1)) (dear : ρ * (L + 1) ≤ (x + y) * (n - 1)) :
     (ρ : ℝ) * (L - 1 / 2 - ε * (L ^ 2 + 3 * L + 8) / 2) ≤ as.time (constant ρ x y c) n r := by
-  have h := h.cap_le
-  have gaps := h.gaps_ge hn h0 hε hL
-  have pass : ((as.total Action.gapCount (newView n r) : ℕ) : ℝ) ≤
-      (n - 1) * (as.total Action.passCount (newView n r) : ℕ) := by
-    have : ((as.total Action.gapCount (newView n r) : ℕ) : ℝ) ≤
-      ((n - 1) * as.total Action.passCount (newView n r) : ℕ) := by exact_mod_cast gaps_le as _ h.legal
-    rwa [Nat.cast_mul, Nat.cast_sub (by omega), Nat.cast_one] at this
-  have price := h.time_constant_ge (ρ := ρ) (x := x) (y := y) (by omega) hc le_rfl
-  have price := (Rat.cast_le (K := ℝ)).mpr price
-  push_cast at price
-  refine le_trans ?_ price
   have hn' : (0 : ℝ) < n - 1 := by
     have : (3 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
-  have dear := (Rat.cast_le (K := ℝ)).mpr dear
-  push_cast at dear
-  have hρ' : (0 : ℝ) ≤ ρ := by exact_mod_cast hρ
-  have one := mul_le_mul_of_nonneg_left (gaps.trans (add_le_add_left pass _)) hρ'
-  have two := mul_le_mul_of_nonneg_right dear (Nat.cast_nonneg (α := ℝ) (as.total Action.cutCount (newView n r)))
   refine le_of_mul_le_mul_left ?_ hn'
-  linarith
+  linarith [h.cap_le.time_ge_passes hn (by omega) h0 hε hρ hc hL dear]
 
 /-- **One hand, both directions**, for every deck of `3 ≤ n ≤ cap` cards, `ε = 2 ^ -k` and constant prices at which
 a cut and a stack cost at least `(L + 1) / (n - 1)` riffles: riffling `2 L + 1 + k` times does it, and nothing takes less
