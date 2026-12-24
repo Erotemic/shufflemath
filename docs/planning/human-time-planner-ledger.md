@@ -6,8 +6,8 @@
 
 ## Headline intervals (ideal model, seconds)
 
-Written by `python3 dev/human_shuffle_planner/headline_table.py` (about a
-minute). Regenerate after any change to a bound; do not edit by hand, and do not
+Written by `python3 dev/human_shuffle_planner/headline_table.py` (three to
+four minutes). Regenerate after any change to a bound; do not edit by hand, and do not
 repeat these numbers elsewhere.
 
 <!-- headline-table -->
@@ -16,19 +16,19 @@ repeat these numbers elsewhere.
 | N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
 | N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
 | N=52, 1/100 | 30 | 113 | 3.8x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 12, 10] | surviving pairs: 3 cuts, 263 pass gaps |
-| N=52, 1/1000 | 30 | 154 | 5.1x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[10, 13, 13, 9] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/100 | 59 | 226 | 3.8x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 24, 22] | surviving pairs: 5 cuts, 591 pass gaps |
-| N=99, 1/1000 | 59 | 301 | 5.1x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[16, 28, 28, 18] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/100 | 59 | 226 | 3.8x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[23, 23, 22] | surviving pairs: 5 cuts, 599 pass gaps |
-| N=100, 1/1000 | 59 | 295 | 5.0x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[18, 26, 26, 18] | surviving pairs: 5 cuts, 623 pass gaps |
-| N=200, 1/100 | 131 | 723 | 5.5x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 48, 48, 40] | surviving pairs: 11 cuts, 1373 pass gaps |
-| N=200, 1/1000 | 134 | 828 | 6.2x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[52, 60, 59, 44] | surviving pairs: 11 cuts, 1431 pass gaps |
-| N=500, 1/100 | 408 | 2727 | 6.7x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 124, 122, 100] | surviving pairs: 42 cuts, 3874 pass gaps |
-| N=500, 1/1000 | 421 | 3170 | 7.5x | BOUNDED | two-sided: piles=10x50, routes=5eFF, passes/phase=[110, 120, 150, 170, 120] | surviving pairs: 43 cuts, 4030 pass gaps |
-| N=1000, 1/100 | 933 | 7201 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[220, 220, 260, 260, 260, 240, 231] | surviving pairs: 105 cuts, 8379 pass gaps |
-| N=1000, 1/1000 | 961 | 7834 | 8.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[242, 240, 300, 280, 320, 260, 260] | surviving pairs: 106 cuts, 8754 pass gaps |
-| N=503, 1/100 (size-dep., cap 47) | 627.74 | 5025.72 | 8.0x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[133, 152, 143, 121] | surviving pairs: 46 cuts, 3863 pass gaps |
-| N=503, 1/1000 (size-dep., cap 47) | 650.98 | 6428.57 | 9.9x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 143, 144, 143, 121] | surviving pairs: 47 cuts, 4019 pass gaps |
+| N=52, 1/1000 | 30 | 151 | 5.0x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[9, 13, 13, 9] | surviving pairs: 3 cuts, 273 pass gaps |
+| N=99, 1/100 | 59 | 220 | 3.7x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 24, 20] | surviving pairs: 5 cuts, 591 pass gaps |
+| N=99, 1/1000 | 59 | 298 | 5.1x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 27, 26, 18] | surviving pairs: 5 cuts, 615 pass gaps |
+| N=100, 1/100 | 59 | 214 | 3.6x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 22, 20] | surviving pairs: 5 cuts, 599 pass gaps |
+| N=100, 1/1000 | 59 | 280 | 4.7x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[22, 22, 22, 17] | surviving pairs: 5 cuts, 623 pass gaps |
+| N=200, 1/100 | 131 | 702 | 5.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 48, 44, 37] | surviving pairs: 11 cuts, 1373 pass gaps |
+| N=200, 1/1000 | 134 | 816 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 60, 59, 44] | surviving pairs: 11 cuts, 1431 pass gaps |
+| N=500, 1/100 | 408 | 2646 | 6.5x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 119, 110, 90] | surviving pairs: 42 cuts, 3874 pass gaps |
+| N=500, 1/1000 | 421 | 3016 | 7.2x | BOUNDED | two-sided: piles=10x50, routes=5e5eF, passes/phase=[120, 110, 120, 110, 115, 110] | surviving pairs: 43 cuts, 4030 pass gaps |
+| N=1000, 1/100 | 933 | 6832 | 7.3x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[220, 221, 227, 240, 260, 200, 200] | surviving pairs: 105 cuts, 8379 pass gaps |
+| N=1000, 1/1000 | 961 | 7519 | 7.8x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[260, 220, 336, 240, 260, 260, 220] | surviving pairs: 106 cuts, 8754 pass gaps |
+| N=503, 1/100 (size-dep., cap 47) | 627.74 | 4964.32 | 7.9x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[132, 153, 143, 110] | surviving pairs: 46 cuts, 3863 pass gaps |
+| N=503, 1/1000 (size-dep., cap 47) | 650.98 | 6361.67 | 9.8x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 143, 143, 143, 110] | surviving pairs: 47 cuts, 4019 pass gaps |
 <!-- /headline-table -->
 
 The profile is `reference_constant_time` unless the row says otherwise.
@@ -86,15 +86,16 @@ price-free lower bounds: passes and cuts that every legal script needs.
 | 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.4x at N=503, 2.7 to 2.9x at N=1000). Not done: N=6, and equality of the two sides |
+| 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.4 to 1.5x at N=503, about 3x at N=1000). Not done: N=6, and equality of the two sides |
 | 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
 ## Next steps
 
-1. **U, riffles.** They are 57% of U at N=500 and 1/1000, at 11 to 15 passes per pile and
-   phase, because interior errors are not damped. Prove damping for tables that are not
-   constant, or a second-order version of the cancellation.
+1. **U, riffles.** They are still more than half of U at N=500, at 11 to 12 passes per pile and phase. The second-order
+   version of the cancellation is done (section 2 of the two-sided note). An estimate that also averages the third order
+   and up saves only another 0.1 to 0.5% (N >= 500), so that road is finished. What is left is the first phase, which
+   has no ideal phase before it, and damping of interior errors.
 2. **L, mixing.** `Script.Plays.mixing` assumes every riffle pools perfectly. Bounding what
    a few passes can pool would tie the cut count to the pass count.
    Open lead, not a bound: let S count pairs with card i directly above i+1, minus pairs
@@ -113,7 +114,7 @@ price-free lower bounds: passes and cuts that every legal script needs.
    full cancellation behind two ideal rounds, and the chi^2 sum over piles. The first needs
    equal slices, so of these decks it applies to N=100 only; by a rough estimate it saves
    one pass per pile in late phases, 6 s at 1/100. **N=200 has a direct
-   plan** (`FourPiles.lean`: 816 s and 1110 s with free moves, against 708 s for the planner's
+   plan** (`FourPiles.lean`: 816 s and 1110 s with free moves, against 687 s for the planner's
    plan at 1/100 on the same terms). What is left there: a distance bound for the ideal chain
    after 2 routes, which would damp the errors two routes from an end, and a sharper one after 3
    (2.3e-3 in Lean, 2.3e-4 in the paper certificate). Both need degrees 2 to 4 more exactly.
@@ -134,6 +135,14 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, second-order riffle errors average out, U falls by 1 to 5%.** Behind an ideal phase only the contents of the slices matter,
+  not the order inside them. The certificate used that for the part of the error of first order in 2^-r; now also for the
+  second (`descent_square_variance`, section 2 of the two-sided note). At 1/100 and 1/1000: N=52 113 and 154 -> 151;
+  N=99 226 -> 220 and 301 -> 298; N=100 226 -> 214 and 295 -> 280; N=200 723 -> 702 and 828 -> 816; N=500 2727 -> 2646 and
+  3170 -> 3016; N=1000 7201 -> 6832 and 7834 -> 7519; N=503 5025.72 -> 4964.32 and 6428.57 -> 6361.67. Evidence: paper proof and
+  exact rationals; the variance equals enumeration of all orders on seven small slicings, and the error bound holds on all 8!
+  decks for two piles of 4. No outside review, not in Lean. Next: two hands for every N in Lean, or the first phase.
 
 - **2026-12-24, two hands, both directions, in Lean** (`two_hands_between`, `TwoHands.lean`; rate in `Halves.lean`). For
   N = 4q cards in two piles of 2q <= cap, eps = 2^-k and N >= 8 * 4^k, two exchanges of q cards are enough however large N

@@ -32,7 +32,7 @@ from collections import Counter
 from decimal import ROUND_CEILING, Context, Decimal
 from fractions import Fraction as F
 from functools import lru_cache
-from itertools import combinations, islice, product
+from itertools import combinations, islice, permutations, product
 from math import comb, factorial
 from operator import mul
 from typing import Optional, Sequence, Tuple
@@ -107,13 +107,122 @@ def junction_variance(column: Sequence[int]) -> F:
 
 
 @lru_cache(maxsize=None)
+def _sign_mean(edges) -> F:
+    """E prod sign(x_v - x_u) over ``edges`` (u, v), for independent uniform x."""
+    names = sorted({v for e in edges for v in e})
+    total = 0
+    for order in permutations(range(len(names))):
+        x = dict(zip(names, order))
+        total += (-1) ** sum(x[u] > x[v] for u, v in edges)
+    return F(total, factorial(len(names)))
+
+
+def _mean_of_signs(edges) -> F:
+    """:func:`_sign_mean`, one connected part at a time, up to renaming."""
+    out, edges = F(1), list(edges)
+    while edges:
+        part, reach = [edges.pop(0)], None
+        while reach != (reach := {v for e in part for v in e}):
+            part += [e for e in edges if reach & set(e)]
+            edges = [e for e in edges if not reach & set(e)]
+        if len(part) % 2:       # x -> 1 - x flips the sign
+            return F(0)
+        names = {}
+        out *= _sign_mean(tuple((names.setdefault(u, len(names)), names.setdefault(v, len(names)))
+                                for u, v in part))
+    return out
+
+
+@lru_cache(maxsize=None)
+def descent_square_variance(slices: Tuple[int, ...]) -> F:
+    """Var E[c^2 | contents of the slices], c = descents - (s - 1) / 2, s = sum(slices).
+
+    The order inside each slice is uniform.  Then c^2 is a constant plus half the sum of
+    sign * sign over pairs of gaps, and a pair keeps a part that depends on the contents only if both
+    gaps are junctions of slices, or one is and the other shares a place with it: exchanging
+    the two places of any other gap flips the sign.  Two copies with the same contents and
+    independent orders give the variance.
+    """
+    where = [j for j, m in enumerate(slices) for _ in range(m)]
+    s = len(where)
+    joint = [i for i in range(s - 1) if where[i] != where[i + 1]]
+    pairs = {(i, j) for i, j in combinations(joint, 2)}
+    pairs |= {tuple(sorted((i, j))) for i in joint for j in (i - 1, i + 1) if 0 <= j < s - 1}
+    # places matter only through their slice: count equal terms once
+    terms = Counter()
+    for i, j in pairs:
+        names, count = {}, Counter()
+        for x in (i, i + 1, j, j + 1):
+            if x not in names:
+                names[x] = (where[x], count[where[x]])
+                count[where[x]] += 1
+        terms[(names[i], names[i + 1]), (names[j], names[j + 1])] += 1
+    touched = {t: {j for e in t for j, _ in e} for t in terms}
+    total, shapes = F(0), Counter()
+    for (t, k), (t2, k2) in product(terms.items(), repeat=2):
+        if touched[t] & touched[t2]:        # else independent
+            names, sizes = {}, []
+            for j in (j for e in (*t, *t2) for j, _ in e):
+                if j not in names:
+                    names[j] = len(names)
+                    sizes.append(slices[j])
+            key = [tuple(tuple((names[j], x) for j, x in e) for e in u) for u in (t, t2)]
+            shapes[(*key, tuple(sizes))] += k * k2
+    for (t, t2, sizes), k in shapes.items():
+        total += k * (_coupled(t, t2, sizes) - _mean_of_signs(t) * _mean_of_signs(t2))
+    return total / 4
+
+
+@lru_cache(maxsize=None)
+def _coupled(t, t2, slices) -> F:
+    """E of the product of two terms whose places hold elements of the same slices, drawn
+    independently: sum over the ways in which elements of the two draws coincide."""
+    mine, other = ({}, {})
+    for places, term in ((mine, t), (other, t2)):
+        for v in {v for e in term for v in e}:
+            places.setdefault(v[0], []).append(v)
+    options = []
+    for j, right in other.items():
+        left, m, ways = mine.get(j, []), slices[j], []
+        for k in range(min(len(left), len(right)) + 1):
+            fresh = len(right) - k
+            if m - len(left) < fresh:
+                continue
+            p = F(math.perm(m - len(left), fresh), math.perm(m, len(right)))
+            ways += [(p, dict(zip(chosen, image))) for chosen in combinations(right, k)
+                     for image in permutations(left, k)]
+        options.append(ways)
+    total = F(0)
+    for combo in product(*options):
+        p, same = F(1), {}
+        for q, match in combo:
+            p *= q
+            same.update(match)
+        rename = lambda v: same.get(v, ("new", *v))
+        total += p * _mean_of_signs((*t, *((rename(u), rename(v)) for u, v in t2)))
+    return total
+
+
+@lru_cache(maxsize=None)
+def _expansion(s: int, r: int) -> Tuple[F, F]:
+    """L = 1 + x + K (c^2 - E c^2) / 4^r + z for r riffles of s cards: (K / 4^r, E[z^2])."""
+    a, f = 2 ** r, factorial(s)
+    second, mean, zz = F(comb(s, 2), a * a), F(s + 1, 12), F(0)
+    for desc, (count, like) in enumerate(likelihoods(s, r)):
+        c = F(s - 1 - 2 * desc, 2)
+        zz += count * (like - 1 - F(s, a) * c - second * (c * c - mean)) ** 2
+    return second, zz / f
+
+
+@lru_cache(maxsize=None)
 def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
-                 table: Tuple[Tuple[int, ...], ...]) -> Tuple[F, F, F, F]:
-    """Bounds (D, H, Q, O) for the phase error N_j: half L1 norms, and in L2.
+                 table: Tuple[Tuple[int, ...], ...]) -> Tuple[F, F, F, F, F]:
+    """Bounds (D, H, Q, O, P) for the phase error N_j: half L1 norms, and in L2.
 
     D: from any law.  H: when an ideal phase and a route by ``table`` precede it.
     Q: when its first-order part cancels (see :func:`two_sided_bound`).
     O: the operator norm on L2, the largest of any pile.
+    P: Q when an ideal phase and a route by ``table`` precede it, too.
     A pile with 0 passes rests.  Its cards may still lie in a fixed order when
     phase 1 starts, so its slice counts as slices of one card.
     """
@@ -126,15 +235,25 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
         cross += mult * lx
         square += mult * xx
         keep *= (1 - d(s, r)) ** mult
-    left = F(0)
+    # Behind an ideal phase: what the slices leave of the first order, and of the rest.
+    left, tail, both, extra = F(0), F(0), F(1), F(0)
     for s, r, col in zip(sizes, passes, zip(*table)):
         if s > 1 and r:
-            slices = [x for m, q in zip(col, passes) for x in ([m] if q else [1] * m)]
-            left += F(s, 2 * 2 ** r) ** 2 * junction_variance(slices)
+            slices = tuple(x for m, q in zip(col, passes) for x in ([m] if q else [1] * m) if x)
+            first = F(s, 2 * 2 ** r) ** 2 * junction_variance(slices)
+            second, zz = _expansion(s, r)
+            even = second ** 2 * descent_square_variance(slices)
+            z = sqrt_up(zz)
+            left += first
+            tail += (sqrt_up(even) + z) ** 2
+            whole = (sqrt_up(first + even) + z) ** 2      # odd and even parts are orthogonal
+            both *= 1 + whole
+            extra += whole
     big = min(1 - keep, sqrt_up(prod - 1) / 2)
     rest = min(big, sqrt_up(prod - 1 - 2 * cross + square) / 2)
-    return (big, min(big, rest + sqrt_up(left) / 2), rest,
-            max(operator_error(s, r) for s, r in set(zip(sizes, passes))))
+    return (big, min(big, rest + sqrt_up(left) / 2, sqrt_up(both - 1) / 2), rest,
+            max(operator_error(s, r) for s, r in set(zip(sizes, passes))),
+            min(rest, sqrt_up(both - 1 - extra + tail) / 2))
 
 
 def _kill_depth(tables):
@@ -188,7 +307,7 @@ def cancellations(sizes, tables):
 def error_terms(ideal, cancels, l2=None):
     """The 2^(R+1) - 1 error terms, each as (phases, constant, which, l2 constant).
 
-    Phases S contribute their error N_j, the others are ideal.  With D, H, Q, O of
+    Phases S contribute their error N_j, the others are ideal.  With D, H, Q, O, P of
     :func:`phase_errors` the term is at most ``constant * prod errors[j][which]``, by
     contraction in L1, and ``l2 constant * prod errors[j][O]``: the L2 norm of the ideal
     stretches between the errors times the operator norms of the errors.
@@ -204,7 +323,7 @@ def error_terms(ideal, cancels, l2=None):
             const = 2 ** (size - 1)
             for i, j in stretches:
                 const *= min(1, 2 * ideal(i, j))
-            which = [2 if b >= cancels[j][0] or a >= cancels[j][1] else int(b >= 1)
+            which = [(4 if b else 2) if b >= cancels[j][0] or a >= cancels[j][1] else int(b >= 1)
                      for j, b, a in zip(S, gaps, gaps[1:])]
             out.append((S, const, which, l2(stretches) if l2 and stretches else math.inf))
     return out

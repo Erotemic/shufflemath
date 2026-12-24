@@ -15,7 +15,7 @@ from experiments.human_shuffle.plancherel import RoutingBound, cross_table, d, s
 from experiments.literature_model_checks import chain as exchange_chain  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 from experiments.human_shuffle.two_sided import (  # noqa: E402
-    _one_card, cancellations, error_terms, junction_variance, operator_error, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
+    _one_card, cancellations, descent_square_variance, error_terms, junction_variance, operator_error, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
 
 TABLE = ((2, 2), (2, 2))
 
@@ -241,6 +241,34 @@ class TwoSided(unittest.TestCase):
             self.assertLessEqual(err, float(head))
             self.assertLess(head, big)
 
+    def test_a_cancelling_error_behind_an_ideal_phase(self):
+        """Two ideal phases before the error: what is left is bounded by the last entry."""
+        k, law = self.deck, self.start
+        for _ in range(2):
+            law = k.route(k.phase(law, ideal, ideal))
+        for r in (3, 4, 5):
+            real, exact = k.phase(law, *[k.riffle(r)] * 2), k.phase(law, ideal, ideal)
+            err = half_norm({e: real.get(e, 0) - exact.get(e, 0)
+                             for e in real.keys() | exact.keys()})
+            _, head, rest, _, both = phase_errors((4, 4), (r, r), TABLE)
+            self.assertLessEqual(err, float(both))
+            self.assertLess(both, rest)
+            self.assertLess(both, head)
+
+    def test_descent_square_variance(self):
+        """Against all orders, grouped by the contents of the slices."""
+        for slices in ((3, 3), (2, 2, 2), (1, 2, 3), (1, 1, 3, 1), (2, 1, 2, 2), (1,) * 5, (4, 3)):
+            s, where = sum(slices), [j for j, m in enumerate(slices) for _ in range(m)]
+            groups = {}
+            for p in permutations(range(s)):
+                key = tuple(sorted(zip(where, p)))
+                c = F(2 * sum(a > b for a, b in zip(p, p[1:])) - (s - 1), 2)
+                groups.setdefault(key, []).append(c * c)
+            means = [sum(g) / len(g) for g in groups.values()]
+            mean = sum(means) / len(means)
+            self.assertEqual(sum((x - mean) ** 2 for x in means) / len(means),
+                             descent_square_variance(slices))
+
     def test_resting_pile_beside_two_piles(self):
         """Piles of 3, 3 and 1 on all 7! decks: the single card is never riffled."""
         from experiments.human_shuffle.two_sided import _resting_table
@@ -396,7 +424,7 @@ class TwoSided(unittest.TestCase):
 
     def test_transfer_recursion_equals_the_subset_sum(self):
         chain = [F(1), F(2, 5), F(1, 7), F(1, 30), F(1, 200)]
-        errs = [(F(1, 9 + j), F(1, 20 + j), F(1, 90 + 7 * j)) for j in range(5)]
+        errs = [(F(1, 9 + j), F(1, 20 + j), F(1, 90 + 7 * j), None, F(1, 95 + 7 * j)) for j in range(5)]
         gamma = [F(1)] + [min(F(1), 2 * c) for c in chain]
         for need in (inf, 2, 3):
             total = chain[4]
@@ -409,7 +437,8 @@ class TwoSided(unittest.TestCase):
                     term *= gamma[g]
                 for pos, j in enumerate(idx):
                     both = max(gaps[pos], gaps[pos + 1]) >= need
-                    term *= errs[j][2 if both else gaps[pos] >= 1]
+                    behind = gaps[pos] >= 1
+                    term *= errs[j][(4 if behind else 2) if both else behind]
                 total += term
             self.assertEqual(two_sided_bound(
                 windows(chain), errs, [(need, need)] * 5), total)
@@ -455,8 +484,8 @@ class TwoSided(unittest.TestCase):
     def test_headline_plans(self):
         prof = load_profile(
             str(ROOT / "examples/profiles/reference_constant_time.json"))
-        for n, eps, most in ((52, F(1, 1000), 166), (99, F(1, 100), 256),
-                             (200, F(1, 1000), 876), (500, F(1, 100), 2814)):
+        for n, eps, most in ((52, F(1, 1000), 151), (99, F(1, 100), 220),
+                             (200, F(1, 1000), 816), (500, F(1, 100), 2646)):
             sec, tv, acts, _ = plan_two_sided(prof, n, eps, R_max=3)
             self.assertLessEqual(sec, most)
             self.assertLessEqual(tv, eps)

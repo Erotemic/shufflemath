@@ -89,7 +89,25 @@ two places over to all groups and the next 5 does not see it. Checked by enumera
 8 cards in 4 piles, both directions, with equality of the claimed and the true depth
 (`test_first_order_error_cancels_across_split_pairs`).
 
-What remains is N_j minus its first-order part, computed exactly in L2. The code uses the
+**The second order, behind one ideal phase.** With c = (s-1)/2 - d the likelihood ratio is
+1 + (s/a) c + C(s,2) (c^2 - E c^2) / a^2 + z, and z is of order a^-3. Averaging over the order inside each slice leaves
+g = E[c^2 | contents]. Write c^2 as a constant plus half the sum of sign_i sign_j over pairs of gaps i < j. If gap i lies
+inside a slice and shares no place with gap j, exchanging its two places flips the product, so its average is 0. If both lie
+inside one slice, the average does not depend on the contents. So only pairs with a junction count, where the other gap is a
+junction too or shares a place with it. Var g is then a finite sum: take two copies with the same contents and independent orders;
+a product of two terms has at most four signs, so each connected part has at most five places, and all orders are enumerated.
+For s = 50 the standard deviation of c^2 falls from 6.0 to 0.13 with ten slices of 5, to 0.04 with five of 10 and to 0.012 with
+two of 25. (`descent_square_variance`, exact; equal to enumeration of all orders on seven small slicings.)
+The first-order part is odd under reversing all values and the second is even, so they are orthogonal. z is not
+averaged. With l_i, q_i, z_i the three L2 norms in pile i, w_i = sqrt(l_i^2 + q_i^2) + z_i bounds the averaged error of a pile, so
+
+    ||N_j|| <= (1/2) sqrt( prod(1 + w_i^2) - 1 )                                    behind one ideal phase,
+    ||N_j|| <= (1/2) sqrt( prod(1 + w_i^2) - 1 - sum w_i^2 + sum (q_i + z_i)^2 )     if the first order cancels, too.
+
+Only an ideal phase *before* the error does this: the descents are counted along the pile as it was before the riffles, and
+a phase after it does not mix those places. So the first phase of a plan keeps the bound below.
+
+What remains otherwise is N_j minus its first-order part, computed exactly in L2. The code uses the
 smaller of that and ||N_j||; in the second case nothing is subtracted.
 
 ## 3. Piles are independent, so errors add in chi^2
@@ -97,6 +115,7 @@ smaller of that and ||N_j||; in the second case nothing is subtracted.
 ||N_j|| <= (1/2) sqrt( prod_i (1 + chi2_i) - 1 ): the square root of a sum, not a
 sum. The remainder after removing first-order parts x_i is, exactly,
 prod(1+chi2_i) - 1 - 2 sum E[L_i x_i] + sum E[x_i^2].
+The piles' averaged errors of section 2 are independent as well, and the parts beyond one pile are at most prod(1+w_i^2) - 1 - sum w_i^2.
 
 ## 3b. The same terms in L2
 
