@@ -19,16 +19,16 @@
     "non_committing_work": "requires_reconcile",
     "compaction_usage": "measured_signals_only_when_runtime_omits_usage"
   },
-  "through": "2026-12-24T12:38:02.361286+00:00",
-  "ledger_rows": 2175,
-  "commits_accounted": 1862,
-  "turns": 82568,
+  "through": "2026-12-24T12:51:41.193699+00:00",
+  "ledger_rows": 2177,
+  "commits_accounted": 1864,
+  "turns": 82578,
   "tokens": {
-    "input": 231524218,
-    "cache_write": 3416167,
-    "cache_read": 9725601093,
-    "output": 112213077,
-    "billable_input": 9960541478
+    "input": 231524240,
+    "cache_write": 3477095,
+    "cache_read": 9728308206,
+    "output": 112244108,
+    "billable_input": 9963309541
   },
   "by_model": {
     "litellm/qwen3.8-27b-dbirks-hyperqwen-long": {
@@ -98,18 +98,18 @@
       "output": 95930
     },
     "claude-opus-5-6": {
-      "input": 774,
-      "cache_write": 3080203,
-      "cache_read": 80967628,
-      "output": 1166211
+      "input": 796,
+      "cache_write": 3141131,
+      "cache_read": 83674741,
+      "output": 1197242
     }
   },
   "by_activity": {
     "unlabeled": {
-      "input": 231524218,
-      "cache_write": 3416167,
-      "cache_read": 9725601093,
-      "output": 112213077
+      "input": 231524240,
+      "cache_write": 3477095,
+      "cache_read": 9728308206,
+      "output": 112244108
     }
   },
   "by_agent": {
@@ -120,10 +120,10 @@
       "output": 81458872
     },
     "claude-code": {
-      "input": 46940237,
-      "cache_write": 3416167,
-      "cache_read": 1304916080,
-      "output": 30754205
+      "input": 46940259,
+      "cache_write": 3477095,
+      "cache_read": 1307623193,
+      "output": 30785236
     }
   },
   "server_tool_calls": {
@@ -131,7 +131,7 @@
     "web_fetch": 0
   },
   "time": {
-    "wall_clock_s": 4777033.0
+    "wall_clock_s": 4777658.7
   },
   "compaction_signals": {
     "events": 308,
