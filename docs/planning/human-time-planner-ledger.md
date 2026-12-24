@@ -100,6 +100,13 @@ have had no independent review.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, a way to prove `Mixes` without representation theory.**
+  `proof-strategies/2026-12-24-elementary-mixing.md`: ideal chain of the 200-card route within
+  5.1e-4 of uniform after 3 routes (floating point; the certificate in use says 2.3e-4), from
+  the near-orthogonality of clean statistics. Its first two steps are in Lean
+  (`Shufflemath/HumanTime/Clean.lean`: `clean_corr`, `rank_bound`). The argument is **too weak for
+  N=500 and N=1000** at the highest degrees. No bound moved. Next: steps 3 and 5 of the note.
+
 - **2026-12-24, 200 cards in Lean, both directions.** `two_hundred_hundredth`: 119 to 2060 s;
   `two_hundred_thousandth`: 128 to 2680 s (moves free, `Shufflemath/HumanTime/TwoHundred.lean`).
   `halving_shuffles` (`Halving.lean`) says that a way to shuffle both halves gives, with
