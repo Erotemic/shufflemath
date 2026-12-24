@@ -223,20 +223,25 @@ def _set_partitions(k):
 
 
 def _falling(count, types):
-    """Ways to give the blocks distinct piles, ``count`` piles of every type."""
-    return prod(perm(count, types.count(t)) for t in set(types))
+    """Ways to give the blocks distinct piles, ``count[t]`` piles of type t."""
+    return prod(perm(count[t], types.count(t)) for t in set(types))
 
 
 @lru_cache(maxsize=None)
-def class_traces(p, u, v, k, R_max):
+def class_traces(u, v, joint, k, R_max):
     """[trace of F^R on k marked cards for R = 1..R_max], exact.
 
-    Equal piles, table as in ``full_table``: the cell is u or v according to the
-    class of its row and of its column.  A deal then depends only on which marked
+    Equal piles; the cell is u if its row and column have the same class and v if
+    not.  joint[x][y] counts the piles whose row has class x and column class y (one
+    class if u = v).  A deal then depends only on which marked
     cards share a pile and on the pile classes, so the chain lives on
     patterns (set partition of the cards, class of each block).
     """
-    s, q = p * (u + v) // 2, 1 if u == v else 2
+    q, p = len(joint), sum(map(sum, joint))
+    s = p * (u + v) // 2
+    rows = [sum(row) for row in joint]
+    cols = [sum(col) for col in zip(*joint)]
+    pairs = {(y, x): joint[x][y] for x in range(q) for y in range(q)}
     cell = [[u, v], [v, u]]
     pats = [(sp, t) for sp in _set_partitions(k)
             if max(map(sp.count, sp)) <= s
@@ -250,15 +255,15 @@ def class_traces(p, u, v, k, R_max):
                     for a, b in set(cards))
 
     kernel = {x: [deal(x, y) for y in pats] for x in pats}
-    both = {x: [(y, _falling(p // q ** 2, tuple(zip(x[1], y[1]))))
+    both = {x: [(y, _falling(pairs, tuple(zip(x[1], y[1]))))
                 for y in pats if y[0] == x[0]] for x in pats}
     # starts up to relabelling the cards
     starts = defaultdict(list)
     for x in pats:
         starts[tuple(sorted((x[0].count(b), t) for b, t in enumerate(x[1])))].append(x)
-    laws = [(len(xs) * _falling(p // q, xs[0][1]), xs[0], kernel[xs[0]])
+    laws = [(len(xs) * _falling(rows, xs[0][1]), xs[0], kernel[xs[0]])
             for xs in starts.values()]
-    ends = [_falling(p // q, t) for _, t in pats]
+    ends = [_falling(cols, t) for _, t in pats]
     # laws carry the denominator weight[start] * unit^(R-1)
     unit, out = lcm(*weight.values()), []
     for R in range(1, R_max + 1):
@@ -296,21 +301,27 @@ def full_table(sizes):
     return tuple(map(tuple, balanced_overlap(sizes)))
 
 
-def two_class_cells(table):
-    """(u, v) if ``h_exact`` applies to the table, else None."""
+def two_classes(table):
+    """(u, v, joint) as in ``class_traces`` if ``h_exact`` applies, else None."""
     p, cells = len(table), sorted({m for row in table for m in row})
     if len(cells) == 1:
-        return cells * 2
-    if len(cells) == 2 and p % 2 == 0:
-        same = [[(m == a) for m, a in zip(row, table[0])] for row in table]
-        if (all(len(set(r)) == 1 for r in same) and sum(r[0] for r in same) == p // 2
-                and table[0].count(cells[0]) == p // 2):
-            return cells
-    return None
+        return (*cells * 2, ((p,),))
+    if len(cells) != 2 or p % 2:
+        return None
+    first = table[0]
+    row = [r != first for r in table]
+    col = [m != cells[0] for m in first]
+    if sum(row) != p // 2 or sum(col) != p // 2 or any(
+            m != cells[row[i] != col[j]] for i, r in enumerate(table) for j, m in enumerate(r)):
+        return None
+    return (*cells, tuple(tuple(sum((a, b) == (x, y) for a, b in zip(row, col))
+                                for y in (0, 1)) for x in (0, 1)))
 
 
 def flog(x) -> float:
-    return log(x.numerator) - log(x.denominator) if x > 0 else -inf
+    if x < 0:
+        raise ArithmeticError("a sum of squares came out negative")
+    return log(x.numerator) - log(x.denominator) if x else -inf
 
 
 def log_choose(n, k):
@@ -441,9 +452,9 @@ class RoutingBound:
         self.h = [F(1), h1_exact(self.sizes, self.table),
                   h2_exact(self.sizes, self.table)]      # the exact ones
         T = trace_upper(self.sizes, self.table, n)
-        cells = two_class_cells(self.table) if len(set(self.sizes)) == 1 else None
-        self.cells = cells
-        if cells:
+        self.classes = two_classes(self.table) if len(set(self.sizes)) == 1 else None
+        if self.classes:
+            cells = self.classes[:2]
             self.h = h_exact(self.p, *cells, min(12 if cells[0] == cells[1] else 7,
                                                  n // 2))
         # log(T_J - 1), less degrees 1 and 2 where their multiplicity is exact
@@ -477,9 +488,8 @@ class RoutingBound:
     @lru_cache(maxsize=None)
     def block_h(self, k, R) -> F:
         """Exact sum f^mu ||A_lam^R||_HS^2 over degree k, for class tables."""
-        p, (u, v) = self.p, self.cells
         return sum((-1) ** (k - j) * comb(k, j)
-                   * (class_traces(p, u, v, j, 3)[R - 1] if j else 1)
+                   * (class_traces(*self.classes, j, 3)[R - 1] if j else 1)
                    for j in range(k + 1))
 
     @lru_cache(maxsize=None)
@@ -496,7 +506,7 @@ class RoutingBound:
                 continue
             h = self.log_h[k]
             term = h + (R - 1) * min(h, full - self.log_dim[k])
-            if self.cells and k <= min(CLASS_DEGREES, n // 2):
+            if self.classes and k <= min(CLASS_DEGREES, n // 2):
                 parts = [m for r in blocks for m in [3] * (r // 3) + [r % 3] if m]
                 term = min(term, sum(flog(self.block_h(k, m)) for m in parts))
             low += exp(min(9.0, log_choose(n, k) + term))

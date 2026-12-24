@@ -40,6 +40,36 @@ def brute_trace(sizes, table, j):
     return tot
 
 
+def brute_route_trace(sizes, table, j, R):
+    """The same for R routes: powers of the chain on labelled placements."""
+    p, places = len(sizes), []
+    for x in product(range(p), repeat=j):
+        ways = 1
+        for i in range(p):
+            ways *= ff(sizes[i], x.count(i))
+        if ways:
+            places.append((x, ways))
+
+    def deal(x, ways, y):
+        out = F(1, ways)
+        for a, b in set(zip(x, y)):
+            out *= ff(table[a][b], sum(c == (a, b) for c in zip(x, y)))
+        return out
+
+    kernel = {x: [(y, q) for y, _ in places if (q := deal(x, w, y))] for x, w in places}
+    ways, total = dict(places), F(0)
+    for x, w in places:
+        law = {x: F(1)}
+        for _ in range(R):
+            new = {}
+            for y, f in law.items():
+                for z, q in kernel[y]:
+                    new[z] = new.get(z, 0) + f * q
+            law = new
+        total += sum(F(w, ways[y]) * f * f for y, f in law.items())
+    return total
+
+
 def splits(cards, row):
     if len(row) == 1:
         yield (tuple(cards),)
@@ -105,7 +135,7 @@ class TestPlancherelRoutingBound(unittest.TestCase):
             want = [sum((-1) ** (k - j) * comb(k, j) * t[j]
                         for j in range(k + 1)) for k in range(jm + 1)]
             self.assertEqual(prb.h_exact(p, u, v, jm), want)
-            self.assertEqual(sorted(prb.two_class_cells(table)), sorted((u, v)))
+            self.assertEqual(sorted(prb.two_classes(table)[:2]), sorted((u, v)))
 
     def test_h_bound_dominates_exact_h(self):
         for sizes, table in self.CASES:
@@ -132,18 +162,26 @@ class TestPlancherelRoutingBound(unittest.TestCase):
                     self.assertLessEqual(tv, rb.tv(word[:R]), (sizes, word[:R]))
 
     def test_class_traces_against_enumeration(self):
-        for p, u, v in ((4, 1, 0), (4, 1, 2), (3, 2, 2), (2, 2, 2)):
-            sizes = (p * (u + v) // 2,) * p
-            table = (((u,) * p,) * p if u == v else tuple(
-                tuple(u if (i < p // 2) == (j % 2 == 0) else v for j in range(p))
-                for i in range(p)))
-            for k in (1, 2, 3):
-                self.assertEqual(prb.class_traces(p, u, v, k, 1)[0],
-                                 brute_trace(sizes, table, k))
+        aligned = ((2, 1, 2, 1), (1, 2, 1, 2)) * 2
+        blocks = ((2, 2, 1, 1),) * 2 + ((1, 1, 2, 2),) * 2
+        halves = ((2, 2, 2, 1, 1, 1),) * 3 + ((1, 1, 1, 2, 2, 2),) * 3
+        for table in (((2, 2), (2, 2)), ((3, 2), (2, 3)), ((4, 3), (3, 4)), ((2,) * 3,) * 3,
+                      prb.full_table((6,) * 4), aligned, blocks, halves):
+            sizes = tuple(map(sum, table))
             rb = prb.RoutingBound(sizes, table)
-            for R in (1, 2, 3):                 # several routes: the marked chains
-                self.assertEqual(rb.low_degrees("F" * R),
-                                 (rb.block_h(1, R), rb.block_h(2, R)))
+            self.assertIsNotNone(rb.classes)
+            for k in (1, 2, 3) if len(table) < 6 else (1, 2):
+                traces = prb.class_traces(*rb.classes, k, 3)
+                for R in (1, 2, 3):
+                    self.assertEqual(traces[R - 1], brute_route_trace(sizes, table, k, R),
+                                     (table, k, R))
+            self.assertEqual(rb.low_degrees("FFF"), (rb.block_h(1, 3), rb.block_h(2, 3)))
+
+    def test_two_piles_of_five(self):
+        """Row and column classes that never meet evenly (review, 2026-12-24)."""
+        rb = prb.RoutingBound((5, 5))
+        for R, tv in enumerate(exact_chain_tv((5, 5), [rb.table] * 3), 1):
+            self.assertLessEqual(tv, rb.tv("F" * R))
 
     def test_log_paths_bounds_multiplicities(self):
         def fillings(lam, head):

@@ -87,6 +87,14 @@ have had no independent review.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, review of the ideal chain bound: one error, fixed.** A separate Claude agent,
+  asked to break the Plancherel bound, confirmed its derivation and found a wrong use of
+  `class_traces`: it assumed the four pairs of row and column class are equally common.
+  False for p = 2 mod 4: two piles of 5 after three routes got 0.01212 against a true
+  0.0122, and 6 and 10 piles of 45 were not certified. It now takes the real counts, and a
+  negative sum of squares raises. The headline table is unchanged. Not re-derived by the
+  reviewer: degrees >= 3 at headline sizes. `PAD` (1e-6) is a margin, not a proved error bound.
+
 - **2026-12-24, damping from both sides in Lean.** `plan_near`
   (`Shufflemath/HumanTime/Damping.lean`) is section 1 of the two-sided residual for any
   finite state space: a phase error counts only as far as the ideal rounds after it or

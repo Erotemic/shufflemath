@@ -34,7 +34,8 @@ every swap round is a contraction, so
    exactly uniform, and h_k is exact for k <= 7 (`h_exact`).
 3. **Degrees 3 to 5 over several routes.** A deal between class tables depends only on
    which marked cards share a pile and on the pile classes, so the chain on k cards lives on
-   (set partition, classes): 94 patterns for k = 4, 454 for k = 5. `class_traces` gives
+   (set partition, classes): 94 patterns for k = 4, 454 for k = 5. How many piles have
+   each pair of row and column class enters the count (corrected the same day). `class_traces` gives
    the exact h_k of F^r. For blocks F^r1, F^r2, ... between swaps, degree k adds at most
    C(N,k) times the product of the block values, since
    `sum f^mu prod H <= prod sum f^mu H`. One-route values overstate this badly: the largest
