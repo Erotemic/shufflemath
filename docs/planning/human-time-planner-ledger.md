@@ -5629,18 +5629,31 @@ pricing the damped plan is the incumbent.
 ### Lean status
 
 - Item C: E1 column-count theorem `card_colEvent` landed (3e93378,
-  `(univ.filter (colEvent s w g')).card = 2^(s-1) + 1`). E2 (row count,
-  non-local three-case via the pivot identity `sum_j C(j,a)C(n-j,b) =
-  C(n+1,a+b+1)`, not in Mathlib) then `gapKernelA` + `A = a*M`
-  doublyStochastic over Rat, Jensen/product, potential, knapsack assembly.
+  `(univ.filter (colEvent s w g')).card = 2^(s-1) + 1`). E2 row count is
+  now COMPLETE: the non-local three-case trichotomy `rowEvent_iff` (f95284d),
+  the FF fiber bijection + per-cut count (56bc786, 4ae07c6), the TT flip
+  bijection + per-cut count (8cbb55a), and the assembly `card_rowEvent`
+  (e1c0adf, `(univ.filter (rowEvent s w g)).card = 2^(s-1) + 1`), all built
+  on the pivot identity `sum_j C(j,a)C(n-j,b) = C(n+1,a+b+1)` (2f24658, not
+  in Mathlib). Remaining: `gapKernelA` + `A = a*M` doublyStochastic over Rat,
+  Jensen/product, potential, knapsack assembly — in the product form
+  `prod_g (1 + z*phi(g))` over Rat, no logarithms.
 - Item D: no new Lean theorem required — the damped bound is
   `weightedTelescope` (existing, Perturbation.lean). The Lean trace
   certificate for the planner family remains part of item E.
 
 ### Next step
 
-Resume item C's Lean proof: E2 row count (pivot identity from scratch, then
-the three-case emission count per `dev/human_shuffle_planner/
-plancherel_b2_lower_bound.py`), then the kernel/potential/knapsack modules.
+Resume item C's Lean proof at the kernel/potential/knapsack modules: the
+doubly stochastic gap kernel `A = a*M` (a = 1/2 + 2^-s, row sums from
+`card_rowEvent`, column sums from `card_colEvent`) over Rat; the product-form
+potential `P = prod_g (1 + z*phi(g))`, z = 2^K - 1; the per-pass drop
+`P_new >= a^(s-1) * P_old` via `(1 + z*a*t) >= a*(1 + z*t)` plus multiplicative
+Jensen (M doubly stochastic, h concave); the cut (drops H by <= K) and
+stack/move (never lower H) effects; the endpoint `phi(g) <= 1/n + eps` under
+TV <= eps; and the knapsack assembly `sum_i (s_i - 1) + K*c >= bits_needed`
+to the headline lower bounds. Paper proof + exact Python:
+`docs/planning/proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md`
+§1 and `experiments/human_shuffle/bounds.py::charged_cuts_time_lower_bound`.
 Then item E: two-pile family theorem + Lean trace certificate.
 **NOT COMPLETE.**
