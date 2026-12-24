@@ -262,7 +262,7 @@ theorem thousandth_reached : Reaches 50 1000 (1 / 1000) (3486, 2679, 2679, 2653)
       List.replicate 4 fun _ => 22)) rfl
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem thousandth : Between 1000 (1 / 1000) 937 21174 2653 :=
+theorem thousandth : Between 1000 (1 / 1000) 961 21174 2653 :=
   thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000 hc h hε
 
 end Shufflemath.HumanTime.Thousand

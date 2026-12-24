@@ -12,10 +12,8 @@ A forward GSR riffle of a pile `l` of `s` cards is `riffle w l` for a uniform
 word `w` of `s` coins: letter `k` says which half the `k`-th output card comes
 from.  `coin s F` is the expectation of `F w`.
 
-Key fact (`adj_riffle_dup`): doubling letter `h` of a word on `m` letters gives a
-word on `m + 1` letters whose output gap `h` holds the input gap `src w h`.  So
-the kernel on the `m` gaps of a pile contains `1/2 *` an ordinary riffle of `m`
-objects, which is a permutation for every word.  No counting is needed.
+`src w h` is the input place of the card dealt at output place `h`: a permutation for every
+word.  `Survive.lean` has what a riffle does to neighbours.
 -/
 
 namespace Shufflemath.HumanTime
@@ -67,24 +65,6 @@ lemma coin_mono {s : ℕ} {F G : List Bool → ℝ} (h : ∀ w, w.length = s →
 lemma coin_congr {s : ℕ} {F G : List Bool → ℝ} (h : ∀ w, w.length = s → F w = G w) :
     coin s F = coin s G :=
   le_antisymm (coin_mono fun w hw => (h w hw).le) (coin_mono fun w hw => (h w hw).ge)
-
-/-- Jensen for `log`. -/
-lemma coin_log_le {s : ℕ} {F : List Bool → ℝ} (h : ∀ w, 0 < F w) :
-    0 < coin s F ∧ coin s (fun w => Real.log (F w)) ≤ Real.log (coin s F) := by
-  induction s generalizing F with
-  | zero => exact ⟨h [], le_rfl⟩
-  | succ s ih =>
-    obtain ⟨p0, h0⟩ := ih (F := fun w => F (false :: w)) fun w => h _
-    obtain ⟨p1, h1⟩ := ih (F := fun w => F (true :: w)) fun w => h _
-    simp only [coin]
-    set a := coin s fun w => F (false :: w)
-    set b := coin s fun w => F (true :: w)
-    refine ⟨by positivity, ?_⟩
-    have key : Real.log (a * b) ≤ Real.log (((a + b) / 2) ^ 2) :=
-      Real.log_le_log (by positivity) (by nlinarith [sq_nonneg (a - b)])
-    rw [Real.log_mul p0.ne' p1.ne', Real.log_pow] at key
-    push_cast at key
-    linarith
 
 /-! ### Riffling a pile -/
 
@@ -208,71 +188,5 @@ def Adj (l : List ℕ) (g : ℕ) : Prop := ∃ x, l[g]? = some x ∧ l[g + 1]? =
 
 /-- Double letter `h`. -/
 def dup (h : ℕ) (w : List Bool) : List Bool := w.take (h + 1) ++ w.drop h
-
-lemma adj_riffle_dup {w : List Bool} {l : List ℕ} (hl : l.length = w.length + 1) {h : ℕ}
-    (hh : h < w.length) : Adj (riffle (dup h w) l) h ↔ Adj l (src w h) := by
-  obtain ⟨u, b, v, rfl, rfl⟩ : ∃ u b v, w = u ++ b :: v ∧ u.length = h :=
-    ⟨_, _, _, split_word hh, by simp [hh.le]⟩
-  have hd : dup u.length (u ++ b :: v) = u ++ b :: b :: v := by
-    simp [dup, List.take_append]
-  have hs : src (u ++ b :: v) u.length = source u v b := by simp [src]
-  have h0 := riffle_getElem? u (b :: v) b l (by simp at hl ⊢; omega)
-  have h1 := riffle_getElem? (u ++ [b]) v b l (by simp at hl ⊢; omega)
-  have e0 : source u (b :: v) b = source u v b := by
-    cases b <;> simp [source]
-  have e1 : source (u ++ [b]) v b = source u v b + 1 := by
-    cases b <;> simp [source]; omega
-  simp only [List.append_assoc, List.singleton_append, List.length_append, List.length_singleton]
-    at h1
-  rw [hd, hs, Adj, Adj, h0, h1, e0, e1]
-
-lemma half_coin_dup_le {m h : ℕ} (hh : h < m) {F : List Bool → ℝ} (hF : ∀ w, 0 ≤ F w) :
-    coin m (fun w => F (dup h w)) / 2 ≤ coin (m + 1) F := by
-  induction h generalizing m F with
-  | zero =>
-    obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-    have p : ∀ b c : Bool, 0 ≤ coin m fun w => F (b :: c :: w) := fun b c => by
-      simpa [coin_const] using coin_mono (s := m) (F := fun _ => 0) fun w _ => hF (b :: c :: w)
-    have := p false true; have := p true false
-    simp only [coin, dup, List.take_succ_cons, List.take_zero, List.drop_zero,
-      List.singleton_append]
-    linarith
-  | succ h ih =>
-    obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-    have p := fun b : Bool => ih (m := m) (F := fun w => F (b :: w)) (by omega) fun w => hF _
-    have := p false; have := p true
-    rw [coin, coin]
-    simp only [dup, List.take_succ_cons, List.drop_succ_cons, List.cons_append] at *
-    linarith
-
-/-- **A riffle of `m + 1` cards costs at most `m` bits of adjacency.**  If the new
-gap values dominate what the old ones send them, the log-potential falls by at
-most `m * log 2`. -/
-theorem riffle_potential {m : ℕ} {z : ℝ} (hz : 0 ≤ z) {φ φ' : ℕ → ℝ} (h0 : ∀ g, 0 ≤ φ g)
-    (h : ∀ g < m, coin m (fun w => φ (src w g)) / 2 ≤ φ' g) :
-    ∑ g ∈ Finset.range m, Real.log (1 + z * φ g) ≤
-      ∑ g ∈ Finset.range m, Real.log (1 + z * φ' g) + m * Real.log 2 := by
-  have step : ∀ g ∈ Finset.range m, coin m (fun w => Real.log (1 + z * φ (src w g))) ≤
-      Real.log (1 + z * φ' g) + Real.log 2 := by
-    intro g hg
-    have pos : ∀ w, 0 < 1 + z * φ (src w g) := fun w => by have := h0 (src w g); positivity
-    obtain ⟨p, le⟩ := coin_log_le (s := m) pos
-    refine le.trans ?_
-    have e : coin m (fun w => 1 + z * φ (src w g)) = 1 + z * coin m fun w => φ (src w g) := by
-      rw [coin_add, coin_const, coin_mul]
-    have hc : 0 ≤ coin m fun w => φ (src w g) := by
-      simpa [coin_const] using coin_mono (s := m) (F := fun _ => 0) fun w _ => h0 (src w g)
-    have hm := mul_le_mul_of_nonneg_left (h g (Finset.mem_range.mp hg)) hz
-    have q : 0 < 1 + z * φ' g := by nlinarith [mul_nonneg hz hc]
-    rw [← Real.log_mul q.ne' two_ne_zero]
-    exact Real.log_le_log p (by rw [e]; nlinarith)
-  calc ∑ g ∈ Finset.range m, Real.log (1 + z * φ g)
-      = coin m fun w => ∑ g ∈ Finset.range m, Real.log (1 + z * φ (src w g)) := by
-        rw [← coin_const m (∑ g ∈ Finset.range m, Real.log (1 + z * φ g))]
-        exact coin_congr fun w hw => (sum_src hw fun g => Real.log (1 + z * φ g)).symm
-    _ ≤ _ := by
-        rw [coin_sum]
-        refine (Finset.sum_le_sum step).trans ?_
-        simp [Finset.sum_add_distrib]
 
 end Shufflemath.HumanTime

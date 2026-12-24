@@ -40,12 +40,13 @@ The profile is `reference_constant_time` unless the row says otherwise.
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python (doubles, padded) | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
-| Both sides: N=52 [22, 117] / [22, 172], N=99 [45, 248] / [51, 349], N=100 [45, 248] / [51, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
+| Both sides: N=52 [22, 117] / [22, 172], N=99 and N=100 [51, 248] / [51, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
-| L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **weaker form**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), values below |
+| L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except few cuts and rounding, see below |
 
-The Lean theorems have the older lower bounds, in seconds at 1/100 and 1/1000: 22 and 22 at N=52, 45 and 51 at N=99
-and 100, 119 and 128 at N=200, 396 and 400 at N=500, 933 and 937 at N=1000, 609.2 and 612.5 at N=503. Their scripts are the
+Lean lower bounds, in seconds at 1/100 and 1/1000: 22 and 22 at N=52, 51 and 51 at N=99 and 100 (few cuts is not in Lean),
+128 and 134 at N=200, 405 and 421 at N=500, 933 and 961 at N=1000, 624.9 and 649.5 at N=503. That is the L column at 200, 500 and 1000 cards,
+except 131 and 408 at 1/100, where Lean's simpler binomial tail costs one pass. Their scripts are the
 planner's grammar (`Shufflemath/HumanTime/Script.lean`): riffles by coin words, cuts,
 stacks. The slots form a row, and a cut or stack that reaches past another pile carries a
 packet, at a price c that is free to choose. The paper proofs behind U have had no
@@ -58,24 +59,24 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 |---|---|---|---|---|---|---|
 | N=52, 1/100 | 22 | 35 | 3 | 2 | 117 | 119 |
 | N=52, 1/1000 | 22 | 52 | 4 | 3 | 172 | 175 |
-| N=99 and 100, 1/100 | 45 | 76 | 5 | 3 | 248 | 251 |
+| N=99 and 100, 1/100 | 51 | 76 | 5 | 3 | 248 | 251 |
 | N=99 and 100, 1/1000 | 51 | 107 | 7 | 4 | 349 | 353 |
-| N=200, 1/100 | 119 | 220 | 39 | 33 | 816 | 849 |
-| N=200, 1/1000 | 128 | 302 | 51 | 44 | 1110 | 1154 |
-| N=500, 1/100 | 396 | 639 | 279 | 267 | 3033 | 3300 |
-| N=500, 1/1000 | 400 | 850 | 369 | 356 | 4026 | 4382 |
+| N=200, 1/100 | 128 | 220 | 39 | 33 | 816 | 849 |
+| N=200, 1/1000 | 134 | 302 | 51 | 44 | 1110 | 1154 |
+| N=500, 1/100 | 405 | 639 | 279 | 267 | 3033 | 3300 |
+| N=500, 1/1000 | 421 | 850 | 369 | 356 | 4026 | 4382 |
 | N=1000, 1/100 | 933 | 2900 | 2679 | 2653 | 19416 | 22069 |
-| N=1000, 1/1000 | 937 | 3486 | 2679 | 2653 | 21174 | 23827 |
+| N=1000, 1/1000 | 961 | 3486 | 2679 | 2653 | 21174 | 23827 |
 
 The 503-card row has prices that depend on pile size, so its plans are timed action by action
 (`FiveHundredThree.lean`, piles 8x46 + 3x45, cap 47, carries included):
 
 | Deck, TV | L | routes | passes R | U |
 |---|---|---|---|---|
-| N=503, 1/100 | 609.2 | 4 | 820 | 7171.64 |
-| N=503, 1/1000 | 612.5 | 5 | 1126 | 9481.98 |
+| N=503, 1/100 | 624.9 | 4 | 820 | 7171.64 |
+| N=503, 1/1000 | 649.5 | 5 | 1126 | 9481.98 |
 
-L does not count carries, so it holds for every c. `needs_500` and its like are the
+L does not count carries, so it holds for every c. `counts_500` and its like are the
 price-free lower bounds: passes and cuts that every legal script needs.
 
 ## Definition of done
@@ -131,13 +132,20 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, surviving pairs are in Lean.** `Survive.lean`: the pairs of a pile survive a riffle by independent fair coins
+  (`coin_survive`). `Marks.lean`: marks carried along any legal script, and `Script.Plays.survivors`, for every N, cap, eps, number of cuts
+  and prices. Lean L rises at 1/100 and 1/1000: N=99, 100 from 45 to 51 s (1/100); N=200 from 119 to 128 and 128 to 134; N=500 from
+  396 to 405 and 400 to 421; N=1000 from 937 to 961 (1/1000); N=503 from 609.2 to 624.9 and 612.5 to 649.5. The older potential argument is
+  deleted, and `counts_*` state each bound without prices. The planner's table does not change. Evidence: full gate, standard
+  axioms only. Next: the cut rules (three cuts beyond one hand) in Lean.
+
 - **2026-12-24, surviving pairs: L rises in 10 of the 12 headline rows from N=52 to 1000, and in both N=503 rows.** Every pass separates
   neighbours by independent fair coins, whatever the plan did before, so the number of pairs that survive r passes is at most
   binomial. That removes the loss of 1 + N eps in the old count of passes. N=500: 396 to 408 and 400 to 421 s; N=503: 609.5 to 627.7 and
   612.8 to 651.0 s; N=99, 100: 59 s. N=1000 at 1/100 stays, as the support bound is as good there, and N=52 at 1/1000 by rounding. It never fell below the old
   bound in about 500 comparisons, and replaces it. Evidence: paper proof
   (`proof-strategies/2026-12-24-surviving-pairs.md`), compared with exact laws of plain riffling (2 to 100 cards) and of random
-  plans (4 to 6 cards), full gate. Lean still has the old count. Next: put this proof in Lean; its three facts are short.
+  plans (4 to 6 cards), full gate.
 
 - **2026-12-24, L for one hand.** A plan without cuts is plain riffling, whose fewest passes are known exactly, so for N <= cap
   only plans with a cut need the general bound. L rises by 1 to 4 s for every such deck, at N=50 from 18 to 19 and 22 s

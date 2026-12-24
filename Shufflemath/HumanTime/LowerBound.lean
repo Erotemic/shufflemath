@@ -1,20 +1,15 @@
 module
 
-public import Shufflemath.HumanTime.Potential
+public import Shufflemath.HumanTime.States
 
 @[expose] public section
 
 /-!
-# The charged-cuts lower bound, for every legal script
+# First counts, for every legal script
 
-`Script.Plays.bits`: if a legal script brings `n` cards within `ε` of uniform then,
-for every charge `K` per cut,
-
-  `2 ^ (K (n-1)) ≤ (1 + (2 ^ K - 1) (1/n + ε)) ^ (n-1) * 2 ^ (gaps + K * cuts)`,
-
-where a riffle of `s` cards contributes `s - 1` to `gaps`.  Moreover
-`cuts ≥ (n-1)/cap` and `stacks = cuts`, and `Script.Plays.support` counts reachable
-decks.  `Mixing.lean` has the stronger count of cuts, `Headline.lean` the prices.
+`Script.Plays.cuts_ge`: at least `(n-1)/cap` cuts, and `stacks_eq`: as many stacks.
+`Script.Plays.support`: `2 ^ coins` decks at most can be reached, and `ε` of the decks may be missed.
+`Mixing.lean` has the stronger count of cuts, `Marks.lean` that of the passes, `Headline.lean` the prices.
 -/
 
 set_option linter.unusedSectionVars false
@@ -132,6 +127,22 @@ lemma deck_injective : Injective (deck : Equiv.Perm (Fin n) → List ℕ) := fun
   ext k
   exact congrFun (List.ofFn_injective h) k
 
+open Classical in
+/-- A uniform deck holds an original pair at a given gap with probability `1/n`. -/
+lemma card_adj_deck {g : ℕ} (hg : g + 1 < n) :
+    ((Finset.univ.filter fun σ : Equiv.Perm (Fin n) => Adj (deck σ) g).card : ℝ) / n.factorial =
+      1 / n := by
+  have e : ∀ σ : Equiv.Perm (Fin n), Adj (deck σ) g ↔
+      (σ ⟨g + 1, hg⟩ : ℕ) = σ ⟨g, by omega⟩ + 1 := by
+    intro σ
+    simp only [Adj, deck, List.getElem?_ofFn, hg, (Nat.lt_succ_self g).trans hg, dite_true,
+      Option.some.injEq, exists_eq_left']
+  simp only [e]
+  have := card_adjacent (n := n) (a := ⟨g, by omega⟩) (b := ⟨g + 1, hg⟩) (by simp)
+  have hn : (n : ℝ) ≠ 0 := by norm_cast; omega
+  rw [div_eq_div_iff (by positivity) hn, ← this]
+  push_cast; ring
+
 section play
 
 variable {as : Script ι} {r r' : ι}
@@ -240,21 +251,6 @@ lemma Script.Plays.length : (as.view (newView n r) r').length = n := by
   rw [L.one, L.zero] at this
   norm_num at this
 
-lemma Script.Plays.gap_le {g : ℕ} (hg : g + 1 < n) :
-    gapProb (fun f => as.expect f (newDeck n r)) r' g ≤ 1 / n + as.tv n r r' := by
-  classical
-  refine (h.event_le fun l => Adj l g).trans (add_le_add_left (le_of_eq ?_) _)
-  have e : ∀ σ : Equiv.Perm (Fin n), Adj (deck σ) g ↔
-      (σ ⟨g + 1, hg⟩ : ℕ) = σ ⟨g, by omega⟩ + 1 := by
-    intro σ
-    simp only [Adj, deck, List.getElem?_ofFn, hg, (Nat.lt_succ_self g).trans hg, dite_true,
-      Option.some.injEq, exists_eq_left']
-  simp only [e]
-  have := card_adjacent (n := n) (a := ⟨g, by omega⟩) (b := ⟨g + 1, hg⟩) (by simp)
-  have hn : (n : ℝ) ≠ 0 := by norm_cast; omega
-  rw [div_eq_div_iff (by positivity) hn, ← this]
-  push_cast; ring
-
 /-- Every card gets riffled: a card at a known position betrays the deck. -/
 lemma Script.Plays.none_known (hε : 1 / n + as.tv n r r' < 1) :
     known (as.view (newView n r) r') = 0 := by
@@ -298,49 +294,6 @@ end play
 section accounts
 
 variable {as : Script ι} {r r' : ι}
-
-lemma potential_total {z : ℝ} (hz : 0 ≤ z) (h : as.Legal cap (newView n r)) :
-    (n - 1 : ℕ) * Real.log (1 + z) ≤
-      potential z (fun f => as.expect f (newDeck n r)) (as.view (newView n r)) +
-        as.total Action.gapCount (newView n r) * Real.log 2 + as.total Action.cutCount (newView n r) * Real.log (1 + z) := by
-  induction as using List.reverseRecOn with
-  | nil =>
-    have sure : ∀ g ∈ Finset.range (n - 1),
-        gapProb (fun f => Script.expect [] f (newDeck n r)) r g = 1 := by
-      intro g hg
-      have hg := Finset.mem_range.mp hg
-      simp only [gapProb, Script.expect]
-      rw [ite_eq_left]
-      rw [newDeck, onePile_same]
-      exact ⟨g, List.getElem?_range (by omega), List.getElem?_range (by omega)⟩
-    have : potential z (fun f => Script.expect [] f (newDeck n r)) (newView n r) =
-        (n - 1 : ℕ) * Real.log (1 + z) := by
-      rw [potential, Finset.sum_eq_single r (fun i _ hi => by simp [onePile_other hi, pilePot])
-        (by simp), newView, onePile_same, pilePot]
-      simp only [List.length_map, List.length_range]
-      rw [Finset.sum_congr rfl fun g hg => by rw [sure g hg]]
-      simp
-    simp only [Script.view, Script.total, Nat.cast_zero, zero_mul, add_zero, this, le_refl]
-  | append_singleton as a ih =>
-    rw [Script.legal_snoc] at h
-    have L := isLaw h.1
-    have ih := ih h.1
-    simp only [Script.total_snoc, Script.view_snoc, Script.expect_snoc]
-    push_cast
-    cases a with
-    | riffle i =>
-      have := potential_riffle hz L h.2.1
-      simp only [Action.gapCount, Action.cutCount, Nat.cast_zero, add_zero]
-      linarith
-    | cut i j k =>
-      obtain ⟨hij, hj, hk, hk'⟩ := h.2
-      have := potential_cut hz L hij hj hk hk'
-      simp only [Action.gapCount, Action.cutCount, Nat.cast_zero, Nat.cast_one, add_zero]
-      linarith
-    | stack i j =>
-      have := potential_stack hz L h.2.1 h.2.2.1
-      simp only [Action.gapCount, Action.cutCount, Nat.cast_zero, add_zero]
-      linarith
 
 /-- At most `2 ^ coins` states are reachable. -/
 lemma support_total (h : as.Legal cap (newView n r)) :
@@ -403,32 +356,6 @@ theorem Script.Plays.stacks_eq (hn : 0 < n) :
       alive, h.length]
     omega
   omega
-
-/-- **Charged cuts.**  Passes and cuts must pay for every original adjacency. -/
-theorem Script.Plays.bits (hn : 0 < n) {ε : ℝ} (hε : as.tv n r r' ≤ ε) (K : ℕ) :
-    (2 : ℝ) ^ (K * (n - 1)) ≤ (1 + (2 ^ K - 1) * (1 / n + ε)) ^ (n - 1) *
-      2 ^ (as.total Action.gapCount (newView n r) + K * as.total Action.cutCount (newView n r)) := by
-  have hz : (0 : ℝ) ≤ 2 ^ K - 1 := sub_nonneg.mpr (one_le_pow₀ one_le_two)
-  have L := isLaw h.legal
-  have tv0 : 0 ≤ as.tv n r r' := by unfold Script.tv; positivity
-  have q : 0 < 1 + (2 ^ K - 1) * (1 / n + ε) := by
-    have : (0 : ℝ) ≤ 1 / n + ε := by have := tv0.trans hε; positivity
-    nlinarith [mul_nonneg hz this]
-  have main := potential_total hz h.legal
-  have final : potential (2 ^ K - 1) (fun f => as.expect f (newDeck n r))
-      (as.view (newView n r)) ≤ (n - 1 : ℕ) * Real.log (1 + (2 ^ K - 1) * (1 / n + ε)) := by
-    rw [potential, Finset.sum_eq_single r' (fun i _ hi => by simp [h.ends i hi, pilePot])
-      (by simp), h.length, pilePot]
-    refine (Finset.sum_le_card_nsmul _ _ (Real.log (1 + (2 ^ K - 1) * (1 / n + ε)))
-      fun g hg => ?_).trans (by simp)
-    have := h.gap_le (g := g) (by have := Finset.mem_range.mp hg; omega)
-    refine Real.log_le_log (by nlinarith [mul_nonneg hz (gapProb_nonneg L r' g)]) ?_
-    gcongr; linarith
-  rw [← Real.log_le_log_iff (by positivity) (by positivity), Real.log_mul (by positivity)
-    (by positivity), Real.log_pow, Real.log_pow, Real.log_pow]
-  rw [show 1 + ((2 : ℝ) ^ K - 1) = 2 ^ K by ring, Real.log_pow] at main
-  push_cast at main ⊢
-  linarith
 
 /-- **Support.**  The reachable decks must cover all but `ε` of the `n!` decks. -/
 theorem Script.Plays.support {ε : ℝ} (hε : as.tv n r r' ≤ ε) :

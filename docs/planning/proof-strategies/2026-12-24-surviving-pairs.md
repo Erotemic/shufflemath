@@ -1,9 +1,9 @@
 # Surviving pairs: a lower bound for the passes
 
-**Author:** Claude Opus 5.6, 2026-12-24. **Status:** paper proof, not Lean, not independently reviewed.
+**Author:** Claude Opus 5.6, 2026-12-24. **Status:** Lean, `Script.Plays.survivors` in `Shufflemath/HumanTime/Marks.lean`, with the
+tail E (N - m)+ <= E 2^N / 2^(m + 1) instead of the exact one. That costs at most one pass in the headline rows. The Python bound uses the exact tail.
 Code: `bounds.surviving_pairs`, `bounds.pass_gaps_needed`. Tests: `tests/test_surviving_pairs.py`.
-It replaces the potential of [2026-12-23](2026-12-23-charged-cuts-and-damped-residual.md) section 1, which Lean has
-(`Shufflemath/HumanTime/LowerBound.lean`) and which it never fell below in about 500 comparisons.
+It replaces the potential of [2026-12-23](2026-12-23-charged-cuts-and-damped-residual.md) section 1, which it never fell below in about 500 comparisons.
 
 **Setting.** A plan on n cards with c cuts, stacks, and GSR passes on s_1, s_2, ... cards. TV <= eps at the end. Prices do not matter.
 A pair x, x + 1 of the new deck is *alive* while no cut has gone between them and in every pass they were

@@ -169,7 +169,7 @@ theorem hundredth_reached : Reaches 50 200 (1 / 100) (220, 39, 39, 33) :=
     [] [fun _ => 16, fun _ => 13, fun _ => 13, fun _ => 13] rfl
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem hundredth : Between 200 (1 / 100) 119 816 33 :=
+theorem hundredth : Between 200 (1 / 100) 128 816 33 :=
   hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200' hc h hε
 
 /-- Four routes. -/
@@ -179,7 +179,7 @@ theorem thousandth_reached : Reaches 50 200 (1 / 1000) (302, 51, 51, 44) :=
     [fun _ => 17] [![15, 16, 16, 16], ![15, 16, 16, 16], fun _ => 16, fun _ => 11] rfl
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem thousandth : Between 200 (1 / 1000) 128 1110 44 :=
+theorem thousandth : Between 200 (1 / 1000) 134 1110 44 :=
   thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200 hc h hε
 
 end Shufflemath.HumanTime.FourPiles

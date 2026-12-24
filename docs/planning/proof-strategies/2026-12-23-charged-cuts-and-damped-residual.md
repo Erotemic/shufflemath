@@ -19,7 +19,7 @@
 | N=503 size-dep., 1/100 | 460.5 | **492.9** | 7305.2 | **7299.6** (see 3) |
 
 Checkers: `experiments/human_shuffle/bounds.py` (since 2026-12-24 with the stronger count of [surviving pairs](2026-12-24-surviving-pairs.md)) and
-`damped_residual_plan.py`. Tests: `tests/test_charged_cuts_and_damped_residual.py`.
+`damped_residual_plan.py`. Tests: `tests/test_surviving_pairs.py`, `tests/test_human_shuffle_bounds.py`.
 
 ## 1. Lower bound: cuts can be charged
 

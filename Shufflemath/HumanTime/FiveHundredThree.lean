@@ -271,7 +271,7 @@ def Between (ε L U : ℚ) : Prop :=
     as.Plays 47 503 r r' → as.tv 503 r r' ≤ ε → L ≤ as.time sizeDependent 503 r
 
 /-- Four routes. -/
-theorem hundredth : Between (1 / 100) 609.2 7171.64 := by
+theorem hundredth : Between (1 / 100) 624.9 7171.64 := by
   refine ⟨?_, fun _ _ _ _ _ _ h hε => time_ge_503' h hε⟩
   obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent) far_nonneg
     (fun _ hK => rates.mixes fits hK) pass_ok
@@ -281,7 +281,7 @@ theorem hundredth : Between (1 / 100) 609.2 7171.64 := by
   exact ⟨_, _, h, tv, time.trans (by decide +kernel)⟩
 
 /-- Five routes. -/
-theorem thousandth : Between (1 / 1000) 612.5 9481.98 := by
+theorem thousandth : Between (1 / 1000) 649.5 9481.98 := by
   refine ⟨?_, fun _ _ _ _ _ _ h hε => time_ge_503 h hε⟩
   obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent) far_nonneg
     (fun _ hK => rates.mixes fits hK) pass_ok

@@ -183,7 +183,7 @@ theorem hundredth_reached : Reaches 50 500 (1 / 100) (639, 279, 279, 267) :=
     [] [fun _ => 18, fun _ => 15, fun _ => 15, fun u => if u = 0 then 15 else 16] rfl
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem hundredth : Between 500 (1 / 100) 396 3033 267 :=
+theorem hundredth : Between 500 (1 / 100) 405 3033 267 :=
   hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_500' hc h hε
 
 /-- Four routes. -/
@@ -193,7 +193,7 @@ theorem thousandth_reached : Reaches 50 500 (1 / 1000) (850, 369, 369, 356) :=
     [fun _ => 17] [fun _ => 18, fun _ => 18, fun _ => 18, fun _ => 14] rfl
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem thousandth : Between 500 (1 / 1000) 400 4026 356 :=
+theorem thousandth : Between 500 (1 / 1000) 421 4026 356 :=
   thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_500 hc h hε
 
 end Shufflemath.HumanTime.FiveHundred

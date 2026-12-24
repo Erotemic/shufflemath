@@ -5,12 +5,10 @@ public import Shufflemath.HumanTime.Script
 @[expose] public section
 
 /-!
-# What a script can do to adjacency, to unriffled cards and to the pile count
+# What a script can do to unriffled cards and to the pile count
 
-Three quantities along a legal script:
+Means over the states of a script (`IsLaw`), and two quantities along a legal script:
 
-* `potential`: log-potential of the original adjacencies.  A riffle of `s` cards
-  lowers it by at most `(s-1) log 2`, a cut by at most `log (1+z)`, a stack never.
 * `needed`: cuts still forced because unriffled cards sit in piles over the cap.
 * `live`: number of nonempty piles.
 -/
@@ -115,40 +113,47 @@ lemma Fits.stack (h : Fits n S D) {i j : ι} (hij : i ≠ j) :
 
 /-! ### Laws as expectation functionals -/
 
-/-- `T f` is the expectation of `f` under a law on states that fit `D`. -/
-structure IsLaw (n : ℕ) (T : ((ι → List ℕ) → ℝ) → ℝ) (D : ι → List (Option ℕ)) : Prop where
-  add : ∀ f g, T (fun S => f S + g S) = T f + T g
-  mul : ∀ (c : ℝ) f, T (fun S => c * f S) = c * T f
+/-- `T` is a mean over things that satisfy `P`. -/
+structure Mean {α : Type*} (P : α → Prop) (T : (α → ℝ) → ℝ) : Prop where
+  add : ∀ f g, T (fun x => f x + g x) = T f + T g
+  mul : ∀ (c : ℝ) f, T (fun x => c * f x) = c * T f
   one : T (fun _ => 1) = 1
-  mono : ∀ f g, (∀ S, Fits n S D → f S ≤ g S) → T f ≤ T g
+  mono : ∀ f g, (∀ x, P x → f x ≤ g x) → T f ≤ T g
 
-namespace IsLaw
+namespace Mean
 
-variable {T : ((ι → List ℕ) → ℝ) → ℝ}
+variable {α : Type*} {P : α → Prop} {T : (α → ℝ) → ℝ}
 
-lemma congr (h : IsLaw n T D) {f g : (ι → List ℕ) → ℝ} (e : ∀ S, Fits n S D → f S = g S) :
-    T f = T g :=
-  le_antisymm (h.mono _ _ fun S hS => (e S hS).le) (h.mono _ _ fun S hS => (e S hS).ge)
+lemma congr (h : Mean P T) {f g : α → ℝ} (e : ∀ x, P x → f x = g x) : T f = T g :=
+  le_antisymm (h.mono _ _ fun x hx => (e x hx).le) (h.mono _ _ fun x hx => (e x hx).ge)
 
-lemma zero (h : IsLaw n T D) : T (fun _ => 0) = 0 := by simpa using h.mul 0 fun _ => 0
+lemma const (h : Mean P T) (c : ℝ) : T (fun _ => c) = c := by simpa [h.one] using h.mul c fun _ => 1
 
-lemma sum (h : IsLaw n T D) {κ : Type*} (t : Finset κ) (f : κ → (ι → List ℕ) → ℝ) :
-    T (fun S => ∑ x ∈ t, f x S) = ∑ x ∈ t, T (f x) := by
+lemma zero (h : Mean P T) : T (fun _ => 0) = 0 := h.const 0
+
+lemma sum (h : Mean P T) {κ : Type*} (t : Finset κ) (f : κ → α → ℝ) :
+    T (fun x => ∑ y ∈ t, f y x) = ∑ y ∈ t, T (f y) := by
   classical
   induction t using Finset.induction_on with
-  | empty => simpa using h.zero
+  | empty => simpa using h.const 0
   | insert a t ha ih => simp only [Finset.sum_insert ha, h.add, ih]
 
-lemma coin (h : IsLaw n T D) (s : ℕ) (f : List Bool → (ι → List ℕ) → ℝ) :
-    T (fun S => HumanTime.coin s fun w => f w S) = HumanTime.coin s fun w => T (f w) := by
+lemma coin (h : Mean P T) (s : ℕ) (f : List Bool → α → ℝ) :
+    T (fun x => HumanTime.coin s fun w => f w x) = HumanTime.coin s fun w => T (f w) := by
   induction s generalizing f with
   | zero => rfl
   | succ s ih =>
     simp only [HumanTime.coin, ← ih, div_eq_inv_mul, ← h.add]
     rw [h.mul]
 
+end Mean
+
+/-- `T f` is the expectation of `f` under a law on states that fit `D`. -/
+abbrev IsLaw (n : ℕ) (T : ((ι → List ℕ) → ℝ) → ℝ) (D : ι → List (Option ℕ)) : Prop :=
+  Mean (fun S => Fits n S D) T
+
 /-- Running one more legal action gives a law again. -/
-lemma step (h : IsLaw n T D) {cap : ℕ} {a : Action ι} (ha : a.Legal cap D) :
+lemma IsLaw.step {T : ((ι → List ℕ) → ℝ) → ℝ} (h : IsLaw n T D) {cap : ℕ} {a : Action ι} (ha : a.Legal cap D) :
     IsLaw n (fun f => T (a.expect f)) (a.view D) := by
   cases a with
   | riffle i =>
@@ -164,39 +169,7 @@ lemma step (h : IsLaw n T D) {cap : ℕ} {a : Action ι} (ha : a.Legal cap D) :
     exact ⟨fun f g => h.add _ _, fun c f => h.mul _ _, h.one, fun f g hfg =>
       h.mono _ _ fun S hS => hfg _ (hS.stack ha.1)⟩
 
-end IsLaw
-
-/-! ### The adjacency potential -/
-
-open Classical in
-/-- Probability that gap `g` of pile `i` holds an original adjacency. -/
-noncomputable def gapProb (T : ((ι → List ℕ) → ℝ) → ℝ) (i : ι) (g : ℕ) : ℝ :=
-  T fun S => if Adj (S i) g then 1 else 0
-
-noncomputable def pilePot (z : ℝ) (T : ((ι → List ℕ) → ℝ) → ℝ) (i : ι) (s : ℕ) : ℝ :=
-  ∑ g ∈ Finset.range (s - 1), Real.log (1 + z * gapProb T i g)
-
-noncomputable def potential (z : ℝ) (T : ((ι → List ℕ) → ℝ) → ℝ)
-    (D : ι → List (Option ℕ)) : ℝ :=
-  ∑ i, pilePot z T i (D i).length
-
-section potential
-
-variable {T : ((ι → List ℕ) → ℝ) → ℝ} {z : ℝ}
-
-lemma gapProb_nonneg (h : IsLaw n T D) (i : ι) (g : ℕ) : 0 ≤ gapProb T i g := by
-  rw [← h.zero]; exact h.mono _ _ fun S _ => by split <;> norm_num
-
-lemma gapProb_le_one (h : IsLaw n T D) (i : ι) (g : ℕ) : gapProb T i g ≤ 1 := by
-  rw [← h.one]; exact h.mono _ _ fun S _ => by split <;> norm_num
-
-lemma log_nonneg_gap (hz : 0 ≤ z) (h : IsLaw n T D) (i : ι) (g : ℕ) :
-    0 ≤ Real.log (1 + z * gapProb T i g) :=
-  Real.log_nonneg (by nlinarith [mul_nonneg hz (gapProb_nonneg h i g)])
-
-lemma pilePot_congr {T' : ((ι → List ℕ) → ℝ) → ℝ} {i i' : ι} {s : ℕ}
-    (e : ∀ g < s - 1, gapProb T i g = gapProb T' i' g) : pilePot z T i s = pilePot z T' i' s :=
-  Finset.sum_congr rfl fun g hg => by rw [e g (Finset.mem_range.mp hg)]
+/-! ### Neighbours under cuts and stacks -/
 
 lemma adj_take {l : List ℕ} {k g : ℕ} (h : g + 1 < k) : Adj (l.take k) g ↔ Adj l g := by
   simp [Adj, h, (Nat.lt_succ_self g).trans h]
@@ -211,105 +184,6 @@ lemma adj_append_left {l m : List ℕ} {g : ℕ} (h : g + 1 < l.length) :
 
 lemma adj_append_right {l m : List ℕ} {g : ℕ} : Adj (l ++ m) (l.length + g) ↔ Adj m g := by
   simp [Adj, List.getElem?_append_right, add_assoc]
-
-lemma potential_riffle (hz : 0 ≤ z) (h : IsLaw n T D) {i : ι} (hi : 2 ≤ (D i).length) :
-    potential z T D ≤ potential z (fun f => T ((Action.riffle i).expect f))
-        ((Action.riffle i).view D) + ((D i).length - 1 : ℕ) * Real.log 2 := by
-  classical
-  obtain ⟨m, hm⟩ : ∃ m, (D i).length = m + 1 := ⟨_, (Nat.succ_pred_eq_of_pos (by omega)).symm⟩
-  set T' := fun f => T ((Action.riffle i).expect f)
-  have h' : IsLaw n T' _ := h.step (cap := (D i).length) (a := .riffle i) ⟨hi, le_rfl⟩
-  have key : pilePot z T i (D i).length ≤ pilePot z T' i (D i).length + m * Real.log 2 := by
-    rw [hm]
-    refine riffle_potential hz (gapProb_nonneg h i) fun g hg => ?_
-    simp only [gapProb]
-    rw [← h.coin, div_eq_inv_mul, ← h.mul]
-    refine h.mono _ _ fun S hS => ?_
-    have hl : (S i).length = m + 1 := (hS.length i).trans hm
-    rw [← div_eq_inv_mul]
-    simp only [Action.expect, update_self, hl]
-    refine le_trans (le_of_eq ?_) (half_coin_dup_le hg fun w => by split <;> norm_num)
-    congr 1
-    exact coin_congr fun w hw => by simp only [adj_riffle_dup (l := S i) (by omega) (hw ▸ hg)]
-  have rest : ∀ x ≠ i, pilePot z T' x (D x).length = pilePot z T x (D x).length := by
-    refine fun x hx => pilePot_congr fun g _ => ?_
-    simp only [T', gapProb, Action.expect, update_of_ne hx, coin_const]
-  have len : ∀ x, ((Action.riffle i).view D x).length = (D x).length := by
-    intro x; by_cases hx : x = i <;> simp [Action.view, hx]
-  simp only [potential, len, hm, Nat.add_sub_cancel]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-    ← Finset.add_sum_erase _ (fun x => pilePot z T' x _) (Finset.mem_univ i),
-    Finset.sum_congr rfl fun x hx => (rest x (Finset.ne_of_mem_erase hx)).symm]
-  linarith
-
-lemma potential_cut (hz : 0 ≤ z) (h : IsLaw n T D) {i j : ι} {k : ℕ} (hij : i ≠ j)
-    (hj : D j = []) (hk : 0 < k) (hk' : k < (D i).length) :
-    potential z T D ≤ potential z (fun f => T ((Action.cut i j k).expect f))
-        ((Action.cut i j k).view D) + Real.log (1 + z) := by
-  classical
-  set T' := fun f => T ((Action.cut i j k).expect f)
-  have e := sum_two hij (F := fun x => pilePot z T' x (doCut i j k D x).length)
-    (G := fun x => pilePot z T x (D x).length) fun x hx hy => by
-      simp only [doCut_other hx hy]
-      exact pilePot_congr fun g _ => by
-        simp only [T', gapProb, Action.expect, doCut_other hx hy]
-  have top : pilePot z T' i k = pilePot z T i k := pilePot_congr fun g hg => by
-    simp only [T', gapProb, Action.expect, doCut_left, adj_take (show g + 1 < k by omega)]
-  have bot : pilePot z T' j ((D i).length - k) =
-      ∑ g ∈ Finset.range ((D i).length - k - 1), Real.log (1 + z * gapProb T i (k + g)) := by
-    simp only [pilePot, T', gapProb, Action.expect, doCut_right hij, adj_drop]
-  have old : pilePot z T i (D i).length = pilePot z T i k + Real.log (1 + z * gapProb T i (k - 1))
-      + pilePot z T' j ((D i).length - k) := by
-    rw [bot, pilePot, pilePot, ← Finset.sum_range_succ, Nat.sub_add_cancel hk,
-      ← Finset.sum_range_add]
-    congr 2; omega
-  have lost : Real.log (1 + z * gapProb T i (k - 1)) ≤ Real.log (1 + z) :=
-    Real.log_le_log (by nlinarith [mul_nonneg hz (gapProb_nonneg h i (k - 1))])
-      (by nlinarith [gapProb_le_one h i (k - 1)])
-  have len : ((D i).take k).length = k := by simp; omega
-  simp only [doCut_left, doCut_right hij, len, List.length_drop, hj, List.length_nil, top] at e
-  have zero : pilePot z T j 0 = 0 := by simp [pilePot]
-  simp only [potential, Action.view]
-  linarith
-
-lemma potential_stack (hz : 0 ≤ z) (h : IsLaw n T D) {i j : ι} (hij : i ≠ j) (hi : D i ≠ []) :
-    potential z T D ≤ potential z (fun f => T ((Action.stack i j).expect f))
-        ((Action.stack i j).view D) := by
-  classical
-  set T' := fun f => T ((Action.stack i j).expect f)
-  have h' : IsLaw n T' (doStack i j D) :=
-    ⟨fun f g => h.add _ _, fun c f => h.mul _ _, h.one, fun f g hfg =>
-      h.mono _ _ fun S hS => hfg _ (hS.stack hij)⟩
-  have e := sum_two hij (F := fun x => pilePot z T' x (doStack i j D x).length)
-    (G := fun x => pilePot z T x (D x).length) fun x hx hy => by
-      simp only [doStack_other hx hy]
-      exact pilePot_congr fun g _ => by
-        simp only [T', gapProb, Action.expect, doStack_other hx hy]
-  have hpos := List.length_pos_of_ne_nil hi
-  have top : ∀ g < (D i).length - 1, gapProb T i g = gapProb T' i g := fun g hg =>
-    h.congr fun S hS => by
-      simp only [Action.expect, doStack_left hij,
-        adj_append_left (show g + 1 < (S i).length by rw [hS.length]; omega)]
-  have bot : ∀ g, gapProb T j g = gapProb T' i ((D i).length + g) := fun g =>
-    h.congr fun S hS => by
-      simp only [Action.expect, doStack_left hij, ← hS.length i, adj_append_right]
-  have key : pilePot z T i (D i).length + pilePot z T j (D j).length ≤
-      pilePot z T' i ((D i).length + (D j).length) := by
-    rw [pilePot_congr top]
-    simp only [pilePot, bot]
-    rcases Nat.eq_zero_or_pos (D j).length with h0 | h0
-    · simp [h0]
-    · rw [show (D i).length + (D j).length - 1 = (D i).length + ((D j).length - 1) by omega,
-        Finset.sum_range_add]
-      gcongr
-      · exact fun _ _ _ => log_nonneg_gap hz h' i _
-      · omega
-  simp only [doStack_left hij, doStack_right, List.length_append, List.length_nil] at e
-  have zero : pilePot z T' j 0 = 0 := by simp [pilePot]
-  simp only [potential, Action.view]
-  linarith
-
-end potential
 
 /-! ### Support: a riffle of `s` cards has at most `2 ^ s` outcomes -/
 

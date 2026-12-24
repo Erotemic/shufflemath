@@ -17,7 +17,7 @@ Contents
 * :func:`charged_cuts_time_lower_bound` — the bound in use: passes that
   separate neighbours (:func:`pass_gaps_needed`) or reach enough orders,
   plus the mandatory cuts of :func:`min_cuts` (ideal model, exact rational;
-  Lean has a weaker form, ``Shufflemath/HumanTime/Headline.lean``).
+  Lean: ``Shufflemath/HumanTime/Headline.lean``, without ``FEW_CUTS``).
 * :func:`per_card_participation_lower` / :func:`profile_per_card_time_lower_bound`
   — the per-card support-growth bound (one card's position support grows
   ``<= cap-1`` per riffle action) and its profile-priced covering-knapsack
@@ -344,8 +344,8 @@ def charged_cuts_time_lower_bound(
 
     where ``kappa`` is the cheapest cut plus the cheapest stack.  Every cut is
     paired with a stack (pile count), so it costs at least ``kappa``.  Proof:
-    ``docs/planning/proof-strategies/2026-12-24-surviving-pairs.md``.  Lean has
-    an older, weaker count of the pass gaps (``Shufflemath/HumanTime/LowerBound.lean``).
+    ``docs/planning/proof-strategies/2026-12-24-surviving-pairs.md``; Lean:
+    ``Shufflemath/HumanTime/Marks.lean``, with a slightly larger tail.
 
     Cuts are explicit cuts plus those that a ``route``/``route_fixed`` action
     performs, the count that the planner's ``canonical_seconds`` charges.

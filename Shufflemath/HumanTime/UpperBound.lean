@@ -273,7 +273,7 @@ theorem ninety_nine_hundredth_reached : Reaches 50 99 (1 / 100) (76, 5, 5, 3) :=
     (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.1
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem ninety_nine_hundredth : Between 99 (1 / 100) 45 248 3 :=
+theorem ninety_nine_hundredth : Between 99 (1 / 100) 51 248 3 :=
   ninety_nine_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_99' hc h hε
 
 theorem ninety_nine_thousandth_reached : Reaches 50 99 (1 / 1000) (107, 7, 7, 4) :=
@@ -289,7 +289,7 @@ theorem hundred_hundredth_reached : Reaches 50 100 (1 / 100) (76, 5, 5, 3) :=
     (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.1
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem hundred_hundredth : Between 100 (1 / 100) 45 248 3 :=
+theorem hundred_hundredth : Between 100 (1 / 100) 51 248 3 :=
   hundred_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_100' hc h hε
 
 theorem hundred_thousandth_reached : Reaches 50 100 (1 / 1000) (107, 7, 7, 4) :=
