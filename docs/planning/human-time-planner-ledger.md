@@ -17,10 +17,10 @@ repeat these numbers elsewhere.
 | N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
 | N=52, 1/100 | 27 | 113 | 4.2x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 12, 10] | support knapsack + 3 cuts/stacks |
 | N=52, 1/1000 | 30 | 154 | 5.1x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[10, 13, 13, 9] | adjacency: 3 cuts, 254 pass gaps |
-| N=99, 1/100 | 49 | 226 | 4.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 24, 22] | support knapsack + 4 cuts/stacks |
-| N=99, 1/1000 | 52 | 301 | 5.8x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[16, 28, 28, 18] | adjacency: 4 cuts, 587 pass gaps |
-| N=100, 1/100 | 45 | 226 | 5.0x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[23, 23, 22] | support knapsack + 3 cuts/stacks |
-| N=100, 1/1000 | 55 | 295 | 5.4x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[18, 26, 26, 18] | adjacency: 4 cuts, 594 pass gaps |
+| N=99, 1/100 | 53 | 226 | 4.3x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 24, 22] | support knapsack + 5 cuts/stacks |
+| N=99, 1/1000 | 56 | 301 | 5.4x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[16, 28, 28, 18] | adjacency: 5 cuts, 576 pass gaps |
+| N=100, 1/100 | 53 | 226 | 4.3x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[23, 23, 22] | support knapsack + 5 cuts/stacks |
+| N=100, 1/1000 | 56 | 295 | 5.3x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[18, 26, 26, 18] | adjacency: 5 cuts, 583 pass gaps |
 | N=200, 1/100 | 119 | 723 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 48, 48, 40] | support knapsack + 11 cuts/stacks |
 | N=200, 1/1000 | 128 | 828 | 6.5x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[52, 60, 59, 44] | adjacency: 11 cuts, 1326 pass gaps |
 | N=500, 1/100 | 396 | 2727 | 6.9x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 124, 122, 100] | support knapsack + 42 cuts/stacks |
@@ -131,6 +131,13 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, two full hands need five cuts.** `few_cuts` runs through all 185 billion scripts with four cuts for 99 and 100
+  cards and a hand of 50, for any riffling: TV >= 2/N for each. L at N=99 goes from 49 to 53 and 52 to 56 s, at N=100
+  from 45 to 53 and 55 to 56 s. At 1/100 the planner's plans use five cuts, the fewest possible. Three cuts
+  are excluded from 79 cards up. Evidence: computer proof with exact rationals
+  (`proof-strategies/2026-12-24-few-cuts.md`), bound compared with exact laws on 5 and 6 cards, full gate. Not in Lean.
+  Next: a lower bound for the number of passes that knows how many cuts there are; riffles are now most of the gap.
 
 - **2026-12-24, lower bounds for one to two hands rise by 2 to 36%.** With eps < 1/N, a deck larger than one hand needs
   three cuts and one of two full hands needs four, else some card cannot reach some place or a block has a fixed

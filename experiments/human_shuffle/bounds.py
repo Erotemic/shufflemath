@@ -223,6 +223,10 @@ def _charged_bits_needed(n: int, eps: Fraction, K: int) -> int:
         (Fraction(2 ** K) / (1 + q * (2 ** K - 1))) ** (n - 1))
 
 
+#: cap -> {cuts: deck sizes} where TV >= 2/n with that many cuts: `few_cuts.tv_lower`.
+FEW_CUTS = {50: {3: range(79, 101), 4: range(99, 101)}}
+
+
 def min_cuts(n: int, cap: int, eps: Fraction) -> int:
     """Fewest cuts (equally, stacks) in any ideal-model plan with TV <= eps.
 
@@ -236,14 +240,17 @@ def min_cuts(n: int, cap: int, eps: Fraction) -> int:
         cap * S >= n log2(n/cap) + n - cap - (1+n eps) log2(1+n eps).
 
     For eps < 1/n, at least three if n > cap, since with two some card cannot reach some
-    place, and four if n >= 2 cap - 1 (paper proof, not Lean:
-    docs/planning/proof-strategies/2026-12-24-few-cuts.md).
+    place, and four if n >= 2 cap - 1.  ``FEW_CUTS`` has what a computer has ruled out, e.g.
+    four cuts for two hands of 50.  Not Lean:
+    docs/planning/proof-strategies/2026-12-24-few-cuts.md.
     """
     least = -(-n // cap) - 1        # every card must be riffled
     if least <= 0:
         return 0
     if eps < Fraction(1, n):
         least = max(least, 4 if n >= 2 * cap - 1 and cap >= 10 else 3)
+    if n * eps < 2:
+        least = max([least] + [c + 1 for c, sizes in FEW_CUTS.get(cap, {}).items() if n in sizes])
     spread = 1 + n * eps
     need = Fraction(n, cap) ** n / spread ** math.ceil(spread)
     while need > Fraction(2) ** (cap * least + cap - n):

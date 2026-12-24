@@ -8,12 +8,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT)]
 
 from experiments.human_shuffle import small_decks  # noqa: E402
+from experiments.human_shuffle.native import compiled  # noqa: E402
 from experiments.human_shuffle.oracle import exact_min_time  # noqa: E402
 from experiments.human_shuffle.planner import plan  # noqa: E402
 from experiments.human_shuffle.profile import load_profile, synthetic_profile  # noqa: E402
 
 
-@unittest.skipIf(small_decks._program() is None, "no C compiler")
+@unittest.skipIf(compiled(small_decks.SOURCE) is None, "no C compiler")
 class SmallDecks(unittest.TestCase):
     def test_agrees_with_the_python_oracle(self):
         """Prices that make cuts, moves and small piles worth using, and small hands."""

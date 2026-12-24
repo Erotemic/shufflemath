@@ -9,17 +9,13 @@ the hash.  A witness is replayed here with the oracle's own riffle.
 """
 from __future__ import annotations
 
-import hashlib
-import os
-import platform
-import shutil
 import subprocess
 from fractions import Fraction
-from functools import lru_cache
 from math import factorial, lcm
 from pathlib import Path
 from typing import NamedTuple, Optional, Tuple
 
+from .native import compiled
 from .oracle import _apply_pile_swap, _relabel_piles, _riffle_step, _tv_deviation
 from .profile import HumanProfile
 
@@ -32,31 +28,6 @@ class Search(NamedTuple):
     path: Tuple                 # as in oracle.exact_min_time
     tv: Fraction                # of that script, else the least TV met within the budget
     nodes: int
-
-
-@lru_cache(maxsize=None)
-def _program() -> Optional[Path]:
-    """The compiled search, or None without a C compiler."""
-    cc = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
-    if cc is None:
-        return None
-    key = hashlib.sha256(SOURCE.read_bytes() + platform.node().encode()).hexdigest()[:16]
-    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "shufflemath"
-    out = cache / f"small_decks-{key}"
-    if not out.exists():
-        try:
-            cache.mkdir(parents=True, exist_ok=True)
-            part = out.with_suffix(f".{os.getpid()}")
-            for extra in (["-fopenmp"], []):
-                if subprocess.run([cc, "-O3", "-march=native", *extra, str(SOURCE), "-o", str(part)],
-                                  capture_output=True).returncode == 0:
-                    part.replace(out)
-                    break
-            else:
-                return None
-        except OSError:
-            return None
-    return out
 
 
 def replay(path, n: int) -> Fraction:
@@ -84,7 +55,7 @@ def replay(path, n: int) -> Fraction:
 def search(profile: HumanProfile, n: int, eps: Fraction, below: Fraction, *,
            log2_table: Optional[int] = None, seed: int = 1) -> Optional[Search]:
     """Decide every script that costs less than ``below``.  None if not supported here."""
-    program = _program()
+    program = compiled(SOURCE)
     if not 2 <= n <= MAX_N or program is None or not (
             profile.has_cost("riffle") and profile.has_cost("cut") and profile.has_cost("stack")):
         return None
