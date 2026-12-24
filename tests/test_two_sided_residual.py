@@ -3,6 +3,7 @@ import sys
 import unittest
 from fractions import Fraction as F
 from itertools import permutations, product
+from operator import mul
 from math import comb, factorial, inf
 from pathlib import Path
 
@@ -10,11 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT)]
 
 from experiments.human_shuffle.actions import interpret  # noqa: E402
-from experiments.human_shuffle.plancherel import cross_table, d, swap_table  # noqa: E402
+from experiments.human_shuffle.plancherel import RoutingBound, cross_table, d, swap_table  # noqa: E402
 from experiments.literature_model_checks import chain as exchange_chain  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 from experiments.human_shuffle.two_sided import (  # noqa: E402
-    cancellations, junction_variance, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
+    _one_card, cancellations, error_terms, junction_variance, operator_error, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
 
 TABLE = ((2, 2), (2, 2))
 
@@ -68,6 +69,21 @@ def first(desc):
 
 def half_norm(law):
     return sum(map(abs, law.values())) / 2
+
+
+def l2_of(rb):
+    return lambda gaps: rb.l2(*("F" * (j - i + 1) for i, j in gaps))
+
+
+def operator_norm(m):
+    """Largest singular value, by power iteration on a list of rows."""
+    v = [1 / (i + 1) ** 0.5 for i in range(len(m))]
+    for _ in range(200):
+        w = [sum(map(mul, row, v)) for row in m]
+        v = [sum(map(mul, col, w)) for col in zip(*m)]
+        size = sum(x * x for x in v) ** 0.5
+        v = [x / size for x in v]
+    return size ** 0.5
 
 
 class TwoSided(unittest.TestCase):
@@ -221,13 +237,12 @@ class TwoSided(unittest.TestCase):
             real, exact = k.phase(law, *[k.riffle(r)] * 2), k.phase(law, ideal, ideal)
             err = half_norm({e: real.get(e, 0) - exact.get(e, 0)
                              for e in real.keys() | exact.keys()})
-            big, head, _ = phase_errors((4, 4), (r, r), TABLE)
+            big, head, *_ = phase_errors((4, 4), (r, r), TABLE)
             self.assertLessEqual(err, float(head))
             self.assertLess(head, big)
 
     def test_resting_pile_beside_two_piles(self):
         """Piles of 3, 3 and 1 on all 7! decks: the single card is never riffled."""
-        from experiments.human_shuffle.plancherel import RoutingBound
         from experiments.human_shuffle.two_sided import _resting_table
         sizes = (3, 3, 1)
         table = _resting_table(sizes)
@@ -266,8 +281,81 @@ class TwoSided(unittest.TestCase):
             self.assertLessEqual(exact[R], rb.tv("F" * R) + F(1, 10 ** 8))
         for rs in ((3, 3, 3), (4, 3, 4, 4), (2, 5, 5, 3, 4)):
             errs = [phase_errors(sizes, (r, r, 0), table) for r in rs]
-            bound = two_sided_bound(windows(exact), errs, cancellations(sizes, [table] * (len(rs) - 1)))
+            bound = two_sided_bound(windows(exact), errs, cancellations(sizes, [table] * (len(rs) - 1)),
+                                    l2_of(rb))
             self.assertLessEqual(tv([riffle(r) for r in rs]), float(bound) + 1e-9)
+
+    def test_operator_error(self):
+        def sign(q):
+            return (-1) ** sum(a > b for i, b in enumerate(q) for a in q[:i])
+
+        for s in (3, 4, 5):
+            decks = list(permutations(range(s)))
+            for r in (1, 3):
+                a = 2 ** r
+                law = {q: F(comb(a + s - 1 - sum(q.index(i) > q.index(i + 1)
+                                                 for i in range(s - 1)), s), a ** s)
+                       for q in decks}
+                self.assertEqual([[sum(w for q, w in law.items() if q[i] == j) * 2 ** (s * r)
+                                   for j in range(s)] for i in range(s)],
+                                 list(map(list, _one_card(s, r))))
+                # the sign, and the sign times one card
+                for i, j in product(range(s), repeat=2):
+                    entry = sum(sign(q) * w for q, w in law.items() if q[i] == j)
+                    self.assertLessEqual(entry ** 2, F(1, a ** (s - 3)))
+                if s > 3:           # the whole operator on functions of the deck
+                    at = {q: i for i, q in enumerate(decks)}
+                    m = [[-1 / len(decks)] * len(decks) for _ in decks]
+                    for h in decks:
+                        for q, w in law.items():
+                            m[at[h]][at[tuple(h[y] for y in q)]] += float(w)
+                    self.assertLessEqual(operator_norm(m), float(operator_error(s, r)))
+
+    def test_operator_error_on_two_cards(self):
+        """10 cards: the two-card chain sees every representation of degree <= 2."""
+        s = 10
+        pairs = list(permutations(range(s), 2))
+        at = {x: i for i, x in enumerate(pairs)}
+        one = [[0.0] * len(pairs) for _ in pairs]
+        for word in product((0, 1), repeat=s):
+            zeros, place = s - sum(word), []
+            seen = [0, zeros]
+            for b in word:
+                place.append(seen[b])
+                seen[b] += 1
+            for x, y in pairs:
+                one[at[x, y]][at[place[x], place[y]]] += 2.0 ** -s
+        m = one
+        for r in range(1, 9):
+            if r > 1:
+                m = [[sum(map(mul, row, col)) for col in zip(*one)] for row in m]
+            off = [[x - 1 / len(pairs) for x in row] for row in m]
+            self.assertLessEqual(operator_norm(off), float(operator_error(s, r)) * (1 + 1e-9))
+
+    def test_every_error_term(self):
+        """Each term of the expansion, with four phases, on all 8! decks."""
+        k, table, rb = self.deck, [TABLE] * 3, RoutingBound((4, 4))
+        for r in (4,):
+            errs = [phase_errors((4, 4), (r, r), TABLE)] * 4
+            chain = [F(1)] + [rb.tv("F" * R) for R in (1, 2, 3)]
+            terms = error_terms(windows(chain), cancellations((4, 4), table),
+                                l2_of(rb))
+            self.assertEqual(len(terms), 15)
+            for S, first_part, which, second in terms:
+                law = self.start
+                for j in range(4):
+                    law = k.route(law) if j else law
+                    if j in S:
+                        real, flat = k.phase(law, k.riffle(r), k.riffle(r)), k.phase(law, ideal, ideal)
+                        law = {e: real.get(e, 0) - flat.get(e, 0) for e in real.keys() | flat.keys()}
+                    else:
+                        law = k.phase(law, ideal, ideal)
+                size = half_norm(law)
+                for j, w in zip(S, which):
+                    first_part *= errs[j][w]
+                    second *= errs[j][3]
+                self.assertLessEqual(size, float(first_part) + 1e-9, (r, S))
+                self.assertLessEqual(size, float(second) + 1e-9, (r, S))
 
     def test_junction_variance(self):
         for m in ((1, 2, 1), (2, 2), (1, 1, 1, 1), (3, 1, 2)):
@@ -335,7 +423,8 @@ class TwoSided(unittest.TestCase):
                 self.assertLessEqual(
                     run(rs), two_sided_bound(
                         windows(chain), errs,
-                        cancellations((big, small), [table] * (len(rs) - 1))))
+                        cancellations((big, small), [table] * (len(rs) - 1)),
+                        l2_of(RoutingBound((big, small), table))))
 
     def test_headline_plans(self):
         prof = load_profile(

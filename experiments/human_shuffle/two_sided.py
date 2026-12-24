@@ -17,7 +17,10 @@ docs/planning/proof-strategies/2026-12-24-two-sided-residual.md):
 * resting piles: a small one that swaps all its cards on every route with one big
   pile only ever holds a slice of a freshly riffled pile.  Its order is already
   uniform, so it is never riffled (0 passes);
-* independent piles: errors combine in chi^2, not by adding pile TVs.
+* independent piles: errors combine in chi^2, not by adding pile TVs;
+* L2: between ideal stretches an error counts with its operator norm on L2, which is
+  that of one pile and far below its L1 norm: 0.0014 against 0.05 for 11 passes on
+  20 piles of 50.  Every error term takes the smaller of the two bounds.
 
 Status: paper proof + exact rational Python, Lean pending.  Searches use
 floats; every returned plan is re-verified with exact rationals.
@@ -30,7 +33,8 @@ from decimal import ROUND_CEILING, Context, Decimal
 from fractions import Fraction as F
 from functools import lru_cache
 from itertools import combinations, islice, product
-from math import factorial
+from math import comb, factorial
+from operator import mul
 from typing import Optional, Sequence, Tuple
 
 from ..literature_model_checks import chain as exchange_chain
@@ -58,6 +62,39 @@ def pile_moments(s: int, r: int) -> Tuple[F, F, F]:
     return chi2 / f, lx / f, xx / f
 
 
+@lru_cache(maxsize=None)
+def _one_card(s: int, r: int):
+    """2^(s r) P(place i receives card j) for r riffles, as integers."""
+    if r > 1:
+        half, one = _one_card(s, r - 1), tuple(zip(*_one_card(s, 1)))
+        return tuple(tuple(sum(map(mul, row, col)) for col in one) for row in half)
+    out = [[0] * s for _ in range(s)]
+    for i in range(s):      # by the last coin word: z equal letters above i, or z below
+        for z in range(i + 1):
+            out[i][z] += comb(i, z) << (s - 1 - i)
+        for z in range(s - i):
+            out[i][i + z] += comb(s - 1 - i, z) << i
+    return tuple(map(tuple, out))
+
+
+@lru_cache(maxsize=None)
+def operator_error(s: int, r: int) -> F:
+    """Bound on the L2 operator norm of r riffles of s cards, minus uniform.
+
+    By irreducible representations.  Degree 1 is the one-card matrix.  The sign and its
+    product with degree 1 have entries below a^-(s-3)/2, by exchanging neighbours.  All
+    others have dimension >= s (s-3) / 2 for s >= 9 (Rasala) and share the rest of chi^2.
+    """
+    if r == 0:
+        return F(0)
+    chi2 = pile_moments(s, r)[0]
+    if s < 9:
+        return sqrt_up(chi2)
+    one = F(sum(x * x for row in _one_card(s, r) for x in row), 4 ** (s * r)) - 1
+    rest = (chi2 - (s - 1) * one) / F(s * (s - 3), 2)
+    return sqrt_up(max(one, rest, F(s * s, 2 ** (r * (s - 3)))))
+
+
 def junction_variance(column: Sequence[int]) -> F:
     """Variance of the first-order statistic left after an ideal phase.
 
@@ -71,11 +108,12 @@ def junction_variance(column: Sequence[int]) -> F:
 
 @lru_cache(maxsize=None)
 def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
-                 table: Tuple[Tuple[int, ...], ...]) -> Tuple[F, F, F]:
-    """Half L1-norm bounds (D, H, Q) for the phase error N_j.
+                 table: Tuple[Tuple[int, ...], ...]) -> Tuple[F, F, F, F]:
+    """Bounds (D, H, Q, O) for the phase error N_j: half L1 norms, and in L2.
 
     D: from any law.  H: when an ideal phase and a route by ``table`` precede it.
     Q: when its first-order part cancels (see :func:`two_sided_bound`).
+    O: the operator norm on L2, the largest of any pile.
     A pile with 0 passes rests.  Its cards may still lie in a fixed order when
     phase 1 starts, so its slice counts as slices of one card.
     """
@@ -95,7 +133,8 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
             left += F(s, 2 * 2 ** r) ** 2 * junction_variance(slices)
     big = min(1 - keep, sqrt_up(prod - 1) / 2)
     rest = min(big, sqrt_up(prod - 1 - 2 * cross + square) / 2)
-    return big, min(big, rest + sqrt_up(left) / 2), rest
+    return (big, min(big, rest + sqrt_up(left) / 2), rest,
+            max(operator_error(s, r) for s, r in set(zip(sizes, passes))))
 
 
 def _kill_depth(tables):
@@ -146,34 +185,42 @@ def cancellations(sizes, tables):
             for j in range(len(tables) + 1)]
 
 
-def two_sided_bound(ideal, errors: Sequence[Tuple], cancels: Sequence[Tuple]):
-    """TV bound from ideal bounds, per-phase (D_j, H_j, Q_j) and cancellations.
+def error_terms(ideal, cancels, l2=None):
+    """The 2^(R+1) - 1 error terms, each as (phases, constant, which, l2 constant).
 
-    ``ideal(i, j)`` bounds the ideal protocol that uses only routes i..j.
-    Sums the bounds of all 2^(R+1) - 1 error terms by a transfer recursion.
-    ``state[i][b]`` is the weight of everything up to and including the gap
-    of b ideal phases before phase i.  Works for Fraction and float inputs alike.
+    Phases S contribute their error N_j, the others are ideal.  With D, H, Q, O of
+    :func:`phase_errors` the term is at most ``constant * prod errors[j][which]``, by
+    contraction in L1, and ``l2 constant * prod errors[j][O]``: the L2 norm of the ideal
+    stretches between the errors times the operator norms of the errors.
+    ``ideal(i, j)`` bounds the TV of the ideal protocol of routes i..j; ``l2`` takes a tuple
+    of such stretches (i, j) and bounds half the L2 norm of their product.
     """
-    R = len(errors) - 1
+    R, out = len(cancels) - 1, []
+    for size in range(1, R + 2):
+        for S in combinations(range(R + 1), size):
+            ends = [-1, *S, R + 1]
+            gaps = [j - i - 1 for i, j in zip(ends, ends[1:])]
+            stretches = tuple((i + 2, j - 1) for i, j in zip(ends, ends[1:]) if j - i > 2)
+            const = 2 ** (size - 1)
+            for i, j in stretches:
+                const *= min(1, 2 * ideal(i, j))
+            which = [2 if b >= cancels[j][0] or a >= cancels[j][1] else int(b >= 1)
+                     for j, b, a in zip(S, gaps, gaps[1:])]
+            out.append((S, const, which, l2(stretches) if l2 and stretches else math.inf))
+    return out
 
-    def gamma(i, j):                    # phases i+1..j-1 are ideal
-        return min(1, 2 * ideal(i + 2, j - 1)) if j - i > 2 else 1
 
-    def norm(i, before, after):
-        if before >= cancels[i][0] or after >= cancels[i][1]:
-            return errors[i][2]
-        return errors[i][before >= 1]
-
-    total, state = ideal(1, R), []
-    for j in range(R + 1):
-        cur = [0] * (j + 1)
-        cur[j] += gamma(-1, j)
-        for i in range(j):
-            gap = j - i - 1
-            cur[gap] += 2 * gamma(i, j) * sum(
-                w * norm(i, b, gap) for b, w in enumerate(state[i]) if w)
-        state.append(cur)
-        total += gamma(j, R + 1) * sum(w * norm(j, b, R - j) for b, w in enumerate(cur) if w)
+def two_sided_bound(ideal, errors: Sequence[Tuple], cancels: Sequence[Tuple], l2=None,
+                    terms=None):
+    """TV bound: the ideal protocol plus the sum of all :func:`error_terms`."""
+    total = ideal(1, len(errors) - 1)
+    for S, first, which, second in terms or error_terms(ideal, cancels, l2):
+        for j, k in zip(S, which):
+            first *= errors[j][k]
+        if second < math.inf:
+            for j in S:
+                second *= errors[j][3]
+        total += min(first, second)
     return total
 
 
@@ -186,7 +233,7 @@ def _spread(sizes, total, active):
     return tuple(out)
 
 
-def _search(sizes, tables, active, ideal, eps, r_max, r_min=6):
+def _search(sizes, tables, active, ideal, eps, r_max, l2=None, r_min=5):
     """Heuristic: few total passes with two_sided_bound <= eps, or None."""
     R = len(tables)
     if ideal(1, R) >= eps:
@@ -194,6 +241,8 @@ def _search(sizes, tables, active, ideal, eps, r_max, r_min=6):
     cancels = cancellations(sizes, tables)
     c = {(i, j): float(ideal(i, j)) for i in range(1, R + 1) for j in range(i, R + 1)}
     limit = float(eps) * (1 - 1e-9)
+    terms = [(S, float(x), which, float(y)) for S, x, which, y in
+             error_terms(lambda i, j: c[i, j], cancels, l2)]
 
     @lru_cache(maxsize=None)
     def errors(j, total):
@@ -202,7 +251,8 @@ def _search(sizes, tables, active, ideal, eps, r_max, r_min=6):
 
     def tv(totals):
         return two_sided_bound(lambda i, j: c[i, j],
-                               [errors(j, t) for j, t in enumerate(totals)], cancels)
+                               [errors(j, t) for j, t in enumerate(totals)], cancels,
+                               terms=terms)
 
     start = next((t for t in range(r_min * active, r_max * active + 1)
                   if tv([t] * (R + 1)) <= limit), None)
@@ -289,16 +339,13 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
     best = None
     for sizes, table, active in _layouts(n, profile.max_riffle_cards):
         p = len(sizes)
+        bound = RoutingBound(sizes, table)
+        ideal_tv, tables = lru_cache(maxsize=None)(bound.tv), bound.tables
         if p == 2:                                 # exact ideal chain
-            small = sizes.index(min(sizes))
-            chain = exchange_chain(n, sizes[small], table[0][1], R_max)
-            tables = {"F": table}
+            chain = exchange_chain(n, min(sizes), table[0][1], R_max)
 
             def ideal_tv(word):
                 return chain[len(word)]
-        else:
-            bound = RoutingBound(sizes, table)
-            ideal_tv, tables = lru_cache(maxsize=None)(bound.tv), bound.tables
 
         def cost(word, phases):
             acts = list(_setup_cut_actions(sizes))
@@ -312,7 +359,7 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
         # No phase does with fewer passes than this unless its neighbours damp it;
         # used only to skip words whose handling is already too expensive.
         fewest = next(r for r in range(1, r_max + 1) if phase_errors(
-            sizes, _spread(sizes, r * active, active), table)[2] <= eps)
+            sizes, _spread(sizes, r * active, active), table)[3] <= 20 * eps)
         light = _spread(sizes, fewest * active, active)
 
         for R in range(1, R_max + 1):
@@ -321,11 +368,14 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                 def ideal(i, j):
                     return ideal_tv(word[i - 1:j])
 
+                def l2(stretches):
+                    return bound.l2(*sorted(word[i - 1:j] for i, j in stretches))
+
                 used = [tables[w] for w in word]
                 try:
                     if best and cost(word, [light] * (len(word) + 1))[0] >= best[0]:
                         continue
-                    phases = _search(sizes, used, active, ideal, eps, r_max)
+                    phases = _search(sizes, used, active, ideal, eps, r_max, l2)
                     if phases is None:
                         continue
                     sec, acts = cost(word, phases)
@@ -335,7 +385,7 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                     continue
                 errors = [phase_errors(sizes, ph, used[max(0, j - 1)])
                           for j, ph in enumerate(phases)]
-                tv = two_sided_bound(ideal, errors, cancellations(sizes, used))
+                tv = two_sided_bound(ideal, errors, cancellations(sizes, used), l2)
                 if tv > eps:
                     continue
                 note = (f"two-sided residual certificate: piles={_show(sizes)}, "

@@ -15,20 +15,20 @@ repeat these numbers elsewhere.
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 9 | 24 | 2.7x | BOUNDED | exact single-pile pass count: 8 passes, exact TV | adjacency: 0 cuts, 13 pass gaps |
 | N=6, 1/1000 | 9 | 33 | 3.7x | BOUNDED | exact single-pile pass count: 11 passes, exact TV | adjacency: 0 cuts, 13 pass gaps |
-| N=52, 1/100 | 22 | 119 | 5.4x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[12, 12, 11] | adjacency: 1 cuts, 248 pass gaps |
-| N=52, 1/1000 | 22 | 160 | 7.3x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[11, 13, 13, 10] | adjacency: 1 cuts, 275 pass gaps |
-| N=99, 1/100 | 45 | 250 | 5.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[28, 24, 24] | support knapsack + 3 cuts/stacks |
-| N=99, 1/1000 | 51 | 334 | 6.5x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[24, 28, 27, 22] | adjacency: 3 cuts, 598 pass gaps |
+| N=52, 1/100 | 22 | 113 | 5.1x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 12, 10] | adjacency: 1 cuts, 248 pass gaps |
+| N=52, 1/1000 | 22 | 154 | 7.0x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[10, 13, 13, 9] | adjacency: 1 cuts, 275 pass gaps |
+| N=99, 1/100 | 45 | 226 | 5.0x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 24, 22] | support knapsack + 3 cuts/stacks |
+| N=99, 1/1000 | 51 | 301 | 5.9x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[16, 28, 28, 18] | adjacency: 3 cuts, 598 pass gaps |
 | N=100, 1/100 | 45 | 226 | 5.0x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[23, 23, 22] | support knapsack + 3 cuts/stacks |
-| N=100, 1/1000 | 51 | 304 | 6.0x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 26, 25, 20] | adjacency: 3 cuts, 606 pass gaps |
-| N=200, 1/100 | 119 | 735 | 6.2x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 48, 40] | support knapsack + 11 cuts/stacks |
-| N=200, 1/1000 | 128 | 855 | 6.7x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[56, 60, 60, 48] | adjacency: 11 cuts, 1326 pass gaps |
-| N=500, 1/100 | 396 | 2757 | 7.0x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[111, 120, 125, 110] | support knapsack + 42 cuts/stacks |
-| N=500, 1/1000 | 400 | 3275 | 8.2x | BOUNDED | two-sided: piles=10x50, routes=5eFF, passes/phase=[130, 131, 144, 170, 130] | support knapsack + 43 cuts/stacks |
-| N=1000, 1/100 | 933 | 7405 | 7.9x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[241, 242, 260, 261, 275, 240, 240] | support knapsack + 105 cuts/stacks |
-| N=1000, 1/1000 | 937 | 8272 | 8.8x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[279, 300, 300, 300, 320, 268, 281] | support knapsack + 106 cuts/stacks |
-| N=503, 1/100 (size-dep., cap 47) | 609.54 | 5254.42 | 8.6x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[154, 152, 151, 133] | support knapsack + 46 cuts/stacks |
-| N=503, 1/1000 (size-dep., cap 47) | 612.78 | 6913.37 | 11.3x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 165, 176, 165, 132] | support knapsack + 47 cuts/stacks |
+| N=100, 1/1000 | 51 | 295 | 5.8x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[18, 26, 26, 18] | adjacency: 3 cuts, 606 pass gaps |
+| N=200, 1/100 | 119 | 723 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 48, 48, 40] | support knapsack + 11 cuts/stacks |
+| N=200, 1/1000 | 128 | 828 | 6.5x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[52, 60, 59, 44] | adjacency: 11 cuts, 1326 pass gaps |
+| N=500, 1/100 | 396 | 2727 | 6.9x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 124, 122, 100] | support knapsack + 42 cuts/stacks |
+| N=500, 1/1000 | 400 | 3170 | 7.9x | BOUNDED | two-sided: piles=10x50, routes=5eFF, passes/phase=[110, 120, 150, 170, 120] | support knapsack + 43 cuts/stacks |
+| N=1000, 1/100 | 933 | 7201 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[220, 220, 260, 260, 260, 240, 231] | support knapsack + 105 cuts/stacks |
+| N=1000, 1/1000 | 937 | 7834 | 8.4x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[242, 240, 300, 280, 320, 260, 260] | support knapsack + 106 cuts/stacks |
+| N=503, 1/100 (size-dep., cap 47) | 609.54 | 5025.72 | 8.2x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[133, 152, 143, 121] | support knapsack + 46 cuts/stacks |
+| N=503, 1/1000 (size-dep., cap 47) | 612.78 | 6428.57 | 10.5x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 143, 144, 143, 121] | support knapsack + 47 cuts/stacks |
 <!-- /headline-table -->
 
 The profile is `reference_constant_time` unless the row says otherwise.
@@ -130,6 +130,15 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, riffle errors measured by operator norm.** An error between ideal stretches counts with its
+  operator norm on L2, that of a single pile (3/2^r for 50 cards), instead of its L1 norm (section 3b of
+  `proof-strategies/2026-12-24-two-sided-residual.md`). 13 of the 14 headline rows from N=52 on
+  improve, by 1 to 10%: N=99 at 1/1000 from 334 to 301 s, N=503 from 5254 to 5026 s and from 6913 to
+  6429 s, N=1000 from 7405 to 7201 s and from 8272 to 7834 s. L unchanged. Evidence: paper proof, the
+  operator on S_3 to S_5, each error term on all 8! decks, full gate. Not in Lean, not
+  independently reviewed. Next: expand each error over the piles it touches, since an
+  error in the middle now wastes both routes beside it.
 
 - **2026-12-24, riffle errors also cancel across split deals.** The first-order error of a phase is
   antisymmetric under exchanging two pile places. A route either does not see the exchange, and then

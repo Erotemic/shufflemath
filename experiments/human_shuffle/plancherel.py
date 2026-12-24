@@ -614,6 +614,10 @@ def split_pairs(p):
             for w in (f"{g}{chr(ord('`') + g)}", f"{chr(ord('`') + g)}{g}")]
 
 
+def _exp(x):
+    return exp(x) if x < 100 else inf
+
+
 class RoutingBound:
     def __init__(self, sizes, table=None):
         self.sizes = tuple(sizes)
@@ -693,7 +697,7 @@ class RoutingBound:
         for k in range(n - 1, 0, -1):
             least[k] = min(least[k + 1], self.log_dim[k])
         for k in range(3, n + 1):              # degrees >= k by the full traces
-            tail = 0.0 if k == n else exp(min(9.0, sum(fulls) - (len(fulls) - 1) * least[k]))
+            tail = 0.0 if k == n else _exp(sum(fulls) - (len(fulls) - 1) * least[k])
             best = min(best, low + tail)
             if k == n or self.log_dim[k] == inf:
                 continue
@@ -708,20 +712,32 @@ class RoutingBound:
             for hs, top in splits:             # one more factor on the right
                 one = min(0.0, hs[k], top - self.log_dim[k])
                 term, norm = min(term + one, norm + hs[k]), norm + one
-            low += exp(min(9.0, log_choose(n, k) + term))
+            low += _exp(log_choose(n, k) + term)
         return best
+
+    @lru_cache(maxsize=None)
+    def l2(self, *words):
+        """Half the L2 norm of the product of the ideal chains of ``words``, whatever
+        contractions stand between them; inf if there is no bound.  It is at least
+        their TV distance."""
+        parts = [b for word in words for b in
+                 re.findall("F+|" + "|".join(split_pairs(self.p) or ["F+"]), word)]
+        if not parts:
+            return inf
+        blocks = tuple(sorted(len(b) for b in parts if b[0] == "F"))
+        high = self.high_degrees(blocks, tuple(sorted(b for b in parts if b[0] != "F")))
+        if high == inf:
+            return inf
+        one = two = F(1)
+        for low in map(self.low_degrees, filter(None, words)):
+            one, two = one * low[0], two * low[1]
+        chi2 = (self.n - 1) * one + comb(self.n, 2) * two + F(high * (1 + PAD))
+        return sqrt_up(chi2 + F(1, 10 ** 30)) / 2
 
     def tv(self, word) -> F:
         """Upper bound on the TV distance after the routes in ``word``."""
-        parts = re.findall("F+|" + "|".join(split_pairs(self.p) or ["F+"]), word)
-        blocks = tuple(sorted(len(b) for b in parts if b[0] == "F"))
-        pairs = tuple(sorted(b for b in parts if b[0] != "F"))
-        if not parts:
-            return F(1)
-        one, two = self.low_degrees(word)
-        chi2 = ((self.n - 1) * one + comb(self.n, 2) * two
-                + F(self.high_degrees(blocks, pairs) * (1 + PAD)))
-        return min(F(1), sqrt_up(chi2 + F(1, 10 ** 30)) / 2)
+        x = self.l2(word)
+        return F(1) if x >= 1 else x
 
 
 def sqrt_up(x: F) -> F:

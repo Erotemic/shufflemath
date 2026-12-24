@@ -98,6 +98,35 @@ smaller of that and ||N_j||; in the second case nothing is subtracted.
 sum. The remainder after removing first-order parts x_i is, exactly,
 prod(1+chi2_i) - 1 - 2 sum E[L_i x_i] + sum E[x_i^2].
 
+## 3b. The same terms in L2
+
+Everything here is a product in the group algebra of S_N, so a term can be measured irreducible by
+irreducible: ||x||_2^2 = sum d_lam ||x_lam||_HS^2, and ||a b c||_HS <= ||a||_op ||b||_HS ||c||_op. The L1 norm of
+a density is at most its L2 norm, so for a term with errors in S
+
+    TV part <= (half the L2 norm of the ideal stretches between the errors) * prod_{j in S} ||N_j||_op.
+
+- *Stretches.* Routes are permutations, so norms ignore them. An error uses up the routes on both of its
+  sides; between errors i < j the ideal piece is e (T e)^(j-i-2). The stretches are contractions on each
+  other, so in each irreducible one gives its Hilbert-Schmidt norm and the others their operator norm.
+  That is what the trace certificate already bounds for a word (`RoutingBound.l2`); only the
+  exact degrees 1 and 2 become products over stretches. No cap at 1 is allowed here.
+- *Errors.* A_j is a tensor product over piles, and N_j lives where some pile is nontrivial. All other
+  factors have norm <= 1, so ||N_j||_op is the largest ||Q_r - e||_op of a single pile.
+- *One pile, s >= 9 cards (`operator_error`).* Degree 1: the one-card matrix less 1/s, exactly, by powers of
+  its one-pass matrix. The sign and the sign times degree 1: exchange the coin letters of two
+  neighbours. If the letters differ, the sign flips and the followed card stays, so only words with equal
+  letters in every couple count, and each entry is at most a^(-(s-3)/2). All other irreducibles have
+  dimension >= s(s-3)/2 (Rasala 1977), and d_mu ||.||_HS^2 adds up to chi^2.
+
+The L1 bound of a phase grows like sqrt(p) s^(3/2) / a, this one is about 3/a for s = 50 whatever p is. Each
+term takes the smaller one. Tests: the operator on all of S_3, S_4, S_5, the two-card chain of 10 cards, and
+each of the 15 terms of a four-phase plan on all 8! decks.
+
+**What limits it now.** An error in the middle uses up both adjacent routes and so breaks split pairs;
+the middle phases still rest on section 2. Expanding N_j over the set of piles in error, and
+charging the trace only for those piles, should keep most of the pair.
+
 ## 4. A resting pile
 
 Two piles, M (the cap) and b = N - M <= M/2, with route table ((M-b, b), (b, 0)). Let

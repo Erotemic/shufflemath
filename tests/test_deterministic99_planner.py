@@ -340,7 +340,7 @@ class TestDeterministic99Actions(unittest.TestCase):
             RT.plan_two_pile_family = orig_tpf
             RT.plan_deterministic_exchange = orig_dex
         self.assertEqual(r2.status, "BOUNDED")
-        self.assertEqual(r2.incumbent_seconds, F(250))
+        self.assertEqual(r2.incumbent_seconds, F(226))
         self.assertLess(r2.tv_upper, F(1, 100))
         self.assertTrue(any("two-sided" in note for note in r2.notes),
                         msg=f"notes: {r2.notes}")
