@@ -67,6 +67,13 @@ have had no independent review.
    constant, or a second-order version of the cancellation.
 2. **L, mixing.** `Script.Plays.mixing` assumes every riffle pools perfectly. Bounding what
    a few passes can pool would tie the cut count to the pass count.
+   Open lead, not a bound: let S count pairs with card i directly above i+1, minus pairs
+   with i+1 directly above i. One pass halves E[S] exactly (swap the two coins of an
+   adjacent pair from different packets; brute force on 212 decks agrees). Uniform has
+   E[S] = 0 and TV <= eps allows about 2 N eps, so at 1/1000 every gap would need
+   about 9 passes instead of about log2(N-1). That helps for N <= 200 only.
+   Obstacle: a stack can push S down by 1, and a deck prepared by cuts and stacks starts
+   with S < 0. The bound needs a limit on that cancellation, and none is proved.
 3. **Lean for U.** The two-sided residual closes the remaining distance for N <= 100. N >= 200
    needs routes between more than two piles and the Plancherel bound.
 4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
