@@ -39,7 +39,7 @@ The profile is `reference_constant_time` unless the row says otherwise.
 |---|---|---|---|
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
-| Both sides: N=52 [22, 123] / [22, 175], N=99 [45, 272] / [51, 379], N=100 [45, 272] / [51, 379] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
+| Both sides: N=52 [22, 117] / [22, 172], N=99 [45, 248] / [51, 349], N=100 [45, 248] / [51, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 482 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | charged cuts and support, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1; number of cuts, [2026-12-24](proof-strategies/2026-12-24-mixing-cuts.md) | Lean | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...) |
 
@@ -56,7 +56,7 @@ have had no independent review.
 | 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | L done for the headline rows; U done for N=52, 99, 100 at both thresholds (0-21% above the planner's U), open for N >= 200 and the size-dependent rows |
+| 4. Lean proofs against production semantics | L done for the headline rows; U done for N=52, 99, 100 at both thresholds (within -5% to +12% of the planner's U, which also pays for moves), open for N >= 200 and the size-dependent rows |
 | 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
@@ -74,9 +74,8 @@ have had no independent review.
    about 9 passes instead of about log2(N-1). That helps for N <= 200 only.
    Obstacle: a stack can push S down by 1, and a deck prepared by cuts and stacks starts
    with S < 0. The bound needs a limit on that cancellation, and none is proved.
-3. **Lean for U.** For N <= 100, first-order errors now cancel except at one slice junction.
-   Still missing: the size of that junction term (its variance), full cancellation behind
-   two ideal rounds, and the chi^2 sum over piles. N >= 200
+3. **Lean for U.** For N <= 100, one ideal round before an error is used in full. Still missing:
+   full cancellation behind two ideal rounds, and the chi^2 sum over piles. N >= 200
    needs routes between more than two piles and the Plancherel bound.
 4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
    planner's `stack` and the Lean `Script` join any two piles for free. L holds either
@@ -88,15 +87,14 @@ have had no independent review.
 
 One entry per landed change: what changed, evidence, next step.
 
-- **2026-12-24, most of the first-order cancellation in Lean.** Behind an ideal round a
-  pile is as likely as the same pile with its slices turned around, and turning swaps
-  descents with ascents. So the first-order riffle error cancels except at the junction:
-  `turn_near` (`Shufflemath/HumanTime/Reversal.lean`), a count of descents with no variance
-  computation. Used by `plan_near` for every phase after the split. Lean U: N=52 126 to 123
-  and 178 to 175, N=99 290 to 272 and 400 to 379, N=100 293 to 272 and 400 to 379. Moves
-  are free in the Lean model; at 1 s each those plans take 6-12 s more. The headline table
-  is unchanged. Next: the variance of the junction term.
-
+- **2026-12-24, the first-order cancellation behind one ideal round, in Lean.** Such a round
+  leaves a pile in slices of uniform order. Neighbours inside a slice are as likely either
+  way round, so the first-order riffle error counts only at the junction, by its standard
+  deviation (`slices_near`, `slices_var`, `Shufflemath/HumanTime/Slices.lean`; the variance
+  comes from one identity on three cards). `plan_near` uses it for every phase after the
+  split. Lean U: N=52 126 to 117 and 178 to 172, N=99 290 to 248 and 400 to 349, N=100 293
+  to 248 and 400 to 349. Moves are free in the Lean model; at 1 s each those plans take
+  6-12 s more. The headline table is unchanged. Next: cancellation behind two rounds.
 - **2026-12-24, review of the two-sided residual: no plan affected.** A second separate
   Claude agent found no violated bound on about 400 small plans with exact deck laws.
   Fixed: `cancellations` accepted swap tables with equal cells whose piles have different

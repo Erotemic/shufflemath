@@ -209,10 +209,10 @@ def twoPiles (m k : ℕ) (r : ℕ × ℕ) (rs : List (ℕ × ℕ)) : Script (Fin
 
 theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l l' : List (ℕ × ℕ))
     (split : r :: rs = l ++ l') (hm : m < N) (h0m : 0 < m)
-    (h0k : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
-    (h : (twoPiles m k r rs).Plays cap N 0 0) :
+    (h0k : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) {v : ℚ} (v0 : Junction (m - k) k v)
+    (v1 : Junction k (N - m - k) v) (h : (twoPiles m k r rs).Plays cap N 0 0) :
     (twoPiles m k r rs).tv N 0 0 ≤
-      (planTV (far N m k) (l.map (phaseTV N m)) (l'.map fun r => (phaseTV N m r, phaseTurnedTV N m r)) : ℚ) := by
+      (planTV (far N m k) (l.map (phaseTV N m)) (l'.map fun r => (phaseTV N m r, phaseSlicedTV N m v r)) : ℚ) := by
   refine h.tv_le fun E _ => ?_
   have hs := twoPilePartition_sum N m hm.le
   have near := plan_near (P := pileIdealProtocol N 2 (caps N m) hs)
@@ -226,7 +226,7 @@ theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l 
     (phase_near hm h0m hs) (ideal_near hm h0m h0k hk0 hk1)
     ((within_event E).comp (fixedCutDeck hm.le hk0 hk1))
     (fixedCutDeck_involutive hm.le hk0 hk1) (ideal_idem hs hm.le)
-    (fun r _ _ hG σ => phase_turned hs hm h0m hk0 hk1 hG σ r) l l' (n := rs.length)
+    (fun r _ _ hG σ => phase_sliced hs hm hk0 hk1 hG σ v0 v1 r) l l' (n := rs.length)
     (by simpa using (congrArg List.length split).symm) 1
   rw [avg_cut hm.le hk0 hk1 fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split]
     at near

@@ -52,7 +52,7 @@ lemma right_absorbed (G : Deck N → ℝ) :
     simp only [avg, ← Finset.sum_div]; rw [Finset.sum_comm, div_right_comm]
   simp only [mix, swapped]
   rw [swap]
-  refine (congrArg avg (funext fun p => ?_)).trans (avg_const _)
+  refine (congrArg avg (funext fun p => ?_)).trans (avg_same _)
   obtain ⟨p', hp⟩ := exists_conj hs hm hk p
   refine Eq.trans (congrArg avg (funext fun q => ?_)) (avg_mul_right p' _)
   refine congrArg G ?_
@@ -64,7 +64,7 @@ lemma absorbed_right (G : Deck N → ℝ) :
     mix hs 1 (swapped hm hk (mix hs 0 G)) = swapped hm hk (mix hs 0 G) := by
   funext σ
   simp only [mix, swapped]
-  refine (congrArg avg (funext fun p => ?_)).trans (avg_const _)
+  refine (congrArg avg (funext fun p => ?_)).trans (avg_same _)
   obtain ⟨p', hp⟩ := exists_conj hs hm hk p
   refine Eq.trans (congrArg avg (funext fun q => ?_)) (avg_mul_left p' _)
   refine congrArg G ?_
@@ -150,45 +150,51 @@ lemma resting_near (hm : m < N) (h0m : 0 < m) (n : ℕ) (G : Deck N → ℝ) (w 
     have := ideal_near hm h0m (by omega) hk le_rfl (n + 1) G w hG σ
     rwa [iterate_succ_apply] at this
 
-/-- Behind an ideal round the first pile holds a slice that may be turned around; the other
-`N - m` cards come from the resting pile. -/
-lemma resting_turned (hm : m < N) (h0m : 0 < m) (r : ℕ) (G : Deck N → ℝ) (w : ℝ)
+/-- Behind an ideal round the first pile holds one slice of uniform order and the two cards of
+the resting pile. -/
+lemma resting_sliced (hm : m < N) (h2 : N - m = 2) (h3 : 2 < m) {v : ℚ} (hv : 0 < v)
+    (var : (2 / 3 * (1 + 1 / (m - 2 : ℕ)) : ℚ) ≤ v ^ 2) (r : ℕ) (G : Deck N → ℝ) (w : ℝ)
     (hG : Within w G) (σ : Deck N) :
     |idealStep (pileIdealKernel N 2 (caps N m) hs 0) (fixedCutDeck hm.le hk le_rfl)
       (fun y => ex (passes hs 0 r y) G - ex (pileIdealKernel N 2 (caps N m) hs 0 y) G) σ| ≤
-      w * (turnedTV m (N - m) r : ℚ) := by
-  have hl : m - (N - m) ≤ caps N m 0 := Nat.sub_le m _
-  have card : m - 1 ≤ (turned (turn false (m - (N - m)) hl)).card + (N - m) := by
-    have := turned_top hl
-    change m - 1 ≤ _ + (m - (m - (N - m))) at this
-    omega
-  refine hidden_error (d := passError hs 0 r G) (swap_mul_self _ _ _) (fun F => ?_)
-    (passError_turned hs 0 h0m (turnFun_involutive false _ hl) card r hG)
-  obtain ⟨q, hq⟩ := exists_left hs hm.le (twoPileSwap N m (N - m) hm.le hk le_rfl *
-    embedOneDeck N 2 (caps N m) hs 0 (turn false (m - (N - m)) hl) *
-      twoPileSwap N m (N - m) hm.le hk le_rfl) fun x hx => by
-    have := x.isLt
-    have a := swap_val hm.le hk le_rfl x
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)] at a
-    have b : embedOneDeck N 2 (caps N m) hs 0 (turn false (m - (N - m)) hl)
-        (twoPileSwap N m (N - m) hm.le hk le_rfl x) = twoPileSwap N m (N - m) hm.le hk le_rfl x := by
-      ext
-      rw [embed_turn_left hs hm.le, ite_eq_left (by omega), ite_eq_right (by omega)]
-      rfl
-    rw [Perm.mul_apply, Perm.mul_apply, b, twoPileSwap_involutive]
-  rw [← hq, ex_ideal, ex_ideal]
-  refine Eq.trans (congrArg avg (funext fun p => congrArg F ?_)) (avg_mul_right q
-    fun p => F ((embedOneDeck N 2 (caps N m) hs 0 p).trans σ))
-  rw [embedOneDeck_mul]; rfl
+      w * (slicedTV m v r : ℚ) := by
+  let := Fintype.ofFinite (topSlice (caps N m 0) (m - (N - m)))
+  refine hidden_error (d := passError hs 0 r G)
+    (fun x : topSlice (caps N m 0) (m - (N - m)) => embedOneDeck N 2 (caps N m) hs 0 x)
+    (swap_mul_self _ _ _) (fun x F => ?_)
+    (passError_sliced hs 0 (show 0 < m by omega) _ hv ?_ r hG)
+  · obtain ⟨q, hq⟩ := exists_left hs hm.le (twoPileSwap N m (N - m) hm.le hk le_rfl *
+      embedOneDeck N 2 (caps N m) hs 0 x * twoPileSwap N m (N - m) hm.le hk le_rfl) fun y hy => by
+      have := y.isLt
+      have a := swap_val hm.le hk le_rfl y
+      rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)] at a
+      have lt : (twoPileSwap N m (N - m) hm.le hk le_rfl y : ℕ) < m := by omega
+      have b : embedOneDeck N 2 (caps N m) hs 0 x (twoPileSwap N m (N - m) hm.le hk le_rfl y) =
+          twoPileSwap N m (N - m) hm.le hk le_rfl y := by
+        refine (embed_left hs x ⟨_, lt⟩ hm.le).trans ?_
+        rw [x.2 ⟨_, lt⟩ (show m - (N - m) ≤ (twoPileSwap N m (N - m) hm.le hk le_rfl y : ℕ) by omega)]
+        rfl
+      rw [Perm.mul_apply, Perm.mul_apply, b, twoPileSwap_involutive]
+    rw [← hq, ex_ideal, ex_ideal]
+    refine Eq.trans (congrArg avg (funext fun p => congrArg F ?_)) (avg_mul_right q
+      fun p => F ((embedOneDeck N 2 (caps N m) hs 0 p).trans σ))
+    rw [embedOneDeck_mul]; rfl
+  · refine (topSlice_var (s := caps N m 0) (by omega)
+      (show m = m - (N - m) + 2 by omega)).trans_le ?_
+    have := (Rat.cast_le (K := ℝ)).mpr var
+    push_cast at this
+    rw [h2]; exact this
 
 /-- Three slots: the riffled pile, the resting pile, and room for the next one. -/
 def resting (N m r : ℕ) (rs : List ℕ) : Script (Fin 3) :=
   .cut 0 1 m :: restingRounds (m - (N - m)) r rs 0 1 2
 
 theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (l l' : List ℕ) (split : r :: rs = l ++ l')
-    (hm : m < N) (hk : N - m ≤ m) (h : (resting N m r rs).Plays cap N 0 0) :
+    (hm : m < N) (hk : N - m ≤ m) (h2 : N - m = 2) (h3 : 2 < m) {v : ℚ}
+    (hv : 0 < v) (var : (2 / 3 * (1 + 1 / (m - 2 : ℕ)) : ℚ) ≤ v ^ 2)
+    (h : (resting N m r rs).Plays cap N 0 0) :
     (resting N m r rs).tv N 0 0 ≤
-      (planTV (far N m (N - m)) (l.map (rifflePassTV m)) (l'.map fun r => (rifflePassTV m r, turnedTV m (N - m) r)) : ℚ) := by
+      (planTV (far N m (N - m)) (l.map (rifflePassTV m)) (l'.map fun r => (rifflePassTV m r, slicedTV m v r)) : ℚ) := by
   refine h.tv_le fun E _ => ?_
   have h0m : 0 < m := by omega
   have hs := twoPilePartition_sum N m hm.le
@@ -202,7 +208,7 @@ theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (l l' : List ℕ) (split : r
       have e : (fun y => ex (pileIdealKernel N 2 (caps N m) hs 0 y) G) = mix hs 0 G :=
         funext fun y => ex_ideal hs 0 y G
       rw [e, ex_ideal, ex_ideal]; exact congrFun (mix_idem hs 0 G) σ)
-    (resting_turned hs hk hm h0m) l l' (n := rs.length)
+    (resting_sliced hs hk hm h2 h3 hv var) l l' (n := rs.length)
     (by simpa using (congrArg List.length split).symm) 1
   rw [avg_cut hm.le hk le_rfl fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split]
     at near
