@@ -85,8 +85,8 @@ class TestAssemblyEstimate(unittest.TestCase):
         # 3 rounds gives 3.1e-3 > 1e-3, so the round count is exactly 4.
         self.assertEqual(rep["t_min_rounds"], 4)
         self.assertEqual(rep["t_min_macros"], 2)
-        self.assertEqual(rep["seconds_by_r"][8], "2836")
-        self.assertEqual(rep["seconds_by_r"][16], "3796")
+        self.assertEqual(rep["seconds_by_r"][8], "2796")
+        self.assertEqual(rep["seconds_by_r"][16], "3756")
         # coupling comparison at r=16 (the incumbent certificate's r).
         self.assertEqual(rep["t_min_coupling_r16"], 133)
 
@@ -302,10 +302,10 @@ class TestResidualAwareEstimate(unittest.TestCase):
         self.assertEqual(rep["gamma"], "9/490")
         a = rep["assemblies"]
         self.assertEqual(a["flat"]["r"], 21)
-        self.assertEqual(a["flat"]["seconds"], "4396")
+        self.assertEqual(a["flat"]["seconds"], "4356")
         self.assertTrue(a["flat"]["total_le_eps"])
         self.assertEqual(a["telescope"]["r"], 19)
-        self.assertEqual(a["telescope"]["seconds"], "4156")
+        self.assertEqual(a["telescope"]["seconds"], "4116")
         self.assertTrue(a["telescope"]["total_le_eps"])
 
     def test_eps_1_100(self):
@@ -313,10 +313,10 @@ class TestResidualAwareEstimate(unittest.TestCase):
         self.assertEqual(rep["R_rounds"], 4)
         a = rep["assemblies"]
         self.assertEqual(a["flat"]["r"], 18)
-        self.assertEqual(a["flat"]["seconds"], "4036")
+        self.assertEqual(a["flat"]["seconds"], "3996")
         self.assertTrue(a["flat"]["total_le_eps"])
         self.assertEqual(a["telescope"]["r"], 16)
-        self.assertEqual(a["telescope"]["seconds"], "3796")
+        self.assertEqual(a["telescope"]["seconds"], "3756")
         self.assertTrue(a["telescope"]["total_le_eps"])
 
     def test_delta_table_spot_values(self):

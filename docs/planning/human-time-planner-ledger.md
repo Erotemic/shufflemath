@@ -15,20 +15,20 @@ repeat these numbers elsewhere.
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 9 | 24 | 2.7x | BOUNDED | exact single-pile pass count: 8 passes, exact TV | adjacency: 0 cuts, 13 pass gaps |
 | N=6, 1/1000 | 9 | 33 | 3.7x | BOUNDED | exact single-pile pass count: 11 passes, exact TV | adjacency: 0 cuts, 13 pass gaps |
-| N=52, 1/100 | 22 | 123 | 5.6x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[12, 12, 11] | adjacency: 1 cuts, 248 pass gaps |
-| N=52, 1/1000 | 22 | 166 | 7.5x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[11, 13, 13, 10] | adjacency: 1 cuts, 275 pass gaps |
-| N=99, 1/100 | 45 | 256 | 5.7x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[28, 24, 24] | support knapsack + 3 cuts/stacks |
-| N=99, 1/1000 | 51 | 343 | 6.7x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[24, 28, 27, 22] | adjacency: 3 cuts, 598 pass gaps |
-| N=100, 1/100 | 45 | 232 | 5.2x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[23, 23, 22] | support knapsack + 3 cuts/stacks |
-| N=100, 1/1000 | 51 | 313 | 6.1x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 26, 25, 20] | adjacency: 3 cuts, 606 pass gaps |
-| N=200, 1/100 | 119 | 756 | 6.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 48, 40] | support knapsack + 11 cuts/stacks |
-| N=200, 1/1000 | 128 | 876 | 6.8x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[56, 60, 60, 48] | adjacency: 11 cuts, 1326 pass gaps |
-| N=500, 1/100 | 396 | 2814 | 7.1x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[111, 120, 125, 110] | support knapsack + 42 cuts/stacks |
-| N=500, 1/1000 | 400 | 3477 | 8.7x | BOUNDED | two-sided: piles=10x50, routes=2FFF, passes/phase=[106, 131, 150, 150, 130] | support knapsack + 43 cuts/stacks |
-| N=1000, 1/100 | 933 | 9592 | 10.3x | BOUNDED | two-sided: piles=20x50, routes=FFF, passes/phase=[340, 300, 312, 300] | support knapsack + 105 cuts/stacks |
-| N=1000, 1/1000 | 937 | 11841 | 12.6x | BOUNDED | two-sided: piles=20x50, routes=F4FF, passes/phase=[414, 380, 340, 381, 380] | support knapsack + 106 cuts/stacks |
-| N=503, 1/100 (size-dep., cap 47) | 609.54 | 5872.72 | 9.6x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[154, 152, 151, 133] | support knapsack + 46 cuts/stacks |
-| N=503, 1/1000 (size-dep., cap 47) | 612.78 | 7737.77 | 12.6x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 165, 176, 165, 132] | support knapsack + 47 cuts/stacks |
+| N=52, 1/100 | 22 | 121 | 5.5x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[12, 12, 11] | adjacency: 1 cuts, 248 pass gaps |
+| N=52, 1/1000 | 22 | 163 | 7.4x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[11, 13, 13, 10] | adjacency: 1 cuts, 275 pass gaps |
+| N=99, 1/100 | 45 | 252 | 5.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[28, 24, 24] | support knapsack + 3 cuts/stacks |
+| N=99, 1/1000 | 51 | 337 | 6.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[24, 28, 27, 22] | adjacency: 3 cuts, 598 pass gaps |
+| N=100, 1/100 | 45 | 228 | 5.1x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[23, 23, 22] | support knapsack + 3 cuts/stacks |
+| N=100, 1/1000 | 51 | 307 | 6.0x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 26, 25, 20] | adjacency: 3 cuts, 606 pass gaps |
+| N=200, 1/100 | 119 | 744 | 6.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 48, 40] | support knapsack + 11 cuts/stacks |
+| N=200, 1/1000 | 128 | 864 | 6.8x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[56, 60, 60, 48] | adjacency: 11 cuts, 1326 pass gaps |
+| N=500, 1/100 | 396 | 2784 | 7.0x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[111, 120, 125, 110] | support knapsack + 42 cuts/stacks |
+| N=500, 1/1000 | 400 | 3437 | 8.6x | BOUNDED | two-sided: piles=10x50, routes=2FFF, passes/phase=[106, 131, 150, 150, 130] | support knapsack + 43 cuts/stacks |
+| N=1000, 1/100 | 933 | 9532 | 10.2x | BOUNDED | two-sided: piles=20x50, routes=FFF, passes/phase=[340, 300, 312, 300] | support knapsack + 105 cuts/stacks |
+| N=1000, 1/1000 | 937 | 11761 | 12.6x | BOUNDED | two-sided: piles=20x50, routes=F4FF, passes/phase=[414, 380, 340, 381, 380] | support knapsack + 106 cuts/stacks |
+| N=503, 1/100 (size-dep., cap 47) | 609.54 | 5835.22 | 9.6x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[154, 152, 151, 133] | support knapsack + 46 cuts/stacks |
+| N=503, 1/1000 (size-dep., cap 47) | 612.78 | 7687.77 | 12.5x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 165, 176, 165, 132] | support knapsack + 47 cuts/stacks |
 <!-- /headline-table -->
 
 The profile is `reference_constant_time` unless the row says otherwise.
@@ -40,7 +40,7 @@ The profile is `reference_constant_time` unless the row says otherwise.
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | Both sides: N=52 [22, 117] / [22, 172], N=99 [45, 248] / [51, 349], N=100 [45, 248] / [51, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
-| U, N=99 fallback, 482 s | `deterministic99Family148_cost_and_tv` | | **yes** |
+| U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | charged cuts and support, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1; number of cuts, [2026-12-24](proof-strategies/2026-12-24-mixing-cuts.md) | Lean | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...) |
 
 The Lean theorems give the L column exactly, except the size-dependent rows: 612.5
@@ -112,10 +112,8 @@ price-free lower bounds: passes and cuts that every legal script needs.
    from degree 200 up), which would allow 7 routes. To do in Lean: that recursion, and a
    certificate for it that the kernel can check. For 6 routes, `eigen_one` sharpens degree 1, but
    the top degrees (930 to 950) need more as well.
-4. **Planner, carries.** The planner charges a move for every packet of a route, also for the one
-   that stays in its pile. By its own grammar (`cut`, `move`, `stack`) that one is free, so U can drop
-   by one move per pile and route. The Lean plan for N=52 at 1/100 is already below the table:
-   119 s with c = 1, against 123.
+4. **N=52 at 1/100.** The Lean plan takes 119 s at c = 1 and the table's 121 s. The table's U should
+   take the better of the two: let the planner offer the Lean plans with their own certificate.
 5. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
    statements for all prices, and for all N and eps where possible. Prices are done for plans
    and for the support bound; N and eps still come one deck at a time.
@@ -124,6 +122,11 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, a packet that stays in its pile costs no move.** The planner charged one for it, though
+  its own `cut`, `move` and `stack` do that route without. `route_seconds` in `actions.py` is now
+  the only place that prices a route. U falls by one move per pile and route: N=500 at 1/1000
+  3477 to 3437, N=1000 at 1/1000 11841 to 11761, N=52 at 1/100 123 to 121. Same plans, L unchanged.
+  Evidence: headline table regenerated, full gate. Next: N=1000 in Lean (item 3).
 - **2026-12-24, carrying a packet has a price, and it is a variable** (operator decision). In the
   Lean model the slots form a row; a cut or stack past another pile costs `Profile.move`. Plans are
   stated by counts (`Reaches cap n eps (R, C, S, M)`), and `Reaches.time` gives the time for all

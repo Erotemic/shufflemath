@@ -108,6 +108,31 @@ def _check_capacity(profile: HumanProfile, piles: int, sizes: Sequence[int]) -> 
                     f"{profile.max_stack_cards}")
 
 
+def route_seconds(profile, sizes, table) -> Fraction:
+    """Handling price of a route: cut every pile into its nonzero chunks (at the
+    actual offsets), move each chunk that changes pile, and stack the chunks of
+    every destination in source order (at the actual sizes).  The chunk that
+    stays in its pile stays in its place, so it costs no move."""
+    cost = Fraction(0)
+    for size, row in zip(sizes, table):
+        at = 0
+        for c in [c for c in row if c][:-1]:
+            at += c
+            cost += profile.cost("cut", s=size, k=at)
+    for column in zip(*table):
+        chunks = [c for c in column if c]
+        total = 0
+        for c in chunks:
+            if total:
+                cost += profile.cost("stack", s=total, t=c)
+            total += c
+    for i, row in enumerate(table):
+        for j, c in enumerate(row):
+            if c and i != j:
+                cost += profile.cost("move_chunk", s=c)
+    return cost
+
+
 def apply_action(
     profile: HumanProfile, layout: Layout, action: Action, n: int
 ) -> Tuple[Layout, Fraction]:
@@ -199,36 +224,7 @@ def apply_action(
                 raise PlanError(
                     f"route: pile of {s} exceeds riffle capacity; the model's "
                     "local shuffles would not fit the declared capability")
-        # Count the actual physical suboperations: each source is cut into
-        # its nonzero chunks (chunks-1 cuts), each destination receives its
-        # chunks (chunks-1 stacks), each nonzero chunk is moved once, plus
-        # the priced count-table consultation when the model is enabled.
-        nonzero = [(i, j, table[i][j]) for i in range(len(table))
-                   for j in range(len(layout)) if table[i][j] > 0]
-        # Charge the realized physical suboperations exactly: each source is
-        # cut into its nonzero chunks left-to-right (cut price at the actual
-        # offset), each destination stacks its received chunks in source
-        # order (stack price at the actual cumulative size), each nonzero
-        # chunk is moved once, plus the priced consultation when the
-        # randomized-count model is enabled.
-        cost = Fraction(0)
-        for i, size_i in enumerate(sizes):
-            chunks = [table[i][j] for j in range(len(table)) if table[i][j] > 0]
-            at = 0
-            for c in chunks[:-1]:
-                at += c
-                cost += profile.cost("cut", s=size_i, k=at)
-        for j in range(len(layout)):
-            recv = [table[i][j] for i in range(len(table)) if table[i][j] > 0]
-            # The first received chunk lands on the empty destination (no stack
-            # cost); every later chunk is stacked on the actual cumulative size
-            # of everything already placed, starting from recv[0].
-            total = recv[0]
-            for c in recv[1:]:
-                cost += profile.cost("stack", s=total, t=c)
-                total += c
-        for _, _, c in nonzero:
-            cost += profile.cost("move_chunk", s=c)
+        cost = route_seconds(profile, sizes, table)
         if consult:
             if not profile.randomized_counts_enabled:
                 raise PlanError(

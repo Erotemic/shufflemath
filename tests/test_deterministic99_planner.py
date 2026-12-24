@@ -11,9 +11,9 @@ Pieces:
    ``deterministic99_family148_actions`` (12 actions, four identical
    (19, 18) phases = 76 + 72 passes — mirroring
    ``deterministic99Family148List``, the planner's incumbent).
-2. Interpreter verification: 599 s for the 187-riffle protocol and 482 s
+2. Interpreter verification: 593 s for the 187-riffle protocol and 476 s
    for the family protocol at the reference profile
-   (148*3 + 1*2 + 3*12), final layout (50, 49).
+   (148*3 + 1*2 + 3*10), final layout (50, 49).
 3. ``route_fixed`` <-> ``twoPileSwap`` alignment: the deterministic
    repartition equals the flat-deck block swap ``[m-k,m) <-> [m,m+k)``
    on random within-pile orders.
@@ -204,8 +204,8 @@ class TestDeterministic99Actions(unittest.TestCase):
     def test_interpreter_cost_and_layout(self):
         ex = interpret(self.profile, self.actions, N, model="ideal",
                        expect_final_single_pile=False)
-        # 187 riffles * 3 s + 1 cut * 2 s + 3 routes * 12 s = 599 s
-        self.assertEqual(ex.total_seconds, F(599))
+        # 187 riffles * 3 s + 1 cut * 2 s + 3 routes * 10 s = 593 s
+        self.assertEqual(ex.total_seconds, F(593))
         self.assertEqual([len(p) for p in ex.final_layout], [50, 49])
 
     def test_family148_action_structure(self):
@@ -235,8 +235,8 @@ class TestDeterministic99Actions(unittest.TestCase):
     def test_family148_interpreter_cost_and_layout(self):
         ex = interpret(self.profile, self.family_actions, N, model="ideal",
                        expect_final_single_pile=False)
-        # 148 riffles * 3 s + 1 cut * 2 s + 3 routes * 12 s = 482 s
-        self.assertEqual(ex.total_seconds, F(482))
+        # 148 riffles * 3 s + 1 cut * 2 s + 3 routes * 10 s = 476 s
+        self.assertEqual(ex.total_seconds, F(476))
         self.assertEqual([len(p) for p in ex.final_layout], [50, 49])
 
     def test_initial_cut_is_the_split(self):
@@ -257,7 +257,7 @@ class TestDeterministic99Actions(unittest.TestCase):
             layout = (tuple(deck[:M]), tuple(deck[M:]))
             new_layout, cost = apply_action(
                 self.profile, layout, Action("route_fixed", (table,)), N)
-            self.assertEqual(cost, F(12))  # 2 cuts + 2 stacks + 4 moves
+            self.assertEqual(cost, F(10))  # 2 cuts + 2 stacks + 2 moves
             flat = tuple(c for pile in new_layout for c in pile)
             expected = (tuple(deck[:M - K]) + tuple(deck[M:M + K])
                         + tuple(deck[M - K:M]) + tuple(deck[M + K:]))
@@ -271,7 +271,7 @@ class TestDeterministic99Actions(unittest.TestCase):
         res = RT.plan_deterministic_exchange(prof, N, F(1, 1000))
         self.assertIsNotNone(res)
         # the planner presents the cheaper 148-riffle family protocol
-        self.assertEqual(res[0], F(482))
+        self.assertEqual(res[0], F(476))
         # tv_upper is the EXACT certified scalar q3 + 4*(d50(19)+d49(18))
         # ~ 9.4015e-4, not the rounded 1/1000 gating threshold
         self.assertEqual(res[1], RT.deterministic99_certified_tv())
@@ -280,7 +280,7 @@ class TestDeterministic99Actions(unittest.TestCase):
         # eps = 1/100 >= 1/1000: the plan still certifies (TV < 1/1000)
         res2 = RT.plan_deterministic_exchange(prof, N, F(1, 100))
         self.assertIsNotNone(res2)
-        self.assertEqual(res2[0], F(482))
+        self.assertEqual(res2[0], F(476))
         # riffle capacity below the 50-pile: not offered
         lowcap = replace(prof, max_riffle_cards=49)
         self.assertIsNone(
@@ -310,12 +310,12 @@ class TestDeterministic99Actions(unittest.TestCase):
             RT.plan_two_pile_family = orig_tpf
             PL.plan_two_sided = orig_two
         self.assertEqual(r.status, "BOUNDED")
-        self.assertEqual(r.incumbent_seconds, F(482))
+        self.assertEqual(r.incumbent_seconds, F(476))
         self.assertEqual(r.lower_bound_seconds, F(51))  # charged cuts (item C)
         self.assertEqual(r.tv_upper, RT.deterministic99_certified_tv())
         self.assertEqual(len(r.actions), 12)
-        self.assertEqual(r.gap, F(431))
-        self.assertEqual(r2.incumbent_seconds, F(482))
+        self.assertEqual(r.gap, F(425))
+        self.assertEqual(r2.incumbent_seconds, F(476))
         self.assertEqual(r2.tv_upper, RT.deterministic99_certified_tv())
 
     def test_planner_merge_two_sided(self):
@@ -340,7 +340,7 @@ class TestDeterministic99Actions(unittest.TestCase):
             RT.plan_two_pile_family = orig_tpf
             RT.plan_deterministic_exchange = orig_dex
         self.assertEqual(r2.status, "BOUNDED")
-        self.assertEqual(r2.incumbent_seconds, F(256))
+        self.assertEqual(r2.incumbent_seconds, F(252))
         self.assertLess(r2.tv_upper, F(1, 100))
         self.assertTrue(any("two-sided" in note for note in r2.notes),
                         msg=f"notes: {r2.notes}")

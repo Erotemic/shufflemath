@@ -31,7 +31,7 @@ four-phase family protocol
 
     (19, 18) x 4 phases, three 25-card deterministic cuts interleaved,
 
-i.e. 148 binary riffles total, cost `76 c0 + 72 c1 + 3 cCut` (482 s at the
+i.e. 148 binary riffles total, cost `76 c0 + 72 c1 + 3 cCut` (476 s at the
 reference profile). The exact scalar budget
 
     q3 + 4 * (rifflePassTV 50 19 + rifflePassTV 49 18) < 1/1000

@@ -13,7 +13,7 @@ certification (campaign item A3).
 
 This test checks:
 
-1. The 99-card instance reproduces the certified family148 plan (482 s,
+1. The 99-card instance reproduces the certified family148 plan (476 s,
    exact TV 9.4015e-4 < 1/1000, ``cut(0, 50)``, 12 actions).
 2. The four parameter points from the 2026-12-21 review certify <= eps with
    the exact rational bound.
@@ -21,7 +21,7 @@ This test checks:
    cost formula, is authoritative).
 4. Gating: ``n < 2``, ``n > 2*cap``, and non-ideal models return ``None``.
 5. The headline N=52 / N=100 improvements over the prior ledger upper bounds
-   (2656 -> 269 s at eps=1/100; 3892 -> 305 s at eps=1/100), computed by the
+   (2656 -> 265 s at eps=1/100; 3892 -> 301 s at eps=1/100), computed by the
    family search at the reference profile.
 """
 import os
@@ -98,7 +98,7 @@ class TestTwoPileFamilyPlanner(unittest.TestCase):
         res = RT.plan_two_pile_family(self.prof, 99, F(1, 1000))
         self.assertIsNotNone(res)
         cost, tv, actions, notes = res
-        self.assertEqual(cost, F(482))
+        self.assertEqual(cost, F(476))
         self.assertEqual(actions[0], Action("cut", (0, 50)))
         self.assertEqual(len(actions), 12)
         self.assertLess(tv, F(1, 1000))
@@ -123,7 +123,7 @@ class TestTwoPileFamilyPlanner(unittest.TestCase):
         self.assertLessEqual(tv, F(1, 100))
 
     def test_headline_n52_eps_100(self):
-        # Prior ledger U=2656 s; the family search finds 269 s via
+        # Prior ledger U=2656 s; the family search finds 265 s via
         # split=(8,44) k=7 X=2 r=(11,16).  Price the known plan directly
         # (the search itself is covered by test_review_parameter_points and
         # the ledger-level run).
@@ -131,18 +131,18 @@ class TestTwoPileFamilyPlanner(unittest.TestCase):
         acts = RT.two_pile_family_actions(m, o, k, X, ((11, 16),) * (X + 1))
         ex = interpret(self.prof, acts, 52, model="ideal",
                        expect_final_single_pile=False)
-        self.assertEqual(ex.total_seconds, F(269))
+        self.assertEqual(ex.total_seconds, F(265))
         bound = RT.two_pile_family_tv_bound(52, m, k, X, ((11, 16),) * (X + 1))
         self.assertLessEqual(bound, F(1, 100))
 
     def test_headline_n100_eps_100(self):
-        # Prior ledger U=3892 s; the family search finds 305 s via
+        # Prior ledger U=3892 s; the family search finds 301 s via
         # split=(50,50) k=25 X=2 r=(15,16).
         m, o, k, X = 50, 50, 25, 2
         acts = RT.two_pile_family_actions(m, o, k, X, ((15, 16),) * (X + 1))
         ex = interpret(self.prof, acts, 100, model="ideal",
                        expect_final_single_pile=False)
-        self.assertEqual(ex.total_seconds, F(305))
+        self.assertEqual(ex.total_seconds, F(301))
         bound = RT.two_pile_family_tv_bound(100, m, k, X, ((15, 16),) * (X + 1))
         self.assertLessEqual(bound, F(1, 100))
 

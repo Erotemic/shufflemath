@@ -148,7 +148,8 @@ def route_handling_cost(n, sizes, table, prof_costs):
         nstack += max(0, len(recv) - 1)
         for _ in recv[1:]:
             cost += stack
-    nmove = sum(1 for row in table for c in row if c > 0)
+    nmove = sum(1 for i, row in enumerate(table)
+                for j, c in enumerate(row) if c > 0 and i != j)
     cost += nmove * move
     return cost, ncut, nstack, nmove
 

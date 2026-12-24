@@ -171,10 +171,10 @@ class TestInterpreter(unittest.TestCase):
         self.assertEqual(flat_deck(ex.final_layout), (0, 2, 1, 3))
         # Route costs (reference profile: cut=2, stack=2, move=1, sample=5):
         #   source cuts: 2 sources x 1 cut = 4; dest stacks: 2 x 1 = 4;
-        #   4 nonzero chunks x 1 move = 4; consultation = 5.  Route = 17.
+        #   2 chunks that change pile x 1 move = 2; consultation = 5.  Route = 15.
         #   Plus cut 2, two pre-riffles 2x(2x3)=12, re-stack 2, final
         #   riffle 2x3=6.
-        self.assertEqual(ex.total_seconds, F(2) + F(12) + F(17) + F(2) + F(6))
+        self.assertEqual(ex.total_seconds, F(2) + F(12) + F(15) + F(2) + F(6))
         self.assertEqual(ex.model, "randomized_counts")
 
     def test_instruction_lines(self):

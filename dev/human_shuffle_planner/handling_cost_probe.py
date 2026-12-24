@@ -431,7 +431,7 @@ def G0(n, cap):
 def _route_cost(n, sizes, table):
     """Exact physical suboperation cost of one route_fixed, mirroring
     actions.py: per source pile, (nonzero chunks - 1) cuts; per destination,
-    (nonzero receivers - 1) stacks; one move per nonzero cell."""
+    (nonzero receivers - 1) stacks; one move per nonzero cell off the diagonal."""
     cost = F(0)
     ncut = nstack = nmove = 0
     for row in table:
@@ -444,7 +444,8 @@ def _route_cost(n, sizes, table):
         if nz > 1:
             nstack += nz - 1
             cost += F(2) * (nz - 1)
-    nmove = sum(1 for row in table for c in row if c > 0)
+    nmove = sum(1 for i, row in enumerate(table)
+                for j, c in enumerate(row) if c > 0 and i != j)
     cost += F(1) * nmove
     return cost, ncut, nstack, nmove
 

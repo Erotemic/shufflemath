@@ -32,7 +32,7 @@ from functools import lru_cache
 from math import comb, floor, log, log1p
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from .actions import Action, PlanError, PlanExecution, interpret
+from .actions import Action, PlanError, PlanExecution, interpret, route_seconds
 from .profile import HumanProfile, ProfileError
 
 # ---------------------------------------------------------------------------
@@ -404,36 +404,6 @@ def _final_stack_actions(p: int) -> List[Action]:
     return [Action("stack", (0, 1)) for _ in range(p - 1)]
 
 
-def _route_fixed_seconds(profile: HumanProfile,
-                         sizes: Sequence[int],
-                         table: Sequence[Sequence[int]]) -> Fraction:
-    """Exact interpreter-equivalent cost of one fixed-table repartition.
-
-    Mirrors ``apply_action("route_fixed")``: source cuts at realized
-    offsets, destination stacks at cumulative sizes, one move per nonzero
-    chunk, no consultation.
-    """
-    total = Fraction(0)
-    p = len(table)
-    for i, size_i in enumerate(sizes):
-        chunks = [table[i][j] for j in range(p) if table[i][j] > 0]
-        at = 0
-        for c in chunks[:-1]:
-            at += c
-            total += profile.cost("cut", s=size_i, k=at)
-    for j in range(p):
-        recv = [table[i][j] for i in range(p) if table[i][j] > 0]
-        run = 0
-        for c in recv[1:]:
-            total += profile.cost("stack", s=run, t=c)
-            run += c
-    for row in table:
-        for c in row:
-            if c > 0:
-                total += profile.cost("move_chunk", s=c)
-    return total
-
-
 def _overlap_plan_seconds(profile: HumanProfile, n: int,
                           sizes: Sequence[int],
                           table: Sequence[Sequence[int]],
@@ -450,7 +420,7 @@ def _overlap_plan_seconds(profile: HumanProfile, n: int,
         total += profile.cost("cut", s=remaining, k=s)
         remaining -= s
     riffle_each = sum(profile.cost("riffle", s=s) for s in sizes if s >= 2)
-    route = _route_fixed_seconds(profile, sizes, table)
+    route = route_seconds(profile, sizes, table)
     # Each macro is TWO rounds (A->B and B->A): two routes, two riffle rounds.
     total += t * (2 * r * riffle_each + 2 * route)
     cur = tuple(sizes)
@@ -553,12 +523,13 @@ def plan_deterministic_routing(
         for table in tables:
             k = nonzero_cells(table)
             # Exact rational lower bound on the per-route physical cost:
-            # (k - p) cuts and stacks at minimum legal prices, k moves at
-            # minimum chunk price.  Used only to prune the r-search.
+            # (k - p) cuts and stacks at minimum legal prices, a move at
+            # minimum chunk price for each cell off the diagonal.  Used only to prune the r-search.
             min_move = min(profile.cost("move_chunk", s=c)
                            for row in table for c in row if c > 0) \
                 if profile.has_cost("move_chunk") else Fraction(0)
-            route_floor = (k - p) * (min_cut + min_stack) + k * min_move
+            moved = k - sum(1 for i in range(p) if table[i][i])
+            route_floor = (k - p) * (min_cut + min_stack) + moved * min_move
 
             for r in range(1, r_max + 1):
                 # Exact per-macro cost floor for cutoff pruning: a macro is
@@ -783,32 +754,8 @@ def _build_randomized_plan(profile: HumanProfile, n: int,
 def _per_chunk_marginal(profile: HumanProfile,
                         table: Tuple[Tuple[int, ...], ...],
                         sizes: Tuple[int, ...]) -> Fraction:
-    """Exact average (cut+stack+move) price of one chunk in the canonical
-    table: total route-phase chunk prices divided by the nonzero cell count.
-
-    Cuts: source i contributes (nonzero_i - 1) cuts priced at cumulative
-    offsets; stacks: destination j contributes (nonzero_j - 1) stacks at
-    cumulative sizes; moves: one per nonzero cell.
-    """
-    total = Fraction(0)
-    for i, size_i in enumerate(sizes):
-        chunks = [table[i][j] for j in range(len(table)) if table[i][j] > 0]
-        at = 0
-        for c in chunks[:-1]:
-            at += c
-            total += profile.cost("cut", s=size_i, k=at)
-    for j in range(len(table)):
-        recv = [table[i][j] for i in range(len(table)) if table[i][j] > 0]
-        run = 0
-        for c in recv[1:]:
-            total += profile.cost("stack", s=run, t=c)
-            run += c
-    for row in table:
-        for c in row:
-            if c > 0:
-                total += profile.cost("move_chunk", s=c)
-    k = nonzero_cells(table)
-    return Fraction(total, k)
+    """Average (cut+stack+move) price of one chunk in the canonical table."""
+    return route_seconds(profile, sizes, table) / nonzero_cells(table)
 
 
 def _sqrt_upper(chi2: Fraction) -> Fraction:
@@ -925,7 +872,7 @@ def deterministic99_certified_tv() -> Fraction:
 #: The certified family protocol (P1): four identical (19, 18) phases — the
 #: exact-telescope optimum over the certified (50, 49) split found by the P1
 #: dynamic program (148 riffles).  Same split, same size-25 block swaps, same
-#: 1/1000 certificate; cost ``76*c0 + 72*c1 + 3*cCut`` (482 s at the
+#: 1/1000 certificate; cost ``76*c0 + 72*c1 + 3*cCut`` (476 s at the
 #: reference profile), strictly below the 187-riffle protocol above.  The
 #: exact per-phase budget is the ``rifflePassTV`` row bound
 #: ``q3 + 4 * (rifflePassTV 50 19 + rifflePassTV 49 18) < 1/1000``
@@ -987,8 +934,8 @@ def plan_deterministic_exchange(
     """Interpreter-verified incumbent from the certified 99-card protocols.
 
     Presents the cheapest certified protocol the interpreter can price: the
-    148-riffle family protocol (482 s at the reference profile) when its
-    gating applies, else the 187-riffle protocol (599 s).  Returns
+    148-riffle family protocol (476 s at the reference profile) when its
+    gating applies, else the 187-riffle protocol (593 s).  Returns
     ``(cost, tv_upper, actions, notes)`` — the cost is exactly the
     interpreter's validated pricing — or ``None`` when no theorem applies:
     ``n != 99``, non-ideal model, ``eps < 1/1000`` (the plans only certify
@@ -1031,7 +978,7 @@ def plan_deterministic_exchange(
         "inv#law_L and equal TV to uniform between conventions for every "
         "start deck (exact rational fixtures at n=8 in the tests); the Lean "
         "TV bound transfers verbatim.  Machine-checked bridge in Lean: A4.  "
-        "The 187-riffle protocol (deterministic99MinimalList, 599 s) remains "
+        "The 187-riffle protocol (deterministic99MinimalList, 593 s) remains "
         "the counting-bound certificate and a strict fallback.",
     )
     return ex.total_seconds, deterministic99_certified_tv(), actions, notes
@@ -1196,7 +1143,7 @@ def plan_two_pile_family(
                     # reference profile, but the formula stays general).
                     fcost = profile.cost("cut") + X * (
                         2 * profile.cost("cut") + 2 * profile.cost("stack")
-                        + 4 * profile.cost("move_chunk")) + (
+                        + 2 * profile.cost("move_chunk")) + (
                         (X + 1) * (r0 * profile.cost("riffle", s=m)
                                    + r1 * profile.cost("riffle", s=o)))
                     phases = ((r0, r1),) * (X + 1)
