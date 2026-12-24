@@ -2,13 +2,14 @@
 
 Chain: make every pile uniform, deal by a fixed table, repeat, make every pile
 uniform.  A word such as "F5FF" says which table each route uses: F, the full
-table, or a digit g, a cheap swap inside groups of g piles.  Every round commutes
+table; a digit g, a cheap swap inside groups of g piles; or a letter, the swap across
+those groups (b for g = 2, c for 3, ...), so that 4d deals in two steps.  Every round commutes
 with relabelling cards, so with A_lam the matrix of one round on S^lam,
 
     chi2(word) = sum_{lam != (N)} d_lam ||product of the A_lam||_HS^2
 
 for every start deck.  Write k = N - lam_1, H_lam = ||A_lam||_HS^2 for F, and R for
-the number of F's; swaps are contractions.  Four facts bound the sum:
+the number of F's; single swaps are contractions.  Four facts bound the sum:
 
 * degrees 1 and 2 are the one- and two-card chains of the word itself, so their
   terms are exact;
@@ -18,11 +19,14 @@ the number of F's; swaps are contractions.  Four facts bound the sum:
   any J >= k, T_J the trace of F on J marked cards;
 * all degrees: sum d_lam H_lam = T_N, so H_lam <= T_N / d_lam.
 
-Hence degree k contributes at most C(N,k) h_k min(h_k, T_N/d_k)^(R-1), and all
+* a split pair such as 4d counts as one more factor with its own T_J
+  (``split_trace_upper``).
+
+Hence degree k contributes, for F's only, at most C(N,k) h_k min(h_k, T_N/d_k)^(R-1), and all
 degrees above K at most T_N (T_N/D_K)^(R-1), where d_k and D_K are least
 dimensions.  Derivation: docs/planning/proof-strategies/
 2026-12-22-plancherel-routing-certificate.md, 2026-12-24-sharper-chain.md and
-2026-12-24-swap-routes.md.  Status: paper proof + Python, not Lean.  Traces are exact
+2026-12-24-swap-routes.md, 2026-12-24-split-routes.md.  Status: paper proof + Python, not Lean.  Traces are exact
 rationals rounded up; the sums use double-precision logarithms padded by ``PAD``.
 """
 from __future__ import annotations
@@ -31,8 +35,9 @@ from fractions import Fraction as F
 import re
 from collections import defaultdict
 from functools import lru_cache
-from itertools import product
-from math import comb, exp, factorial, inf, isqrt, lcm, lgamma, log, log1p, perm, prod
+from itertools import combinations_with_replacement, product
+from math import comb, exp, expm1, factorial, inf, isqrt, lcm, lgamma, log, log1p, perm, prod
+from operator import add, mul
 
 from .routing import balanced_overlap, balanced_sizes_p
 from ..literature_model_checks import single_tv
@@ -41,6 +46,7 @@ BITS = 400
 ONE = 1 << BITS
 CLASS_DEGREES = 5
 PAD = 1e-6          # far above the rounding error of the log arithmetic
+LOG_PAD = 1e-9      # the same for traces kept as logarithms
 
 
 def up(x: F) -> int:
@@ -92,6 +98,158 @@ def trace_upper(sizes, table, jmax):
         x = a[j] if a[j] == b[j] else isqrt(a[j] * b[j]) + 1
         out.append(F(factorial(j) * x, ONE * scale ** j))
     return out
+
+
+def _steps(row, z=1):
+    """[sum over |a| = r of prod (m_j)_{a_j}^2 / a_j! z^r]_r for one line of a table."""
+    poly = [1]
+    for m in filter(None, row):
+        new = [0] * (len(poly) + m)
+        for i, x in enumerate(poly):
+            for a in range(m + 1):
+                new[i + a] += x * (comb(m, a) ** 2 * factorial(a) * z ** a)
+        poly = new
+    return poly
+
+
+@lru_cache(maxsize=None)
+def exponentials(n, size):
+    """[(c, t)] with sum c t^r >= f(r) = (size^r / (n)_r)^2 for r = 0..n, within 15% for n > 2.
+
+    1/(n)_r is a mixture of exponentials, (n-r)! being a Gamma integral.  Nodes evenly
+    spaced in the root of the Gamma variable fit well; Richardson-Lucy steps give the
+    weights, and a last scaling makes the sum an upper bound whatever the fit.
+    """
+    f = [float(F(size ** r, perm(n, r)) ** 2) for r in range(n + 1)]
+    top, low = n ** 0.5, min(0.9, 0.7 * n ** 0.5)
+    L = max(2, round((top - low) / 0.7) + 1)
+    nodes = [(size / (top - (top - low) * i / (L - 1)) ** 2) ** 2 for i in range(L)]
+    K = [[t ** r / x for t in nodes] for r, x in enumerate(f)]
+    mass = [sum(col) for col in zip(*K)]
+    c = [1 / (L * max(col)) for col in zip(*K)]
+    for _ in range(1000):
+        inv = [1 / sum(map(mul, row, c)) for row in K]
+        c = [x * sum(map(mul, col, inv)) / m for x, col, m in zip(c, zip(*K), mass)]
+    least = min(sum(map(mul, row, c)) for row in K) * (1 - 1e-12)
+    return [(x / least, t) for x, t in zip(c, nodes)]
+
+
+def _convolve(a, b):
+    out = [0.0] * (len(a) + len(b) - 1)
+    for i, x in enumerate(a):
+        for j, y in enumerate(b):
+            out[i + j] += x * y
+    return out
+
+
+def _grid_blocks(first):
+    """[(rows, columns)] of the full blocks of a table, or None if a block has over 5 rows."""
+    blocks, seen = [], set()
+    for row in first:
+        cols = tuple(j for j, m in enumerate(row) if m)
+        if cols not in seen:
+            seen.add(cols)
+            rows = tuple(i for i, r in enumerate(first) if any(r[j] for j in cols))
+            if len(rows) > 5 or any(not first[i][j] for i in rows for j in cols):
+                return None
+            blocks.append((rows, cols))
+    return blocks
+
+
+def _block_poly(shapes, first, middle, size, z):
+    """Generating polynomial of one block: rows weighted by f of ``exponentials``,
+    columns exactly by ``middle``; each card carries z.  In doubles: z must keep the
+    coefficients near or above 1, so that what underflows on the way is negligible."""
+    p = len(shapes)
+    alike = defaultdict(list)
+    for i, key in enumerate(zip(shapes, first)):
+        alike[key].append(i)
+
+    @lru_cache(maxsize=None)
+    def column(j, nodes):
+        poly = [1.0]
+        for row, (c, t) in zip(first, nodes):   # c can be 1e-140: spread it over the columns
+            poly = _convolve(poly, [c ** (1 / len(middle)) * x for x in _steps((row[j],), t * z)])
+        return [x * y for x, y in zip(poly, middle[j])]
+
+    total = [0.0] * (sum(shapes) + 1)
+    for picks in product(*(combinations_with_replacement(exponentials(n, size), len(rows))
+                           for (n, _), rows in alike.items())):
+        weight, nodes = 1.0, [None] * p
+        for rows, pick in zip(alike.values(), picks):
+            weight *= factorial(len(rows)) / prod(factorial(pick.count(x)) for x in set(pick))
+            for i, node in zip(rows, pick):
+                nodes[i] = node
+        poly = [weight]
+        for j in range(len(middle)):
+            poly = _convolve(poly, column(j, tuple(nodes)))
+        total = list(map(add, total, poly))
+    assert min(total) > 1e-100 and max(total) < 1e300, "out of range for doubles"
+    return total
+
+
+@lru_cache(maxsize=None)
+def split_trace_upper(sizes, first, second):
+    """[log T_0..T_N] upper bounds for the two-step deal E first E second E.
+
+    Needs that a card's first and last pile determine its middle pile, as on a grid of
+    piles with one step inside the columns and one inside the rows.  Then P(x -> y) is
+    a single product and
+
+        T_J = sum over paths of J cards of (cells of both steps)^2 / (S M^2 L),
+
+    S, M, L the falling factorials of the pile counts at the start, middle and end.
+    Cauchy-Schwarz separates S from L.  In what is left the second step only sees how
+    many cards M each middle pile has, and 1/S^2 is separated from 1/M^2 in two ways:
+    by Cauchy-Schwarz again, good for few cards, or by ``exponentials`` for many.
+    """
+    n, size = sum(sizes), max(sizes)
+
+    def logs(polys, z):                 # of the coefficients of their product, scale z
+        acc, cache = [ONE], {}
+        for p in map(tuple, polys):
+            if p not in cache:
+                cache[p] = [up(x * F(z) ** r) for r, x in enumerate(p)]
+            acc = mul_up(acc, cache[p], n)
+        return [log(x) - BITS * log(2) - J * flog(F(z)) for J, x in enumerate(acc)]
+
+    def side(first, second):            # paths weighted by cells^2 / (S^2 M^2)
+        middle = [[F(factorial(r) * x, perm(s, r) ** 2) for r, x in enumerate(_steps(row))]
+                  for s, row in zip(sizes, second)]
+        q = max(m[1] for m in middle)
+        middle = [[x / q ** r for r, x in enumerate(m)] for m in middle]
+        rows = [[x * F(size ** (2 * r), perm(s, r) ** 2) ** 2 for r, x in enumerate(_steps(row))]
+                for s, row in zip(sizes, first)]
+        cols = [[x * m[r] ** 2 for r, x in enumerate(_steps(col))]
+                for m, col in zip(middle, zip(*first))]
+        parts = []
+        for polys in (rows, cols):      # a scale that keeps the product near 1 throughout
+            end = sum(flog(p[-1]) for p in polys) + lgamma(n + 1)
+            parts.append(logs(polys, F(exp(-end / n)).limit_denominator(10 ** 9)
+                              * F(100 * n, 272)))
+        out = [(a + b) / 2 for a, b in zip(*parts)]
+        blocks = _grid_blocks(first)
+        if blocks:
+            # log of the last coefficient, that of a deal of all cards; 0 at scale z
+            end = (2 * sum(s * log(size) - lgamma(s + 1) for s in sizes)
+                   + sum(lgamma(m + 1) for row in first for m in row)
+                   + sum(flog(m[-1]) for m in middle))
+            z, cache, polys = exp(-end / n), {}, []
+            for rows, cols in blocks:
+                key = (tuple(sizes[i] for i in rows),
+                       tuple(tuple(first[i][j] for j in cols) for i in rows),
+                       tuple(tuple(map(float, middle[j])) for j in cols))
+                if key not in cache:
+                    cache[key] = [F(x) for x in _block_poly(*key, size, z)]
+                polys.append(cache[key])
+            out = [min(x, y + 1e-9 - J * log(z)) for J, (x, y) in
+                   enumerate(zip(out, logs(polys, 1)))]
+        unit = flog(q / size ** 2)
+        return [x + J * unit for J, x in enumerate(out)]
+
+    ends = side(tuple(zip(*second)), tuple(zip(*first)))
+    return [(a + b) / 2 + lgamma(J + 1)
+            for J, (a, b) in enumerate(zip(side(first, second), ends))]
 
 
 def h1_exact(sizes, table):
@@ -441,12 +599,29 @@ def swap_table(sizes, g):
     return tuple(map(tuple, out))
 
 
+def cross_table(sizes, g):
+    """Exchange cards across the groups of g neighbouring piles, place by place."""
+    p, out = len(sizes), [[0] * len(sizes) for _ in sizes]
+    for i in range(g):
+        for a, row in enumerate(balanced_overlap(sizes[i::g])):
+            out[a * g + i][i::g] = row
+    return tuple(map(tuple, out))
+
+
+def split_pairs(p):
+    """Two-letter words that deal p piles on a grid, in either order."""
+    return [w for g in range(2, min(9, p // 2) + 1) if p % g == 0
+            for w in (f"{g}{chr(ord('`') + g)}", f"{chr(ord('`') + g)}{g}")]
+
+
 class RoutingBound:
     def __init__(self, sizes, table=None):
         self.sizes = tuple(sizes)
         self.table = tuple(map(tuple, table or full_table(self.sizes)))
         self.tables = {"F": self.table}
         self.tables.update((str(g), swap_table(self.sizes, g)) for g in range(2, 10))
+        self.tables.update((w[1], cross_table(self.sizes, int(w[0])))
+                           for w in split_pairs(len(self.sizes)) if w[0].isdigit())
         self.n, self.p = sum(self.sizes), len(self.sizes)
         n = self.n
         self.h = [F(1), h1_exact(self.sizes, self.table),
@@ -458,12 +633,9 @@ class RoutingBound:
             self.h = h_exact(self.p, *cells, min(12 if cells[0] == cells[1] else 7,
                                                  n // 2))
         # log(T_J - 1), less degrees 1 and 2 where their multiplicity is exact
-        rest = [flog(t - 1 - (J * self.h[1] + comb(J, 2) * self.h[2]
-                              if J <= n - 2 else 0)) for J, t in enumerate(T)]
-        self.log_h = [flog(h) for h in self.h]
-        for k in range(len(self.h), n):
-            self.log_h.append(min(rest[J] - log_paths(n, J, k)
-                                  for J in range(k, n + 1)))
+        self.log_h = self._degrees([flog(h) for h in self.h], [
+            flog(t - 1 - (J * self.h[1] + comb(J, 2) * self.h[2] if J <= n - 2 else 0))
+            for J, t in enumerate(T)])
         num, den = 1, factorial(n)
         for s in self.sizes:
             num *= factorial(s) ** 2
@@ -473,6 +645,23 @@ class RoutingBound:
         self.log_full = flog(F(den, num))      # T_N = 1 / P(overlap table = m)
         self.log_dim = log_min_dims(n, self.p)
         self._marked = None
+
+    def _degrees(self, known, rest):
+        """log h_k for all k < N, from the known ones and the logs ``rest`` of T_J - 1."""
+        n = self.n
+        return known + [min(rest[J] - log_paths(n, J, k) for J in range(k, n + 1))
+                        for k in range(len(known), n)]
+
+    @lru_cache(maxsize=None)
+    def split(self, pair):
+        """(log h_k, log T_N) of a split pair such as 4d."""
+        n, (one, two) = self.n, self.low_degrees(pair)
+        traces = split_trace_upper(self.sizes, *(self.tables[w] for w in pair))
+        # the traces are floats here: LOG_PAD covers their error
+        rest = [t if t > 30 else log(LOG_PAD + max(0.0, expm1(t) - float(
+                    J * one + comb(J, 2) * two if J <= n - 2 else 0)))
+                for J, t in enumerate(traces)]
+        return self._degrees([0.0, flog(one), flog(two)], rest), traces[-1]
 
     def low_degrees(self, word) -> tuple:
         """sum f^mu ||A_lam(word)||_HS^2 over degree 1 and over degree 2, exactly."""
@@ -493,33 +682,44 @@ class RoutingBound:
                    for j in range(k + 1))
 
     @lru_cache(maxsize=None)
-    def high_degrees(self, blocks) -> float:
-        """Bound on the chi^2 of degrees >= 3 for blocks F^r, r in ``blocks``."""
+    def high_degrees(self, blocks, pairs=()) -> float:
+        """Bound on the chi^2 of degrees >= 3 for blocks F^r, r in ``blocks``, and split
+        pairs: one factor gives its Hilbert-Schmidt norm, all others their norm."""
         n, full, R = self.n, self.log_full, sum(blocks)
+        splits = [self.split(w) for w in pairs]
+        fulls = [full] * R + [top for _, top in splits]
         best, low, least = inf, 0.0, [inf] * (n + 1)
         for k in range(n - 1, 0, -1):
             least[k] = min(least[k + 1], self.log_dim[k])
-        for k in range(3, n + 1):              # degrees >= k by the full trace
-            tail = 0.0 if k == n else exp(min(9.0, R * full - (R - 1) * least[k]))
+        for k in range(3, n + 1):              # degrees >= k by the full traces
+            tail = 0.0 if k == n else exp(min(9.0, sum(fulls) - (len(fulls) - 1) * least[k]))
             best = min(best, low + tail)
             if k == n or self.log_dim[k] == inf:
                 continue
             h = self.log_h[k]
-            term = h + (R - 1) * min(h, full - self.log_dim[k])
-            if self.classes and k <= min(CLASS_DEGREES, n // 2):
-                parts = [m for r in blocks for m in [3] * (r // 3) + [r % 3] if m]
-                term = min(term, sum(flog(self.block_h(k, m)) for m in parts))
+            term, norm = inf, 0.0              # of all F's: Hilbert-Schmidt, operator
+            if R:
+                one = min(h, full - self.log_dim[k])
+                term, norm = h + (R - 1) * one, R * min(0.0, one)
+                if self.classes and k <= min(CLASS_DEGREES, n // 2):
+                    parts = [m for r in blocks for m in [3] * (r // 3) + [r % 3] if m]
+                    term = min(term, sum(flog(self.block_h(k, m)) for m in parts))
+            for hs, top in splits:             # one more factor on the right
+                one = min(0.0, hs[k], top - self.log_dim[k])
+                term, norm = min(term + one, norm + hs[k]), norm + one
             low += exp(min(9.0, log_choose(n, k) + term))
         return best
 
     def tv(self, word) -> F:
         """Upper bound on the TV distance after the routes in ``word``."""
-        blocks = tuple(sorted(len(b) for b in re.findall("F+", word)))
-        if not blocks:
+        parts = re.findall("F+|" + "|".join(split_pairs(self.p) or ["F+"]), word)
+        blocks = tuple(sorted(len(b) for b in parts if b[0] == "F"))
+        pairs = tuple(sorted(b for b in parts if b[0] != "F"))
+        if not parts:
             return F(1)
         one, two = self.low_degrees(word)
         chi2 = ((self.n - 1) * one + comb(self.n, 2) * two
-                + F(self.high_degrees(blocks) * (1 + PAD)))
+                + F(self.high_degrees(blocks, pairs) * (1 + PAD)))
         return min(F(1), sqrt_up(chi2 + F(1, 10 ** 30)) / 2)
 
 

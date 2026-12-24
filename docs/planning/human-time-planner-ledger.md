@@ -24,9 +24,9 @@ repeat these numbers elsewhere.
 | N=200, 1/100 | 119 | 735 | 6.2x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 48, 40] | support knapsack + 11 cuts/stacks |
 | N=200, 1/1000 | 128 | 855 | 6.7x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[56, 60, 60, 48] | adjacency: 11 cuts, 1326 pass gaps |
 | N=500, 1/100 | 396 | 2757 | 7.0x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[111, 120, 125, 110] | support knapsack + 42 cuts/stacks |
-| N=500, 1/1000 | 400 | 3405 | 8.5x | BOUNDED | two-sided: piles=10x50, routes=2FFF, passes/phase=[106, 131, 150, 150, 130] | support knapsack + 43 cuts/stacks |
-| N=1000, 1/100 | 933 | 9475 | 10.2x | BOUNDED | two-sided: piles=20x50, routes=FFF, passes/phase=[340, 300, 312, 300] | support knapsack + 105 cuts/stacks |
-| N=1000, 1/1000 | 937 | 11689 | 12.5x | BOUNDED | two-sided: piles=20x50, routes=F4FF, passes/phase=[414, 380, 340, 381, 380] | support knapsack + 106 cuts/stacks |
+| N=500, 1/1000 | 400 | 3326 | 8.3x | BOUNDED | two-sided: piles=10x50, routes=FF2b, passes/phase=[130, 180, 150, 130, 131] | support knapsack + 43 cuts/stacks |
+| N=1000, 1/100 | 933 | 7687 | 8.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[280, 241, 280, 280, 280, 252, 240] | support knapsack + 105 cuts/stacks |
+| N=1000, 1/1000 | 937 | 8893 | 9.5x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[358, 300, 340, 340, 336, 300, 281] | support knapsack + 106 cuts/stacks |
 | N=503, 1/100 (size-dep., cap 47) | 609.54 | 5254.42 | 8.6x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[154, 152, 151, 133] | support knapsack + 46 cuts/stacks |
 | N=503, 1/1000 (size-dep., cap 47) | 612.78 | 6913.37 | 11.3x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 165, 176, 165, 132] | support knapsack + 47 cuts/stacks |
 <!-- /headline-table -->
@@ -38,6 +38,7 @@ The profile is `reference_constant_time` unless the row says otherwise.
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
+| U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python (doubles, padded) | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | Both sides: N=52 [22, 117] / [22, 172], N=99 [45, 248] / [51, 349], N=100 [45, 248] / [51, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
@@ -84,7 +85,7 @@ price-free lower bounds: passes and cuts that every legal script needs.
 | 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.4x at N=503, 2.0x at N=1000). Not done: N=6, and equality of the two sides |
+| 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.4x at N=503, 2.7 to 2.9x at N=1000). Not done: N=6, and equality of the two sides |
 | 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
@@ -129,6 +130,16 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, a full deal in two cheap steps; N=1000 falls by about a fifth.** Deal inside groups of
+  piles, riffle, deal across the groups. On a grid the first and last pile of a card determine the middle
+  one, so the trace of the pair has a closed sum, bounded in every degree (`split_trace_upper`,
+  `proof-strategies/2026-12-24-split-routes.md`). N=1000: 9475 to 7687 s at 1/100 (8.2x) and 11689 to
+  8893 s at 1/1000 (9.5x), three split pairs and no full route. N=500 at 1/1000: 3405 to 3326 s.
+  Others unchanged; L unchanged. This answers point (c) of the next entry. Evidence: paper proof, brute force
+  over all paths on small grids, exact value at J=N, full gate. A first version underflowed and was
+  below the exact T_N; that check is now a test. Not in Lean, not independently reviewed. Next:
+  fewer passes per phase, now 72 to 76% of U at N=1000; then the split pairs in Lean.
 
 - **2026-12-24, negative result: two full routes are not enough, and a second swap route does not
   help.** No bound moved, no code changed. (a) All words with two swap routes among the full

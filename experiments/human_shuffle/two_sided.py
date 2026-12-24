@@ -29,13 +29,14 @@ from collections import Counter
 from decimal import ROUND_CEILING, Context, Decimal
 from fractions import Fraction as F
 from functools import lru_cache
+from itertools import islice, product
 from math import factorial
 from typing import Optional, Sequence, Tuple
 
 from ..literature_model_checks import chain as exchange_chain
 from ..literature_model_checks import likelihoods
 from .actions import Action, PlanError, interpret
-from .plancherel import RoutingBound, d, full_table, sqrt_up
+from .plancherel import RoutingBound, d, full_table, split_pairs, sqrt_up
 from .routing import _final_stack_actions, _setup_cut_actions, balanced_sizes_p
 
 
@@ -220,11 +221,16 @@ def _layouts(n, cap):
 
 
 def _words(R, p):
-    """Words of R full routes, then those with one swap route among them."""
+    """Words of R full routes; those with one swap route among them; those with
+    full routes replaced by a split pair, a route inside and one across groups."""
     yield "F" * R
     for g in range(2, min(5, p // 2) + 1):
         for i in range(R + 1):
             yield "F" * i + str(g) + "F" * (R - i)
+    if p >= 8 and R <= 4:
+        for pair in split_pairs(p):
+            if pair[0].isdigit() and max(int(pair[0]), p // int(pair[0])) <= 5:
+                yield from map("".join, islice(product((pair, "F"), repeat=R), 2 ** R - 1))
 
 
 def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,

@@ -161,6 +161,64 @@ class TestPlancherelRoutingBound(unittest.TestCase):
                 for R, tv in enumerate(exact, 1):
                     self.assertLessEqual(tv, rb.tv(word[:R]), (sizes, word[:R]))
 
+    def test_split_trace_against_all_paths(self):
+        """T_J of a two-step deal for every J, summed over the cards on each path."""
+        for sizes in ((3,) * 4, (3, 3, 2, 2)):
+            first, second = prb.swap_table(sizes, 2), prb.cross_table(sizes, 2)
+            for A, B in ((first, second), (second, first)):
+                cells = [(i, m, [e for e in range(4) if B[m][e]])
+                         for i in range(4) for m in range(4) if A[i][m]]
+                ends = [(i, e) for i, m, es in cells for e in es]
+                self.assertEqual(len(ends), len(set(ends)))    # the middle pile is determined
+                exact = [F(0)] * (sum(sizes) + 1)
+                options = [[k for k in product(range(A[i][m] + 1), repeat=len(es))
+                            if sum(k) <= A[i][m]] for i, m, es in cells]
+                for ks in product(*options):
+                    start, mid, end, step = [0] * 4, [0] * 4, [0] * 4, {}
+                    top, low = 1, 1
+                    for (i, m, es), k in zip(cells, ks):
+                        start[i] += sum(k)
+                        mid[m] += sum(k)
+                        top *= ff(A[i][m], sum(k)) ** 2
+                        for e, x in zip(es, k):
+                            end[e] += x
+                            step[m, e] = step.get((m, e), 0) + x
+                            low *= factorial(x)
+                    for (m, e), x in step.items():
+                        top *= ff(B[m][e], x) ** 2
+                    if top:
+                        for s, x, y, z in zip(sizes, start, mid, end):
+                            low *= ff(s, x) * ff(s, y) ** 2 * ff(s, z)
+                        exact[sum(start)] += F(factorial(sum(start)) * top, low)
+                bound = prb.split_trace_upper(sizes, A, B)
+                self.assertLess(abs(prb.log(exact[0])), 1e-12)
+                for t, b in zip(exact, bound):
+                    self.assertGreaterEqual(b, prb.flog(t) - 1e-9)
+
+    def test_split_trace_of_all_cards(self):
+        """With all cards marked there is one term, whatever the size: no underflow."""
+        for sizes, g in (((50,) * 20, 5), ((42,) * 11 + (41,), 4)):
+            A, B = prb.swap_table(sizes, g), prb.cross_table(sizes, g)
+            exact = (prb.lgamma(sum(sizes) + 1) - 3 * sum(prb.lgamma(s + 1) for s in sizes)
+                     + sum(prb.lgamma(m + 1) for t in (A, B) for row in t for m in row))
+            bound = prb.split_trace_upper(sizes, A, B)
+            self.assertGreaterEqual(bound[-1], exact - 1e-6)
+            self.assertLess(bound[-1], exact + 1e-3)
+
+    def test_exponentials_dominate(self):
+        for n, size in ((50, 50), (41, 42), (10, 10), (2, 3), (1, 2)):
+            for r in range(n + 1):
+                self.assertGreaterEqual(sum(c * t ** r for c, t in prb.exponentials(n, size)),
+                                        F(size ** r, ff(n, r)) ** 2)
+
+    def test_split_words_against_exact_chain(self):
+        for sizes, words in (((2, 2, 2, 2), ("2b2b", "F2b", "b2F")), ((3, 2, 2, 2), ("2b2",))):
+            rb = prb.RoutingBound(sizes)
+            for word in words:
+                exact = exact_chain_tv(sizes, [rb.tables[w] for w in word])
+                for R, tv in enumerate(exact, 1):
+                    self.assertLessEqual(tv, rb.tv(word[:R]), (sizes, word[:R]))
+
     def test_class_traces_against_enumeration(self):
         aligned = ((2, 1, 2, 1), (1, 2, 1, 2)) * 2
         blocks = ((2, 2, 1, 1),) * 2 + ((1, 1, 2, 2),) * 2
