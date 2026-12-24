@@ -2,15 +2,15 @@
 import sys
 import unittest
 from fractions import Fraction as F
-from itertools import permutations
-from math import comb, factorial
+from itertools import permutations, product
+from math import comb, factorial, inf
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT)]
 
 from experiments.human_shuffle.actions import interpret  # noqa: E402
-from experiments.human_shuffle.plancherel import d, swap_table  # noqa: E402
+from experiments.human_shuffle.plancherel import cross_table, d, swap_table  # noqa: E402
 from experiments.literature_model_checks import chain as exchange_chain  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 from experiments.human_shuffle.two_sided import (  # noqa: E402
@@ -132,11 +132,68 @@ class TwoSided(unittest.TestCase):
         # equal cells, but piles fed by different sources: nothing cancels
         ring = ((2, 2, 0, 0), (0, 2, 2, 0), (0, 0, 2, 2), (2, 0, 0, 2))
         for tables in ([ring, const], [const, ring]):
-            self.assertEqual(cancellations((4,) * 4, tables), [(False, False)] * 3)
+            self.assertEqual(cancellations((4,) * 4, tables), [(inf, inf)] * 3)
         self.assertEqual(cancellations((4,) * 4, [swap, const, const]),
-                         [(False, True), (False, True), (False, False), (True, False)])
+                         [(inf, 2), (inf, 2), (inf, inf), (2, inf)])
         self.assertEqual(cancellations((4,) * 4, [const, swap, const]),
-                         [(False, False), (False, True), (True, False), (False, False)])
+                         [(inf, inf), (inf, 2), (2, inf), (inf, inf)])
+
+    def test_first_order_error_cancels_across_split_pairs(self):
+        """8 cards in 4 piles of 2 on a 2 x 2 grid, all decks: the first-order error is
+        gone after exactly as many ideal phases as claimed, on either side."""
+        sizes = (2,) * 4
+        tables = {"2": swap_table(sizes, 2), "b": cross_table(sizes, 2)}
+
+        def deal(law, table):       # piles as sets, so an ideal phase is implied
+            out = {}
+            for deck, w in law.items():
+                for choice in product(*map(permutations, deck)):
+                    new = [[] for _ in sizes]
+                    for cards, row in zip(choice, table):
+                        for card, j in zip(cards, [j for j, m in enumerate(row) if m]):
+                            new[j].append(card)
+                    key = tuple(tuple(sorted(q)) for q in new)
+                    out[key] = out.get(key, 0) + w / 16
+            return out
+
+        start = tuple((2 * i, 2 * i + 1) for i in range(4))
+        for word in ("2b2", "b2b", "2bb", "22"):
+            used = [tables[w] for w in word]
+            # after: pile 0 keeps its order with weight 1/2 and flips it with -1/2
+            law, depth = {}, cancellations(sizes, used)[0][1]
+            for sign, pile in ((0.5, (0, 1)), (-0.5, (1, 0))):
+                for flips in product((1, -1), repeat=3):
+                    deck = (pile, *(q[::f] for q, f in zip(start[1:], flips)))
+                    new = [[] for _ in sizes]
+                    for cards, row in zip(deck, used[0]):
+                        for card, j in zip(cards, [j for j, m in enumerate(row) if m]):
+                            new[j].append(card)
+                    key = tuple(tuple(sorted(q)) for q in new)
+                    law[key] = law.get(key, 0) + sign / 8
+            size = [half_norm(law)]
+            for table in used[1:]:
+                law = deal(law, table)
+                size.append(half_norm(law))
+            for k, x in enumerate(size, 1):
+                self.assertEqual(x < 1e-12, k >= depth, (word, k, size))
+            # before: the last deal leaves pile 0 as a card of one source on one of another
+            for k in range(1, len(word) + 1):
+                law = {start: 1.0}
+                for table in used[-k:-1]:
+                    law = deal(law, table)
+                out = {}
+                for deck, w in law.items():
+                    for choice in product(*map(permutations, deck)):
+                        new = [[] for _ in sizes]
+                        for cards, row in zip(choice, used[-1]):
+                            for card, j in zip(cards, [j for j, m in enumerate(row) if m]):
+                                new[j].append(card)
+                        rest = tuple(tuple(sorted(q)) for q in new[1:])
+                        for sign, pile in ((0.5, new[0]), (-0.5, new[0][::-1])):
+                            key = (tuple(pile), rest)
+                            out[key] = out.get(key, 0) + sign * w / 16
+                claimed = cancellations(sizes, used)[-1][0] <= k
+                self.assertEqual(half_norm(out) < 1e-12, claimed, (word, k))
 
     def test_bound_dominates_exact_tv(self):
         k, uni = self.deck, 1 / factorial(8)
@@ -227,7 +284,7 @@ class TwoSided(unittest.TestCase):
         chain = [F(1), F(2, 5), F(1, 7), F(1, 30), F(1, 200)]
         errs = [(F(1, 9 + j), F(1, 20 + j), F(1, 90 + 7 * j)) for j in range(5)]
         gamma = [F(1)] + [min(F(1), 2 * c) for c in chain]
-        for cancels in (False, True):
+        for need in (inf, 2, 3):
             total = chain[4]
             for mask in range(1, 32):
                 idx = [j for j in range(5) if mask >> j & 1]
@@ -237,11 +294,11 @@ class TwoSided(unittest.TestCase):
                 for g in gaps:
                     term *= gamma[g]
                 for pos, j in enumerate(idx):
-                    both = cancels and max(gaps[pos], gaps[pos + 1]) >= 2
+                    both = max(gaps[pos], gaps[pos + 1]) >= need
                     term *= errs[j][2 if both else gaps[pos] >= 1]
                 total += term
             self.assertEqual(two_sided_bound(
-                windows(chain), errs, [(cancels, cancels)] * 5), total)
+                windows(chain), errs, [(need, need)] * 5), total)
 
     def test_resting_pile_against_exact_law(self):
         """Riffle only the big pile; the small one swaps all its cards."""
@@ -277,7 +334,8 @@ class TwoSided(unittest.TestCase):
                 errs = [phase_errors((big, small), (r, 0), table) for r in rs]
                 self.assertLessEqual(
                     run(rs), two_sided_bound(
-                        windows(chain), errs, [(False, False)] * len(rs)))
+                        windows(chain), errs,
+                        cancellations((big, small), [table] * (len(rs) - 1))))
 
     def test_headline_plans(self):
         prof = load_profile(

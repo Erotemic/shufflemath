@@ -12,8 +12,8 @@ docs/planning/proof-strategies/2026-12-24-two-sided-residual.md):
   because N_j annihilates the uniform law;
 * cancellation: the part of N_j that is first order in 2^-r only sees slice
   junctions once an ideal phase precedes it, which leaves little of it.  With
-  equal slices it vanishes entirely as soon as two ideal phases lie on either
-  side and the outer of the two routes is a constant table;
+  equal slices it vanishes entirely after a few ideal phases on either side: two
+  if the outer of the two routes is a constant table, three across a split pair;
 * resting piles: a small one that swaps all its cards on every route with one big
   pile only ever holds a slice of a freshly riffled pile.  Its order is already
   uniform, so it is never riffled (0 passes);
@@ -29,7 +29,7 @@ from collections import Counter
 from decimal import ROUND_CEILING, Context, Decimal
 from fractions import Fraction as F
 from functools import lru_cache
-from itertools import islice, product
+from itertools import combinations, islice, product
 from math import factorial
 from typing import Optional, Sequence, Tuple
 
@@ -98,24 +98,52 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
     return big, min(big, rest + sqrt_up(left) / 2), rest
 
 
-def _equal_slices(table):
-    """Do piles fall into groups that share one source set and one cell size?"""
-    rows = set(map(tuple, table))
-    return (len({m for row in rows for m in row} - {0}) == 1
-            and all(sum(m > 0 for m in col) == 1 for col in zip(*rows)))
+def _kill_depth(tables):
+    """How many of these routes, with ideal phases in between, remove the first-order
+    error of the phase before them?  inf if it is not shown to vanish.
+
+    The first route must deal equal slices inside groups of piles.  What is left of the
+    error is then a sum of parts, one for each pair of places x, y in a group, and
+    exchanging x and y in all groups flips the sign of the part.  A route carries such an
+    exchange of its source piles to one of its target piles (equal columns), and it
+    removes the part if it does not see the exchange at all.
+    """
+    if not tables:
+        return math.inf
+    near, p = tables[0], len(tables[0])
+    groups = sorted({tuple(j for j, m in enumerate(row) if m) for row in near})
+    if (len({m for row in near for m in row} - {0}) != 1
+            or sum(map(len, groups)) != p or len(set(map(len, groups))) != 1):
+        return math.inf
+    worst = 1
+    for x, y in combinations(range(len(groups[0])), 2):
+        swap = list(range(p))
+        for g in groups:
+            swap[g[x]], swap[g[y]] = g[y], g[x]
+        for depth, table in enumerate(tables[1:], 2):
+            seen = [table[i] for i in swap]
+            if seen == list(table):
+                worst = max(worst, depth)
+                break
+            places = {}
+            for j, col in enumerate(zip(*seen)):
+                places.setdefault(col, []).append(j)
+            swap = [places[col].pop(0) if places.get(col) else None for col in zip(*table)]
+            if None in swap:
+                return math.inf
+        else:
+            return math.inf
+    return worst
 
 
 def cancellations(sizes, tables):
-    """Per phase: does its first-order error cancel (before, after) it, given two
-    ideal phases on that side?  The nearer route must deal equal slices within
-    groups of piles, and the farther one must treat all piles alike."""
-    R = len(tables)
+    """Per phase: how many ideal phases before it, and after it, make its first-order
+    error cancel?"""
     if len(set(sizes)) > 1:
-        return [(False, False)] * (R + 1)
-    near = [False, *map(_equal_slices, tables), False, False]     # route j = 1..R
-    far = [False, *(len({m for row in t for m in row}) == 1 for t in tables), False, False]
-    return [(j >= 2 and near[j] and far[j - 1], near[j + 1] and far[j + 2])
-            for j in range(R + 1)]
+        return [(math.inf, math.inf)] * (len(tables) + 1)
+    turned = [tuple(zip(*t)) for t in tables]
+    return [(_kill_depth(turned[:j][::-1]), _kill_depth(tables[j:]))
+            for j in range(len(tables) + 1)]
 
 
 def two_sided_bound(ideal, errors: Sequence[Tuple], cancels: Sequence[Tuple]):
@@ -124,8 +152,7 @@ def two_sided_bound(ideal, errors: Sequence[Tuple], cancels: Sequence[Tuple]):
     ``ideal(i, j)`` bounds the ideal protocol that uses only routes i..j.
     Sums the bounds of all 2^(R+1) - 1 error terms by a transfer recursion.
     ``state[i][b]`` is the weight of everything up to and including the gap
-    before phase i, where b = min(2, ideal phases in that gap).
-    Works for Fraction and float inputs alike.
+    of b ideal phases before phase i.  Works for Fraction and float inputs alike.
     """
     R = len(errors) - 1
 
@@ -133,20 +160,20 @@ def two_sided_bound(ideal, errors: Sequence[Tuple], cancels: Sequence[Tuple]):
         return min(1, 2 * ideal(i + 2, j - 1)) if j - i > 2 else 1
 
     def norm(i, before, after):
-        if (before >= 2 and cancels[i][0]) or (after >= 2 and cancels[i][1]):
+        if before >= cancels[i][0] or after >= cancels[i][1]:
             return errors[i][2]
         return errors[i][before >= 1]
 
     total, state = ideal(1, R), []
     for j in range(R + 1):
-        cur = [0] * 3
-        cur[min(2, j)] += gamma(-1, j)
+        cur = [0] * (j + 1)
+        cur[j] += gamma(-1, j)
         for i in range(j):
             gap = j - i - 1
-            cur[min(2, gap)] += 2 * gamma(i, j) * sum(
-                state[i][b] * norm(i, b, gap) for b in range(3))
+            cur[gap] += 2 * gamma(i, j) * sum(
+                w * norm(i, b, gap) for b, w in enumerate(state[i]) if w)
         state.append(cur)
-        total += gamma(j, R + 1) * sum(cur[b] * norm(j, b, R - j) for b in range(3))
+        total += gamma(j, R + 1) * sum(w * norm(j, b, R - j) for b, w in enumerate(cur) if w)
     return total
 
 

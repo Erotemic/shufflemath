@@ -71,6 +71,24 @@ treats x and y alike, so the two signs cancel. *Before:* the slices at a junctio
 come from two piles u, u+1 whose contents are exchangeable, so P(a then b) =
 P(b then a).
 
+**The general rule (`_kill_depth`), equal piles, any tables.** Let the route after the error deal equal
+slices inside groups of piles, and give the piles of each group places 1..w. The first-order part is a sum
+over pairs x < y of places of mu_xy (card a in place x, b in y, less the reverse). Let s exchange x and y in
+every group. In the error's group s flips the sign of mu_xy; the other groups are uniform slices, so
+there s changes nothing. Hence mu_xy s = -mu_xy. Ideal phases commute with s. For the next route T:
+
+- if T has the same rows after the exchange, s T = T on contents, so mu T = mu s T = -mu T = 0;
+- if the columns of T with rows exchanged are its columns in another order s', then s T = T s', so
+  (mu T) s' = -mu T, and the next route is asked the same question with s'.
+
+The number of routes until every pair is gone is the depth k; k ideal phases after the error then
+remove it. Before the error, read the routes backwards with transposed tables: a route whose
+columns agree makes the law invariant under the exchange, and the pair sign averages to 0. The two
+cases above are k = 2. A split pair gives k = 3: in `5e5` the cross step e carries the exchange of
+two places over to all groups and the next 5 does not see it. Checked by enumerating all decks of
+8 cards in 4 piles, both directions, with equality of the claimed and the true depth
+(`test_first_order_error_cancels_across_split_pairs`).
+
 What remains is N_j minus its first-order part, computed exactly in L2. The code uses the
 smaller of that and ||N_j||; in the second case nothing is subtracted.
 

@@ -24,9 +24,9 @@ repeat these numbers elsewhere.
 | N=200, 1/100 | 119 | 735 | 6.2x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 48, 40] | support knapsack + 11 cuts/stacks |
 | N=200, 1/1000 | 128 | 855 | 6.7x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[56, 60, 60, 48] | adjacency: 11 cuts, 1326 pass gaps |
 | N=500, 1/100 | 396 | 2757 | 7.0x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[111, 120, 125, 110] | support knapsack + 42 cuts/stacks |
-| N=500, 1/1000 | 400 | 3326 | 8.3x | BOUNDED | two-sided: piles=10x50, routes=FF2b, passes/phase=[130, 180, 150, 130, 131] | support knapsack + 43 cuts/stacks |
-| N=1000, 1/100 | 933 | 7687 | 8.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[280, 241, 280, 280, 280, 252, 240] | support knapsack + 105 cuts/stacks |
-| N=1000, 1/1000 | 937 | 8893 | 9.5x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[358, 300, 340, 340, 336, 300, 281] | support knapsack + 106 cuts/stacks |
+| N=500, 1/1000 | 400 | 3275 | 8.2x | BOUNDED | two-sided: piles=10x50, routes=5eFF, passes/phase=[130, 131, 144, 170, 130] | support knapsack + 43 cuts/stacks |
+| N=1000, 1/100 | 933 | 7405 | 7.9x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[241, 242, 260, 261, 275, 240, 240] | support knapsack + 105 cuts/stacks |
+| N=1000, 1/1000 | 937 | 8272 | 8.8x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[279, 300, 300, 300, 320, 268, 281] | support knapsack + 106 cuts/stacks |
 | N=503, 1/100 (size-dep., cap 47) | 609.54 | 5254.42 | 8.6x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[154, 152, 151, 133] | support knapsack + 46 cuts/stacks |
 | N=503, 1/1000 (size-dep., cap 47) | 612.78 | 6913.37 | 11.3x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 165, 176, 165, 132] | support knapsack + 47 cuts/stacks |
 <!-- /headline-table -->
@@ -130,6 +130,16 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, riffle errors also cancel across split deals.** The first-order error of a phase is
+  antisymmetric under exchanging two pile places. A route either does not see the exchange, and then
+  kills the error, or hands it on to the next route (`_kill_depth`, general rule in section 2 of
+  `proof-strategies/2026-12-24-two-sided-residual.md`). Across `5e5` it dies after three ideal phases, so
+  phases need fewer passes. N=1000: 7687 to 7405 s at 1/100 (7.9x), 8893 to 8272 s at 1/1000
+  (8.8x). N=500 at 1/1000: 3326 to 3275 s (8.2x). Others and L unchanged. Evidence: paper proof,
+  enumeration of all 8-card decks in both directions, full gate. Not in Lean, not independently
+  reviewed. Next: the cross step at N=1000 deals slices of 12 and 13, which blocks the rule for
+  the phases beside it; a bound for nearly equal slices would cover them.
 
 - **2026-12-24, sizes between the headline ones.** A sweep over other N found two holes. (1) Decks that fit in
   one hand were cut into piles from N=7 on, because the exact one-pile count was enumerated and stopped
