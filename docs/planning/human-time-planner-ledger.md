@@ -100,6 +100,11 @@ have had no independent review.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, from traces to distance in Lean.** `Modes.lean`: for a symmetric operator that
+  treats all cards alike, `Fair.modes_le` and `Fair.far_le` bound the distance from uniform after
+  n steps by the traces of its square on the statistics of J cards. No bound moved: the traces
+  of the 200-card route are not in Lean yet. Next: those traces.
+
 - **2026-12-24, dimension count in Lean.** `clean_span` (`Clean.lean`): a space of statistics
   closed under renaming cards is spanned by clean ones. `copies_dim` (`Copies.lean`): the copies
   of one clean statistic span about `J.choose k` dimensions, also with some cards fixed. This

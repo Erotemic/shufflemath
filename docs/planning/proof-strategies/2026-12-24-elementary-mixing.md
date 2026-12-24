@@ -83,9 +83,15 @@ This uses only the numbers T_J. In floating point it gives TV <= 2.3e-3 for 3 ro
 | 2 rank | `Clean.lean`, `rank_bound` | done |
 | clean members span | `Clean.lean`, `clean_span` | done |
 | 2 and 4, dimensions, with fixed cards | `Copies.lean`, `copies_dim` | done |
-| eigenspaces, sum over them, TV | | open |
+| eigenvalues of clean statistics of few and of many cards | `Modes.lean`, `Fair.eigen_low`, `Fair.eigen_high` | done |
+| sum over eigenspaces, distance after n steps | `Modes.lean`, `Fair.modes_le`, `Fair.far_le` | done |
+| squared norms on the basis of statistics of J cards bound the trace | `Modes.lean`, `sum_sq_eigen_le` | done |
 | T_J as a finite sum, and its value | | open |
 | `Mixes` for the 200-card route with a symmetric table | | open |
+
+What the open rows have to supply: that the ideal round minus the uniform one is `Fair` (it
+commutes with renaming, is symmetric for a symmetric table, and kills constants), and `TraceLe`
+for J cards, from `sum_sq_eigen_le` with the indicators of the places of J cards as basis.
 
 For N=500 and 1000 a better version of step 4 has to be found: at degree 450 of 500 it gives
 fewer dimensions than 1/pi = 10^52 needs.
