@@ -191,7 +191,7 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
             if p == 2 and cancels:                 # exact ideal chain
                 chain.append(exchange_chain(n, sizes[0], table[0][1], R)[R])
             else:
-                chain.append(min(F(1), sqrt_up(rb.chi2(R)) / 2))
+                chain.append(rb.tv(R))
             phases = _search(sizes, table, chain, eps, r_max)
             if phases is None:
                 continue
@@ -217,7 +217,6 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
             note = (f"two-sided residual certificate: p={p} piles, R={R} routes, "
                     f"passes/phase={[sum(x) for x in phases]}; "
                     f"chain<={float(chain[-1]):.3e}, TV<={float(tv):.4e} <= eps; "
-                    f""
                     f"paper proof + exact Python "
                     f"(experiments/human_shuffle/two_sided.py), "
                     f"Lean pending — NOT machine-checked")

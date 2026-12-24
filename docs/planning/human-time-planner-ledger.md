@@ -21,14 +21,14 @@ repeat these numbers elsewhere.
 | N=99, 1/1000 | 43 | 346 | 8.0x | two-sided: p=2 piles, R=3 routes, passes/phase=[26, 28, 27, 21] | adjacency: 1 cuts, 622 pass gaps |
 | N=100, 1/100 | 40 | 232 | 5.8x | two-sided: p=2 piles, R=2 routes, passes/phase=[23, 23, 22] | adjacency: 1 cuts, 546 pass gaps |
 | N=100, 1/1000 | 43 | 313 | 7.3x | two-sided: p=2 piles, R=3 routes, passes/phase=[20, 26, 25, 20] | adjacency: 1 cuts, 630 pass gaps |
-| N=200, 1/100 | 87 | 762 | 8.8x | two-sided: p=4 piles, R=3 routes, passes/phase=[48, 49, 48, 41] | support knapsack + 3 cuts/stacks |
-| N=200, 1/1000 | 102 | 915 | 9.0x | two-sided: p=4 piles, R=3 routes, passes/phase=[60, 64, 64, 49] | adjacency: 3 cuts, 1425 pass gaps |
-| N=500, 1/100 | 264 | 2814 | 10.7x | two-sided: p=10 piles, R=3 routes, passes/phase=[111, 121, 124, 110] | support knapsack + 9 cuts/stacks |
+| N=200, 1/100 | 87 | 759 | 8.7x | two-sided: p=4 piles, R=3 routes, passes/phase=[48, 48, 48, 41] | support knapsack + 3 cuts/stacks |
+| N=200, 1/1000 | 102 | 885 | 8.7x | two-sided: p=4 piles, R=3 routes, passes/phase=[59, 60, 60, 48] | adjacency: 3 cuts, 1425 pass gaps |
+| N=500, 1/100 | 264 | 2814 | 10.7x | two-sided: p=10 piles, R=3 routes, passes/phase=[111, 120, 125, 110] | support knapsack + 9 cuts/stacks |
 | N=500, 1/1000 | 285 | 3688 | 12.9x | two-sided: p=10 piles, R=4 routes, passes/phase=[110, 130, 139, 125, 100] | adjacency: 9 cuts, 4042 pass gaps |
-| N=1000, 1/100 | 589 | 18316 | 31.1x | two-sided: p=20 piles, R=6 routes, passes/phase=[340, 300, 320, 320, 320, 320, 320] | support knapsack + 19 cuts/stacks |
-| N=1000, 1/1000 | 607 | 22147 | 36.5x | two-sided: p=20 piles, R=7 routes, passes/phase=[301, 396, 380, 380, 380, 380, 380, 280] | adjacency: 19 cuts, 8651 pass gaps |
-| N=503, 1/100 (size-dep., cap 47) | 492.9 | 6491.12 | 13.2x | two-sided: p=11 piles, R=3 routes, passes/phase=[198, 165, 165, 173] | support knapsack + 10 cuts/stacks |
-| N=503, 1/1000 (size-dep., cap 47) | 535.9 | 8462.37 | 15.8x | two-sided: p=11 piles, R=4 routes, passes/phase=[174, 198, 198, 198, 143] | adjacency: 10 cuts, 4056 pass gaps |
+| N=1000, 1/100 | 589 | 15325 | 26.0x | two-sided: p=20 piles, R=5 routes, passes/phase=[340, 300, 304, 320, 319, 300] | support knapsack + 19 cuts/stacks |
+| N=1000, 1/1000 | 607 | 16534 | 27.2x | two-sided: p=20 piles, R=5 routes, passes/phase=[400, 366, 380, 380, 380, 380] | adjacency: 19 cuts, 8651 pass gaps |
+| N=503, 1/100 (size-dep., cap 47) | 492.9 | 5984.02 | 12.1x | two-sided: p=11 piles, R=3 routes, passes/phase=[164, 154, 154, 138] | support knapsack + 10 cuts/stacks |
+| N=503, 1/1000 (size-dep., cap 47) | 535.9 | 7865.97 | 14.7x | two-sided: p=11 piles, R=4 routes, passes/phase=[143, 176, 177, 176, 132] | adjacency: 10 cuts, 4056 pass gaps |
 <!-- /headline-table -->
 
 The profile is `reference_constant_time` unless the row says otherwise.
@@ -62,6 +62,12 @@ have had no independent review.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, sharper ideal chain.** No factor for the number of shapes, exact
+  degree 1, and a sharp least-dimension recursion
+  ([proof](proof-strategies/2026-12-24-sharper-chain.md)). N=1000 needs 5 routes, not
+  7: U 22147 to 16534 at 1/1000. N=503 and N=200 also improve.
+  Next: a different table in one route at N=500; subset traces for N=1000.
 
 - **2026-12-24, lower bound in Lean.** Every headline L is now a Lean theorem over
   all legal scripts, standard axioms only. Doubling one letter of a riffle word shows

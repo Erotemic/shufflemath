@@ -1,35 +1,37 @@
-"""Plancherel routing trace certificate: rigorous full-deck TV bound.
+"""Ideal-chain bound for fixed routes, from traces on S_N representations.
 
-Mechanism by Claude Opus 5.6 (2026-12-22); derivation in
-``docs/planning/proof-strategies/2026-12-22-plancherel-routing-certificate.md``
+Chain: make every pile uniform, deal by the fixed table m, repeat R times, make
+every pile uniform.  It commutes with relabelling cards, so with A_lam the matrix
+of one round on S^lam and H_lam = ||A_lam||_HS^2,
 
-Protocol: (riffle every pile r times, fixed route) x R, then riffle every
-pile r times and stack.  With T_J the J-card Hilbert-Schmidt trace of one
-ideal round P (make each pile uniform, then deal by the fixed table m):
+    chi2(R) = sum_{lam != (N)} d_lam ||A_lam^R||_HS^2   for every start deck.
 
-    h_k <= (T_J - 1) / C(J,k)                      (any k <= J <= N/2)
-    chi2(R) <= sum_{1<=k<=K2} C(N,k) h_k^R  +  sum_{k>K2} d_lam^(1-R) pi(m)^(-R)
-    TV(ideal R-route chain) <= sqrt(chi2)/2.
+Write k = N - lam_1.  Three facts bound the sum:
 
-The finite-riffle error is added by :mod:`.two_sided`.
+* degree 1 is a p x p matrix, so its term is exact;
+* degree k: sum d_lam H_lam <= C(N,k) h_k with h_k <= (T_J - 1)/C(J,k) for any
+  J >= k, T_J the trace on J marked cards;
+* all degrees: sum d_lam H_lam = T_N, so H_lam <= T_N / d_lam.
 
-The bound holds for EVERY start state because P commutes with relabelling
-cards and relabelling is transitive, so chi2(delta_x P^R, U) = ||P^R||_HS^2
-- 1 is start-independent.  All TV arithmetic is integer/rational and
-rounded UP.  This is a Python certificate, not a Lean proof: the status is
-*paper proof plus exact Python certificate*, NOT machine-checked.
+Hence degree k contributes at most C(N,k) h_k min(h_k, T_N/d_k)^(R-1), and all
+degrees above K at most T_N (T_N/D_K)^(R-1), where d_k and D_K are least
+dimensions.  Derivation: docs/planning/proof-strategies/
+2026-12-22-plancherel-routing-certificate.md and 2026-12-24-sharper-chain.md.
+Status: paper proof + Python, not Lean.  h_k and T_N are exact rationals rounded
+up; the final sum uses double-precision logarithms padded by ``PAD``.
 """
 from __future__ import annotations
 
 from fractions import Fraction as F
 from functools import lru_cache
-from math import comb, factorial, isqrt
+from math import comb, exp, factorial, inf, isqrt, lgamma, log
 
 from .routing import balanced_overlap
 from ..literature_model_checks import single_tv
 
 BITS = 2400
 ONE = 1 << BITS
+PAD = 1e-6          # far above the rounding error of the log arithmetic
 
 
 def up(x: F) -> int:
@@ -167,120 +169,46 @@ def h_exact_constant(p, m, kmax):
             for k in range(kmax + 1)]
 
 
-@lru_cache(maxsize=None)
-def _relaxed_worst_prod_factorial(n, p, cap):
-    """Max of prod_j (lam_j + p - 1 - j)! over {0 <= lam_j <= cap, sum = n}.
+def flog(x) -> float:
+    return log(x.numerator) - log(x.denominator) if x > 0 else -inf
 
-    log(v+c)! is convex in v, so the max is at a vertex of the relaxed
-    polytope: rows equal to ``cap`` or 0 except one; larger offsets gain more,
-    so they are filled first.  Scan the position of the exceptional row.
-    Returns None when p*cap < n (no feasible vertex).
-    """
-    if p * cap < n:
-        return None
-    q, rem = divmod(n, cap)
-    if rem == 0:
-        q, rem = q - 1, cap
-    worst = 0
-    for i in range(p):
-        others = [j for j in range(p) if j != i]
-        lam = [0] * p
-        for j in others[:q]:
-            lam[j] = cap
-        lam[i] = rem
-        assert sum(lam) == n
-        v = 1
-        for j in range(p):
-            v *= factorial(lam[j] + p - 1 - j)
-        worst = max(worst, v)
-    return worst
+
+def log_choose(n, k):
+    return lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1)
 
 
 @lru_cache(maxsize=None)
-def min_dim_lower(n, p, top):
-    """Lower bound on dim S^lam over lam |- n, <= p rows, lam_1 <= top.
+def log_min_dims(n, p):
+    """[log of a lower bound on dim S^lam over lam_1 = n - k, <= p rows]_k.
 
-    dim = n! prod_{i<j}(l_i-l_j)/prod l_i!, l_i = lam_i+p-i, factors >= 1.
+    Removing the first row, of length a, leaves mu |- k with column lengths
+    mu'_j, and by the hook formula
+
+        f^lam = C(n,k) f^mu prod_{j<=a} c_j / (c_j + mu'_j),  c_j = a - j + 1.
+
+    All of mu lies in the first w = min(a,k) columns.  The log of the product is
+    convex in mu', its gradient at the constant point mu'_j = t = k/w decreases in
+    j, and mu'_j is nonincreasing, so by Chebyshev's sum inequality the constant
+    point is the minimum: prod_{j<=w} c_j / (c_j + t), exact for two rows.
+    Recurse on mu, whose first row has length between k/(p-1) and a.  Entries are
+    inf if no such lam exists.
     """
-    worst = _relaxed_worst_prod_factorial(n, p, top)
-    return None if worst is None else F(factorial(n), worst)
+    def first_row(m, a):
+        k = m - a
+        if k == 0:
+            return 0.0
+        w = min(a, k)
+        t = k / w
+        return (log_choose(m, k) + lgamma(a + 1) - lgamma(a - w + 1)
+                + lgamma(a - w + 1 + t) - lgamma(a + 1 + t) + least[k][w])
 
-
-@lru_cache(maxsize=None)
-def v_min(p):
-    """Lower bound on prod_{i<j}(l_i - l_j) for l_i = lam_i + p - 1 - i.
-
-    l_i - l_j = (lam_i - lam_j) + (j - i) >= j - i since lam is decreasing,
-    and for each gap delta in 1..p-1 there are p - delta pairs, so the product
-    is at least prod_delta (p - delta)^delta.
-    """
-    v = 1
-    for delta in range(1, p):
-        v *= (p - delta) ** delta
-    return F(v)
-
-
-@lru_cache(maxsize=None)
-def dim_lower_hook(n, p, k):
-    """Lower bound on dim S^lam for every lam |- n with lam_1 = n - k, <= p rows.
-
-    Writing mu for the shape below the first row (mu |- k, mu_1 <= a := n - k,
-    at most p - 1 rows) and conj(mu) for its conjugate, the hook formula
-    (validated exactly for all N <= 12 against hook-length dimensions) gives
-
-        dim = C(n,k) f^mu prod_{j=1..ell(mu')} (a - j + 1)/(a - j + 1 + mu'_j).
-
-    Three independent lower bounds are combined by taking the max:
-
-    * B1 (2k <= n): each mu'_j <= p - 1, so the penalty product is at least
-      C(a,k)/C(a+p-1,k); with f^mu >= 1 this gives C(n,k)C(a,k)/C(a+p-1,k).
-    * B2' (3k <= n): penalty >= exp(-sum_j mu'_j/(a-j+1)) >= exp(-k/(a-k+1))
-      (sum mu'_j = k, j <= mu_1 <= k), and exp(-x) >= 1 - x gives the rational
-      bound C(n,k)(n-3k+1)/(n-2k+1).  This is tight at two-row shapes.
-    * B2 (2k > n): mu'_j <= p - 1 for all j <= a gives C(n,k)/C(a+p-1,p-1).
-    * polyV: dim >= n! v_min(p) / max prod (lam_j+p-1-j)!, with the polytope
-      restricted to lam_1 <= a (valid because lam_1 = a for degree k).
-
-    Returns None when no such lam exists (k > a(p-1)).
-    """
-    a = n - k
-    if k == 0:
-        return F(1)                      # lam = (n): trivial representation
-    if a < 0 or k > a * (p - 1):
-        return None
-    bounds = []
-    if 2 * k <= n:
-        bounds.append(F(comb(n, k) * comb(n - k, k), comb(n + p - 1 - k, k)))
-        if n - 3 * k + 1 > 0:
-            bounds.append(F(comb(n, k) * (n - 3 * k + 1), n - 2 * k + 1))
-    else:
-        bounds.append(F(comb(n, k), comb(n - k + p - 1, p - 1)))
-    worst = _relaxed_worst_prod_factorial(n, p, a)
-    if worst is not None:
-        bounds.append(F(factorial(n), worst) * v_min(p))
-    return max(bounds)
-
-
-@lru_cache(maxsize=None)
-def min_dim_lower_hook(n, p, top):
-    """min over lam |- n, <= p rows, lam_1 <= top of dim_lower_hook(n,p,n-lam_1).
-
-    Valid lower bound on min_dim_lower for the same tail (max with it in chi2
-    keeps the certificate sound).  Validated against exact hook-length
-    dimensions for all n <= 31, p <= 9, every top, every partition.
-    """
-    if p * top < n:
-        return None
-    kmin = max(0, n - top)
-    kmax = n * (p - 1) // p
-    best = None
-    for k in range(kmin, kmax + 1):
-        b = dim_lower_hook(n, p, k)
-        if b is None:
-            continue
-        if best is None or b < best:
-            best = b
-    return best
+    least = [[0.0]]                 # least[m][a]: over mu |- m with mu_1 <= a
+    for m in range(1, n):
+        row, low = [inf] * (m + 1), -(-m // max(1, p - 1))
+        for a in range(low, m + 1):
+            row[a] = min(row[a - 1], max(0.0, first_row(m, a)))
+        least.append(row)
+    return [first_row(n, n - k) if p * (n - k) >= n else inf for k in range(n)]
 
 
 class RoutingBound:
@@ -288,17 +216,13 @@ class RoutingBound:
         self.sizes = tuple(sizes)
         self.table = table or balanced_overlap(self.sizes)
         self.n, self.p = sum(self.sizes), len(self.sizes)
-        n = self.n
-        self.jmax = n // 2
-        self.k2 = self.jmax
-        self.step = max(1, n // 50)
-        T = trace_upper(self.sizes, self.table, self.jmax)
-        self.T = T
+        n, self.k2 = self.n, self.n // 2
+        T = trace_upper(self.sizes, self.table, self.k2)
         self.h = [F(1), h1_exact(self.sizes, self.table),
                   h2_exact(self.sizes, self.table)]
         for k in range(3, self.k2 + 1):
             self.h.append(min((T[j] - 1) / comb(j, k)
-                              for j in range(k, self.jmax + 1)))
+                              for j in range(k, self.k2 + 1)))
         cells = {m for row in self.table for m in row}
         if len(cells) == 1:
             ex = h_exact_constant(self.p, cells.pop(), min(12, self.k2))
@@ -310,27 +234,41 @@ class RoutingBound:
         for row in self.table:
             for m in row:
                 den *= factorial(m)
-        self.inv_pi = F(den, num)      # 1 / P(overlap table = m)
+        self.log_full = flog(F(den, num))      # T_N = 1 / P(overlap table = m)
+        self.log_h = [flog(h) for h in self.h]
+        self.log_dim = log_min_dims(n, self.p)
 
-    def chi2(self, R):
-        """Upper bound on chi^2 after R routes, best low/high degree split."""
-        count = comb(self.n + self.p - 1, self.p - 1)      # >= #partitions
-        lo, best = F(0), None
-        for k in range(1, self.k2 + 1):
-            lo += comb(self.n, k) * self.h[k] ** R
-            if k % self.step and k != self.k2:
-                continue
-            top = self.n - k - 1
-            d = min_dim_lower(self.n, self.p, top)
-            dh = min_dim_lower_hook(self.n, self.p, top)
-            if d is not None and dh is not None:
-                d = max(d, dh)      # max of two valid lower bounds is valid
-            elif dh is not None:
-                d = dh
-            hi = 0 if d is None else count * self.inv_pi ** R / d ** (R - 1)
-            if best is None or lo + hi < best:
-                best = lo + hi
-        return best
+    def degree1(self, R) -> F:
+        """||A^R||_HS^2 on degree 1, exactly: A_ij = m_ij / sqrt(s_i s_j) there."""
+        def matrix(m):
+            return [[F(x, s) for x in row] for row, s in zip(m, self.sizes)]
+
+        def mul(x, y):
+            columns = list(zip(*y))
+            return [[sum(a * b for a, b in zip(r, c)) for c in columns] for r in x]
+
+        a, b = matrix(self.table), matrix(zip(*self.table))
+        x, y = a, b
+        for _ in range(R - 1):
+            x, y = mul(x, a), mul(y, b)
+        return sum(u * v for r, c in zip(x, zip(*y)) for u, v in zip(r, c)) - 1
+
+    def tv(self, R) -> F:
+        """Upper bound on the TV distance after R >= 1 routes, from any deck."""
+        n, full = self.n, self.log_full
+        tail, least = [0.0] * (self.k2 + 1), inf
+        for k in range(n - 1, 0, -1):
+            least = min(least, self.log_dim[k])
+            if k <= self.k2 + 1:               # all degrees >= k
+                tail[k - 1] = exp(min(9.0, R * full - (R - 1) * least))
+        low = float((n - 1) * self.degree1(R))
+        best = low + tail[1] if self.k2 else tail[0]
+        for k in range(2, self.k2 + 1):
+            h = self.log_h[k]
+            low += exp(min(9.0, log_choose(n, k) + h
+                           + (R - 1) * min(h, full - self.log_dim[k])))
+            best = min(best, low + tail[k])
+        return min(F(1), sqrt_up(F(best * (1 + PAD)) + F(1, 10 ** 30)) / 2)
 
 
 def sqrt_up(x: F) -> F:

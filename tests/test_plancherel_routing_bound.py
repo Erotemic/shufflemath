@@ -113,37 +113,26 @@ class TestPlancherelRoutingBound(unittest.TestCase):
         for sizes, table in self.CASES[:3]:
             rb = prb.RoutingBound(sizes, table)
             for R, tv in enumerate(exact_chain_tv(sizes, table, 3), 1):
-                self.assertLessEqual(tv, prb.sqrt_up(rb.chi2(R)) / 2)
-
-    def test_dim_lower_bound(self):
-        def parts(n, mx, rows):
-            if n == 0:
-                yield ()
-            elif rows:
-                for a in range(min(n, mx), 0, -1):
-                    for rest in parts(n - a, a, rows - 1):
-                        yield (a,) + rest
-        n, p, top = 14, 4, 9
-        lo = prb.min_dim_lower(n, p, top)
-        for lam in parts(n, top, p):
-            conj = [sum(x > j for x in lam) for j in range(lam[0])]
-            hooks = 1
-            for i, x in enumerate(lam):
-                for j in range(x):
-                    hooks *= x - j + conj[j] - i - 1
-            self.assertGreaterEqual(F(factorial(n), hooks), lo)
+                self.assertLessEqual(tv, rb.tv(R))
 
     def test_n500_headline_chain(self):
         rb = prb.RoutingBound((50,) * 10)
         self.assertEqual(rb.h[1], 0)
         self.assertEqual(rb.h[2], F(9, 490) ** 2)
-        self.assertLess(prb.sqrt_up(rb.chi2(4)) / 2, F(1, 10000))
+        self.assertLess(rb.tv(4), F(1, 10000))
 
-    def test_dim_lower_hook_against_exact(self):
-        """min_dim_lower_hook is a valid lower bound on dim S^lam for every
-        lam |- n, <= p rows, lam_1 <= top (k = n - lam_1 >= 1), checked by
-        exhaustive hook-length enumeration; and it dominates the relaxed
-        polytope bound (chi2 takes the max, so both must be sound)."""
+    def test_degree1_is_exact(self):
+        """R = 1 is the one-card trace; R = 2 is checked on the card chain."""
+        for sizes, table in self.CASES:
+            rb, p = prb.RoutingBound(sizes, table), len(sizes)
+            self.assertEqual(rb.degree1(1), rb.h[1])
+            two = [[sum(F(table[i][j] * table[j][k], sizes[i] * sizes[j])
+                        for j in range(p)) for k in range(p)] for i in range(p)]
+            want = sum(two[i][k] ** 2 * F(sizes[i], sizes[k])
+                       for i in range(p) for k in range(p)) - 1
+            self.assertEqual(rb.degree1(2), want)
+
+    def test_min_dims_against_every_shape(self):
         def parts(n, mx, rows):
             if n == 0:
                 yield ()
@@ -152,44 +141,24 @@ class TestPlancherelRoutingBound(unittest.TestCase):
                     for rest in parts(n - a, a, rows - 1):
                         yield (a,) + rest
 
-        def exact_dim(n, lam):
-            v, k = factorial(n), len(lam)
-            for i, x in enumerate(lam):
-                for j in range(x):
-                    arm = x - j - 1
-                    leg = sum(1 for r in range(i + 1, k) if lam[r] > j)
-                    v //= arm + leg + 1
-            return v
+        for n in (2, 5, 9, 14, 20, 25):
+            for p in (2, 3, 4, 7, n):
+                bound, seen = prb.log_min_dims(n, p), set()
+                for lam in parts(n, n, p):
+                    hooks, conj = 1, [sum(x > j for x in lam) for j in range(n)]
+                    for i, x in enumerate(lam):
+                        for j in range(x):
+                            hooks *= x - j + conj[j] - i - 1
+                    k = n - lam[0]
+                    seen.add(k)
+                    self.assertLessEqual(
+                        bound[k], prb.flog(F(factorial(n), hooks)) + 1e-9, (p, lam))
+                self.assertEqual(seen, {k for k in range(n) if bound[k] < prb.inf})
 
-        for n in range(2, 22):
-            for p in range(2, 8):
-                for top in range(1, n):          # top <= n-1 keeps k >= 1
-                    lo = prb.min_dim_lower_hook(n, p, top)
-                    if lo is None:
-                        continue
-                    poly = prb.min_dim_lower(n, p, top)
-                    if poly is not None:
-                        self.assertGreaterEqual(lo, poly,
-                                                msg=f"n={n} p={p} top={top}")
-                    for lam in parts(n, top, p):
-                        self.assertGreaterEqual(exact_dim(n, lam), lo,
-                                                msg=f"n={n} p={p} top={top} "
-                                                    f"lam={lam}")
-
-    def test_dim_lower_hook_n1000_tail(self):
-        """At the N=1000 R=7 split (top = 709) the hook bound lifts the tail
-        dimension from the relaxed polytope's ~e^130 to ~e^598, which is what
-        closes the certificate; pin dominance and a conservative magnitude."""
-        n, p, top = 1000, 20, 709
-        lo = prb.min_dim_lower_hook(n, p, top)
-        poly = prb.min_dim_lower(n, p, top)
-        self.assertIsNotNone(lo)
-        self.assertGreaterEqual(lo, poly)
-        # e^598 ~ 2^863; require at least 2^855 (exact rational comparison)
-        self.assertGreater(lo, F(2) ** 855)
-        # and the R=6 split (top = 799) still clears the k=201 wall
-        lo6 = prb.min_dim_lower_hook(n, p, 799)
-        self.assertGreater(lo6, F(2) ** 700)
+    def test_n1000_five_routes(self):
+        rb = prb.RoutingBound((50,) * 20)
+        self.assertLess(rb.tv(5), F(1, 10000))
+        self.assertGreater(rb.log_dim[500], 295 * prb.log(10))
 
 
 if __name__ == "__main__":
