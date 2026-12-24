@@ -523,13 +523,8 @@ def plan_deterministic_routing(
         for table in tables:
             k = nonzero_cells(table)
             # Exact rational lower bound on the per-route physical cost:
-            # (k - p) cuts and stacks at minimum legal prices, a move at
-            # minimum chunk price for each cell off the diagonal.  Used only to prune the r-search.
-            min_move = min(profile.cost("move_chunk", s=c)
-                           for row in table for c in row if c > 0) \
-                if profile.has_cost("move_chunk") else Fraction(0)
-            moved = k - sum(1 for i in range(p) if table[i][i])
-            route_floor = (k - p) * (min_cut + min_stack) + moved * min_move
+            # (k - p) cuts and stacks at minimum legal prices.  Used only to prune the r-search.
+            route_floor = (k - p) * (min_cut + min_stack)
 
             for r in range(1, r_max + 1):
                 # Exact per-macro cost floor for cutoff pruning: a macro is
@@ -872,7 +867,7 @@ def deterministic99_certified_tv() -> Fraction:
 #: The certified family protocol (P1): four identical (19, 18) phases — the
 #: exact-telescope optimum over the certified (50, 49) split found by the P1
 #: dynamic program (148 riffles).  Same split, same size-25 block swaps, same
-#: 1/1000 certificate; cost ``76*c0 + 72*c1 + 3*cCut`` (476 s at the
+#: 1/1000 certificate; cost ``76*c0 + 72*c1 + 3*cCut`` (473 s at the
 #: reference profile), strictly below the 187-riffle protocol above.  The
 #: exact per-phase budget is the ``rifflePassTV`` row bound
 #: ``q3 + 4 * (rifflePassTV 50 19 + rifflePassTV 49 18) < 1/1000``
@@ -934,8 +929,8 @@ def plan_deterministic_exchange(
     """Interpreter-verified incumbent from the certified 99-card protocols.
 
     Presents the cheapest certified protocol the interpreter can price: the
-    148-riffle family protocol (476 s at the reference profile) when its
-    gating applies, else the 187-riffle protocol (593 s).  Returns
+    148-riffle family protocol (473 s at the reference profile) when its
+    gating applies, else the 187-riffle protocol (590 s).  Returns
     ``(cost, tv_upper, actions, notes)`` — the cost is exactly the
     interpreter's validated pricing — or ``None`` when no theorem applies:
     ``n != 99``, non-ideal model, ``eps < 1/1000`` (the plans only certify
@@ -978,7 +973,7 @@ def plan_deterministic_exchange(
         "inv#law_L and equal TV to uniform between conventions for every "
         "start deck (exact rational fixtures at n=8 in the tests); the Lean "
         "TV bound transfers verbatim.  Machine-checked bridge in Lean: A4.  "
-        "The 187-riffle protocol (deterministic99MinimalList, 593 s) remains "
+        "The 187-riffle protocol (deterministic99MinimalList, 590 s) remains "
         "the counting-bound certificate and a strict fallback.",
     )
     return ex.total_seconds, deterministic99_certified_tv(), actions, notes
@@ -1143,7 +1138,7 @@ def plan_two_pile_family(
                     # reference profile, but the formula stays general).
                     fcost = profile.cost("cut") + X * (
                         2 * profile.cost("cut") + 2 * profile.cost("stack")
-                        + 2 * profile.cost("move_chunk")) + (
+                        + profile.cost("move_chunk")) + (
                         (X + 1) * (r0 * profile.cost("riffle", s=m)
                                    + r1 * profile.cost("riffle", s=o)))
                     phases = ((r0, r1),) * (X + 1)

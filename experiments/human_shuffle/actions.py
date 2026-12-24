@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import lru_cache
 from typing import List, Optional, Sequence, Tuple
 
 from .profile import HumanProfile, ProfileError
@@ -108,17 +109,37 @@ def _check_capacity(profile: HumanProfile, piles: int, sizes: Sequence[int]) -> 
                     f"{profile.max_stack_cards}")
 
 
+@lru_cache(maxsize=None)
+def carries(table) -> Tuple[Tuple[int, ...], ...]:
+    """Ways to deal ``table``, each as the sizes of the chunks carried past another pile.
+
+    Either the chunk that keeps its pile stays put and all others are carried; or the
+    chunks lie in a row and the piles are collected one after the other, each at its
+    first chunk.  The row empties as they go, so the last pile finds its chunks side
+    by side: a full table takes (p-1)^2 carries, not p(p-1)."""
+    ways = [tuple(c for i, row in enumerate(table) for j, c in enumerate(row) if c and i != j)]
+    row = [(i, j) for i, r in enumerate(table) for j, c in enumerate(r) if c]
+    carried = []
+    for j in range(len(table[0])):
+        first, *rest = [x for x in row if x[1] == j]
+        for x in rest:
+            if row.index(x) > row.index(first) + 1:
+                carried.append(table[x[0]][j])
+            row.remove(x)
+    if [j for _, j in row] == list(range(len(row))):  # the piles end up in order
+        ways.append(tuple(carried))
+    return tuple(ways)
+
+
 def route_seconds(profile, sizes, table) -> Fraction:
-    """Handling price of a route: cut every pile into its nonzero chunks (at the
-    actual offsets), move each chunk that changes pile, and stack the chunks of
-    every destination in source order (at the actual sizes).  The chunk that
-    stays in its pile stays in its place, so it costs no move."""
+    """Handling price of a route: cut the nonzero chunks off every pile one by one,
+    stack the chunks of every destination in source order (at the actual sizes), and
+    carry chunks in the cheapest of the ways of `carries`."""
     cost = Fraction(0)
     for size, row in zip(sizes, table):
-        at = 0
         for c in [c for c in row if c][:-1]:
-            at += c
-            cost += profile.cost("cut", s=size, k=at)
+            cost += profile.cost("cut", s=size, k=c)
+            size -= c
     for column in zip(*table):
         chunks = [c for c in column if c]
         total = 0
@@ -126,11 +147,8 @@ def route_seconds(profile, sizes, table) -> Fraction:
             if total:
                 cost += profile.cost("stack", s=total, t=c)
             total += c
-    for i, row in enumerate(table):
-        for j, c in enumerate(row):
-            if c and i != j:
-                cost += profile.cost("move_chunk", s=c)
-    return cost
+    return cost + min(sum((profile.cost("move_chunk", s=c) for c in way), Fraction(0))
+                      for way in carries(tuple(map(tuple, table))))
 
 
 def apply_action(

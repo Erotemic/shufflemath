@@ -171,10 +171,10 @@ class TestInterpreter(unittest.TestCase):
         self.assertEqual(flat_deck(ex.final_layout), (0, 2, 1, 3))
         # Route costs (reference profile: cut=2, stack=2, move=1, sample=5):
         #   source cuts: 2 sources x 1 cut = 4; dest stacks: 2 x 1 = 4;
-        #   2 chunks that change pile x 1 move = 2; consultation = 5.  Route = 15.
+        #   1 chunk carried past another = 1; consultation = 5.  Route = 14.
         #   Plus cut 2, two pre-riffles 2x(2x3)=12, re-stack 2, final
         #   riffle 2x3=6.
-        self.assertEqual(ex.total_seconds, F(2) + F(12) + F(15) + F(2) + F(6))
+        self.assertEqual(ex.total_seconds, F(2) + F(12) + F(14) + F(2) + F(6))
         self.assertEqual(ex.model, "randomized_counts")
 
     def test_instruction_lines(self):
@@ -185,6 +185,40 @@ class TestInterpreter(unittest.TestCase):
         lines = ex.instruction_lines()
         self.assertIn("Total:", lines[-1])
         self.assertTrue(any("GSR" in ln for ln in lines))
+
+
+class TestRoutePrice(unittest.TestCase):
+    """A route costs what its cuts and stacks cost one by one."""
+
+    def test_full_tables_step_by_step(self):
+        from experiments.human_shuffle.actions import apply_action
+        for name in ("reference_constant_time", "size_dependent_example"):
+            prof = load_profile(os.path.join(REPO, "examples", "profiles", f"{name}.json"))
+            for table in (((3, 4), (4, 3)), ((40, 2), (2, 0)),
+                          ((5, 4, 4), (4, 5, 4), (4, 4, 5)),
+                          tuple(tuple(4 + (i == j) for j in range(6)) for i in range(6))):
+                n = sum(map(sum, table))
+                layout = initial_layout(n)
+                for row in table[:-1]:
+                    layout, _ = apply_action(prof, layout, Action("cut", (len(layout) - 1, sum(row))), n)
+                want, price = apply_action(prof, layout, Action("route_fixed", (table,)), n)
+                total, at = F(0), 0
+                for row in table:
+                    chunks = [c for c in row if c]
+                    for c in chunks[:-1]:
+                        layout, x = apply_action(prof, layout, Action("cut", (at, c)), n)
+                        total, at = total + x, at + 1
+                    at += 1
+                cells = [(i, j) for i, row in enumerate(table) for j, c in enumerate(row) if c]
+                for j in range(len(table)):
+                    first, *rest = [x for x in cells if x[1] == j]
+                    for y in rest:
+                        layout, x = apply_action(
+                            prof, layout, Action("stack", (cells.index(first), cells.index(y))), n)
+                        total += x
+                        cells.remove(y)
+                self.assertEqual(layout, want)
+                self.assertEqual(price, total)
 
 
 class TestTvAgainstReference(unittest.TestCase):

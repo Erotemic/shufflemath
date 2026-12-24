@@ -15,20 +15,20 @@ repeat these numbers elsewhere.
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 9 | 24 | 2.7x | BOUNDED | exact single-pile pass count: 8 passes, exact TV | adjacency: 0 cuts, 13 pass gaps |
 | N=6, 1/1000 | 9 | 33 | 3.7x | BOUNDED | exact single-pile pass count: 11 passes, exact TV | adjacency: 0 cuts, 13 pass gaps |
-| N=52, 1/100 | 22 | 121 | 5.5x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[12, 12, 11] | adjacency: 1 cuts, 248 pass gaps |
-| N=52, 1/1000 | 22 | 163 | 7.4x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[11, 13, 13, 10] | adjacency: 1 cuts, 275 pass gaps |
-| N=99, 1/100 | 45 | 252 | 5.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[28, 24, 24] | support knapsack + 3 cuts/stacks |
-| N=99, 1/1000 | 51 | 337 | 6.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[24, 28, 27, 22] | adjacency: 3 cuts, 598 pass gaps |
-| N=100, 1/100 | 45 | 228 | 5.1x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[23, 23, 22] | support knapsack + 3 cuts/stacks |
-| N=100, 1/1000 | 51 | 307 | 6.0x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 26, 25, 20] | adjacency: 3 cuts, 606 pass gaps |
-| N=200, 1/100 | 119 | 744 | 6.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 48, 40] | support knapsack + 11 cuts/stacks |
-| N=200, 1/1000 | 128 | 864 | 6.8x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[56, 60, 60, 48] | adjacency: 11 cuts, 1326 pass gaps |
-| N=500, 1/100 | 396 | 2784 | 7.0x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[111, 120, 125, 110] | support knapsack + 42 cuts/stacks |
-| N=500, 1/1000 | 400 | 3437 | 8.6x | BOUNDED | two-sided: piles=10x50, routes=2FFF, passes/phase=[106, 131, 150, 150, 130] | support knapsack + 43 cuts/stacks |
-| N=1000, 1/100 | 933 | 9532 | 10.2x | BOUNDED | two-sided: piles=20x50, routes=FFF, passes/phase=[340, 300, 312, 300] | support knapsack + 105 cuts/stacks |
-| N=1000, 1/1000 | 937 | 11761 | 12.6x | BOUNDED | two-sided: piles=20x50, routes=F4FF, passes/phase=[414, 380, 340, 381, 380] | support knapsack + 106 cuts/stacks |
-| N=503, 1/100 (size-dep., cap 47) | 609.54 | 5835.22 | 9.6x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[154, 152, 151, 133] | support knapsack + 46 cuts/stacks |
-| N=503, 1/1000 (size-dep., cap 47) | 612.78 | 7687.77 | 12.5x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 165, 176, 165, 132] | support knapsack + 47 cuts/stacks |
+| N=52, 1/100 | 22 | 119 | 5.4x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[12, 12, 11] | adjacency: 1 cuts, 248 pass gaps |
+| N=52, 1/1000 | 22 | 160 | 7.3x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[11, 13, 13, 10] | adjacency: 1 cuts, 275 pass gaps |
+| N=99, 1/100 | 45 | 250 | 5.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[28, 24, 24] | support knapsack + 3 cuts/stacks |
+| N=99, 1/1000 | 51 | 334 | 6.5x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[24, 28, 27, 22] | adjacency: 3 cuts, 598 pass gaps |
+| N=100, 1/100 | 45 | 226 | 5.0x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[23, 23, 22] | support knapsack + 3 cuts/stacks |
+| N=100, 1/1000 | 51 | 304 | 6.0x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 26, 25, 20] | adjacency: 3 cuts, 606 pass gaps |
+| N=200, 1/100 | 119 | 735 | 6.2x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 48, 40] | support knapsack + 11 cuts/stacks |
+| N=200, 1/1000 | 128 | 855 | 6.7x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[56, 60, 60, 48] | adjacency: 11 cuts, 1326 pass gaps |
+| N=500, 1/100 | 396 | 2757 | 7.0x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[111, 120, 125, 110] | support knapsack + 42 cuts/stacks |
+| N=500, 1/1000 | 400 | 3405 | 8.5x | BOUNDED | two-sided: piles=10x50, routes=2FFF, passes/phase=[106, 131, 150, 150, 130] | support knapsack + 43 cuts/stacks |
+| N=1000, 1/100 | 933 | 9475 | 10.2x | BOUNDED | two-sided: piles=20x50, routes=FFF, passes/phase=[340, 300, 312, 300] | support knapsack + 105 cuts/stacks |
+| N=1000, 1/1000 | 937 | 11689 | 12.5x | BOUNDED | two-sided: piles=20x50, routes=F4FF, passes/phase=[414, 380, 340, 381, 380] | support knapsack + 106 cuts/stacks |
+| N=503, 1/100 (size-dep., cap 47) | 609.54 | 5254.42 | 8.6x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[154, 152, 151, 133] | support knapsack + 46 cuts/stacks |
+| N=503, 1/1000 (size-dep., cap 47) | 612.78 | 6913.37 | 11.3x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 165, 176, 165, 132] | support knapsack + 47 cuts/stacks |
 <!-- /headline-table -->
 
 The profile is `reference_constant_time` unless the row says otherwise.
@@ -84,7 +84,7 @@ price-free lower bounds: passes and cuts that every legal script needs.
 | 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.2x at N=503, 2.0x at N=1000). Not done: N=6, and equality of the two sides |
+| 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.4x at N=503, 2.0x at N=1000). Not done: N=6, and equality of the two sides |
 | 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
@@ -122,9 +122,7 @@ price-free lower bounds: passes and cuts that every legal script needs.
    phases is used, since `far` is 1 before the last route.
    **And N=503** with cap 47 and size-dependent prices (`FiveHundredThree.lean`), with 4 and 5 routes
    against the planner's 3 and 4.
-4. **N=52 at 1/100.** The Lean plan takes 119 s at c = 1 and the table's 121 s. The table's U should
-   take the better of the two: let the planner offer the Lean plans with their own certificate.
-5. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
+4. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
    statements for all prices, and for all N and eps where possible. Prices are done for plans
    and for the support bound; N and eps still come one deck at a time.
 
@@ -132,14 +130,25 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, routes were overpriced twice; every headline U from N=52 on falls.** `route_seconds`
+  charged a move for each packet that changes pile. Dealing for one pile after the other empties the
+  row, so the last pile finds its packets side by side: (p-1)^2 carries for a full table, not
+  p(p-1) (`carries`). It also priced each cut of a pile as a cut of the whole pile, where the
+  packets come off one by one from what is left; that only matters for size-dependent prices.
+  N=503: 5835.22 to 5254.42 s at 1/100 and 7687.77 to 6913.37 s at 1/1000 (U/L 8.6x and 11.3x). N=500
+  at 1/1000: 3437 to 3405 s. N=1000: 11761 to 11689 s. N=52 at 1/100: 121 to 119 s, the Lean plan's time, so the old
+  item 4 is done. Same passes, L unchanged. Evidence: `TestRoutePrice` replays routes as single
+  cuts and stacks in the interpreter, full gate. Next: the Lean routes stack in another order and
+  still carry p(p-1) - 1 packets; the order above would bring M from 89 to 81 per route at N=500.
+
 - **2026-12-24, 503 cards in Lean, both directions; piles of any sizes, prices of any form.** Cap 47,
   size-dependent prices, carries included: the fastest legal script takes 609.2 to 7171.64 s at
-  1/100 and 612.5 to 9481.98 s at 1/1000. The planner's U (5835.22 and 7687.77 s, paper proof) is
+  1/100 and 612.5 to 9481.98 s at 1/1000. The planner's U (5835.22 and 7687.77 s at the time, paper proof) is
   lower, so the headline table does not move. `PilePlans.lean` replaces `EvenPiles.lean`: sizes, cap and
   table are parameters, and `Fits.plan` gives the total of any quantity that depends on pile sizes
   only. `Sizes.lean` checks a script under whole-number prices per action (`Action.Weights`); counting
   is the case where all prices are 1. 200, 500 and 1000 cards are instances. Evidence: full
-  gate. Next: item 4, then fewer routes or damping (items 1 and 3).
+  gate. Next: fewer routes or damping (items 1 and 3).
 
 - **2026-12-24, 1000 cards in Lean, both directions.** At the reference prices, and for every price c >= 0
   of a carry, the fastest legal script takes at least 933 s and at most 19416 + 2653 c at 1/100, and
