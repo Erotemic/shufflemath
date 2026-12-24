@@ -1,18 +1,19 @@
 """Two-sided residual certificate for routed riffle protocols (ideal model).
 
-Protocol: A_0 T A_1 T ... T A_R, where A_j riffles every pile (pile i r_ij
-times) and T is a fixed route.  Write A_j = e + N_j with e the ideal
-"uniform inside every pile" kernel, and expand over the set S of phases that
-contribute their error N_j.  Three facts bound every term (proofs in
+Protocol: A_0 T_1 A_1 T_2 ... T_R A_R, where A_j riffles every pile (pile i r_ij
+times) and T_j is a fixed route: F, the full table, or a cheap swap inside
+small groups of piles.  Write A_j = e + N_j with e the ideal "uniform inside every
+pile" kernel, and expand over the set of phases that contribute their error N_j.  Three facts bound every term (proofs in
 docs/planning/proof-strategies/2026-12-24-two-sided-residual.md):
 
 * contraction: g ideal phases next to an error shrink it by gamma_0 = 1,
-  gamma_g = min(1, 2 c_{g-1}).  This holds AFTER an error, and also BEFORE it,
+  gamma_g = min(1, 2 c), c the ideal bound for the g - 1 routes between the
+  ideal phases.  This holds AFTER an error, and also BEFORE it,
   because N_j annihilates the uniform law;
 * cancellation: the part of N_j that is first order in 2^-r only sees slice
-  junctions once an ideal phase precedes it, which leaves little of it.  For
-  equal piles and a constant table it vanishes entirely as soon as two ideal
-  phases lie on either side;
+  junctions once an ideal phase precedes it, which leaves little of it.  With
+  equal slices it vanishes entirely as soon as two ideal phases lie on either
+  side and the outer of the two routes is a constant table;
 * resting piles: with two piles, a small one that swaps all its cards on every
   route only ever holds a slice of a freshly riffled pile.  Its order is already
   uniform, so it is never riffled (0 passes);
@@ -32,9 +33,8 @@ from typing import Optional, Sequence, Tuple
 from ..literature_model_checks import chain as exchange_chain
 from ..literature_model_checks import likelihoods
 from .actions import Action, PlanError, interpret
-from .plancherel import RoutingBound, d, sqrt_up
-from .routing import (_final_stack_actions, _setup_cut_actions, balanced_overlap,
-                      balanced_sizes_p)
+from .plancherel import RoutingBound, d, full_table, sqrt_up
+from .routing import _final_stack_actions, _setup_cut_actions, balanced_sizes_p
 
 
 @lru_cache(maxsize=None)
@@ -70,7 +70,7 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
                  table: Tuple[Tuple[int, ...], ...]) -> Tuple[F, F, F]:
     """Half L1-norm bounds (D, H, Q) for the phase error N_j.
 
-    D: from any law.  H: when an ideal phase and a route precede it.
+    D: from any law.  H: when an ideal phase and a route by ``table`` precede it.
     Q: when its first-order part cancels (see :func:`two_sided_bound`).
     A pile with 0 passes rests.  Its cards may still lie in a fixed order when
     phase 1 starts, so its slice counts as slices of one card.
@@ -91,41 +91,53 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
             left += F(s, 2 * 2 ** r) ** 2 * junction_variance(slices)
     big = min(1 - keep, sqrt_up(prod - 1) / 2)
     rest = min(big, sqrt_up(prod - 1 - 2 * cross + square) / 2)
-    head = min(big, rest + sqrt_up(left) / 2)
-    return big, head, rest if constant_route(sizes, table) else head
+    return big, min(big, rest + sqrt_up(left) / 2), rest
 
 
-def constant_route(sizes, table) -> bool:
-    return len(set(sizes)) == 1 and len({m for row in table for m in row}) == 1
+def cancellations(sizes, tables):
+    """Per phase: does its first-order error cancel (before, after) it, given two
+    ideal phases on that side?  The nearer route needs equal slices, and the
+    farther one must treat all piles alike."""
+    def cells(j):                       # route j = 1..R
+        return {m for row in tables[j - 1] for m in row} if 0 < j <= R else {0, 1, 2}
+    R = len(tables)
+    if len(set(sizes)) > 1:
+        return [(False, False)] * (R + 1)
+    even = [len(cells(j) - {0}) == 1 for j in range(R + 3)]
+    const = [len(cells(j)) == 1 for j in range(R + 3)]
+    return [(j >= 2 and even[j] and const[j - 1], even[j + 1] and const[j + 2])
+            for j in range(R + 1)]
 
 
-def two_sided_bound(chain: Sequence, errors: Sequence[Tuple], cancels: bool):
-    """TV bound from ideal chain bounds c_0..c_R and per-phase (D_j, H_j, Q_j).
+def two_sided_bound(ideal, errors: Sequence[Tuple], cancels: Sequence[Tuple]):
+    """TV bound from ideal bounds, per-phase (D_j, H_j, Q_j) and cancellations.
 
+    ``ideal(i, j)`` bounds the ideal protocol that uses only routes i..j.
     Sums the bounds of all 2^(R+1) - 1 error terms by a transfer recursion.
     ``state[i][b]`` is the weight of everything up to and including the gap
     before phase i, where b = min(2, ideal phases in that gap).
     Works for Fraction and float inputs alike.
     """
     R = len(errors) - 1
-    one = chain[0]                                  # c_0 = 1
-    gamma = [one] + [min(one, 2 * chain[g - 1]) for g in range(1, R + 1)]
+
+    def gamma(i, j):                    # phases i+1..j-1 are ideal
+        return min(1, 2 * ideal(i + 2, j - 1)) if j - i > 2 else 1
 
     def norm(i, before, after):
-        if cancels and max(before, after) >= 2:
+        if (before >= 2 and cancels[i][0]) or (after >= 2 and cancels[i][1]):
             return errors[i][2]
         return errors[i][before >= 1]
 
-    total, state = chain[R], []
+    total, state = ideal(1, R), []
     for j in range(R + 1):
-        cur = [0 * one] * 3
-        cur[min(2, j)] += gamma[j]
+        cur = [0] * 3
+        cur[min(2, j)] += gamma(-1, j)
         for i in range(j):
             gap = j - i - 1
-            cur[min(2, gap)] += 2 * gamma[gap] * sum(
+            cur[min(2, gap)] += 2 * gamma(i, j) * sum(
                 state[i][b] * norm(i, b, gap) for b in range(3))
         state.append(cur)
-        total += gamma[R - j] * sum(cur[b] * norm(j, b, R - j) for b in range(3))
+        total += gamma(j, R + 1) * sum(cur[b] * norm(j, b, R - j) for b in range(3))
     return total
 
 
@@ -138,19 +150,23 @@ def _spread(sizes, total, active):
     return tuple(out)
 
 
-def _search(sizes, table, active, chain, eps, r_max, r_min=6):
+def _search(sizes, tables, active, ideal, eps, r_max, r_min=6):
     """Heuristic: few total passes with two_sided_bound <= eps, or None."""
-    R = len(chain) - 1
-    if chain[R] >= eps:
+    R = len(tables)
+    if ideal(1, R) >= eps:
         return None
-    cancels = constant_route(sizes, table)
-    c = [float(x) for x in chain]
+    cancels = cancellations(sizes, tables)
+    c = {(i, j): float(ideal(i, j)) for i in range(1, R + 1) for j in range(i, R + 1)}
     limit = float(eps) * (1 - 1e-9)
 
+    @lru_cache(maxsize=None)
+    def errors(j, total):
+        return tuple(map(float, phase_errors(
+            sizes, _spread(sizes, total, active), tables[max(0, j - 1)])))
+
     def tv(totals):
-        return two_sided_bound(c, [
-            tuple(map(float, phase_errors(sizes, _spread(sizes, t, active), table)))
-            for t in totals], cancels)
+        return two_sided_bound(lambda i, j: c[i, j],
+                               [errors(j, t) for j, t in enumerate(totals)], cancels)
 
     start = next((t for t in range(r_min * active, r_max * active + 1)
                   if tv([t] * (R + 1)) <= limit), None)
@@ -187,13 +203,21 @@ def _pile_counts(n, cap):
 
 
 def _layouts(n, cap):
-    """(sizes, table, number of riffled piles) of every protocol to try."""
+    """(sizes, F table, number of riffled piles) of every protocol to try."""
     for p in _pile_counts(n, cap):
         sizes = tuple(balanced_sizes_p(n, p))
-        yield sizes, tuple(map(tuple, balanced_overlap(sizes))), p
+        yield sizes, full_table(sizes), p
     small = n - cap
     if 0 < small <= cap - small:
         yield (cap, small), ((cap - small, small), (small, 0)), 1
+
+
+def _words(R, p):
+    """Words of R full routes, then those with one swap route among them."""
+    yield "F" * R
+    for g in range(2, min(5, p // 2) + 1):
+        for i in range(R + 1):
+            yield "F" * i + str(g) + "F" * (R - i)
 
 
 def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
@@ -202,44 +226,63 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
     best = None
     for sizes, table, active in _layouts(n, profile.max_riffle_cards):
         p = len(sizes)
-        cancels = constant_route(sizes, table)
         if p == 2:                                 # exact ideal chain
             small = sizes.index(min(sizes))
-            ideal = exchange_chain(n, sizes[small], table[0][1], R_max).__getitem__
+            chain = exchange_chain(n, sizes[small], table[0][1], R_max)
+            tables = {"F": table}
+
+            def ideal_tv(word):
+                return chain[len(word)]
         else:
-            ideal = RoutingBound(sizes, table).tv
-        chain = [F(1)]
-        for R in range(1, R_max + 1):
-            chain.append(ideal(R))
-            phases = _search(sizes, table, active, chain, eps, r_max)
-            if phases is None:
-                continue
-            tv = two_sided_bound(
-                chain, [phase_errors(sizes, ph, table) for ph in phases],
-                cancels)
-            if tv > eps:
-                continue
+            bound = RoutingBound(sizes, table)
+            ideal_tv, tables = lru_cache(maxsize=None)(bound.tv), bound.tables
+
+        def cost(word, phases):
             acts = list(_setup_cut_actions(sizes))
             for j, ph in enumerate(phases):
                 if j:
-                    acts.append(Action("route_fixed", (table,)))
+                    acts.append(Action("route_fixed", (tables[word[j - 1]],)))
                 acts += [Action("riffle", (i, r)) for i, r in enumerate(ph) if r]
             acts += _final_stack_actions(p)
-            try:
-                sec = interpret(profile, acts, n, model="ideal").total_seconds
-            except PlanError:
-                continue
-            if best is not None and sec >= best[0]:
-                if R > 1 and chain[-1] < eps / 1000:
-                    break
-                continue
-            note = (f"two-sided residual certificate: piles={_show(sizes)}, "
-                    f"R={R} routes, passes/phase={[sum(x) for x in phases]}; "
-                    f"chain<={float(chain[-1]):.3e}, TV<={float(tv):.4e} <= eps; "
-                    f"paper proof + exact Python "
-                    f"(experiments/human_shuffle/two_sided.py), "
-                    f"Lean pending — NOT machine-checked")
-            best = (sec, tv, tuple(acts), (note,))
+            return interpret(profile, acts, n, model="ideal").total_seconds, acts
+
+        # No phase does with fewer passes than this unless its neighbours damp it;
+        # used only to skip words whose handling is already too expensive.
+        fewest = next(r for r in range(1, r_max + 1) if phase_errors(
+            sizes, _spread(sizes, r * active, active), table)[2] <= eps)
+        light = _spread(sizes, fewest * active, active)
+
+        for R in range(1, R_max + 1):
+            for word in _words(R, p):
+                def ideal(i, j):
+                    return ideal_tv(word[i - 1:j])
+
+                used = [tables[w] for w in word]
+                try:
+                    if best and cost(word, [light] * (len(word) + 1))[0] >= best[0]:
+                        continue
+                    phases = _search(sizes, used, active, ideal, eps, r_max)
+                    if phases is None:
+                        continue
+                    sec, acts = cost(word, phases)
+                except PlanError:
+                    continue
+                if best is not None and sec >= best[0]:
+                    continue
+                errors = [phase_errors(sizes, ph, used[max(0, j - 1)])
+                          for j, ph in enumerate(phases)]
+                tv = two_sided_bound(ideal, errors, cancellations(sizes, used))
+                if tv > eps:
+                    continue
+                note = (f"two-sided residual certificate: piles={_show(sizes)}, "
+                        f"routes={word}, passes/phase={[sum(x) for x in phases]}; "
+                        f"chain<={float(ideal_tv(word)):.3e}, "
+                        f"TV<={float(tv):.4e} <= eps; paper proof + exact Python "
+                        f"(experiments/human_shuffle/two_sided.py), "
+                        f"Lean pending — NOT machine-checked")
+                best = (sec, tv, tuple(acts), (note,))
+            if best is not None and ideal_tv("F" * R) < eps / 1000:
+                break
     return best
 
 

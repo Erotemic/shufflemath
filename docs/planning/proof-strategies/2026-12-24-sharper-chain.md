@@ -6,6 +6,9 @@ independent review. It replaces the last step of the
 [trace certificate](2026-12-22-plancherel-routing-certificate.md); the trace bounds
 `h_k` and `T_N` are unchanged.
 
+Extended the same day by [swap routes](2026-12-24-swap-routes.md); the last two sections
+below describe the state before that.
+
 Notation: `A_lam` is one ideal round `e T e` on the irreducible `S^lam`,
 `H_lam = ||A_lam||_HS^2`, `d_lam = dim S^lam`, `k = N - lam_1`, and `mu` is `lam`
 without its first row. For every start deck

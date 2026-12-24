@@ -50,7 +50,8 @@ def splits(cards, row):
             yield (c,) + q
 
 
-def exact_chain_tv(sizes, table, steps):
+def exact_chain_tv(sizes, tables):
+    """Exact TV after each route, starting from a fixed deck."""
     p, n, at, start = len(sizes), sum(sizes), 0, []
     for s in sizes:
         start.append(tuple(range(at, at + s)))
@@ -59,7 +60,7 @@ def exact_chain_tv(sizes, table, steps):
     for s in sizes:
         states //= factorial(s)
     out = []
-    for _ in range(steps):
+    for table in tables:
         new = {}
         for deck, w in law.items():
             opts = [list(splits(q, table[i])) for i, q in enumerate(deck)]
@@ -92,40 +93,88 @@ class TestPlancherelRoutingBound(unittest.TestCase):
             self.assertEqual(prb.h1_exact(sizes, table), t[1] - 1)
             self.assertEqual(prb.h2_exact(sizes, table), t[2] - 2 * t[1] + 1)
 
-    def test_exact_h_constant_table(self):
-        for p, m, jm in ((2, 2, 4), (3, 1, 3), (3, 2, 3)):
-            sizes, table = (p * m,) * p, ((m,) * p,) * p
+    def test_exact_h(self):
+        for p, u, v, jm in ((2, 2, 2, 4), (3, 1, 1, 3), (3, 2, 2, 3), (2, 3, 1, 4),
+                            (2, 2, 3, 4), (4, 1, 2, 3)):
+            s, half = p * (u + v) // 2, (p + 1) // 2
+            sizes = (s,) * p
+            table = tuple(tuple(u if (i < half) == (j < half) else v
+                                for j in range(p)) for i in range(p))
+            self.assertEqual(sum(table[0]), s)
             t = [brute_trace(sizes, table, j) for j in range(jm + 1)]
             want = [sum((-1) ** (k - j) * comb(k, j) * t[j]
                         for j in range(k + 1)) for k in range(jm + 1)]
-            self.assertEqual(prb.h_exact_constant(p, m, jm), want)
+            self.assertEqual(prb.h_exact(p, u, v, jm), want)
+            self.assertEqual(sorted(prb.two_class_cells(table)), sorted((u, v)))
 
     def test_h_bound_dominates_exact_h(self):
         for sizes, table in self.CASES:
             rb = prb.RoutingBound(sizes, table)
             t = [brute_trace(sizes, table, j) for j in range(4)]
-            for k in range(1, min(3, rb.k2) + 1):
+            for k in range(1, 4):
                 h = sum((-1) ** (k - j) * comb(k, j) * t[j]
                         for j in range(k + 1))
-                self.assertGreaterEqual(rb.h[k], h)
+                self.assertGreaterEqual(rb.log_h[k], prb.flog(h) - 1e-9)
 
     def test_tv_bound_against_exact_chain(self):
         for sizes, table in self.CASES[:3]:
             rb = prb.RoutingBound(sizes, table)
-            for R, tv in enumerate(exact_chain_tv(sizes, table, 3), 1):
-                self.assertLessEqual(tv, rb.tv(R))
+            for R, tv in enumerate(exact_chain_tv(sizes, [table] * 3), 1):
+                self.assertLessEqual(tv, rb.tv("F" * R))
+
+    def test_words_with_swaps_against_exact_chain(self):
+        for sizes, words in (((2, 2, 2, 2), ("FF2F", "F2FF", "2F2F")),
+                             ((3, 2, 2, 2), ("2FF", "FF2"))):
+            rb = prb.RoutingBound(sizes)
+            for word in words:
+                exact = exact_chain_tv(sizes, [rb.tables[w] for w in word])
+                for R, tv in enumerate(exact, 1):
+                    self.assertLessEqual(tv, rb.tv(word[:R]), (sizes, word[:R]))
+
+    def test_class_traces_against_enumeration(self):
+        for p, u, v in ((4, 1, 0), (4, 1, 2), (3, 2, 2), (2, 2, 2)):
+            sizes = (p * (u + v) // 2,) * p
+            table = (((u,) * p,) * p if u == v else tuple(
+                tuple(u if (i < p // 2) == (j % 2 == 0) else v for j in range(p))
+                for i in range(p)))
+            for k in (1, 2, 3):
+                self.assertEqual(prb.class_traces(p, u, v, k, 1)[0],
+                                 brute_trace(sizes, table, k))
+            rb = prb.RoutingBound(sizes, table)
+            for R in (1, 2, 3):                 # several routes: the marked chains
+                self.assertEqual(rb.low_degrees("F" * R),
+                                 (rb.block_h(1, R), rb.block_h(2, R)))
+
+    def test_log_paths_bounds_multiplicities(self):
+        def fillings(lam, head):
+            if sum(lam) == head:
+                return 1
+            total = 0
+            for i, x in enumerate(lam):
+                below = lam[i + 1] if i + 1 < len(lam) else 0
+                if x > max(below, head if i == 0 else 0):
+                    total += fillings(lam[:i] + (x - 1,) + lam[i + 1:], head)
+            return total
+
+        for n in (4, 7, 9):
+            for lam in prb._partitions(n):
+                k = n - lam[0]
+                for J in range(k, n + 1):
+                    self.assertGreaterEqual(
+                        prb.log(fillings(lam, n - J)) + 1e-9,
+                        prb.log(fillings(lam[1:], 0)) + prb.log_paths(n, J, k))
 
     def test_n500_headline_chain(self):
         rb = prb.RoutingBound((50,) * 10)
         self.assertEqual(rb.h[1], 0)
         self.assertEqual(rb.h[2], F(9, 490) ** 2)
-        self.assertLess(rb.tv(4), F(1, 10000))
+        self.assertLess(rb.tv("FFFF"), F(1, 10000))
 
     def test_low_degrees_are_exact(self):
         """Against the labelled one- and two-card chains, by matrix powers."""
         for sizes, table in self.CASES:
             p, rb = len(sizes), prb.RoutingBound(sizes, table)
-            self.assertEqual(rb.low_degrees(1), (rb.h[1], rb.h[2]))
+            self.assertEqual(rb.low_degrees("F"), (rb.h[1], rb.h[2]))
             traces = []
             for j in (1, 2):
                 states, w, step = list(product(range(p), repeat=j)), {}, {}
@@ -146,7 +195,7 @@ class TestPlancherelRoutingBound(unittest.TestCase):
                 traces.append(sum(w[x] * power[x, y] ** 2 / w[y]
                                   for x in states for y in states if w[y]))
             t1, t2 = traces
-            self.assertEqual(rb.low_degrees(3), (t1 - 1, t2 - 2 * t1 + 1))
+            self.assertEqual(rb.low_degrees("FFF"), (t1 - 1, t2 - 2 * t1 + 1))
 
     def test_min_dims_against_every_shape(self):
         def parts(n, mx, rows):
@@ -173,7 +222,7 @@ class TestPlancherelRoutingBound(unittest.TestCase):
 
     def test_n1000_four_routes(self):
         rb = prb.RoutingBound((50,) * 20)
-        self.assertLess(rb.tv(4), F(1, 1000))
+        self.assertLess(rb.tv("FFFF"), F(1, 1000))
         self.assertGreater(rb.log_dim[500], 295 * prb.log(10))
 
 
