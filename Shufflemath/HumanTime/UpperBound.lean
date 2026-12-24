@@ -1,5 +1,6 @@
 module
 
+public import Shufflemath.HumanTime.Headline
 public import Shufflemath.HumanTime.RestingPile
 
 @[expose] public section

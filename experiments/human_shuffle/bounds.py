@@ -17,8 +17,8 @@ Contents
 * :func:`charged_cuts_time_lower_bound` — the charged-cuts adjacency bound:
   adjacency potential with every cut charged ``K`` bits and every card
   charged a riffle participation; subsumes the support knapsack plus the
-  mandatory ``ceil(n/cap)-1`` cuts (ideal model, exact rational; paper
-  proof + exact Python, Lean pending).
+  mandatory cuts of :func:`min_cuts` (ideal model, exact rational; Lean:
+  ``Shufflemath/HumanTime/Headline.lean``).
 * :func:`per_card_participation_lower` / :func:`profile_per_card_time_lower_bound`
   — the per-card support-growth bound (one card's position support grows
   ``<= cap-1`` per riffle action) and its profile-priced covering-knapsack
@@ -223,11 +223,26 @@ def _charged_bits_needed(n: int, eps: Fraction, K: int) -> int:
         (Fraction(2 ** K) / (1 + q * (2 ** K - 1))) ** (n - 1))
 
 
-def _charged_min_cuts(n: int, cap: int) -> int:
-    """Mandatory cut count: every card must be riffled and a riffle only
-    works on piles of at most ``cap`` cards, so the deck must be split into
-    at least ``ceil(n/cap)`` piles, i.e. at least this many cuts happen."""
-    return -(-n // cap) - 1
+def min_cuts(n: int, cap: int, eps: Fraction) -> int:
+    """Fewest cuts (equally, stacks) in any ideal-model plan with TV <= eps.
+
+    Mixing potential (docs/planning/proof-strategies/2026-12-24-mixing-cuts.md):
+    joining k separately riffled stretches in one riffle of s <= cap cards
+    raises the one-card position entropy by at most s log2 k <= cap (k-1)
+    bits, and each join costs a stack.  From n log2 cap (first riffles) to
+    n log2 n - (1+n eps) log2(1+n eps), with at least n/cap - 1 joins left in the
+    final deck (Lean: ``Script.Plays.mixing``):
+
+        cap * S >= n log2(n/cap) + n - cap - (1+n eps) log2(1+n eps).
+    """
+    least = -(-n // cap) - 1        # every card must be riffled
+    if least <= 0:
+        return 0
+    spread = 1 + n * eps
+    need = Fraction(n, cap) ** n / spread ** math.ceil(spread)
+    while need > Fraction(2) ** (cap * least + cap - n):
+        least += 1
+    return least
 
 
 def _charged_handling_price(profile: HumanProfile, n: int) -> Fraction:
@@ -261,7 +276,7 @@ def charged_cuts_time_lower_bound(
     and stack prices (nothing to charge).  The value is the better of
 
     * ``cover[need]/unit + c*kappa`` minimized over cut counts
-      ``c >= ceil(n/cap) - 1`` (adjacency + charged cuts), and
+      ``c >= c0 = min_cuts(n, cap, eps)`` (adjacency + charged cuts), and
     * ``profile_time_lower_bound + c0*kappa`` (support knapsack + mandatory
       cuts/stacks),
 
@@ -269,7 +284,7 @@ def charged_cuts_time_lower_bound(
     ranges over ``max(0, bits_needed(n, eps, K) - K*c)`` for
     ``1 <= K <= CHARGED_CUTS_K_MAX``.
 
-    Proof (paper proof + exact Python here; Lean formalization pending —
+    Proof (Lean: ``Shufflemath/HumanTime/LowerBound.lean`` and ``Mixing.lean``;
     ``docs/planning/proof-strategies/2026-12-23-charged-cuts-and-damped-
     residual.md`` section 1; independently checked 2026-12-23, including the
     route-fixed accounting extension noted below).  Let ``phi(g)`` be the
@@ -307,8 +322,8 @@ def charged_cuts_time_lower_bound(
     merging ``k`` source piles into ``p`` destination piles lowers ``H`` by
     at most ``(k-p) K`` (chunk-boundary gaps destroyed, each ``<= K``;
     junction gaps add), and the priced cut count is the same count the
-    planner's ``canonical_seconds`` charges.)  Every card must be riffled,
-    giving ``c >= c0 = ceil(n/cap) - 1``.
+    planner's ``canonical_seconds`` charges.)  :func:`min_cuts` gives
+    ``c >= c0`` by a separate potential.
 
     Assumption: cut and stack prices are monotone in the sizes/offset, as in
     all checked-in profiles — ``_charged_handling_price`` samples only the
@@ -323,7 +338,7 @@ def charged_cuts_time_lower_bound(
         # without both prices there is nothing to charge.  Sound (claims
         # nothing); the support knapsack still certifies such profiles.
         return Fraction(0), "charged bound needs cut and stack prices"
-    c0 = _charged_min_cuts(n, cap)
+    c0 = min_cuts(n, cap, eps)
     kappa = _charged_handling_price(profile, n)
     bits = {K: _charged_bits_needed(n, eps, K)
             for K in range(1, CHARGED_CUTS_K_MAX + 1)}

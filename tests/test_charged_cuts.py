@@ -109,8 +109,8 @@ class LowerBound(unittest.TestCase):
 
     def test_headline_values(self):
         prof = profile()
-        for n, eps, want in ((500, F(1, 1000), 285), (500, F(1, 100), 264),
-                             (200, F(1, 1000), 102)):
+        for n, eps, want in ((500, F(1, 1000), 400), (500, F(1, 100), 396),
+                             (200, F(1, 1000), 128)):
             self.assertEqual(LB.adjacency_lower_bound(prof, n, eps)[0], want)
 
 

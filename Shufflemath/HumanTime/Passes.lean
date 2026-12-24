@@ -133,7 +133,7 @@ theorem expect_passes (i : ι) (r : ℕ) (f : (ι → List ℕ) → ℝ) (S : ι
     have u : update S i (List.ofFn v) = S := by rw [← h, update_eq_self]
     classical
     rw [e, ex, Finset.sum_eq_single 1] <;>
-      simp +contextual [Script.expect, Dist.mass_pointMass, u, eq_comm]
+      simp +contextual [Script.expect, Dist.mass_pointMass, u]
   | succ r ih =>
     rw [List.replicate_succ', Script.expect_snoc, ih, powConv_succ', ex_conv]
     congr 1; funext σ

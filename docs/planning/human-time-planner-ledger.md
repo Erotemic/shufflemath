@@ -17,18 +17,18 @@ repeat these numbers elsewhere.
 | N=6, 1/1000 | 9 | 33 | 3.7x | BOUNDED | exact single-pile pass count: 11 passes, exact TV | adjacency: 0 cuts, 13 pass gaps |
 | N=52, 1/100 | 22 | 123 | 5.6x | BOUNDED | two-sided: piles=1x50+1x2, R=2 routes, passes/phase=[12, 12, 11] | adjacency: 1 cuts, 248 pass gaps |
 | N=52, 1/1000 | 22 | 166 | 7.5x | BOUNDED | two-sided: piles=1x50+1x2, R=3 routes, passes/phase=[11, 13, 13, 10] | adjacency: 1 cuts, 275 pass gaps |
-| N=99, 1/100 | 37 | 256 | 6.9x | BOUNDED | two-sided: piles=1x50+1x49, R=2 routes, passes/phase=[28, 24, 24] | support knapsack + 1 cuts/stacks |
-| N=99, 1/1000 | 43 | 343 | 8.0x | BOUNDED | two-sided: piles=1x50+1x49, R=3 routes, passes/phase=[24, 28, 27, 22] | adjacency: 1 cuts, 622 pass gaps |
-| N=100, 1/100 | 40 | 232 | 5.8x | BOUNDED | two-sided: piles=2x50, R=2 routes, passes/phase=[23, 23, 22] | adjacency: 1 cuts, 546 pass gaps |
-| N=100, 1/1000 | 43 | 313 | 7.3x | BOUNDED | two-sided: piles=2x50, R=3 routes, passes/phase=[20, 26, 25, 20] | adjacency: 1 cuts, 630 pass gaps |
-| N=200, 1/100 | 87 | 756 | 8.7x | BOUNDED | two-sided: piles=4x50, R=3 routes, passes/phase=[48, 48, 48, 40] | support knapsack + 3 cuts/stacks |
-| N=200, 1/1000 | 102 | 879 | 8.6x | BOUNDED | two-sided: piles=4x50, R=3 routes, passes/phase=[57, 60, 60, 48] | adjacency: 3 cuts, 1425 pass gaps |
-| N=500, 1/100 | 264 | 2814 | 10.7x | BOUNDED | two-sided: piles=10x50, R=3 routes, passes/phase=[111, 120, 125, 110] | support knapsack + 9 cuts/stacks |
-| N=500, 1/1000 | 285 | 3688 | 12.9x | BOUNDED | two-sided: piles=10x50, R=4 routes, passes/phase=[110, 130, 139, 125, 100] | adjacency: 9 cuts, 4042 pass gaps |
-| N=1000, 1/100 | 589 | 12391 | 21.0x | BOUNDED | two-sided: piles=20x50, R=4 routes, passes/phase=[340, 300, 300, 305, 300] | support knapsack + 19 cuts/stacks |
-| N=1000, 1/1000 | 607 | 13441 | 22.1x | BOUNDED | two-sided: piles=20x50, R=4 routes, passes/phase=[400, 375, 360, 380, 380] | adjacency: 19 cuts, 8651 pass gaps |
-| N=503, 1/100 (size-dep., cap 47) | 492.9 | 5872.72 | 11.9x | BOUNDED | two-sided: piles=8x46+3x45, R=3 routes, passes/phase=[154, 152, 151, 133] | support knapsack + 10 cuts/stacks |
-| N=503, 1/1000 (size-dep., cap 47) | 535.9 | 7737.77 | 14.4x | BOUNDED | two-sided: piles=8x46+3x45, R=4 routes, passes/phase=[143, 165, 176, 165, 132] | adjacency: 10 cuts, 4056 pass gaps |
+| N=99, 1/100 | 45 | 256 | 5.7x | BOUNDED | two-sided: piles=1x50+1x49, R=2 routes, passes/phase=[28, 24, 24] | support knapsack + 3 cuts/stacks |
+| N=99, 1/1000 | 51 | 343 | 6.7x | BOUNDED | two-sided: piles=1x50+1x49, R=3 routes, passes/phase=[24, 28, 27, 22] | adjacency: 3 cuts, 598 pass gaps |
+| N=100, 1/100 | 45 | 232 | 5.2x | BOUNDED | two-sided: piles=2x50, R=2 routes, passes/phase=[23, 23, 22] | support knapsack + 3 cuts/stacks |
+| N=100, 1/1000 | 51 | 313 | 6.1x | BOUNDED | two-sided: piles=2x50, R=3 routes, passes/phase=[20, 26, 25, 20] | adjacency: 3 cuts, 606 pass gaps |
+| N=200, 1/100 | 119 | 756 | 6.4x | BOUNDED | two-sided: piles=4x50, R=3 routes, passes/phase=[48, 48, 48, 40] | support knapsack + 11 cuts/stacks |
+| N=200, 1/1000 | 128 | 879 | 6.9x | BOUNDED | two-sided: piles=4x50, R=3 routes, passes/phase=[57, 60, 60, 48] | adjacency: 11 cuts, 1326 pass gaps |
+| N=500, 1/100 | 396 | 2814 | 7.1x | BOUNDED | two-sided: piles=10x50, R=3 routes, passes/phase=[111, 120, 125, 110] | support knapsack + 42 cuts/stacks |
+| N=500, 1/1000 | 400 | 3688 | 9.2x | BOUNDED | two-sided: piles=10x50, R=4 routes, passes/phase=[110, 130, 139, 125, 100] | support knapsack + 43 cuts/stacks |
+| N=1000, 1/100 | 933 | 12391 | 13.3x | BOUNDED | two-sided: piles=20x50, R=4 routes, passes/phase=[340, 300, 300, 305, 300] | support knapsack + 105 cuts/stacks |
+| N=1000, 1/1000 | 937 | 13441 | 14.3x | BOUNDED | two-sided: piles=20x50, R=4 routes, passes/phase=[400, 375, 360, 380, 380] | support knapsack + 106 cuts/stacks |
+| N=503, 1/100 (size-dep., cap 47) | 609.54 | 5872.72 | 9.6x | BOUNDED | two-sided: piles=8x46+3x45, R=3 routes, passes/phase=[154, 152, 151, 133] | support knapsack + 46 cuts/stacks |
+| N=503, 1/1000 (size-dep., cap 47) | 612.78 | 7737.77 | 12.6x | BOUNDED | two-sided: piles=8x46+3x45, R=4 routes, passes/phase=[143, 165, 176, 165, 132] | support knapsack + 47 cuts/stacks |
 <!-- /headline-table -->
 
 The profile is `reference_constant_time` unless the row says otherwise.
@@ -41,7 +41,7 @@ The profile is `reference_constant_time` unless the row says otherwise.
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | N=52 at 1/100: 22 <= optimum <= 141 | `fifty_two` in `Shufflemath/HumanTime/UpperBound.lean` | Lean | **yes, both directions, one model** |
 | U, N=99 fallback, 482 s | `deterministic99Family148_cost_and_tv` | | **yes** |
-| L, N >= 52 | charged cuts and support, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1 | Lean | **yes**, for every legal script: `Shufflemath/HumanTime/LowerBound.lean` (`time_ge_500`, ...) |
+| L, N >= 52 | charged cuts and support, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1; number of cuts, [2026-12-24](proof-strategies/2026-12-24-mixing-cuts.md) | Lean | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...) |
 
 The Lean theorems give the L column exactly, except the size-dependent rows: 534.9
 and 492 there against 535.9 and 492.9 from the exact knapsack. Their scripts are the
@@ -64,6 +64,12 @@ have had no independent review.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, mixing needs cuts.** Spreading the cards over N/M piles takes at least
+  (N/M) log2(N/M) + N/M - 1 cuts and as many stacks, up to a small TV term: 43 at N=500
+  instead of 9, and 106 at N=1000 instead of 19. L at 1/1000: N=500 285 to 400, N=1000 607
+  to 937, N=200 102 to 128. Evidence: `Script.Plays.mixing` in Lean, for every legal
+  script; every L with N >= 52 in the table is a theorem in `Headline.lean`; the potential
+  followed on 40 random scripts (`tests/test_mixing_cuts.py`). Next: U.
 - **2026-12-24, first machine-checked interval.** `fifty_two`: some legal script brings
   52 cards within 1/100 of uniform in 141 s, and no legal script does it in under 22 s.
   Same `Script` semantics on both sides, standard axioms only. The proof links coin
