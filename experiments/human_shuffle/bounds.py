@@ -234,10 +234,16 @@ def min_cuts(n: int, cap: int, eps: Fraction) -> int:
     final deck (Lean: ``Script.Plays.mixing``):
 
         cap * S >= n log2(n/cap) + n - cap - (1+n eps) log2(1+n eps).
+
+    For eps < 1/n, at least three if n > cap, since with two some card cannot reach some
+    place, and four if n >= 2 cap - 1 (paper proof, not Lean:
+    docs/planning/proof-strategies/2026-12-24-few-cuts.md).
     """
     least = -(-n // cap) - 1        # every card must be riffled
     if least <= 0:
         return 0
+    if eps < Fraction(1, n):
+        least = max(least, 4 if n >= 2 * cap - 1 and cap >= 10 else 3)
     spread = 1 + n * eps
     need = Fraction(n, cap) ** n / spread ** math.ceil(spread)
     while need > Fraction(2) ** (cap * least + cap - n):

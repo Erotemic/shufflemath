@@ -198,7 +198,7 @@ class TestPerCardSupport(unittest.TestCase):
             self.assertEqual(lb, want)
             self.assertNotIn("per-card", src)
         lb, src = _knapsack_lower(prof, 100, F(1, 1000))
-        self.assertEqual(lb, F(51))
+        self.assertEqual(lb, F(55))
         self.assertNotIn("per-card", src)
         prof503 = self._profile("size_dependent_example.json")
         lb, _ = _knapsack_lower(prof503, 503, F(1, 1000))
@@ -231,9 +231,9 @@ class TestChargedCutsBound(unittest.TestCase):
             (500, F(1, 1000), F(400)), (500, F(1, 100), F(396)),
             (1000, F(1, 1000), F(937)), (1000, F(1, 100), F(933)),
             (200, F(1, 1000), F(128)), (200, F(1, 100), F(119)),
-            (100, F(1, 1000), F(51)), (100, F(1, 100), F(45)),
-            (99, F(1, 1000), F(51)), (99, F(1, 100), F(45)),
-            (52, F(1, 1000), F(22)), (52, F(1, 100), F(22)),
+            (100, F(1, 1000), F(55)), (100, F(1, 100), F(45)),
+            (99, F(1, 1000), F(52)), (99, F(1, 100), F(49)),
+            (52, F(1, 1000), F(30)), (52, F(1, 100), F(27)),
         )
         for n, eps, want in table:
             sec, note = B.charged_cuts_time_lower_bound(prof, n, eps)

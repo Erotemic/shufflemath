@@ -69,7 +69,83 @@ def test_potential_budget(seed):
 def test_counts():
     small = F(1, 1000)
     assert [min_cuts(n, 50, small) for n in (40, 50, 52, 99, 100, 200, 500, 1000)] == \
-        [0, 0, 1, 3, 3, 11, 43, 106]
+        [0, 0, 3, 4, 4, 11, 43, 106]
     assert min_cuts(500, 50, F(1, 100)) == 42
+    assert min_cuts(100, 50, F(1, 100)) == 3        # the reachability argument needs eps < 1/n
     assert min_cuts(503, 47, small) == 47
     assert min_cuts(500, 50, F(1, 2)) <= min_cuts(500, 50, F(1, 10)) <= 42
+
+
+def least_tv(n, cap, cuts, riffles):
+    """Least TV of any plan with these cuts, at most ``riffles`` passes and no swap; the last
+    word on `min_cuts` for tiny decks.  Laws are searched up to renaming the cards."""
+    from itertools import permutations, product
+    decks = list(permutations(range(n)))
+    at = {d: i for i, d in enumerate(decks)}
+    move = lambda q: [at[tuple(d[i] for i in q)] for d in decks]
+    passes = {}
+    for s in range(2, cap + 1):
+        for lo in range(n - s + 1):
+            passes[lo, s] = []
+            for word in product((0, 1), repeat=s):
+                seen, q = [0, s - sum(word)], list(range(n))
+                for i, b in enumerate(word):
+                    q[lo + i] = lo + seen[b]
+                    seen[b] += 1
+                passes[lo, s].append(move(q))
+    names = [[at[tuple(p[c] for c in d)] for d in decks] for p in decks]
+    best, seen = 1.0, set()
+
+    def go(sizes, law, cuts, left):
+        nonlocal best
+        if len(sizes) == 1:
+            best = min(best, sum(abs(x - 1 / len(decks)) for x in law) / 2)
+        key = (sizes, cuts, left, min(tuple(law[i] for i in name) for name in names))
+        if key in seen:
+            return
+        seen.add(key)
+        lo = 0
+        for i, s in enumerate(sizes):
+            if left and 2 <= s <= cap:
+                new = [0.0] * len(decks)
+                for q in passes[lo, s]:
+                    for a, b in enumerate(q):
+                        new[b] += law[a] / 2 ** s
+                go(sizes, new, cuts, left - 1)
+            for k in range(1, s if cuts else 0):
+                go(sizes[:i] + (k, s - k) + sizes[i + 1:], law, cuts - 1, left)
+            for j, t in enumerate(sizes):       # pile j under pile i
+                if i != j:
+                    starts = [sum(sizes[:x]) for x in range(len(sizes) + 1)]
+                    spans = [list(range(starts[x], starts[x + 1])) for x in range(len(sizes))]
+                    spans[i] += spans[j]
+                    q = [c for x, span in enumerate(spans) if x != j for c in span]
+                    new = [0.0] * len(decks)
+                    for a, b in enumerate(move(q)):
+                        new[b] = law[a]
+                    go(tuple(y + t * (x == i) for x, y in enumerate(sizes) if x != j),
+                       new, cuts, left)
+            lo += s
+
+    go((n,), [1.0] + [0.0] * (len(decks) - 1), cuts, riffles)
+    return best
+
+
+def test_two_cuts_are_not_enough():
+    assert abs(least_tv(3, 2, 2, 6) - 1 / 3) < 1e-9
+    assert least_tv(3, 2, 3, 6) < 0.2
+    assert least_tv(4, 3, 2, 4) >= 1 / 4 - 1e-9
+
+
+def test_fixed_counts_are_far_from_uniform():
+    """Three cuts, n >= 2 cap - 1: a final pile of e places with exactly j cards of a block of b."""
+    from math import comb
+    for cap in (10, 11, 20, 47, 50):
+        for n in (2 * cap - 1, 2 * cap):
+            for e in range(n - cap, cap + 1):
+                for b in range(2, n - 1):
+                    top = max(comb(b, j) * comb(n - b, e - j) for j in range(max(0, e + b - n), min(b, e) + 1))
+                    assert 5 * top < 3 * comb(n, e)
+                # a block of at least n - cap cards leaves at most one of them there
+                b = n - cap
+                assert 10 * (comb(n - b, e) + b * comb(n - b, e - 1)) < comb(n, e)

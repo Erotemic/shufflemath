@@ -15,12 +15,12 @@ repeat these numbers elsewhere.
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
 | N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
-| N=52, 1/100 | 22 | 113 | 5.1x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 12, 10] | adjacency: 1 cuts, 248 pass gaps |
-| N=52, 1/1000 | 22 | 154 | 7.0x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[10, 13, 13, 9] | adjacency: 1 cuts, 275 pass gaps |
-| N=99, 1/100 | 45 | 226 | 5.0x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 24, 22] | support knapsack + 3 cuts/stacks |
-| N=99, 1/1000 | 51 | 301 | 5.9x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[16, 28, 28, 18] | adjacency: 3 cuts, 598 pass gaps |
+| N=52, 1/100 | 27 | 113 | 4.2x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 12, 10] | support knapsack + 3 cuts/stacks |
+| N=52, 1/1000 | 30 | 154 | 5.1x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[10, 13, 13, 9] | adjacency: 3 cuts, 254 pass gaps |
+| N=99, 1/100 | 49 | 226 | 4.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 24, 22] | support knapsack + 4 cuts/stacks |
+| N=99, 1/1000 | 52 | 301 | 5.8x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[16, 28, 28, 18] | adjacency: 4 cuts, 587 pass gaps |
 | N=100, 1/100 | 45 | 226 | 5.0x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[23, 23, 22] | support knapsack + 3 cuts/stacks |
-| N=100, 1/1000 | 51 | 295 | 5.8x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[18, 26, 26, 18] | adjacency: 3 cuts, 606 pass gaps |
+| N=100, 1/1000 | 55 | 295 | 5.4x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[18, 26, 26, 18] | adjacency: 4 cuts, 594 pass gaps |
 | N=200, 1/100 | 119 | 723 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 48, 48, 40] | support knapsack + 11 cuts/stacks |
 | N=200, 1/1000 | 128 | 828 | 6.5x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[52, 60, 59, 44] | adjacency: 11 cuts, 1326 pass gaps |
 | N=500, 1/100 | 396 | 2727 | 6.9x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 124, 122, 100] | support knapsack + 42 cuts/stacks |
@@ -44,7 +44,8 @@ The profile is `reference_constant_time` unless the row says otherwise.
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | charged cuts and support, [2026-12-23](proof-strategies/2026-12-23-charged-cuts-and-damped-residual.md) section 1; number of cuts, [2026-12-24](proof-strategies/2026-12-24-mixing-cuts.md) | Lean | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...) |
 
-The Lean theorems give the L column exactly, except the size-dependent rows: 612.5
+The Lean theorems give the L column exactly, except for the newest cut counts at N=52, 99 and 100 (paper proof,
+[2026-12-24](proof-strategies/2026-12-24-few-cuts.md); Lean has 22, 45 and 51 s) and the size-dependent rows: 612.5
 and 609.2 there against 612.78 and 609.54 from the exact knapsack. Their scripts are the
 planner's grammar (`Shufflemath/HumanTime/Script.lean`): riffles by coin words, cuts,
 stacks. The slots form a row, and a cut or stack that reaches past another pile carries a
@@ -130,6 +131,14 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, lower bounds for one to two hands rise by 2 to 36%.** With eps < 1/N, a deck larger than one hand needs
+  three cuts and one of two full hands needs four, else some card cannot reach some place or a block has a fixed
+  number of cards in a final pile (`proof-strategies/2026-12-24-few-cuts.md`). L goes from 22 to 27 and 30 s at N=52,
+  45 to 49 s and 51 to 52 s at N=99, 51 to 55 s at N=100 (1/1000). N=100 at 1/100 stays at 45 s, as eps = 1/N
+  there. Evidence: paper proof, exhaustive search on 3 to 7 cards (sharp: exactly 1/N with two cuts), full gate.
+  Not in Lean, where these rows keep the old L. Also learnt: ascents minus descents cannot prove the
+  one-hand conjecture, since one rotation cancels it. Next: exclude four cuts at two full hands.
 
 - **2026-12-24, N=5, 6 and 7 closed: gap 0.** `small_decks.c` searches every legal script below the incumbent. Renaming
   the cards changes neither TV nor any future, so laws are searched up to renaming; that cut N=5 at 1/100 from
