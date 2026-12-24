@@ -10,8 +10,8 @@ public import Shufflemath.FiniteDeck.RifflePassOptimality
 
 `expect_passes`: `r` passes over a pile of `s` cards rearrange it by the `r`-fold
 riffle law, whose distance `rifflePassTV s r` from uniform is known exactly.
-`passes_ge`: so for a statistic in `[0, 1]` they are as good as a uniform order of
-the pile, up to `rifflePassTV s r`.
+`abs_ex_sub_avg_le`: replacing a law by the uniform one changes an expectation by at most
+the distance times the width of the statistic.
 -/
 
 namespace Shufflemath.HumanTime
@@ -24,8 +24,8 @@ variable {ι : Type*} [DecidableEq ι] {s : ℕ}
 noncomputable def ex {α : Type*} [Fintype α] (p : Dist α) (g : α → ℝ) : ℝ :=
   ∑ x, (Dist.mass p x : ℝ) * g x
 
-/-- Expectation over a uniform order of `s` cards. -/
-noncomputable def avg (g : Perm (Fin s) → ℝ) : ℝ := (∑ σ, g σ) / s.factorial
+/-- Expectation under the uniform law. -/
+noncomputable def avg {α : Type*} [Fintype α] (g : α → ℝ) : ℝ := (∑ x, g x) / Fintype.card α
 
 lemma ex_map {α β : Type*} [Fintype α] [Fintype β] (p : Dist α) (F : α → β) (g : β → ℝ) :
     ex (p.map F) g = ex p fun x => g (F x) := by
@@ -154,12 +154,13 @@ lemma sum_mass {α : Type*} [Fintype α] (p : Dist α) : ∑ x, (Dist.mass p x :
   exact_mod_cast Dist.sum_mass p
 
 /-- Changing the law costs the width of the window times the distance. -/
-lemma ex_ge_avg (p : Dist (Perm (Fin s))) {g : Perm (Fin s) → ℝ} {w : ℝ} (hg : Within w g) :
+lemma ex_ge_avg {α : Type*} [Fintype α] [Nonempty α] (p : Dist α) {g : α → ℝ} {w : ℝ}
+    (hg : Within w g) :
     avg g - w * (Dist.tv p (GSR.uniformDist _) : ℚ) ≤ ex p g := by
   have hw := hg.nonneg
   obtain ⟨lo, hg⟩ := hg
-  set u := GSR.uniformDist (Perm (Fin s))
-  have hu : avg g = ex u g := by rw [ex_uniform, avg, Fintype.card_perm, Fintype.card_fin]
+  set u := GSR.uniformDist α
+  have hu : avg g = ex u g := (ex_uniform g).symm
   have tv : ((Dist.tv p u : ℚ) : ℝ) = 1 / 2 * ∑ σ, |(Dist.mass p σ : ℝ) - Dist.mass u σ| := by
     simp [Dist.tv, vectorTV]
   have key : ∑ σ, ((Dist.mass u σ : ℝ) - Dist.mass p σ) * (g σ - (lo + w / 2)) ≤
@@ -195,17 +196,18 @@ lemma Within.ex {α β : Type*} [Fintype β] {w : ℝ} {g : β → ℝ} (hg : Wi
   exact ⟨lo, fun x => ⟨(c _ _).ge.trans (ex_mono _ fun y => (hg y).1),
     (ex_mono _ fun y => (hg y).2).trans (c _ _).le⟩⟩
 
-/-- `r` passes are as good as a uniform order for what comes next (`F`), if that is worth
-at least `g - δ`, up to the width of `g` times the distance of `r` passes. -/
-theorem passes_ge (i : ι) (r : ℕ) {F : (ι → List ℕ) → ℝ} (S : ι → List ℕ) (v : Fin s → ℕ)
-    (h : S i = List.ofFn v) (hs : 0 < s) {g : Perm (Fin s) → ℝ} {w δ : ℝ} (hg : Within w g)
-    (below : ∀ σ, g σ - δ ≤ F (update S i (List.ofFn (v ∘ σ)))) :
-    avg g - (w * (rifflePassTV s r : ℚ) + δ) ≤
-      Script.expect (List.replicate r (.riffle i)) F S := by
-  rw [expect_passes i r F S v h, rifflePassTV_eq_tv s hs r]
-  have := ex_mono (powConv (singleRiffleLaw s) r) below
-  rw [ex_sub_const] at this
-  linarith [ex_ge_avg (powConv (singleRiffleLaw s) r) hg]
+/-- Changing the law costs the width of the window times the distance, either way. -/
+lemma abs_ex_sub_avg_le {α : Type*} [Fintype α] [Nonempty α] (p : Dist α) {g : α → ℝ} {w : ℝ}
+    (hg : Within w g) : |ex p g - avg g| ≤ w * (Dist.tv p (GSR.uniformDist _) : ℚ) := by
+  have neg : Within w fun x => -g x := by
+    obtain ⟨lo, h⟩ := hg
+    exact ⟨-lo - w, fun x => ⟨by linarith [(h x).2], by linarith [(h x).1]⟩⟩
+  have low := ex_ge_avg p hg
+  have high := ex_ge_avg p neg
+  have e1 : avg (fun x => -g x) = -avg g := by simp [avg, neg_div]
+  have e2 : ex p (fun x => -g x) = -ex p g := by simp [ex]
+  rw [e1, e2] at high
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 /-! ### Scripts, piece by piece -/
 

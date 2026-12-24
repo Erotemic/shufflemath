@@ -2,7 +2,9 @@
 
 **Author:** Claude Opus 5.6, 2026-12-24. **Status:** paper proof, exact Python
 (`experiments/human_shuffle/two_sided.py`), brute-force checks
-(`tests/test_two_sided_residual.py`). Not in Lean, not independently reviewed.
+(`tests/test_two_sided_residual.py`). Section 1 is in Lean for a plan split in two
+(`plan_near`, `Shufflemath/HumanTime/Damping.lean`); sections 2 and 3 are not. No
+independent review.
 Replaces the flat residual and the 2026-12-23 damped residual.
 
 ## Setting

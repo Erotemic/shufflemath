@@ -34,8 +34,8 @@ lemma avg_mul_right {s : ℕ} (p : Perm (Fin s)) (g : Perm (Fin s) → ℝ) :
   rw [avg, avg]; exact congrArg (· / _) (Equiv.sum_comp (Equiv.mulRight p) g)
 
 lemma avg_const {s : ℕ} (x : ℝ) : avg (fun _ : Perm (Fin s) => x) = x := by
-  have : (s.factorial : ℝ) ≠ 0 := by positivity
-  simp [avg, Fintype.card_perm, this]
+  have : (Fintype.card (Perm (Fin s)) : ℝ) ≠ 0 := by positivity
+  simp only [avg, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; field_simp
 
 variable (hs : ∑ i, caps N m i = N)
 
@@ -182,64 +182,68 @@ lemma do_rest (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (σ : Deck N) :
   · subst xc; simp [xa, xb, hab]
   · simp [xa, xb, xc]
 
-theorem resting_ge {f : (ι → List ℕ) → ℝ} (h0m : 0 < m) {g : Deck N → ℝ} (hg : Within 1 g)
-    {q : ℕ → ℚ} (hq : ∀ R, Within (width q (R + 1) : ℚ)
-      ((fun G => mix hs 0 (swapped hm hk G))^[R] (mix hs 0 g)))
-    (hf : ∀ τ, g τ = f (onePile a (deck τ)))
-    (r : ℕ) (rs : List ℕ) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (σ : Deck N) :
-    (fun G => mix hs 0 (swapped hm hk G))^[rs.length] (mix hs 0 g) σ -
-        (loss q ((r :: rs).map (rifflePassTV m)) : ℚ) ≤
-      (restingRounds (m - (N - m)) r rs a b c).expect f (halves hm a b σ) := by
+/-- The script is a plan in the sense of `plan_near`. -/
+theorem resting_eq {f : (ι → List ℕ) → ℝ} (r : ℕ) (rs : List ℕ) (hab : a ≠ b) (hac : a ≠ c)
+    (hbc : b ≠ c) (σ : Deck N) :
+    (restingRounds (m - (N - m)) r rs a b c).expect f (halves hm a b σ) =
+      plan (fixedCutDeck hm hk le_rfl) (passes hs 0)
+        (fun τ => f (onePile a (deck (fixedCutDeck hm hk le_rfl τ)))) (r :: rs) σ := by
   induction rs generalizing r b c σ with
   | nil =>
-    rw [restingRounds, Script.expect_append]
-    refine le_trans (le_of_eq ?_) (left_ge hab hm h0m hs r (δ := 0) hg (fun τ => ?_) σ)
-    · rw [ex_ideal]; simp [loss, width, mix]
-    · rw [sub_zero, hf]; exact (congrArg f (do_join hab hm τ)).ge
+    rw [restingRounds, Script.expect_append, left_eq hab hm hs, plan]
+    congr 1; funext τ
+    rw [plan, fixedCutDeck_involutive]
+    exact congrArg f (do_join hab hm τ)
   | cons r' rs ih =>
-    rw [restingRounds, Script.expect_append]
-    refine le_trans (le_of_eq ?_) (left_ge hab hm h0m hs r
-      ((hq rs.length).comp (fixedCutDeck hm hk le_rfl))
-      (δ := (loss q ((r' :: rs).map (rifflePassTV m)) : ℚ)) (fun τ => ?_) σ)
-    · rw [ex_ideal, List.length_cons, iterate_succ_apply', List.map_cons, loss]
-      simp [mix, swapped]
-    · refine (ih r' hac hab hbc.symm _).trans (le_of_eq ?_)
-      exact congrArg (Script.expect (restingRounds (m - (N - m)) r' rs a c b) f)
-        (do_rest hm hk hab hac hbc τ).symm
+    rw [restingRounds, Script.expect_append, left_eq hab hm hs, plan]
+    congr 1; funext τ
+    refine Eq.trans ?_ (ih r' hac hab hbc.symm _)
+    exact congrArg (Script.expect (restingRounds (m - (N - m)) r' rs a c b) f)
+      (do_rest hm hk hab hac hbc τ)
+
+lemma resting_near (hm : m < N) (h0m : 0 < m) (n : ℕ) (G : Deck N → ℝ) (w : ℝ)
+    (hG : Within w G) (σ : Deck N) :
+    |(idealStep (pileIdealKernel N 2 (caps N m) (twoPilePartition_sum N m hm.le) 0)
+      (fixedCutDeck hm.le hk le_rfl))^[n + 1] G σ - avg G| ≤ w * (far N m (N - m) n : ℚ) := by
+  cases n with
+  | zero => simpa [far] using one_step_near hG σ
+  | succ n =>
+    have step : idealStep (pileIdealKernel N 2 (caps N m) (twoPilePartition_sum N m hm.le) 0)
+        (fixedCutDeck hm.le hk le_rfl) =
+        fun G => mix (twoPilePartition_sum N m hm.le) 0 (swapped hm.le hk G) :=
+      funext fun G => funext fun σ => ex_ideal _ 0 σ _
+    have same := congrFun (resting_ideal (twoPilePartition_sum N m hm.le) hm.le hk n
+      (swapped hm.le hk G)) σ
+    rw [step, iterate_succ_apply, same]
+    have := ideal_near hm h0m (by omega) hk le_rfl (n + 1) G w hG σ
+    rwa [iterate_succ_apply] at this
 
 /-- Three slots: the riffled pile, the resting pile, and room for the next one. -/
 def resting (N m r : ℕ) (rs : List ℕ) : Script (Fin 3) :=
   .cut 0 1 m :: restingRounds (m - (N - m)) r rs 0 1 2
 
-theorem resting_tv_le {cap r r' : ℕ} {rs : List ℕ} (hm : m < N) (hk : N - m ≤ m)
-    (h : (resting N m r (r' :: rs)).Plays cap N 0 0) :
-    (resting N m r (r' :: rs)).tv N 0 0 ≤ ((exchangeChainTV N m (N - m) (rs.length + 1) +
-      loss (exchangeChainTV N m (N - m)) ((r :: r' :: rs).map (rifflePassTV m)) : ℚ) : ℝ) := by
+theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (l l' : List ℕ) (split : r :: rs = l ++ l')
+    (hm : m < N) (hk : N - m ≤ m) (h : (resting N m r rs).Plays cap N 0 0) :
+    (resting N m r rs).tv N 0 0 ≤
+      (planTV (far N m (N - m)) (l.map (rifflePassTV m)) (l'.map (rifflePassTV m)) : ℚ) := by
   refine h.tv_le fun E _ => ?_
   have h0m : 0 < m := by omega
-  have hq : ∀ R, Within (width (exchangeChainTV N m (N - m)) (R + 1) : ℚ)
-      ((fun G => mix (twoPilePartition_sum N m hm.le) 0 (swapped hm.le hk G))^[R]
-        (mix (twoPilePartition_sum N m hm.le) 0 fun σ => if E (deck σ) then (1 : ℝ) else 0)) := by
-    intro R
-    cases R with
-    | zero =>
-      have := (within_event (N := N) E).ex
-        (pileIdealKernel N 2 (caps N m) (twoPilePartition_sum N m hm.le) 0)
-      simp only [ex_ideal] at this
-      rw [show ((width (exchangeChainTV N m (N - m)) (0 + 1) : ℚ) : ℝ) = 1 by simp [width]]
-      exact this
-    | succ R =>
-      rw [resting_ideal]
-      exact ideal_within hm h0m (by omega) hk le_rfl (within_event E) (R + 1)
-  have real := resting_ge (twoPilePartition_sum N m hm.le) hm.le hk h0m (within_event E) hq
-    (f := fun S : Fin 3 → List ℕ => if E (S 0) then 1 else 0) (a := 0) (b := 1) (c := 2)
-    (fun τ => by simp only [onePile_same]) r (r' :: rs)
-    (by decide) (by decide) (by decide) 1
-  rw [List.length_cons, resting_ideal] at real
-  have ideal := event_ge hm h0m (by omega) hk le_rfl rs.length E
+  have hs := twoPilePartition_sum N m hm.le
+  have near := plan_near (P := pileIdealKernel N 2 (caps N m) hs 0)
+    (κ := fixedCutDeck hm.le hk le_rfl) (A := passes hs 0) (e := rifflePassTV m)
+    (h := fun τ : Deck N => if E (deck (fixedCutDeck hm.le hk le_rfl τ)) then (1 : ℝ) else 0)
+    (avg_passes hs 0) (avg_ideal hs 0) (passes_near hs 0 h0m) (resting_near hk hm h0m)
+    ((within_event E).comp (fixedCutDeck hm.le hk le_rfl)) l l' (n := rs.length)
+    (by simpa using (congrArg List.length split).symm) 1
+  rw [avg_cut hm.le hk le_rfl fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split]
+    at near
   change _ ≤ Script.expect _ _ (doCut 0 1 m (newDeck N 0))
-  rw [do_split (by decide) hm.le]
-  refine le_trans (le_trans (le_of_eq ?_) (sub_le_sub_right ideal _)) real
-  push_cast; ring
+  rw [do_split (by decide) hm.le, resting_eq hs hm.le hk r rs (by decide) (by decide)
+    (by decide)]
+  simp only [onePile_same]
+  have len : l.length + l'.length - 1 = rs.length := by
+    have := congrArg List.length split; simp at this; omega
+  rw [planTV, List.length_map, List.length_map, len]
+  linarith [(abs_le.mp near).1]
 
 end Shufflemath.HumanTime
