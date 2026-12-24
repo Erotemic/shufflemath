@@ -185,9 +185,9 @@ lemma resting_sliced (hm : m < N) (h2 : N - m = 2) (h3 : 2 < m) {v : ℚ} (hv : 
     push_cast at this
     rw [h2]; exact this
 
-/-- Three slots: the riffled pile, the resting pile, and room for the next one. -/
+/-- Three slots: the riffled pile, room for the next resting pile, and the resting pile. -/
 def resting (N m r : ℕ) (rs : List ℕ) : Script (Fin 3) :=
-  .cut 0 1 m :: restingRounds (m - (N - m)) r rs 0 1 2
+  .cut 0 2 m :: restingRounds (m - (N - m)) r rs 0 2 1
 
 theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (l l' : List ℕ) (split : r :: rs = l ++ l')
     (hm : m < N) (hk : N - m ≤ m) (h2 : N - m = 2) (h3 : 2 < m) {v : ℚ}
@@ -212,7 +212,7 @@ theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (l l' : List ℕ) (split : r
     (by simpa using (congrArg List.length split).symm) 1
   rw [avg_cut hm.le hk le_rfl fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split]
     at near
-  change _ ≤ Script.expect _ _ (doCut 0 1 m (newDeck N 0))
+  change _ ≤ Script.expect _ _ (doCut 0 2 m (newDeck N 0))
   rw [do_split (by decide) hm.le, resting_eq hs hm.le hk r rs (by decide) (by decide)
     (by decide)]
   simp only [onePile_same]

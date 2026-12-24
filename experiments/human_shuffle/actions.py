@@ -63,6 +63,7 @@ class Action:
       ``cut(pile, k)``       split pile ``pile`` after its first ``k`` cards.
       ``stack(i, j)``        concatenate pile ``i`` then pile ``j`` (indices
                              into the current layout; other piles keep order).
+                             Piles that are not neighbours also cost a move.
       ``move(src, dst)``     reposition pile ``src`` so it occupies index
                              ``dst`` of the layout list (insertion semantics).
       ``riffle(pile, r)``    ``r`` consecutive forward binary GSR passes on
@@ -137,7 +138,10 @@ def apply_action(
         at = min(i, j)
         new = new[:at] + (merged,) + new[at:]
         _check_capacity(profile, len(new), [len(x) for x in new])
-        return new, profile.cost("stack", s=len(a), t=len(b))
+        cost = profile.cost("stack", s=len(a), t=len(b))
+        if abs(i - j) > 1:  # pile j is carried past the piles in between
+            cost += profile.cost("move_chunk", s=len(b))
+        return new, cost
 
     if action.kind == "move":
         if len(action.args) != 2:

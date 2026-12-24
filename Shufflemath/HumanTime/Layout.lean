@@ -405,8 +405,8 @@ section Tables
 
 variable (p)
 
-/-- Slots `0, …, p - 1` hold the piles; slot `p + i (p - 1) + e` holds slice `e + 1` of pile `i`. -/
-def slice (i e : ℕ) : ℕ := if e = 0 then i else p + i * (p - 1) + (e - 1)
+/-- Pile `i` lies in slot `i p`, and the slots to its right are for its slices. -/
+def slice (i e : ℕ) : ℕ := i * p + e
 
 /-- Cut every pile `i` into slices of `T i i, T i (i + 1), …` cards (mod `p`), then stack the
 slices meant for pile `j` under the one that is there, in the order `j`, `j + 1`, … of the piles
@@ -415,7 +415,7 @@ def tableRoute (T : ℕ → ℕ → ℕ) : List (Action ℕ) :=
   ((List.range p).flatMap fun i => (List.range (p - 1)).map fun e =>
     .cut (slice p i e) (slice p i (e + 1)) (T i ((i + e) % p))) ++
   (List.range p).flatMap fun j => (List.range (p - 1)).map fun e =>
-    .stack j (slice p ((j + e + 1) % p) (p - 1 - e))
+    .stack (slice p j 0) (slice p ((j + e + 1) % p) (p - 1 - e))
 
 end Tables
 

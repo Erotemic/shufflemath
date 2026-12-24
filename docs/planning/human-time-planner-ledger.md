@@ -46,8 +46,26 @@ The profile is `reference_constant_time` unless the row says otherwise.
 The Lean theorems give the L column exactly, except the size-dependent rows: 612.5
 and 609.2 there against 612.78 and 609.54 from the exact knapsack. Their scripts are the
 planner's grammar (`Shufflemath/HumanTime/Script.lean`): riffles by coin words, cuts,
-stacks; a route is cuts and stacks, and moves are free. The paper proofs behind U
-have had no independent review.
+stacks. The slots form a row, and a cut or stack that reaches past another pile carries a
+packet, at a price c that is free to choose. The paper proofs behind U have had no
+independent review.
+
+Lean plans, by counts (`Reaches`, no prices in it). One script serves every constant price, so the
+time is 3 R + 4 C + c M at the reference prices, and `Between` states both directions for all c >= 0:
+
+| Deck, TV | L | passes R | cuts = stacks C | carries M | U at c = 0 | U at c = 1 |
+|---|---|---|---|---|---|---|
+| N=52, 1/100 | 22 | 35 | 3 | 2 | 117 | 119 |
+| N=52, 1/1000 | 22 | 52 | 4 | 3 | 172 | 175 |
+| N=99 and 100, 1/100 | 45 | 76 | 5 | 3 | 248 | 251 |
+| N=99 and 100, 1/1000 | 51 | 107 | 7 | 4 | 349 | 353 |
+| N=200, 1/100 | 119 | 220 | 39 | 33 | 816 | 849 |
+| N=200, 1/1000 | 128 | 302 | 51 | 44 | 1110 | 1154 |
+| N=500, 1/100 | 396 | 639 | 279 | 267 | 3033 | 3300 |
+| N=500, 1/1000 | 400 | 930 | 369 | 356 | 4026 | 4382 |
+
+L does not count carries, so it holds for every c. `needs_500` and its like are the
+price-free lower bounds: passes and cuts that every legal script needs.
 
 ## Definition of done
 
@@ -87,24 +105,33 @@ have had no independent review.
    plan at 1/100 on the same terms). What is left there: a distance bound for the ideal chain
    after 2 routes, which would damp the errors two routes from an end, and a sharper one after 3
    (2.3e-3 in Lean, 2.3e-4 in the paper certificate). Both need degrees 2 to 4 more exactly.
-   **N=500 has one too** (`FiveHundred.lean`: 3033 s at 1/100 and 4026 s at 1/1000, free moves).
+   **N=500 has one too** (`FiveHundred.lean`: 3033 s at 1/100 and 4026 s at 1/1000, plus carries).
    N=1000 needs one more step: `dim_ge` gives too few dimensions for statistics of about 700 to 900
    cards. Peeling off the largest free set first, inside J < N cards, repairs that in floating
    point (`dev/human_shuffle_planner/block_dimension_bound.py`: squared eigenvalues below 10^-37
    from degree 200 up), which would allow 7 routes. To do in Lean: that recursion, and a
    certificate for it that the kernel can check. For 6 routes, `eigen_one` sharpens degree 1, but
    the top degrees (930 to 950) need more as well.
-4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
-   planner's `stack` and the Lean `Script` join any two piles for free. L holds either
-   way. The planner's plans do not rely on it: they pay a move for every routed slice and
-   finally stack neighbours. The Lean plans do not count theirs: at 1 s a chunk
-   they add 3 s (N=52) or 4 s (N=99, 100) per route, 6 to 12 s in all. For N=200 they add 48 s with 3 routes (756 against
-   708 s for the planner's plan), and by the same count about 60 s with 4.
+4. **Planner, carries.** The planner charges a move for every packet of a route, also for the one
+   that stays in its pile. By its own grammar (`cut`, `move`, `stack`) that one is free, so U can drop
+   by one move per pile and route. The Lean plan for N=52 at 1/100 is already below the table:
+   119 s with c = 1, against 123.
+5. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
+   statements for all prices, and for all N and eps where possible. Prices are done for plans
+   and for the support bound; N and eps still come one deck at a time.
 
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, carrying a packet has a price, and it is a variable** (operator decision). In the
+  Lean model the slots form a row; a cut or stack past another pile costs `Profile.move`. Plans are
+  stated by counts (`Reaches cap n eps (R, C, S, M)`), and `Reaches.time` gives the time for all
+  constant prices at once. `Between n eps L U M` says: U + c M is enough and L is necessary, for
+  every c >= 0. `Script.Plays.needs` and `time_constant_ge` do the same for lower bounds. The Python
+  interpreter charges a move for stacking piles that are not neighbours; its exact solver never did
+  that for free. `FourPiles.lean` is now an instance of `EvenPiles.lean`. Evidence: full gate. L and
+  the table do not move. Next: item 4 above, then N=1000.
 - **2026-12-24, 500 cards in Lean, both directions.** The fastest legal script takes 396 to 3033 s at
   1/100 and 400 to 4026 s at 1/1000 (U/L 7.7x and 10.1x; reference prices, piles of at most 50, free
   moves). These are the first Lean plans above 200 cards. The table's own U (2814 and 3477 s, paper proof) is

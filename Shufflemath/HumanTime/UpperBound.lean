@@ -18,13 +18,45 @@ namespace Shufflemath.HumanTime
 
 open FiniteDeck
 
-/-- Some legal script gets within `ε` of uniform in `U` seconds and none in less than `L`,
-under the reference prices with piles of at most 50 cards. -/
-def Between (n : ℕ) (ε L U : ℚ) : Prop :=
+/-- **Price-free.**  Some legal script, riffling at most `cap` cards at once, brings `n` cards within
+`ε` of uniform by `k = (R, C, S, M)`: `R` passes, `C` cuts, `S` stacks and `M` carried packets. -/
+def Reaches (cap n : ℕ) (ε : ℚ) (k : ℕ × ℕ × ℕ × ℕ) : Prop :=
+  ∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays cap n 0 0 ∧ as.tv n 0 0 ≤ ε ∧
+    as.total Action.tally (newView n 0) = k
+
+lemma total_tally {ι : Type*} [DecidableEq ι] [Fintype ι] [LT ι] [DecidableLT ι] (as : Script ι)
+    (D : ι → List (Option ℕ)) : as.total Action.tally D = (as.total Action.passCount D,
+      as.total Action.cutCount D, as.total Action.stackCount D, as.total Action.carryCount D) := by
+  induction as generalizing D with
+  | nil => rfl
+  | cons a as ih => simp only [Script.total, ih]; rfl
+
+/-- One script for all constant prices. -/
+theorem Reaches.time {cap n : ℕ} {ε : ℚ} {R C S M : ℕ} (h : Reaches cap n ε (R, C, S, M)) :
+    ∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays cap n 0 0 ∧ as.tv n 0 0 ≤ ε ∧
+      ∀ ρ x y c, as.time (constant ρ x y c) n 0 = ρ * R + x * C + y * S + c * M := by
+  obtain ⟨p, as, h1, h2, h3⟩ := h
+  rw [total_tally] at h3
+  simp only [Prod.mk.injEq] at h3
+  exact ⟨p, as, h1, h2, fun ρ x y c => by
+    rw [Script.time, time_constant, h3.1, h3.2.1, h3.2.2.1, h3.2.2.2]⟩
+
+/-- Under the reference prices with piles of at most 50 cards, and whatever carrying a packet costs:
+one legal script gets within `ε` of uniform in `U` seconds and `M` carries, and none takes less than
+`L` seconds. -/
+def Between (n : ℕ) (ε L U : ℚ) (M : ℕ) : Prop :=
   (∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays 50 n 0 0 ∧ as.tv n 0 0 ≤ ε ∧
-    as.time reference n 0 = U) ∧
-  ∀ (ι : Type) [DecidableEq ι] [Fintype ι] (as : Script ι) (r r' : ι),
-    as.Plays 50 n r r' → as.tv n r r' ≤ ε → L ≤ as.time reference n r
+    ∀ c, as.time (reference c) n 0 = U + c * M) ∧
+  ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (as : Script ι) (r r' : ι) (c : ℚ), 0 ≤ c →
+    as.Plays 50 n r r' → as.tv n r r' ≤ ε → L ≤ as.time (reference c) n r
+
+lemma Reaches.between {n : ℕ} {ε L U : ℚ} {R C S M : ℕ} (h : Reaches 50 n ε (R, C, S, M))
+    (hU : (3 * R + 2 * C + 2 * S : ℚ) = U)
+    (low : ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (as : Script ι) (r r' : ι) (c : ℚ), 0 ≤ c →
+      as.Plays 50 n r r' → as.tv n r r' ≤ ε → L ≤ as.time (reference c) n r) :
+    Between n ε L U M := by
+  obtain ⟨p, as, h1, h2, h3⟩ := h.time
+  exact ⟨⟨p, as, h1, h2, fun c => by rw [h3, ← hU]⟩, low⟩
 
 /-- `x` bounds both errors of `r` passes over `s` cards. -/
 def Covers (s : ℕ) (v : ℚ) (x : ℚ × ℚ) (r : ℕ) : Prop := rifflePassTV s r ≤ x.1 ∧ slicedTV s v r ≤ x.2
@@ -192,16 +224,14 @@ lemma sliced_nonneg (s : ℕ) {v : ℚ} (hv : 0 ≤ v) (r : ℕ) : 0 ≤ slicedT
   unfold slicedTV; positivity
 
 lemma two_piles_reach {N n : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l l' : List (ℕ × ℕ))
-    {A B : ℕ → ℚ × ℚ} {as bs : List ℕ} {ε U : ℚ} (split : r :: rs = l ++ l')
-    (len : l.length + l'.length - 1 = n) (hN : 50 < N) (hk : 25 ≤ N - 50)
+    {A B : ℕ → ℚ × ℚ} {as bs : List ℕ} {ε : ℚ} {t : ℕ × ℕ × ℕ × ℕ}
+    (split : r :: rs = l ++ l') (len : l.length + l'.length - 1 = n) (hN : 50 < N) (hk : 25 ≤ N - 50)
     (ha : ∀ r ∈ as, Covers 50 (1 / 6) (A r) r) (hb : ∀ r ∈ bs, Covers (N - 50) (1 / 6) (B r) r)
     (v : Junction 25 (N - 50 - 25) (1 / 6)) (q : Above (far N 50 25) far99) (hn : far N 50 25 n ≤ far99 n)
     (h : (twoPiles 50 25 r rs).Plays 50 N 0 0)
     (mem : ∀ r ∈ l ++ l', r.1 ∈ as ∧ r.2 ∈ bs)
     (tv : planTV far99 (l.map fun r => (A r.1 + B r.2).1) (l'.map fun r => A r.1 + B r.2) ≤ ε)
-    (time : (twoPiles 50 25 r rs).time reference N 0 = U) :
-    ∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays 50 N 0 0 ∧ as.tv N 0 0 ≤ ε ∧
-      as.time reference N 0 = U := by
+    (time : (twoPiles 50 25 r rs).total Action.tally (newView N 0) = t) : Reaches 50 N ε t := by
   refine ⟨_, _, h, (twoPiles_tv_le l l' split hN (by norm_num) (by norm_num) (by norm_num) hk
     (by decide +kernel) v h).trans (Rat.cast_le.mpr ((planTV_mono q hn l l' len fun r hr => ?_).trans tv)), time⟩
   have a := ha _ (mem r hr).1
@@ -209,14 +239,12 @@ lemma two_piles_reach {N n : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l l
   exact ⟨⟨add_nonneg (pass_nonneg (by norm_num) _) (pass_nonneg (by omega) _), add_le_add a.1 b.1⟩,
     add_nonneg (sliced_nonneg _ (by norm_num) _) (sliced_nonneg _ (by norm_num) _), add_le_add a.2 b.2⟩
 
-lemma resting_reach {n r : ℕ} {rs : List ℕ} (l l' : List ℕ) {ε U : ℚ}
+lemma resting_reach {n r : ℕ} {rs : List ℕ} (l l' : List ℕ) {ε : ℚ} {t : ℕ × ℕ × ℕ × ℕ}
     (split : r :: rs = l ++ l') (len : l.length + l'.length - 1 = n)
     (hn : far 52 50 2 n ≤ far52 n) (h : (resting 52 50 r rs).Plays 50 52 0 0)
     (mem : ∀ r ∈ l ++ l', r ∈ [10, 12, 13, 14, 15])
     (tv : planTV far52 (l.map fun r => (resting50 r).1) (l'.map resting50) ≤ ε)
-    (time : (resting 52 50 r rs).time reference 52 0 = U) :
-    ∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays 50 52 0 0 ∧ as.tv 52 0 0 ≤ ε ∧
-      as.time reference 52 0 = U := by
+    (time : (resting 52 50 r rs).total Action.tally (newView 52 0) = t) : Reaches 50 52 ε t := by
   refine ⟨_, _, h, (resting_tv_le l l' split (by norm_num) (by norm_num) rfl
     (by norm_num) (v := 33 / 40) (by norm_num) (by norm_num) h).trans
     (Rat.cast_le.mpr ((planTV_mono far52_above hn l l' len fun r hr => ?_).trans tv)), time⟩
@@ -225,39 +253,51 @@ lemma resting_reach {n r : ℕ} {rs : List ℕ} (l l' : List ℕ) {ε U : ℚ}
 
 /-! ### The plans -/
 
-theorem fifty_two_hundredth : Between 52 (1 / 100) 22 117 :=
-  ⟨resting_reach (n := 2) [12] [13, 10] rfl rfl chain_52.2.1
-    ⟨by decide +kernel, by decide +kernel⟩ (by decide)
-    (by decide +kernel) (by decide +kernel), fun _ _ _ _ _ _ h hε => time_ge_52 h hε⟩
+theorem fifty_two_hundredth_reached : Reaches 50 52 (1 / 100) (35, 3, 3, 2) :=
+  resting_reach (n := 2) [12] [13, 10] rfl rfl chain_52.2.1 ⟨by decide +kernel, by decide +kernel⟩ (by decide)
+    (by decide +kernel) (by decide +kernel)
 
-theorem fifty_two_thousandth : Between 52 (1 / 1000) 22 172 :=
-  ⟨resting_reach (n := 3) [14] [15, 13, 10] rfl rfl chain_52.2.2
-    ⟨by decide +kernel, by decide +kernel⟩ (by decide)
-    (by decide +kernel) (by decide +kernel), fun _ _ _ _ _ _ h hε => 
-      time_ge_52 h (hε.trans (Rat.cast_le.mpr (by norm_num)))⟩
+theorem fifty_two_hundredth : Between 52 (1 / 100) 22 117 2 :=
+  fifty_two_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_52 hc h hε
 
-theorem ninety_nine_hundredth : Between 99 (1 / 100) 45 248 :=
-  ⟨two_piles_reach (n := 2) [] [(15, 15), (12, 11), (12, 11)] rfl rfl (by norm_num)
+theorem fifty_two_thousandth_reached : Reaches 50 52 (1 / 1000) (52, 4, 4, 3) :=
+  resting_reach (n := 3) [14] [15, 13, 10] rfl rfl chain_52.2.2 ⟨by decide +kernel, by decide +kernel⟩ (by decide)
+    (by decide +kernel) (by decide +kernel)
+
+theorem fifty_two_thousandth : Between 52 (1 / 1000) 22 172 3 :=
+  fifty_two_thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => 
+    time_ge_52 hc h (hε.trans (Rat.cast_le.mpr (by norm_num)))
+
+theorem ninety_nine_hundredth_reached : Reaches 50 99 (1 / 100) (76, 5, 5, 3) :=
+  two_piles_reach (n := 2) [] [(15, 15), (12, 11), (12, 11)] rfl rfl (by norm_num)
     (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.1
-    ⟨by decide +kernel, by decide +kernel⟩ (by decide)
-    (by decide +kernel) (by decide +kernel), fun _ _ _ _ _ _ h hε => time_ge_99' h hε⟩
+    ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem ninety_nine_thousandth : Between 99 (1 / 1000) 51 349 :=
-  ⟨two_piles_reach (n := 3) [(15, 15)] [(14, 14), (14, 14), (11, 10)] rfl rfl (by norm_num)
+theorem ninety_nine_hundredth : Between 99 (1 / 100) 45 248 3 :=
+  ninety_nine_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_99' hc h hε
+
+theorem ninety_nine_thousandth_reached : Reaches 50 99 (1 / 1000) (107, 7, 7, 4) :=
+  two_piles_reach (n := 3) [(15, 15)] [(14, 14), (14, 14), (11, 10)] rfl rfl (by norm_num)
     (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.2
-    ⟨by decide +kernel, by decide +kernel⟩ (by decide)
-    (by decide +kernel) (by decide +kernel), fun _ _ _ _ _ _ h hε => time_ge_99 h hε⟩
+    ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem hundred_hundredth : Between 100 (1 / 100) 45 248 :=
-  ⟨two_piles_reach (n := 2) [] [(15, 15), (11, 11), (12, 12)] rfl rfl (by norm_num)
+theorem ninety_nine_thousandth : Between 99 (1 / 1000) 51 349 4 :=
+  ninety_nine_thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_99 hc h hε
+
+theorem hundred_hundredth_reached : Reaches 50 100 (1 / 100) (76, 5, 5, 3) :=
+  two_piles_reach (n := 2) [] [(15, 15), (11, 11), (12, 12)] rfl rfl (by norm_num)
     (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.1
-    ⟨by decide +kernel, by decide +kernel⟩ (by decide)
-    (by decide +kernel) (by decide +kernel), fun _ _ _ _ _ _ h hε => time_ge_100' h hε⟩
+    ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem hundred_thousandth : Between 100 (1 / 1000) 51 349 :=
-  ⟨two_piles_reach (n := 3) [(15, 15)] [(14, 14), (14, 14), (10, 11)] rfl rfl (by norm_num)
+theorem hundred_hundredth : Between 100 (1 / 100) 45 248 3 :=
+  hundred_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_100' hc h hε
+
+theorem hundred_thousandth_reached : Reaches 50 100 (1 / 1000) (107, 7, 7, 4) :=
+  two_piles_reach (n := 3) [(15, 15)] [(14, 14), (14, 14), (10, 11)] rfl rfl (by norm_num)
     (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.2
-    ⟨by decide +kernel, by decide +kernel⟩ (by decide)
-    (by decide +kernel) (by decide +kernel), fun _ _ _ _ _ _ h hε => time_ge_100 h hε⟩
+    ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
+
+theorem hundred_thousandth : Between 100 (1 / 1000) 51 349 4 :=
+  hundred_thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_100 hc h hε
 
 end Shufflemath.HumanTime

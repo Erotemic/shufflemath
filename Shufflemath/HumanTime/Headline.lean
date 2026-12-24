@@ -16,7 +16,7 @@ set_option linter.unusedSectionVars false
 
 namespace Shufflemath.HumanTime
 
-variable {ι : Type*} [DecidableEq ι] [Fintype ι] {n cap : ℕ} {as : Script ι} {r r' : ι}
+variable {ι : Type*} [DecidableEq ι] [Fintype ι] [LT ι] [DecidableLT ι] {n cap : ℕ} {as : Script ι} {r r' : ι}
 
 section prices
 
@@ -25,19 +25,24 @@ include h
 
 /-! ### Prices -/
 
-/-- Three seconds a riffle pass, two a cut, two a stack; piles of at most 50. -/
-def reference : Profile := ⟨fun _ => 3, fun _ _ => 2, fun _ _ => 2⟩
+/-- `ρ` seconds a riffle pass, `x` a cut, `y` a stack, `c` a carried packet, whatever the sizes. -/
+def constant (ρ x y c : ℚ) : Profile := ⟨fun _ => ρ, fun _ _ => x, fun _ _ => y, fun _ => c⟩
+
+/-- Three seconds a riffle pass, two a cut, two a stack; the price of carrying is free to choose. -/
+abbrev reference (c : ℚ) : Profile := constant 3 2 2 c
 
 omit h in
-lemma time_reference (as : Script ι) (D : ι → List (Option ℕ)) :
-    as.total (Action.price reference) D = 3 * (as.total Action.passCount D : ℕ) +
-      2 * (as.total Action.cutCount D : ℕ) + 2 * (as.total Action.stackCount D : ℕ) := by
+/-- Constant prices see a script only through four counts. -/
+lemma time_constant (ρ x y c : ℚ) (as : Script ι) (D : ι → List (Option ℕ)) :
+    as.total (Action.price (constant ρ x y c)) D = ρ * (as.total Action.passCount D : ℕ) +
+      x * (as.total Action.cutCount D : ℕ) + y * (as.total Action.stackCount D : ℕ) +
+      c * (as.total Action.carryCount D : ℕ) := by
   induction as generalizing D with
   | nil => simp [Script.total]
   | cons a as ih =>
     simp only [Script.total, ih]
-    cases a <;> simp only [Action.price, reference, Action.passCount, Action.cutCount,
-      Action.stackCount] <;> push_cast <;> ring
+    cases a <;> simp only [Action.price, constant, Action.passCount, Action.cutCount,
+      Action.stackCount, Action.carryCount] <;> (try split_ifs) <;> push_cast <;> ring
 
 omit h in
 lemma gaps_le (as : Script ι) (D : ι → List (Option ℕ)) (h : as.Legal cap D) :
@@ -101,33 +106,43 @@ omit h in
 /-- **Reference profile, piles of at most 50.**  At least `c₀` cuts, and one charge `K`
 with its bit count `b`, give a time bound by a check over the number of cuts. -/
 theorem Script.Plays.time_ge (h : as.Plays 50 n r r') {ε : ℚ} (hε : as.tv n r r' ≤ ε)
-    (hn : 0 < n) {c₀ : ℕ} (hc : c₀ < as.total Action.stackCount (newView n r)) (K b t : ℕ)
+    (hn : 0 < n) {c₀ : ℕ} (hc : c₀ < as.total Action.stackCount (newView n r)) {c : ℚ} (c0 : 0 ≤ c) (K b t : ℕ)
     (hb : (1 + (2 ^ K - 1) * (1 / n + ε)) ^ (n - 1) * 2 ^ b < (2 : ℚ) ^ (K * (n - 1)))
     (ht : ∀ p c : ℕ, c₀ < c → b < 49 * p + K * c → t ≤ 3 * p + 4 * c) :
-    (t : ℚ) ≤ as.time reference n r := by
+    (t : ℚ) ≤ as.time (reference c) n r := by
   have bits := h.count_ge hn hε K b hb
   have gaps := gaps_le as (newView n r) h.legal
   rw [← h.stacks_eq hn] at bits
   have := ht (as.total Action.passCount (newView n r)) _ hc (by omega)
-  rw [Script.time, time_reference, ← h.stacks_eq hn]
+  rw [Script.time, time_constant, ← h.stacks_eq hn]
+  have m0 : 0 ≤ c * (as.total Action.carryCount (newView n r) : ℕ) := by positivity
   have : (t : ℚ) ≤ 3 * (as.total Action.passCount (newView n r) : ℕ) +
     4 * (as.total Action.stackCount (newView n r) : ℕ) := by exact_mod_cast this
   linarith
 
 omit h in
-/-- The same with the support bound: `b` passes are too few to reach enough decks. -/
-theorem Script.Plays.time_ge_support (h : as.Plays 50 n r r') {ε : ℚ} (hε : as.tv n r r' ≤ ε)
+/-- **Price-free.**  `b` passes are too few to reach enough decks, so every script needs more, and
+it needs more than `c₀` cuts. -/
+theorem Script.Plays.needs (h : as.Plays cap n r r') {ε : ℚ} (hε : as.tv n r r' ≤ ε)
     (hn : 0 < n) {c₀ : ℕ} (hc : c₀ < as.total Action.stackCount (newView n r)) (b : ℕ)
-    (hb : (2 : ℚ) ^ (50 * b) < (1 - ε) * n.factorial) :
-    (3 * (b + 1) + 4 * (c₀ + 1) : ℚ) ≤ as.time reference n r := by
-  have coins := h.coins_gt hε (50 * b) hb
+    (hb : (2 : ℚ) ^ (cap * b) < (1 - ε) * n.factorial) :
+    b + 1 ≤ as.total Action.passCount (newView n r) ∧
+      c₀ + 1 ≤ as.total Action.cutCount (newView n r) := by
+  have coins := h.coins_gt hε (cap * b) hb
   have := coins_le as (newView n r) h.legal
-  have p0 : ((b + 1 : ℕ) : ℚ) ≤ as.total Action.passCount (newView n r) := by
-    exact_mod_cast (by omega : b + 1 ≤ as.total Action.passCount (newView n r))
-  have c1 : ((c₀ + 1 : ℕ) : ℚ) ≤ as.total Action.stackCount (newView n r) := by exact_mod_cast hc
-  rw [Script.time, time_reference, ← h.stacks_eq hn]
-  push_cast at p0 c1
-  linarith
+  exact ⟨lt_of_mul_lt_mul_left (coins.trans_le this) (Nat.zero_le _), h.stacks_eq hn ▸ hc⟩
+
+omit h in
+/-- What counts mean for the time, whatever the constant prices. -/
+theorem Script.Plays.time_constant_ge (h : as.Plays cap n r r') (hn : 0 < n) {R C : ℕ}
+    (hR : R ≤ as.total Action.passCount (newView n r))
+    (hC : C ≤ as.total Action.cutCount (newView n r)) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hx : 0 ≤ x)
+    (hy : 0 ≤ y) (hc : 0 ≤ c) : ρ * R + (x + y) * C ≤ as.time (constant ρ x y c) n r := by
+  have hR : (R : ℚ) ≤ (as.total Action.passCount (newView n r) : ℕ) := by exact_mod_cast hR
+  have hC : (C : ℚ) ≤ (as.total Action.cutCount (newView n r) : ℕ) := by exact_mod_cast hC
+  have m0 : 0 ≤ c * (as.total Action.carryCount (newView n r) : ℕ) := by positivity
+  rw [Script.time, time_constant, h.stacks_eq hn]
+  nlinarith [mul_le_mul_of_nonneg_left hR hρ, mul_le_mul_of_nonneg_left hC (add_nonneg hx hy)]
 
 omit h in
 /-- **Any profile.**  If a riffle of `s` cards costs at least `ρ` per unit of `q`
@@ -137,6 +152,7 @@ lemma time_ge_linear (P : Profile) {ρ x y : ℚ} (q : Action ι → (ι → Lis
     (hr : ∀ i D, 2 ≤ (D i).length → (D i).length ≤ cap →
       ρ * q (.riffle i) D ≤ P.riffle (D i).length)
     (hx : ∀ s k, 0 < k → k < s → x ≤ P.cut s k) (hy : ∀ a b, 0 < a → 0 < b → y ≤ P.stack a b)
+    (hm : ∀ s, 0 ≤ P.move s)
     (as : Script ι) (D : ι → List (Option ℕ)) (h : as.Legal cap D) :
     ρ * (as.total q D : ℕ) + x * (as.total Action.cutCount D : ℕ) +
       y * (as.total Action.stackCount D : ℕ) ≤ as.total (Action.price P) D := by
@@ -146,6 +162,8 @@ lemma time_ge_linear (P : Profile) {ρ x y : ℚ} (q : Action ι → (ι → Lis
     have := ih _ h.2
     simp only [Script.total]
     push_cast
+    have carry : ∀ (p : Prop) [Decidable p] s, 0 ≤ if p then P.move s else 0 := fun p _ s => by
+      split_ifs <;> [exact hm s; exact le_rfl]
     cases a with
     | riffle i =>
       have := hr i D h.1.1 h.1.2
@@ -153,18 +171,21 @@ lemma time_ge_linear (P : Profile) {ρ x y : ℚ} (q : Action ι → (ι → Lis
       linarith
     | cut i j k =>
       have := hx _ _ h.1.2.2.1 h.1.2.2.2
+      have := carry (Apart i j fun x => (D x).length) ((D i).length - k)
       simp only [Action.price, Action.cutCount, Action.stackCount, Nat.cast_zero, Nat.cast_one,
         hq (.cut i j k) D (by simp)]
       linarith
     | stack i j =>
       have := hy _ _ (List.length_pos_of_ne_nil h.1.2.1) (List.length_pos_of_ne_nil h.1.2.2)
+      have := carry (Apart i j fun x => (D x).length) (D j).length
       simp only [Action.price, Action.cutCount, Action.stackCount, Nat.cast_zero, Nat.cast_one,
         hq (.stack i j) D (by simp)]
       linarith
 
 /-- The planner's `size_dependent_example` profile (used with piles of at most 47). -/
 def sizeDependent : Profile :=
-  ⟨fun s => 1 + s / 10, fun s k => 2 + min (k : ℚ) (s - k) / 5, fun a b => 1 + (a + b) / 50⟩
+  ⟨fun s => 1 + s / 10, fun s k => 2 + min (k : ℚ) (s - k) / 5, fun a b => 1 + (a + b) / 50,
+    fun s => 1 + s / 30⟩
 
 omit h in
 lemma time_sizeDependent (as : Script ι) (D : ι → List (Option ℕ)) (h : as.Legal 47 D) :
@@ -183,13 +204,14 @@ lemma time_sizeDependent (as : Script ι) (D : ι → List (Option ℕ)) (h : as
     have a1 : (1 : ℚ) ≤ a := by exact_mod_cast h0
     have b1 : (1 : ℚ) ≤ b := by exact_mod_cast h1
     simp only [sizeDependent]; linarith
+  have hm : ∀ s : ℕ, 0 ≤ sizeDependent.move s := fun s => by simp only [sizeDependent]; positivity
   constructor
-  · refine time_ge_linear _ Action.gapCount (fun a D ha => ?_) (fun i D h2 hc => ?_) hx hy as D h
+  · refine time_ge_linear _ Action.gapCount (fun a D ha => ?_) (fun i D h2 hc => ?_) hx hy hm as D h
     · cases a <;> simp_all [Action.gapCount]
     · have : ((D i).length : ℚ) ≤ 47 := by exact_mod_cast hc
       simp only [Action.gapCount, sizeDependent, Nat.cast_sub (show 1 ≤ (D i).length by omega)]
       push_cast; linarith
-  · refine time_ge_linear _ Action.coinCount (fun a D ha => ?_) (fun i D h2 hc => ?_) hx hy as D h
+  · refine time_ge_linear _ Action.coinCount (fun a D ha => ?_) (fun i D h2 hc => ?_) hx hy hm as D h
     · cases a <;> simp_all [Action.coinCount]
     · have : ((D i).length : ℚ) ≤ 47 := by exact_mod_cast hc
       simp only [Action.coinCount, sizeDependent]
@@ -199,86 +221,120 @@ end prices
 
 /-! ### Headline instances -/
 
-theorem time_ge_52 (h : as.Plays 50 52 r r') (hε : as.tv 52 r r' ≤ (1 / 100 : ℚ)) :
-    22 ≤ as.time reference 52 r :=
+theorem time_ge_52 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 52 r r') (hε : as.tv 52 r r' ≤ (1 / 100 : ℚ)) :
+    22 ≤ as.time (reference c) 52 r :=
   mod_cast h.time_ge hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 0 2
     (by norm_num) (by decide +kernel))
-    9 255 22 (by decide +kernel)
+    c0 9 255 22 (by decide +kernel)
     (by intro p c _ _; by_contra; have : c ≤ 6 := by omega
         interval_cases c <;> omega)
 
-theorem time_ge_99 (h : as.Plays 50 99 r r') (hε : as.tv 99 r r' ≤ (1 / 1000 : ℚ)) :
-    51 ≤ as.time reference 99 r :=
+theorem time_ge_99 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 99 r r') (hε : as.tv 99 r r' ≤ (1 / 1000 : ℚ)) :
+    51 ≤ as.time (reference c) 99 r :=
   mod_cast h.time_ge hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 2 2
     (by norm_num) (by decide +kernel))
-    10 624 51 (by decide +kernel)
+    c0 10 624 51 (by decide +kernel)
     (by intro p c _ _; by_contra; have : c ≤ 13 := by omega
         interval_cases c <;> omega)
 
-theorem time_ge_100 (h : as.Plays 50 100 r r') (hε : as.tv 100 r r' ≤ (1 / 1000 : ℚ)) :
-    51 ≤ as.time reference 100 r :=
+theorem time_ge_100 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 100 r r') (hε : as.tv 100 r r' ≤ (1 / 1000 : ℚ)) :
+    51 ≤ as.time (reference c) 100 r :=
   mod_cast h.time_ge hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 2 2
     (by norm_num) (by decide +kernel))
-    9 621 51 (by decide +kernel)
+    c0 9 621 51 (by decide +kernel)
     (by intro p c _ _; by_contra; have : c ≤ 13 := by omega
         interval_cases c <;> omega)
 
-theorem time_ge_200 (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 1000 : ℚ)) :
-    128 ≤ as.time reference 200 r :=
+theorem time_ge_200 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 1000 : ℚ)) :
+    128 ≤ as.time (reference c) 200 r :=
   mod_cast h.time_ge hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 10 2
     (by norm_num) (by decide +kernel))
-    11 1446 128 (by decide +kernel)
+    c0 11 1446 128 (by decide +kernel)
     (by intro p c _ _; by_contra; have : c ≤ 32 := by omega
         interval_cases c <;> omega)
 
-theorem time_ge_99' (h : as.Plays 50 99 r r') (hε : as.tv 99 r r' ≤ (1 / 100 : ℚ)) :
-    45 ≤ as.time reference 99 r := by
-  have := h.time_ge_support hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 2 2
-    (by norm_num) (by decide +kernel))
-    10 (by decide +kernel)
+/-- 99 cards within 1/100 of uniform: passes and cuts that every script needs. -/
+theorem needs_99' (h : as.Plays 50 99 r r') (hε : as.tv 99 r r' ≤ (1 / 100 : ℚ)) :
+    11 ≤ as.total Action.passCount (newView 99 r) ∧ 3 ≤ as.total Action.cutCount (newView 99 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    2 2 (by norm_num) (by decide +kernel)) 10 (by decide +kernel)
+
+theorem time_ge_99' {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 99 r r')
+    (hε : as.tv 99 r r' ≤ (1 / 100 : ℚ)) : 45 ≤ as.time (reference c) 99 r := by
+  have := h.time_constant_ge (by norm_num) (needs_99' h hε).1 (needs_99' h hε).2
+    (ρ := 3) (x := 2) (y := 2) (by norm_num) (by norm_num) (by norm_num) c0
   norm_num at this; exact this
 
-theorem time_ge_100' (h : as.Plays 50 100 r r') (hε : as.tv 100 r r' ≤ (1 / 100 : ℚ)) :
-    45 ≤ as.time reference 100 r := by
-  have := h.time_ge_support hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 2 2
-    (by norm_num) (by decide +kernel))
-    10 (by decide +kernel)
+/-- 100 cards within 1/100 of uniform: passes and cuts that every script needs. -/
+theorem needs_100' (h : as.Plays 50 100 r r') (hε : as.tv 100 r r' ≤ (1 / 100 : ℚ)) :
+    11 ≤ as.total Action.passCount (newView 100 r) ∧ 3 ≤ as.total Action.cutCount (newView 100 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    2 2 (by norm_num) (by decide +kernel)) 10 (by decide +kernel)
+
+theorem time_ge_100' {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 100 r r')
+    (hε : as.tv 100 r r' ≤ (1 / 100 : ℚ)) : 45 ≤ as.time (reference c) 100 r := by
+  have := h.time_constant_ge (by norm_num) (needs_100' h hε).1 (needs_100' h hε).2
+    (ρ := 3) (x := 2) (y := 2) (by norm_num) (by norm_num) (by norm_num) c0
   norm_num at this; exact this
 
-theorem time_ge_200' (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 100 : ℚ)) :
-    119 ≤ as.time reference 200 r := by
-  have := h.time_ge_support hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 10 3
-    (by norm_num) (by decide +kernel))
-    24 (by decide +kernel)
+/-- 200 cards within 1/100 of uniform: passes and cuts that every script needs. -/
+theorem needs_200' (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 100 : ℚ)) :
+    25 ≤ as.total Action.passCount (newView 200 r) ∧ 11 ≤ as.total Action.cutCount (newView 200 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    10 3 (by norm_num) (by decide +kernel)) 24 (by decide +kernel)
+
+theorem time_ge_200' {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 200 r r')
+    (hε : as.tv 200 r r' ≤ (1 / 100 : ℚ)) : 119 ≤ as.time (reference c) 200 r := by
+  have := h.time_constant_ge (by norm_num) (needs_200' h hε).1 (needs_200' h hε).2
+    (ρ := 3) (x := 2) (y := 2) (by norm_num) (by norm_num) (by norm_num) c0
   norm_num at this; exact this
 
-/-- 500 cards within 1/1000 of uniform take at least 400 s, whatever the script. -/
-theorem time_ge_500 (h : as.Plays 50 500 r r') (hε : as.tv 500 r r' ≤ (1 / 1000 : ℚ)) :
-    400 ≤ as.time reference 500 r := by
-  have := h.time_ge_support hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 42 2
-    (by norm_num) (by decide +kernel))
-    75 (by decide +kernel)
+/-- 500 cards within 1/1000 of uniform: passes and cuts that every script needs. -/
+theorem needs_500 (h : as.Plays 50 500 r r') (hε : as.tv 500 r r' ≤ (1 / 1000 : ℚ)) :
+    76 ≤ as.total Action.passCount (newView 500 r) ∧ 43 ≤ as.total Action.cutCount (newView 500 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    42 2 (by norm_num) (by decide +kernel)) 75 (by decide +kernel)
+
+theorem time_ge_500 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 500 r r')
+    (hε : as.tv 500 r r' ≤ (1 / 1000 : ℚ)) : 400 ≤ as.time (reference c) 500 r := by
+  have := h.time_constant_ge (by norm_num) (needs_500 h hε).1 (needs_500 h hε).2
+    (ρ := 3) (x := 2) (y := 2) (by norm_num) (by norm_num) (by norm_num) c0
   norm_num at this; exact this
 
-theorem time_ge_500' (h : as.Plays 50 500 r r') (hε : as.tv 500 r r' ≤ (1 / 100 : ℚ)) :
-    396 ≤ as.time reference 500 r := by
-  have := h.time_ge_support hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 41 6
-    (by norm_num) (by decide +kernel))
-    75 (by decide +kernel)
+/-- 500 cards within 1/100 of uniform: passes and cuts that every script needs. -/
+theorem needs_500' (h : as.Plays 50 500 r r') (hε : as.tv 500 r r' ≤ (1 / 100 : ℚ)) :
+    76 ≤ as.total Action.passCount (newView 500 r) ∧ 42 ≤ as.total Action.cutCount (newView 500 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    41 6 (by norm_num) (by decide +kernel)) 75 (by decide +kernel)
+
+theorem time_ge_500' {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 500 r r')
+    (hε : as.tv 500 r r' ≤ (1 / 100 : ℚ)) : 396 ≤ as.time (reference c) 500 r := by
+  have := h.time_constant_ge (by norm_num) (needs_500' h hε).1 (needs_500' h hε).2
+    (ρ := 3) (x := 2) (y := 2) (by norm_num) (by norm_num) (by norm_num) c0
   norm_num at this; exact this
 
-theorem time_ge_1000 (h : as.Plays 50 1000 r r') (hε : as.tv 1000 r r' ≤ (1 / 1000 : ℚ)) :
-    937 ≤ as.time reference 1000 r := by
-  have := h.time_ge_support hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 105 2
-    (by norm_num) (by decide +kernel))
-    170 (by decide +kernel)
+/-- 1000 cards within 1/1000 of uniform: passes and cuts that every script needs. -/
+theorem needs_1000 (h : as.Plays 50 1000 r r') (hε : as.tv 1000 r r' ≤ (1 / 1000 : ℚ)) :
+    171 ≤ as.total Action.passCount (newView 1000 r) ∧ 106 ≤ as.total Action.cutCount (newView 1000 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    105 2 (by norm_num) (by decide +kernel)) 170 (by decide +kernel)
+
+theorem time_ge_1000 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 1000 r r')
+    (hε : as.tv 1000 r r' ≤ (1 / 1000 : ℚ)) : 937 ≤ as.time (reference c) 1000 r := by
+  have := h.time_constant_ge (by norm_num) (needs_1000 h hε).1 (needs_1000 h hε).2
+    (ρ := 3) (x := 2) (y := 2) (by norm_num) (by norm_num) (by norm_num) c0
   norm_num at this; exact this
 
-theorem time_ge_1000' (h : as.Plays 50 1000 r r') (hε : as.tv 1000 r r' ≤ (1 / 100 : ℚ)) :
-    933 ≤ as.time reference 1000 r := by
-  have := h.time_ge_support hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 104 11
-    (by norm_num) (by decide +kernel))
-    170 (by decide +kernel)
+/-- 1000 cards within 1/100 of uniform: passes and cuts that every script needs. -/
+theorem needs_1000' (h : as.Plays 50 1000 r r') (hε : as.tv 1000 r r' ≤ (1 / 100 : ℚ)) :
+    171 ≤ as.total Action.passCount (newView 1000 r) ∧ 105 ≤ as.total Action.cutCount (newView 1000 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    104 11 (by norm_num) (by decide +kernel)) 170 (by decide +kernel)
+
+theorem time_ge_1000' {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 1000 r r')
+    (hε : as.tv 1000 r r' ≤ (1 / 100 : ℚ)) : 933 ≤ as.time (reference c) 1000 r := by
+  have := h.time_constant_ge (by norm_num) (needs_1000' h hε).1 (needs_1000' h hε).2
+    (ρ := 3) (x := 2) (y := 2) (by norm_num) (by norm_num) (by norm_num) c0
   norm_num at this; exact this
 
 /-- 503 cards, piles of at most 47, size-dependent prices. -/

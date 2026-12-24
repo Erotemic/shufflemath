@@ -108,6 +108,13 @@ class TestInterpreter(unittest.TestCase):
         self.assertEqual(ex.total_seconds, F(13))
         self.assertEqual(ex.stochastic_indices, (2,))
 
+    def test_stack_past_a_pile_costs_a_move(self):
+        cuts = [Action("cut", (0, 20)), Action("cut", (1, 10))]
+        near = interpret(self.prof, cuts + [Action("stack", (0, 1))] * 2, 50)
+        far = interpret(self.prof, cuts + [Action("stack", (0, 2)), Action("stack", (0, 1))], 50)
+        self.assertEqual(near.total_seconds, F(8))
+        self.assertEqual(far.total_seconds, F(9))
+
     def test_illegal_riffle_capacity(self):
         actions = [Action("riffle", (0, 1))]  # 50 > cap 50? equal: ok
         ex = interpret(self.prof, actions, 50)

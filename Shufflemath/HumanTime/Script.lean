@@ -8,7 +8,9 @@ public import Shufflemath.HumanTime.Riffle
 # Shuffling scripts: semantics, prices, legality
 
 The declared physical grammar of the planner.  Cards are numbered `0, ..., n-1`
-in their starting order and lie in piles, one per slot of a finite type `ι`.
+in their starting order and lie in piles, one per slot of a finite type `ι`; the slots form a
+row.  A cut or a stack that reaches past another pile means carrying a packet of cards
+(`Action.carryCount`), which has a price of its own.
 `Script.expect as f S` is the expected value of `f` after running `as` from `S`.
 A routing step of the planner is a sequence of cuts, free moves and stacks.
 -/
@@ -76,16 +78,35 @@ def stackCount : Action ι → (ι → List (Option ℕ)) → ℕ
 
 end Action
 
-/-- Seconds per action, by pile sizes. -/
+/-- Another pile lies between slots `i` and `j`; `s` gives the sizes. -/
+def Apart [LT ι] (i j : ι) (s : ι → ℕ) : Prop := ∃ x, (i < x ∧ x < j ∨ j < x ∧ x < i) ∧ s x ≠ 0
+
+instance [LT ι] [DecidableLT ι] [Fintype ι] (i j : ι) (s : ι → ℕ) : Decidable (Apart i j s) :=
+  inferInstanceAs (Decidable (∃ _, _))
+
+/-- Packets carried past another pile. -/
+def Action.carryCount [LT ι] [DecidableLT ι] [Fintype ι] : Action ι → (ι → List (Option ℕ)) → ℕ
+  | riffle _, _ => 0
+  | cut i j _, D => if Apart i j fun x => (D x).length then 1 else 0
+  | stack i j, D => if Apart i j fun x => (D x).length then 1 else 0
+
+/-- Riffle passes, cuts, stacks and carried packets. -/
+def Action.tally [LT ι] [DecidableLT ι] [Fintype ι] (a : Action ι) (D : ι → List (Option ℕ)) :
+    ℕ × ℕ × ℕ × ℕ := (a.passCount D, a.cutCount D, a.stackCount D, a.carryCount D)
+
+/-- Seconds per action, by pile sizes; `move` is for carrying a packet past another pile. -/
 structure Profile where
   riffle : ℕ → ℚ
   cut : ℕ → ℕ → ℚ
   stack : ℕ → ℕ → ℚ
+  move : ℕ → ℚ
 
-def Action.price (P : Profile) : Action ι → (ι → List (Option ℕ)) → ℚ
+def Action.price [LT ι] [DecidableLT ι] [Fintype ι] (P : Profile) : Action ι → (ι → List (Option ℕ)) → ℚ
   | riffle i, D => P.riffle (D i).length
-  | cut i _ k, D => P.cut (D i).length k
-  | stack i j, D => P.stack (D i).length (D j).length
+  | cut i j k, D => P.cut (D i).length k +
+      if Apart i j fun x => (D x).length then P.move ((D i).length - k) else 0
+  | stack i j, D => P.stack (D i).length (D j).length +
+      if Apart i j fun x => (D x).length then P.move (D j).length else 0
 
 abbrev Script (ι : Type*) := List (Action ι)
 
@@ -162,7 +183,7 @@ structure Script.Plays (cap n : ℕ) (as : Script ι) (r r' : ι) : Prop where
   ends : ∀ i ≠ r', as.view (newView n r) i = []
 
 /-- Seconds the script takes. -/
-def Script.time (P : Profile) (n : ℕ) (as : Script ι) (r : ι) : ℚ :=
+def Script.time [LT ι] [DecidableLT ι] [Fintype ι] (P : Profile) (n : ℕ) (as : Script ι) (r : ι) : ℚ :=
   as.total (Action.price P) (newView n r)
 
 end Shufflemath.HumanTime

@@ -203,9 +203,9 @@ lemma avg_event (E : List ℕ → Prop) [DecidablePred E] :
 def planTV (q : ℕ → ℚ) (l : List ℚ) (l' : List (ℚ × ℚ)) : ℚ :=
   q (l.length + l'.length - 1) + early q l'.length (l'.map Prod.fst).sum l + late q l.length l'
 
-/-- Four slots: two piles and two places to put cut-off cards. -/
+/-- Four slots: two piles, each with a place to its right for the cards cut off it. -/
 def twoPiles (m k : ℕ) (r : ℕ × ℕ) (rs : List (ℕ × ℕ)) : Script (Fin 4) :=
-  .cut 0 1 m :: rounds m k r rs 0 1 2 3
+  .cut 0 2 m :: rounds m k r rs 0 2 1 3
 
 theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l l' : List (ℕ × ℕ))
     (split : r :: rs = l ++ l') (hm : m < N) (h0m : 0 < m)
@@ -230,7 +230,7 @@ theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l 
     (by simpa using (congrArg List.length split).symm) 1
   rw [avg_cut hm.le hk0 hk1 fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split]
     at near
-  change _ ≤ Script.expect _ _ (doCut 0 1 m (newDeck N 0))
+  change _ ≤ Script.expect _ _ (doCut 0 2 m (newDeck N 0))
   rw [do_split (by decide) hm.le, rounds_eq hm.le hk0 hk1 hs r rs (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide)]
   simp only [onePile_same]

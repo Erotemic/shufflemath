@@ -330,11 +330,4 @@ lemma row_eval {s w : ℕ} {P : ℕ[X]} (h : P.eval 1 < w) (x : ℕ) :
     (rowPoly s P.coeff).eval x = rowVal s w (P.eval w) x := by
   simp [rowPoly, rowVal, eval_finsetSum, coeff_eq h]
 
-/-- Rational form of `overlap`. -/
-def overlapQ (u J q : ℕ) : ℚ :=
-  ∑ j ∈ range (min q (J - q) + 1), (q.choose j * (J - q).choose j : ℚ) / (u - q).choose j ^ 2
-
-lemma overlap_cast (u J q : ℕ) : overlap u J q = (overlapQ u J q : ℝ) := by
-  simp [overlap, overlapQ]
-
 end Shufflemath.HumanTime

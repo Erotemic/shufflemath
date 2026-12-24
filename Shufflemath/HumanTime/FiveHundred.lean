@@ -23,7 +23,7 @@ def table (_ _ : ℕ) : ℕ := 5
 def source (x : ℕ) : ℕ :=
   50 * ((x / 50 + x % 50 / 5) % 10) + 5 * ((10 - x % 50 / 5) % 10) + x % 5
 
-lemma fits : EvenPiles.Fits 500 10 table source (504 / 1000) (18, 360, 18) where
+lemma fits : EvenPiles.Fits 500 10 table source (504 / 1000) 89 where
   size := by norm_num
   holds := by decide +kernel
   still := by decide +kernel
@@ -190,19 +190,23 @@ lemma pass_ok : ∀ r ∈ [14, 15, 16, 17, 18], Covers 50 (504 / 1000) (pass r) 
   decide +kernel
 
 /-- Three routes; one pile of the last phase gets a pass less. -/
-theorem hundredth : Between 500 (1 / 100) 396 3033 :=
-  ⟨fits.reach far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
+theorem hundredth_reached : Reaches 50 500 (1 / 100) (639, 279, 279, 267) :=
+  fits.reach far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
     (r := fun _ => 18) (rs := [fun _ => 15, fun _ => 15, fun u => if u = 0 then 15 else 16])
     [] [fun _ => 18, fun _ => 15, fun _ => 15, fun u => if u = 0 then 15 else 16] rfl
-    (by decide +kernel) (by decide +kernel) (by decide +kernel),
-    fun _ _ _ _ _ _ h hε => time_ge_500' h hε⟩
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+theorem hundredth : Between 500 (1 / 100) 396 3033 267 :=
+  hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_500' hc h hε
 
 /-- Four routes. -/
-theorem thousandth : Between 500 (1 / 1000) 400 4026 :=
-  ⟨fits.reach far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
+theorem thousandth_reached : Reaches 50 500 (1 / 1000) (850, 369, 369, 356) :=
+  fits.reach far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
     (r := fun _ => 17) (rs := [fun _ => 18, fun _ => 18, fun _ => 18, fun _ => 14])
     [fun _ => 17] [fun _ => 18, fun _ => 18, fun _ => 18, fun _ => 14] rfl
-    (by decide +kernel) (by decide +kernel) (by decide +kernel),
-    fun _ _ _ _ _ _ h hε => time_ge_500 h hε⟩
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+theorem thousandth : Between 500 (1 / 1000) 400 4026 356 :=
+  thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_500 hc h hε
 
 end Shufflemath.HumanTime.FiveHundred

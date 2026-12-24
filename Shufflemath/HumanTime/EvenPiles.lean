@@ -24,21 +24,21 @@ variable (p : ℕ) (T : ℕ → ℕ → ℕ)
 
 abbrev sizes : Fin p → ℕ := fun _ => 50
 
-/-- Slots: the piles, then `p - 1` slices of every pile. -/
+/-- Every pile has `p` slots, the first for itself and the others for packets cut off it. -/
 abbrev Slot := Fin (p * p - 1 + 1)
 
-def who (x : Slot p) : Option (Fin p) := if h : (x : ℕ) < p then some ⟨x, h⟩ else none
+def who (x : Slot p) : Option (Fin p) := if h : (x : ℕ) % p = 0 ∧ (x : ℕ) / p < p then some ⟨x / p, h.2⟩ else none
 
-def slot (u : Fin p) : Slot p := .ofNat _ u
+def slot (u : Fin p) : Slot p := .ofNat _ (u * p)
 
-def start : Script (Slot p) := onSlots _ ((List.range (p - 1)).map fun i => .cut i (i + 1) 50)
+def start : Script (Slot p) := onSlots _ ((List.range (p - 1)).map fun i => .cut (i * p) ((i + 1) * p) 50)
 
 def route : Script (Slot p) := onSlots _ (tableRoute p T)
 
-def finish : Script (Slot p) := onSlots _ ((List.range (p - 1)).map fun i => .stack 0 (i + 1))
+def finish : Script (Slot p) := onSlots _ ((List.range (p - 1)).map fun i => .stack 0 ((i + 1) * p))
 
 /-- Sizes of the piles between phases. -/
-def full (x : Slot p) : ℕ := if (x : ℕ) < p then 50 else 0
+def full (x : Slot p) : ℕ := if (x : ℕ) % p = 0 ∧ (x : ℕ) / p < p then 50 else 0
 
 /-- The script with phases `r`, `rs`. -/
 def script (r : Fin p → ℕ) (rs : List (Fin p → ℕ)) : Script (Slot p) :=
@@ -47,9 +47,9 @@ def script (r : Fin p → ℕ) (rs : List (Fin p → ℕ)) : Script (Slot p) :=
 variable {p T}
 
 /-- What the kernel checks of `p` piles of 50 and the table `T`: the card at place `x` was at place
-`source x` before the route, junctions of slices have deviation at most `v`, and the cuts and stacks
-of the start, a route and the end take `c.1`, `c.2.1` and `c.2.2` seconds. -/
-structure Fits (N p : ℕ) (T : ℕ → ℕ → ℕ) (source : ℕ → ℕ) (v : ℚ) (c : ℚ × ℚ × ℚ) : Prop where
+`source x` before the route, junctions of slices have deviation at most `v`, and a route carries
+`M` packets past other piles. -/
+structure Fits (N p : ℕ) (T : ℕ → ℕ → ℕ) (source : ℕ → ℕ) (v : ℚ) (M : ℕ) : Prop where
   size : p * 50 = N
   holds : ∀ x u, who p x = some u ↔ x = slot p u
   still : (start p).Still ∧ (route p T).Still ∧ (finish p).Still
@@ -62,9 +62,9 @@ structure Fits (N p : ℕ) (T : ℕ → ℕ → ℕ) (source : ℕ → ℕ) (v :
   symm : ∀ i j : Fin p, T i j = T j i
   row : ∀ i : Fin p, ∑ j : Fin p, T i j = 50
   v0 : 0 < v
-  start_runs : (start p).Runs 50 reference (onlySize 0 N) (full p) c.1
-  route_runs : (route p T).Runs 50 reference (full p) (full p) c.2.1
-  finish_runs : (finish p).Runs 50 reference (full p) ((finish p).after (full p)) c.2.2
+  start_runs : (start p).Runs 50 (onlySize 0 N) (full p) (0, p - 1, 0, 0)
+  route_runs : (route p T).Runs 50 (full p) (full p) (0, p * (p - 1), p * (p - 1), M)
+  finish_runs : (finish p).Runs 50 (full p) ((finish p).after (full p)) (0, 0, p - 1, 0)
   one : ∀ i ≠ 0, (finish p).after (full p) i = 0
   var : ∀ i : Fin p, junctionVar (fun j : Fin 50 =>
     (⟨source (50 * i + j) / 50 % p, Nat.mod_lt _ i.pos⟩ : Fin p)) ≤ v ^ 2
@@ -77,7 +77,7 @@ lemma cap_eq (v : Fin p) : prefixCap p (sizes p) v = 50 * v := by
 
 section
 
-variable {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {c : ℚ × ℚ × ℚ} (F : Fits N p T source v c)
+variable {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {M : ℕ} (F : Fits N p T source v M)
 
 /-- The pile of a place. -/
 def pile (h : p * 50 = N) (x : Fin N) : Fin p := ⟨x / 50, by have := x.isLt; omega⟩
@@ -179,8 +179,8 @@ structure Rates (N p : ℕ) (T : ℕ → ℕ → ℕ) (Js : List ℕ) (tr ev : �
     ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * (ev j ^ (k - 1) * tr j) +
       evHigh ^ (k - 1) * tr N ≤ (2 * far k) ^ 2
 
-theorem Rates.mixes {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {c : ℚ × ℚ × ℚ}
-    (F : Fits N p T source v c) {K : Deck N}
+theorem Rates.mixes {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {M : ℕ}
+    (F : Fits N p T source v M) {K : Deck N}
     (hK : ∀ x : Fin N, (K x : ℕ) = source x) {Js : List ℕ} {tr ev : ℕ → ℚ} {best : ℕ → ℕ}
     {evHigh : ℚ} {low cap : ℕ} {D : ℕ → ℕ} {far : ℕ → ℚ}
     (R : Rates N p T Js tr ev best evHigh low cap D far) : Mixes (sum_sizes F.size) K far := by
@@ -283,26 +283,26 @@ theorem Rates.mixes {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {c : ℚ × ℚ �
 def err (e : ℕ → ℚ × ℚ) (r : Fin p → ℕ) : ℚ × ℚ := (∑ u, (e (r u)).1, ∑ u, (e (r u)).2)
 
 attribute [local irreducible] rifflePassTV slicedTV in
-theorem Fits.reach {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {c : ℚ × ℚ × ℚ}
-    (F : Fits N p T source v c) {far : ℕ → ℚ} (far0 : ∀ k, 0 ≤ far k)
+theorem Fits.reach {N : ℕ} {source : ℕ → ℕ} {v : ℚ} {M : ℕ}
+    (F : Fits N p T source v M) {far : ℕ → ℚ} (far0 : ∀ k, 0 ≤ far k)
     (mix : ∀ K : Deck N, (∀ x : Fin N, (K x : ℕ) = source x) → Mixes (sum_sizes F.size) K far)
     {e : ℕ → ℚ × ℚ} {rs' : List ℕ} (ok : ∀ r ∈ rs', Covers 50 v (e r) r)
-    {r : Fin p → ℕ} {rs : List (Fin p → ℕ)} {ε U : ℚ} (l l' : List (Fin p → ℕ)) (split : r :: rs = l ++ l')
+    {r : Fin p → ℕ} {rs : List (Fin p → ℕ)} {ε : ℚ} {t : ℕ × ℕ × ℕ × ℕ}
+    (l l' : List (Fin p → ℕ)) (split : r :: rs = l ++ l')
     (mem : ∀ r ∈ l ++ l', ∀ u, r u ∈ rs')
     (tv : planTV far (l.map fun r => (err e r).1) (l'.map (err e)) ≤ ε)
-    (time : c.1 + (((r :: rs).map fun r => ∑ u, r u).sum * 3 + rs.length * c.2.1 + c.2.2) = U) :
-    ∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays 50 N 0 0 ∧ as.tv N 0 0 ≤ ε ∧
-      as.time reference N 0 = U := by
+    (tally : (0, p - 1, 0, 0) + ((((r :: rs).map fun r => ∑ u, r u).sum, 0, 0, 0) +
+      rs.length • (0, p * (p - 1), p * (p - 1), M) + (0, 0, p - 1, 0)) = t) : Reaches 50 N ε t := by
   obtain ⟨K, hK, D⟩ := F.exists_deals
   have at' : ∀ u, full p (slot p u) = 50 := fun u => by
     have := (F.holds (slot p u) u).mpr rfl
     unfold who at this
     split_ifs at this with h
     exact ite_eq_left h
-  obtain ⟨h, time'⟩ := (F.start_runs.append
+  obtain ⟨h, tally'⟩ := (F.start_runs.append
     (deals_run at' (by norm_num) le_rfl F.route_runs F.finish_runs r rs)).plays F.one
   refine ⟨_, _, h, (D.tv_le (sum_sizes F.size) (fun _ => by norm_num) (mix K hK) (F.behind hK) l l'
-    split h).trans (Rat.cast_le.mpr (le_trans ?_ tv)), time'.trans time⟩
+    split h).trans (Rat.cast_le.mpr (le_trans ?_ tv)), tally'.trans tally⟩
   refine planTV_mono (q := far) (Q := far) (e := sweepTV (sizes p)) (e' := slicedSum (sizes p) v)
     (E := err e) (fun k => ⟨far0 k, .inl le_rfl⟩) le_rfl l l' rfl fun r hr => ?_
   have sum : sweepTV (sizes p) r = ∑ u, rifflePassTV 50 (r u) := (Fin.sum_univ_def _).symm
