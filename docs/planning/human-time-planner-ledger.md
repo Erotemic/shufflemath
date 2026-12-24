@@ -74,9 +74,20 @@ have had no independent review.
    about 9 passes instead of about log2(N-1). That helps for N <= 200 only.
    Obstacle: a stack can push S down by 1, and a deck prepared by cuts and stacks starts
    with S < 0. The bound needs a limit on that cancellation, and none is proved.
+   Low priority (looked at again 2026-12-24, by hand, no proof either way). After r passes
+   S is about N 2^-r, near 1 when the present bound stops. One cut and one stack of two
+   known cards then add -1 for 4 s, less than the extra passes would cost. Dropping the
+   pairs that stacks touch does not help by simple counting: W stacks can spread weight W
+   over all pairs, and each pair only holds 2^-r.
 3. **Lean for U.** For N <= 100, one ideal round before an error is used in full. Still missing:
-   full cancellation behind two ideal rounds, and the chi^2 sum over piles. N >= 200
-   needs routes between more than two piles and the Plancherel bound.
+   full cancellation behind two ideal rounds, and the chi^2 sum over piles. The first needs
+   equal slices, so of these decks it applies to N=100 only; by a rough estimate it saves
+   one pass per pile in late phases, 6 s at 1/100. **Do N >= 200 first.** It needs, in order:
+   (a) `Script`s that deal p piles by a table, as kernels on decks (`Piles.lean` for p = 2);
+   (b) a bound on the ideal chain for p piles. `plan_near` and `slices_near` then apply,
+   the latter once the junction variance is known for p slices. For (b), a coupling by
+   transpositions gives only N (1 - 1/p)^R, about 37 rounds for N=200 in 4 piles against
+   the 2 to 4 in use, so the Plancherel bound itself has to go into Lean.
 4. **Operator decision.** The written spec charges for picking up nonadjacent piles. The
    planner's `stack` and the Lean `Script` join any two piles for free. L holds either
    way. The planner's plans do not rely on it: they pay a move for every routed slice and
