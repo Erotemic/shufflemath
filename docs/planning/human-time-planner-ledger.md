@@ -15,20 +15,20 @@ repeat these numbers elsewhere.
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
 | N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
-| N=52, 1/100 | 30 | 113 | 3.8x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 12, 10] | surviving pairs: 3 cuts, 263 pass gaps |
-| N=52, 1/1000 | 30 | 151 | 5.0x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[9, 13, 13, 9] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/100 | 59 | 220 | 3.7x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 24, 20] | surviving pairs: 5 cuts, 591 pass gaps |
-| N=99, 1/1000 | 59 | 298 | 5.1x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 27, 26, 18] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/100 | 59 | 214 | 3.6x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 22, 20] | surviving pairs: 5 cuts, 599 pass gaps |
-| N=100, 1/1000 | 59 | 280 | 4.7x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[22, 22, 22, 17] | surviving pairs: 5 cuts, 623 pass gaps |
-| N=200, 1/100 | 131 | 702 | 5.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 48, 44, 37] | surviving pairs: 11 cuts, 1373 pass gaps |
-| N=200, 1/1000 | 134 | 816 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 60, 59, 44] | surviving pairs: 11 cuts, 1431 pass gaps |
-| N=500, 1/100 | 408 | 2646 | 6.5x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 119, 110, 90] | surviving pairs: 42 cuts, 3874 pass gaps |
-| N=500, 1/1000 | 421 | 3016 | 7.2x | BOUNDED | two-sided: piles=10x50, routes=5e5eF, passes/phase=[120, 110, 120, 110, 115, 110] | surviving pairs: 43 cuts, 4030 pass gaps |
-| N=1000, 1/100 | 933 | 6832 | 7.3x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[220, 221, 227, 240, 260, 200, 200] | surviving pairs: 105 cuts, 8379 pass gaps |
-| N=1000, 1/1000 | 961 | 7519 | 7.8x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[260, 220, 336, 240, 260, 260, 220] | surviving pairs: 106 cuts, 8754 pass gaps |
-| N=503, 1/100 (size-dep., cap 47) | 627.74 | 4964.32 | 7.9x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[132, 153, 143, 110] | surviving pairs: 46 cuts, 3863 pass gaps |
-| N=503, 1/1000 (size-dep., cap 47) | 650.98 | 6361.67 | 9.8x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 143, 143, 143, 110] | surviving pairs: 47 cuts, 4019 pass gaps |
+| N=52, 1/100 | 30 | 104 | 3.5x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[10, 10, 10] | surviving pairs: 3 cuts, 263 pass gaps |
+| N=52, 1/1000 | 30 | 139 | 4.6x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[9, 11, 11, 9] | surviving pairs: 3 cuts, 273 pass gaps |
+| N=99, 1/100 | 59 | 214 | 3.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 22, 20] | surviving pairs: 5 cuts, 591 pass gaps |
+| N=99, 1/1000 | 59 | 289 | 4.9x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 26, 26, 16] | surviving pairs: 5 cuts, 615 pass gaps |
+| N=100, 1/100 | 59 | 202 | 3.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[20, 22, 18] | surviving pairs: 5 cuts, 599 pass gaps |
+| N=100, 1/1000 | 59 | 271 | 4.6x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[16, 22, 22, 20] | surviving pairs: 5 cuts, 623 pass gaps |
+| N=200, 1/100 | 131 | 702 | 5.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 47, 45, 37] | surviving pairs: 11 cuts, 1373 pass gaps |
+| N=200, 1/1000 | 134 | 813 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 61, 56, 45] | surviving pairs: 11 cuts, 1431 pass gaps |
+| N=500, 1/100 | 408 | 2643 | 6.5x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 118, 110, 90] | surviving pairs: 42 cuts, 3874 pass gaps |
+| N=500, 1/1000 | 421 | 2989 | 7.1x | BOUNDED | two-sided: piles=10x50, routes=2b2bF, passes/phase=[104, 110, 120, 110, 120, 110] | surviving pairs: 43 cuts, 4030 pass gaps |
+| N=1000, 1/100 | 933 | 6763 | 7.2x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[240, 204, 260, 220, 220, 220, 180] | surviving pairs: 105 cuts, 8379 pass gaps |
+| N=1000, 1/1000 | 961 | 7441 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[260, 220, 329, 240, 260, 241, 220] | surviving pairs: 106 cuts, 8754 pass gaps |
+| N=503, 1/100 (size-dep., cap 47) | 627.74 | 4953.32 | 7.9x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[132, 150, 143, 111] | surviving pairs: 46 cuts, 3863 pass gaps |
+| N=503, 1/1000 (size-dep., cap 47) | 650.98 | 6345.17 | 9.7x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[140, 143, 143, 143, 110] | surviving pairs: 47 cuts, 4019 pass gaps |
 <!-- /headline-table -->
 
 The profile is `reference_constant_time` unless the row says otherwise.
@@ -94,8 +94,8 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 1. **U, riffles.** They are still more than half of U at N=500, at 11 to 12 passes per pile and phase. The second-order
    version of the cancellation is done (section 2 of the two-sided note). An estimate that also averages the third order
-   and up saves only another 0.1 to 0.5% (N >= 500), so that road is finished. What is left is the first phase, which
-   has no ideal phase before it, and damping of interior errors.
+   and up saves only another 0.1 to 0.5% (N >= 500), so that road is finished. The first phase now has
+   its own average, over the ideal phase after it. What is left is damping of interior errors.
 2. **L, mixing.** `Script.Plays.mixing` assumes every riffle pools perfectly. Bounding what
    a few passes can pool would tie the cut count to the pass count.
    Open lead, not a bound: let S count pairs with card i directly above i+1, minus pairs
@@ -135,6 +135,15 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, errors before an ideal phase average out too.** If the next phase is ideal, only the pile that each card is dealt to
+  matters. With two destination piles the first-order error telescopes to the first and last card (section 2 of the two-sided note).
+  This is what the first phase lacked, and it also serves piles of unequal size, where the full cancellation does not apply.
+  U at 1/100 and 1/1000: N=52 113 -> 104 and 151 -> 139; N=99 220 -> 214 and 298 -> 289; N=100 214 -> 202 and 280 -> 271; N=200 702 and
+  816 -> 813; N=500 2646 -> 2643 and 3016 -> 2989; N=1000 6832 -> 6763 and 7519 -> 7441; N=503 4964.32 -> 4953.32 and
+  6361.67 -> 6345.17. Evidence: paper proof and exact rationals; both variances equal enumeration of all orders on small
+  slicings, and the bounds hold on all decks of piles 4 + 4, 5 + 2 and 4 + 3. No outside review, not in Lean.
+  Next: a fixed number of hands in Lean.
 
 - **2026-12-24, two hands for every N, in Lean** (`two_hands_between`). No longer only N divisible by 4: piles of floor(N/2) and
   ceil(N/2) cards exchange floor(N/4), for every N with 4^(k+3) <= N <= 2 cap, eps = 2^-k. The counts stay 6(2L + k + 3) passes,

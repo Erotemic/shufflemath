@@ -95,15 +95,26 @@ def operator_error(s: int, r: int) -> F:
     return sqrt_up(max(one, rest, F(s * s, 2 ** (r * (s - 3)))))
 
 
-def junction_variance(column: Sequence[int]) -> F:
-    """Variance of the first-order statistic left after an ideal phase.
+def junction_variance(before: Sequence[int], after: Sequence[int] = ()) -> F:
+    """Variance of the first-order statistic left between ideal phases.
 
     A pile made of ordered slices m_1..m_p (random inside each slice) keeps
-    only sum_j avg sign(a, b), a in slice j and b in slice j+1.
+    only sum_j avg sign(a, b), a in slice j and b in slice j+1.  With an ideal phase behind the
+    next route the sign compares not places but the slices, of sizes ``after``, that a and b
+    are dealt to.  Slices of one card stand for no ideal phase on that side.
     """
-    m = [x for x in column if x]
-    return (F(1, m[0]) + F(1, m[-1])
-            + sum(F(1, a * b) for a, b in zip(m, m[1:]))) / 3
+    m = [x for x in before if x]
+    differ, shared = F(1), F(1, 3)      # E sign(a, b)^2 and E sign(a, b) sign(a, c)
+    if after and sum(m) > 2:
+        s, less = sum(m), 0
+        differ -= F(sum(k * (k - 1) for k in after), s * (s - 1))
+        shared = F(0)
+        for k in after:
+            more = s - k - less
+            shared += F(k * ((more - less) ** 2 - more - less), s * (s - 1) * (s - 2))
+            less += k
+    return (sum((differ + (a + b - 2) * shared) / (a * b) for a, b in zip(m, m[1:]))
+            - 2 * shared * sum(F(1, x) for x in m[1:-1]))
 
 
 @lru_cache(maxsize=None)
@@ -174,6 +185,42 @@ def descent_square_variance(slices: Tuple[int, ...]) -> F:
 
 
 @lru_cache(maxsize=None)
+def dealt_square_variance(slices: Tuple[int, ...]) -> F:
+    """Var E[c^2 | the slice that each card is dealt to], with uniform order inside slices.
+
+    Write the slices as a word, one letter a card.  Averaging gives
+    4 E[c^2 | word] = s - 1 + X^2 - D - 2 T / 3, X the sum of sign(next letter - letter), D the
+    number of unequal neighbours and T that of three equal letters in a row.  Moments
+    of D + 2 T / 3 by a walk through the words, which is short for up to three slices.
+    """
+    p, one = len(slices), (0,) * len(slices)
+    if p > 3:
+        s = sum(slices)         # not averaged
+        f = factorial(s)
+        return sum(count * (F(s - 1 - 2 * k, 2) ** 2 - F(s + 1, 12)) ** 2
+                   for k, (count, _) in enumerate(likelihoods(s, 1))) / f
+    states = {(one, None, None, 0): (1, 0, 0)}      # moments of 3 D + 2 T
+    for _ in range(sum(slices)):
+        new = {}
+        for (used, b, a, x), (m0, m1, m2) in states.items():
+            for c in range(p):
+                if used[c] == slices[c]:
+                    continue
+                step = 0 if b is None else 3 * (b != c) + 2 * (a == b == c)
+                key = (used[:c] + (used[c] + 1,) + used[c + 1:], c, b,
+                       x if b is None else x + (c > b) - (c < b))
+                n0, n1, n2 = new.get(key, (0, 0, 0))
+                new[key] = (n0 + m0, n1 + m1 + step * m0, n2 + m2 + 2 * step * m1 + step * step * m0)
+        states = new
+    words = sum(m0 for m0, _, _ in states.values())
+    mean = square = 0
+    for (*_, x), (m0, m1, m2) in states.items():
+        mean += 3 * x * x * m0 - m1
+        square += 9 * x ** 4 * m0 - 6 * x * x * m1 + m2
+    return (F(square, words) - F(mean, words) ** 2) / 144
+
+
+@lru_cache(maxsize=None)
 def _coupled(t, t2, slices) -> F:
     """E of the product of two terms whose places hold elements of the same slices, drawn
     independently: sum over the ways in which elements of the two draws coincide."""
@@ -216,13 +263,16 @@ def _expansion(s: int, r: int) -> Tuple[F, F]:
 
 @lru_cache(maxsize=None)
 def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
-                 table: Tuple[Tuple[int, ...], ...]) -> Tuple[F, F, F, F, F]:
-    """Bounds (D, H, Q, O, P) for the phase error N_j: half L1 norms, and in L2.
+                 table: Tuple[Tuple[int, ...], ...],
+                 after: Tuple[Tuple[int, ...], ...]) -> Tuple[F, ...]:
+    """Bounds (D, H, Q, O, P, A, B) for the phase error N_j: half L1 norms, and in L2.
 
     D: from any law.  H: when an ideal phase and a route by ``table`` precede it.
-    Q: when its first-order part cancels (see :func:`two_sided_bound`).
+    Q: when its first-order part cancels, and a route by ``after`` and an ideal phase follow.
     O: the operator norm on L2, the largest of any pile.
     P: Q when an ideal phase and a route by ``table`` precede it, too.
+    A: when a route by ``after`` and an ideal phase follow it.
+    B: H and A at once.
     A pile with 0 passes rests.  Its cards may still lie in a fixed order when
     phase 1 starts, so its slice counts as slices of one card.
     """
@@ -237,9 +287,14 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
         keep *= (1 - d(s, r)) ** mult
     # Behind an ideal phase: what the slices leave of the first order, and of the rest.
     left, tail, both, extra = F(0), F(0), F(1), F(0)
-    for s, r, col in zip(sizes, passes, zip(*table)):
+    follow, between, extra2, tail2 = F(1), F(1), F(0), F(0)
+
+    def split(cells):       # the cards of a resting pile keep their order
+        return tuple(x for m, q in zip(cells, passes) for x in ([m] if q else [1] * m) if x)
+
+    for s, r, col, row in zip(sizes, passes, zip(*table), after):
         if s > 1 and r:
-            slices = tuple(x for m, q in zip(col, passes) for x in ([m] if q else [1] * m) if x)
+            slices, dealt = split(col), split(row)
             first = F(s, 2 * 2 ** r) ** 2 * junction_variance(slices)
             second, zz = _expansion(s, r)
             even = second ** 2 * descent_square_variance(slices)
@@ -248,12 +303,25 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
             tail += (sqrt_up(even) + z) ** 2
             whole = (sqrt_up(first + even) + z) ** 2      # odd and even parts are orthogonal
             both *= 1 + whole
+            unit = F(s, 2 * 2 ** r) ** 2
+            chi2, lx, xx = pile_moments(s, r)
+            later = min(sqrt_up(chi2 - 2 * lx + xx),
+                        sqrt_up(second ** 2 * dealt_square_variance(dealt)) + z)
+            total = (sqrt_up(unit * junction_variance([1] * s, dealt)) + later) ** 2
+            follow *= 1 + total
+            extra2 += total
+            tail2 += later ** 2
+            between *= 1 + (sqrt_up(unit * junction_variance(slices, dealt))
+                            + sqrt_up(even) + z) ** 2
             extra += whole
     big = min(1 - keep, sqrt_up(prod - 1) / 2)
     rest = min(big, sqrt_up(prod - 1 - 2 * cross + square) / 2)
-    return (big, min(big, rest + sqrt_up(left) / 2, sqrt_up(both - 1) / 2), rest,
+    head = min(big, rest + sqrt_up(left) / 2, sqrt_up(both - 1) / 2)
+    ahead = min(big, sqrt_up(follow - 1) / 2)
+    return (big, head, min(rest, sqrt_up(follow - 1 - extra2 + tail2) / 2),
             max(operator_error(s, r) for s, r in set(zip(sizes, passes))),
-            min(rest, sqrt_up(both - 1 - extra + tail) / 2))
+            min(rest, sqrt_up(both - 1 - extra + tail) / 2),
+            ahead, min(head, ahead, sqrt_up(between - 1) / 2))
 
 
 def _kill_depth(tables):
@@ -307,7 +375,7 @@ def cancellations(sizes, tables):
 def error_terms(ideal, cancels, l2=None):
     """The 2^(R+1) - 1 error terms, each as (phases, constant, which, l2 constant).
 
-    Phases S contribute their error N_j, the others are ideal.  With D, H, Q, O, P of
+    Phases S contribute their error N_j, the others are ideal.  With the bounds of
     :func:`phase_errors` the term is at most ``constant * prod errors[j][which]``, by
     contraction in L1, and ``l2 constant * prod errors[j][O]``: the L2 norm of the ideal
     stretches between the errors times the operator norms of the errors.
@@ -323,7 +391,8 @@ def error_terms(ideal, cancels, l2=None):
             const = 2 ** (size - 1)
             for i, j in stretches:
                 const *= min(1, 2 * ideal(i, j))
-            which = [(4 if b else 2) if b >= cancels[j][0] or a >= cancels[j][1] else int(b >= 1)
+            which = [(4 if b else 2) if b >= cancels[j][0] or a >= cancels[j][1]
+                     else (6 if a else 1) if b else (5 if a else 0)
                      for j, b, a in zip(S, gaps, gaps[1:])]
             out.append((S, const, which, l2(stretches) if l2 and stretches else math.inf))
     return out
@@ -366,7 +435,7 @@ def _search(sizes, tables, active, ideal, eps, r_max, l2=None, r_min=5):
     @lru_cache(maxsize=None)
     def errors(j, total):
         return tuple(map(float, phase_errors(
-            sizes, _spread(sizes, total, active), tables[max(0, j - 1)])))
+            sizes, _spread(sizes, total, active), tables[max(0, j - 1)], tables[min(j, R - 1)])))
 
     def tv(totals):
         return two_sided_bound(lambda i, j: c[i, j],
@@ -478,7 +547,7 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
         # No phase does with fewer passes than this unless its neighbours damp it;
         # used only to skip words whose handling is already too expensive.
         fewest = next(r for r in range(1, r_max + 1) if phase_errors(
-            sizes, _spread(sizes, r * active, active), table)[3] <= 20 * eps)
+            sizes, _spread(sizes, r * active, active), table, table)[3] <= 20 * eps)
         light = _spread(sizes, fewest * active, active)
 
         for R in range(1, R_max + 1):
@@ -502,7 +571,7 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                     continue
                 if best is not None and sec >= best[0]:
                     continue
-                errors = [phase_errors(sizes, ph, used[max(0, j - 1)])
+                errors = [phase_errors(sizes, ph, used[max(0, j - 1)], used[min(j, R - 1)])
                           for j, ph in enumerate(phases)]
                 tv = two_sided_bound(ideal, errors, cancellations(sizes, used), l2)
                 if tv > eps:

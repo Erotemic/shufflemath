@@ -104,8 +104,25 @@ averaged. With l_i, q_i, z_i the three L2 norms in pile i, w_i = sqrt(l_i^2 + q_
     ||N_j|| <= (1/2) sqrt( prod(1 + w_i^2) - 1 )                                    behind one ideal phase,
     ||N_j|| <= (1/2) sqrt( prod(1 + w_i^2) - 1 - sum w_i^2 + sum (q_i + z_i)^2 )     if the first order cancels, too.
 
-Only an ideal phase *before* the error does this: the descents are counted along the pile as it was before the riffles, and
-a phase after it does not mix those places. So the first phase of a plan keeps the bound below.
+**One ideal phase after the error.** Descents are counted along the pile as it was before the riffles, so this is a different average.
+For N_j T e only the slice tau(i) that card i is dealt to matters. Exchanging two cards of the same slice shows that
+sign(pos(i+1) - pos(i)) averages to sign(tau(i+1) - tau(i)), with sign 0 = 0.
+
+- *First order.* The sum of these signs over i. With two slices it telescopes: it is tau(s) - tau(1), at most 1 in size, where
+  the plain sum has standard deviation sqrt(17) = 4.1 for 50 cards. In general let A = E sign(a,b)^2 and B = E sign(a,b) sign(a,c)
+  for cards a, b, c drawn from the slices; disjoint pairs are uncorrelated (exchange one pair). For slices m_1..m_p before the error the
+  variance is sum_j (A + (m_j + m_{j+1} - 2) B) / (m_j m_{j+1}) - 2 B sum_inner 1/m_j. Slices of one card mean no ideal phase before,
+  and A = 1, B = 1/3 no ideal phase after: then it is the V above. (`junction_variance`)
+- *Second order.* With X the sum of signs of tau, D the number of i with tau(i) != tau(i+1) and T the number of i with
+  tau(i) = tau(i+1) = tau(i+2), 4 E[c^2 | tau] = s - 1 + X^2 - D - 2T/3: two gaps that share a card average to -1/3 if all three cards
+  go to one slice, to 0 if just two neighbours among them do, and otherwise to the product of the signs of tau, as disjoint gaps do. The
+  variance comes from a walk through all words tau (`dealt_square_variance`), done for up to three slices and else not averaged. For two
+  slices of 25 the standard deviation of c^2 falls from 6.0 to 0.45, for 48 + 1 + 1 to 0.08.
+
+The norms of the averaged first order, second order and z add up here (no orthogonality is used). Between an ideal phase on
+each side the first order is averaged on both, the second only before. If the route deals to a resting pile, its cards keep
+their order and count as slices of one card. e is idempotent, so the same ideal phase serves the errors on both of its sides.
+Checked on all decks of piles 4 + 4, 5 + 2 and 4 + 3, and both variances against all orders of small piles.
 
 What remains otherwise is N_j minus its first-order part, computed exactly in L2. The code uses the
 smaller of that and ||N_j||; in the second case nothing is subtracted.

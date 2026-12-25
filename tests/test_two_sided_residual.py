@@ -15,7 +15,7 @@ from experiments.human_shuffle.plancherel import RoutingBound, cross_table, d, s
 from experiments.literature_model_checks import chain as exchange_chain  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 from experiments.human_shuffle.two_sided import (  # noqa: E402
-    _one_card, cancellations, descent_square_variance, error_terms, junction_variance, operator_error, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
+    _one_card, cancellations, dealt_square_variance, descent_square_variance, error_terms, junction_variance, operator_error, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
 
 TABLE = ((2, 2), (2, 2))
 
@@ -224,7 +224,7 @@ class TwoSided(unittest.TestCase):
         chain = [F(1)] + [F(tv([(ideal, ideal)] * (R + 1))) + F(1, 10 ** 9)
                           for R in (1, 2, 3)]
         for rs in ((3, 3), (4, 3, 4), (3, 5, 3), (5, 5, 5, 5), (6, 4, 4, 6)):
-            errs = [phase_errors((4, 4), (r, r), TABLE) for r in rs]
+            errs = [phase_errors((4, 4), (r, r), TABLE, TABLE) for r in rs]
             bound = two_sided_bound(
                 windows(chain), errs, cancellations((4, 4), [TABLE] * (len(rs) - 1)))
             exact = tv([(k.riffle(r), k.riffle(r)) for r in rs])
@@ -237,7 +237,7 @@ class TwoSided(unittest.TestCase):
             real, exact = k.phase(law, *[k.riffle(r)] * 2), k.phase(law, ideal, ideal)
             err = half_norm({e: real.get(e, 0) - exact.get(e, 0)
                              for e in real.keys() | exact.keys()})
-            big, head, *_ = phase_errors((4, 4), (r, r), TABLE)
+            big, head, *_ = phase_errors((4, 4), (r, r), TABLE, TABLE)
             self.assertLessEqual(err, float(head))
             self.assertLess(head, big)
 
@@ -250,10 +250,71 @@ class TwoSided(unittest.TestCase):
             real, exact = k.phase(law, *[k.riffle(r)] * 2), k.phase(law, ideal, ideal)
             err = half_norm({e: real.get(e, 0) - exact.get(e, 0)
                              for e in real.keys() | exact.keys()})
-            _, head, rest, _, both = phase_errors((4, 4), (r, r), TABLE)
+            _, head, rest, _, both, *_ = phase_errors((4, 4), (r, r), TABLE, TABLE)
             self.assertLessEqual(err, float(both))
             self.assertLess(both, rest)
             self.assertLess(both, head)
+
+    def test_error_before_an_ideal_phase(self):
+        """The first phase, and one in the middle, of piles 4 + 4 and 5 + 2, on all decks."""
+        for sizes, table in (((4, 4), TABLE), ((5, 2), ((4, 1), (1, 1))), ((4, 3), ((2, 2), (2, 1)))):
+            n, (one, two) = sum(sizes), sizes
+            cell = [0, table[0][0], one, one + table[1][0]]
+            route = [cell[k] + i for k, m in ((0, table[0][0]), (2, table[1][0]), (1, table[0][1]),
+                                              (3, table[1][1])) for i in range(m)]
+            piles = [[(q, sum(q.index(i) > q.index(i + 1) for i in range(s - 1)))
+                      for q in permutations(range(s))] for s in sizes]
+
+            def phase(law, r):
+                for lo, s, perms in ((0, one, piles[0]), (one, two, piles[1])):
+                    out = {}
+                    for q, desc in perms:
+                        w = (1.0 if r is None else comb(2 ** r + s - 1 - desc, s)
+                             * factorial(s) / 2 ** (r * s)) / factorial(s)
+                        for e, v in law.items():
+                            key = e[:lo] + tuple(e[lo + y] for y in q) + e[lo + s:]
+                            out[key] = out.get(key, 0) + w * v
+                    law = out
+                return law
+
+            def move(law):
+                return {tuple(e[y] for y in route): v for e, v in law.items()}
+
+            start = {tuple(range(n)): 1.0}
+            for r in (3, 4)[:1 if n == 8 else 2]:
+                errs = phase_errors(sizes, (r, r), table, table)
+                for law, bound in ((start, errs[5]), (move(phase(start, None)), errs[6])):
+                    real, exact = phase(law, r), phase(law, None)
+                    diff = {e: real[e] - exact[e] for e in real}
+                    err = half_norm(phase(move(diff), None))
+                    self.assertLessEqual(err, float(bound) + 1e-12)
+                self.assertLess(errs[5], errs[0])
+                self.assertLessEqual(errs[6], min(errs[1], errs[5]))
+
+    def test_dealt_square_variance(self):
+        for slices in ((3, 3), (5, 2), (2, 3, 2), (1, 4, 1), (1, 1, 1, 2)):
+            s, letters = sum(slices), [j for j, m in enumerate(slices) for _ in range(m)]
+            groups = {}
+            for p in permutations(range(s)):
+                c = F(2 * sum(a > b for a, b in zip(p, p[1:])) - (s - 1), 2)
+                groups.setdefault(tuple(letters[v] for v in p), []).append(c * c)
+            means = [sum(g) / len(g) for g in groups.values()]
+            mean = sum(means) / len(means)
+            exact = sum((x - mean) ** 2 for x in means) / len(means)
+            if len(slices) <= 3:
+                self.assertEqual(exact, dealt_square_variance(slices))
+            self.assertLessEqual(exact, dealt_square_variance(slices))
+
+    def test_junction_variance_between_ideal_phases(self):
+        for before, after in (((1,) * 6, (4, 2)), ((3, 3), (2, 4)), ((2, 1, 3), (1, 2, 3)), ((4, 2), (5, 1))):
+            place = [j for j, m in enumerate(before) for _ in range(m)]
+            deals = [j for j, m in enumerate(after) for _ in range(m)]
+            total = 0
+            for p in permutations(range(6)):
+                x = sum(F((deals[p[b]] > deals[p[a]]) - (deals[p[b]] < deals[p[a]]), before[i] * before[i + 1])
+                        for a, i in enumerate(place) for b, j in enumerate(place) if j == i + 1)
+                total += x * x
+            self.assertEqual(total / factorial(6), junction_variance(before, after))
 
     def test_descent_square_variance(self):
         """Against all orders, grouped by the contents of the slices."""
@@ -308,7 +369,7 @@ class TwoSided(unittest.TestCase):
         for R in (1, 2, 3, 4):
             self.assertLessEqual(exact[R], rb.tv("F" * R) + F(1, 10 ** 8))
         for rs in ((3, 3, 3), (4, 3, 4, 4), (2, 5, 5, 3, 4)):
-            errs = [phase_errors(sizes, (r, r, 0), table) for r in rs]
+            errs = [phase_errors(sizes, (r, r, 0), table, table) for r in rs]
             bound = two_sided_bound(windows(exact), errs, cancellations(sizes, [table] * (len(rs) - 1)),
                                     l2_of(rb))
             self.assertLessEqual(tv([riffle(r) for r in rs]), float(bound) + 1e-9)
@@ -390,7 +451,7 @@ class TwoSided(unittest.TestCase):
         """Each term of the expansion, with four phases, on all 8! decks."""
         k, table, rb = self.deck, [TABLE] * 3, RoutingBound((4, 4))
         for r in (4,):
-            errs = [phase_errors((4, 4), (r, r), TABLE)] * 4
+            errs = [phase_errors((4, 4), (r, r), TABLE, TABLE)] * 4
             chain = [F(1)] + [rb.tv("F" * R) for R in (1, 2, 3)]
             terms = error_terms(windows(chain), cancellations((4, 4), table),
                                 l2_of(rb))
@@ -424,7 +485,8 @@ class TwoSided(unittest.TestCase):
 
     def test_transfer_recursion_equals_the_subset_sum(self):
         chain = [F(1), F(2, 5), F(1, 7), F(1, 30), F(1, 200)]
-        errs = [(F(1, 9 + j), F(1, 20 + j), F(1, 90 + 7 * j), None, F(1, 95 + 7 * j)) for j in range(5)]
+        errs = [(F(1, 9 + j), F(1, 20 + j), F(1, 90 + 7 * j), None, F(1, 95 + 7 * j), F(1, 11 + j), F(1, 25 + j))
+                for j in range(5)]
         gamma = [F(1)] + [min(F(1), 2 * c) for c in chain]
         for need in (inf, 2, 3):
             total = chain[4]
@@ -437,8 +499,9 @@ class TwoSided(unittest.TestCase):
                     term *= gamma[g]
                 for pos, j in enumerate(idx):
                     both = max(gaps[pos], gaps[pos + 1]) >= need
-                    behind = gaps[pos] >= 1
-                    term *= errs[j][(4 if behind else 2) if both else behind]
+                    before, after = gaps[pos] >= 1, gaps[pos + 1] >= 1
+                    term *= errs[j][(4 if before else 2) if both else
+                                    (6 if after else 1) if before else 5 * after]
                 total += term
             self.assertEqual(two_sided_bound(
                 windows(chain), errs, [(need, need)] * 5), total)
@@ -474,7 +537,7 @@ class TwoSided(unittest.TestCase):
                 self.assertEqual(run([None] * (R + 1)), chain[R])
             chain[0] = F(1)
             for rs in ((4, 4), (3, 5, 3), (6, 4, 5), (4, 5, 5, 3), (5, 5, 5, 5)):
-                errs = [phase_errors((big, small), (r, 0), table) for r in rs]
+                errs = [phase_errors((big, small), (r, 0), table, table) for r in rs]
                 self.assertLessEqual(
                     run(rs), two_sided_bound(
                         windows(chain), errs,
@@ -484,8 +547,8 @@ class TwoSided(unittest.TestCase):
     def test_headline_plans(self):
         prof = load_profile(
             str(ROOT / "examples/profiles/reference_constant_time.json"))
-        for n, eps, most in ((52, F(1, 1000), 151), (99, F(1, 100), 220),
-                             (200, F(1, 1000), 816), (500, F(1, 100), 2646)):
+        for n, eps, most in ((52, F(1, 1000), 139), (99, F(1, 100), 214),
+                             (200, F(1, 1000), 813), (500, F(1, 100), 2646)):
             sec, tv, acts, _ = plan_two_sided(prof, n, eps, R_max=3)
             self.assertLessEqual(sec, most)
             self.assertLessEqual(tv, eps)
