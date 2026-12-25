@@ -22,6 +22,10 @@ docs/planning/proof-strategies/2026-12-24-two-sided-residual.md):
   that of one pile and far below its L1 norm: 0.0014 against 0.05 for 11 passes on
   20 piles of 50.  Every error term takes the smaller of the two bounds.
 
+A riffle may fail with probability ``fault`` (see ``faulty.py``).  All of the above is linear
+in the law of each phase, so only the numbers of one pile change: averages over the
+passes that work.
+
 Status: paper proof + exact rational Python, Lean pending.  Searches use
 floats; every returned plan is re-verified with exact rationals.
 """
@@ -38,24 +42,34 @@ from operator import mul
 from typing import Optional, Sequence, Tuple
 
 from ..literature_model_checks import chain as exchange_chain
-from ..literature_model_checks import likelihoods
 from .actions import Action, PlanError, interpret
-from .plancherel import RoutingBound, d, full_table, split_pairs, sqrt_up
+from .faulty import average_likelihoods, cutoff, pile_tv, working
+from .plancherel import RoutingBound, full_table, split_pairs, sqrt_up
 from .routing import (
     _final_stack_actions, _setup_cut_actions, balanced_overlap, balanced_sizes_p)
 
 
+def _likelihoods(s, r, fault):
+    return average_likelihoods(s, r, fault, cutoff(s, r, fault))
+
+
 @lru_cache(maxsize=None)
-def pile_moments(s: int, r: int) -> Tuple[F, F, F]:
+def _power(s: int, r: int, fault: F, e: int = 1) -> F:
+    """E 2^(-e k) over the number k of passes that work."""
+    return sum(w / 2 ** (e * k) for k, w in working(r, fault, cutoff(s, r, fault))[1])
+
+
+@lru_cache(maxsize=None)
+def pile_moments(s: int, r: int, fault: F = F(0)) -> Tuple[F, F, F]:
     """(chi^2, E[L x], E[x^2]) for r riffles of s cards.
 
     L is the likelihood ratio to uniform and x = (s/2^r)((s-1)/2 - descents)
     is exactly its first-order part in 2^-r.
     """
-    a, f = 2 ** r, factorial(s)
+    unit, f = _power(s, r, fault), factorial(s)
     chi2 = lx = xx = F(0)
-    for desc, (count, like) in enumerate(likelihoods(s, r)):
-        x = F(s * (s - 1 - 2 * desc), 2 * a)
+    for desc, (count, like) in enumerate(_likelihoods(s, r, fault)):
+        x = unit * F(s * (s - 1 - 2 * desc), 2)
         chi2 += count * (like - 1) ** 2
         lx += count * like * x
         xx += count * x * x
@@ -78,7 +92,7 @@ def _one_card(s: int, r: int):
 
 
 @lru_cache(maxsize=None)
-def operator_error(s: int, r: int) -> F:
+def operator_error(s: int, r: int, fault: F = F(0)) -> F:
     """Bound on the L2 operator norm of r riffles of s cards, minus uniform.
 
     By irreducible representations.  Degree 1 is the one-card matrix.  The sign and its
@@ -87,12 +101,18 @@ def operator_error(s: int, r: int) -> F:
     """
     if r == 0:
         return F(0)
-    chi2 = pile_moments(s, r)[0]
+    chi2 = pile_moments(s, r, fault)[0]
     if s < 9:
         return sqrt_up(chi2)
-    one = F(sum(x * x for row in _one_card(s, r) for x in row), 4 ** (s * r)) - 1
+    law = working(r, fault, cutoff(s, r, fault))[1]
+    if any(k == 0 for k, _ in law):
+        return F(1)
+    top = 2 ** (s * r)
+    parts = [(w, 2 ** (s * (r - k)), _one_card(s, k)) for k, w in law]
+    one = sum(sum(w * scale * m[i][j] for w, scale, m in parts) ** 2
+              for i in range(s) for j in range(s)) / top ** 2 - 1
     rest = (chi2 - (s - 1) * one) / F(s * (s - 3), 2)
-    return sqrt_up(max(one, rest, F(s * s, 2 ** (r * (s - 3)))))
+    return sqrt_up(max(one, rest, s * s * _power(s, r, fault, s - 3)))
 
 
 def junction_variance(before: Sequence[int], after: Sequence[int] = ()) -> F:
@@ -198,7 +218,7 @@ def dealt_square_variance(slices: Tuple[int, ...]) -> F:
         s = sum(slices)         # not averaged
         f = factorial(s)
         return sum(count * (F(s - 1 - 2 * k, 2) ** 2 - F(s + 1, 12)) ** 2
-                   for k, (count, _) in enumerate(likelihoods(s, 1))) / f
+                   for k, (count, _) in enumerate(average_likelihoods(s, 1, F(0)))) / f
     states = {(one, None, None, 0): (1, 0, 0)}      # moments of 3 D + 2 T
     for _ in range(sum(slices)):
         new = {}
@@ -251,20 +271,20 @@ def _coupled(t, t2, slices) -> F:
 
 
 @lru_cache(maxsize=None)
-def _expansion(s: int, r: int) -> Tuple[F, F]:
+def _expansion(s: int, r: int, fault: F = F(0)) -> Tuple[F, F]:
     """L = 1 + x + K (c^2 - E c^2) / 4^r + z for r riffles of s cards: (K / 4^r, E[z^2])."""
-    a, f = 2 ** r, factorial(s)
-    second, mean, zz = F(comb(s, 2), a * a), F(s + 1, 12), F(0)
-    for desc, (count, like) in enumerate(likelihoods(s, r)):
+    unit, f = s * _power(s, r, fault), factorial(s)
+    second, mean, zz = comb(s, 2) * _power(s, r, fault, 2), F(s + 1, 12), F(0)
+    for desc, (count, like) in enumerate(_likelihoods(s, r, fault)):
         c = F(s - 1 - 2 * desc, 2)
-        zz += count * (like - 1 - F(s, a) * c - second * (c * c - mean)) ** 2
+        zz += count * (like - 1 - unit * c - second * (c * c - mean)) ** 2
     return second, zz / f
 
 
 @lru_cache(maxsize=None)
 def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
                  table: Tuple[Tuple[int, ...], ...],
-                 after: Tuple[Tuple[int, ...], ...]) -> Tuple[F, ...]:
+                 after: Tuple[Tuple[int, ...], ...], fault: F = F(0)) -> Tuple[F, ...]:
     """Bounds (D, H, Q, O, P, A, B) for the phase error N_j: half L1 norms, and in L2.
 
     D: from any law.  H: when an ideal phase and a route by ``table`` precede it.
@@ -275,16 +295,21 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
     B: H and A at once.
     A pile with 0 passes rests.  Its cards may still lie in a fixed order when
     phase 1 starts, so its slice counts as slices of one card.
+
+    With faults, the chance that a pile falls below its ``cutoff`` is added to each, since no
+    norm of a difference of two phases exceeds 1.
     """
-    prod, cross, square, keep = F(1), F(0), F(0), F(1)
+    prod, cross, square, keep, sure = F(1), F(0), F(0), F(1), F(1)
     for (s, r), mult in Counter(zip(sizes, passes)).items():
         if r == 0:
             continue
-        chi2, lx, xx = pile_moments(s, r)
+        chi2, lx, xx = pile_moments(s, r, fault)
+        least = cutoff(s, r, fault)
+        sure *= (1 - working(r, fault, least)[0]) ** mult
         prod *= (1 + chi2) ** mult
         cross += mult * lx
         square += mult * xx
-        keep *= (1 - d(s, r)) ** mult
+        keep *= (1 - pile_tv(s, r, fault, least)) ** mult
     # Behind an ideal phase: what the slices leave of the first order, and of the rest.
     left, tail, both, extra = F(0), F(0), F(1), F(0)
     follow, between, extra2, tail2 = F(1), F(1), F(0), F(0)
@@ -295,16 +320,16 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
     for s, r, col, row in zip(sizes, passes, zip(*table), after):
         if s > 1 and r:
             slices, dealt = split(col), split(row)
-            first = F(s, 2 * 2 ** r) ** 2 * junction_variance(slices)
-            second, zz = _expansion(s, r)
+            unit = (F(s, 2) * _power(s, r, fault)) ** 2
+            first = unit * junction_variance(slices)
+            second, zz = _expansion(s, r, fault)
             even = second ** 2 * descent_square_variance(slices)
             z = sqrt_up(zz)
             left += first
             tail += (sqrt_up(even) + z) ** 2
             whole = (sqrt_up(first + even) + z) ** 2      # odd and even parts are orthogonal
             both *= 1 + whole
-            unit = F(s, 2 * 2 ** r) ** 2
-            chi2, lx, xx = pile_moments(s, r)
+            chi2, lx, xx = pile_moments(s, r, fault)
             later = min(sqrt_up(chi2 - 2 * lx + xx),
                         sqrt_up(second ** 2 * dealt_square_variance(dealt)) + z)
             total = (sqrt_up(unit * junction_variance([1] * s, dealt)) + later) ** 2
@@ -318,10 +343,11 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
     rest = min(big, sqrt_up(prod - 1 - 2 * cross + square) / 2)
     head = min(big, rest + sqrt_up(left) / 2, sqrt_up(both - 1) / 2)
     ahead = min(big, sqrt_up(follow - 1) / 2)
-    return (big, head, min(rest, sqrt_up(follow - 1 - extra2 + tail2) / 2),
-            max(operator_error(s, r) for s, r in set(zip(sizes, passes))),
-            min(rest, sqrt_up(both - 1 - extra + tail) / 2),
-            ahead, min(head, ahead, sqrt_up(between - 1) / 2))
+    out = (big, head, min(rest, sqrt_up(follow - 1 - extra2 + tail2) / 2),
+           max(operator_error(s, r, fault) for s, r in set(zip(sizes, passes))),
+           min(rest, sqrt_up(both - 1 - extra + tail) / 2),
+           ahead, min(head, ahead, sqrt_up(between - 1) / 2))
+    return tuple(x + 1 - sure for x in out)
 
 
 def _kill_depth(tables):
@@ -421,7 +447,8 @@ def _spread(sizes, total, active):
     return tuple(out)
 
 
-def _search(sizes, tables, active, ideal, eps, r_max, l2=None, r_min=5):
+def _search(sizes, tables, active, ideal, eps, r_max, l2=None, r_min=5,
+            fault=F(0)):
     """Heuristic: few total passes with two_sided_bound <= eps, or None."""
     R = len(tables)
     if ideal(1, R) >= eps:
@@ -435,7 +462,8 @@ def _search(sizes, tables, active, ideal, eps, r_max, l2=None, r_min=5):
     @lru_cache(maxsize=None)
     def errors(j, total):
         return tuple(map(float, phase_errors(
-            sizes, _spread(sizes, total, active), tables[max(0, j - 1)], tables[min(j, R - 1)])))
+            sizes, _spread(sizes, total, active), tables[max(0, j - 1)], tables[min(j, R - 1)],
+            fault)))
 
     def tv(totals):
         return two_sided_bound(lambda i, j: c[i, j],
@@ -522,9 +550,10 @@ def _words(R, p):
 
 
 def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
-                   ) -> Optional[Tuple[F, F, Tuple[Action, ...], Tuple[str, ...]]]:
+                   fault: F = F(0)) -> Optional[Tuple[F, F, Tuple[Action, ...], Tuple[str, ...]]]:
     """Planner candidate (cost, tv_upper, actions, notes) or None."""
     best = None
+    r_max = math.ceil(r_max / (1 - math.log2(1 + fault)))
     for sizes, table, active in _layouts(n, profile.max_riffle_cards):
         p = len(sizes)
         bound = RoutingBound(sizes, table)
@@ -547,7 +576,7 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
         # No phase does with fewer passes than this unless its neighbours damp it;
         # used only to skip words whose handling is already too expensive.
         fewest = next(r for r in range(1, r_max + 1) if phase_errors(
-            sizes, _spread(sizes, r * active, active), table, table)[3] <= 20 * eps)
+            sizes, _spread(sizes, r * active, active), table, table, fault)[3] <= 20 * eps)
         light = _spread(sizes, fewest * active, active)
 
         for R in range(1, R_max + 1):
@@ -563,7 +592,8 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                 try:
                     if best and cost(word, [light] * (len(word) + 1))[0] >= best[0]:
                         continue
-                    phases = _search(sizes, used, active, ideal, eps, r_max, l2)
+                    phases = _search(sizes, used, active, ideal, eps, r_max, l2,
+                                     fault=fault)
                     if phases is None:
                         continue
                     sec, acts = cost(word, phases)
@@ -571,7 +601,7 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                     continue
                 if best is not None and sec >= best[0]:
                     continue
-                errors = [phase_errors(sizes, ph, used[max(0, j - 1)], used[min(j, R - 1)])
+                errors = [phase_errors(sizes, ph, used[max(0, j - 1)], used[min(j, R - 1)], fault)
                           for j, ph in enumerate(phases)]
                 tv = two_sided_bound(ideal, errors, cancellations(sizes, used), l2)
                 if tv > eps:
@@ -579,7 +609,9 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                 note = (f"two-sided residual certificate: piles={_show(sizes)}, "
                         f"routes={word}, passes/phase={[sum(x) for x in phases]}; "
                         f"chain<={_up(ideal_tv(word), 3)}, "
-                        f"TV<={_up(tv, 4)} <= eps; paper proof + exact Python "
+                        f"TV<={_up(tv, 4)} <= eps; "
+                        + (f"riffles fail with probability {fault}; " if fault else "")
+                        + f"paper proof + exact Python "
                         f"(experiments/human_shuffle/two_sided.py), "
                         f"Lean pending — NOT machine-checked")
                 best = (sec, tv, tuple(acts), (note,))

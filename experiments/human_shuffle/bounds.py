@@ -39,6 +39,7 @@ from functools import lru_cache
 from math import factorial, lcm
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from .faulty import fewest_passes
 from .profile import HumanProfile, ProfileError
 from .tv import Law
 
@@ -262,19 +263,34 @@ def _gap_tariffs(n: int, eps: Fraction) -> List[Tuple[Fraction, Fraction]]:
     return out
 
 
-def pass_gaps_needed(n: int, eps: Fraction, cuts: int) -> int:
+@lru_cache(maxsize=None)
+def _faulty_tariffs(n: int, eps: Fraction, fault: Fraction) -> List[Tuple[Fraction, Fraction]]:
+    """As :func:`_gap_tariffs`, for passes that fail.  A pair outlives one with probability
+    1/x = (1 + fault) / 2, so it can carry x^k (mu - k) after k of them, and at most
+    1 - 1/n + (n - 1) eps pairs are left (Lean: ``Script.Plays.faulty_gaps_ge``)."""
+    x, left = 2 / (1 + fault), Fraction(n - 1, n) + (n - 1) * eps
+    if fault >= 1:
+        return []
+    top = math.ceil(math.log(n) / math.log(x)) + 4
+    return [(mu, left * max(x ** k * (mu - k) for k in range(math.ceil(mu) + 1)))
+            for mu in (Fraction(i, 8) for i in range(8 * top))]
+
+
+def pass_gaps_needed(n: int, eps: Fraction, cuts: int, fault: Fraction = Fraction(0)) -> int:
     """Least sum of (s - 1) over the passes of any plan with this many cuts and TV <= eps.
 
-    docs/planning/proof-strategies/2026-12-24-surviving-pairs.md
+    docs/planning/proof-strategies/2026-12-24-surviving-pairs.md.  The ideal bound counts
+    the passes that work, so it holds for passes that may fail, too.
     """
-    return max(0, max(math.ceil(mu * (n - 1 - cuts) - t) for mu, t in _gap_tariffs(n, eps)))
+    tariffs = _gap_tariffs(n, eps) + (_faulty_tariffs(n, eps, fault) if fault else [])
+    return max(0, max(math.ceil(mu * (n - 1 - cuts) - t) for mu, t in tariffs))
 
 
 #: cap -> {cuts: deck sizes} where TV >= 2/n with that many cuts: `few_cuts.tv_lower`.
 FEW_CUTS = {50: {3: range(79, 101), 4: range(99, 101)}}
 
 
-def min_cuts(n: int, cap: int, eps: Fraction) -> int:
+def min_cuts(n: int, cap: int, eps: Fraction, fault: Fraction = Fraction(0)) -> int:
     """Fewest cuts (equally, stacks) in any ideal-model plan with TV <= eps.
 
     Mixing potential (docs/planning/proof-strategies/2026-12-24-mixing-cuts.md):
@@ -290,10 +306,15 @@ def min_cuts(n: int, cap: int, eps: Fraction) -> int:
     place, and four if n >= 2 cap - 1.  ``FEW_CUTS`` has what a computer has ruled out, e.g.
     four cuts for two hands of 50.  Lean has the three-cut rule only (``Script.Plays.three_cuts``):
     docs/planning/proof-strategies/2026-12-24-few-cuts.md.
+
+    If riffles may fail, only what no outcome of the ideal riffles allows is used: every
+    card must be riffled, and the rule for two cuts.
     """
     least = -(-n // cap) - 1        # every card must be riffled
     if least <= 0:
         return 0
+    if fault:
+        return max(least, 3) if eps < Fraction(1, n) else least
     if eps < Fraction(1, n):
         least = max(least, 4 if n >= 2 * cap - 1 and cap >= 10 else 3)
     if n * eps < 2:
@@ -327,9 +348,12 @@ def _charged_cover_costs(profile: HumanProfile, n: int, need: int):
 
 
 def charged_cuts_time_lower_bound(
-    profile: HumanProfile, n: int, eps: Fraction,
+    profile: HumanProfile, n: int, eps: Fraction, fault: Fraction = Fraction(0),
 ) -> Tuple[Fraction, str]:
     """Exact ideal-model time lower bound with cuts charged.
+
+    With ``fault`` each pass fails with that probability.  The support knapsack stays valid, because an
+    ideal riffle may move nothing, so that failures lead to no new deck.
 
     Returns ``(seconds_lower_bound, note)`` — never ``None``; the bound is
     ``0`` for a trivial threshold, no legal riffle, or a profile without cut
@@ -370,14 +394,14 @@ def charged_cuts_time_lower_bound(
     plain = None
     if n <= cap:
         from .oracle import exact_single_pile_min_passes    # it imports this module
-        found = exact_single_pile_min_passes(n, eps)
+        found = fewest_passes(n, eps, fault) if fault else exact_single_pile_min_passes(n, eps)
         plain = found and found[0] * profile.cost("riffle", s=n)
-    c0 = max(min_cuts(n, cap, eps), 1 if plain else 0)
+    c0 = max(min_cuts(n, cap, eps, fault), 1 if plain else 0)
     kappa = _charged_handling_price(profile, n)
-    cover, unit = _charged_cover_costs(profile, n, pass_gaps_needed(n, eps, c0))
+    cover, unit = _charged_cover_costs(profile, n, pass_gaps_needed(n, eps, c0, fault))
     best, c = None, c0
     while best is None or c * kappa < best[0]:
-        need = pass_gaps_needed(n, eps, c)
+        need = pass_gaps_needed(n, eps, c, fault)
         cand = (Fraction(cover[need], unit) + c * kappa, c, need)
         best = cand if best is None else min(best, cand)
         c += 1

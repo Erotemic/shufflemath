@@ -343,7 +343,7 @@ lemma exists_near {φ ψ : List ℕ → List ℕ} (hφ : ∀ l, (φ l).Perm l) (
     rw [one, card_decks] at key
     have e : (as m).prob r r σ = (stir φ ψ)^[K * m]
         (fun l => if onePile r l = onePile r (deck σ) then (1 : ℝ) else 0) (List.range n) := by
-      rw [Script.prob, has]; congr!
+      rw [Script.prob, lawProb, has]; congr!
     rw [e]; exact key.trans hm.le
   rw [Script.tv]
   have := sum_le_card_nsmul univ _ _ fun σ _ => each σ
@@ -365,7 +365,7 @@ theorem exists_plan [Nontrivial ι] (n : ℕ) (hcap : 2 ≤ cap) (r : ι) {ε : 
           have h3 : k < n := by simpa using h2
           have := congrArg Fin.val (Subsingleton.elim (σ ⟨k, h3⟩) ⟨k, h3⟩)
           simpa [deck] using this
-        rw [Script.prob, Script.expect, this, ite_eq_left rfl]
+        rw [Script.prob, lawProb, Script.expect, this, ite_eq_left rfl]
       have f1 : n.factorial = 1 := by interval_cases n <;> rfl
       rw [Script.tv]
       simp only [e, f1]

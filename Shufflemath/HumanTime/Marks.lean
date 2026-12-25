@@ -452,27 +452,11 @@ section finish
 
 variable {as : Script ι} {r r' : ι}
 
-/-- A statistic between 0 and `m` moves by at most `m` times the TV distance. -/
 lemma Script.Plays.expect_le (h : as.Plays cap n r r') {m : ℝ} {f : List ℕ → ℝ}
     (f0 : ∀ l, 0 ≤ f l) (fm : ∀ l, f l ≤ m) :
     as.expect (fun S => f (S r')) (newDeck n r) ≤
-      (∑ σ : Equiv.Perm (Fin n), f (deck σ)) / n.factorial + m * as.tv n r r' := by
-  rw [h.expect_eq_sum f]
-  have key : ∀ σ : Equiv.Perm (Fin n), as.prob r r' σ * f (deck σ) ≤ f (deck σ) * (1 / n.factorial) +
-      m * ((|as.prob r r' σ - 1 / n.factorial| + (as.prob r r' σ - 1 / n.factorial)) / 2) := by
-    intro σ
-    have h1 := neg_abs_le (as.prob r r' σ - 1 / n.factorial)
-    have h2 := le_abs_self (as.prob r r' σ - 1 / n.factorial)
-    set x := as.prob r r' σ - 1 / n.factorial with hx
-    have : as.prob r r' σ = x + 1 / n.factorial := by rw [hx]; ring
-    rw [this]
-    have := mul_le_mul_of_nonneg_left (show x ≤ (|x| + x) / 2 by linarith) (f0 (deck σ))
-    have := mul_le_mul_of_nonneg_right (fm (deck σ)) (show 0 ≤ (|x| + x) / 2 by linarith)
-    linarith
-  refine (sum_le_sum fun σ _ => key σ).trans (le_of_eq ?_)
-  rw [sum_add_distrib, ← sum_mul, ← mul_sum, ← Finset.sum_div, sum_add_distrib, h.sum_prob_sub,
-    Script.tv]
-  ring
+      (∑ σ : Equiv.Perm (Fin n), f (deck σ)) / n.factorial + m * as.tv n r r' :=
+  (isLaw h.legal).le_avg h.ends f0 fm
 
 open Classical in
 /-- Pairs still together after `q` passes or more. -/
@@ -532,15 +516,7 @@ lemma Script.Plays.lateGaps_le (h : as.Plays cap n r r') (hn : 0 < n)
   calc (∑ σ : Equiv.Perm (Fin n), min (W (deck σ) : ℝ) m) / n.factorial
       ≤ (∑ σ : Equiv.Perm (Fin n), (W (deck σ) : ℝ)) / n.factorial := by
         gcongr; exact min_le_left _ _
-    _ = ∑ g ∈ range (n - 1),
-        (#{σ : Equiv.Perm (Fin n) | Adj (deck σ) g} : ℝ) / n.factorial := by
-        simp only [W, card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-        rw [sum_comm, Finset.sum_div]
-    _ = ∑ g ∈ range (n - 1), (1 : ℝ) / n := sum_congr rfl fun g hg =>
-        card_adj_deck (by have := mem_range.mp hg; omega)
-    _ = 1 - 1 / n := by
-        have : (n : ℝ) ≠ 0 := by positivity
-        rw [sum_const, card_range, nsmul_eq_mul, Nat.cast_sub hn]; field_simp; push_cast; ring
+    _ = 1 - 1 / n := avg_adj hn
 
 /-- **Lower bound for the passes.**  Any weights `ℓ` with `2 ^ k (μ - k) ≤ ∑ q ≤ k, ℓ q` do. -/
 theorem Script.Plays.survivors (h : as.Plays cap n r r') (hn : 0 < n) {ε : ℝ} (hε : as.tv n r r' ≤ ε)

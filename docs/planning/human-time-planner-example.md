@@ -128,18 +128,13 @@ All costs and TV bounds are exact rationals; floats in parentheses are
 convenience only. The two operation models (`ideal`, `randomized_counts`)
 produce separate certificates and are never mixed.
 
-## Defect-aware plans (H5)
+## Riffles that fail (H5)
 
-The robust optimizer (`experiments/human_shuffle/robust.py`,
-`plan_robust_routing`) extends the same families with declared riffle
-identity-failure probability `delta`: each riffle pass degenerates to the
-identity with probability `delta`, and the certificate contracts by the
-minorization weight `beta = ((1-delta) * alpha_min)^p` (Lean formalization:
-`Shufflemath/HumanTimeMinorization.lean`). Two declared objectives:
-`nominal_time` (robust quality at nominal time) and
-`retry_expected_time` (retry until non-degenerate; expected time only —
-geometric retries have no finite worst case). `delta = 0` delegates exactly
-to the ideal planner above.
+`--riffle-fault 1/20` plans for riffles that do nothing with probability 1/20, independently, still
+take their time and are not noticed. The certificate is the one of the ideal planner with every pile's
+law averaged over the passes that work (`experiments/human_shuffle/faulty.py`); probability 0 gives the
+ideal plan. Lean: `Shufflemath/HumanTime/Faulty.lean`. If failures are noticed and repeated,
+run the ideal plan; a riffle then costs `1 / (1 - fault)` times as much on average.
 
 ## Provenance discipline
 

@@ -202,6 +202,7 @@ public import Shufflemath.HumanTime.OneHand
 public import Shufflemath.HumanTime.TwoHands
 public import Shufflemath.HumanTime.PilePlans
 public import Shufflemath.HumanTime.Exists
+public import Shufflemath.HumanTime.Faulty
 public import Shufflemath.HumanTime.FiveHundred
 public import Shufflemath.HumanTime.FiveHundredThree
 public import Shufflemath.HumanTime.Thousand

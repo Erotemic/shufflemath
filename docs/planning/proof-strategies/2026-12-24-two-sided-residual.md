@@ -204,3 +204,11 @@ Brute force on six small tables (equal and unequal piles) finds no violation.
 Sections 1 and 3 are statements about arbitrary finite kernels: a list of pairs
 (real, ideal), a contraction coefficient for the ideal suffix, and U-invariance.
 Section 2 needs only the a-shuffle likelihood already in the library.
+
+## Riffles that fail
+
+If each pass does nothing with probability f, a pile gets k ideal passes with k binomial. The law of a phase is the
+product over piles of these averages, and N_j is linear in it, so every bound above holds with averaged numbers: the likelihood
+ratio by descents, 2^-r replaced by E 2^-k in the first order and 4^-r by E 4^-k in the second, z the rest, and the one-card matrix by its mean.
+The averages are taken given k >= m for each pile. The chance that some pile of the phase has k < m is added to each error norm: the
+phase is a mixture of the two cases, and half the L1 norm, or the L2 norm, of a kernel minus e is at most 1. `cutoff` picks m.

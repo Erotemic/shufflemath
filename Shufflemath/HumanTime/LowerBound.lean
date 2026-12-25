@@ -143,6 +143,84 @@ lemma card_adj_deck {g : ℕ} (hg : g + 1 < n) :
   rw [div_eq_div_iff (by positivity) hn, ← this]
   push_cast; ring
 
+/-! ### Laws on whole decks -/
+
+section law
+
+variable {T : ((ι → List ℕ) → ℝ) → ℝ} {D : ι → List (Option ℕ)} {r' : ι}
+
+lemma Fits.deck {S : ι → List ℕ} (hS : Fits n S D) (ends : ∀ i ≠ r', D i = []) :
+    ∃ σ : Equiv.Perm (Fin n), S = onePile r' (deck σ) := by
+  have empty : ∀ i ≠ r', S i = [] := fun i hi => by simpa [ends i hi] using hS.length i
+  have e : S = onePile r' (S r') := by
+    ext1 i
+    by_cases hi : i = r'
+    · subst hi; rw [onePile_same]
+    · rw [onePile_other hi, empty i hi]
+  have hc : ((S r' : List ℕ) : Multiset ℕ) = Multiset.range n := by
+    rw [← hS.cards]
+    exact (sum_onePile r' _ (fun l => (l : Multiset ℕ)) rfl).symm.trans (by rw [← e])
+  obtain ⟨σ, hσ⟩ := exists_deck (Multiset.coe_eq_coe.mp hc)
+  exact ⟨σ, by rw [← hσ]; exact e⟩
+
+variable (L : IsLaw n T D) (ends : ∀ i ≠ r', D i = [])
+include L ends
+
+lemma IsLaw.eq_sum (f : List ℕ → ℝ) :
+    T (fun S => f (S r')) = ∑ σ : Equiv.Perm (Fin n), lawProb T r' σ * f (HumanTime.deck σ) := by
+  classical
+  simp only [lawProb, mul_comm _ (f _), ← L.mul, ← L.sum]
+  refine L.congr fun S hS => ?_
+  obtain ⟨σ, rfl⟩ := hS.deck ends
+  rw [Finset.sum_eq_single σ]
+  · simp [onePile_same]
+  · intro τ _ hτ
+    rw [ite_eq_right, mul_zero]
+    intro e
+    exact hτ (deck_injective (by simpa [onePile_same] using (congrFun e r').symm))
+  · simp
+
+lemma IsLaw.sum_prob_sub : ∑ σ : Equiv.Perm (Fin n), (lawProb T r' σ - 1 / n.factorial) = 0 := by
+  have one := L.eq_sum ends fun _ => 1
+  rw [L.one] at one
+  simp only [mul_one] at one
+  rw [Finset.sum_sub_distrib, ← one]
+  simp [Fintype.card_perm, Nat.factorial_ne_zero]
+
+/-- A statistic between 0 and `m` moves by at most `m` times the TV distance. -/
+lemma IsLaw.le_avg {m : ℝ} {f : List ℕ → ℝ} (f0 : ∀ l, 0 ≤ f l) (fm : ∀ l, f l ≤ m) :
+    T (fun S => f (S r')) ≤ (∑ σ : Equiv.Perm (Fin n), f (HumanTime.deck σ)) / n.factorial +
+      m * ((∑ σ : Equiv.Perm (Fin n), |lawProb T r' σ - 1 / n.factorial|) / 2) := by
+  rw [L.eq_sum ends f]
+  have key : ∀ σ : Equiv.Perm (Fin n), lawProb T r' σ * f (HumanTime.deck σ) ≤
+      f (HumanTime.deck σ) * (1 / n.factorial) +
+      m * ((|lawProb T r' σ - 1 / n.factorial| + (lawProb T r' σ - 1 / n.factorial)) / 2) := by
+    intro σ
+    have h1 := neg_abs_le (lawProb T r' σ - 1 / n.factorial)
+    have h2 := le_abs_self (lawProb T r' σ - 1 / n.factorial)
+    set x := lawProb T r' σ - 1 / n.factorial with hx
+    have : lawProb T r' σ = x + 1 / n.factorial := by rw [hx]; ring
+    rw [this]
+    have := mul_le_mul_of_nonneg_left (show x ≤ (|x| + x) / 2 by linarith) (f0 (HumanTime.deck σ))
+    have := mul_le_mul_of_nonneg_right (fm (HumanTime.deck σ)) (show 0 ≤ (|x| + x) / 2 by linarith)
+    linarith
+  refine (Finset.sum_le_sum fun σ _ => key σ).trans (le_of_eq ?_)
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_div, Finset.sum_add_distrib,
+    L.sum_prob_sub ends]
+  ring
+
+end law
+
+open Classical in
+/-- A uniform deck holds `1 - 1/n` original pairs on average. -/
+lemma avg_adj (hn : 0 < n) : (∑ σ : Equiv.Perm (Fin n),
+    ((Finset.range (n - 1)).filter fun g => Adj (deck σ) g).card : ℝ) / n.factorial = 1 - 1 / n := by
+  simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+  rw [Finset.sum_comm, Finset.sum_div, Finset.sum_congr rfl fun g hg => by
+    rw [Finset.sum_boole, card_adj_deck (by have := Finset.mem_range.mp hg; omega)]]
+  have : (n : ℝ) ≠ 0 := by positivity
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_sub hn]; field_simp; push_cast; ring
+
 section play
 
 variable {as : Script ι} {r r' : ι}
@@ -161,44 +239,15 @@ lemma isLaw (h : as.Legal cap (newView n r)) :
 variable (h : as.Plays cap n r r')
 include h
 
-lemma Script.Plays.fits_deck {S : ι → List ℕ}
-    (hS : Fits n S (as.view (newView n r))) :
-    ∃ σ : Equiv.Perm (Fin n), S = onePile r' (deck σ) := by
-  have empty : ∀ i ≠ r', S i = [] := fun i hi => by simpa [h.ends i hi] using hS.length i
-  have e : S = onePile r' (S r') := by
-    ext1 i
-    by_cases hi : i = r'
-    · subst hi; rw [onePile_same]
-    · rw [onePile_other hi, empty i hi]
-  have hc : ((S r' : List ℕ) : Multiset ℕ) = Multiset.range n := by
-    rw [← hS.cards]
-    exact (sum_onePile r' _ (fun l => (l : Multiset ℕ)) rfl).symm.trans (by rw [← e])
-  obtain ⟨σ, hσ⟩ := exists_deck (Multiset.coe_eq_coe.mp hc)
-  exact ⟨σ, by rw [← hσ]; exact e⟩
+lemma Script.Plays.fits_deck {S : ι → List ℕ} (hS : Fits n S (as.view (newView n r))) :
+    ∃ σ : Equiv.Perm (Fin n), S = onePile r' (deck σ) := hS.deck h.ends
 
 lemma Script.Plays.expect_eq_sum (f : List ℕ → ℝ) :
     as.expect (fun S => f (S r')) (newDeck n r) =
-      ∑ σ : Equiv.Perm (Fin n), as.prob r r' σ * f (deck σ) := by
-  classical
-  have L := isLaw h.legal
-  simp only [Script.prob, mul_comm _ (f _), ← L.mul, ← L.sum]
-  refine L.congr fun S hS => ?_
-  obtain ⟨σ, rfl⟩ := h.fits_deck hS
-  rw [Finset.sum_eq_single σ]
-  · simp [onePile_same]
-  · intro τ _ hτ
-    rw [ite_eq_right, mul_zero]
-    intro e
-    exact hτ (deck_injective (by simpa [onePile_same] using (congrFun e r').symm))
-  · simp
+      ∑ σ : Equiv.Perm (Fin n), as.prob r r' σ * f (deck σ) := (isLaw h.legal).eq_sum h.ends f
 
-lemma Script.Plays.sum_prob_sub :
-    ∑ σ : Equiv.Perm (Fin n), (as.prob r r' σ - 1 / n.factorial) = 0 := by
-  have one := h.expect_eq_sum fun _ => 1
-  rw [(isLaw h.legal).one] at one
-  simp only [mul_one] at one
-  rw [Finset.sum_sub_distrib, ← one]
-  simp [Fintype.card_perm, Nat.factorial_ne_zero]
+lemma Script.Plays.sum_prob_sub : ∑ σ : Equiv.Perm (Fin n), (as.prob r r' σ - 1 / n.factorial) = 0 :=
+  (isLaw h.legal).sum_prob_sub h.ends
 
 /-- An event cannot be likelier than under uniform by more than the TV distance. -/
 lemma Script.Plays.event_le (E : List ℕ → Prop) [DecidablePred E] :

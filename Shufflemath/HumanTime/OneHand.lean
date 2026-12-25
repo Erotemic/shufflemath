@@ -24,24 +24,21 @@ open Finset Function FiniteDeck
 
 variable {ι : Type*} [DecidableEq ι] [Fintype ι] {n cap : ℕ}
 
+lemma one_hand_tally (m : ℕ) :
+    Script.total Action.tally (List.replicate m (.riffle (0 : Fin 1))) (newView n 0) = (m, 0, 0, 0) := by
+  generalize newView n (0 : Fin 1) = D
+  induction m generalizing D with
+  | zero => rfl
+  | succ m ih =>
+    rw [List.replicate_succ, Script.total, ih]
+    simp [Action.tally, Action.passCount, Action.cutCount, Action.stackCount, Action.carryCount, add_comm]
+
 /-- `m` riffles are enough once `n (n - 1) ≤ ε 2 ^ (m + 1)`. -/
 theorem one_hand_reaches (h2 : 2 ≤ n) (hcap : n ≤ cap) {ε : ℚ} {m : ℕ} (hm : (n * (n - 1) : ℚ) ≤ ε * 2 ^ (m + 1)) :
     Reaches cap n ε (m, 0, 0, 0) := by
   have legal := riffles_legal (cap := cap) (0 : Fin 1) h2 hcap m (l := (List.range n).map some) (by simp)
-  refine ⟨0, List.replicate m (.riffle 0), ⟨legal.1, legal.2⟩, (riffles_tv 0 h2 m).trans ?_, ?_⟩
-  · rw [div_le_iff₀ (by positivity)]; exact_mod_cast hm
-  · generalize newView n (0 : Fin 1) = D
-    induction m generalizing D with
-    | zero => rfl
-    | succ m ih =>
-      rw [List.replicate_succ, Script.total]
-      have : ∀ (m : ℕ) D, Script.total Action.tally (List.replicate m (.riffle (0 : Fin 1))) D = (m, 0, 0, 0) := by
-        intro m
-        induction m with
-        | zero => exact fun _ => rfl
-        | succ m ih => intro D; rw [List.replicate_succ, Script.total, ih]; simp [Action.tally, Action.passCount,
-            Action.cutCount, Action.stackCount, Action.carryCount, add_comm]
-      rw [this]; simp [Action.tally, Action.passCount, Action.cutCount, Action.stackCount, Action.carryCount, add_comm]
+  refine ⟨0, List.replicate m (.riffle 0), ⟨legal.1, legal.2⟩, (riffles_tv 0 h2 m).trans ?_, one_hand_tally m⟩
+  rw [div_le_iff₀ (by positivity)]; exact_mod_cast hm
 
 /-- A hand larger than the deck is of no use. -/
 lemma Script.Plays.cap_le {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') : as.Plays n n r r' := by

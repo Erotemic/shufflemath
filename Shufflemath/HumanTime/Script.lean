@@ -168,10 +168,13 @@ abbrev newView (n : ℕ) (r : ι) : ι → List (Option ℕ) := onePile r ((List
 /-- The deck that has card `σ k` at position `k`. -/
 def deck {n : ℕ} (σ : Equiv.Perm (Fin n)) : List ℕ := List.ofFn fun k => (σ k : ℕ)
 
+/-- Probability, under the law `T`, of ending as deck `σ` in slot `r'`. -/
+noncomputable def lawProb {n : ℕ} (T : ((ι → List ℕ) → ℝ) → ℝ) (r' : ι) (σ : Equiv.Perm (Fin n)) : ℝ :=
+  open Classical in T fun S => if S = onePile r' (deck σ) then 1 else 0
+
 /-- Probability that `as`, run on a new deck in slot `r`, ends as deck `σ` in slot `r'`. -/
 noncomputable def Script.prob {n : ℕ} (as : Script ι) (r r' : ι) (σ : Equiv.Perm (Fin n)) : ℝ :=
-  open Classical in
-  as.expect (fun S => if S = onePile r' (deck σ) then 1 else 0) (newDeck n r)
+  lawProb (fun f => as.expect f (newDeck n r)) r' σ
 
 /-- Full-deck total variation distance from uniform at the end of the script. -/
 noncomputable def Script.tv (n : ℕ) (as : Script ι) (r r' : ι) : ℝ :=

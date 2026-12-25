@@ -87,7 +87,7 @@ price-free lower bounds: passes and cuts that every legal script needs.
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
 | 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.4 to 1.5x at N=503, about 3x at N=1000). Not done: N=6, and equality of the two sides |
-| 5. Defect model | partial: `experiments/human_shuffle/{defects,robust}.py`, loose bounds, no Lean |
+| 5. Defect model | partial: riffles that fail with a given probability, `plan(..., fault=)` and `--riffle-fault`, gaps 3.8 to 11.8x at 1/20; Lean for one hand from above and for every script from below (`Faulty.lean`). No other defects yet |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
 ## Next steps
@@ -135,6 +135,20 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, riffles that fail.** A pass does nothing with probability f, unnoticed, at full price. Its law is the mean of the ideal
+  laws over the passes that work (`Script.thin`; f = 0 gives the ideal script back, `faultyTV_zero`). Only one number changes: two
+  neighbours outlive a pass with probability q = (1 + f)/2, not 1/2. In Lean, for all N, cap, eps, f and constant prices:
+  m riffles of one pile come within N (N - 1)/2 q^m of uniform (`faulty_riffles_tv`); every legal script has
+  (cap - 1) passes + L cuts >= (N - 1)(L - (1 + f)/(1 - f) (1 + (N - 1) eps)) if q^-L <= N - 1 (`faulty_gaps_ge`); and both
+  together for one hand (`faulty_hand`), where faults stretch the leading term of either bound by 1/(1 - log2(1 + f)).
+  Planner: the two-sided certificate with averaged pile laws; the chance of too few working passes is charged apart, as f^r s! is huge.
+  At f = 1/20, [L, U] at 1/100 ; 1/1000: N=52 [30, 113] ; [30, 148]. N=99 [51, 232] ; [54, 310]. N=100 [43, 223] ; [54, 292].
+  N=200 [102, 744] ; [108, 858]. N=500 [294, 2754] ; [306, 3170]. N=1000 [649, 7183] ; [673, 7927].
+  So faults cost the plans about 4 to 10%. L is weaker than without faults, because the entropy count of cuts and the rule for four cuts
+  are not carried over. Evidence: exact enumeration for one pile of 2 and 4, all decks of piles 4 + 3 for the phase errors.
+  U is a paper proof, no outside review. Replaces `robust.py`, which had no use outside its tests. The ideal table is
+  unchanged. Next: the entropy count of cuts with faults; clumpy riffles.
 
 - **2026-12-24, errors before an ideal phase average out too.** If the next phase is ideal, only the pile that each card is dealt to
   matters. With two destination piles the first-order error telescopes to the first and last card (section 2 of the two-sided note).

@@ -12,8 +12,8 @@ namespace HumanTime
 /-!
 # Minorization contraction for defect-aware shuffle plans
 
-This module formalizes the soundness lemma behind the executable robust
-optimizer (`experiments/human_shuffle/robust.py`): a kernel whose every
+A soundness lemma for plans with defects (sharper, for riffles that fail:
+`Shufflemath/HumanTime/Faulty.lean`): a kernel whose every
 row dominates `b • uniform` contracts any incoming law toward uniform,
 and — when uniform is stationary for the kernel — the contraction is
 geometric in the number of applications.

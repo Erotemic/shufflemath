@@ -52,6 +52,9 @@ def main(argv=None) -> int:
                     help="certify the routing family with the chain-free "
                          "(1-q)^t bound (empirical/DP support at calibration "
                          "scale; see routing.macro_tv_bound)")
+    ap.add_argument("--riffle-fault", type=Fraction, default=Fraction(0),
+                    help="probability that a riffle does nothing, like 1/20; it still "
+                         "takes its time and is not noticed")
     args = ap.parse_args(argv)
 
     eps = Fraction(args.epsilon)
@@ -60,7 +63,8 @@ def main(argv=None) -> int:
     profile = load_profile(args.profile)
     result = plan(profile, args.n, eps, model=args.model,
                   r_max=args.r_max, p_max=args.p_max,
-                  exact_max_n=args.exact_max_n, all_pairs=args.all_pairs)
+                  exact_max_n=args.exact_max_n, all_pairs=args.all_pairs,
+                  fault=args.riffle_fault)
 
     if args.output == "json":
         doc = result.to_json()
@@ -83,7 +87,7 @@ def main(argv=None) -> int:
                       f"({result.lower_bound_source}); gap {result.gap}")
             ex = None
             from experiments.human_shuffle.actions import interpret
-            model_for_exec = result.model
+            model_for_exec = args.model
             if result.model == "randomized_counts" and \
                     not profile.randomized_counts_enabled:
                 print("WARNING: profile disables the randomized-count model")
