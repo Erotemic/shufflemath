@@ -72,7 +72,8 @@ def balanced_overlap(sizes: Sequence[int]) -> Tuple[Tuple[int, ...], ...]:
         counts = Counter((offset + i) % p for i in range(s))
         out.append(tuple(counts[j] for j in range(p)))
         offset += s
-    assert tuple(map(sum, zip(*out))) == tuple(sizes)
+    if tuple(map(sum, zip(*out))) != tuple(sizes):
+        raise ValueError(f"no cyclic deal keeps the pile sizes {tuple(sizes)}")
     return tuple(out)
 
 

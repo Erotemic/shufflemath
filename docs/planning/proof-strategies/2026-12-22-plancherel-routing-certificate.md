@@ -49,8 +49,10 @@ Let T_j be the squared HS norm of P on functions of j labelled cards:
     T_j = j! * sum over tables a with |a| = j of
           prod_ij C(m_ij,a_ij)^2 a_ij!  /  ( prod_i (n_i)_{row_i(a)} * prod_j (n_j)_{col_j(a)} ).
 
-Define h_k by T_j = sum_k C(j,k) h_k (binomial inversion). Then
-h_k = sum_{|mu|=k} f^mu ||M_(N-k,mu)||_HS^2, which gives two facts:
+Define h_k = sum_{|mu|=k} f^mu ||M_(N-k,mu)||_HS^2 over the shapes (N-k,mu). For j <= N/2, T_j = sum_k C(j,k) h_k, so
+that h_0, ..., h_(N/2) follow from the T_j by binomial inversion. **Not beyond** (correction 2026-12-24, found by a referee): the
+multiplicity of (N-k,mu) in the j-tuples is C(j,k) f^mu only if mu_1 <= N - j. For piles (2,2) with all cells 1, T = 1, 1, 5/4, 3/2,
+and inversion would give h_3 = -1/4, while no shape of degree 3 exists. The code inverts up to N/2 only. Two facts:
 
 - ||M_lam||_op^2 <= h_k, and
 - ||P on W_k||_HS^2 <= C(N,k) h_k.

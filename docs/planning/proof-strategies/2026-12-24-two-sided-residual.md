@@ -41,6 +41,8 @@ short transfer recursion. Two points used silently above:
   still gives gamma_g when one copy is used for the averaging in section 2.
 - If two neighbouring errors both cancel across one gap, both first-order parts X_i go at
   once: X_1 M = 0 = M X_2 gives (N_1 - X_1) M (N_2 - X_2) = N_1 M N_2.
+- With an ideal phase on both sides of an error, the contents of the piles in between cannot be read off the final deck.
+  Condition on them: the L1 norm is convex, so the norm of the mean is at most the mean of the norms given the contents.
 
 ## 2. The leading error mostly cancels
 

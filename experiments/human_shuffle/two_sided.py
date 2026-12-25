@@ -447,6 +447,19 @@ def _spread(sizes, total, active):
     return tuple(out)
 
 
+def _errors(sizes, tables, j, passes, fault):
+    """`phase_errors` of phase j, between the routes before and after it.  ``tables`` has one
+    entry per route: a split pair in a word is two of them."""
+    return phase_errors(sizes, passes, tables[max(0, j - 1)], tables[min(j, len(tables) - 1)], fault)
+
+
+def certified_tv(sizes, tables, phases, ideal, l2=None, fault=F(0)):
+    """Exact two-sided bound of a whole plan: ``phases[j]`` passes per pile, then ``tables[j]``."""
+    assert len(phases) == len(tables) + 1
+    errors = [_errors(sizes, tables, j, ph, fault) for j, ph in enumerate(phases)]
+    return two_sided_bound(ideal, errors, cancellations(sizes, tables), l2)
+
+
 def _search(sizes, tables, active, ideal, eps, r_max, l2=None, r_min=5,
             fault=F(0)):
     """Heuristic: few total passes with two_sided_bound <= eps, or None."""
@@ -461,9 +474,7 @@ def _search(sizes, tables, active, ideal, eps, r_max, l2=None, r_min=5,
 
     @lru_cache(maxsize=None)
     def errors(j, total):
-        return tuple(map(float, phase_errors(
-            sizes, _spread(sizes, total, active), tables[max(0, j - 1)], tables[min(j, R - 1)],
-            fault)))
+        return tuple(map(float, _errors(sizes, tables, j, _spread(sizes, total, active), fault)))
 
     def tv(totals):
         return two_sided_bound(lambda i, j: c[i, j],
@@ -515,7 +526,9 @@ def _layouts(n, cap):
     big, small = divmod(n, cap)
     if big >= 2 and 0 < small <= min(2, cap // 2):      # more cards mix too slowly
         sizes = (cap,) * big + (small,)
-        yield sizes, _resting_table(sizes), big
+        table = _resting_table(sizes)
+        if min(map(min, table)) >= 0:                   # tiny piles may not have the cards
+            yield sizes, table, big
 
 
 def _resting_table(sizes):
@@ -601,10 +614,8 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                     continue
                 if best is not None and sec >= best[0]:
                     continue
-                errors = [phase_errors(sizes, ph, used[max(0, j - 1)], used[min(j, R - 1)], fault)
-                          for j, ph in enumerate(phases)]
-                tv = two_sided_bound(ideal, errors, cancellations(sizes, used), l2)
-                if tv > eps:
+                tv = certified_tv(sizes, used, phases, ideal, l2, fault)
+                if tv > eps:        # the search uses floats, this does not
                     continue
                 note = (f"two-sided residual certificate: piles={_show(sizes)}, "
                         f"routes={word}, passes/phase={[sum(x) for x in phases]}; "

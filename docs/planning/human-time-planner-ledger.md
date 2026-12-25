@@ -24,8 +24,8 @@ repeat these numbers elsewhere.
 | N=200, 1/100 | 131 | 702 | 5.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 47, 45, 37] | surviving pairs: 11 cuts, 1373 pass gaps |
 | N=200, 1/1000 | 134 | 813 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 61, 56, 45] | surviving pairs: 11 cuts, 1431 pass gaps |
 | N=500, 1/100 | 408 | 2643 | 6.5x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 118, 110, 90] | surviving pairs: 42 cuts, 3874 pass gaps |
-| N=500, 1/1000 | 421 | 2989 | 7.1x | BOUNDED | two-sided: piles=10x50, routes=2b2bF, passes/phase=[104, 110, 120, 110, 120, 110] | surviving pairs: 43 cuts, 4030 pass gaps |
-| N=1000, 1/100 | 933 | 6763 | 7.2x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[240, 204, 260, 220, 220, 220, 180] | surviving pairs: 105 cuts, 8379 pass gaps |
+| N=500, 1/1000 | 421 | 2977 | 7.1x | BOUNDED | two-sided: piles=10x50, routes=5e5eF, passes/phase=[120, 102, 120, 110, 120, 100] | surviving pairs: 43 cuts, 4030 pass gaps |
+| N=1000, 1/100 | 933 | 6760 | 7.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 220, 220, 220, 260, 200, 184] | surviving pairs: 105 cuts, 8379 pass gaps |
 | N=1000, 1/1000 | 961 | 7441 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[260, 220, 329, 240, 260, 241, 220] | surviving pairs: 106 cuts, 8754 pass gaps |
 | N=503, 1/100 (size-dep., cap 47) | 627.74 | 4953.32 | 7.9x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[132, 150, 143, 111] | surviving pairs: 46 cuts, 3863 pass gaps |
 | N=503, 1/1000 (size-dep., cap 47) | 650.98 | 6345.17 | 9.7x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[140, 143, 143, 143, 110] | surviving pairs: 47 cuts, 4019 pass gaps |
@@ -52,8 +52,8 @@ A failed riffle moves nothing, takes its time and is not noticed (`--riffle-faul
 | N=200, 1/1000 | 137 | 858 | 6.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[53, 64, 64, 44] | surviving pairs: 11 cuts, 1483 pass gaps |
 | N=500, 1/100 | 408 | 2754 | 6.8x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[120, 124, 120, 101] | surviving pairs: 42 cuts, 3874 pass gaps |
 | N=500, 1/1000 | 421 | 3170 | 7.5x | BOUNDED | two-sided: piles=10x50, routes=F5eF, passes/phase=[150, 140, 120, 130, 130] | surviving pairs: 43 cuts, 4062 pass gaps |
-| N=1000, 1/100 | 933 | 7183 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[244, 240, 280, 240, 240, 240, 200] | surviving pairs: 105 cuts, 8379 pass gaps |
-| N=1000, 1/1000 | 961 | 7927 | 8.2x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[280, 241, 350, 280, 280, 261, 240] | surviving pairs: 106 cuts, 8754 pass gaps |
+| N=1000, 1/100 | 933 | 7177 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 240, 260, 240, 262, 221, 220] | surviving pairs: 105 cuts, 8379 pass gaps |
+| N=1000, 1/1000 | 961 | 7924 | 8.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[260, 260, 280, 292, 340, 240, 260] | surviving pairs: 106 cuts, 8754 pass gaps |
 | N=503, 1/100 (size-dep., cap 47) | 627.74 | 5181.72 | 8.3x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[143, 159, 154, 121] | surviving pairs: 46 cuts, 3863 pass gaps |
 | N=503, 1/1000 (size-dep., cap 47) | 655.18 | 6634.87 | 10.1x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 154, 159, 154, 121] | surviving pairs: 47 cuts, 4050 pass gaps |
 <!-- /faulty-table -->
@@ -89,7 +89,8 @@ except 131 and 408 at 1/100, where Lean's simpler binomial tail costs one pass. 
 planner's grammar (`Shufflemath/HumanTime/Script.lean`): riffles by coin words, cuts,
 stacks. The slots form a row, and a cut or stack that reaches past another pile carries a
 packet, at a price c that is free to choose. The paper proofs behind U have had no
-independent review.
+review by a person. Two AI referees that had not seen the derivations went through the notes and the code on
+2026-12-24 and found no false bound (see the log).
 
 Lean plans, by counts (`Reaches`, no prices in it). One script serves every constant price, so the
 time is 3 R + 4 C + c M at the reference prices, and `Between` states both directions for all c >= 0:
@@ -176,6 +177,21 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, the plan proofs were refereed; one bug in the final check fixed.** Two AI referees re-derived the notes behind U (ideal chain;
+  finite riffles) without knowing how they came about, and attacked the code with their own exact laws: about 1.2 million bounds of ideal chains, 8,150 complete
+  protocols on 5 to 9 cards, and 919 planned scripts on 4 to 8 cards. No bound was violated and no lemma in use is false. They did find:
+  * **A bug** (`two_sided.py`): the last exact check of a plan took a split pair of routes for one route, so it scored the later phases next to the
+    wrong table. The printed TV was too small in six rows (N=500 at 1/1000, N=1000 at both, ideal and with faults), e.g. 8.475e-4
+    for 9.962e-4. The search itself used the right tables, and all six plans do reach eps, by exact recomputation. Search and check now share one
+    function, and a test recomputes the TV from the returned script. Correctly scored, other split pairs win: U falls from 2989 to 2977 s (N=500,
+    1/1000) and 6763 to 6760 s (N=1000, 1/100), and with faults from 7183 to 7177 s and 7927 to 7924 s at N=1000.
+  * The 12-22 note gave T_j = sum C(j,k) h_k for all j; it holds for j <= N/2, where the code uses it. Corrected.
+  * The margin for rounding was measured, not proved, and missing on one branch. Now 1e-6 on both, a thousand times the old one and over 10^6 times
+    the error measured with 60 digits; no row changes. Not interval arithmetic yet.
+  * Crashes, not false bounds: tables with negative cells at caps 4 to 6, and unusual pile sizes.
+  Not covered: exact laws beyond 9 cards (72 for two piles), and a review by a person. Next: interval arithmetic for the traces, or the split-pair
+  certificate in Lean.
 
 - **2026-12-24, the pass count for any riffle, clumps included, in Lean** (`Keeping.lean`). A riffle is a law on words. All that the bound
   uses is the probability rho that a pass keeps two neighbours together (`WordLaw.Keeps`): 1/2 for GSR, (1 + f) / 2 with failures, `stay` for

@@ -38,7 +38,7 @@ of cards per cell, and T_N = N! prod A! prod B! / prod(n_i!)^3.)
 3. Row and column weights are separated in two ways, and the smaller result is used for each J:
    * Cauchy-Schwarz: rows with weight squared times columns with weight squared. Tight for small
      J. For J > n it is off by powers of e^n, since one full pile then counts with 1/S^4.
-   * 1/((n)_r)^2 <= sum_l c_l t_l^r with c_l, t_l > 0 (`exponentials`; about ten terms, within 15% for
+   * 1/((n)_r)^2 <= sum_l c_l t_l^r with c_l, t_l > 0 (`exponentials`; about ten terms, within 20% for
      n = 50). For fixed l in every row the columns are independent, so the sum over k is a product
      over columns; then add up the choices of l. The upper bound holds by a last scaling, however
      good the fit.

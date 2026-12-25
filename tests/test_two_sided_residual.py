@@ -1,6 +1,8 @@
 """Checks of the two-sided residual certificate against brute force."""
+import re
 import sys
 import unittest
+from dataclasses import replace
 from fractions import Fraction as F
 from itertools import combinations, permutations, product
 from operator import mul
@@ -554,6 +556,38 @@ class TwoSided(unittest.TestCase):
             self.assertLessEqual(tv, eps)
             self.assertEqual(
                 interpret(prof, acts, n, model="ideal").total_seconds, sec)
+
+    def test_printed_tv_is_that_of_the_returned_script(self):
+        # a split pair is one letter of the word and two routes; read them off the script
+        prof = load_profile(
+            str(ROOT / "examples/profiles/reference_constant_time.json"))
+        n, eps = 500, F(1, 1000)
+        sec, tv, acts, (note,) = plan_two_sided(prof, n, eps, R_max=3)
+        self.assertLessEqual(sec, 2977)
+        sizes, tables, phases = (50,) * 10, [], [[0] * 10]
+        for a in acts:
+            if a.kind == "route_fixed":
+                tables.append(a.args[0])
+                phases.append([0] * 10)
+            elif a.kind == "riffle":
+                phases[-1][a.args[0]] += a.args[1]
+        bound = RoutingBound(sizes)
+        letters = re.search(r"routes=([^,]*),", note)[1]
+        self.assertNotIn(letters, ("FFF", "FFFF"))          # else nothing is tested
+        self.assertEqual([bound.tables[x] for x in letters], tables)
+        errors = [phase_errors(sizes, tuple(ph), tables[max(0, j - 1)],
+                               tables[j] if j < len(tables) else tables[-1])
+                  for j, ph in enumerate(phases)]
+        want = two_sided_bound(lambda i, j: bound.tv(letters[i - 1:j]), errors,
+                               cancellations(sizes, tables),
+                               lambda st: bound.l2(*sorted(letters[i - 1:j] for i, j in st)))
+        self.assertEqual(tv, want)
+        self.assertLessEqual(want, eps)
+
+    def test_small_caps_do_not_crash(self):
+        prof = replace(load_profile(
+            str(ROOT / "examples/profiles/reference_constant_time.json")), max_riffle_cards=4)
+        plan_two_sided(prof, 34, F(1, 2), R_max=1)
 
 
 if __name__ == "__main__":

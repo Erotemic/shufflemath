@@ -46,7 +46,7 @@ BITS = 400
 ONE = 1 << BITS
 CLASS_DEGREES = 5
 PAD = 1e-6          # far above the rounding error of the log arithmetic
-LOG_PAD = 1e-9      # the same for traces kept as logarithms
+LOG_PAD = 1e-6      # the same for traces kept as logarithms (measured error: below 1e-12)
 
 
 def up(x: F) -> int:
@@ -114,7 +114,7 @@ def _steps(row, z=1):
 
 @lru_cache(maxsize=None)
 def exponentials(n, size):
-    """[(c, t)] with sum c t^r >= f(r) = (size^r / (n)_r)^2 for r = 0..n, within 15% for n > 2.
+    """[(c, t)] with sum c t^r >= f(r) = (size^r / (n)_r)^2 for r = 0..n, within 20% for n > 2.
 
     1/(n)_r is a mixture of exponentials, (n-r)! being a Gamma integral.  Nodes evenly
     spaced in the root of the Gamma variable fit well; Richardson-Lucy steps give the
@@ -242,10 +242,10 @@ def split_trace_upper(sizes, first, second):
                 if key not in cache:
                     cache[key] = [F(x) for x in _block_poly(*key, size, z)]
                 polys.append(cache[key])
-            out = [min(x, y + 1e-9 - J * log(z)) for J, (x, y) in
+            out = [min(x, y - J * log(z)) for J, (x, y) in
                    enumerate(zip(out, logs(polys, 1)))]
         unit = flog(q / size ** 2)
-        return [x + J * unit for J, x in enumerate(out)]
+        return [x + J * unit + LOG_PAD for J, x in enumerate(out)]
 
     ends = side(tuple(zip(*second)), tuple(zip(*first)))
     return [(a + b) / 2 + lgamma(J + 1)
@@ -629,6 +629,8 @@ class RoutingBound:
                                for w in split_pairs(len(self.sizes)) if w[0].isdigit())
         self.n, self.p = sum(self.sizes), len(self.sizes)
         n = self.n
+        if n < 4:
+            raise ValueError("degree 2 needs at least 4 cards")
         self.h = [F(1), h1_exact(self.sizes, self.table),
                   h2_exact(self.sizes, self.table)]      # the exact ones
         T = trace_upper(self.sizes, self.table, n)
