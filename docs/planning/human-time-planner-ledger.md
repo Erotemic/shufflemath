@@ -15,8 +15,8 @@ repeat these numbers elsewhere.
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
 | N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
-| N=52, 1/100 | 30 | 104 | 3.5x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[10, 10, 10] | surviving pairs: 3 cuts, 263 pass gaps |
-| N=52, 1/1000 | 30 | 139 | 4.6x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[9, 11, 11, 9] | surviving pairs: 3 cuts, 273 pass gaps |
+| N=52, 1/100 | 30 | 86 | 2.9x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 7]; TV<=8.0648e-03 <= eps | surviving pairs: 3 cuts, 263 pass gaps |
+| N=52, 1/1000 | 30 | 106 | 3.5x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 9, 8, 6]; TV<=9.0553e-04 <= eps | surviving pairs: 3 cuts, 273 pass gaps |
 | N=99, 1/100 | 59 | 214 | 3.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 22, 20] | surviving pairs: 5 cuts, 591 pass gaps |
 | N=99, 1/1000 | 59 | 289 | 4.9x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 26, 26, 16] | surviving pairs: 5 cuts, 615 pass gaps |
 | N=100, 1/100 | 59 | 202 | 3.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[20, 22, 18] | surviving pairs: 5 cuts, 599 pass gaps |
@@ -42,8 +42,8 @@ A failed riffle moves nothing, takes its time and is not noticed (`--riffle-faul
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 10 | 27 | 2.7x | BOUNDED | 9 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
 | N=6, 1/1000 | 10 | 36 | 3.6x | BOUNDED | 12 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
-| N=52, 1/100 | 30 | 113 | 3.8x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 11, 11] | surviving pairs: 3 cuts, 263 pass gaps |
-| N=52, 1/1000 | 30 | 148 | 4.9x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[9, 12, 12, 10] | surviving pairs: 3 cuts, 287 pass gaps |
+| N=52, 1/100 | 30 | 89 | 3.0x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[7, 11, 7]; TV<=8.2187e-03 <= eps; riffles fail with probability 1/20 | surviving pairs: 3 cuts, 263 pass gaps |
+| N=52, 1/1000 | 30 | 112 | 3.7x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 10, 9, 6]; TV<=7.7261e-04 <= eps; riffles fail with probability 1/20 | surviving pairs: 3 cuts, 287 pass gaps |
 | N=99, 1/100 | 55 | 232 | 4.2x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[24, 24, 22] | surviving pairs: 4 cuts, 599 pass gaps |
 | N=99, 1/1000 | 58 | 310 | 5.3x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 29, 28, 18] | surviving pairs: 4 cuts, 653 pass gaps |
 | N=100, 1/100 | 51 | 223 | 4.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 23, 22] | surviving pairs: 3 cuts, 615 pass gaps |
@@ -78,6 +78,7 @@ length 1 / (1 - stay)). Only L so far (`charged_cuts_time_lower_bound(..., stay=
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python (doubles, padded) | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
+| U, N=52 | by degree, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | paper + Python (doubles, padded) | no |
 | Both sides: N=52 [30, 114] / [30, 157], N=99 [55, 248] / [55, 334], N=100 [51, 248] / [55, 334] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except the fifth cut and rounding, see below |
@@ -137,7 +138,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 
 | Task | Milestone | Finished when |
 |---|---|---|
-| A. 52 cards with fewer riffles. The argument, the numbers and four steps are in [resting cards](proof-strategies/2026-12-25-resting-cards.md) | M1 | the planner prints plans near 83 s at 1/100 and 103 s at 1/1000 (now 104 and 139 s) with a paper proof and an exact or padded check, or the note says which step fails |
+| A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md). One more pass (3 s) is possible, see its end | M1 | |
 | B. Move the planner's L into Lean where it is higher: the fourth and fifth cut at N=99 and 100 | M3 | Lean L equals the table's 59 there |
 | C. U for clumpy riffles, first for one hand: exact law of r clumpy riffles on small decks, then a bound | M4 | the planner accepts `stay` for U on one-hand decks |
 | D. `many_hands_between` with a better factor than 2 (p^2 + 3), or for all N and eps | M2 | a stronger Lean theorem |
@@ -195,6 +196,10 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-25, 52 cards with fewer riffles (task A).** `resting.py`: a certificate by degree for one full pile and one or two resting cards. Perfect mixing leaves nothing in
+  degree 3 and up and one vector in each part of degree 2, so the phases only have to be good together. U at N=52, 1/100 ; 1/1000: 104 -> 86 ; 139 -> 106.
+  With riffles failing 1 in 20: 113 -> 89 ; 148 -> 112. Other rows unchanged. Paper proof + padded doubles; full law enumerated on seven small plans. X is now 2.9 and 3.5: for X <= 2
+  at 1/1000 L must rise too (task E). Next: tasks B and E.
 - **2026-12-25, the goal was rewritten (operator direction).** From gap 0 at every size to a proven factor X, with milestones M1 to M5 and a task list
   above. No interval moves. New lead for N=52: 23 passes instead of 30 at 1/100 and 28 instead of 40 at 1/1000, floating point only (`resting_cards_l2.py`). Tried and
   failed: the path-by-path bound for two piles of 50, see the end of that note. Next: task A.

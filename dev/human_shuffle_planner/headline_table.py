@@ -33,6 +33,7 @@ def row(instance, fault):
         how = f"{len(r.actions)} actions: " + ", ".join(sorted({a.kind for a in r.actions}))
     how = (how.split("; paper proof")[0].split("; chain")[0]
            .replace("two-sided residual certificate", "two-sided")
+           .replace("resting cards certificate, ", "")
            .replace("whole-deck forward-GSR passes; EXACT TV certificate "
                     "(no relaxation)", "passes, exact TV"))
     return (f"| N={n}, 1/{inv_eps}{' (size-dep., cap 47)' if n == 503 else ''} "

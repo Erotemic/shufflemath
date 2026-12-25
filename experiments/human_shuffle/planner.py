@@ -33,6 +33,7 @@ from .oracle import (
     exclusion_certificate, exact_min_time, exact_single_pile_min_passes,
 )
 from .profile import HumanProfile, ProfileError
+from .resting import plan_resting
 from .two_sided import plan_two_sided
 
 #: Deck sizes at or below which the exact oracle is attempted by default.
@@ -176,6 +177,9 @@ def plan_faulty(profile: HumanProfile, n: int, eps: Fraction, fault: Fraction) -
     two = plan_two_sided(profile, n, eps, fault=fault)
     if two is not None:
         options.append(two)
+    few = plan_resting(profile, n, eps, fault=fault, below=two and two[0])
+    if few is not None:
+        options.append(few)
     low, source = B.charged_cuts_time_lower_bound(profile, n, eps, fault)
     seconds, tv, acts, notes = min(options, key=lambda o: o[0], default=(None, None, (), ()))
     status = ("NO_PLAN_WITHIN_BUDGET" if seconds is None else
@@ -359,6 +363,11 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
         candidates.append(tpf)
     if two is not None:
         candidates.append(two)
+    # --- One big pile and one or two resting cards, by degree ---------------
+    few = (plan_resting(profile, n, eps, below=min((c[0] for c in candidates), default=None))
+           if model == "ideal" else None)
+    if few is not None:
+        candidates.append(few)
 
     if not candidates:
         return PlannerResult(

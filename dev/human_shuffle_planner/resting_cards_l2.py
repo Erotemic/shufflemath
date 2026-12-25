@@ -1,4 +1,4 @@
-"""Lead, floating point: fewer riffles for one big pile and a few resting cards.
+"""Cross-check with numpy of experiments/human_shuffle/resting.py, and how few passes sharper norms would need.
 
     python resting_cards_l2.py 50 2      (needs numpy; about 10 minutes)
 
