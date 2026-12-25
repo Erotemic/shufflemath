@@ -78,7 +78,7 @@ length 1 / (1 - stay)). Only L so far (`charged_cuts_time_lower_bound(..., stay=
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python (doubles, padded) | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
-| Both sides: N=52 [30, 117] / [30, 172], N=99 [55, 248] / [55, 349], N=100 [51, 248] / [55, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
+| Both sides: N=52 [30, 114] / [30, 157], N=99 [55, 248] / [55, 334], N=100 [51, 248] / [55, 334] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except the fifth cut and rounding, see below |
 
@@ -97,15 +97,15 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 
 | Deck, TV | L | passes R | cuts = stacks C | carries M | U at c = 0 | U at c = 1 |
 |---|---|---|---|---|---|---|
-| N=52, 1/100 | 30 | 35 | 3 | 2 | 117 | 119 |
-| N=52, 1/1000 | 30 | 52 | 4 | 3 | 172 | 175 |
+| N=52, 1/100 | 30 | 34 | 3 | 2 | 114 | 116 |
+| N=52, 1/1000 | 30 | 47 | 4 | 3 | 157 | 160 |
 | N=99 and 100, 1/100 | 55 and 51 | 76 | 5 | 3 | 248 | 251 |
-| N=99 and 100, 1/1000 | 55 | 107 | 7 | 4 | 349 | 353 |
+| N=99 and 100, 1/1000 | 55 | 102 | 7 | 4 | 334 | 338 |
 | N=200, 1/100 | 128 | 220 | 39 | 33 | 816 | 849 |
-| N=200, 1/1000 | 134 | 302 | 51 | 44 | 1110 | 1154 |
-| N=500, 1/100 | 405 | 639 | 279 | 267 | 3033 | 3300 |
-| N=500, 1/1000 | 421 | 850 | 369 | 356 | 4026 | 4382 |
-| N=1000, 1/100 | 933 | 2900 | 2679 | 2653 | 19416 | 22069 |
+| N=200, 1/1000 | 134 | 291 | 51 | 44 | 1077 | 1121 |
+| N=500, 1/100 | 405 | 638 | 279 | 267 | 3030 | 3297 |
+| N=500, 1/1000 | 421 | 829 | 369 | 356 | 3963 | 4319 |
+| N=1000, 1/100 | 933 | 2897 | 2679 | 2653 | 19407 | 22060 |
 | N=1000, 1/1000 | 961 | 3486 | 2679 | 2653 | 21174 | 23827 |
 
 The 503-card row has prices that depend on pile size, so its plans are timed action by action
@@ -113,8 +113,8 @@ The 503-card row has prices that depend on pile size, so its plans are timed act
 
 | Deck, TV | L | routes | passes R | U |
 |---|---|---|---|---|
-| N=503, 1/100 | 624.9 | 4 | 820 | 7171.64 |
-| N=503, 1/1000 | 649.5 | 5 | 1126 | 9481.98 |
+| N=503, 1/100 | 624.9 | 4 | 807 | 7099.14 |
+| N=503, 1/1000 | 649.5 | 5 | 1048 | 9047.58 |
 
 L does not count carries, so it holds for every c. `counts_500` and its like are the
 price-free lower bounds: passes and cuts that every legal script needs.
@@ -154,12 +154,12 @@ price-free lower bounds: passes and cuts that every legal script needs.
    full cancellation behind two ideal rounds, and the chi^2 sum over piles. The first needs
    equal slices, so of these decks it applies to N=100 only; by a rough estimate it saves
    one pass per pile in late phases, 6 s at 1/100. **N=200 has a direct
-   plan** (`FourPiles.lean`: 816 s and 1110 s with free moves, against 687 s for the planner's
+   plan** (`FourPiles.lean`: 816 s and 1077 s with free moves, against 687 s for the planner's
    plan at 1/100 on the same terms). What is left there: a distance bound for the ideal chain
    after 2 routes, which would damp the errors two routes from an end, and a sharper one after 3
    (2.3e-3 in Lean, 2.3e-4 in the paper certificate). Both need degrees 2 to 4 more exactly.
-   **N=500 has one too** (`FiveHundred.lean`: 3033 s at 1/100 and 4026 s at 1/1000, plus carries).
-   **So has N=1000** (`Thousand.lean`: 7 routes, 19416 s and 21174 s plus carries). The planner uses 3 or 4
+   **N=500 has one too** (`FiveHundred.lean`: 3030 s at 1/100 and 3963 s at 1/1000, plus carries).
+   **So has N=1000** (`Thousand.lean`: 7 routes, 19407 s and 21174 s plus carries). The planner uses 3 or 4
    routes. The gap to it is the trace bound: with 20 piles the full trace is 10^204, so few routes need
    high degrees bounded far better than 10^-36 (see "Many blocks" in the note), and no damping between
    phases is used, since `far` is 1 before the last route.
@@ -178,6 +178,14 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, all sets of errors at once in Lean.** `Damping.lean` split a plan once into early and late phases, and let each error
+  count once more in full. `plan_near` now follows from one recursion (`drift`): an error counts for its size, times what the ideal rounds
+  before it leave, times how far the rest of the plan, its own errors included, can still tell decks apart (`sight`). That is the sum over all
+  sets of errors of section 1 of the 12-24 note. The split is gone from every plan theorem. Lean U, carries free:
+  N=52 117 -> 114 and 172 -> 157; N=99, 100 at 1/1000 349 -> 334; N=200 at 1/1000 1110 -> 1077; N=500 3033 -> 3030 and 4026 -> 3963; N=1000
+  at 1/100 19416 -> 19407; N=503 7171.64 -> 7099.14 and 9481.98 -> 9047.58. The headline table does not change (U there is the planner's).
+  Evidence: full build and gate. Next: errors of different piles in Lean are added up; adding their squares is what separates 829 passes from
+  the planner's at N=500.
 - **2026-12-24, the plan proofs were refereed; one bug in the final check fixed.** Two AI referees re-derived the notes behind U (ideal chain;
   finite riffles) without knowing how they came about, and attacked the code with their own exact laws: about 1.2 million bounds of ideal chains, 8,150 complete
   protocols on 5 to 9 cards, and 919 planned scripts on 4 to 8 cards. No bound was violated and no lemma in use is false. They did find:

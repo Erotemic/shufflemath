@@ -199,20 +199,15 @@ lemma avg_event (E : List ℕ → Prop) [DecidablePred E] :
       (Finset.univ.filter fun σ : Deck N => E (deck σ)).card / N.factorial := by
   rw [avg, Finset.sum_boole, Fintype.card_perm, Fintype.card_fin]
 
-/-- Total bound for phase errors `l` before and `l'` after a split. -/
-def planTV (q : ℕ → ℚ) (l : List ℚ) (l' : List (ℚ × ℚ)) : ℚ :=
-  q (l.length + l'.length - 1) + early q l'.length (l'.map Prod.fst).sum l + late q l.length l'
-
 /-- Four slots: two piles, each with a place to its right for the cards cut off it. -/
 def twoPiles (m k : ℕ) (r : ℕ × ℕ) (rs : List (ℕ × ℕ)) : Script (Fin 4) :=
   .cut 0 2 m :: rounds m k r rs 0 2 1 3
 
-theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l l' : List (ℕ × ℕ))
-    (split : r :: rs = l ++ l') (hm : m < N) (h0m : 0 < m)
+theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (hm : m < N) (h0m : 0 < m)
     (h0k : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) {v : ℚ} (v0 : Junction (m - k) k v)
     (v1 : Junction k (N - m - k) v) (h : (twoPiles m k r rs).Plays cap N 0 0) :
     (twoPiles m k r rs).tv N 0 0 ≤
-      (planTV (far N m k) (l.map (phaseTV N m)) (l'.map fun r => (phaseTV N m r, phaseSlicedTV N m v r)) : ℚ) := by
+      (planTV (far N m k) ((r :: rs).map fun r => (phaseTV N m r, phaseSlicedTV N m v r)) : ℚ) := by
   refine h.tv_le fun E _ => ?_
   have hs := twoPilePartition_sum N m hm.le
   have near := plan_near (P := pileIdealProtocol N 2 (caps N m) hs)
@@ -226,19 +221,13 @@ theorem twoPiles_tv_le {cap : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l 
     (phase_near hm h0m hs) (ideal_near hm h0m h0k hk0 hk1)
     ((within_event E).comp (fixedCutDeck hm.le hk0 hk1))
     (Involutive.bijective (fixedCutDeck_involutive hm.le hk0 hk1)) (ideal_idem hs hm.le)
-    (fun r _ _ hG σ => phase_sliced hs hm hk0 hk1 hG σ v0 v1 r) l l' (n := rs.length)
-    (by simpa using (congrArg List.length split).symm) 1
-  rw [avg_cut hm.le hk0 hk1 fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split]
+    (fun r _ _ hG σ => phase_sliced hs hm hk0 hk1 hG σ v0 v1 r) r rs 1
+  rw [avg_cut hm.le hk0 hk1 fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event]
     at near
   change _ ≤ Script.expect _ _ (doCut 0 2 m (newDeck N 0))
   rw [do_split (by decide) hm.le, rounds_eq hm.le hk0 hk1 hs r rs (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide)]
   simp only [onePile_same]
-  have len : l.length + l'.length - 1 = rs.length := by
-    have := congrArg List.length split; simp at this; omega
-  rw [planTV, List.length_map, List.length_map, List.map_map, len]
-  change _ ≤ _
-  simp only [Function.comp_def] at near ⊢
   linarith [(abs_le.mp near).1]
 
 end Shufflemath.HumanTime

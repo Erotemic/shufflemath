@@ -152,12 +152,13 @@ lemma rates : Rates 200 4 (fun _ => 50) table (traces.map (·.1)) (trOf traces) 
 def pass : ℕ × ℕ → ℚ × ℚ
   | (50, 11) => (2029099 / 10 ^ 8, 213702 / 10 ^ 8)
   | (50, 13) => (507469 / 10 ^ 8, 41968 / 10 ^ 8)
+  | (50, 14) => (253740 / 10 ^ 8, 20029 / 10 ^ 8)
   | (50, 15) => (126871 / 10 ^ 8, 9776 / 10 ^ 8)
   | (50, 16) => (63436 / 10 ^ 8, 4829 / 10 ^ 8)
   | (50, 17) => (31718 / 10 ^ 8, 2400 / 10 ^ 8)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ x ∈ [(50, 11), (50, 13), (50, 15), (50, 16), (50, 17)], Covers x.1 (1 / 4) (pass x) x.2 := by
+lemma pass_ok : ∀ x ∈ [(50, 11), (50, 13), (50, 14), (50, 15), (50, 16), (50, 17)], Covers x.1 (1 / 4) (pass x) x.2 := by
   simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
@@ -166,20 +167,18 @@ lemma pass_ok : ∀ x ∈ [(50, 11), (50, 13), (50, 15), (50, 16), (50, 17)], Co
 theorem hundredth_reached : Reaches 50 200 (1 / 100) (220, 39, 39, 33) :=
   reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
     (r := fun _ => 16) (rs := [fun _ => 13, fun _ => 13, fun _ => 13])
-    [] [fun _ => 16, fun _ => 13, fun _ => 13, fun _ => 13] rfl
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem hundredth : Between 200 (1 / 100) 128 816 33 :=
   hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200' hc h hε
 
 /-- Four routes. -/
-theorem thousandth_reached : Reaches 50 200 (1 / 1000) (302, 51, 51, 44) :=
+theorem thousandth_reached : Reaches 50 200 (1 / 1000) (291, 51, 51, 44) :=
   reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun _ => 17) (rs := [![15, 16, 16, 16], ![15, 16, 16, 16], fun _ => 16, fun _ => 11])
-    [fun _ => 17] [![15, 16, 16, 16], ![15, 16, 16, 16], fun _ => 16, fun _ => 11] rfl
+    (r := fun _ => 14) (rs := [fun _ => 16, ![15, 16, 16, 16], fun _ => 16, fun _ => 11])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem thousandth : Between 200 (1 / 1000) 134 1110 44 :=
+theorem thousandth : Between 200 (1 / 1000) 134 1077 44 :=
   thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200 hc h hε
 
 end Shufflemath.HumanTime.FourPiles

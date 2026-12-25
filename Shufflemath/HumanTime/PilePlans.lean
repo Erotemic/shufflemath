@@ -327,9 +327,9 @@ theorem Fits.plan {A : Type*} [AddCommMonoid A] {N cap : ℕ} {pl source : ℕ �
     (fg : ∀ a D, g a D = f a (Script.lens D)) {far : ℕ → ℚ} (far0 : ∀ k, 0 ≤ far k)
     (mix : ∀ K : Deck N, (∀ x : Fin N, (K x : ℕ) = source x) → Mixes F.size K far)
     {e : ℕ × ℕ → ℚ × ℚ} {used : List (ℕ × ℕ)} (ok : ∀ x ∈ used, Covers x.1 v (e x) x.2)
-    {r : Fin p → ℕ} {rs : List (Fin p → ℕ)} {ε : ℚ} (l l' : List (Fin p → ℕ)) (split : r :: rs = l ++ l')
-    (mem : ∀ r ∈ l ++ l', ∀ u : Fin p, (n u, r u) ∈ used)
-    (tv : planTV far (l.map fun r => (err n e r).1) (l'.map (err n e)) ≤ ε) :
+    {r : Fin p → ℕ} {rs : List (Fin p → ℕ)} {ε : ℚ}
+    (mem : ∀ x ∈ r :: rs, ∀ u : Fin p, (n u, x u) ∈ used)
+    (tv : planTV far ((r :: rs).map (err n e)) ≤ ε) :
     (script p n T r rs).Plays cap N 0 0 ∧ (script p n T r rs).tv N 0 0 ≤ ε ∧
       (script p n T r rs).total g (newView N 0) =
         t₀ + (((r :: rs).map (phaseSum f (slot p) (full p n))).sum + rs.length • t + t₁) := by
@@ -343,10 +343,10 @@ theorem Fits.plan {A : Type*} [AddCommMonoid A] {N cap : ℕ} {pl source : ℕ �
   obtain ⟨h, sum⟩ := (go.start_runs.append
     (deals_run (fun u => by rw [at']; exact ⟨F.two u, go.small u⟩) go.route_runs go.finish_runs r rs)).plays
     fg go.one
-  refine ⟨h, (D.tv_le F.size (fun u => two_pos.trans_le (F.two u)) (mix K hK) (F.behind hK) l l'
-    split h).trans (Rat.cast_le.mpr (le_trans ?_ tv)), sum⟩
-  refine planTV_mono (q := far) (Q := far) (e := sweepTV (sizes p n)) (e' := slicedSum (sizes p n) v)
-    (E := err n e) (fun k => ⟨far0 k, .inl le_rfl⟩) le_rfl l l' rfl fun r hr => ?_
+  refine ⟨h, (D.tv_le F.size (fun u => two_pos.trans_le (F.two u)) (mix K hK) (F.behind hK) h).trans (Rat.cast_le.mpr (le_trans ?_ tv)), sum⟩
+  refine planTV_mono (q := far) (Q := far) 
+    (e := fun r => (sweepTV (sizes p n) r, slicedSum (sizes p n) v r))
+    (E := err n e) (fun k => ⟨far0 k, .inl le_rfl⟩) (r :: rs) le_rfl fun r hr => ?_
   have sum : sweepTV (sizes p n) r = ∑ u : Fin p, rifflePassTV (n u) (r u) := (Fin.sum_univ_def _).symm
   have sum' : slicedSum (sizes p n) v r = ∑ u : Fin p, slicedTV (n u) v (r u) := (Fin.sum_univ_def _).symm
   have ok := fun u => ok _ (mem r hr u)

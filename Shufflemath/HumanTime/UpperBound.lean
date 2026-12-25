@@ -67,13 +67,14 @@ instance (s : ℕ) (v : ℚ) (x : ℚ × ℚ) (r : ℕ) : Decidable (Covers s v 
 /-- Rounded-up errors of `r` passes over 50 cards: in full, and when all but two are a slice of uniform order. -/
 def resting50 : ℕ → ℚ × ℚ
   | 10 => (405324 / 10000000, 125124 / 10000000)
+  | 11 => (202910 / 10000000, 56466 / 10000000)
   | 12 => (101486 / 10000000, 26706 / 10000000)
   | 13 => (50747 / 10000000, 12971 / 10000000)
   | 14 => (25374 / 10000000, 6390 / 10000000)
   | 15 => (12688 / 10000000, 3172 / 10000000)
   | _ => (1, 1)
 
-lemma resting50_ok : ∀ r ∈ [10, 12, 13, 14, 15], Covers 50 (33 / 40) (resting50 r) r := by
+lemma resting50_ok : ∀ r ∈ [10, 11, 12, 13, 14, 15], Covers 50 (33 / 40) (resting50 r) r := by
   simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
@@ -83,11 +84,12 @@ def pile50 : ℕ → ℚ × ℚ
   | 10 => (405324 / 10000000, 44761 / 10000000)
   | 11 => (202910 / 10000000, 16284 / 10000000)
   | 12 => (101486 / 10000000, 6615 / 10000000)
+  | 13 => (50747 / 10000000, 2926 / 10000000)
   | 14 => (25374 / 10000000, 1368 / 10000000)
   | 15 => (12688 / 10000000, 660 / 10000000)
   | _ => (1, 1)
 
-lemma pile50_ok : ∀ r ∈ [10, 11, 12, 14, 15], Covers 50 (1 / 6) (pile50 r) r := by
+lemma pile50_ok : ∀ r ∈ [10, 11, 12, 13, 14, 15], Covers 50 (1 / 6) (pile50 r) r := by
   simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
@@ -97,11 +99,12 @@ def pile49 : ℕ → ℚ × ℚ
   | 10 => (386192 / 10000000, 41885 / 10000000)
   | 11 => (192169 / 10000000, 15431 / 10000000)
   | 12 => (95826 / 10000000, 6351 / 10000000)
+  | 13 => (47846 / 10000000, 2834 / 10000000)
   | 14 => (23906 / 10000000, 1332 / 10000000)
   | 15 => (11949 / 10000000, 645 / 10000000)
   | _ => (1, 1)
 
-lemma pile49_ok : ∀ r ∈ [10, 11, 12, 14, 15], Covers 49 (1 / 6) (pile49 r) r := by
+lemma pile49_ok : ∀ r ∈ [10, 11, 12, 13, 14, 15], Covers 49 (1 / 6) (pile49 r) r := by
   simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
@@ -141,23 +144,30 @@ lemma chain_100 : exchangeChainTV 100 50 25 2 ≤ far99 2 ∧
     (by norm_num [far99]) (by decide +kernel)
 
 /-- `Q` rounds `q` up, or says nothing. -/
-def Above (q Q : ℕ → ℚ) : Prop := ∀ n, 0 ≤ Q n ∧ (q n ≤ Q n ∨ Q n = 1)
+def Above (q Q : ℕ → ℚ) : Prop := ∀ n, 0 ≤ q n ∧ (q n ≤ Q n ∨ Q n = 1)
+
+lemma far_nonneg (N m k n : ℕ) : 0 ≤ far N m k n := by
+  cases n with
+  | zero => exact zero_le_one
+  | succ n =>
+    unfold far exchangeChainTV vectorTV
+    positivity
 
 lemma far52_above : Above (far 52 50 2) far52
-  | 1 => ⟨by norm_num [far52], .inl chain_52.1⟩
-  | 2 => ⟨by norm_num [far52], .inl chain_52.2.1⟩
-  | 3 => ⟨by norm_num [far52], .inl chain_52.2.2⟩
-  | 0 | _ + 4 => ⟨zero_le_one, .inr rfl⟩
+  | 1 => ⟨far_nonneg .., .inl chain_52.1⟩
+  | 2 => ⟨far_nonneg .., .inl chain_52.2.1⟩
+  | 3 => ⟨far_nonneg .., .inl chain_52.2.2⟩
+  | 0 | _ + 4 => ⟨far_nonneg .., .inr rfl⟩
 
 lemma far99_above {N : ℕ} (h : exchangeChainTV N 50 25 2 ≤ far99 2 ∧
     exchangeChainTV N 50 25 3 ≤ far99 3) : Above (far N 50 25) far99
-  | 2 => ⟨by norm_num [far99], .inl h.1⟩
-  | 3 => ⟨by norm_num [far99], .inl h.2⟩
-  | 0 | 1 | _ + 4 => ⟨zero_le_one, .inr rfl⟩
+  | 2 => ⟨far_nonneg .., .inl h.1⟩
+  | 3 => ⟨far_nonneg .., .inl h.2⟩
+  | 0 | 1 | _ + 4 => ⟨far_nonneg .., .inr rfl⟩
 
 /-! ### Rounding up the inputs of `planTV` -/
 
-lemma reach_le {q Q : ℕ → ℚ} (h : Above q Q) : ∀ n, 0 ≤ reach Q n ∧ reach q n ≤ reach Q n
+lemma reach_le {q Q : ℕ → ℚ} (h : Above q Q) : ∀ n, 0 ≤ reach q n ∧ reach q n ≤ reach Q n
   | 0 => ⟨zero_le_one, le_rfl⟩
   | n + 1 => by
     refine ⟨le_min zero_le_one (mul_nonneg zero_le_two (h n).1), ?_⟩
@@ -165,55 +175,42 @@ lemma reach_le {q Q : ℕ → ℚ} (h : Above q Q) : ∀ n, 0 ≤ reach Q n ∧ 
     · exact min_le_min_left _ (by linarith)
     · rw [reach, reach, l]; exact (min_le_left _ _).trans (by norm_num)
 
+/-- `E` bounds the two errors `e`. -/
+def Below (e E : ℚ × ℚ) : Prop := (0 ≤ e.1 ∧ e.1 ≤ E.1) ∧ 0 ≤ e.2 ∧ e.2 ≤ E.2
+
 section
 
-variable {ρ : Type*} {q Q : ℕ → ℚ} (h : Above q Q) {e e' : ρ → ℚ} {E : ρ → ℚ × ℚ}
-
-/-- `E r` bounds the two errors of phase `r`. -/
-def Below (e e' : ρ → ℚ) (E : ρ → ℚ × ℚ) (r : ρ) : Prop :=
-  (0 ≤ e r ∧ e r ≤ (E r).1) ∧ 0 ≤ e' r ∧ e' r ≤ (E r).2
-
-lemma sum_mono : ∀ l : List ρ, (∀ r ∈ l, Below e e' E r) →
-    0 ≤ (l.map e).sum ∧ (l.map e).sum ≤ (l.map fun r => (E r).1).sum
-  | [], _ => by simp
-  | r :: l, b => by
-    have ih := sum_mono l fun r hr => b r (.tail _ hr)
-    have := (b r (.head _)).1
-    simp only [List.map_cons, List.sum_cons]
-    constructor <;> linarith
+variable {ρ : Type*} {q Q : ℕ → ℚ} (h : Above q Q) {e E : ρ → ℚ × ℚ}
 
 include h
 
-lemma early_mono (n : ℕ) {x X : ℚ} (hx : 0 ≤ x ∧ x ≤ X) : ∀ l : List ρ,
-    (∀ r ∈ l, Below e e' E r) → early q n x (l.map e) ≤ early Q n X (l.map fun r => (E r).1)
-  | [], _ => le_rfl
-  | r :: l, b => by
-    have a := reach_le h (l.length + n)
-    have c := (b r (.head _)).1
-    simp only [List.map_cons, early, List.length_map]
-    exact add_le_add (mul_le_mul (by linarith) c.2 c.1 (by linarith))
-      (early_mono n hx l fun r hr => b r (.tail _ hr))
-
-lemma late_mono : ∀ (l : List ρ) (n : ℕ), (∀ r ∈ l, Below e e' E r) →
-    late q n (l.map fun r => (e r, e' r)) ≤ late Q n (l.map E)
-  | [], n, _ => by cases n <;> exact le_rfl
+lemma drift_mono : ∀ (l : List ρ) (n : ℕ), (∀ r ∈ l, Below (e r) (E r)) →
+    0 ≤ drift q n (l.map e) ∧ drift q n (l.map e) ≤ drift Q n (l.map E)
+  | [], _, _ => ⟨le_rfl, le_rfl⟩
   | r :: l, n, b => by
-    have c := b r (.head _)
-    have ih := late_mono l (n + 1) fun r hr => b r (.tail _ hr)
-    cases n with
-    | zero => exact add_le_add c.1.2 ih
-    | succ n =>
-      have a := reach_le h (n + 1)
-      exact add_le_add (mul_le_mul a.2 c.2.2 c.2.1 a.1) ih
+    have b' := fun r hr => b r (.tail _ hr)
+    have next := drift_mono l (n + 1) b'
+    have rest := drift_mono l 0 b'
+    have far := reach_le h l.length
+    have a := reach_le h n
+    obtain ⟨c, c'⟩ := b r (.head _)
+    have s0 : 0 ≤ sight q (l.map e) := le_min zero_le_one (by rw [List.length_map]; linarith)
+    have s : sight q (l.map e) ≤ sight Q (l.map E) := by
+      unfold sight
+      rw [List.length_map, List.length_map]
+      exact min_le_min_left _ (by linarith)
+    simp only [List.map_cons, drift_cons]
+    split_ifs
+    · exact ⟨add_nonneg (mul_nonneg c.1 s0) next.1,
+        add_le_add (mul_le_mul c.2 s s0 (c.1.trans c.2)) next.2⟩
+    · exact ⟨add_nonneg (mul_nonneg (mul_nonneg a.1 c'.1) s0) next.1,
+        add_le_add (mul_le_mul (mul_le_mul a.2 c'.2 c'.1 (a.1.trans a.2)) s s0
+          (mul_nonneg (a.1.trans a.2) (c'.1.trans c'.2))) next.2⟩
 
-lemma planTV_mono {n : ℕ} (hn : q n ≤ Q n) (l l' : List ρ) (len : l.length + l'.length - 1 = n)
-    (b : ∀ r ∈ l ++ l', Below e e' E r) :
-    planTV q (l.map e) (l'.map fun r => (e r, e' r)) ≤
-      planTV Q (l.map fun r => (E r).1) (l'.map E) := by
-  have b1 := fun r hr => b r (List.mem_append_left l' hr)
-  have b2 := fun r hr => b r (List.mem_append_right l hr)
-  simp only [planTV, List.length_map, List.map_map, Function.comp_def, len]
-  exact add_le_add (add_le_add hn (early_mono h _ (sum_mono l' b2) l b1)) (late_mono h l' _ b2)
+lemma planTV_mono (l : List ρ) (hn : q (l.length - 1) ≤ Q (l.length - 1))
+    (b : ∀ r ∈ l, Below (e r) (E r)) : planTV q (l.map e) ≤ planTV Q (l.map E) := by
+  rw [planTV, planTV, List.length_map, List.length_map]
+  exact add_le_add hn (drift_mono h l 0 b).2
 
 end
 
@@ -223,81 +220,81 @@ lemma pass_nonneg {s : ℕ} (hs : 0 < s) (r : ℕ) : 0 ≤ rifflePassTV s r := b
 lemma sliced_nonneg (s : ℕ) {v : ℚ} (hv : 0 ≤ v) (r : ℕ) : 0 ≤ slicedTV s v r := by
   unfold slicedTV; positivity
 
-lemma two_piles_reach {N n : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)} (l l' : List (ℕ × ℕ))
+lemma two_piles_reach {N : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)}
     {A B : ℕ → ℚ × ℚ} {as bs : List ℕ} {ε : ℚ} {t : ℕ × ℕ × ℕ × ℕ}
-    (split : r :: rs = l ++ l') (len : l.length + l'.length - 1 = n) (hN : 50 < N) (hk : 25 ≤ N - 50)
+    (hN : 50 < N) (hk : 25 ≤ N - 50)
     (ha : ∀ r ∈ as, Covers 50 (1 / 6) (A r) r) (hb : ∀ r ∈ bs, Covers (N - 50) (1 / 6) (B r) r)
-    (v : Junction 25 (N - 50 - 25) (1 / 6)) (q : Above (far N 50 25) far99) (hn : far N 50 25 n ≤ far99 n)
+    (v : Junction 25 (N - 50 - 25) (1 / 6)) (q : Above (far N 50 25) far99) 
+    (hn : far N 50 25 rs.length ≤ far99 rs.length)
     (h : (twoPiles 50 25 r rs).Plays 50 N 0 0)
-    (mem : ∀ r ∈ l ++ l', r.1 ∈ as ∧ r.2 ∈ bs)
-    (tv : planTV far99 (l.map fun r => (A r.1 + B r.2).1) (l'.map fun r => A r.1 + B r.2) ≤ ε)
+    (mem : ∀ x ∈ r :: rs, x.1 ∈ as ∧ x.2 ∈ bs)
+    (tv : planTV far99 ((r :: rs).map fun r => A r.1 + B r.2) ≤ ε)
     (time : (twoPiles 50 25 r rs).total Action.tally (newView N 0) = t) : Reaches 50 N ε t := by
-  refine ⟨_, _, h, (twoPiles_tv_le l l' split hN (by norm_num) (by norm_num) (by norm_num) hk
-    (by decide +kernel) v h).trans (Rat.cast_le.mpr ((planTV_mono q hn l l' len fun r hr => ?_).trans tv)), time⟩
+  refine ⟨_, _, h, (twoPiles_tv_le hN (by norm_num) (by norm_num) (by norm_num) hk
+    (by decide +kernel) v h).trans (Rat.cast_le.mpr ((planTV_mono q (r :: rs) hn fun r hr => ?_).trans tv)), time⟩
   have a := ha _ (mem r hr).1
   have b := hb _ (mem r hr).2
   exact ⟨⟨add_nonneg (pass_nonneg (by norm_num) _) (pass_nonneg (by omega) _), add_le_add a.1 b.1⟩,
     add_nonneg (sliced_nonneg _ (by norm_num) _) (sliced_nonneg _ (by norm_num) _), add_le_add a.2 b.2⟩
 
-lemma resting_reach {n r : ℕ} {rs : List ℕ} (l l' : List ℕ) {ε : ℚ} {t : ℕ × ℕ × ℕ × ℕ}
-    (split : r :: rs = l ++ l') (len : l.length + l'.length - 1 = n)
-    (hn : far 52 50 2 n ≤ far52 n) (h : (resting 52 50 r rs).Plays 50 52 0 0)
-    (mem : ∀ r ∈ l ++ l', r ∈ [10, 12, 13, 14, 15])
-    (tv : planTV far52 (l.map fun r => (resting50 r).1) (l'.map resting50) ≤ ε)
+lemma resting_reach {r : ℕ} {rs : List ℕ} {ε : ℚ} {t : ℕ × ℕ × ℕ × ℕ}
+    (hn : far 52 50 2 rs.length ≤ far52 rs.length) (h : (resting 52 50 r rs).Plays 50 52 0 0)
+    (mem : ∀ x ∈ r :: rs, x ∈ [10, 11, 12, 13, 14, 15])
+    (tv : planTV far52 ((r :: rs).map resting50) ≤ ε)
     (time : (resting 52 50 r rs).total Action.tally (newView 52 0) = t) : Reaches 50 52 ε t := by
-  refine ⟨_, _, h, (resting_tv_le l l' split (by norm_num) (by norm_num) rfl
+  refine ⟨_, _, h, (resting_tv_le (by norm_num) (by norm_num) rfl
     (by norm_num) (v := 33 / 40) (by norm_num) (by norm_num) h).trans
-    (Rat.cast_le.mpr ((planTV_mono far52_above hn l l' len fun r hr => ?_).trans tv)), time⟩
+    (Rat.cast_le.mpr ((planTV_mono far52_above (r :: rs) hn fun r hr => ?_).trans tv)), time⟩
   have a := resting50_ok _ (mem r hr)
   exact ⟨⟨pass_nonneg (by norm_num) _, a.1⟩, sliced_nonneg _ (by norm_num) _, a.2⟩
 
 /-! ### The plans -/
 
-theorem fifty_two_hundredth_reached : Reaches 50 52 (1 / 100) (35, 3, 3, 2) :=
-  resting_reach (n := 2) [12] [13, 10] rfl rfl chain_52.2.1 ⟨by decide +kernel, by decide +kernel⟩ (by decide)
+theorem fifty_two_hundredth_reached : Reaches 50 52 (1 / 100) (34, 3, 3, 2) :=
+  resting_reach (r := 12) (rs := [12, 10]) chain_52.2.1 ⟨by decide +kernel, by decide +kernel⟩ (by decide)
     (by decide +kernel) (by decide +kernel)
 
-theorem fifty_two_hundredth : Between 52 (1 / 100) 30 117 2 :=
+theorem fifty_two_hundredth : Between 52 (1 / 100) 30 114 2 :=
   fifty_two_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_52 hc h hε
 
-theorem fifty_two_thousandth_reached : Reaches 50 52 (1 / 1000) (52, 4, 4, 3) :=
-  resting_reach (n := 3) [14] [15, 13, 10] rfl rfl chain_52.2.2 ⟨by decide +kernel, by decide +kernel⟩ (by decide)
+theorem fifty_two_thousandth_reached : Reaches 50 52 (1 / 1000) (47, 4, 4, 3) :=
+  resting_reach (r := 11) (rs := [13, 13, 10]) chain_52.2.2 ⟨by decide +kernel, by decide +kernel⟩ (by decide)
     (by decide +kernel) (by decide +kernel)
 
-theorem fifty_two_thousandth : Between 52 (1 / 1000) 30 172 3 :=
+theorem fifty_two_thousandth : Between 52 (1 / 1000) 30 157 3 :=
   fifty_two_thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => 
     time_ge_52 hc h (hε.trans (Rat.cast_le.mpr (by norm_num)))
 
 theorem ninety_nine_hundredth_reached : Reaches 50 99 (1 / 100) (76, 5, 5, 3) :=
-  two_piles_reach (n := 2) [] [(15, 15), (12, 11), (12, 11)] rfl rfl (by norm_num)
+  two_piles_reach (r := (15, 15)) (rs := [(12, 11), (12, 11)]) (by norm_num)
     (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.1
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
 theorem ninety_nine_hundredth : Between 99 (1 / 100) 55 248 3 :=
   ninety_nine_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_99' hc h hε
 
-theorem ninety_nine_thousandth_reached : Reaches 50 99 (1 / 1000) (107, 7, 7, 4) :=
-  two_piles_reach (n := 3) [(15, 15)] [(14, 14), (14, 14), (11, 10)] rfl rfl (by norm_num)
+theorem ninety_nine_thousandth_reached : Reaches 50 99 (1 / 1000) (102, 7, 7, 4) :=
+  two_piles_reach (r := (13, 13)) (rs := [(14, 14), (14, 14), (10, 10)]) (by norm_num)
     (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.2
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem ninety_nine_thousandth : Between 99 (1 / 1000) 55 349 4 :=
+theorem ninety_nine_thousandth : Between 99 (1 / 1000) 55 334 4 :=
   ninety_nine_thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_99 hc h hε
 
 theorem hundred_hundredth_reached : Reaches 50 100 (1 / 100) (76, 5, 5, 3) :=
-  two_piles_reach (n := 2) [] [(15, 15), (11, 11), (12, 12)] rfl rfl (by norm_num)
+  two_piles_reach (r := (15, 15)) (rs := [(11, 11), (12, 12)]) (by norm_num)
     (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.1
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
 theorem hundred_hundredth : Between 100 (1 / 100) 51 248 3 :=
   hundred_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_100' hc h hε
 
-theorem hundred_thousandth_reached : Reaches 50 100 (1 / 1000) (107, 7, 7, 4) :=
-  two_piles_reach (n := 3) [(15, 15)] [(14, 14), (14, 14), (10, 11)] rfl rfl (by norm_num)
+theorem hundred_thousandth_reached : Reaches 50 100 (1 / 1000) (102, 7, 7, 4) :=
+  two_piles_reach (r := (13, 13)) (rs := [(14, 14), (14, 14), (10, 10)]) (by norm_num)
     (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.2
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem hundred_thousandth : Between 100 (1 / 1000) 55 349 4 :=
+theorem hundred_thousandth : Between 100 (1 / 1000) 55 334 4 :=
   hundred_thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_100 hc h hε
 
 end Shufflemath.HumanTime

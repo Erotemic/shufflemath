@@ -370,32 +370,26 @@ def Behind (K : Deck N) (e' : (Fin p → ℕ) → ℚ) : Prop := ∀ r (G : Deck
 
 lemma piles_near (hn : ∀ u, 0 < n u) {q : ℕ → ℚ} (hq : Mixes hs K q) {e' : (Fin p → ℕ) → ℚ}
     (he : Behind hs K e') {h : Deck N → ℝ}
-    (hh : Within 1 h) (l l' : List (Fin p → ℕ)) {m : ℕ} (hm : l.length + l'.length = m + 1)
-    (σ : Deck N) : |plan (shift K) (phases hs) h (l ++ l') σ - avg h| ≤
-      ((q m + early q l'.length (l'.map (sweepTV n)).sum (l.map (sweepTV n)) +
-        late q l.length (l'.map fun r => (sweepTV n r, e' r)) : ℚ) : ℝ) :=
+    (hh : Within 1 h) (r : Fin p → ℕ) (rs : List (Fin p → ℕ))
+    (σ : Deck N) : |plan (shift K) (phases hs) h (r :: rs) σ - avg h| ≤
+      (planTV q ((r :: rs).map fun r => (sweepTV n r, e' r)) : ℚ) :=
   plan_near (avg_phases hs) (avg_ideal_piles hs) (phases_near hs hn) hq hh
-    (Equiv.mulRight K).bijective (ideal_twice hs) he l l' hm σ
+    (Equiv.mulRight K).bijective (ideal_twice hs) he r rs σ
 
 /-- If the ideal chain mixes at rate `q`, the script is within `planTV q` of uniform. -/
 theorem Deals.tv_le [Fintype ι] {cap : ℕ} (D : Deals N n who slot a b start route finish K)
     (hn : ∀ u, 0 < n u) {q : ℕ → ℚ} (hq : Mixes hs K q) {e' : (Fin p → ℕ) → ℚ}
     (he : Behind hs K e') {r : Fin p → ℕ} {rs : List (Fin p → ℕ)}
-    (l l' : List (Fin p → ℕ)) (split : r :: rs = l ++ l')
     (h : (start ++ deals slot route finish r rs).Plays cap N a b) :
     (start ++ deals slot route finish r rs).tv N a b ≤
-      (planTV q (l.map (sweepTV n)) (l'.map fun r => (sweepTV n r, e' r)) : ℚ) := by
+      (planTV q ((r :: rs).map fun r => (sweepTV n r, e' r)) : ℚ) := by
   refine h.tv_le fun E _ => ?_
-  have len : l.length + l'.length = rs.length + 1 := by
-    simpa using (congrArg List.length split).symm
-  have near := piles_near hs hn hq he ((within_event E).comp fun τ => τ * K⁻¹) l l' len 1
-  rw [avg_shift K⁻¹ fun σ : Deck N => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split] at near
+  have near := piles_near hs hn hq he ((within_event E).comp fun τ => τ * K⁻¹) r rs 1
+  rw [avg_shift K⁻¹ fun σ : Deck N => if E (deck σ) then (1 : ℝ) else 0, avg_event] at near
   rw [Script.expect_append, Script.expect_still D.still.1, D.start_eq,
     laid_congr (g := card (1 : Deck N)) hs (fun i h => by simp [card, h]), D.eq_plan hs]
-  rw [planTV, List.length_map, List.length_map, List.map_map, len, Nat.add_sub_cancel]
   simp only [onePile_same]
   have := (abs_le.mp near).1
-  simp only [Function.comp_def]
   unfold phases at this
   linarith
 

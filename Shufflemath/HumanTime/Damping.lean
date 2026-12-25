@@ -10,8 +10,8 @@ public import Shufflemath.HumanTime.Passes
 A plan alternates phases `A r` with one fixed bijection `κ`.  Compare it with the plan
 whose phases are all `P`, when both keep the uniform law, `A r` is within `e r` of `P`,
 and `n + 1` rounds of the ideal plan are within `q n` of uniform.  An error matters only
-as far as the ideal rounds after it (`early`) or before it (`late`) let it: `plan_near`.
-Behind an ideal round it is enough to bound the error averaged over that round, `e'`.
+as far as the ideal rounds before it and what the rest of the plan can still see let it:
+`plan_near`.  Behind an ideal round it is enough to bound the error averaged over that round, `e'`.
 Nothing here is about cards.
 -/
 
@@ -60,18 +60,22 @@ def reach (q : ℕ → ℚ) : ℕ → ℚ
   | 0 => 1
   | n + 1 => min 1 (2 * q n)
 
-/-- Errors of the phases before the split, damped by the `n` rounds after the split and
-those in between; `E` is the total error after the split. -/
-def early (q : ℕ → ℚ) (n : ℕ) (E : ℚ) : List ℚ → ℚ
-  | [] => 0
-  | e :: l => (reach q (l.length + n) + 2 * E) * e + early q n E l
-
-/-- Errors of the phases after `n` rounds, damped by the rounds before them.  The second
-error of a phase is the one that counts once a round precedes it. -/
-def late (q : ℕ → ℚ) : ℕ → List (ℚ × ℚ) → ℚ
+/-- What the errors `l` add behind `n` ideal rounds.  Each counts for its size (the second one, once a
+round precedes it), times what those rounds leave, times how far the rest of the plan, errors
+included, can still tell decks apart. -/
+def drift (q : ℕ → ℚ) : ℕ → List (ℚ × ℚ) → ℚ
   | _, [] => 0
-  | 0, e :: l => e.1 + late q 1 l
-  | n + 1, e :: l => reach q (n + 1) * e.2 + late q (n + 2) l
+  | n, e :: l => (if n = 0 then e.1 else reach q n * e.2) *
+      min 1 (reach q l.length + 2 * drift q 0 l) + drift q (n + 1) l
+
+/-- How far the plan with errors `l` can tell decks apart. -/
+def sight (q : ℕ → ℚ) (l : List (ℚ × ℚ)) : ℚ := min 1 (reach q l.length + 2 * drift q 0 l)
+
+lemma drift_cons (q : ℕ → ℚ) (n : ℕ) (e : ℚ × ℚ) (l : List (ℚ × ℚ)) : drift q n (e :: l) =
+    (if n = 0 then e.1 else reach q n * e.2) * sight q l + drift q (n + 1) l := rfl
+
+/-- Total bound for a plan with phase errors `l`. -/
+def planTV (q : ℕ → ℚ) (l : List (ℚ × ℚ)) : ℚ := q (l.length - 1) + drift q 0 l
 
 variable {P κ A h} {e e' : ρ → ℚ} {q : ℕ → ℚ}
 
@@ -165,14 +169,22 @@ lemma damped {d : α → ℝ} {δ : ℝ} (mean : avg d = 0) (hd : ∀ x, |idealS
   rcases min_choice (1 : ℝ) (2 * (q n : ℚ)) with m | m <;> rw [m] <;> linarith
 
 include hA hP he hq hh hκ hPP he' in
-lemma late_le (l : List ρ) (n : ℕ) (x : α) :
+lemma drift_le (l : List ρ) (n : ℕ) (x : α) :
     |(idealStep P κ)^[n] (plan κ A h l) x - (idealStep P κ)^[n + l.length] h x| ≤
-      (late q n (l.map fun r => (e r, e' r)) : ℚ) := by
-  induction l generalizing n with
-  | nil => simp [plan, late]
+      (drift q n (l.map fun r => (e r, e' r)) : ℚ) := by
+  induction l generalizing n x with
+  | nil => simp [plan, drift]
   | cons r l ih =>
+    set L := l.map fun r => (e r, e' r)
     set G : α → ℝ := fun y => plan κ A h l (κ y)
-    have hG : Within 1 G := (plan_within hh l).comp κ
+    have hG : Within (sight q L : ℚ) G := by
+      refine Within.comp ?_ κ
+      rw [sight]; push_cast
+      rcases min_choice (1 : ℝ) (reach q L.length + 2 * drift q 0 L : ℚ) with m | m <;>
+        push_cast at m <;> rw [m]
+      · exact plan_within hh l
+      · rw [List.length_map]
+        exact (step_within hq hh l.length).near fun x => by simpa using ih 0 x
     set d : α → ℝ := fun y => ex (A r y) G - ex (P y) G
     have mean : avg d = 0 := by
       have : avg d = avg (fun x => ex (A r x) G) - avg fun x => ex (P x) G := by
@@ -180,60 +192,34 @@ lemma late_le (l : List ρ) (n : ℕ) (x : α) :
       rw [this, hA, hP, sub_self]
     have split := step_sub (P := P) (κ := κ) n (plan κ A h (r :: l))
       (idealStep P κ (plan κ A h l)) x
-    have next := ih (n + 1)
+    have next := ih (n + 1) x
     rw [iterate_succ_apply] at next
     have tri := abs_sub_le ((idealStep P κ)^[n] (plan κ A h (r :: l)) x)
       ((idealStep P κ)^[n] (idealStep P κ (plan κ A h l)) x)
       ((idealStep P κ)^[n + 1 + l.length] h x)
     rw [split] at tri
-    rw [List.length_cons, List.map_cons, show n + (l.length + 1) = n + 1 + l.length by ring]
+    rw [List.length_cons, List.map_cons, show n + (l.length + 1) = n + 1 + l.length by ring, drift_cons]
     refine tri.trans ?_
+    push_cast
+    refine add_le_add ?_ next
     cases n with
-    | zero =>
-      rw [late]; push_cast
-      have one := he r G 1 hG x
-      rw [one_mul] at one
-      exact add_le_add one next
+    | zero => exact (he r G _ hG x).trans (mul_comm _ _).le
     | succ n =>
-      rw [late]; push_cast
-      have small : ∀ y, |idealStep P κ d y| ≤ (e' r : ℚ) := fun y => by
-        simpa using he' r G 1 hG y
-      exact add_le_add (damped hP hq hκ hPP mean small n x) next
-
-include he hq hh in
-lemma early_le (l l' : List ρ) (x : α) :
-    |plan κ A h (l ++ l') x - (idealStep P κ)^[l.length] (plan κ A h l') x| ≤
-      (early q l'.length (l'.map e).sum (l.map e) : ℚ) := by
-  induction l generalizing x with
-  | nil => simp [early]
-  | cons r l ih =>
-    have w : Within ((reach q (l.length + l'.length) + 2 * (l'.map e).sum : ℚ) : ℝ)
-        ((idealStep P κ)^[l.length] (plan κ A h l')) := by
-      push_cast
-      refine (step_within hq hh (l.length + l'.length)).near fun x => ?_
-      rw [iterate_add_apply, step_sub]
-      exact_mod_cast abs_step_le l.length (plan_sub_le he hh l') x
-    have a := abs_ex_sub_le (A r x) fun y => ih (κ y)
-    have b := he r _ _ (w.comp κ) x
-    rw [List.length_cons, iterate_succ_apply', List.map_cons, early, List.length_map,
-      List.cons_append, plan, idealStep]
-    push_cast at a b ⊢
-    linarith [abs_sub_le (ex (A r x) fun y => plan κ A h (l ++ l') (κ y))
-      (ex (A r x) fun y => (idealStep P κ)^[l.length] (plan κ A h l') (κ y))
-      (ex (P x) fun y => (idealStep P κ)^[l.length] (plan κ A h l') (κ y))]
+      refine (damped hP hq hκ hPP mean (he' r G _ hG) n x).trans (le_of_eq ?_)
+      rw [ite_eq_right n.succ_ne_zero]; push_cast; ring
 
 include hA hP he hq hh hκ hPP he' in
-/-- A plan of `n + 1` phases, split anywhere, is near uniform. -/
-theorem plan_near (l l' : List ρ) {n : ℕ} (hn : l.length + l'.length = n + 1) (x : α) :
-    |plan κ A h (l ++ l') x - avg h| ≤ ((q n + early q l'.length (l'.map e).sum (l.map e) +
-      late q l.length (l'.map fun r => (e r, e' r)) : ℚ) : ℝ) := by
-  have a := early_le he hq hh l l' x
-  have b := late_le hA hP he hq hh hκ hPP he' l' l.length x
-  have c := hq n h 1 hh x
-  rw [hn] at b
-  rw [abs_le] at a b c ⊢
+/-- A plan is near uniform. -/
+theorem plan_near (r : ρ) (l : List ρ) (x : α) : |plan κ A h (r :: l) x - avg h| ≤
+    (planTV q ((r :: l).map fun r => (e r, e' r)) : ℚ) := by
+  have b := drift_le hA hP he hq hh hκ hPP he' (r :: l) 0 x
+  have c := hq l.length h 1 hh x
+  rw [zero_add, List.length_cons] at b
+  rw [abs_le] at b c ⊢
+  rw [planTV, List.length_map, List.length_cons, Nat.add_sub_cancel]
   push_cast
-  constructor <;> linarith [a.1, a.2, b.1, b.2, c.1, c.2]
+  rw [iterate_zero_apply] at b
+  constructor <;> linarith [b.1, b.2, c.1, c.2]
 
 end
 

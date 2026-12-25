@@ -189,12 +189,11 @@ lemma resting_sliced (hm : m < N) (h2 : N - m = 2) (h3 : 2 < m) {v : ℚ} (hv : 
 def resting (N m r : ℕ) (rs : List ℕ) : Script (Fin 3) :=
   .cut 0 2 m :: restingRounds (m - (N - m)) r rs 0 2 1
 
-theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (l l' : List ℕ) (split : r :: rs = l ++ l')
-    (hm : m < N) (hk : N - m ≤ m) (h2 : N - m = 2) (h3 : 2 < m) {v : ℚ}
+theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (hm : m < N) (hk : N - m ≤ m) (h2 : N - m = 2) (h3 : 2 < m) {v : ℚ}
     (hv : 0 < v) (var : (2 / 3 * (1 + 1 / (m - 2 : ℕ)) : ℚ) ≤ v ^ 2)
     (h : (resting N m r rs).Plays cap N 0 0) :
     (resting N m r rs).tv N 0 0 ≤
-      (planTV (far N m (N - m)) (l.map (rifflePassTV m)) (l'.map fun r => (rifflePassTV m r, slicedTV m v r)) : ℚ) := by
+      (planTV (far N m (N - m)) ((r :: rs).map fun r => (rifflePassTV m r, slicedTV m v r)) : ℚ) := by
   refine h.tv_le fun E _ => ?_
   have h0m : 0 < m := by omega
   have hs := twoPilePartition_sum N m hm.le
@@ -208,19 +207,13 @@ theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (l l' : List ℕ) (split : r
       have e : (fun y => ex (pileIdealKernel N 2 (caps N m) hs 0 y) G) = mix hs 0 G :=
         funext fun y => ex_ideal hs 0 y G
       rw [e, ex_ideal, ex_ideal]; exact congrFun (mix_idem hs 0 G) σ)
-    (resting_sliced hs hk hm h2 h3 hv var) l l' (n := rs.length)
-    (by simpa using (congrArg List.length split).symm) 1
-  rw [avg_cut hm.le hk le_rfl fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event, ← split]
+    (resting_sliced hs hk hm h2 h3 hv var) r rs 1
+  rw [avg_cut hm.le hk le_rfl fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event]
     at near
   change _ ≤ Script.expect _ _ (doCut 0 2 m (newDeck N 0))
   rw [do_split (by decide) hm.le, resting_eq hs hm.le hk r rs (by decide) (by decide)
     (by decide)]
   simp only [onePile_same]
-  have len : l.length + l'.length - 1 = rs.length := by
-    have := congrArg List.length split; simp at this; omega
-  rw [planTV, List.length_map, List.length_map, List.map_map, len]
-  change _ ≤ _
-  simp only [Function.comp_def] at near ⊢
   linarith [(abs_le.mp near).1]
 
 end Shufflemath.HumanTime

@@ -271,22 +271,21 @@ def Between (ε L U : ℚ) : Prop :=
     as.Plays 47 503 r r' → as.tv 503 r r' ≤ ε → L ≤ as.time sizeDependent 503 r
 
 /-- Four routes. -/
-theorem hundredth : Between (1 / 100) 624.9 7171.64 := by
+theorem hundredth : Between (1 / 100) 624.9 7099.14 := by
   refine ⟨?_, fun _ _ _ _ _ _ h hε => time_ge_503' h hε⟩
   obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent) far_nonneg
     (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun _ => 16) (rs := [fun _ => 15, fun u => if u < 6 then 16 else 15, fun _ => 16, fun _ => 12])
-    [fun _ => 16] [fun _ => 15, fun u => if u < 6 then 16 else 15, fun _ => 16, fun _ => 12] rfl
+    (r := fun _ => 15) (rs := [fun _ => 16, fun _ => 15, fun u => if u < 4 then 16 else 15, fun _ => 12])
     (by decide +kernel) (ε := 1 / 100) (by decide +kernel)
   exact ⟨_, _, h, tv, time.trans (by decide +kernel)⟩
 
 /-- Five routes. -/
-theorem thousandth : Between (1 / 1000) 649.5 9481.98 := by
+theorem thousandth : Between (1 / 1000) 649.5 9047.58 := by
   refine ⟨?_, fun _ _ _ _ _ _ h hε => time_ge_503 h hε⟩
   obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent) far_nonneg
     (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun u => if u < 4 then 18 else 17) (rs := [fun _ => 18, fun _ => 18, fun _ => 19, fun _ => 16, fun _ => 14])
-    [fun u => if u < 4 then 18 else 17, fun _ => 18] [fun _ => 18, fun _ => 19, fun _ => 16, fun _ => 14] rfl
+    (r := fun _ => 14) (rs := [fun _ => 16, fun u => if u < 8 then 19 else 18, fun u => if u < 6 then 19 else 18,
+      fun _ => 16, fun _ => 12])
     (by decide +kernel) (ε := 1 / 1000) (by decide +kernel)
   exact ⟨_, _, h, tv, time.trans (by decide +kernel)⟩
 

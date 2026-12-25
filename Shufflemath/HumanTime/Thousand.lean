@@ -231,6 +231,7 @@ lemma rates : Rates 1000 20 (fun _ => 50) table (traces.map (·.1)) (trOf traces
 
 /-- Rounded-up errors of a pile size and a number of passes: in full, and behind a route. -/
 def pass : ℕ × ℕ → ℚ × ℚ
+  | (50, 17) => (3171761 / 10 ^ 10, 1147810 / 10 ^ 10)
   | (50, 18) => (1585881 / 10 ^ 10, 573532 / 10 ^ 10)
   | (50, 19) => (792941 / 10 ^ 10, 286673 / 10 ^ 10)
   | (50, 21) => (198236 / 10 ^ 10, 71651 / 10 ^ 10)
@@ -238,19 +239,19 @@ def pass : ℕ × ℕ → ℚ × ℚ
   | (50, 23) => (49559 / 10 ^ 10, 17912 / 10 ^ 10)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ x ∈ [(50, 18), (50, 19), (50, 21), (50, 22), (50, 23)], Covers x.1 (1202 / 1000) (pass x) x.2 := by
+lemma pass_ok : ∀ x ∈ [(50, 17), (50, 18), (50, 19), (50, 21), (50, 22), (50, 23)], Covers x.1 (1202 / 1000) (pass x) x.2 := by
   simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
-/-- Seven routes. -/
-theorem hundredth_reached : Reaches 50 1000 (1 / 100) (2900, 2679, 2679, 2653) :=
+/-- Seven routes; in three cases one pile gets a pass less than the others. -/
+theorem hundredth_reached : Reaches 50 1000 (1 / 100) (2897, 2679, 2679, 2653) :=
   reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun _ => 19) (rs := List.replicate 7 fun _ => 18)
-    [] ((fun _ => 19) :: List.replicate 7 fun _ => 18) rfl
+    (r := fun _ => 19) (rs := List.replicate 3 (fun u => if u = 0 then 17 else 18) ++
+      List.replicate 4 fun _ => 18)
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem hundredth : Between 1000 (1 / 100) 933 19416 2653 :=
+theorem hundredth : Between 1000 (1 / 100) 933 19407 2653 :=
   hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000' hc h hε
 
 /-- Seven routes; in the fourth phase 14 piles get a pass less than the others. -/
@@ -258,8 +259,6 @@ theorem thousandth_reached : Reaches 50 1000 (1 / 1000) (3486, 2679, 2679, 2653)
   reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
     (r := fun _ => 23) (rs := [fun _ => 21, fun _ => 21, fun u => if u < 14 then 21 else 22] ++
       List.replicate 4 fun _ => 22)
-    [] ((fun _ => 23) :: ([fun _ => 21, fun _ => 21, fun u => if u < 14 then 21 else 22] ++
-      List.replicate 4 fun _ => 22)) rfl
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem thousandth : Between 1000 (1 / 1000) 961 21174 2653 :=
