@@ -18,7 +18,8 @@ that changes:
 * `Script.Plays.faulty_gaps_ge`: with `ρ ^ -L ≤ n - 1`, every legal script has
   `(cap - 1) passes + L cuts ≥ (n - 1) (L - (1 + δ) / (1 - δ) · (1 + (n - 1) ε))`;
 * `faulty_hand`: both, priced, for a deck that fits in one hand.  A failure rate `δ` stretches the
-  leading term of either bound by the factor `1 / (1 - log₂ (1 + δ))`.
+  leading term of either bound by the factor `1 / (1 - log₂ (1 + δ))`;
+* `Script.Plays.faulty_three_cuts`, `Script.Plays.faulty_mixing`: as many cuts as with perfect riffles.
 -/
 
 set_option linter.unusedSectionVars false
@@ -364,6 +365,56 @@ theorem exists_worn (h0 : 0 ≤ δ) (h1 : δ ≤ 1) (hx : (1 + δ) / 2 * x = 1) 
 
 /-! ### Every faulty script, from below -/
 
+/-- A riffle that does nothing with probability `δ`. -/
+noncomputable def Mixer.faulty (h0 : 0 ≤ δ) (h1 : δ ≤ 1) : Mixer where
+  mean l f := δ * f l + (1 - δ) * Mixer.riffle.mean l f
+  perm l := Mean.mix ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, fun _ _ h => h _ (.refl l)⟩ (Mixer.riffle.perm l) h0 h1
+
+/-- The law of a faulty script, on states. -/
+noncomputable abbrev faultyLaw (δ : ℝ) (n : ℕ) (as : Script ι) (r : ι) : ((ι → List ℕ) → ℝ) → ℝ :=
+  fun f => as.thin δ fun bs => bs.expect f (newDeck n r)
+
+/-- Faulty riffles are one way of mixing piles, so what holds for every way holds for them. -/
+lemma handled_faulty (h0 : 0 ≤ δ) (h1 : δ ≤ 1) (r : ι) (as : Script ι) : Handled n r as (faultyLaw δ n as r) := by
+  induction as using List.reverseRecOn with
+  | nil => exact .new
+  | append_singleton as a ih =>
+    have M := Script.thin_mean h0 h1 as
+    convert ih.step a (Mixer.faulty h0 h1) using 2 with f
+    rw [faultyLaw, Script.thin_snoc]
+    simp only [Script.expect_snoc]
+    cases a with
+    | riffle i =>
+      have e : (Action.riffle i).by (Mixer.faulty h0 h1) f =
+          fun S => δ * f S + (1 - δ) * (Action.riffle i).expect f S := funext fun S => by
+        simp only [Action.by, Mixer.faulty, update_eq_self]; rfl
+      have lin : ∀ (bs : Script ι) (g : (ι → List ℕ) → ℝ) S, bs.expect (fun S => δ * f S + (1 - δ) * g S) S =
+          δ * bs.expect f S + (1 - δ) * bs.expect g S := fun bs g => by
+        induction bs with
+        | nil => exact fun _ => rfl
+        | cons b bs ih =>
+          intro S
+          cases b with
+          | riffle j => simp only [Script.expect, Action.expect, ih, coin_add, coin_mul]
+          | cut => exact ih _
+          | stack => exact ih _
+      simp only [e, faultyLaw, lin, M.add, M.mul]
+    | cut i j k => rfl
+    | stack i j => rfl
+
+/-- **Three cuts**, with failures. -/
+theorem Script.Plays.faulty_three_cuts {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (h0 : 0 ≤ δ)
+    (h1 : δ ≤ 1) (hcap : cap < n) (hn : 2 ≤ n) {ε : ℝ} (hε : as.faultyTV δ n r r' ≤ ε) (small : ε < 1 / n) :
+    3 ≤ as.total Action.cutCount (newView n r) :=
+  h.three_cuts_by (handled_faulty h0 h1 r as) hcap hn hε small
+
+/-- **Mixing**, with failures: they do not lower the number of stacks. -/
+theorem Script.Plays.faulty_mixing {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (h0 : 0 ≤ δ)
+    (h1 : δ ≤ 1) (hn : 0 < n) {ε : ℝ} (hε : as.faultyTV δ n r r' ≤ ε) (e0 : 0 < ε) (hu : 1 / n + ε < 1) :
+    n * Real.log n + (n - cap) * Real.log 2 ≤ n * Real.log cap +
+      cap * Real.log 2 * (as.total Action.stackCount (newView n r) : ℕ) + (1 + n * ε) * Real.log (1 + n * ε) :=
+  h.mixing_by (handled_faulty h0 h1 r as) hn hε e0 hu
+
 /-- The heaviest that a pair can be. -/
 lemma wearLoad_top (hx : 1 < x) (L k : ℕ) : x ^ k * (L - k) ≤ x ^ L / (x - 1) := by
   have h : 0 < x - 1 := by linarith
@@ -399,10 +450,7 @@ theorem Script.Plays.faulty_gaps_ge {as : Script ι} {r r' : ι} (h : as.Plays c
   let W : List ℕ → ℝ := fun l => (#{g ∈ range (n - 1) | Adj l g} : ℕ)
   have Wm : ∀ l, W l ≤ (n - 1 : ℕ) := fun l => by
     exact Nat.cast_le.mpr ((card_filter_le _ _).trans_eq (card_range _))
-  have law : IsLaw n (fun f => as.thin δ fun bs => bs.expect f (newDeck n r)) (as.view (newView n r)) := by
-    simp only [← e]
-    exact ⟨fun _ _ => hJ.mean.add _ _, fun _ _ => hJ.mean.mul _ _, hJ.mean.one, fun _ _ hfg =>
-      hJ.mean.mono _ _ fun p hp => hfg _ hp.1⟩
+  have law := (handled_faulty (n := n) h0 h1.le r as).isLaw h.legal
   have pairs : J (fun p => W (p.1 r')) ≤ 1 + (n - 1) * ε := by
     rw [e fun S => W (S r')]
     refine (law.le_avg h.ends (fun l => Nat.cast_nonneg _) Wm).trans ?_

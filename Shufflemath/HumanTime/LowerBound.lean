@@ -209,6 +209,14 @@ lemma IsLaw.le_avg {m : ℝ} {f : List ℕ → ℝ} (f0 : ∀ l, 0 ≤ f l) (fm 
     L.sum_prob_sub ends]
   ring
 
+/-- An event cannot be likelier than under uniform by more than the TV distance. -/
+lemma IsLaw.event_le (E : List ℕ → Prop) [DecidablePred E] :
+    T (fun S => if E (S r') then 1 else 0) ≤
+      (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => E (HumanTime.deck σ)).card / n.factorial + lawTV n T r' := by
+  have := L.le_avg ends (m := 1) (f := fun l => if E l then 1 else 0) (fun _ => by split <;> norm_num)
+    fun _ => by split <;> norm_num
+  rwa [Finset.sum_boole, one_mul] at this
+
 end law
 
 open Classical in
@@ -225,16 +233,19 @@ section play
 
 variable {as : Script ι} {r r' : ι}
 
-/-- The law of the state after a legal script. -/
-lemma isLaw (h : as.Legal cap (newView n r)) :
-    IsLaw n (fun f => as.expect f (newDeck n r))
-      (as.view (newView n r)) := by
-  induction as using List.reverseRecOn with
-  | nil => exact ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, fun f g h => h _ (fits_start n r)⟩
-  | append_singleton as a ih =>
+/-- The law of the state after a legal script, however the piles are mixed. -/
+lemma Handled.isLaw {T : ((ι → List ℕ) → ℝ) → ℝ} (H : Handled n r as T) (h : as.Legal cap (newView n r)) :
+    IsLaw n T (as.view (newView n r)) := by
+  induction H with
+  | new => exact ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, fun f g h => h _ (fits_start n r)⟩
+  | step _ a X ih =>
     rw [Script.legal_snoc] at h
     rw [Script.view_snoc]
-    simpa only [Script.expect_snoc] using (ih h.1).step h.2
+    exact (ih h.1).stepBy X h.2
+
+lemma isLaw (h : as.Legal cap (newView n r)) :
+    IsLaw n (fun f => as.expect f (newDeck n r))
+      (as.view (newView n r)) := (handled_expect r as).isLaw h
 
 variable (h : as.Plays cap n r r')
 include h
@@ -253,19 +264,7 @@ lemma Script.Plays.sum_prob_sub : ∑ σ : Equiv.Perm (Fin n), (as.prob r r' σ 
 lemma Script.Plays.event_le (E : List ℕ → Prop) [DecidablePred E] :
     as.expect (fun S => if E (S r') then 1 else 0) (newDeck n r) ≤
       (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => E (deck σ)).card / n.factorial
-        + as.tv n r r' := by
-  rw [h.expect_eq_sum fun l => if E l then 1 else 0]
-  have key : ∀ σ : Equiv.Perm (Fin n), as.prob r r' σ * (if E (deck σ) then 1 else 0) ≤
-      (if E (deck σ) then 1 else 0) * (1 / n.factorial) +
-        (|as.prob r r' σ - 1 / n.factorial| + (as.prob r r' σ - 1 / n.factorial)) / 2 := by
-    intro σ
-    have h1 := neg_abs_le (as.prob r r' σ - 1 / n.factorial)
-    have h2 := le_abs_self (as.prob r r' σ - 1 / n.factorial)
-    split <;> linarith
-  refine (Finset.sum_le_sum fun σ _ => key σ).trans (le_of_eq ?_)
-  rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_boole, ← Finset.sum_div,
-    Finset.sum_add_distrib, h.sum_prob_sub, Script.tv]
-  ring
+        + as.tv n r r' := (isLaw h.legal).event_le h.ends E
 
 /-- Conversely, if no event is much rarer than under uniform, the TV distance is small. -/
 lemma Script.Plays.tv_le {δ : ℝ} (hδ : ∀ (E : List ℕ → Prop) [DecidablePred E],
@@ -301,23 +300,22 @@ lemma Script.Plays.length : (as.view (newView n r) r').length = n := by
   norm_num at this
 
 /-- Every card gets riffled: a card at a known position betrays the deck. -/
-lemma Script.Plays.none_known (hε : 1 / n + as.tv n r r' < 1) :
-    known (as.view (newView n r) r') = 0 := by
+lemma Script.Plays.none_known_by {T : ((ι → List ℕ) → ℝ) → ℝ} (H : Handled n r as T)
+    (hε : 1 / n + lawTV n T r' < 1) : known (as.view (newView n r) r') = 0 := by
   classical
-  have L := isLaw h.legal
+  have L := H.isLaw h.legal
   rw [known, List.countP_eq_zero]
   intro o ho hs
   obtain ⟨c, rfl⟩ := Option.isSome_iff_exists.mp hs
   obtain ⟨p, hp, hpc⟩ := List.getElem_of_mem ho
   have hpn : p < n := h.length ▸ hp
-  have sure : as.expect (fun S => if (S r')[p]? = some c then 1 else 0)
-      (newDeck n r) = 1 := by
+  have sure : T (fun S => if (S r')[p]? = some c then 1 else 0) = 1 := by
     refine (L.congr fun S hS => ?_).trans L.one
     have hp' : p < (S r').length := by rw [hS.length]; exact hp
     have := (hS.known r').get hp' hp c (by simpa using hpc)
     rw [ite_eq_left]
     rw [List.getElem?_eq_getElem hp', ← this]; rfl
-  have := h.event_le fun l => l[p]? = some c
+  have := L.event_le h.ends fun l => l[p]? = some c
   rw [sure] at this
   have hn : (0 : ℝ) < n := by norm_cast; omega
   have hf : (0 : ℝ) < n.factorial := by positivity
@@ -335,6 +333,9 @@ lemma Script.Plays.none_known (hε : 1 / n + as.tv n r r' < 1) :
       have := (σ ⟨p, hpn⟩).isLt
       omega
     simp [e]
+
+lemma Script.Plays.none_known (hε : 1 / n + as.tv n r r' < 1) : known (as.view (newView n r) r') = 0 :=
+  h.none_known_by (handled_expect r as) hε
 
 end play
 

@@ -172,6 +172,10 @@ def deck {n : ℕ} (σ : Equiv.Perm (Fin n)) : List ℕ := List.ofFn fun k => (�
 noncomputable def lawProb {n : ℕ} (T : ((ι → List ℕ) → ℝ) → ℝ) (r' : ι) (σ : Equiv.Perm (Fin n)) : ℝ :=
   open Classical in T fun S => if S = onePile r' (deck σ) then 1 else 0
 
+/-- Total variation distance of the final deck from uniform under the law `T`. -/
+noncomputable def lawTV (n : ℕ) (T : ((ι → List ℕ) → ℝ) → ℝ) (r' : ι) : ℝ :=
+  (∑ σ : Equiv.Perm (Fin n), |lawProb T r' σ - 1 / n.factorial|) / 2
+
 /-- Probability that `as`, run on a new deck in slot `r`, ends as deck `σ` in slot `r'`. -/
 noncomputable def Script.prob {n : ℕ} (as : Script ι) (r r' : ι) (σ : Equiv.Perm (Fin n)) : ℝ :=
   lawProb (fun f => as.expect f (newDeck n r)) r' σ

@@ -63,14 +63,14 @@ lemma Never.stack {i j : ι} (h : IsLaw n T D) {E F : (ι → List ℕ) → Prop
     (e : ∀ S, Fits n S D → E (doStack i j S) → F S) :
     Never (fun f => T ((Action.stack i j).expect f)) E := hF.mono h e
 
-lemma Never.riffle {i : ι} (h : IsLaw n T D) {x : ι} {c : ℕ} (hF : Never T fun S => c ∈ S x) :
-    Never (fun f => T ((Action.riffle i).expect f)) fun S => c ∈ S x := by
+lemma Never.riffle {i : ι} (h : IsLaw n T D) (X : Mixer) {x : ι} {c : ℕ} (hF : Never T fun S => c ∈ S x) :
+    Never (fun f => T ((Action.riffle i).by X f)) fun S => c ∈ S x := by
   classical
   refine (h.congr fun S _ => ?_).trans hF
-  simp only [Action.expect]
-  refine (coin_congr fun w hw => ?_).trans (coin_const (S i).length _)
+  simp only [Action.by]
+  refine ((X.perm (S i)).congr fun l hl => ?_).trans ((X.perm (S i)).const _)
   by_cases hx : x = i
-  · subst hx; simp only [update_self, (riffle_perm hw).mem_iff]; congr
+  · subst hx; simp only [update_self, hl.mem_iff]; congr
   · simp only [update_of_ne hx]; congr
 
 /-- The deck is one pile, in slot `r`. -/
@@ -148,10 +148,10 @@ lemma live_newView (hn : 0 < n) (r : ι) : live (newView n r) = 1 := by
 
 /-- One more action, as long as there are at most two cuts. -/
 lemma Stage.step {k : ℕ} (hcap : cap < n) (h : IsLaw n T D) (st : Stage n T D k) {a : Action ι}
-    (ha : a.Legal cap D) (hk : k + a.cutCount D ≤ 2) :
-    Stage n (fun f => T (a.expect f)) (a.view D) (k + a.cutCount D) := by
+    (ha : a.Legal cap D) (hk : k + a.cutCount D ≤ 2) (X : Mixer) :
+    Stage n (fun f => T (a.by X f)) (a.view D) (k + a.cutCount D) := by
   have hn : 0 < n := by omega
-  have h' := h.step ha
+  have h' := h.stepBy X ha
   have hl := live_step ha
   cases a with
   | riffle i =>
@@ -169,9 +169,9 @@ lemma Stage.step {k : ℕ} (hcap : cap < n) (h : IsLaw n T D) (st : Stage n T D 
     | apart _ h1 hL hm =>
       refine .apart k h1 (hl.trans hL) fun x hx => ?_
       obtain ⟨c, hc, hN⟩ := hm x (ne x hx)
-      exact ⟨c, hc, hN.riffle h⟩
+      exact ⟨c, hc, hN.riffle h X⟩
     | joined r _ _ _ hw => exact (hw.no_riffle hcap ha).elim
-    | pair x c hL hx hc hN => exact .pair x c (hl.trans hL) (ne' x hx) hc (hN.riffle h)
+    | pair x c hL hx hc hN => exact .pair x c (hl.trans hL) (ne' x hx) hc (hN.riffle h X)
     | last r _ _ hw => exact (hw.no_riffle hcap ha).elim
   | cut i j m =>
     obtain ⟨hij, hj, hm0, hm⟩ := ha
@@ -296,37 +296,36 @@ lemma Stage.step {k : ℕ} (hcap : cap < n) (h : IsLaw n T D) (st : Stage n T D 
         exact List.mem_of_getElem? e
       · have := third x hx hxi hxj; omega
 
-lemma stage {as : Script ι} {r : ι} (hcap : cap < n) (h : as.Legal cap (newView n r))
+lemma stage {as : Script ι} {r : ι} (H : Handled n r as T) (hcap : cap < n) (h : as.Legal cap (newView n r))
     (hk : as.total Action.cutCount (newView n r) ≤ 2) :
-    Stage n (fun f => as.expect f (newDeck n r)) (as.view (newView n r))
+    Stage n T (as.view (newView n r))
       (as.total Action.cutCount (newView n r)) := by
-  induction as using List.reverseRecOn with
-  | nil => exact .zero r rfl
-  | append_singleton as a ih =>
+  induction H with
+  | new => exact .zero r rfl
+  | step H a X ih =>
     rw [Script.legal_snoc] at h
     rw [Script.total_snoc] at hk ⊢
     rw [Script.view_snoc]
-    simpa only [Script.expect_snoc] using (ih h.1 (by omega)).step hcap (isLaw h.1) h.2 hk
+    exact (ih h.1 (by omega)).step hcap (H.isLaw h.1) h.2 hk X
 
 /-- A card that never reaches some place costs `1/n`. -/
-lemma Script.Plays.tv_ge_of_never {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') {g c : ℕ}
-    (hg : g < n) (hc : c < n)
-    (hN : Never (fun f => as.expect f (newDeck n r)) fun S => (S r')[g]? = some c) :
-    1 / n ≤ as.tv n r r' := by
+lemma Script.Plays.tv_ge_of_never {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
+    (H : Handled n r as T) {g c : ℕ} (hg : g < n) (hc : c < n) (hN : Never T fun S => (S r')[g]? = some c) :
+    1 / n ≤ lawTV n T r' := by
   classical
-  have L := isLaw h.legal
-  have sure : as.expect (fun S => if ¬ (S r')[g]? = some c then 1 else 0) (newDeck n r) = 1 := by
+  have L := H.isLaw h.legal
+  have sure : T (fun S => if ¬ (S r')[g]? = some c then 1 else 0) = 1 := by
     have e := L.add (fun S => if (S r')[g]? = some c then (1 : ℝ) else 0)
       fun S => if ¬ (S r')[g]? = some c then 1 else 0
-    have one : as.expect (fun S => (if (S r')[g]? = some c then (1 : ℝ) else 0) +
-        if ¬ (S r')[g]? = some c then 1 else 0) (newDeck n r) = 1 :=
+    have one : T (fun S => (if (S r')[g]? = some c then (1 : ℝ) else 0) +
+        if ¬ (S r')[g]? = some c then 1 else 0) = 1 :=
       (L.congr fun S _ => by by_cases x : (S r')[g]? = some c <;> simp [x]).trans L.one
     refine Eq.trans ?_ (e.symm.trans one)
-    have : as.expect (fun S => if (S r')[g]? = some c then (1 : ℝ) else 0) (newDeck n r) = 0 := by
+    have : T (fun S => if (S r')[g]? = some c then (1 : ℝ) else 0) = 0 := by
       refine Eq.trans (L.congr fun S _ => ?_) hN
       congr
     rw [this, zero_add]
-  have le := h.event_le fun l => ¬ l[g]? = some c
+  have le := L.event_le h.ends fun l => ¬ l[g]? = some c
   rw [sure] at le
   have e : ∀ σ : Equiv.Perm (Fin n), (deck σ)[g]? = some c ↔ σ ⟨g, hg⟩ = ⟨c, hc⟩ := by
     intro σ; simp [deck, hg, Fin.ext_iff]
@@ -349,20 +348,20 @@ lemma Script.Plays.tv_ge_of_never {as : Script ι} {r r' : ι} (h : as.Plays cap
     linarith
   linarith
 
-/-- **More than one hand needs three cuts**, for any riffling. -/
-theorem Script.Plays.three_cuts {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (hcap : cap < n)
-    (hn : 2 ≤ n) {ε : ℝ} (hε : as.tv n r r' ≤ ε) (small : ε < 1 / n) :
+/-- **More than one hand needs three cuts**, whatever is done to the piles in hand. -/
+theorem Script.Plays.three_cuts_by {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
+    (H : Handled n r as T) (hcap : cap < n) (hn : 2 ≤ n) {ε : ℝ} (hε : lawTV n T r' ≤ ε) (small : ε < 1 / n) :
     3 ≤ as.total Action.cutCount (newView n r) := by
   by_contra hk
-  have L := isLaw h.legal
+  have L := H.isLaw h.legal
   have hw : Whole n (as.view (newView n r)) r' := ⟨h.length, h.ends⟩
   have hL : live (as.view (newView n r)) = 1 := by
     rw [live, sum_eq_single r' (fun x _ hx => by simp [h.ends x hx, alive]) (by simp), alive, h.length]
     omega
   have main : ∀ g < n, ∀ c < n,
-      ¬ Never (fun f => as.expect f (newDeck n r)) fun S => (S r')[g]? = some c := fun g hg c hc hN =>
-    absurd (h.tv_ge_of_never hg hc hN) (by linarith)
-  have st := stage hcap h.legal (by omega)
+      ¬ Never T fun S => (S r')[g]? = some c := fun g hg c hc hN =>
+    absurd (h.tv_ge_of_never H hg hc hN) (by linarith)
+  have st := stage H hcap h.legal (by omega)
   generalize as.total Action.cutCount (newView n r) = k at st hk
   cases st with
   | zero x e =>
@@ -380,5 +379,9 @@ theorem Script.Plays.three_cuts {as : Script ι} {r r' : ι} (h : as.Plays cap n
   | last x g c hx hg hc hN =>
     obtain rfl := hx.eq (List.ne_nil_of_length_pos (by rw [h.length]; omega) : _ ≠ [])
     exact main g hg c hc hN
+
+theorem Script.Plays.three_cuts {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (hcap : cap < n)
+    (hn : 2 ≤ n) {ε : ℝ} (hε : as.tv n r r' ≤ ε) (small : ε < 1 / n) :
+    3 ≤ as.total Action.cutCount (newView n r) := h.three_cuts_by (handled_expect r as) hcap hn hε small
 
 end Shufflemath.HumanTime

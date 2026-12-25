@@ -6,8 +6,8 @@
 
 ## Headline intervals (ideal model, seconds)
 
-Written by `python3 dev/human_shuffle_planner/headline_table.py` (three to
-four minutes). Regenerate after any change to a bound; do not edit by hand, and do not
+Written by `python3 dev/human_shuffle_planner/headline_table.py` (about six
+minutes). Regenerate after any change to a bound; do not edit by hand, and do not
 repeat these numbers elsewhere.
 
 <!-- headline-table -->
@@ -32,6 +32,31 @@ repeat these numbers elsewhere.
 <!-- /headline-table -->
 
 The profile is `reference_constant_time` unless the row says otherwise.
+
+## Riffles that fail 1 time in 20
+
+A failed riffle moves nothing, takes its time and is not noticed (`--riffle-fault 1/20`). Same script, same rules.
+
+<!-- faulty-table -->
+| Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
+|---|---|---|---|---|---|---|
+| N=6, 1/100 | 10 | 27 | 2.7x | BOUNDED | 9 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
+| N=6, 1/1000 | 10 | 36 | 3.6x | BOUNDED | 12 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
+| N=52, 1/100 | 30 | 113 | 3.8x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 11, 11] | surviving pairs: 3 cuts, 263 pass gaps |
+| N=52, 1/1000 | 30 | 148 | 4.9x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[9, 12, 12, 10] | surviving pairs: 3 cuts, 287 pass gaps |
+| N=99, 1/100 | 51 | 232 | 4.5x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[24, 24, 22] | surviving pairs: 3 cuts, 607 pass gaps |
+| N=99, 1/1000 | 54 | 310 | 5.7x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 29, 28, 18] | surviving pairs: 3 cuts, 661 pass gaps |
+| N=100, 1/100 | 51 | 223 | 4.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 23, 22] | surviving pairs: 3 cuts, 615 pass gaps |
+| N=100, 1/1000 | 54 | 292 | 5.4x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 25, 24, 18] | surviving pairs: 3 cuts, 669 pass gaps |
+| N=200, 1/100 | 131 | 744 | 5.7x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 50, 41] | surviving pairs: 11 cuts, 1373 pass gaps |
+| N=200, 1/1000 | 137 | 858 | 6.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[53, 64, 64, 44] | surviving pairs: 11 cuts, 1483 pass gaps |
+| N=500, 1/100 | 408 | 2754 | 6.8x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[120, 124, 120, 101] | surviving pairs: 42 cuts, 3874 pass gaps |
+| N=500, 1/1000 | 421 | 3170 | 7.5x | BOUNDED | two-sided: piles=10x50, routes=F5eF, passes/phase=[150, 140, 120, 130, 130] | surviving pairs: 43 cuts, 4062 pass gaps |
+| N=1000, 1/100 | 933 | 7183 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[244, 240, 280, 240, 240, 240, 200] | surviving pairs: 105 cuts, 8379 pass gaps |
+| N=1000, 1/1000 | 961 | 7927 | 8.2x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[280, 241, 350, 280, 280, 261, 240] | surviving pairs: 106 cuts, 8754 pass gaps |
+| N=503, 1/100 (size-dep., cap 47) | 627.74 | 5181.72 | 8.3x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[143, 159, 154, 121] | surviving pairs: 46 cuts, 3863 pass gaps |
+| N=503, 1/1000 (size-dep., cap 47) | 655.18 | 6634.87 | 10.1x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 154, 159, 154, 121] | surviving pairs: 47 cuts, 4050 pass gaps |
+<!-- /faulty-table -->
 
 ## What backs the numbers
 
@@ -87,7 +112,7 @@ price-free lower bounds: passes and cuts that every legal script needs.
 | 2. General optimal planner | open: gap > 0 for every N >= 5 |
 | 3. Headline instances optimal | open: see the table |
 | 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.4 to 1.5x at N=503, about 3x at N=1000). Not done: N=6, and equality of the two sides |
-| 5. Defect model | partial: riffles that fail with a given probability, `plan(..., fault=)` and `--riffle-fault`, gaps 3.8 to 11.8x at 1/20; Lean for one hand from above and for every script from below (`Faulty.lean`). No other defects yet |
+| 5. Defect model | partial: riffles that fail with a given probability, `plan(..., fault=)` and `--riffle-fault`, see the table above; Lean for one hand from above and for every script from below (`Faulty.lean`). No other defects yet |
 | 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
 
 ## Next steps
@@ -136,6 +161,15 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, the cut counts hold for any way of mixing a pile.** `Handled` (`States.lean`) is the law of a script when each pile in hand
+  is mixed in any way at all, a different one at each step if you like, as long as it keeps its cards. For all of them: at least
+  three cuts if the deck does not fit in one hand and eps < 1/N (`three_cuts_by`), and
+  cap S >= N log2(N/cap) + N - cap - (1 + N eps) log2(1 + N eps) stacks (`mixing_by`). So these two are facts about hands and piles, not
+  about riffles; clumps, failures or perfect mixing of a pile change nothing. Riffles that fail are one case (`handled_faulty`).
+  L with faults of 1/20 rises from 102 to 131 and 108 to 137 at N=200, 294 to 408 and 306 to 421 at N=500, 649 to 933 and 673 to 961
+  at N=1000 (1/100 and 1/1000), and at N=100 from 43 to 51 at 1/100. The rule for four cuts uses GSR and is still missing there.
+  The ideal table is unchanged. Next: a fixed number of hands in Lean; clumpy riffles.
+
 - **2026-12-24, riffles that fail.** A pass does nothing with probability f, unnoticed, at full price. Its law is the mean of the ideal
   laws over the passes that work (`Script.thin`; f = 0 gives the ideal script back, `faultyTV_zero`). Only one number changes: two
   neighbours outlive a pass with probability q = (1 + f)/2, not 1/2. In Lean, for all N, cap, eps, f and constant prices:
@@ -143,12 +177,10 @@ One entry per landed change: what changed, evidence, next step.
   (cap - 1) passes + L cuts >= (N - 1)(L - (1 + f)/(1 - f) (1 + (N - 1) eps)) if q^-L <= N - 1 (`faulty_gaps_ge`); and both
   together for one hand (`faulty_hand`), where faults stretch the leading term of either bound by 1/(1 - log2(1 + f)).
   Planner: the two-sided certificate with averaged pile laws; the chance of too few working passes is charged apart, as f^r s! is huge.
-  At f = 1/20, [L, U] at 1/100 ; 1/1000: N=52 [30, 113] ; [30, 148]. N=99 [51, 232] ; [54, 310]. N=100 [43, 223] ; [54, 292].
-  N=200 [102, 744] ; [108, 858]. N=500 [294, 2754] ; [306, 3170]. N=1000 [649, 7183] ; [673, 7927].
-  So faults cost the plans about 4 to 10%. L is weaker than without faults, because the entropy count of cuts and the rule for four cuts
-  are not carried over. Evidence: exact enumeration for one pile of 2 and 4, all decks of piles 4 + 3 for the phase errors.
+  Faults of 1/20 cost the plans about 4 to 10%. Evidence: exact enumeration for one pile of 2 and 4, all
+  decks of piles 4 + 3 for the phase errors.
   U is a paper proof, no outside review. Replaces `robust.py`, which had no use outside its tests. The ideal table is
-  unchanged. Next: the entropy count of cuts with faults; clumpy riffles.
+  unchanged. Next: the count of cuts with faults; clumpy riffles.
 
 - **2026-12-24, errors before an ideal phase average out too.** If the next phase is ideal, only the pile that each card is dealt to
   matters. With two destination piles the first-order error telescopes to the first and last card (section 2 of the two-sided note).

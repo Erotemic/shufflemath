@@ -117,14 +117,14 @@ lemma part_eq_zero (h : IsLaw n T D) {i : ι} {x : List Label} {l : Label} (hl :
 
 /-- A riffle pools the labels of its pile. -/
 lemma Labelled.riffle {b : ℝ} (h : Labelled n M T D L A b) (hT : IsLaw n T D) {i : ι}
-    (hi : (D i).length ≤ M) :
-    ∃ L' A', Labelled n M (fun f => T ((Action.riffle i).expect f)) ((Action.riffle i).view D)
+    (hi : (D i).length ≤ M) (X : Mixer) :
+    ∃ L' A', Labelled n M (fun f => T ((Action.riffle i).by X f)) ((Action.riffle i).view D)
       L' A' b := by
   classical
   obtain ⟨t, ht⟩ : ∃ t, Sum.inr t ∉ A := by
     obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset (A.image (Sum.elim id id))
     exact ⟨t, fun h => ht (mem_image.mpr ⟨_, h, rfl⟩)⟩
-  set T' : ((ι → List ℕ) → ℝ) → ℝ := fun f => T ((Action.riffle i).expect f)
+  set T' : ((ι → List ℕ) → ℝ) → ℝ := fun f => T ((Action.riffle i).by X f)
   set x := List.replicate (D i).length (Sum.inr t : Label)
   have hLi := h.length i
   have move : ∀ {N : Type} [AddCommMonoid N] (F : ι → List Label → N),
@@ -135,18 +135,16 @@ lemma Labelled.riffle {b : ℝ} (h : Labelled n M T D L A b) (hT : IsLaw n T D) 
       ∑ j, F j (L j) = F i (L i) + ∑ j ∈ univ.erase i, F j (L j) := fun F =>
     (add_sum_erase _ _ (mem_univ i)).symm
   have other : ∀ {j}, j ≠ i → ∀ y l c, part T' j y l c = part T j y l c := fun hj y l c => by
-    simp only [part, T', Action.expect, update_of_ne hj, coin_const]
+    simp only [part, T', Action.by, update_of_ne hj, (X.perm _).const]
   have here : ∀ l c, part T' i x l c =
       if l = .inr t then ∑ a ∈ A, part T i (L i) a c else 0 := by
     intro l c
     have : part T' i x l c = T fun S => if l = .inr t then ((S i).count c : ℝ) else 0 := by
       refine hT.congr fun S hS => ?_
-      refine (le_antisymm (coin_mono fun w hw => ?_) (coin_mono fun w hw => ?_)).trans
-        (coin_const (S i).length _) <;>
-      · beta_reduce
-        rw [update_self, count_zip_replicate (by rw [length_riffle hw, hS.length]),
-          (riffle_perm hw).count_eq]
-        split <;> simp
+      refine ((X.perm (S i)).congr fun y hy => ?_).trans ((X.perm (S i)).const _)
+      beta_reduce
+      rw [update_self, count_zip_replicate (by rw [hy.length_eq, hS.length]), hy.count_eq]
+      split <;> simp
     rw [this]
     split
     · simp only [part, ← hT.sum]
@@ -370,24 +368,26 @@ lemma labelled_start (r : ι) :
     have := sum_nonpos zero
     rw [j0, f0]; push_cast; linarith
 
-lemma labelled_total {as : Script ι} {r : ι} (h : as.Legal M (newView n r)) :
-    ∃ L A, Labelled n M (fun f => as.expect f (newDeck n r)) (as.view (newView n r)) L A
+lemma labelled_total {as : Script ι} {r : ι} {T : ((ι → List ℕ) → ℝ) → ℝ} (H : Handled n r as T)
+    (h : as.Legal M (newView n r)) :
+    ∃ L A, Labelled n M T (as.view (newView n r)) L A
       (n * Real.log M + M * Real.log 2 * (as.total Action.stackCount (newView n r) : ℕ)) := by
-  induction as using List.reverseRecOn with
-  | nil => exact ⟨_, _, by simpa [Script.total, Script.view] using labelled_start r⟩
-  | append_singleton as a ih =>
+  induction H with
+  | new => exact ⟨_, _, by simpa [Script.total, Script.view, Script.expect] using labelled_start r⟩
+  | step H a X ih =>
     rw [Script.legal_snoc] at h
     obtain ⟨L, A, ih⟩ := ih h.1
-    have hT := isLaw h.1
-    simp only [Script.total_snoc, Script.view_snoc, Script.expect_snoc]
+    have hT := H.isLaw h.1
+    simp only [Script.total_snoc, Script.view_snoc]
     cases a with
-    | riffle i => simpa [Action.stackCount] using ih.riffle hT h.2.2
-    | cut i j k => exact ⟨_, _, by simpa [Action.stackCount] using ih.cut hT h.2.1 h.2.2.1⟩
+    | riffle i => simpa [Action.stackCount] using ih.riffle hT h.2.2 X
+    | cut i j k => exact ⟨_, _, by simpa [Action.stackCount, Action.by, Action.expect] using ih.cut hT h.2.1 h.2.2.1⟩
     | stack i j =>
       refine ⟨doStack i j L, A, ?_⟩
       have := ih.stack hT h.2.1
-      convert this using 1
-      simp only [Action.stackCount]; push_cast; ring
+      simp only [Action.stackCount]
+      rw [Nat.cast_add, Nat.cast_one, mul_add, mul_one, ← add_assoc]
+      exact this
 
 /-! ### The end of a script -/
 
@@ -518,16 +518,16 @@ lemma card_place {p : ℕ} (hp : p < n) {B : Finset ℕ} (hB : B ⊆ range n) :
     exact_mod_cast this
   linarith
 
-/-- **Mixing.**  Spreading the cards over the deck takes stacks. -/
-theorem Script.Plays.mixing {as : Script ι} {r r' : ι} (h : as.Plays M n r r') (hn : 0 < n)
-    {ε : ℝ} (hε : as.tv n r r' ≤ ε) (h0 : 0 < ε) (hu : 1 / n + ε < 1) :
+/-- **Mixing.**  Spreading the cards over the deck takes stacks, whatever is done to the piles in hand. -/
+theorem Script.Plays.mixing_by {as : Script ι} {r r' : ι} (h : as.Plays M n r r')
+    {T : ((ι → List ℕ) → ℝ) → ℝ} (H : Handled n r as T) (hn : 0 < n)
+    {ε : ℝ} (hε : lawTV n T r' ≤ ε) (h0 : 0 < ε) (hu : 1 / n + ε < 1) :
     n * Real.log n + (n - M) * Real.log 2 ≤ n * Real.log M +
       M * Real.log 2 * (as.total Action.stackCount (newView n r) : ℕ) +
         (1 + n * ε) * Real.log (1 + n * ε) := by
   classical
-  obtain ⟨L, A, lab⟩ := labelled_total h.legal
-  have hT := isLaw h.legal
-  set T : ((ι → List ℕ) → ℝ) → ℝ := fun f => as.expect f (newDeck n r)
+  obtain ⟨L, A, lab⟩ := labelled_total H h.legal
+  have hT := H.isLaw h.legal
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have len : (L r').length = n := (lab.length r').trans h.length
   have none : ∀ i ≠ r', L i = [] := fun i hi => by simpa [h.ends i hi] using lab.length i
@@ -536,7 +536,7 @@ theorem Script.Plays.mixing {as : Script ι} {r r' : ι} (h : as.Plays M n r r')
     exact sum_eq_single r' (fun i _ hi => by rw [none i hi, part_nil hT]) (by simp)
   -- no card is unriffled, so labels change at least `n / M - 1` times
   have riffled : ∀ l ∈ L r', ∃ t, l = .inr t := by
-    have k0 := h.none_known (lt_of_le_of_lt (add_le_add_right hε _) hu)
+    have k0 := h.none_known_by H (lt_of_le_of_lt (add_le_add_right hε _) hu)
     have := congrArg (List.countP id) (lab.shape r')
     simp only [List.countP_map, Function.id_comp] at this
     rw [known] at k0
@@ -584,7 +584,7 @@ theorem Script.Plays.mixing {as : Script ι} {r r' : ι} (h : as.Plays M n r r')
     refine entropy_ge hn h0 (fun c => ?_) sum1 fun B hB => ?_
     · rw [← hT.zero]; exact hT.mono _ _ fun S _ => by split <;> norm_num
     · rw [pool, ← card_place hp hB]
-      exact (h.event_le fun l => ∃ c ∈ B, l[p]? = some c).trans (add_le_add_right hε _)
+      exact (hT.event_le h.ends fun l => ∃ c ∈ B, l[p]? = some c).trans (add_le_add_right hε _)
   have full := sum_le_sum full
   have labels := entropy_labels hT (lab.length r') (lab.mem r')
   rw [len] at labels
@@ -598,14 +598,21 @@ theorem Script.Plays.mixing {as : Script ι} {r r' : ι} (h : as.Plays M n r r')
   have := mul_le_mul_of_nonneg_right joined (Real.log_nonneg (one_le_two (α := ℝ)))
   linarith
 
+theorem Script.Plays.mixing {as : Script ι} {r r' : ι} (h : as.Plays M n r r') (hn : 0 < n)
+    {ε : ℝ} (hε : as.tv n r r' ≤ ε) (h0 : 0 < ε) (hu : 1 / n + ε < 1) :
+    n * Real.log n + (n - M) * Real.log 2 ≤ n * Real.log M +
+      M * Real.log 2 * (as.total Action.stackCount (newView n r) : ℕ) +
+        (1 + n * ε) * Real.log (1 + n * ε) := h.mixing_by (handled_expect r as) hn hε h0 hu
+
 /-- The same as a check on rational numbers: `s` stacks are too few. -/
-theorem Script.Plays.stacks_gt {as : Script ι} {r r' : ι} (h : as.Plays M n r r') (hn : 0 < n)
-    (hM : 0 < M) {ε : ℚ} (hε : as.tv n r r' ≤ ε) (h0 : 0 < ε) (hu : 1 / n + ε < 1) (s a : ℕ)
+theorem Script.Plays.stacks_gt_by {as : Script ι} {r r' : ι} (h : as.Plays M n r r')
+    {T : ((ι → List ℕ) → ℝ) → ℝ} (H : Handled n r as T) (hn : 0 < n)
+    (hM : 0 < M) {ε : ℚ} (hε : lawTV n T r' ≤ ε) (h0 : 0 < ε) (hu : 1 / n + ε < 1) (s a : ℕ)
     (ha : 1 + n * ε ≤ a)
     (hs : (M : ℚ) ^ n * 2 ^ (M * (s + 1)) * (1 + n * ε) ^ a < n ^ n * 2 ^ n) :
     s < as.total Action.stackCount (newView n r) := by
   by_contra hle
-  have mix := h.mixing hn hε (by exact_mod_cast h0)
+  have mix := h.mixing_by H hn hε (by exact_mod_cast h0)
     (by have := (Rat.cast_lt (K := ℝ)).mpr hu; push_cast at this; exact this)
   have hs := (Rat.cast_lt (K := ℝ)).mpr hs
   have ha := (Rat.cast_le (K := ℝ)).mpr ha
@@ -625,5 +632,12 @@ theorem Script.Plays.stacks_gt {as : Script ι} {r r' : ι} (h : as.Plays M n r 
   have h3 := mul_le_mul_of_nonneg_left h2
     (mul_nonneg hM'.le (Real.log_nonneg (one_le_two (α := ℝ))))
   linarith
+
+theorem Script.Plays.stacks_gt {as : Script ι} {r r' : ι} (h : as.Plays M n r r') (hn : 0 < n)
+    (hM : 0 < M) {ε : ℚ} (hε : as.tv n r r' ≤ ε) (h0 : 0 < ε) (hu : 1 / n + ε < 1) (s a : ℕ)
+    (ha : 1 + n * ε ≤ a)
+    (hs : (M : ℚ) ^ n * 2 ^ (M * (s + 1)) * (1 + n * ε) ^ a < n ^ n * 2 ^ n) :
+    s < as.total Action.stackCount (newView n r) :=
+  h.stacks_gt_by (handled_expect r as) hn hM hε h0 hu s a ha hs
 
 end Shufflemath.HumanTime

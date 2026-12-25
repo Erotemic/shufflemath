@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Run the planner on every headline instance and write the [L, U] table into
-the ledger, between its headline-table markers.
+"""Run the planner on every headline instance and write the [L, U] tables into
+the ledger, between their markers: ideal riffles, and riffles that fail 1 time in 20.
 
     python3 dev/human_shuffle_planner/headline_table.py [--jobs 8]
 """
@@ -17,16 +17,16 @@ from experiments.human_shuffle.planner import plan  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 
 LEDGER = ROOT / "docs/planning/human-time-planner-ledger.md"
-BEGIN, END = "<!-- headline-table -->", "<!-- /headline-table -->"
 SIZES = (6, 52, 99, 100, 200, 500, 1000)
 INSTANCES = [(n, eps, "reference_constant_time") for n in SIZES for eps in (100, 1000)]
 INSTANCES += [(503, eps, "size_dependent_example") for eps in (100, 1000)]
+TABLES = {"headline-table": F(0), "faulty-table": F(1, 20)}
 
 
-def row(instance):
+def row(instance, fault):
     n, inv_eps, name = instance
     prof = load_profile(str(ROOT / f"examples/profiles/{name}.json"))
-    r = plan(prof, n, F(1, inv_eps), exact_max_n=6)
+    r = plan(prof, n, F(1, inv_eps), exact_max_n=6, fault=fault)
     low, up = r.lower_bound_seconds, r.incumbent_seconds
     how = next((x for x in r.notes if "certificate" in x or "exact" in x), "")
     if r.status == "OPTIMAL":
@@ -44,14 +44,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--jobs", type=int, default=8)
     jobs = ap.parse_args().jobs
-    lines = ["| Instance | L | U | U/L | Status | Plan behind U | Bound behind L |",
-             "|---|---|---|---|---|---|---|"]
+    top = ("| Instance | L | U | U/L | Status | Plan behind U | Bound behind L |\n"
+           "|---|---|---|---|---|---|---|")
     with ProcessPoolExecutor(jobs) as pool:
-        lines += pool.map(row, INSTANCES)
-    table = "\n".join(lines)
-    head, rest = LEDGER.read_text().split(BEGIN)
-    LEDGER.write_text(f"{head}{BEGIN}\n{table}\n{END}{rest.split(END)[1]}")
-    print(table)
+        rows = {name: pool.map(row, INSTANCES, [fault] * len(INSTANCES))
+                for name, fault in TABLES.items()}
+        tables = {name: "\n".join([top, *lines]) for name, lines in rows.items()}
+    text = LEDGER.read_text()
+    for name, table in tables.items():
+        begin, end = f"<!-- {name} -->", f"<!-- /{name} -->"
+        head, rest = text.split(begin)
+        text = f"{head}{begin}\n{table}\n{end}{rest.split(end)[1]}"
+        print(table)
+    LEDGER.write_text(text)
 
 
 if __name__ == "__main__":

@@ -68,18 +68,21 @@ lemma forall₂_none {l : List ℕ} {m : ℕ} (h : l.length = m) :
   | nil => exact .nil
   | cons a l ih => exact .cons (by simp) ih
 
-lemma Fits.riffle (h : Fits n S D) {i : ι} {w : List Bool} (hw : w.length = (S i).length) :
-    Fits n (update S i (HumanTime.riffle w (S i))) ((Action.riffle i).view D) where
+lemma Fits.perm (h : Fits n S D) {i : ι} {l : List ℕ} (hl : l.Perm (S i)) :
+    Fits n (update S i l) ((Action.riffle i).view D) where
   known x := by
     by_cases hx : x = i
-    · subst hx; simpa [Action.view] using forall₂_none (by rw [length_riffle hw, h.length])
+    · subst hx; simpa [Action.view] using forall₂_none (by rw [hl.length_eq, h.length])
     · simpa [Action.view, hx] using h.known x
   cards := by
     rw [← h.cards]
     refine Finset.sum_congr rfl fun x _ => ?_
     by_cases hx : x = i
-    · subst hx; simpa using riffle_perm hw
+    · subst hx; simpa using hl
     · simp [hx]
+
+lemma Fits.riffle (h : Fits n S D) {i : ι} {w : List Bool} (hw : w.length = (S i).length) :
+    Fits n (update S i (HumanTime.riffle w (S i))) ((Action.riffle i).view D) := h.perm (riffle_perm hw)
 
 lemma Fits.cut (h : Fits n S D) {i j : ι} (hij : i ≠ j) (hj : D j = []) (k : ℕ) :
     Fits n (doCut i j k S) (doCut i j k D) where
@@ -152,22 +155,60 @@ end Mean
 abbrev IsLaw (n : ℕ) (T : ((ι → List ℕ) → ℝ) → ℝ) (D : ι → List (Option ℕ)) : Prop :=
   Mean (fun S => Fits n S D) T
 
+/-- Any way of mixing one pile: the mean of `f` over the orders that pile `l` may get. -/
+structure Mixer where
+  mean : List ℕ → (List ℕ → ℝ) → ℝ
+  perm : ∀ l, Mean (fun l' => l'.Perm l) (mean l)
+
+/-- The GSR riffle. -/
+noncomputable def Mixer.riffle : Mixer where
+  mean l f := HumanTime.coin l.length fun w => f (HumanTime.riffle w l)
+  perm l := ⟨fun _ _ => coin_add _ _ _, fun _ _ => coin_mul _ _ _, coin_const _ _, fun _ _ h =>
+    coin_mono fun _ hw => h _ (riffle_perm hw)⟩
+
+omit [Fintype ι] in
+/-- One action, when a pile is mixed by `X`. -/
+def Action.by (X : Mixer) : Action ι → ((ι → List ℕ) → ℝ) → (ι → List ℕ) → ℝ
+  | riffle i, f => fun S => X.mean (S i) fun l => f (update S i l)
+  | cut i j k, f => fun S => f (doCut i j k S)
+  | stack i j, f => fun S => f (doStack i j S)
+
+omit [Fintype ι] in
+lemma Action.by_riffle (a : Action ι) : a.by Mixer.riffle = a.expect := by cases a <;> rfl
+
+/-- `T` is a law of the state after the script, however the piles were mixed at each step. -/
+inductive Handled (n : ℕ) (r : ι) : Script ι → (((ι → List ℕ) → ℝ) → ℝ) → Prop
+  | new : Handled n r [] fun f => f (newDeck n r)
+  | step {as : Script ι} {T : ((ι → List ℕ) → ℝ) → ℝ} (h : Handled n r as T) (a : Action ι) (X : Mixer) :
+      Handled n r (as ++ [a]) fun f => T (a.by X f)
+
+omit [Fintype ι] in
+lemma handled_expect (r : ι) (as : Script ι) : Handled n r as fun f => as.expect f (newDeck n r) := by
+  induction as using List.reverseRecOn with
+  | nil => exact .new
+  | append_singleton as a ih =>
+    simpa only [Script.expect_snoc, Action.by_riffle] using ih.step a Mixer.riffle
+
 /-- Running one more legal action gives a law again. -/
-lemma IsLaw.step {T : ((ι → List ℕ) → ℝ) → ℝ} (h : IsLaw n T D) {cap : ℕ} {a : Action ι} (ha : a.Legal cap D) :
-    IsLaw n (fun f => T (a.expect f)) (a.view D) := by
+lemma IsLaw.stepBy {T : ((ι → List ℕ) → ℝ) → ℝ} (h : IsLaw n T D) (X : Mixer) {cap : ℕ} {a : Action ι}
+    (ha : a.Legal cap D) : IsLaw n (fun f => T (a.by X f)) (a.view D) := by
   cases a with
   | riffle i =>
     refine ⟨fun f g => ?_, fun c f => ?_, ?_, fun f g hfg => h.mono _ _ fun S hS =>
-      coin_mono fun w hw => hfg _ (hS.riffle hw)⟩
-    · simp only [Action.expect, coin_add, h.add]
-    · simp only [Action.expect, coin_mul, h.mul]
-    · simpa only [Action.expect, coin_const] using h.one
+      (X.perm _).mono _ _ fun l hl => hfg _ (hS.perm hl)⟩
+    · simp only [Action.by, (X.perm _).add, h.add]
+    · simp only [Action.by, (X.perm _).mul, h.mul]
+    · simpa only [Action.by, (X.perm _).one] using h.one
   | cut i j k =>
     exact ⟨fun f g => h.add _ _, fun c f => h.mul _ _, h.one, fun f g hfg =>
       h.mono _ _ fun S hS => hfg _ (hS.cut ha.1 ha.2.1 k)⟩
   | stack i j =>
     exact ⟨fun f g => h.add _ _, fun c f => h.mul _ _, h.one, fun f g hfg =>
       h.mono _ _ fun S hS => hfg _ (hS.stack ha.1)⟩
+
+lemma IsLaw.step {T : ((ι → List ℕ) → ℝ) → ℝ} (h : IsLaw n T D) {cap : ℕ} {a : Action ι} (ha : a.Legal cap D) :
+    IsLaw n (fun f => T (a.expect f)) (a.view D) := by
+  simpa only [Action.by_riffle] using h.stepBy Mixer.riffle ha
 
 /-! ### Neighbours under cuts and stacks -/
 

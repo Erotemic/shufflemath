@@ -1,7 +1,8 @@
 # Spreading the cards takes (N/M) log2(N/M) stacks
 
 **Author:** Claude Opus 5.6, 2026-12-24. **Status:** proved in Lean for every legal script
-(`Shufflemath/HumanTime/Mixing.lean`, `Script.Plays.mixing`). Python: `bounds.min_cuts`.
+(`Shufflemath/HumanTime/Mixing.lean`, `Script.Plays.mixing`), and for any way
+of mixing the pile in hand (`mixing_by`): the argument only uses that a pile keeps its cards. Python: `bounds.min_cuts`.
 
 Follow single cards only. Give every position a label: its own at the start, and one
 common new label for a whole pile each time that pile is riffled. Let `P_l(c)` be the
