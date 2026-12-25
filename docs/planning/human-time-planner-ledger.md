@@ -155,11 +155,27 @@ price-free lower bounds: passes and cuts that every legal script needs.
    (`AnySize.lean`) is one formula in N, cap, eps and constant prices. U is done for decks that fit in one hand
    (`one_hand`, `OneHand.lean`): plain riffling is within a factor of about two of any plan as N grows with eps
    fixed. Two hands likewise (`two_hands_between`, `TwoHands.lean`), a factor of about six in passes, for every N >= 4^(k+3) at eps = 2^-k.
-   Wanted: a fixed number of hands, then any number.
+   Any fixed number p of hands: `many_hands_between` (`ManyHands.lean`), a factor of about 2 (p^2 + 3) in passes, with a fixed number of
+   cuts, but only for astronomically large decks (see the log). Wanted: a useful threshold on N, a factor that does not grow with p,
+   and a number of hands that grows with the deck.
 
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, any fixed number of hands, both directions, in Lean** (`many_hands_between`, `ManyHands.lean`). For every p >= 2,
+  eps = 2^-k, every large enough N <= p cap and constant prices: p^2 + 2 routes, p (p^2 + 3) (2 L + k + p + 4) riffles with L = floor(log2(N - 1)),
+  and (p - 1) (1 + 2 p (p^2 + 2)) cuts and as many stacks, however large the deck. Below it, the pass bound that holds for every script.
+  With piles as large as the hand the riffles are a factor of about 2 (p^2 + 3) apart as N grows.
+  * Rate (`AnyHands.lean`, `even_eigen`): with q cards from each pile to each other one, every eigenvalue a != 0 of a round has a^2 <= C(p) / q.
+    Few cards: likelihood ratios are 1 + O(1/q). More cards: the total trace is at most (4 p q)^(p^2), and copies outnumber it.
+    Nearly all cards: a clean statistic leaves at least one full pile free (`many_cards`, now for any piles).
+  * Script (`Transpose.lean`): a pile is a card, p blocks and a tail; the route transposes the matrix of blocks by pairwise exchanges of
+    four cuts and four stacks. Legal for every p, q and tail, with no table to check.
+  * **Not for real decks.** C(p) is crude: at eps = 2^-7 it needs N of about 10^40 for p = 2, 10^188 for p = 3 and 10^620 for p = 4.
+    `two_hands_between` stays the better theorem for p = 2 (N >= 4^(k+3)). No interval moves.
+  Evidence: full gate, standard axioms only. Next: a smaller C(p) (the true trace exponent is (p - 1)^2 / 2, not p^2); the fourth cut
+  in Lean; clumpy riffles.
 
 - **2026-12-24, the cut counts hold for any way of mixing a pile.** `Handled` (`States.lean`) is the law of a script when each pile in hand
   is mixed in any way at all, a different one at each step if you like, as long as it keeps its cards. For all of them: at least

@@ -200,6 +200,7 @@ public import Shufflemath.HumanTime.Colours
 public import Shufflemath.HumanTime.Copies
 public import Shufflemath.HumanTime.OneHand
 public import Shufflemath.HumanTime.TwoHands
+public import Shufflemath.HumanTime.ManyHands
 public import Shufflemath.HumanTime.PilePlans
 public import Shufflemath.HumanTime.Exists
 public import Shufflemath.HumanTime.Faulty

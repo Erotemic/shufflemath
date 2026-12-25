@@ -23,21 +23,25 @@ open Finset Equiv
 
 variable {N m : ℕ} {u : Fin N → Fin 2} {κ : Perm (Fin N)}
 
-/-- A coloured clean statistic of more cards than a pile holds is zero. -/
-lemma many_cards {g : Perm (Fin N) → ℝ} {S : Finset (Fin N)} (col : Coloured u g) (cl : g ∈ cleans S)
-    (hS : room u 0 < #S) : g = 0 := by
+/-- A coloured clean statistic leaves at least as many cards free as any pile holds. -/
+lemma many_cards {C : Type*} [Fintype C] [DecidableEq C] {u : Fin N → C} (p : C) {g : Perm (Fin N) → ℝ}
+    {S : Finset (Fin N)} (col : Coloured u g) (cl : g ∈ cleans S) (hS : N - room u p < #S) : g = 0 := by
   classical
-  let A : Perm (Fin N) → Finset (Fin N) := fun σ => univ.filter fun c => u (σ c) = 0
-  have cA : ∀ σ, #(A σ) = room u 0 := fun σ => card_equiv σ fun c => by simp [A]
+  let A : Perm (Fin N) → Finset (Fin N) := fun σ => univ.filter fun c => u (σ c) ≠ p
+  have cA : ∀ σ, #(A σ) = N - room u p := fun σ => by
+    have all := card_filter_add_card_filter_not (s := (univ : Finset (Fin N))) fun c => u (σ c) = p
+    have same : #(univ.filter fun c => u (σ c) = p) = room u p := card_equiv σ fun c => by simp
+    rw [card_univ, Fintype.card_fin, same] at all
+    exact Nat.eq_sub_of_add_eq' all
   let h : Finset (Fin N) → Perm (Fin N) → ℝ := fun B σ => if A σ = B then g σ else 0
   have loc : ∀ B, h B ∈ locals B := by
     intro B a ha b hb σ
     have same : ∀ σ : Perm (Fin N), A σ = B → A (σ * swap a b) = B ∧ g (σ * swap a b) = g σ := by
       intro σ e
       have pile : ∀ c, u ((σ * swap a b) c) = u (σ c) := by
-        have out : ∀ c, c ∉ B → u (σ c) = 1 := fun c hc => by
-          have : u (σ c) ≠ 0 := fun z => hc (e ▸ mem_filter.mpr ⟨mem_univ _, z⟩)
-          omega
+        have out : ∀ c, c ∉ B → u (σ c) = p := fun c hc => by
+          by_contra z
+          exact hc (e ▸ mem_filter.mpr ⟨mem_univ _, z⟩)
         intro c
         rw [Perm.mul_apply]
         by_cases ca : c = a
@@ -57,7 +61,7 @@ lemma many_cards {g : Perm (Fin N) → ℝ} {S : Finset (Fin N)} (col : Coloured
       rw [ite_eq_right this, ite_eq_right e]
   have zero : ∀ B, ∑ σ, g σ * h B σ = 0 := by
     intro B
-    by_cases hB : #B = room u 0
+    by_cases hB : #B = N - room u p
     · exact clean_orth cl (loc B) (hB ▸ hS)
     · refine sum_eq_zero fun σ _ => ?_
       have : A σ ≠ B := fun e => hB (e ▸ cA σ)
@@ -74,43 +78,37 @@ section Traces
 
 variable {C : Type*} [Fintype C] [DecidableEq C] {v : Fin N → C} {n : C → ℕ} {T : C → C → ℕ}
 
-/-- The trace of a round on all statistics, for a route that sends `T i j` cards from pile `i` to pile `j`. -/
-lemma full_trace (hκ : κ * κ = 1) (a₀ : C) (hroom : ∀ i, room v i = n i)
-    (hT : ∀ i j, room (fun x => (v (κ x), v x)) (i, j) = T i j) : TraceLe (round v κ) univ
-      (N.factorial * ((∏ i, ∏ j, (T i j).factorial : ℕ) / (∏ i, (n i).factorial : ℕ) ^ 2) - 1) := by
+/-- If no way to colour the cards of `S` before and after the route is more than `1 + δ` times as likely as it would be with
+independent colours, the trace on their statistics is at most `δ`. -/
+lemma ratio_trace (hκ : κ * κ = 1) (a₀ : C) (S : Finset (Fin N)) {E : ℝ} (h : ∀ x y : S → C,
+    (wears (fun x => (v (κ x), v x)) S (fun c => (paint S a₀ x c, paint S a₀ y c)) : ℝ) * N.factorial ≤
+      E * (wears v S (paint S a₀ x) * wears v S (paint S a₀ y))) : TraceLe (round v κ) S (E - 1) := by
   classical
-  refine trace_colours (round_fair hκ) (round_coloured κ) (round_form κ) univ a₀ ?_
-  let c : (↥(univ : Finset (Fin N)) → C) → (↥(univ : Finset (Fin N)) → C) → ℕ := fun x y =>
-    #(univ.filter fun σ => Wears v univ (paint univ a₀ x) (κ * σ) ∧ Wears v univ (paint univ a₀ y) σ)
-  -- a colouring of all cards that occurs has full piles
-  have full : ∀ {C : Type _} [Fintype C] [DecidableEq C] (v : Fin N → C) (z : Fin N → C) (σ : Perm (Fin N)),
-      Wears v univ z σ → wears v univ z = ∏ a, (room v a).factorial := by
-    intro C _ _ v z σ h
-    rw [count_colours, card_univ, Fintype.card_fin, Nat.sub_self, Nat.factorial_zero, one_mul]
-    refine prod_congr rfl fun a _ => ?_
-    have : want univ z a = room v a := card_equiv σ fun c => by simp [h c (mem_univ c)]
-    rw [this, Nat.descFactorial_self]
-  have each : ∀ x y, (c x y : ℝ) ^ 2 / (wears v univ (paint univ a₀ x) * wears v univ (paint univ a₀ y)) ≤
-      c x y * ((∏ i, ∏ j, (T i j).factorial : ℕ) / (∏ i, (n i).factorial : ℕ) ^ 2) := by
+  refine trace_colours (round_fair hκ) (round_coloured κ) (round_form κ) S a₀ ?_
+  let c : (S → C) → (S → C) → ℕ := fun x y =>
+    #(univ.filter fun σ => Wears v S (paint S a₀ x) (κ * σ) ∧ Wears v S (paint S a₀ y) σ)
+  have f0 : (0 : ℝ) < N.factorial := by positivity
+  have each : ∀ x y, (c x y : ℝ) ^ 2 / (wears v S (paint S a₀ x) * wears v S (paint S a₀ y)) ≤
+      c x y * (E / N.factorial) := by
     intro x y
-    by_cases e : c x y = 0
-    · simp [e]
-    obtain ⟨σ, hσ⟩ := card_pos.mp (Nat.pos_of_ne_zero e)
-    obtain ⟨h1, h2⟩ := (mem_filter.mp hσ).2
-    have both : c x y = ∏ i, ∏ j, (T i j).factorial := by
-      have : c x y = wears (fun x => (v (κ x), v x)) univ (fun d => (paint univ a₀ x d, paint univ a₀ y d)) := by
-        refine congrArg Finset.card (filter_congr fun σ _ => ?_)
-        simp only [Wears, ← forall₂_and, Prod.ext_iff, Perm.mul_apply]
-      rw [this, full _ _ σ fun d hd => Prod.ext (h1 d hd) (h2 d hd), Fintype.prod_prod_type]
-      simp only [hT]
-    rw [full v _ _ h1, full v _ _ h2]
-    simp only [hroom, both]
-    exact le_of_eq (by ring)
+    have e : c x y = wears (fun x => (v (κ x), v x)) S (fun d => (paint S a₀ x d, paint S a₀ y d)) := by
+      refine congrArg Finset.card (filter_congr fun σ _ => ?_)
+      simp only [Wears, ← forall₂_and, Prod.ext_iff, Perm.mul_apply]
+    have h := h x y
+    rw [← e] at h
+    rcases (by positivity : (0 : ℝ) ≤ wears v S (paint S a₀ x) * wears v S (paint S a₀ y)).eq_or_lt with z | pos
+    · rw [← z, mul_zero] at h
+      have : (c x y : ℝ) = 0 := le_antisymm (nonpos_of_mul_nonpos_left h f0) (Nat.cast_nonneg _)
+      simp [this]
+    rw [div_le_iff₀ pos, sq, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+    rw [div_mul_eq_mul_div, le_div_iff₀ f0]
+    exact h
   refine (sum_le_sum fun x _ => sum_le_sum fun y _ => each x y).trans (le_of_eq ?_)
   have all : ∑ x, ∑ y, (c x y : ℝ) = N.factorial := by
     have one : ∀ x y, (c x y : ℝ) = ∑ σ : Perm (Fin N),
-        (if (fun d : ↥(univ : Finset (Fin N)) => v ((κ * σ) d)) = x then (1 : ℝ) else 0) *
-          if (fun d : ↥(univ : Finset (Fin N)) => v (σ d)) = y then 1 else 0 := by
+        (if (fun d : S => v ((κ * σ) d)) = x then (1 : ℝ) else 0) *
+          if (fun d : S => v (σ d)) = y then 1 else 0 := by
       intro x y
       simp only [c, wears_paint, ← ite_and, mul_ite, mul_one, mul_zero, sum_boole]
       simp only [and_comm]
@@ -119,6 +117,32 @@ lemma full_trace (hκ : κ * κ = 1) (a₀ : C) (hroom : ∀ i, room v i = n i)
     simp only [← mul_sum, sum_ite_eq, mem_univ, ite_true, mul_one, sum_const, card_univ,
       Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
   simp only [← sum_mul, all]
+  exact mul_div_cancel₀ _ f0.ne'
+
+/-- The trace of a round on all statistics, for a route that sends `T i j` cards from pile `i` to pile `j`. -/
+lemma full_trace (hκ : κ * κ = 1) (a₀ : C) (hroom : ∀ i, room v i = n i)
+    (hT : ∀ i j, room (fun x => (v (κ x), v x)) (i, j) = T i j) : TraceLe (round v κ) univ
+      (N.factorial * ((∏ i, ∏ j, (T i j).factorial : ℕ) / (∏ i, (n i).factorial : ℕ) ^ 2) - 1) := by
+  classical
+  refine ratio_trace hκ a₀ univ fun x y => ?_
+  -- a colouring of all cards that occurs has full piles
+  have full : ∀ {C : Type _} [Fintype C] [DecidableEq C] (v : Fin N → C) (z : Fin N → C) (σ : Perm (Fin N)),
+      Wears v univ z σ → wears v univ z = ∏ a, (room v a).factorial := by
+    intro C _ _ v z σ h
+    rw [count_colours, card_univ, Fintype.card_fin, Nat.sub_self, Nat.factorial_zero, one_mul]
+    refine prod_congr rfl fun a _ => ?_
+    have : want univ z a = room v a := card_equiv σ fun c => by simp [h c (mem_univ c)]
+    rw [this, Nat.descFactorial_self]
+  by_cases e : wears (fun x => (v (κ x), v x)) univ (fun c => (paint univ a₀ x c, paint univ a₀ y c)) = 0
+  · rw [e]; simp only [Nat.cast_zero, zero_mul]; positivity
+  obtain ⟨σ, hσ⟩ := card_pos.mp (Nat.pos_of_ne_zero e)
+  have h := (mem_filter.mp hσ).2
+  rw [full _ _ σ h, full v _ (κ * σ) fun c hc => congrArg Prod.fst (h c hc),
+    full v _ σ fun c hc => congrArg Prod.snd (h c hc), Fintype.prod_prod_type]
+  simp only [hroom, hT]
+  have : ((∏ i, (n i).factorial : ℕ) : ℝ) ≠ 0 := by exact_mod_cast (prod_pos fun i _ => (n i).factorial_pos).ne'
+  field_simp
+  exact le_rfl
 
 /-- The trace of a round on the statistics of one card is that of the squared chain on the piles. -/
 lemma one_trace (hκ : κ * κ = 1) (hroom : ∀ i, room v i = n i)
@@ -360,7 +384,7 @@ theorem halves_powers {q a b : ℕ} (hq : 16 ≤ q) (ha : a ≤ 1) (hab : a ≤ 
     · rw [a0, sq, zero_mul]; positivity
     rcases Nat.lt_or_ge (2 * q + a) #T with big | small
     · obtain ⟨g, ⟨hg, cl⟩, g0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ne
-      refine absurd (many_cards (u := u) ?_ cl (by rwa [h0])) g0
+      refine absurd (many_cards (u := u) 1 ?_ cl (by rw [h1]; omega)) g0
       have ev := Module.End.mem_eigenspace_iff.mp hg
       have : g = c⁻¹ • round u κ g := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
       intro π hπ σ
