@@ -136,6 +136,8 @@ price-free lower bounds: passes and cuts that every legal script needs.
    version of the cancellation is done (section 2 of the two-sided note). An estimate that also averages the third order
    and up saves only another 0.1 to 0.5% (N >= 500), so that road is finished. The first phase now has
    its own average, over the ideal phase after it. What is left is damping of interior errors.
+   **Lead (2026-12-25, `proof-strategies/2026-12-25-degree-by-degree.md`):** on statistics of one and two cards, computed in full, N=100 needs
+   about 40 to 46 passes at 1/100 and 52 at 1/1000, where the certificate asks for 60 and 80. Three and more cards are not bounded yet.
 2. **L, mixing.** `Script.Plays.mixing` assumes every riffle pools perfectly. Bounding what
    a few passes can pool would tie the cut count to the pass count.
    Open lead, not a bound: let S count pairs with card i directly above i+1, minus pairs
@@ -178,6 +180,9 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-25, where the riffles go: a measurement, no new bound.** `few_card_distance.py` splits the L2 distance of a two-pile plan by degree
+  and computes degrees 1 and 2 (floating point; on 3 cards the shares add up to the exact total, on 4 only the sign is left). See next step 1.
+  No interval moves. Next: the certificate for degrees 3 and up sketched in the note, first for N=100.
 - **2026-12-24, errors of different piles add in squares, in Lean.** `Squares.lean`: if the law of pile v has mean square deviation x_v
   from uniform (relative to uniform), a phase is within 1/2 sqrt(prod (1 + x_v) - 1) of making all piles uniform, where the plan theorems
   so far added the errors up. For any number and sizes of piles and any laws; the proof goes pile by pile with the law of total variance, so no
