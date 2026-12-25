@@ -1,122 +1,72 @@
 # The goal of this repository
 
-**This is the one canonical statement of what shufflemath is for.** Every other
-goal, contract, campaign, ledger and handoff in this repository is either a
-detailed specification of this goal or a historical milestone on the way to
-it. If any document seems to disagree with this one, this one wins. The
-detailed specification is
-[`docs/planning/goals/2026-12-15-human-time-optimal-shuffling.md`](planning/goals/2026-12-15-human-time-optimal-shuffling.md).
+**This is the one canonical statement of what shufflemath is for.** If another
+goal, contract, ledger or handoff disagrees with it, this one wins.
+
+*Rewritten 2026-12-25 at the operator's direction.* The earlier version asked for a
+provably fastest shuffle (gap 0) at up to 1000 cards. No method for that is known
+here, so it gave no reachable next step. The question is the same; what counts as an
+answer is now a proven factor.
 
 ## The question
 
-> A person wants to shuffle a deck of **N** cards (any positive integer).
-> They have a physical **profile**: how long it takes them to cut/split,
-> riffle (possibly depending on pile size), stack, move or count cards, and
-> the **largest pile they can riffle**. Given a randomness threshold
-> **epsilon**, what sequence of physical operations makes the deck's full
-> total variation distance from uniform at most epsilon in the **least total
-> elapsed time**, and **why is no faster sequence possible?**
+> A person has a deck of **N** cards, a **profile** (how long they take to cut,
+> riffle, stack, and carry cards, and the largest pile they can riffle) and a
+> threshold **epsilon**. What is a quick way to bring the whole deck within total
+> variation distance epsilon of uniform, and how much faster could any other way be?
 
-The answer must be an **optimal strategy** (any one, if there are ties) **plus
-a proof that it is optimal**. That means a proof that it achieves the threshold
-*and* that every cheaper legal strategy fails. Ideal finite GSR riffles and
-deterministic handling come first. Per-operation human defects (biased cuts,
-clumps, miscounts) come second, under the same time objective.
+## The goal
+
+> **For any deck size, hand size and timings, give a practical shuffle that is proven
+> random enough, and prove that no legal shuffle is more than X times faster, with X
+> as small as we can make it.**
+
+L is a proven minimum time over *every* legal script, U is the time of a plan proven to
+reach epsilon, and X = U/L. We are building a general theory: prefer theorems for all
+N, hand sizes, prices (zero included) and epsilon. The headline decks are its examples.
 
 ## Definition of done
 
-The project is complete only when **all** of the following hold, each backed
-by executable evidence in this repository:
+Current numbers are only in the [ledger](planning/human-time-planner-ledger.md).
 
-1. **Declared model.** A finite operation grammar, a cost-profile schema
-   (split/riffle/stack/move/count costs, possibly size-dependent, max riffle
-   size, other capacities) and an actual full-deck TV objective. All three are
-   frozen, documented, and implemented by the plan interpreter.
-2. **General optimal planner.** For *every* N, profile and epsilon in the
-   model, the planner returns a legal executable plan with its exact time and an
-   **optimality certificate**. The certificate has a feasibility proof
-   (TV <= epsilon) and a matching exclusion proof (every cheaper plan has
-   TV > epsilon). The status is `OPTIMAL`, gap 0. Either route is acceptable:
-   - a **structural theorem** that characterizes optimal strategies for all N
-     and profiles (for example "an optimal plan has form F with parameters
-     solving finite problem P") together with a solver for P; or
-   - an **exact algorithm with proven-sound pruning** that terminates with
-     L = U on every input.
+| # | Milestone | Done when |
+|---|---|---|
+| M1 | **Good answers for real decks** | X <= 2 at N=52 and X <= 3 at N=99 and 100, at epsilon 1/100 and 1/1000, reference profile |
+| M2 | **General theorem** | Lean: for every N, hand size, epsilon and constant prices, a lower bound, a plan that reaches epsilon, and an explicit bound on their ratio, for any number of piles |
+| M3 | **Trusted planner** | every plan the planner prints for N = 52, 99, 100, 200, 500, 1000 and 503 (cap 47) is backed by a Lean theorem, or by a checker proved sound in Lean, over the same operations and costs; the same for L |
+| M4 | **Imperfect riffles** | L and U for riffles that fail and for clumpy riffles, reducing to the perfect case |
+| M5 | **Usable** | the CLI takes (N, profile, epsilon) and prints the steps, a time breakdown, the TV bound, L, U, X and what backs each; one command regenerates the report |
 
-   It must be practical: it has to actually produce `OPTIMAL` on the
-   headline instances below in reasonable time. A correct but astronomically
-   slow brute force does not meet this item.
-3. **Headline instances solved to optimality**, with plans and certificates
-   committed. The instances are N = 52, 99 (Commander), 100, 200, **500 (Cards
-   Against Humanity scale)**, 1000 and an uneven case such as N=503 with cap
-   47. Use epsilon = 1/100 and 1/1000. Use at least two materially different
-   profiles, plus one size-dependent profile that shows a regime change.
-4. **Machine-checked proofs against production semantics.** The theorems
-   that justify feasibility and exclusion are proved in Lean (or checked by a
-   certificate verifier whose soundness is proved in Lean). They must be stated
-   over the *same* operations, kernels and costs the planner executes, not over
-   an abstract stand-in. They may not be conditional on an externally supplied
-   bound (such as an `hpair`-style hypothesis). Python computations are
-   evidence and tests, not proofs.
-5. **Defect model.** The same as items 2–4 for a declared per-operation defect
-   / uncertainty model (robust optimality), with defect = 0 reducing exactly
-   to the ideal case.
-6. **Usable.** A CLI/API takes (N, profile, epsilon) and prints ordered human
-   instructions, a time breakdown, the TV certificate and the optimality
-   status. A reproducible end-to-end report covers the instances above.
+- N = 200, 500, 1000 and 503 must have a proven L and U and a reported X. No size of X is required there.
+- Exact optima (X = 1) are wanted only for tiny decks. N <= 6 is done; 7 and 8 are optional.
+- The targets in M1 are aims, not known to be reachable. If one looks out of reach, write
+  down the mathematical reason, work on another milestone and tell the operator.
+- Out of scope unless the operator asks: gap 0 at N >= 52, and biased cuts or miscounts.
 
-## What is NOT done (do not stop here)
+A paper proof with exact Python is a **result**, and may enter the headline table with
+that label. It closes M1, but not M3.
 
-None of the following completes the project, however much documentation
-accompanies it:
+## Working rules
 
-- A `BOUNDED` result [L, U] with L < U, at any headline size, however honest
-  its documentation. A fallback reporting clause records status. It is not
-  completion.
-- `OPTIMAL` only for tiny decks (N <= 6) or only for one profile.
-- An optimum over a restricted family of protocols (for example "best overlap
-  routing with p <= 64") rather than over the whole declared grammar.
-- Upper bounds alone, lower bounds alone, or conjectural/calibration-scale
-  certificates.
-- Lean theorems that are not connected to the planner's production
-  semantics, or that take the hard step as a hypothesis.
-- A theorem inventory, a new ledger, a scoping note, or a completed
-  milestone of an older campaign (the accepted 2026-12-03 foundation is a
-  foundation, not the finish line).
+1. **One task at a time, small enough to finish.** Take the first open task under "Next
+   steps" in the ledger. Before starting, write down which milestone it serves, what
+   it should change and how you will check it.
+2. **Progress is one of:** a smaller X, a more general theorem, a planner plan moved into
+   Lean, or a wrong claim corrected. A new probe, note or ledger entry alone is not.
+3. **Stuck means switch.** After three commits, or about half a day, with none of the above,
+   write down exactly what blocks the task and take the next one.
+4. **Be exact about evidence.** Say which of these a claim has: Lean, paper proof + exact
+   Python, or floating point only. Floating point is a lead, never a bound. Lean theorems may not
+   take the hard step as a hypothesis.
+5. **Prefer structure to search**, and reuse what is proved before building something new.
+6. **Report honestly.** Until M1 to M5 are all done, a handoff says **NOT COMPLETE**, gives
+   L, U and X for the headline decks, and names the next task. Finishing a milestone is a good
+   place to report, then go on to the next.
+7. **Only the operator changes this goal.**
 
-## Working rules that follow from the goal
+## Where to look
 
-- **Never declare the project complete, and never stop working, while any
-  item of the definition of done is open.** A handoff or status report is
-  fine. It must say **NOT COMPLETE**, give the current [L, U] and U/L for each
-  headline instance, and name the next step.
-- **The primary progress metric is the optimality gap** U/L (and U − L) at
-  the headline instances, above all N = 500. Prefer work that shrinks it on
-  *both* sides. Before starting a task, say which bound it should move and
-  roughly by how much. A large gap on one side (currently the upper bound) is
-  where effort pays most.
-- **Reuse what is already proved.** Before building a new certificate, check
-  the accepted foundation (two-pile Bernoulli–Laplace, the Commander
-  certificates, telescopes, projections). Planner families should consume
-  existing Lean results rather than re-derive weaker ones.
-- **Prefer structural mathematics to brute force.** A general theorem that
-  explains *why* a strategy is optimal is worth more than a larger search or
-  another numerical pin.
-- **When stuck, change approach, not goal.** If a route stalls, write down
-  exactly what is blocking it and switch to the next highest-value lever.
-  Refute false conjectures with counterexamples and keep going (see
-  [`docs/standards/autonomous-goal-execution.md`](standards/autonomous-goal-execution.md)).
-- **Only the operator can narrow this goal.** If you come to believe some
-  part is unattainable, give a mathematical argument. Then carry on with the
-  remaining open work and raise it with the operator. Do not quietly redefine
-  "done".
-
-## Where to look next
-
-- Current status, numbers and gaps: [`docs/planning/human-time-planner-ledger.md`](planning/human-time-planner-ledger.md)
-- Prioritized next steps: "Next steps" in the
-  [ledger](planning/human-time-planner-ledger.md). Last review:
-  [`2026-12-23-progress-review.md`](planning/reviews/2026-12-23-progress-review.md)
-  (follows the [2026-12-18 acceptance audit](planning/reviews/2026-12-18-acceptance-audit.md))
-- Mathematical scaffold: [`docs/planning/proof-strategies/2026-12-15-human-time-planner.md`](planning/proof-strategies/2026-12-15-human-time-planner.md)
+- Numbers, evidence and the task list: [ledger](planning/human-time-planner-ledger.md)
+- Model and profile details: [specification](planning/goals/2026-12-15-human-time-optimal-shuffling.md)
+  (where it demands exact optimality, this file replaces it)
 - Original problem statement: [`docs/problem.md`](problem.md)

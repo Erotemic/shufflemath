@@ -3,11 +3,10 @@
 > **Goal ([`docs/GOAL.md`](docs/GOAL.md)):** given any deck size N, a
 > shuffler's cost profile (how long they take to split, riffle, stack and
 > move cards, and the largest pile they can riffle) and a randomness
-> threshold epsilon, find a strategy that gets the deck within total
-> variation epsilon of uniform in the **minimum total time**, and **prove it
-> is optimal**. The proof must show both that it reaches epsilon and that no
-> cheaper strategy does. **Status: NOT COMPLETE.** Large decks currently have
-> only a feasible plan and a far lower bound (see the
+> threshold epsilon, give a practical shuffle that is **proven** to get the
+> deck within total variation epsilon of uniform, and **prove that no legal
+> shuffle is more than X times faster**, with X as small as we can make it.
+> **Status: NOT COMPLETE.** For the current X at each deck size see the
 > [ledger](docs/planning/human-time-planner-ledger.md)).
 
 `shufflemath` studies how to randomize cards when the available physical

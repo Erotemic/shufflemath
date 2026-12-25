@@ -1,7 +1,7 @@
 # Standing operator direction: autonomous mathematical work to completion
 
-Applies to the project goal in [`docs/GOAL.md`](../GOAL.md) (the provably
-time-optimal shuffling planner) and to any campaign serving it. It was
+Applies to the project goal in [`docs/GOAL.md`](../GOAL.md) (a proven
+shuffle for any deck, within a proven factor X of the fastest) and to any campaign serving it. It was
 originally written for the L0–L6 / G0–G8 foundation campaign, which is now
 historical. This supplements the goal; it does not replace the goal or
 authorize unrelated actions. Where this text says "contract" or "acceptance
@@ -92,8 +92,8 @@ completion mechanism after the full contract has been satisfied.
   sub-campaign is **not** finishing the project. After each one, update the
   ledger's [L, U] numbers and pick the next highest-value open lever. Do not
   write a "final" handoff.
-- An honest, well-documented gap is good reporting. It is **not** a
-  completed requirement. "Documented limitation", "deferred",
+- Since 2026-12-25 a proven gap within the targets of `docs/GOAL.md` **is** completion of
+  that milestone. A gap above its target is good reporting, not a completed requirement. "Documented limitation", "deferred",
   "out of scope for this increment" and "fallback status" must never appear
   as reasons the goal is done.
 - If every lever you can think of looks blocked, the project is still open.

@@ -1,5 +1,8 @@
 # Active goal: human-time-optimal large-deck shuffling
 
+> **Changed 2026-12-25:** [`docs/GOAL.md`](../../GOAL.md) no longer requires exact optimality for large decks, but a proven factor X.
+> Use this file for the model and profiles; where it demands gap 0, `docs/GOAL.md` replaces it.
+
 > This is the **detailed specification** of the canonical project goal in [`docs/GOAL.md`](../../GOAL.md), which also holds the definition of done and the rules against early stopping. Status: **NOT COMPLETE**.
 
 Operator direction, 2026-12-15. Baseline: `55face78f7e7` (accepted mathematical

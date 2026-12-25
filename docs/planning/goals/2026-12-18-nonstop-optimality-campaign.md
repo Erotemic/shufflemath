@@ -1,5 +1,7 @@
 # Nonstop campaign: provably time-optimal shuffling, current state → done (2026-12-18)
 
+> **HISTORICAL, superseded 2026-12-25** by the rewritten [`docs/GOAL.md`](../../GOAL.md). Its definition of done (gap 0) no longer applies.
+
 This is a **detailed specification of [`docs/GOAL.md`](../../GOAL.md)** — the
 complete work program from the current state to the definition of done. It does
 **not** narrow the goal; it operationalizes it. `docs/GOAL.md` is canonical and

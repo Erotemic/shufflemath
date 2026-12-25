@@ -2,34 +2,27 @@
 
 ## THE GOAL — read `docs/GOAL.md` first
 
-**Given any deck size N, a shuffler's cost profile (split / riffle / stack /
-move / count times, possibly size-dependent, and the largest pile they can
-riffle) and a TV threshold epsilon, find a strategy that reaches full-deck
-TV <= epsilon in minimum total time, and prove it is optimal.** The proof must
-cover both directions: the strategy achieves epsilon, and every cheaper legal
-strategy does not. Ideal finite GSR comes first, then per-operation defects.
+**For any deck size N, hand size and timings (split / riffle / stack / move /
+count, possibly size-dependent), give a practical shuffle proven to reach
+full-deck TV <= epsilon, and prove that no legal shuffle is more than X times
+faster, with X as small as we can make it.**
 
-[`docs/GOAL.md`](docs/GOAL.md) is the canonical statement and the
-**definition of done**. It overrides any other goal, contract, ledger or
-handoff in the repo. Hard rules:
+[`docs/GOAL.md`](docs/GOAL.md) is the canonical statement and the **definition
+of done** (milestones M1 to M5). The operator had it rewritten on 2026-12-25: gap 0 at
+large N is no longer required. It overrides any other goal, contract, ledger or
+handoff in the repo, including older text that demands `OPTIMAL`. In short:
 
-- **The project is NOT complete** until `docs/GOAL.md`'s definition of done
-  is met with evidence. That requires `OPTIMAL` (gap 0, machine-checked
-  against production semantics) at the headline sizes, including N = 500. A
-  `BOUNDED` row, small-N optima, a restricted-family optimum, conjectural
-  certificates or a well-documented gap do **not** complete it.
-- **Never stop, and never report completion, while the goal is open.** Every
-  handoff says `NOT COMPLETE`, gives [L, U] and U/L at the headline
-  instances, and names the next step.
-- **Measure progress by the optimality gap.** Before a task, state which
-  bound it moves and by roughly how much. Prefer structural mathematics and
-  reuse of proved foundation results over brute force or new probes.
-- **Only the operator may narrow the goal.** If you think part of it is
-  unattainable, argue it mathematically, keep working on the rest, and
-  raise it with the operator.
-- Current status and gaps: `docs/planning/human-time-planner-ledger.md`.
-  Its "Next steps" section is the current priority list; the reviews in
-  `docs/planning/reviews/` are older.
+- **Take the first open task** under "Next steps" in
+  `docs/planning/human-time-planner-ledger.md`. Say which milestone it serves and
+  how you will check it.
+- **Progress** is a smaller X = U/L, a more general theorem, a planner plan moved
+  into Lean, or a wrong claim corrected. Prefer structural mathematics to probes.
+- **Stuck means switch:** after three commits or half a day without progress, write
+  down what blocks the task and take the next one.
+- **Label evidence:** Lean, paper proof + exact Python, or floating point only.
+- Until M1 to M5 are all done, a handoff says `NOT COMPLETE`, gives L, U and X at the
+  headline decks, and names the next task. Keep going without asking for routine decisions.
+- **Only the operator may change the goal.**
 
 ## What this is
 

@@ -1,6 +1,6 @@
 # Ledger: human-time-optimal shuffle planner
 
-> **Project status: NOT COMPLETE.** Definition of done: [`docs/GOAL.md`](../GOAL.md).
+> **Project status: NOT COMPLETE.** Goal and milestones: [`docs/GOAL.md`](../GOAL.md), rewritten 2026-12-25.
 > `OPTIMAL` so far: N <= 6 at 1/100 and 1/1000, and N=7 at 1/100. Every row below from N=52 on is `BOUNDED`.
 > Older entries: [`human-time-planner-ledger-history.md`](human-time-planner-ledger-history.md).
 
@@ -119,18 +119,33 @@ The 503-card row has prices that depend on pile size, so its plans are timed act
 L does not count carries, so it holds for every c. `counts_500` and its like are the
 price-free lower bounds: passes and cuts that every legal script needs.
 
-## Definition of done
+## Milestones
 
-| Item | State |
+Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
+
+| Milestone | State |
 |---|---|
-| 1. Declared model | done: `experiments/human_shuffle/{profile,actions}.py` |
-| 2. General optimal planner | open: gap > 0 for every N >= 5 |
-| 3. Headline instances optimal | open: see the table |
-| 4. Lean proofs against production semantics | L and U done for every headline deck from N=52 on, at both thresholds; from N=200 on that U is above the planner's (1.4 to 1.5x at N=503, about 3x at N=1000). Not done: N=6, and equality of the two sides |
-| 5. Defect model | partial: riffles that fail with a given probability, `plan(..., fault=)` and `--riffle-fault`, see the table above; Lean for one hand from above and for every script from below (`Faulty.lean`). No other defects yet |
-| 6. Usable CLI and report | CLI done (`human_shuffle_planner_cli`), report shows gaps |
+| M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open, see the table |
+| M2. General theorem | L done for constant prices (`time_ge_any`). U for one and two hands and any fixed number of hands (`one_hand`, `two_hands_between`, `many_hands_between`), with restrictions on N and eps and a loose factor for many hands |
+| M3. Planner's plans backed by Lean | open. Lean has its own, slower plans for every headline deck from N=52 on; L in Lean falls short of the planner's at N=99, 100 and in a few other rows |
+| M4. Imperfect riffles | failing riffles: L and U in the planner, Lean for L and for U with one hand. Clumpy riffles: L only |
+| M5. CLI and report | CLI done (`human_shuffle_planner_cli`); check the report against M5 |
 
 ## Next steps
+
+**Task list (2026-12-25). Take the first open one**; if it is stuck, write down why and take the next.
+
+| Task | Milestone | Finished when |
+|---|---|---|
+| A. 52 cards with fewer riffles. The argument, the numbers and four steps are in [resting cards](proof-strategies/2026-12-25-resting-cards.md) | M1 | the planner prints plans near 83 s at 1/100 and 103 s at 1/1000 (now 104 and 139 s) with a paper proof and an exact or padded check, or the note says which step fails |
+| B. Move the planner's L into Lean where it is higher: the fourth and fifth cut at N=99 and 100 | M3 | Lean L equals the table's 59 there |
+| C. U for clumpy riffles, first for one hand: exact law of r clumpy riffles on small decks, then a bound | M4 | the planner accepts `stay` for U on one-hand decks |
+| D. `many_hands_between` with a better factor than 2 (p^2 + 3), or for all N and eps | M2 | a stronger Lean theorem |
+| E. A larger L at N=52 to 100. X <= 2 at 52 needs this as well as task A; see "L, mixing" below | M1 | the L column rises |
+| F. Put the planner's two-sided certificate into Lean, or prove a checker for it sound | M3 | one planner plan (start with N=52) has a Lean theorem |
+
+Background on each front:
+
 
 1. **U, riffles.** They are still more than half of U at N=500, at 11 to 12 passes per pile and phase. The second-order
    version of the cancellation is done (section 2 of the two-sided note). An estimate that also averages the third order
@@ -180,6 +195,9 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-25, the goal was rewritten (operator direction).** From gap 0 at every size to a proven factor X, with milestones M1 to M5 and a task list
+  above. No interval moves. New lead for N=52: 23 passes instead of 30 at 1/100 and 28 instead of 40 at 1/1000, floating point only (`resting_cards_l2.py`). Tried and
+  failed: the path-by-path bound for two piles of 50, see the end of that note. Next: task A.
 - **2026-12-25, where the riffles go: a measurement, no new bound.** `few_card_distance.py` splits the L2 distance of a two-pile plan by degree
   and computes degrees 1 and 2 (floating point; on 3 cards the shares add up to the exact total, on 4 only the sign is left). See next step 1.
   No interval moves. Next: the certificate for degrees 3 and up sketched in the note, first for N=100.
