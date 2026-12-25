@@ -138,12 +138,15 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 
 | Task | Milestone | Finished when |
 |---|---|---|
-| A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md). One more pass (3 s) was assessed 2026-12-25 and is blocked on the degree-2 link, see its end | M1 | |
-| B. **Blocked 2026-12-25, see the log**: the planner's L into Lean at N=99 and 100 — the fifth cut, and the fourth at N=100 for eps = 1/N, are known only from an unreviewed C++ search | M3 | Lean L equals the table's 59 there |
-| C. **Exact law done 2026-12-25, bound blocked — see the log and [clumpy upper](proof-strategies/2026-12-25-clumpy-upper.md)**. U for clumpy riffles, first for one hand: exact law of r clumpy riffles on small decks, then a bound | M4 | the planner accepts `stay` for U on one-hand decks |
+| A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | M1 | |
+| A2. One pass fewer: nu from the two-card kernel. Proof, numbers and how to keep it fast are in section 1 of the [review](reviews/2026-12-25-progress-review.md) | M1 | the planner prints 83 s and 103 s at N=52, with tests |
+| E1. How far is L from the truth? Least time over all scripts for small decks with cap = n - 2 (`small_decks.c`), next to our L and U there | M1 | a table for n = 5, 6, 7 saying whether L or U is the loose side, and which scripts are best |
+| E2. A larger L at N=52 to 100, led by what E1 shows; see "L, mixing" below | M1 | the L column rises |
+| C1. U for clumpy riffles on small decks: the exact law for n <= 7, one hand | M4 | the planner accepts `stay` for U there, with the script and a test in the repo |
+| B1. Four cuts at N=100 for eps = 1/100: TV >= 2/n for three cuts (section 3 of the review) | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
+| F1. First half of the certificate by degree in Lean, without representation theory: a function on decks that does not change under shuffles of the pile depends only on where the b resting cards are | M3 | that lemma, and that such functions are orthogonal to everything of degree above b |
 | D. `many_hands_between` with a better factor than 2 (p^2 + 3), or for all N and eps | M2 | a stronger Lean theorem |
-| E. A larger L at N=52 to 100. X <= 2 at 52 needs this as well as task A; see "L, mixing" below | M1 | the L column rises |
-| F. Put the planner's two-sided certificate into Lean, or prove a checker for it sound | M3 | one planner plan (start with N=52) has a Lean theorem |
+| Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: clumpy U for a full hand. F2: a whole planner plan in Lean | M3, M4 | |
 
 Background on each front:
 
@@ -196,6 +199,8 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-25, [review](reviews/2026-12-25-progress-review.md) of the four entries below.** No interval moves. The degree-2 link called missing is Young's rule, checked on
+  five cards; with it 23 and 28 passes certify at N=52 (numpy, not in the planner yet). Two statements about clumpy riffles corrected. Tasks B, C, E, F split. Next: task A2.
 - **2026-12-25, task C: the exact law of clumpy riffles is computed; the U bound is blocked.** Exact
   Fractions, n = 5, 6, 7, stay in {1/3, 1/2, 3/5, 7/10, 9/10}: the per-pass decay rate is *not*
   `1/stay` (GSR's 2 = `1/stay` is special), `TV(m)/stay^m` grows for every stay != 1/2, so the

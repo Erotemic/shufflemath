@@ -1,5 +1,8 @@
 # Clumpy riffles: the exact law on small decks, and why a U bound is still missing
 
+> **Corrected 2026-12-25**, see section 2 of the [review](../reviews/2026-12-25-progress-review.md): at stay = 9/10 and n = 5 TV is 0.23 after 40 passes, not above 0.5;
+> independence of n is not shown; the union bound is refuted at stay = 3/5, not by the example at 1/3.
+
 Task C (`human-time-planner-ledger.md`): U for clumpy riffles, first for one hand.
 Milestone M4. Finished when the planner accepts `stay` for U on one-hand decks.
 
