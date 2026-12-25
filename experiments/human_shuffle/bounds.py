@@ -264,33 +264,38 @@ def _gap_tariffs(n: int, eps: Fraction) -> List[Tuple[Fraction, Fraction]]:
 
 
 @lru_cache(maxsize=None)
-def _faulty_tariffs(n: int, eps: Fraction, fault: Fraction) -> List[Tuple[Fraction, Fraction]]:
-    """As :func:`_gap_tariffs`, for passes that fail.  A pair outlives one with probability
-    1/x = (1 + fault) / 2, so it can carry x^k (mu - k) after k of them, and at most
-    1 - 1/n + (n - 1) eps pairs are left (Lean: ``Script.Plays.faulty_gaps_ge``)."""
-    x, left = 2 / (1 + fault), Fraction(n - 1, n) + (n - 1) * eps
-    if fault >= 1:
+def _keeping_tariffs(n: int, eps: Fraction, stay: Fraction) -> List[Tuple[Fraction, Fraction]]:
+    """As :func:`_gap_tariffs`, for passes that keep each pair of neighbours together with probability
+    ``stay`` = 1/x or more.  It can carry x^k (mu - k) after k of them, and at most
+    1 - 1/n + (n - 1) eps pairs are left (Lean: ``Script.Plays.gaps_ge_of_keeps``)."""
+    x, left = 1 / stay, Fraction(n - 1, n) + (n - 1) * eps
+    if stay >= 1:
         return []
     top = math.ceil(math.log(n) / math.log(x)) + 4
     return [(mu, left * max(x ** k * (mu - k) for k in range(math.ceil(mu) + 1)))
             for mu in (Fraction(i, 8) for i in range(8 * top))]
 
 
-def pass_gaps_needed(n: int, eps: Fraction, cuts: int, fault: Fraction = Fraction(0)) -> int:
+def pass_gaps_needed(n: int, eps: Fraction, cuts: int, fault: Fraction = Fraction(0),
+                     stay: Optional[Fraction] = None) -> int:
     """Least sum of (s - 1) over the passes of any plan with this many cuts and TV <= eps.
 
     docs/planning/proof-strategies/2026-12-24-surviving-pairs.md.  The ideal bound counts
-    the passes that work, so it holds for passes that may fail, too.
+    the passes that work, so it holds for passes that may fail, too.  With ``stay``, passes are not
+    GSR riffles, but any that keep a pair of neighbours together with at least that probability.
     """
-    tariffs = _gap_tariffs(n, eps) + (_faulty_tariffs(n, eps, fault) if fault else [])
-    return max(0, max(math.ceil(mu * (n - 1 - cuts) - t) for mu, t in tariffs))
+    if stay is not None:
+        tariffs = _keeping_tariffs(n, eps, stay)
+    else:
+        tariffs = _gap_tariffs(n, eps) + (_keeping_tariffs(n, eps, (1 + fault) / 2) if fault else [])
+    return max([0] + [math.ceil(mu * (n - 1 - cuts) - t) for mu, t in tariffs])
 
 
 #: cap -> {cuts: deck sizes} where TV >= 2/n with that many cuts: `few_cuts.tv_lower`.
 FEW_CUTS = {50: {3: range(79, 101), 4: range(99, 101)}}
 
 
-def min_cuts(n: int, cap: int, eps: Fraction, fault: Fraction = Fraction(0)) -> int:
+def min_cuts(n: int, cap: int, eps: Fraction, fault: Optional[Fraction] = None) -> int:
     """Fewest cuts (equally, stacks) in any ideal-model plan with TV <= eps.
 
     Mixing potential (docs/planning/proof-strategies/2026-12-24-mixing-cuts.md):
@@ -348,11 +353,16 @@ def _charged_cover_costs(profile: HumanProfile, n: int, need: int):
 
 def charged_cuts_time_lower_bound(
     profile: HumanProfile, n: int, eps: Fraction, fault: Fraction = Fraction(0),
+    stay: Optional[Fraction] = None,
 ) -> Tuple[Fraction, str]:
     """Exact ideal-model time lower bound with cuts charged.
 
     With ``fault`` each pass fails with that probability.  The support knapsack stays valid, because an
     ideal riffle may move nothing, so that failures lead to no new deck.
+
+    With ``stay`` (and no ``fault``) the riffles are clumpy: the next card comes from the same packet as
+    the last one with that probability, 1/2 for GSR (Lean: ``Script.Plays.clumpy_time_ge``).  Any law on
+    the 2^s words of a pass has the support bound, and the cut rules of :func:`min_cuts` hold for any mixing.
 
     Returns ``(seconds_lower_bound, note)`` — never ``None``; the bound is
     ``0`` for a trivial threshold, no legal riffle, or a profile without cut
@@ -391,16 +401,16 @@ def charged_cuts_time_lower_bound(
         # nothing); the support knapsack still certifies such profiles.
         return Fraction(0), "charged bound needs cut and stack prices"
     plain = None
-    if n <= cap:
+    if n <= cap and stay is None:
         from .oracle import exact_single_pile_min_passes    # it imports this module
         found = fewest_passes(n, eps, fault) if fault else exact_single_pile_min_passes(n, eps)
         plain = found and found[0] * profile.cost("riffle", s=n)
-    c0 = max(min_cuts(n, cap, eps, fault), 1 if plain else 0)
+    c0 = max(min_cuts(n, cap, eps, fault or stay), 1 if plain else 0)
     kappa = _charged_handling_price(profile, n)
-    cover, unit = _charged_cover_costs(profile, n, pass_gaps_needed(n, eps, c0, fault))
+    cover, unit = _charged_cover_costs(profile, n, pass_gaps_needed(n, eps, c0, fault, stay))
     best, c = None, c0
     while best is None or c * kappa < best[0]:
-        need = pass_gaps_needed(n, eps, c, fault)
+        need = pass_gaps_needed(n, eps, c, fault, stay)
         cand = (Fraction(cover[need], unit) + c * kappa, c, need)
         best = cand if best is None else min(best, cand)
         c += 1

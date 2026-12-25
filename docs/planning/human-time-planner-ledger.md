@@ -58,6 +58,19 @@ A failed riffle moves nothing, takes its time and is not noticed (`--riffle-faul
 | N=503, 1/1000 (size-dep., cap 47) | 655.18 | 6634.87 | 10.1x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 154, 159, 154, 121] | surviving pairs: 47 cuts, 4050 pass gaps |
 <!-- /faulty-table -->
 
+Clumpy riffles: the next card comes from the same packet as the last one with probability `stay` (1/2 is GSR; clumps have mean
+length 1 / (1 - stay)). Only L so far (`charged_cuts_time_lower_bound(..., stay=...)`), in seconds at 1/100 ; 1/1000:
+
+| Deck | perfect | stay 0.6 | stay 0.7 | stay 0.8 |
+|---|---|---|---|---|
+| N=52 | 30 ; 30 | 33 ; 36 | 42 ; 45 | 60 ; 63 |
+| N=99 | 59 ; 59 | 61 ; 67 | 79 ; 91 | 118 ; 133 |
+| N=100 | 59 ; 59 | 60 ; 70 | 78 ; 91 | 117 ; 133 |
+| N=200 | 131 ; 134 | 140 ; 161 | 179 ; 209 | 260 ; 308 |
+| N=500 | 408 ; 421 | 408 ; 487 | 510 ; 622 | 714 ; 889 |
+| N=1000 | 933 ; 961 | 933 ; 1078 | 1098 ; 1363 | 1503 ; 1921 |
+| N=503, cap 47 | 627.7 ; 651.0 | 631.8 ; 786.4 | 836.2 ; 1056.4 | 1247.0 ; 1522.1 |
+
 ## What backs the numbers
 
 | Side | Certificate | Proof | Lean |
@@ -163,6 +176,17 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, the pass count for any riffle, clumps included, in Lean** (`Keeping.lean`). A riffle is a law on words. All that the bound
+  uses is the probability rho that a pass keeps two neighbours together (`WordLaw.Keeps`): 1/2 for GSR, (1 + f) / 2 with failures, `stay` for
+  clumpy riffles (`keeps_clumpy`), the average for a mixture. If every pass keeps at least rho, each in its own way, and
+  rho^-L <= N - 1, every legal script has (gaps riffled) + L cuts >= (N - 1) (L - rho / (1 - rho) (1 + (N - 1) eps))
+  (`Script.Plays.gaps_ge_of_keeps`; priced: `time_ge_of_keeps`, `clumpy_time_ge`). With fair coins the model is exactly the ideal one
+  (`tvBy_coin`). So clumps stretch the leading term by 1 / log2(1 / rho), just as failures do. `Faulty.lean` is now a corollary
+  and lost 270 lines. Planner: `stay` in `bounds.py`, L only, table above. No ideal interval moves.
+  Evidence: full gate, standard axioms only, brute force on 5 and 6 cards (`tests/test_clumpy_riffles.py`).
+  Next: U for clumpy riffles. The word is not a product law then, so neither descents nor separating pairs give the exact law of
+  one pile; and packets cut off centre, where the chance to stay together depends on the pair.
 
 - **2026-12-24, two full hands need four cuts, in Lean** (`Script.Plays.four_cuts_by`, `FourCuts.lean`). For every cap >= 4,
   N >= 2 cap - 1 and eps < 1/N, any prices, and any way of mixing the piles in hand. So riffles that fail need four cuts, too

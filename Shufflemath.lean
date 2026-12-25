@@ -205,6 +205,7 @@ public import Shufflemath.HumanTime.PilePlans
 public import Shufflemath.HumanTime.Exists
 public import Shufflemath.HumanTime.Faulty
 public import Shufflemath.HumanTime.FiveHundred
+public import Shufflemath.HumanTime.Keeping
 public import Shufflemath.HumanTime.FiveHundredThree
 public import Shufflemath.HumanTime.Thousand
 public import Shufflemath.HumanTime.FourPiles
