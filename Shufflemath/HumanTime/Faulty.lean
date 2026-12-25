@@ -135,7 +135,7 @@ lemma Script.thin_snoc (as : Script ι) (a : Action ι) (F : Script ι → ℝ) 
     | _ => as.thin δ fun bs => F (bs ++ [a]) := by
   induction as generalizing F with
   | nil => cases a <;> rfl
-  | cons b as ih => cases a ; cases b <;> simp only [List.cons_append, thin, ih] <;> ring
+  | cons b as ih => cases a <;> cases b <;> simp only [List.cons_append, thin, ih] <;> ring
 
 /-! ### Every faulty script, from below -/
 
