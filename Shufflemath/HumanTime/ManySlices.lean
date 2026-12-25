@@ -10,8 +10,8 @@ public import Shufflemath.HumanTime.Rounds
 Behind an ideal phase and a route every pile consists of slices of uniform order, one for each
 pile the cards come from (`d`).  By `slices_near` the first-order error of the riffles
 then counts only by its deviation at the junctions.  `sum_var` gives the variance of any
-weighted sum of signs of pairs, `kept_var` that of the junctions, and `sliced_phase` the
-error of a whole phase.
+weighted sum of signs of pairs and `kept_var` that of the junctions.  `hidden` says that the order in
+the slices may be averaged over; `Squares.lean` makes this the error of a whole phase.
 -/
 
 namespace Shufflemath.HumanTime
@@ -372,9 +372,9 @@ lemma ex_add (P : Dist (Deck N)) (f g : Deck N → ℝ) :
 
 include hu in
 /-- An ideal phase and the route hide the order inside every slice. -/
-lemma behind_round (v : Fin p) [Fintype (inside (origin hs K u v))] {f : Deck N → ℝ} {δ : ℝ}
-    (h : ∀ σ, |avg fun x : inside (origin hs K u v) => f (σ * embedOneDeck N p n hs v x)| ≤ δ)
-    (σ : Deck N) : |ex (ideal hs σ) fun y => f (y * K)| ≤ δ := by
+lemma hidden (v : Fin p) [Fintype (inside (origin hs K u v))] (f : Deck N → ℝ) (σ : Deck N) :
+    ex (ideal hs σ) (fun y => f (y * K)) = ex (ideal hs σ) fun y =>
+      avg fun x : inside (origin hs K u v) => f (y * K * embedOneDeck N p n hs v x) := by
   have hide : ∀ ρ ∈ keeps u, ∀ F : Deck N → ℝ,
       ex (ideal hs σ) (fun y => F (y * ρ)) = ex (ideal hs σ) F := by
     intro ρ hρ F
@@ -396,111 +396,15 @@ lemma behind_round (v : Fin p) [Fintype (inside (origin hs K u v))] {f : Deck N 
       refine (x.2 j).trans ?_
       rw [origin, ← e, ← hz]
     · rw [embed_other hs hw, ← e, ← hz]
-  have e : ex (ideal hs σ) (fun y => f (y * K)) = ex (ideal hs σ) fun y =>
-      avg fun x : inside (origin hs K u v) => f (y * K * embedOneDeck N p n hs v x) := by
-    have swap : ex (ideal hs σ) (fun y => avg fun x : inside (origin hs K u v) =>
-        f (y * K * embedOneDeck N p n hs v x)) = avg fun x : inside (origin hs K u v) =>
-          ex (ideal hs σ) fun y => f (y * K * embedOneDeck N p n hs v x) := by
-      simp only [ex, ← avg_mul, avg_fintype_sum]
-    rw [swap]
-    refine ((congrArg avg (funext fun x => ?_)).trans (avg_same _)).symm
-    rw [← hide _ (conj x) fun y => f (y * K)]
-    congr 1; funext y
-    simp [mul_assoc]
-  rw [e]
-  exact abs_ex_le _ fun y => h _
-
-/-- `M` does not touch pile `v`. -/
-def Spares (M : FiniteKernel (Deck N) (Deck N)) (v : Fin p) : Prop :=
-  ∀ y q (F : Deck N → ℝ), ex (M (y * embedOneDeck N p n hs v q)) F =
-    ex (M y) fun z => F (z * embedOneDeck N p n hs v q)
-
-lemma passes_spare {w v : Fin p} (h : w ≠ v) (r : ℕ) : Spares hs (pilePasses hs w r) v := by
-  intro y q F
-  rw [pilePasses, ex_map, pilePasses, ex_map]
-  congr 1; funext q'
-  change F (y * _ * _) = F (y * _ * _)
-  rw [mul_assoc, mul_assoc, embed_commute hs h]
-
-/-- The error of the riffles of pile `v` alone, averaged over its slices. -/
-lemma pile_sliced (v : Fin p) (hv : 0 < n v) (W : Subgroup (Perm (Fin (n v)))) [Fintype W] {q : ℚ}
-    (q0 : 0 < q) (var : avg (fun p => keptOver W p * keptOver W p) ≤ (q : ℝ) ^ 2) (r : ℕ)
-    {G : Deck N → ℝ} {w : ℝ} (hG : Within w G) (σ : Deck N) :
-    |avg fun x : W => (ex (pilePasses hs v r (σ * embedOneDeck N p n hs v x)) G -
-      ex (pileIdealKernel N p n hs v (σ * embedOneDeck N p n hs v x)) G)| ≤
-      w * (slicedTV (n v) q r : ℚ) := by
-  have move : ∀ (x : W) q, (embedOneDeck N p n hs v q).trans (σ * embedOneDeck N p n hs v x) =
-      (embedOneDeck N p n hs v (x * q)).trans σ := fun x q => by
-    rw [embedOneDeck_mul]; rfl
-  have := slices_near hv W q0 var r (hG.comp fun q => (embedOneDeck N p n hs v q).trans σ)
-  simp only [pilePasses, ex_map, ex_ideal, move]
-  have e : ∀ x : W, avg (fun q => G ((embedOneDeck N p n hs v (x * q)).trans σ)) =
-      avg fun q => G ((embedOneDeck N p n hs v q).trans σ) := fun x =>
-    avg_mul_left _ fun q => G ((embedOneDeck N p n hs v q).trans σ)
-  simpa only [e] using this
-
-include hu in
-lemma sliced_sweep (hn : ∀ v, 0 < n v) {q : ℚ} (q0 : 0 < q)
-    (var : ∀ v, junctionVar (origin hs K u v) ≤ q ^ 2) (r : Fin p → ℕ) {G : Deck N → ℝ} {w : ℝ}
-    (hG : Within w G) (vs : List (Fin p)) (nd : vs.Nodup) (M : FiniteKernel (Deck N) (Deck N))
-    (hM : ∀ v ∈ vs, Spares hs M v) (σ : Deck N) :
-    |ex (ideal hs σ) fun y => ex (M (y * K)) fun z =>
-      ex (sweep (fun v => pilePasses hs v (r v)) vs z) G - ex (sweep (pileIdealKernel N p n hs) vs z) G| ≤
-      w * ((vs.map fun v => slicedTV (n v) q (r v)).sum : ℚ) := by
-  classical
-  induction vs generalizing M with
-  | nil => simp [sweep, ex_const]
-  | cons v vs ih =>
-    obtain ⟨hv, nd⟩ := List.nodup_cons.mp nd
-    set G' : Deck N → ℝ := fun z => ex (sweep (pileIdealKernel N p n hs) vs z) G
-    have hG' : Within w G' := hG.ex _
-    set D : Deck N → ℝ := fun z => ex (sweep (fun v => pilePasses hs v (r v)) vs z) G - G' z
-    set B : Deck N → ℝ := fun z => ex (pilePasses hs v (r v) z) G' - ex (pileIdealKernel N p n hs v z) G'
-    have split : ∀ z, ex (sweep (fun v => pilePasses hs v (r v)) (v :: vs) z) G -
-        ex (sweep (pileIdealKernel N p n hs) (v :: vs) z) G =
-        ex (pilePasses hs v (r v) z) D + B z := fun z => by
-      rw [sweep, sweep, ex_comp, ex_comp, ← ex_sub]
-      simp only [B, G']
-      ring
-    simp only [split, ex_add]
-    have one := ih nd (FiniteKernel.comp M (pilePasses hs v (r v))) (fun x hx y q F => by
-      rw [ex_comp, ex_comp, hM x (.tail _ hx)]
-      congr 1; funext z
-      exact passes_spare hs (ne_of_mem_of_not_mem hx hv).symm (r v) z q F)
-    simp only [ex_comp] at one
-    let := Fintype.ofFinite (inside (origin hs K u v))
-    have two := behind_round hs hu K v (f := fun y => ex (M y) B) (δ := w * (slicedTV (n v) q (r v) : ℚ))
-      (fun σ => by
-        have swap : (avg fun x : inside (origin hs K u v) => ex (M (σ * embedOneDeck N p n hs v x)) B) =
-            ex (M σ) fun z => avg fun x : inside (origin hs K u v) => B (z * embedOneDeck N p n hs v x) := by
-          rw [show (fun x : inside (origin hs K u v) => ex (M (σ * embedOneDeck N p n hs v x)) B) =
-            fun x : inside (origin hs K u v) => ex (M σ) fun z => B (z * embedOneDeck N p n hs v x)
-            from funext fun x => hM v (.head _) σ x B]
-          simp only [ex, ← avg_mul, avg_fintype_sum]
-        rw [swap]
-        exact abs_ex_le _ fun z => pile_sliced hs v (hn v) _ q0
-          (by rw [kept_var]; exact_mod_cast var v) (r v) hG' z) σ
-    rw [List.map_cons, List.sum_cons]
-    push_cast at one two ⊢
-    refine (abs_add_le _ _).trans ?_
-    linarith
-
-/-- Errors of one phase behind a round, added up. -/
-def slicedSum (n : Fin p → ℕ) (q : ℚ) (r : Fin p → ℕ) : ℚ :=
-  ((List.finRange p).map fun v => slicedTV (n v) q (r v)).sum
-
-include hu in
-/-- The error of a phase behind an ideal round. -/
-theorem sliced_phase (hn : ∀ v, 0 < n v) {q : ℚ} (q0 : 0 < q)
-    (var : ∀ v, junctionVar (origin hs K u v) ≤ q ^ 2) :
-    Behind hs K (slicedSum n q) := by
-  intro r G w hG σ
-  have := sliced_sweep hs hu K hn q0 var r hG (List.finRange p) (List.nodup_finRange p)
-    FiniteKernel.identity (fun v _ y q F => by
-      change ex (Dist.pointMass _) _ = ex (Dist.pointMass _) _
-      rw [ex_pointMass, ex_pointMass]; rfl) σ
-  refine le_trans (le_of_eq (congrArg abs (congrArg (ex _) (funext fun y => ?_)))) this
-  exact (ex_pointMass (y * K) fun z => ex (phases hs r z) G - ex (ideal hs z) G).symm
+  have swap : ex (ideal hs σ) (fun y => avg fun x : inside (origin hs K u v) =>
+      f (y * K * embedOneDeck N p n hs v x)) = avg fun x : inside (origin hs K u v) =>
+        ex (ideal hs σ) fun y => f (y * K * embedOneDeck N p n hs v x) := by
+    simp only [ex, ← avg_mul, avg_fintype_sum]
+  rw [swap]
+  refine ((congrArg avg (funext fun x => ?_)).trans (avg_same _)).symm
+  rw [← hide _ (conj x) fun y => f (y * K)]
+  congr 1; funext y
+  simp [mul_assoc]
 
 end Phase
 

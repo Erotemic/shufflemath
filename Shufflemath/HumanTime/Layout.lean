@@ -363,28 +363,26 @@ lemma avg_ideal_piles (G : Deck N → ℝ) : avg (fun σ => ex (ideal hs σ) G) 
 def Mixes (K : Deck N) (q : ℕ → ℚ) : Prop := ∀ k (G : Deck N → ℝ) (w : ℝ), Within w G → ∀ σ,
   |(idealStep (ideal hs) (shift K))^[k + 1] G σ - avg G| ≤ w * q k
 
-/-- `e' r` bounds the error of the phase `r` behind an ideal phase and the route. -/
-def Behind (K : Deck N) (e' : (Fin p → ℕ) → ℚ) : Prop := ∀ r (G : Deck N → ℝ) (w : ℝ),
+/-- `e` bounds the error of the phase `r`. -/
+def Near (r : Fin p → ℕ) (e : ℚ) : Prop := ∀ (G : Deck N → ℝ) (w : ℝ), Within w G → ∀ σ,
+  |ex (phases hs r σ) G - ex (ideal hs σ) G| ≤ w * e
+
+/-- `e` bounds the error of the phase `r` behind an ideal phase and the route. -/
+def Behind (K : Deck N) (r : Fin p → ℕ) (e : ℚ) : Prop := ∀ (G : Deck N → ℝ) (w : ℝ),
   Within w G → ∀ σ, |idealStep (ideal hs) (shift K)
-    (fun y => ex (phases hs r y) G - ex (ideal hs y) G) σ| ≤ w * e' r
+    (fun y => ex (phases hs r y) G - ex (ideal hs y) G) σ| ≤ w * e
 
-lemma piles_near (hn : ∀ u, 0 < n u) {q : ℕ → ℚ} (hq : Mixes hs K q) {e' : (Fin p → ℕ) → ℚ}
-    (he : Behind hs K e') {h : Deck N → ℝ}
-    (hh : Within 1 h) (r : Fin p → ℕ) (rs : List (Fin p → ℕ))
-    (σ : Deck N) : |plan (shift K) (phases hs) h (r :: rs) σ - avg h| ≤
-      (planTV q ((r :: rs).map fun r => (sweepTV n r, e' r)) : ℚ) :=
-  plan_near (avg_phases hs) (avg_ideal_piles hs) (phases_near hs hn) hq hh
-    (Equiv.mulRight K).bijective (ideal_twice hs) he r rs σ
-
-/-- If the ideal chain mixes at rate `q`, the script is within `planTV q` of uniform. -/
+/-- If the ideal chain mixes at rate `q` and `e` bounds the errors of the phases, the script is within
+`planTV q` of uniform. -/
 theorem Deals.tv_le [Fintype ι] {cap : ℕ} (D : Deals N n who slot a b start route finish K)
-    (hn : ∀ u, 0 < n u) {q : ℕ → ℚ} (hq : Mixes hs K q) {e' : (Fin p → ℕ) → ℚ}
-    (he : Behind hs K e') {r : Fin p → ℕ} {rs : List (Fin p → ℕ)}
+    {q : ℕ → ℚ} (hq : Mixes hs K q) {e : (Fin p → ℕ) → ℚ × ℚ} {r : Fin p → ℕ} {rs : List (Fin p → ℕ)}
+    (he : ∀ x ∈ r :: rs, Near hs x (e x).1 ∧ Behind hs K x (e x).2)
     (h : (start ++ deals slot route finish r rs).Plays cap N a b) :
-    (start ++ deals slot route finish r rs).tv N a b ≤
-      (planTV q ((r :: rs).map fun r => (sweepTV n r, e' r)) : ℚ) := by
+    (start ++ deals slot route finish r rs).tv N a b ≤ (planTV q ((r :: rs).map e) : ℚ) := by
   refine h.tv_le fun E _ => ?_
-  have near := piles_near hs hn hq he ((within_event E).comp fun τ => τ * K⁻¹) r rs 1
+  have near := plan_near (avg_phases hs) (avg_ideal_piles hs) hq ((within_event E).comp fun τ => τ * K⁻¹)
+    (Equiv.mulRight K).bijective (ideal_twice hs) (e := fun x => (e x).1) (e' := fun x => (e x).2)
+    r rs (fun x hx => (he x hx).1) (fun x hx => (he x hx).2) 1
   rw [avg_shift K⁻¹ fun σ : Deck N => if E (deck σ) then (1 : ℝ) else 0, avg_event] at near
   rw [Script.expect_append, Script.expect_still D.still.1, D.start_eq,
     laid_congr (g := card (1 : Deck N)) hs (fun i h => by simp [card, h]), D.eq_plan hs]

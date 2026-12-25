@@ -123,8 +123,6 @@ def far : ℕ → ℚ
   | 4 => 4418 / 10 ^ 8
   | _ => 1
 
-lemma far_nonneg (k : ℕ) : 0 ≤ far k := by unfold far; split <;> norm_num
-
 lemma rates : Rates 200 4 (fun _ => 50) table (traces.map (·.1)) (trOf traces) (evOf eigens)
     (viaOf 39 viaLow viaHigh) (wantOf traces) evHigh 39 80 far where
   piles := by norm_num
@@ -148,37 +146,37 @@ lemma rates : Rates 200 4 (fun _ => 50) table (traces.map (·.1)) (trOf traces) 
 
 /-! ### The plans -/
 
-/-- Rounded-up errors of a pile size and a number of passes: in full, and behind a route. -/
+/-- Root mean square errors of `r` passes over `s` cards, rounded up: in full, and behind a route. -/
 def pass : ℕ × ℕ → ℚ × ℚ
-  | (50, 11) => (2029099 / 10 ^ 8, 213702 / 10 ^ 8)
-  | (50, 13) => (507469 / 10 ^ 8, 41968 / 10 ^ 8)
-  | (50, 14) => (253740 / 10 ^ 8, 20029 / 10 ^ 8)
-  | (50, 15) => (126871 / 10 ^ 8, 9776 / 10 ^ 8)
-  | (50, 16) => (63436 / 10 ^ 8, 4829 / 10 ^ 8)
-  | (50, 17) => (31718 / 10 ^ 8, 2400 / 10 ^ 8)
+  | (50, 11) => (50360675 / 10 ^ 9, 4797450 / 10 ^ 9)
+  | (50, 12) => (25169163 / 10 ^ 9, 1962184 / 10 ^ 9)
+  | (50, 13) => (12583186 / 10 ^ 9, 872009 / 10 ^ 9)
+  | (50, 14) => (6291419 / 10 ^ 9, 408737 / 10 ^ 9)
+  | (50, 15) => (3145688 / 10 ^ 9, 197552 / 10 ^ 9)
+  | (50, 16) => (1572841 / 10 ^ 9, 97072 / 10 ^ 9)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ x ∈ [(50, 11), (50, 13), (50, 14), (50, 15), (50, 16), (50, 17)], Covers x.1 (1 / 4) (pass x) x.2 := by
-  simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
-    Nat.choose_eq_descFactorial_div_factorial]
+lemma pass_ok : ∀ x ∈ [(50, 11), (50, 12), (50, 13), (50, 14), (50, 15), (50, 16)],
+    Deviates x.1 (1 / 4) (pass x) x.2 := by
+  simp only [Deviates, meanSq, allOrders, secondOrder, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
 /-- Three routes. -/
-theorem hundredth_reached : Reaches 50 200 (1 / 100) (220, 39, 39, 33) :=
-  reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun _ => 16) (rs := [fun _ => 13, fun _ => 13, fun _ => 13])
+theorem hundredth_reached : Reaches 50 200 (1 / 100) (208, 39, 39, 33) :=
+  reached (fits.plan goes Script.tally_lens (fun _ hK => rates.mixes fits hK) (c := 2) (by norm_num) pass_ok
+    (r := fun _ => 16) (rs := [fun _ => 12, fun _ => 12, fun _ => 12])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem hundredth : Between 200 (1 / 100) 128 816 33 :=
+theorem hundredth : Between 200 (1 / 100) 128 780 33 :=
   hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200' hc h hε
 
 /-- Four routes. -/
-theorem thousandth_reached : Reaches 50 200 (1 / 1000) (291, 51, 51, 44) :=
-  reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun _ => 14) (rs := [fun _ => 16, ![15, 16, 16, 16], fun _ => 16, fun _ => 11])
+theorem thousandth_reached : Reaches 50 200 (1 / 1000) (275, 51, 51, 44) :=
+  reached (fits.plan goes Script.tally_lens (fun _ hK => rates.mixes fits hK) (c := 2) (by norm_num) pass_ok
+    (r := fun _ => 13) (rs := [fun _ => 15, fun u => if u < 3 then 15 else 14, fun _ => 15, fun _ => 11])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem thousandth : Between 200 (1 / 1000) 134 1077 44 :=
+theorem thousandth : Between 200 (1 / 1000) 134 1029 44 :=
   thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200 hc h hε
 
 end Shufflemath.HumanTime.FourPiles

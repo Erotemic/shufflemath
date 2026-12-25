@@ -210,6 +210,7 @@ public import Shufflemath.HumanTime.FiveHundredThree
 public import Shufflemath.HumanTime.Thousand
 public import Shufflemath.HumanTime.FourPiles
 public import Shufflemath.HumanTime.ManySlices
+public import Shufflemath.HumanTime.Squares
 public import Shufflemath.HumanTime.Modes
 public import Shufflemath.HumanTime.Rounds
 public import Shufflemath.HumanTime.Sizes

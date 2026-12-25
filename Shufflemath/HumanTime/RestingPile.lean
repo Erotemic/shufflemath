@@ -200,14 +200,14 @@ theorem resting_tv_le {cap r : ℕ} {rs : List ℕ} (hm : m < N) (hk : N - m ≤
   have near := plan_near (P := pileIdealKernel N 2 (caps N m) hs 0)
     (κ := fixedCutDeck hm.le hk le_rfl) (A := passes hs 0) (e := rifflePassTV m)
     (h := fun τ : Deck N => if E (deck (fixedCutDeck hm.le hk le_rfl τ)) then (1 : ℝ) else 0)
-    (avg_passes hs 0) (avg_ideal hs 0) (passes_near hs 0 h0m) (resting_near hk hm h0m)
+    (avg_passes hs 0) (avg_ideal hs 0) (resting_near hk hm h0m)
     ((within_event E).comp (fixedCutDeck hm.le hk le_rfl))
     (Involutive.bijective (fixedCutDeck_involutive hm.le hk le_rfl))
     (fun G σ => by
       have e : (fun y => ex (pileIdealKernel N 2 (caps N m) hs 0 y) G) = mix hs 0 G :=
         funext fun y => ex_ideal hs 0 y G
       rw [e, ex_ideal, ex_ideal]; exact congrFun (mix_idem hs 0 G) σ)
-    (resting_sliced hs hk hm h2 h3 hv var) r rs 1
+    r rs (fun r _ => passes_near hs 0 h0m r) (fun r _ => resting_sliced hs hk hm h2 h3 hv var r) 1
   rw [avg_cut hm.le hk le_rfl fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event]
     at near
   change _ ≤ Script.expect _ _ (doCut 0 2 m (newDeck N 0))

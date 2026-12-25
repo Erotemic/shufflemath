@@ -1,7 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.Tables
-public import Shufflemath.HumanTime.ManySlices
+public import Shufflemath.HumanTime.Squares
 public import Shufflemath.HumanTime.BlockTable
 public import Shufflemath.HumanTime.UpperBound
 public import Shufflemath.HumanTime.Sizes
@@ -136,10 +136,8 @@ lemma Fits.trace_le (p0 : 0 < p) (S : Finset (Fin N)) : TraceLe (round F.pile K)
     (total univ (weight (sizes p n) fun i j : Fin p => T i j) #S / orders (sizes p n) - 1) :=
   trace_table (F.involution hK) (F.room_pile hK) (F.room_pairs hK) F.symm ⟨0, p0⟩ S
 
-/-- Riffle errors behind a route cancel. -/
-lemma Fits.behind : Behind F.size K (slicedSum (sizes p n) v) := by
-  refine sliced_phase (u := F.pile) _ F.pile_posn K (fun i => two_pos.trans_le (F.two i)) F.v0
-    fun i => ?_
+/-- The deviation at the junctions behind a route. -/
+lemma Fits.junctions (i : Fin p) : junctionVar (origin F.size K F.pile i) ≤ v ^ 2 := by
   have o : origin F.size K F.pile i = fun j : Fin (n i) =>
       (⟨pl (source (prefixCap p (sizes p n) i + j)) % p, Nat.mod_lt _ i.pos⟩ : Fin p) := by
     funext j
@@ -314,22 +312,59 @@ theorem Rates.mixes {N : ℕ} {pl source : ℕ → ℕ} {v : ℚ} (F : Fits N p 
 
 /-! ### Scripts -/
 
-/-- Errors of a phase, from bounds `e` for a pile size and a number of passes. -/
-def err (n : ℕ → ℕ) (e : ℕ × ℕ → ℚ × ℚ) (r : Fin p → ℕ) : ℚ × ℚ :=
-  (∑ u : Fin p, (e (n u, r u)).1, ∑ u : Fin p, (e (n u, r u)).2)
+/-- An upper bound for `½ √(∏ (1 + y²) - 1)` without a root: by the means of `t` and `(∏ - 1) / t`, sharp for
+equal `y` and `c² = p`. -/
+def mixed (c : ℚ) (y : Fin p → ℚ) : ℚ :=
+  let t := (∑ u, y u) / c
+  ((∏ u, (1 + y u ^ 2) - 1) / t + t) / 4
 
-attribute [local irreducible] rifflePassTV slicedTV in
+lemma mixed_ok {c : ℚ} (hc : 0 < c) {y : Fin p → ℚ} (hy : ∀ u, 0 ≤ y u) :
+    0 ≤ mixed c y ∧ ∏ u, (1 + y u ^ 2) ≤ 1 + 4 * mixed c y ^ 2 := by
+  have P : 1 ≤ ∏ u, (1 + y u ^ 2) := 
+    Finset.prod_induction _ (1 ≤ ·) (fun _ _ => one_le_mul_of_one_le_of_one_le) le_rfl fun u _ => by
+      have := sq_nonneg (y u); linarith
+  have t0 : 0 ≤ (∑ u, y u) / c := div_nonneg (Finset.sum_nonneg fun u _ => hy u) hc.le
+  unfold mixed
+  set P' := ∏ u, (1 + y u ^ 2) with hP
+  dsimp only
+  rcases t0.eq_or_lt with z | pos
+  · have s0 : ∑ u, y u = 0 := by
+      rcases div_eq_zero_iff.mp z.symm with a | a
+      · exact a
+      · exact absurd a hc.ne'
+    have y0 := (Finset.sum_eq_zero_iff_of_nonneg fun u _ => hy u).mp s0
+    have : P' = 1 := by rw [hP]; exact Finset.prod_eq_one fun u hu => by rw [y0 u hu]; norm_num
+    rw [this, ← z]; norm_num
+  · set t := (∑ u, y u) / c
+    refine ⟨by have := div_nonneg (sub_nonneg.mpr P) pos.le; positivity, ?_⟩
+    have e : (P' - 1) / t * t = P' - 1 := div_mul_cancel₀ _ pos.ne'
+    nlinarith [sq_nonneg ((P' - 1) / t - t)]
+
+/-- `x` bounds the root mean square error of `r` passes over `s` cards, in full and behind a route. -/
+def Deviates (s : ℕ) (v : ℚ) (x : ℚ × ℚ) (r : ℕ) : Prop :=
+  0 ≤ x.1 ∧ meanSq s (2 ^ r) (allOrders s (2 ^ r)) ≤ x.1 ^ 2 ∧ s * v / (2 * 2 ^ r) ≤ x.2 ∧
+    meanSq s (2 ^ r) (secondOrder s (2 ^ r)) ≤ (x.2 - s * v / (2 * 2 ^ r)) ^ 2
+
+instance (s : ℕ) (v : ℚ) (x : ℚ × ℚ) (r : ℕ) : Decidable (Deviates s v x r) :=
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
+
+/-- Errors of a phase, from root mean squares `x` for a pile size and a number of passes. -/
+def err (n : ℕ → ℕ) (c : ℚ) (x : ℕ × ℕ → ℚ × ℚ) (r : Fin p → ℕ) : ℚ × ℚ :=
+  (mixed c fun u : Fin p => (x (n u, r u)).1, mixed c fun u : Fin p => (x (n u, r u)).2)
+
+attribute [local irreducible] meanSq in
 /-- A plan: phases `r`, `rs` reach `ε`, and any quantity `g` that depends on pile sizes only sums to
 the start, the phases, the routes and the end. -/
 theorem Fits.plan {A : Type*} [AddCommMonoid A] {N cap : ℕ} {pl source : ℕ → ℕ} {v : ℚ}
     (F : Fits N p n pl T source v) {f : Action (Slot p) → (Slot p → ℕ) → A} {t₀ t t₁ : A}
     (go : Goes N cap p n T f t₀ t t₁) {g : Action (Slot p) → (Slot p → List (Option ℕ)) → A}
-    (fg : ∀ a D, g a D = f a (Script.lens D)) {far : ℕ → ℚ} (far0 : ∀ k, 0 ≤ far k)
+    (fg : ∀ a D, g a D = f a (Script.lens D)) {far : ℕ → ℚ}
     (mix : ∀ K : Deck N, (∀ x : Fin N, (K x : ℕ) = source x) → Mixes F.size K far)
-    {e : ℕ × ℕ → ℚ × ℚ} {used : List (ℕ × ℕ)} (ok : ∀ x ∈ used, Covers x.1 v (e x) x.2)
+    {c : ℚ} (hc : 0 < c) {e : ℕ × ℕ → ℚ × ℚ} {used : List (ℕ × ℕ)}
+    (ok : ∀ x ∈ used, Deviates x.1 v (e x) x.2)
     {r : Fin p → ℕ} {rs : List (Fin p → ℕ)} {ε : ℚ}
     (mem : ∀ x ∈ r :: rs, ∀ u : Fin p, (n u, x u) ∈ used)
-    (tv : planTV far ((r :: rs).map (err n e)) ≤ ε) :
+    (tv : planTV far ((r :: rs).map (err n c e)) ≤ ε) :
     (script p n T r rs).Plays cap N 0 0 ∧ (script p n T r rs).tv N 0 0 ≤ ε ∧
       (script p n T r rs).total g (newView N 0) =
         t₀ + (((r :: rs).map (phaseSum f (slot p) (full p n))).sum + rs.length • t + t₁) := by
@@ -343,18 +378,17 @@ theorem Fits.plan {A : Type*} [AddCommMonoid A] {N cap : ℕ} {pl source : ℕ �
   obtain ⟨h, sum⟩ := (go.start_runs.append
     (deals_run (fun u => by rw [at']; exact ⟨F.two u, go.small u⟩) go.route_runs go.finish_runs r rs)).plays
     fg go.one
-  refine ⟨h, (D.tv_le F.size (fun u => two_pos.trans_le (F.two u)) (mix K hK) (F.behind hK) h).trans (Rat.cast_le.mpr (le_trans ?_ tv)), sum⟩
-  refine planTV_mono (q := far) (Q := far) 
-    (e := fun r => (sweepTV (sizes p n) r, slicedSum (sizes p n) v r))
-    (E := err n e) (fun k => ⟨far0 k, .inl le_rfl⟩) (r :: rs) le_rfl fun r hr => ?_
-  have sum : sweepTV (sizes p n) r = ∑ u : Fin p, rifflePassTV (n u) (r u) := (Fin.sum_univ_def _).symm
-  have sum' : slicedSum (sizes p n) v r = ∑ u : Fin p, slicedTV (n u) v (r u) := (Fin.sum_univ_def _).symm
-  have ok := fun u => ok _ (mem r hr u)
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-  · rw [sum]; exact Finset.sum_nonneg fun u _ => pass_nonneg (two_pos.trans_le (F.two u)) _
-  · rw [sum]; exact Finset.sum_le_sum fun u _ => (ok u).1
-  · rw [sum']; exact Finset.sum_nonneg fun u _ => sliced_nonneg _ F.v0.le _
-  · rw [sum']; exact Finset.sum_le_sum fun u _ => (ok u).2
+  have pos : ∀ u : Fin p, 0 < n u := fun u => two_pos.trans_le (F.two u)
+  refine ⟨h, (D.tv_le F.size (mix K hK) (e := err n c e) (fun x hx => ?_) h).trans (Rat.cast_le.mpr tv), sum⟩
+  have ok := fun u => ok _ (mem x hx u)
+  have one := mixed_ok hc fun u => (ok u).1
+  have two := mixed_ok hc fun u => (div_nonneg (mul_nonneg (Nat.cast_nonneg _) F.v0.le)
+    (by positivity)).trans (ok u).2.2.1
+  refine ⟨phase_squares F.size pos (fun u => (ok u).2.1) one.1 one.2,
+    behind_squares F.size F.pile_posn K pos F.v0.le (F.junctions hK)
+      (z := fun u : Fin p => (e (n u, x u)).2 - n u * v / (2 * 2 ^ x u))
+      (fun u => sub_nonneg.mpr (ok u).2.2.1) (fun u => (ok u).2.2.2) two.1 ?_⟩
+  exact (Finset.prod_congr rfl fun u _ => by rw [add_sub_cancel]).trans_le two.2
 
 /-- The same by counts, for any constant prices. -/
 theorem reached {N : ℕ} {r : Fin p → ℕ} {rs : List (Fin p → ℕ)} {ε : ℚ} {cap : ℕ}

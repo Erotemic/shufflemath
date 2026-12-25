@@ -212,8 +212,6 @@ def far : ℕ → ℚ
   | 5 => 6196 / 10 ^ 8
   | _ => 1
 
-lemma far_nonneg (k : ℕ) : 0 ≤ far k := by unfold far; split <;> norm_num
-
 lemma rates : Rates 503 11 sz table (traces.map (·.1)) (trOf traces) (evOf eigens)
     (viaOf 59 viaLow viaHigh) (wantOf traces) evHigh 59 173 far where
   piles := by norm_num
@@ -238,28 +236,23 @@ lemma rates : Rates 503 11 sz table (traces.map (·.1)) (trOf traces) (evOf eige
 
 /-! ### The plans -/
 
-/-- Rounded-up errors of a pile size and a number of passes: in full, and behind a route. -/
+/-- Root mean square errors of `r` passes over `s` cards, rounded up: in full, and behind a route. -/
 def pass : ℕ × ℕ → ℚ × ℚ
-  | (45, 12) => (8424600 / 10 ^ 9, 1753585 / 10 ^ 9)
-  | (45, 14) => (2101981 / 10 ^ 9, 418591 / 10 ^ 9)
-  | (45, 15) => (1050635 / 10 ^ 9, 207645 / 10 ^ 9)
-  | (45, 16) => (525229 / 10 ^ 9, 103410 / 10 ^ 9)
-  | (45, 17) => (262592 / 10 ^ 9, 51602 / 10 ^ 9)
-  | (45, 18) => (131291 / 10 ^ 9, 25775 / 10 ^ 9)
-  | (45, 19) => (65644 / 10 ^ 9, 12882 / 10 ^ 9)
-  | (46, 12) => (8971719 / 10 ^ 9, 1803753 / 10 ^ 9)
-  | (46, 14) => (2243097 / 10 ^ 9, 428592 / 10 ^ 9)
-  | (46, 15) => (1121553 / 10 ^ 9, 212434 / 10 ^ 9)
-  | (46, 16) => (560777 / 10 ^ 9, 105752 / 10 ^ 9)
-  | (46, 17) => (280389 / 10 ^ 9, 52760 / 10 ^ 9)
-  | (46, 18) => (140195 / 10 ^ 9, 26351 / 10 ^ 9)
-  | (46, 19) => (70098 / 10 ^ 9, 13168 / 10 ^ 9)
+  | (45, 10) => (86187940 / 10 ^ 9, 18273712 / 10 ^ 9)
+  | (45, 11) => (43038509 / 10 ^ 9, 7863334 / 10 ^ 9)
+  | (45, 13) => (10755300 / 10 ^ 9, 1727401 / 10 ^ 9)
+  | (45, 14) => (5377542 / 10 ^ 9, 843838 / 10 ^ 9)
+  | (45, 17) => (672189 / 10 ^ 9, 103308 / 10 ^ 9)
+  | (46, 10) => (89066341 / 10 ^ 9, 18914904 / 10 ^ 9)
+  | (46, 11) => (44471879 / 10 ^ 9, 8096730 / 10 ^ 9)
+  | (46, 13) => (11113188 / 10 ^ 9, 1769452 / 10 ^ 9)
+  | (46, 14) => (5556475 / 10 ^ 9, 863506 / 10 ^ 9)
+  | (46, 17) => (694555 / 10 ^ 9, 105618 / 10 ^ 9)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ x ∈ [(45, 12), (45, 14), (45, 15), (45, 16), (45, 17), (45, 18), (45, 19), (46, 12), (46, 14), (46, 15), (46, 16), (46, 17), (46, 18), (46, 19)],
-    Covers x.1 (3 / 5) (pass x) x.2 := by
-  simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
-    Nat.choose_eq_descFactorial_div_factorial]
+lemma pass_ok : ∀ x ∈ [(45, 10), (45, 11), (45, 13), (45, 14), (45, 17), (46, 10), (46, 11), (46, 13), (46, 14), (46, 17)],
+    Deviates x.1 (3 / 5) (pass x) x.2 := by
+  simp only [Deviates, meanSq, allOrders, secondOrder, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
 /-- With piles of at most 47 cards and size-dependent prices: one legal script gets 503 cards within
@@ -271,21 +264,20 @@ def Between (ε L U : ℚ) : Prop :=
     as.Plays 47 503 r r' → as.tv 503 r r' ≤ ε → L ≤ as.time sizeDependent 503 r
 
 /-- Four routes. -/
-theorem hundredth : Between (1 / 100) 624.9 7099.14 := by
+theorem hundredth : Between (1 / 100) 624.9 6614.34 := by
   refine ⟨?_, fun _ _ _ _ _ _ h hε => time_ge_503' h hε⟩
-  obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent) far_nonneg
-    (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun _ => 15) (rs := [fun _ => 16, fun _ => 15, fun u => if u < 4 then 16 else 15, fun _ => 12])
+  obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent)
+    (fun _ hK => rates.mixes fits hK) (c := 10 / 3) (by norm_num) pass_ok
+    (r := fun _ => 13) (rs := [fun _ => 14, fun u => if u < 5 then 14 else 13, fun _ => 14, fun _ => 11])
     (by decide +kernel) (ε := 1 / 100) (by decide +kernel)
   exact ⟨_, _, h, tv, time.trans (by decide +kernel)⟩
 
 /-- Five routes. -/
-theorem thousandth : Between (1 / 1000) 649.5 9047.58 := by
+theorem thousandth : Between (1 / 1000) 649.5 8451.08 := by
   refine ⟨?_, fun _ _ _ _ _ _ h hε => time_ge_503 h hε⟩
-  obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent) far_nonneg
-    (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun _ => 14) (rs := [fun _ => 16, fun u => if u < 8 then 19 else 18, fun u => if u < 6 then 19 else 18,
-      fun _ => 16, fun _ => 12])
+  obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent)
+    (fun _ hK => rates.mixes fits hK) (c := 10 / 3) (by norm_num) pass_ok
+    (r := fun _ => 13) (rs := [fun _ => 14, fun _ => 17, fun _ => 17, fun _ => 14, fun u => if u < 6 then 11 else 10])
     (by decide +kernel) (ε := 1 / 1000) (by decide +kernel)
   exact ⟨_, _, h, tv, time.trans (by decide +kernel)⟩
 

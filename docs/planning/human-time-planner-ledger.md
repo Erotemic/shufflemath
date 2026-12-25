@@ -101,20 +101,20 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 | N=52, 1/1000 | 30 | 47 | 4 | 3 | 157 | 160 |
 | N=99 and 100, 1/100 | 55 and 51 | 76 | 5 | 3 | 248 | 251 |
 | N=99 and 100, 1/1000 | 55 | 102 | 7 | 4 | 334 | 338 |
-| N=200, 1/100 | 128 | 220 | 39 | 33 | 816 | 849 |
-| N=200, 1/1000 | 134 | 291 | 51 | 44 | 1077 | 1121 |
-| N=500, 1/100 | 405 | 638 | 279 | 267 | 3030 | 3297 |
-| N=500, 1/1000 | 421 | 829 | 369 | 356 | 3963 | 4319 |
-| N=1000, 1/100 | 933 | 2897 | 2679 | 2653 | 19407 | 22060 |
-| N=1000, 1/1000 | 961 | 3486 | 2679 | 2653 | 21174 | 23827 |
+| N=200, 1/100 | 128 | 208 | 39 | 33 | 780 | 813 |
+| N=200, 1/1000 | 134 | 275 | 51 | 44 | 1029 | 1073 |
+| N=500, 1/100 | 405 | 578 | 279 | 267 | 2850 | 3117 |
+| N=500, 1/1000 | 421 | 754 | 369 | 356 | 3738 | 4094 |
+| N=1000, 1/100 | 933 | 2566 | 2679 | 2653 | 18414 | 21067 |
+| N=1000, 1/1000 | 961 | 3148 | 2679 | 2653 | 20160 | 22813 |
 
 The 503-card row has prices that depend on pile size, so its plans are timed action by action
 (`FiveHundredThree.lean`, piles 8x46 + 3x45, cap 47, carries included):
 
 | Deck, TV | L | routes | passes R | U |
 |---|---|---|---|---|
-| N=503, 1/100 | 624.9 | 4 | 807 | 7099.14 |
-| N=503, 1/1000 | 649.5 | 5 | 1048 | 9047.58 |
+| N=503, 1/100 | 624.9 | 4 | 720 | 6614.34 |
+| N=503, 1/1000 | 649.5 | 5 | 941 | 8451.08 |
 
 L does not count carries, so it holds for every c. `counts_500` and its like are the
 price-free lower bounds: passes and cuts that every legal script needs.
@@ -154,12 +154,12 @@ price-free lower bounds: passes and cuts that every legal script needs.
    full cancellation behind two ideal rounds, and the chi^2 sum over piles. The first needs
    equal slices, so of these decks it applies to N=100 only; by a rough estimate it saves
    one pass per pile in late phases, 6 s at 1/100. **N=200 has a direct
-   plan** (`FourPiles.lean`: 816 s and 1077 s with free moves, against 687 s for the planner's
+   plan** (`FourPiles.lean`: 780 s and 1029 s with free moves, against 687 s for the planner's
    plan at 1/100 on the same terms). What is left there: a distance bound for the ideal chain
    after 2 routes, which would damp the errors two routes from an end, and a sharper one after 3
    (2.3e-3 in Lean, 2.3e-4 in the paper certificate). Both need degrees 2 to 4 more exactly.
-   **N=500 has one too** (`FiveHundred.lean`: 3030 s at 1/100 and 3963 s at 1/1000, plus carries).
-   **So has N=1000** (`Thousand.lean`: 7 routes, 19407 s and 21174 s plus carries). The planner uses 3 or 4
+   **N=500 has one too** (`FiveHundred.lean`: 2850 s at 1/100 and 3738 s at 1/1000, plus carries).
+   **So has N=1000** (`Thousand.lean`: 7 routes, 18414 s and 20160 s plus carries). The planner uses 3 or 4
    routes. The gap to it is the trace bound: with 20 piles the full trace is 10^204, so few routes need
    high degrees bounded far better than 10^-36 (see "Many blocks" in the note), and no damping between
    phases is used, since `far` is 1 before the last route.
@@ -178,14 +178,22 @@ price-free lower bounds: passes and cuts that every legal script needs.
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-24, errors of different piles add in squares, in Lean.** `Squares.lean`: if the law of pile v has mean square deviation x_v
+  from uniform (relative to uniform), a phase is within 1/2 sqrt(prod (1 + x_v) - 1) of making all piles uniform, where the plan theorems
+  so far added the errors up. For any number and sizes of piles and any laws; the proof goes pile by pile with the law of total variance, so no
+  product space is needed. Behind an ideal phase and a route it holds for the laws averaged over the slices. This is section 3 of the 12-24
+  note. Root mean squares of a pile are exact sums over descents, checked by the kernel; `mixed` avoids the root. `plan_near` now asks only about the phases
+  a plan uses. Lean U, carries free (1/100 ; 1/1000): N=200 816 -> 780 ; 1077 -> 1029. N=500 3030 -> 2850 ; 3963 -> 3738. N=1000 19407 -> 18414 ;
+  21174 -> 20160. N=503 7099.14 -> 6614.34 ; 9047.58 -> 8451.08. Two piles keep the sum (one pass to gain at 1/100, two at 1/1000).
+  The headline table does not change: U there is the planner's. Evidence: full build and gate, standard axioms only. Next, in the order of what they save at
+  N=500: fewer or cheaper routes for the Lean plans (split pairs), the second order averaged over the slices, the L2 operator bound.
 - **2026-12-24, all sets of errors at once in Lean.** `Damping.lean` split a plan once into early and late phases, and let each error
   count once more in full. `plan_near` now follows from one recursion (`drift`): an error counts for its size, times what the ideal rounds
   before it leave, times how far the rest of the plan, its own errors included, can still tell decks apart (`sight`). That is the sum over all
   sets of errors of section 1 of the 12-24 note. The split is gone from every plan theorem. Lean U, carries free:
   N=52 117 -> 114 and 172 -> 157; N=99, 100 at 1/1000 349 -> 334; N=200 at 1/1000 1110 -> 1077; N=500 3033 -> 3030 and 4026 -> 3963; N=1000
   at 1/100 19416 -> 19407; N=503 7171.64 -> 7099.14 and 9481.98 -> 9047.58. The headline table does not change (U there is the planner's).
-  Evidence: full build and gate. Next: errors of different piles in Lean are added up; adding their squares is what separates 829 passes from
-  the planner's at N=500.
+  Evidence: full build and gate.
 - **2026-12-24, the plan proofs were refereed; one bug in the final check fixed.** Two AI referees re-derived the notes behind U (ideal chain;
   finite riffles) without knowing how they came about, and attacked the code with their own exact laws: about 1.2 million bounds of ideal chains, 8,150 complete
   protocols on 5 to 9 cards, and 919 planned scripts on 4 to 8 cards. No bound was violated and no lemma in use is false. They did find:

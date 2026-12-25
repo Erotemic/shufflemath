@@ -200,8 +200,6 @@ def far : ℕ → ℚ
   | 7 => 2039 / 10 ^ 7
   | _ => 1
 
-lemma far_nonneg (k : ℕ) : 0 ≤ far k := by unfold far; split <;> norm_num
-
 set_option maxHeartbeats 4000000 in -- all of it is arithmetic for the kernel
 lemma rates : Rates 1000 20 (fun _ => 50) table (traces.map (·.1)) (trOf traces) (evOf eigens)
     (viaOf 49 viaLow viaHigh) (wantOf traces) evHigh 49 330 far where
@@ -229,39 +227,37 @@ lemma rates : Rates 1000 20 (fun _ => 50) table (traces.map (·.1)) (trOf traces
 
 /-! ### The plans -/
 
-/-- Rounded-up errors of a pile size and a number of passes: in full, and behind a route. -/
+/-- Root mean square errors of `r` passes over `s` cards, rounded up: in full, and behind a route. -/
 def pass : ℕ × ℕ → ℚ × ℚ
-  | (50, 17) => (3171761 / 10 ^ 10, 1147810 / 10 ^ 10)
-  | (50, 18) => (1585881 / 10 ^ 10, 573532 / 10 ^ 10)
-  | (50, 19) => (792941 / 10 ^ 10, 286673 / 10 ^ 10)
-  | (50, 21) => (198236 / 10 ^ 10, 71651 / 10 ^ 10)
-  | (50, 22) => (99118 / 10 ^ 10, 35824 / 10 ^ 10)
-  | (50, 23) => (49559 / 10 ^ 10, 17912 / 10 ^ 10)
+  | (50, 15) => (3145688 / 10 ^ 9, 923870 / 10 ^ 9)
+  | (50, 16) => (1572841 / 10 ^ 9, 460231 / 10 ^ 9)
+  | (50, 17) => (786421 / 10 ^ 9, 229690 / 10 ^ 9)
+  | (50, 19) => (196605 / 10 ^ 9, 57343 / 10 ^ 9)
+  | (50, 20) => (98303 / 10 ^ 9, 28665 / 10 ^ 9)
+  | (50, 21) => (49152 / 10 ^ 9, 14331 / 10 ^ 9)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ x ∈ [(50, 17), (50, 18), (50, 19), (50, 21), (50, 22), (50, 23)], Covers x.1 (1202 / 1000) (pass x) x.2 := by
-  simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
-    Nat.choose_eq_descFactorial_div_factorial]
+lemma pass_ok : ∀ x ∈ [(50, 15), (50, 16), (50, 17), (50, 19), (50, 20), (50, 21)],
+    Deviates x.1 (1202 / 1000) (pass x) x.2 := by
+  simp only [Deviates, meanSq, allOrders, secondOrder, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
-/-- Seven routes; in three cases one pile gets a pass less than the others. -/
-theorem hundredth_reached : Reaches 50 1000 (1 / 100) (2897, 2679, 2679, 2653) :=
-  reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun _ => 19) (rs := List.replicate 3 (fun u => if u = 0 then 17 else 18) ++
-      List.replicate 4 fun _ => 18)
+/-- Seven routes. -/
+theorem hundredth_reached : Reaches 50 1000 (1 / 100) (2566, 2679, 2679, 2653) :=
+  reached (fits.plan goes Script.tally_lens (fun _ hK => rates.mixes fits hK) (c := 9 / 2) (by norm_num) pass_ok
+    (r := fun _ => 17) (rs := [fun u => if u < 6 then 16 else 15, fun _ => 16, fun _ => 16, fun _ => 16, fun _ => 16, fun _ => 16, fun _ => 16])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem hundredth : Between 1000 (1 / 100) 933 19407 2653 :=
+theorem hundredth : Between 1000 (1 / 100) 933 18414 2653 :=
   hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000' hc h hε
 
-/-- Seven routes; in the fourth phase 14 piles get a pass less than the others. -/
-theorem thousandth_reached : Reaches 50 1000 (1 / 1000) (3486, 2679, 2679, 2653) :=
-  reached (fits.plan goes Script.tally_lens far_nonneg (fun _ hK => rates.mixes fits hK) pass_ok
-    (r := fun _ => 23) (rs := [fun _ => 21, fun _ => 21, fun u => if u < 14 then 21 else 22] ++
-      List.replicate 4 fun _ => 22)
+/-- Seven routes. -/
+theorem thousandth_reached : Reaches 50 1000 (1 / 1000) (3148, 2679, 2679, 2653) :=
+  reached (fits.plan goes Script.tally_lens (fun _ hK => rates.mixes fits hK) (c := 9 / 2) (by norm_num) pass_ok
+    (r := fun _ => 21) (rs := [fun _ => 19, fun _ => 19, fun _ => 19, fun u => if u < 8 then 20 else 19, fun _ => 20, fun _ => 20, fun _ => 20])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem thousandth : Between 1000 (1 / 1000) 961 21174 2653 :=
+theorem thousandth : Between 1000 (1 / 1000) 961 20160 2653 :=
   thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000 hc h hε
 
 end Shufflemath.HumanTime.Thousand

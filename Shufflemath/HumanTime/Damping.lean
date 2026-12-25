@@ -141,8 +141,6 @@ lemma plan_sub_le (l : List ρ) (x : α) :
       (ex (P x) fun y => (idealStep P κ)^[l.length] h (κ y))]
 
 variable (hκ : Bijective κ) (hPP : ∀ (G : α → ℝ) x, ex (P x) (fun y => ex (P y) G) = ex (P x) G)
-  (he' : ∀ r (G : α → ℝ) (w : ℝ), Within w G → ∀ x,
-    |idealStep P κ (fun y => ex (A r y) G - ex (P y) G) x| ≤ w * e' r)
 
 include hP hq hκ hPP in
 /-- After `n + 1` rounds, a statistic of mean 0 counts for what one round leaves of it. -/
@@ -168,13 +166,17 @@ lemma damped {d : α → ℝ} {δ : ℝ} (mean : avg d = 0) (hd : ∀ x, |idealS
   rw [reach]; push_cast
   rcases min_choice (1 : ℝ) (2 * (q n : ℚ)) with m | m <;> rw [m] <;> linarith
 
-include hA hP he hq hh hκ hPP he' in
-lemma drift_le (l : List ρ) (n : ℕ) (x : α) :
+include hA hP hq hh hκ hPP in
+lemma drift_le (l : List ρ)
+    (he : ∀ r ∈ l, ∀ (G : α → ℝ) (w : ℝ), Within w G → ∀ x, |ex (A r x) G - ex (P x) G| ≤ w * e r)
+    (he' : ∀ r ∈ l, ∀ (G : α → ℝ) (w : ℝ), Within w G → ∀ x,
+      |idealStep P κ (fun y => ex (A r y) G - ex (P y) G) x| ≤ w * e' r) (n : ℕ) (x : α) :
     |(idealStep P κ)^[n] (plan κ A h l) x - (idealStep P κ)^[n + l.length] h x| ≤
       (drift q n (l.map fun r => (e r, e' r)) : ℚ) := by
   induction l generalizing n x with
   | nil => simp [plan, drift]
   | cons r l ih =>
+    have ih := ih (fun r h => he r (.tail _ h)) fun r h => he' r (.tail _ h)
     set L := l.map fun r => (e r, e' r)
     set G : α → ℝ := fun y => plan κ A h l (κ y)
     have hG : Within (sight q L : ℚ) G := by
@@ -203,16 +205,19 @@ lemma drift_le (l : List ρ) (n : ℕ) (x : α) :
     push_cast
     refine add_le_add ?_ next
     cases n with
-    | zero => exact (he r G _ hG x).trans (mul_comm _ _).le
+    | zero => exact (he r (.head _) G _ hG x).trans (mul_comm _ _).le
     | succ n =>
-      refine (damped hP hq hκ hPP mean (he' r G _ hG) n x).trans (le_of_eq ?_)
+      refine (damped hP hq hκ hPP mean (he' r (.head _) G _ hG) n x).trans (le_of_eq ?_)
       rw [ite_eq_right n.succ_ne_zero]; push_cast; ring
 
-include hA hP he hq hh hκ hPP he' in
+include hA hP hq hh hκ hPP in
 /-- A plan is near uniform. -/
-theorem plan_near (r : ρ) (l : List ρ) (x : α) : |plan κ A h (r :: l) x - avg h| ≤
+theorem plan_near (r : ρ) (l : List ρ)
+    (he : ∀ y ∈ r :: l, ∀ (G : α → ℝ) (w : ℝ), Within w G → ∀ x, |ex (A y x) G - ex (P x) G| ≤ w * e y)
+    (he' : ∀ y ∈ r :: l, ∀ (G : α → ℝ) (w : ℝ), Within w G → ∀ x,
+      |idealStep P κ (fun z => ex (A y z) G - ex (P z) G) x| ≤ w * e' y) (x : α) : |plan κ A h (r :: l) x - avg h| ≤
     (planTV q ((r :: l).map fun r => (e r, e' r)) : ℚ) := by
-  have b := drift_le hA hP he hq hh hκ hPP he' (r :: l) 0 x
+  have b := drift_le hA hP hq hh hκ hPP (r :: l) he he' 0 x
   have c := hq l.length h 1 hh x
   rw [zero_add, List.length_cons] at b
   rw [abs_le] at b c ⊢
