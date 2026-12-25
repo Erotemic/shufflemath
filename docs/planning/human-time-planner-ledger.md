@@ -140,7 +140,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 |---|---|---|
 | A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md). One more pass (3 s) was assessed 2026-12-25 and is blocked on the degree-2 link, see its end | M1 | |
 | B. **Blocked 2026-12-25, see the log**: the planner's L into Lean at N=99 and 100 — the fifth cut, and the fourth at N=100 for eps = 1/N, are known only from an unreviewed C++ search | M3 | Lean L equals the table's 59 there |
-| C. U for clumpy riffles, first for one hand: exact law of r clumpy riffles on small decks, then a bound | M4 | the planner accepts `stay` for U on one-hand decks |
+| C. **Exact law done 2026-12-25, bound blocked — see the log and [clumpy upper](proof-strategies/2026-12-25-clumpy-upper.md)**. U for clumpy riffles, first for one hand: exact law of r clumpy riffles on small decks, then a bound | M4 | the planner accepts `stay` for U on one-hand decks |
 | D. `many_hands_between` with a better factor than 2 (p^2 + 3), or for all N and eps | M2 | a stronger Lean theorem |
 | E. A larger L at N=52 to 100. X <= 2 at 52 needs this as well as task A; see "L, mixing" below | M1 | the L column rises |
 | F. Put the planner's two-sided certificate into Lean, or prove a checker for it sound | M3 | one planner plan (start with N=52) has a Lean theorem |
@@ -195,6 +195,18 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-25, task C: the exact law of clumpy riffles is computed; the U bound is blocked.** Exact
+  Fractions, n = 5, 6, 7, stay in {1/3, 1/2, 3/5, 7/10, 9/10}: the per-pass decay rate is *not*
+  `1/stay` (GSR's 2 = `1/stay` is special), `TV(m)/stay^m` grows for every stay != 1/2, so the
+  candidate bound `TV <= C(N) * stay^m` is false; the rate is nearly n-independent and at
+  stay = 9/10 TV never reaches 1/100 in 40 passes. The GSR birthday bound needs a pointwise mass
+  lower bound from a descent closed form, which a Markov word law does not have; pair survival
+  (`stay^m`) does not imply a TV bound (the union bound it would give is already violated by the
+  data); and comparison to GSR fails because the one-pass laws are ~1 apart. No Lean U-side clumpy
+  theorem exists. A bound needs a proven spectral gap or strong uniform time for a Markov-word
+  riffle walk on `S_N`. Evidence: exact rationals, `/tmp/clumpy-tv.py`; note
+  [clumpy upper](proof-strategies/2026-12-25-clumpy-upper.md). Next: task D.
 
 - **2026-12-25, two blockers written down; no interval moves.** (1) **Task B.** The planner's 59 s at N=99 and 100 counts five cuts; Lean's
   `four_cuts_by` only shows that three cuts leave TV >= 1/n (Stage_4 colours by the first cut), so it gives 55 s, and 51 s at N=100 for
