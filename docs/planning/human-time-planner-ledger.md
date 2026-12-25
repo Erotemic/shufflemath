@@ -208,6 +208,18 @@ One entry per landed change: what changed, evidence, next step.
   riffle walk on `S_N`. Evidence: exact rationals, `/tmp/clumpy-tv.py`; note
   [clumpy upper](proof-strategies/2026-12-25-clumpy-upper.md). Next: task D.
 
+- **2026-12-25, task D examined; both improvement paths are open research leads; no theorem moves.** `many_hands_between`
+  proves `p (p² + 3) (2 L + k + p + 4)` riffles, a factor of about 2 (p² + 3) over the pass lower bound. (1) **Better factor**:
+  the count is `p (R + 2) b` with `R = p² + 1` routes and `b = 2 L + k + p + 4` riffles per pile; `R` is forced by the trace
+  hypothesis `hd` at the current `q`, and `b` by the per-pile birthday bound, so neither drops without a structural change to
+  the route or a tighter per-pile bound. (2) **For all N**: the deck-size floor `enough p k` carries `spread p ^ (p² + 1)`,
+  and `spread p = (4p) ^ (p²) (p² + 2)!`; the `p²` trace exponent in `total_le` is a p-rows-times-p-columns product
+  (`∏_i (4 p q) ^ p`), loose by about `(p q) ^ p` per row but not by the note's target `(p − 1)² / 2`, which is an
+  eigenvalue-level statement about the true trace, not a row-product tightening. The trace-exponent lead is already recorded
+  in the 2026-12-24 log. Task E (larger L) is likewise open: the S-statistic route needs a limit on how far a stack can push
+  S down, and none is proved (see "L, mixing" above). Next: task F, the first remaining task with a concrete (if large)
+  path — one planner plan into Lean.
+
 - **2026-12-25, two blockers written down; no interval moves.** (1) **Task B.** The planner's 59 s at N=99 and 100 counts five cuts; Lean's
   `four_cuts_by` only shows that three cuts leave TV >= 1/n (Stage_4 colours by the first cut), so it gives 55 s, and 51 s at N=100 for
   eps = 1/N where its hypothesis eps < 1/N fails. The exclusion of four cuts is known only from `few_cuts.{cpp,py}`: 89.9 billion four-cut
