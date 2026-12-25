@@ -220,6 +220,15 @@ One entry per landed change: what changed, evidence, next step.
   S down, and none is proved (see "L, mixing" above). Next: task F, the first remaining task with a concrete (if large)
   path — one planner plan into Lean.
 
+- **2026-12-25, task F scoped: the planner's two-sided certificate is a larger object than the Lean upper-bound machinery.** The N=52
+  resting-cards plan is already in Lean (`UpperBound.lean`: `fifty_two_hundredth : Between 52 (1/100) 30 114 2`, and 157 at 1/1000),
+  built from `Covers`/`rifflePassTV`/`slicedTV`/`secondOrder`/`planTV` with exact `decide +kernel` chain bounds (`far52`). But the
+  planner's U=86/106 comes from the two-sided residual certificate in `two_sided.py` — `operator_error`, `phase_errors`,
+  `cancellations`, junction/descent/dealt variance terms — which is *not* the Lean `Covers`/`planTV` system. So task F is a
+  from-scratch formalization of that residual machinery, and closing the rigorous 114 to the planner's 86 needs tighter
+  ideal-chain TV bounds (spectral). Both are research, not a quick win. Evidence: reading `UpperBound.lean`, `RestingPile.lean`,
+  `two_sided.py`. No interval moves. Next: task F (largest remaining lever on X at N=52), then E.
+
 - **2026-12-25, two blockers written down; no interval moves.** (1) **Task B.** The planner's 59 s at N=99 and 100 counts five cuts; Lean's
   `four_cuts_by` only shows that three cuts leave TV >= 1/n (Stage_4 colours by the first cut), so it gives 55 s, and 51 s at N=100 for
   eps = 1/N where its hypothesis eps < 1/N fails. The exclusion of four cuts is known only from `few_cuts.{cpp,py}`: 89.9 billion four-cut
