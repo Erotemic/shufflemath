@@ -19,7 +19,7 @@ that changes:
   `(cap - 1) passes + L cuts ≥ (n - 1) (L - (1 + δ) / (1 - δ) · (1 + (n - 1) ε))`;
 * `faulty_hand`: both, priced, for a deck that fits in one hand.  A failure rate `δ` stretches the
   leading term of either bound by the factor `1 / (1 - log₂ (1 + δ))`;
-* `Script.Plays.faulty_three_cuts`, `Script.Plays.faulty_mixing`: as many cuts as with perfect riffles.
+* `Script.Plays.faulty_three_cuts`, `Script.Plays.faulty_four_cuts`, `Script.Plays.faulty_mixing`: as many cuts as with perfect riffles.
 -/
 
 set_option linter.unusedSectionVars false
@@ -407,6 +407,12 @@ theorem Script.Plays.faulty_three_cuts {as : Script ι} {r r' : ι} (h : as.Play
     (h1 : δ ≤ 1) (hcap : cap < n) (hn : 2 ≤ n) {ε : ℝ} (hε : as.faultyTV δ n r r' ≤ ε) (small : ε < 1 / n) :
     3 ≤ as.total Action.cutCount (newView n r) :=
   h.three_cuts_by (handled_faulty h0 h1 r as) hcap hn hε small
+
+/-- **Four cuts** for two full hands, with failures. -/
+theorem Script.Plays.faulty_four_cuts {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (h0 : 0 ≤ δ)
+    (h1 : δ ≤ 1) (c4 : 4 ≤ cap) (big : 2 * cap ≤ n + 1) {ε : ℝ} (hε : as.faultyTV δ n r r' ≤ ε) (small : ε < 1 / n) :
+    4 ≤ as.total Action.cutCount (newView n r) :=
+  h.four_cuts_by (handled_faulty h0 h1 r as) c4 big hε small
 
 /-- **Mixing**, with failures: they do not lower the number of stacks. -/
 theorem Script.Plays.faulty_mixing {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (h0 : 0 ≤ δ)

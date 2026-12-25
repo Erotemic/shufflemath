@@ -304,18 +304,18 @@ def min_cuts(n: int, cap: int, eps: Fraction, fault: Fraction = Fraction(0)) -> 
 
     For eps < 1/n, at least three if n > cap, since with two some card cannot reach some
     place, and four if n >= 2 cap - 1.  ``FEW_CUTS`` has what a computer has ruled out, e.g.
-    four cuts for two hands of 50.  Lean has the three-cut rule only (``Script.Plays.three_cuts``):
+    four cuts for two hands of 50.  Lean: ``Script.Plays.three_cuts``, ``Script.Plays.four_cuts``;
     docs/planning/proof-strategies/2026-12-24-few-cuts.md.
 
-    The mixing potential and the rule for three cuts hold however the piles in hand are mixed
-    (Lean: ``mixing_by``, ``three_cuts_by``), so for riffles that fail, too.  The rules for four and
-    more use what a GSR riffle does, and are left out then.
+    The mixing potential and these two rules hold however the piles in hand are mixed (Lean:
+    ``mixing_by``, ``three_cuts_by``, ``four_cuts_by``), so for riffles that fail, too.  ``FEW_CUTS``
+    is not checked for that, and is left out then.
     """
     least = -(-n // cap) - 1        # every card must be riffled
     if least <= 0:
         return 0
     if eps < Fraction(1, n):
-        least = max(least, 4 if n >= 2 * cap - 1 and cap >= 10 and not fault else 3)
+        least = max(least, 4 if n >= 2 * cap - 1 and cap >= 4 else 3)
     if n * eps < 2 and not fault:
         least = max([least] + [c + 1 for c, sizes in FEW_CUTS.get(cap, {}).items() if n in sizes])
     spread = 1 + n * eps

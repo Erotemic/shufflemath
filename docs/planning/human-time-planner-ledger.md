@@ -44,10 +44,10 @@ A failed riffle moves nothing, takes its time and is not noticed (`--riffle-faul
 | N=6, 1/1000 | 10 | 36 | 3.6x | BOUNDED | 12 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
 | N=52, 1/100 | 30 | 113 | 3.8x | BOUNDED | two-sided: piles=1x50+1x2, routes=FF, passes/phase=[11, 11, 11] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 148 | 4.9x | BOUNDED | two-sided: piles=1x50+1x2, routes=FFF, passes/phase=[9, 12, 12, 10] | surviving pairs: 3 cuts, 287 pass gaps |
-| N=99, 1/100 | 51 | 232 | 4.5x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[24, 24, 22] | surviving pairs: 3 cuts, 607 pass gaps |
-| N=99, 1/1000 | 54 | 310 | 5.7x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 29, 28, 18] | surviving pairs: 3 cuts, 661 pass gaps |
+| N=99, 1/100 | 55 | 232 | 4.2x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[24, 24, 22] | surviving pairs: 4 cuts, 599 pass gaps |
+| N=99, 1/1000 | 58 | 310 | 5.3x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 29, 28, 18] | surviving pairs: 4 cuts, 653 pass gaps |
 | N=100, 1/100 | 51 | 223 | 4.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 23, 22] | surviving pairs: 3 cuts, 615 pass gaps |
-| N=100, 1/1000 | 54 | 292 | 5.4x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 25, 24, 18] | surviving pairs: 3 cuts, 669 pass gaps |
+| N=100, 1/1000 | 58 | 292 | 5.0x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 25, 24, 18] | surviving pairs: 4 cuts, 661 pass gaps |
 | N=200, 1/100 | 131 | 744 | 5.7x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 50, 41] | surviving pairs: 11 cuts, 1373 pass gaps |
 | N=200, 1/1000 | 137 | 858 | 6.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[53, 64, 64, 44] | surviving pairs: 11 cuts, 1483 pass gaps |
 | N=500, 1/100 | 408 | 2754 | 6.8x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[120, 124, 120, 101] | surviving pairs: 42 cuts, 3874 pass gaps |
@@ -65,11 +65,12 @@ A failed riffle moves nothing, takes its time and is not noticed (`--riffle-faul
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python (doubles, padded) | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
-| Both sides: N=52 [30, 117] / [30, 172], N=99 and N=100 [51, 248] / [51, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
+| Both sides: N=52 [30, 117] / [30, 172], N=99 [55, 248] / [55, 349], N=100 [51, 248] / [55, 349] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
-| L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except the fourth and fifth cut and rounding, see below |
+| L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except the fifth cut and rounding, see below |
 
-Lean lower bounds, in seconds at 1/100 and 1/1000: 30 and 30 at N=52, 51 and 51 at N=99 and 100 (the fourth and fifth cut are not in Lean),
+Lean lower bounds, in seconds at 1/100 and 1/1000: 30 and 30 at N=52, 55 and 55 at N=99, 51 and 55 at N=100
+(the fifth cut is not in Lean, nor the fourth at N=100 for eps = 1/N exactly),
 128 and 134 at N=200, 405 and 421 at N=500, 933 and 961 at N=1000, 624.9 and 649.5 at N=503. That is the L column at 52, 200, 500 and 1000 cards,
 except 131 and 408 at 1/100, where Lean's simpler binomial tail costs one pass. Their scripts are the
 planner's grammar (`Shufflemath/HumanTime/Script.lean`): riffles by coin words, cuts,
@@ -84,8 +85,8 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 |---|---|---|---|---|---|---|
 | N=52, 1/100 | 30 | 35 | 3 | 2 | 117 | 119 |
 | N=52, 1/1000 | 30 | 52 | 4 | 3 | 172 | 175 |
-| N=99 and 100, 1/100 | 51 | 76 | 5 | 3 | 248 | 251 |
-| N=99 and 100, 1/1000 | 51 | 107 | 7 | 4 | 349 | 353 |
+| N=99 and 100, 1/100 | 55 and 51 | 76 | 5 | 3 | 248 | 251 |
+| N=99 and 100, 1/1000 | 55 | 107 | 7 | 4 | 349 | 353 |
 | N=200, 1/100 | 128 | 220 | 39 | 33 | 816 | 849 |
 | N=200, 1/1000 | 134 | 302 | 51 | 44 | 1110 | 1154 |
 | N=500, 1/100 | 405 | 639 | 279 | 267 | 3033 | 3300 |
@@ -162,6 +163,16 @@ price-free lower bounds: passes and cuts that every legal script needs.
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-24, two full hands need four cuts, in Lean** (`Script.Plays.four_cuts_by`, `FourCuts.lean`). For every cap >= 4,
+  N >= 2 cap - 1 and eps < 1/N, any prices, and any way of mixing the piles in hand. So riffles that fail need four cuts, too
+  (`faulty_four_cuts`), and `bounds.min_cuts` now uses the rule there and from cap = 4 on (before: cap >= 10, perfect riffles).
+  Lean L rises from 51 to 55 s at N=99 (both thresholds) and N=100 (1/1000). N=100 at 1/100 stays at 51, as eps = 1/N there.
+  L with faults of 1/20 rises from 51 to 55 s at N=99 (1/100), and from 54 to 58 s at N=99 and 100 (1/1000).
+  Writing it in Lean showed a gap in the paper proof: it left out riffles between the second and third cut. The rule itself was right (the
+  computer search covers those scripts), and the new proof is shorter: colour the cards by the first cut, and see which colouring survives
+  ([few cuts](proof-strategies/2026-12-24-few-cuts.md)). The ideal table is unchanged, since it uses five cuts there by computer.
+  Evidence: full gate, standard axioms only. Next: clumpy riffles; better constants in `many_hands_between`.
 
 - **2026-12-24, any fixed number of hands, both directions, in Lean** (`many_hands_between`, `ManyHands.lean`). For every p >= 2,
   eps = 2^-k, every large enough N <= p cap and constant prices: p^2 + 2 routes, p (p^2 + 3) (2 L + k + p + 4) riffles with L = floor(log2(N - 1)),
