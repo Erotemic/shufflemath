@@ -52,8 +52,16 @@ Doubles: every number is a sum of products of a few passes' worth of dot product
 
 ## What is left
 
-- **One more pass.** With nu the true norm on degree 2 instead of `operator_error`, 23 and 28 passes suffice: 83 s and 103 s. That needs the HS norm of the
-  two-card kernel of 6 passes, a 1225 x 1225 matrix, without numpy.
+- **One more pass — blocked 2026-12-25, floating point only.** With nu the true norm on degree 2 instead of `operator_error`, 23 and 28 passes
+  suffice: 83 s and 103 s. The candidate quantity is computable without numpy: the even kernel of `one_pass` is the law on unordered pairs and is
+  stochastic (its row sums are exactly 1), so `|centred even^r|^2_HS = |even^r|^2_HS - 1` exactly, and binary products of the 1225 x 1225 matrix
+  take minutes in pure Python. At s = 50, r = 6 that norm is 4.6551e-2, against the 9.19e-2 `operator_error` charges degree 2; both target plans
+  then pass (TV 8.4e-3 and 9.6e-4 against 1e-2 and 1e-3). **What is missing is the link.** Nothing proves that a norm on the two-card space bounds
+  the operator norms of E_r on the degree-2 sectors V_(48,2) and V_(48,1,1) of the regular representation of S_s, which is what nu must bound. The
+  two-card space of two fixed cards is riffle-invariant, but its S_s-content is not the regular representation's, and containment fails on
+  dimensions (2450 against 1175^2 + 1176^2). `resting_cards_l2.py`'s o2 assumes the same link. To unblock: prove the link — an intertwiner from
+  the degree-2 isotypic of L2(S_s) to the two-card space that contracts E_r's sector matrix to the pair kernel — or find a counterexample and
+  retract the 23/28-pass numbers.
 - **Lean.** Item 4 needs nu, which rests on dimensions of irreducibles. `Squares.lean` and the vectors of item 3 are elementary.
 - **Only n = cap + 1 and cap + 2.** With three resting cards e no longer vanishes in degree 3, and v becomes a function of three cards.
 

@@ -138,8 +138,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 
 | Task | Milestone | Finished when |
 |---|---|---|
-| A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md). One more pass (3 s) is possible, see its end | M1 | |
-| B. Move the planner's L into Lean where it is higher: the fourth and fifth cut at N=99 and 100 | M3 | Lean L equals the table's 59 there |
+| A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md). One more pass (3 s) was assessed 2026-12-25 and is blocked on the degree-2 link, see its end | M1 | |
+| B. **Blocked 2026-12-25, see the log**: the planner's L into Lean at N=99 and 100 — the fifth cut, and the fourth at N=100 for eps = 1/N, are known only from an unreviewed C++ search | M3 | Lean L equals the table's 59 there |
 | C. U for clumpy riffles, first for one hand: exact law of r clumpy riffles on small decks, then a bound | M4 | the planner accepts `stay` for U on one-hand decks |
 | D. `many_hands_between` with a better factor than 2 (p^2 + 3), or for all N and eps | M2 | a stronger Lean theorem |
 | E. A larger L at N=52 to 100. X <= 2 at 52 needs this as well as task A; see "L, mixing" below | M1 | the L column rises |
@@ -195,6 +195,18 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-25, two blockers written down; no interval moves.** (1) **Task B.** The planner's 59 s at N=99 and 100 counts five cuts; Lean's
+  `four_cuts_by` only shows that three cuts leave TV >= 1/n (Stage_4 colours by the first cut), so it gives 55 s, and 51 s at N=100 for
+  eps = 1/N where its hypothesis eps < 1/N fails. The exclusion of four cuts is known only from `few_cuts.{cpp,py}`: 89.9 billion four-cut
+  scripts at N=99 and 95.4 billion at N=100, exact rationals, 12.8M and 6.3M surviving scripts, TV >= 2/99 and 1/50 — and the few-cuts note
+  itself calls it "a computer proof outside Lean, not independently reviewed". No structural argument is known: the entropy count stops at
+  three cuts, the surviving-pairs tariff with four cuts gives Lean's 55 s, and the paper's four-cut casework misses scripts that riffle a
+  pile between the second and third cut. Formalizing the search would need block-abstraction soundness, a 12.8M-script case analysis,
+  linear-form ranges and hypergeometric tails in Lean. (2) **The "one more pass" refinement of task A** (23 and 28 passes, 83 s and 103 s)
+  needs nu on degree 2 to bound the regular representation's degree-2 sectors; the pair-kernel norm 4.6551e-2 is computable in pure Python
+  (the even kernel is stochastic, so |centred even^r|^2_HS = |even^r|^2_HS - 1), but nothing links it to those sectors — see the end of the
+  [resting cards](proof-strategies/2026-12-25-resting-cards.md) note. Both stay leads, not bounds. Next: task C.
 
 - **2026-12-25, 52 cards with fewer riffles (task A).** `resting.py`: a certificate by degree for one full pile and one or two resting cards. Perfect mixing leaves nothing in
   degree 3 and up and one vector in each part of degree 2, so the phases only have to be good together. U at N=52, 1/100 ; 1/1000: 104 -> 86 ; 139 -> 106.
