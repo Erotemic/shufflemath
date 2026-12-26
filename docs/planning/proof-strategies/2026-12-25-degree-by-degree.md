@@ -53,24 +53,40 @@ for J = 3 with the exact three-card kernel.
 Step 2 loses because nu P_k <= w F_k makes F_k act on the lower degrees too: for pairs w is about 54 at 6 passes. Allow weights of either sign instead.
 F_k (freeze k random cards of the pile, make the rest uniform) is 0 above degree k and nearly a scalar on each degree. So sum_k w_k F_k, solved from the top
 degree down, has smallest eigenvalue nu(k) on degree k; the spread inside a degree is below 1% at 7 passes. The trace is linear in w and is computed for fixed
-frozen sets, so nothing is lost there, and the lower degrees can be removed exactly. `dev/human_shuffle_planner/frozen_trace.py` does J <= 8 for
+frozen sets, so nothing is lost there, and the lower degrees can be removed exactly. `dev/human_shuffle_planner/frozen_trace.py` does J <= 15 for
 two piles of 50, half exchanged. Share of degree J, bounded by C(N, J) times the product of the clean traces of the routes; 4 eps^2 = 4e-4 at 1/100:
 
-| passes | J=1, 2 exact | 3 | 4 | 5 | 6 | 7 | 8 | half the root |
-|---|---|---|---|---|---|---|---|---|
-| **8,12,8 (56)** | 5.4e-5 | 6.5e-5 | 4.1e-5 | 3.4e-6 | 9.2e-7 | 1.0e-7 | 1.7e-8 | **6.4e-3** |
-| 8,11,8 (54) | 5.9e-5 | 3.6e-4 | 4.5e-4 | 5.9e-5 | 3.2e-5 | 5.4e-6 | 1.4e-6 | 1.6e-2 |
-| 7,13,7 (54) | 5.4e-5 | 4.4e-4 | 2.9e-4 | 6.3e-5 | 2.5e-5 | 6.6e-6 | 1.6e-6 | 1.5e-2 |
+| passes | J=1, 2 exact | 3 | 4 | 5 | 6 | 8 | 10 | 15 | half the root |
+|---|---|---|---|---|---|---|---|---|---|
+| **8,12,8 (56)** | 5.4e-5 | 6.6e-5 | 4.1e-5 | 3.7e-6 | 1.2e-6 | 4.7e-8 | 2.1e-9 | 1.1e-12 | **6.5e-3** |
+| 8,11,8 (54) | 5.9e-5 | 3.6e-4 | 4.6e-4 | 6.7e-5 | 4.4e-5 | 5.3e-6 | 7.0e-7 | 4.9e-9 | 1.6e-2 |
+| 8,10,10,8 (72) | 8.1e-9 | 7.6e-6 | 2.3e-5 | 2.0e-6 | 2.5e-6 | 4.4e-7 | 9.6e-8 | 3.8e-9 | 3.0e-3 |
+| **8,11,11,8 (76)** | 6.1e-9 | 1.9e-7 | 1.3e-7 | 3.8e-9 | 1.2e-9 | 1.7e-11 | 3.3e-13 | 3.6e-17 | **2.9e-4** |
 
-**The passes belong in the middle phase.** Even splits hid this: 9,9,9 has 1.4e-2 in degrees 3 to 8. With 8,12,8 the planner's 60 passes at 1/100 would become 56,
-202 -> about 190 s. Evidence: floating point only. The norms are computed from the one- and two-card kernels and the total chi^2 (degree 3 and 4: rest of the
-chi^2 over the smallest dimension). Check: without frozen cards q_2 = 1/98^2, the known value. Four phases have not paid so far: 7,10,10,7 (68 passes) gives 2.7e-2 with rough norms.
+**The passes belong in the middle phases.** Even splits hid this. The planner needs 60 passes at 1/100 and 80 at 1/1000; 56 and 76 would save about 12 s each
+(202 -> 190 s and 271 -> 259 s). Evidence: floating point (quad precision for the traces), J <= 15 and at most 12 cards inside a pile. Check: without frozen cards
+q_2 = 1/98^2, the known value; two separate programs agree on J <= 8.
 
-**Missing before this is a bound:**
-1. Degrees above 4 inside a pile. With only share / dimension as norm, ten cards in one cell would already cost about 1e-2, too much. Needed: the share of each
-   degree k of r riffles, or a norm bound falling like 2^(-r k / 2).
-2. Statistics of more than 8 cards, all J up to 100. With item 1 the traces should keep falling; not computed.
-3. The argument written out with proof, brute force on small piles, and exact or padded arithmetic.
+## Norms on every degree (2026-12-26, paper proof)
+
+**Lemma.** Let a = 2^r. On the irreducibles of S_s of degree k the operator of r riffles, less the uniform part, has norm at most
+sqrt(chi_m(r) / dmin(k)), m = ceil(k/2), where chi_m is the mean square of the terms of order a^-m and beyond of the likelihood ratio and dmin(k) the
+least dimension in degree k.
+
+*Proof.* With d descents the likelihood ratio is prod_{i<s} (1 + (s-1-d-i)/a). Its term of order a^-j is a polynomial of degree at most j in d. d is a sum over
+adjacent places of functions of the two cards there, so d^j is a sum of functions of at most 2j cards. These have degree at most 2j. So on degree k only
+terms with 2j >= k act, and for any function h and irreducible V of dimension D, D |h_V|_HS^2 is at most the mean square of h. []
+
+`dev/human_shuffle_planner/degree_norms.py` computes it exactly but for the last root, for every k and r: at s = 50 and 8 passes 8.4e-4, 2.5e-4, 1.8e-5 for 3, 4, 5 cards,
+2.9e-11 for 13. The truth on 6 and 7 cards is c 2^(-r ceil(k/2)) with c near nu(1)^ceil(k/2), so the exponent is right. Using chi of all orders instead, as
+before, the sum above grows from J = 6 on and is useless. `tests/test_degree_norms.py` checks the lemma exactly on 5 and 7 cards.
+The same lemma holds for every pile size and needs no representation theory if degree is taken as clean statistics, so it should suit Lean (`riffle_norm`).
+
+**Missing before the plans count:**
+1. J from 16 to 100 and more than 12 cards inside a pile. The shares fall by 4 to 5 per card, so it should only cost work. The product of the four cell sums is a
+   matrix product, which makes all J cheap; it needs more digits than quad precision. For J > 50 the lower degrees cannot be removed by the binomial inversion
+   (the multiplicities C(J, i) are right for i + J <= N only), so use upper bounds there.
+2. The argument written out in full, and brute force on small piles against it.
 
 **Room for more.** The bound charges the norm of the first and last phase in every direction, but Tr(A* A T M T^-1) with M central only sees the average of A* A over
 conjugation by S_25 x S_25 in each pile. For J = 2 at 7,9,7 the exact end phases lower the clean trace of a route from 1.1e-2 to 3.0e-3, and then only the middle

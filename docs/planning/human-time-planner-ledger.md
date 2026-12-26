@@ -177,7 +177,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
 | F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
 | F4. **Closed 2026-12-26, not worth it**: with all terms of two or more errors set to 0, plans of the present number of routes need at most 5% fewer passes (N=200, 500 and 503), and none fewer at N=503, 1/100. The single errors decide | M3 | |
-| A3. N=100 with fewer riffles, degree by degree: [note](proof-strategies/2026-12-25-degree-by-degree.md), last section. 8,12,8 (56 passes, about 190 s) passes at 1/100 for statistics of up to 8 cards, floating point. Missing: degrees above 4 inside a pile, more than 8 cards, a written proof | M1 | U at N=100 falls |
+| A3. N=100 with fewer riffles, degree by degree: [note](proof-strategies/2026-12-25-degree-by-degree.md), last sections. 56 passes at 1/100 and 76 at 1/1000 (about 190 and 259 s) hold for statistics of up to 15 cards, floating point, with proved norms. Missing: 16 to 100 cards, the full written proof | M1 | U at N=100 falls |
 | F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Not needed for N=1000 any more (F6): statistics of many cards have room to spare there. Little gain elsewhere | M3 | a Lean U falls |
 | F7. **Done 2026-12-26** at N=503: three routes, 5658.20 s at 1/100 (planner 4953.32). At N=500 (2949 against 2643) neither this nor cheap routes in turn helps: there the trace is already as good for one and two cards, and a pair of cheap routes saves about 200 s of cuts but needs a phase more, about 390 s | M3 | |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
@@ -226,6 +226,10 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, norms of riffles on every degree** (A3, no bound moved). A statistic of k cards is damped at least like 2^(-r ceil(k/2)): the term of order 2^(-rj)
+  of the riffle law is a polynomial of degree j in the number of descents, so it sees at most 2j cards. Any pile size. Evidence: paper proof, exact check on 5 and 7 cards
+  (`tests/test_degree_norms.py`). With it the plans 8,12,8 and 8,11,11,8 for two piles of 50 pass for statistics of up to 15 cards (floating point). Next: A3, all sizes.
 
 - **2026-12-26, F4 closed and a lead for 100 cards reopened** (no bound moved). F4: removing every term with two errors saves at most 5% of the passes, so the norm
   of `riffle_fifty` is not worth formalizing there. A3: weights of either sign on random frozen cards make the bound by degree usable for the middle degrees. With most

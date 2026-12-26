@@ -1,35 +1,33 @@
-// clean traces q_J of M0 T M1 T^-1, M = tensor over piles of sum_k w_k (freeze k random cards, rest uniform); 2x2 table of 25
+// clean traces of M0 T M1 T^-1 on J cards, two piles of 50, cells of 25. Input: Jmax K w0[0..K] w1[0..K] (decimal, quad).
+// A tagged card stays (c), or moves (m); e of the moved ones go to places outside the tagged ones of the cell.
+#include <quadmath.h>
 #include <cstdio>
 #include <cstdlib>
-#include <cmath>
 #include <vector>
-using namespace std; typedef long double D; const int JM=8;
-D ch(int n,int k){ if(k<0||k>n) return 0; D r=1; for(int i=0;i<k;i++) r=r*(n-i)/(i+1); return r;}
-D C[60][60], fact[60], inv[60][60]; // inv[n][k]=1/(n)_k
-int main(int c,char**v){ int K=atoi(v[1]); vector<D> w0(K+1),w1(K+1);
- for(int i=0;i<=K;i++){w0[i]=strtold(v[2+i],0);w1[i]=strtold(v[3+K+i],0);}
- for(int n=0;n<60;n++)for(int k=0;k<60;k++){C[n][k]=ch(n,k); D r=1;for(int i=0;i<k;i++) r*= n-i>0? 1.0L/(n-i):0; inv[n][k]=r;}
- fact[0]=1; for(int i=1;i<60;i++)fact[i]=fact[i-1]*i;
- D tr[JM+1]={0};
- // R[ij]: frozen by rows in cell, Q[ij]: by columns, d[ij] both
- #pragma omp parallel for collapse(4) schedule(dynamic) reduction(+:tr[:JM+1])
- for(int r0=0;r0<=K;r0++)for(int r1=0;r1<=K;r1++)for(int r2=0;r2<=K;r2++)for(int r3=0;r3<=K;r3++){
-  if(r0+r1>K||r2+r3>K) continue; int R[4]={r0,r1,r2,r3};
-  D pr=w0[r0+r1]*w0[r2+r3]*C[25][r0]*C[25][r1]/C[50][r0+r1]*C[25][r2]*C[25][r3]/C[50][r2+r3]; if(pr==0) continue;
-  for(int q0=0;q0<=K;q0++)for(int q2=0;q0+q2<=K;q2++)for(int q1=0;q1<=K;q1++)for(int q3=0;q1+q3<=K;q3++){
-   int Q[4]={q0,q1,q2,q3}; D pq=pr*w1[q0+q2]*w1[q1+q3]/(C[50][q0+q2]*C[50][q1+q3]); if(pq==0) continue;
-   int d[4]; for(d[0]=0;d[0]<=min(r0,q0);d[0]++)for(d[1]=0;d[1]<=min(r1,q1);d[1]++)for(d[2]=0;d[2]<=min(r2,q2);d[2]++)for(d[3]=0;d[3]<=min(r3,q3);d[3]++){
-    D p=pq; int t[4],dd=0; for(int i=0;i<4;i++){p*=C[R[i]][d[i]]*C[25-R[i]][Q[i]-d[i]]; t[i]=25-R[i]-Q[i]+d[i]; dd+=d[i];}
-    int g0=q0+q1-d[0]-d[1], g1=q2+q3-d[2]-d[3], h0=r0+r2-d[0]-d[2], h1=r1+r3-d[1]-d[3]; // g: column-frozen only, in row pile
-    int n0=50-r0-r1,n1=50-r2-r3,m0=50-q0-q2,m1=50-q1-q3;
-    D P[JM+1]={0};
-    // sums over row totals: A[x][y][z] = free cards by row0,row1,col0 (col1 = x+y-z)
-    for(int a=0;a<=JM;a++)for(int b=0;a+b<=JM;b++)for(int e=0;a+b+e<=JM;e++)for(int f=0;a+b+e+f<=JM;f++){
-     int s=a+b+e+f; D z=C[t[0]][a]*C[t[0]][a]*fact[a]*C[t[1]][b]*C[t[1]][b]*fact[b]*C[t[2]][e]*C[t[2]][e]*fact[e]*C[t[3]][f]*C[t[3]][f]*fact[f];
-     D X[JM+1]={0},Y[JM+1]; X[0]=1; // multiply four one-parameter sums
-     auto mul=[&](int g,int n,int base){ for(int j=0;j<=JM;j++)Y[j]=0; for(int k=0;k<=g&&k<=JM;k++){D c=C[g][k]*inv[n][base+k]; for(int j=0;j+k<=JM;j++)Y[j+k]+=X[j]*c;} for(int j=0;j<=JM;j++)X[j]=Y[j];};
-     mul(g0,n0,a+b);mul(g1,n1,e+f);mul(h0,m0,a+e);mul(h1,m1,b+f);
-     for(int j=0;j+s<=JM;j++)P[j+s]+=z*X[j]; }
-    for(int k=0;k<=dd&&k<=JM;k++)for(int j=0;j+k<=JM;j++)tr[j+k]+=p*C[dd][k]*P[j]*fact[j+k];
-   }}}
- D q[JM+1]; for(int J=0;J<=JM;J++){q[J]=tr[J]; for(int i=0;i<J;i++)q[J]-=C[J][i]*q[i]; printf("%.12Lg ",q[J]);} puts("");}
+#include <omp.h>
+using namespace std; typedef __float128 Q;
+int JM,K; Q C[101][101],F[101]; vector<Q> w[2];
+Q ff(int n,int k){Q r=1;for(int i=0;i<k;i++)r*=n-i;return r;}
+struct S{int c,m,e;Q n;};
+int main(int a,char**v){ JM=atoi(v[1]);K=atoi(v[2]); for(int t=0;t<2;t++)for(int i=0;i<=K;i++)w[t].push_back(strtoflt128(v[3+t*(K+1)+i],0));
+ F[0]=1;for(int i=1;i<=100;i++)F[i]=F[i-1]*i; for(int n=0;n<=100;n++)for(int k=0;k<=100;k++)C[n][k]=k>n?0:(k==0?1:C[n-1][k-1]+C[n-1][k]);
+ int L=JM+1; vector<Q> W[2]; // chance that a pile sends its tagged cards so, by (c,m,e)
+ auto id=[&](int c,int m,int e){return (c*L+m)*L+e;};
+ for(int t=0;t<2;t++){W[t].assign(L*L*L,0); for(int c=0;c<=JM;c++)for(int m=0;c+m<=JM;m++)for(int e=0;e<=m;e++){Q s=0; int u=c+m+e; if(u<=50)
+   for(int k=0;k<=K;k++)for(int f=0;f<=c&&f<=k;f++){ if(k-f>50-u||50-k<c+m-f)continue; s+=w[t][k]*C[c][f]*C[50-u][k-f]/C[50][k]/ff(50-k,c+m-f);} W[t][id(c,m,e)]=s;}}
+ vector<vector<S>> by(L); // cell states by number of cards; count over J! orderings is put in at the end
+ for(int c=0;c<=JM;c++)for(int m=0;c+m<=JM;m++)for(int e=0;e<=m;e++){int j=c+m; if(j+e>25)continue; int i=m-e; // i of the m moved cards go to the m places of moved cards, none to its own
+   Q r=0; for(int h=0;h<=i;h++) r+=(h%2?-1:1)*C[i][h]*ff(m-h,i-h);
+   Q n=ff(25,j)*C[j][c]*C[m][e]*ff(25-j,e)*r/F[j]; if(n!=0)by[j].push_back({c,m,e,n});}
+ vector<S> all; vector<int> J; for(int j=0;j<=JM;j++)for(auto&x:by[j]){all.push_back(x);J.push_back(j);}
+ vector<Q> tr(L,0);
+ #pragma omp parallel
+ { vector<Q> t(L,0);
+ #pragma omp for schedule(dynamic)
+ for(int i=0;i<(int)all.size();i++){auto&x=all[i]; for(int k=0;k<(int)all.size()&&J[i]+J[k]<=JM;k++){auto&y=all[k]; int s2=J[i]+J[k];
+   Q p=x.n*y.n*W[0][id(x.c+y.c,x.m+y.m,x.e+y.e)];
+   for(int l=0;l<(int)all.size()&&s2+J[l]<=JM;l++){auto&z=all[l]; int s3=s2+J[l]; Q q=p*z.n*W[1][id(x.c+z.c,x.m+z.m,x.e+z.e)];
+    for(int o=0;o<(int)all.size()&&s3+J[o]<=JM;o++){auto&u=all[o]; t[s3+J[o]]+=q*u.n*W[0][id(z.c+u.c,z.m+u.m,z.e+u.e)]*W[1][id(y.c+u.c,y.m+u.m,y.e+u.e)];}}}}
+ #pragma omp critical
+ for(int j=0;j<=JM;j++)tr[j]+=t[j]; }
+ vector<Q> q(L); for(int j=0;j<=JM;j++){q[j]=tr[j]*F[j]; for(int i=0;i<j;i++)q[j]-=C[j][i]*q[i]; char b[64];quadmath_snprintf(b,64,"%.15Qe",q[j]);printf("%s ",b);} puts("");}
