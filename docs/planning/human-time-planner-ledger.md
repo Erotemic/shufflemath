@@ -143,7 +143,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | E1. **Done 2026-12-25**, see the log: on decks of 4 to 6 cards the true optimum is 1.7 to 2.5 times L. L is about right on cuts; passes are what is missing | M1 | |
 | E2. A larger L at N=52 to 100. By E1 it must come from **passes**: at N=52 L has 6 and our plan 23, while both have 3 cuts. But passes alone cannot do it: rearrangements between them must be charged (log, 2026-12-25) | M1 | the L column rises |
 | C1. **Done 2026-12-25**: `--riffle-stay`, exact law for one pile of at most 7 cards (`clumpy.py`) | M4 | |
-| F1. First half of the certificate by degree in Lean, without representation theory: a function on decks that does not change under shuffles of the pile depends only on where the b resting cards are | M3 | that lemma, and that such functions are orthogonal to everything of degree above b |
+| F1. **Done 2026-12-25**: a statistic that shuffles of the pile leave alone sees only the b resting cards, and a perfect shuffle of the pile sends every clean statistic of more than b cards to 0 (`Settled.lean`) | M3 | |
 | D. **Done 2026-12-25**: two routes and a fixed-eps lower bound, [note](proof-strategies/2026-12-25-two-routes-and-shares.md) | M2 | |
 | D2. A useful threshold on N in `many_hands`, or a plan for a number of hands that grows with the deck | M2 | a Lean theorem that covers a deck a person could hold with p >= 3, or p growing with N |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
@@ -201,6 +201,11 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-25, the first half of the certificate by degree, in Lean** (task F1). `settled_eq`, `settled_orth`, `settle_clean` in
+  `Settled.lean`: item 2 of the [resting cards note](proof-strategies/2026-12-25-resting-cards.md) without representation theory. Such a
+  statistic splits by which cards rest, and each part sees b cards. Evidence: Lean. No number moves. Not covered: that degree 2 has rank
+  one, and the norm nu of item 4, which still rests on dimensions of irreducibles. Next: F2.
+
 - **2026-12-25, a factor X that does not grow with the number of hands, in Lean** (tasks D and D3). For large enough decks that need p
   hands, eps = 2^-k and constant prices, a plan is within any X > (9/2) p / ((p - 1)(1 - 3 eps / 2)) of the fastest script, and within any
   X > (3/2) / (1 - 3 eps / 2) for one hand (`Factor.lean`). Three ideas: a round shrinks statistics of k cards by q^(-ceil(k/2)), so two routes replace
@@ -208,7 +213,7 @@ One entry per landed change: what changed, evidence, next step.
   not neighbours are uncorrelated (`rifflePassTV_le_cube`); and an event of mass eps holds only its share of the surviving pairs, so the lower bound loses
   (3/2) eps L, not eps L^2 / 2 (`gaps_ge_share`). **Correction**: the old lower bound was void for large N at fixed eps, so the
   old claims of a factor of about two and six "as N grows with eps fixed" did not follow. Evidence: Lean, full gate.
-  [Note](proof-strategies/2026-12-25-two-routes-and-shares.md). No headline number moves. Next: F1.
+  [Note](proof-strategies/2026-12-25-two-routes-and-shares.md). No headline number moves. Next: F2.
 
 - **2026-12-25, tasks A2, E1 and C1.** *A2:* the two irreducibles of degree 2 of a 50-card pile get their own norms, computed by `pair_norms.c` and checked against
   characters on five cards. U at N=52, 1/100 ; 1/1000: 86 -> 83 ; 106 -> 103 (X = 2.8 and 3.4). No other row moves. *C1:* plans for clumpy riffles by the exact law, for one
