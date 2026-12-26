@@ -234,6 +234,9 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-26, signed neighbours, a lead for E2** (M1; no bound moves). Counting neighbours with a sign, gaps made by a riffle count exactly 0. Three ways to bound the rest fail, with counterexamples;
+  one survives in floating point: in one evenly riffled pile a joint is worth at most one surviving gap. Evidence and the three open steps: `proof-strategies/2026-12-26-signed-neighbours.md`. Next: its step (a), else D7.
+
 - **2026-12-26, a more even route, in Lean** (M2, D6 done). `transpose` needed two cards per pile besides p blocks of q. Now the pile's own block, which stays where it is, gives two of its cards to the top and the
   bottom (`across`, `above`), so p q <= N / p is enough, and full hands are dealt evenly. `hand_of_fifty`: **57** up to 250 cards (was 71), **117** up to 400 (was 142), **271** up to 500 (was 328, at N=499 now);
   at N=500 **91** (was 245), below the 200 that D6 asked for. Evidence: Lean; numbers from `hands_numbers.py`. Next: D7, E2.
