@@ -58,6 +58,31 @@ A failed riffle moves nothing, takes its time and is not noticed (`--riffle-faul
 | N=503, 1/1000 (size-dep., cap 47) | 655.18 | 6634.87 | 10.1x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 154, 159, 154, 121] | surviving pairs: 47 cuts, 4050 pass gaps |
 <!-- /faulty-table -->
 
+## Proved in Lean, both columns
+
+What `--proved` prints: one Lean theorem, `catalogue_good` (`Catalogue.lean`), covers every row. Same operations and prices as above.
+The scripts are written out by Lean itself (`dev/human_shuffle_planner/export_catalogue.lean`), and the gate checks that the file is current.
+Translation to planner actions and pricing are Python.
+
+<!-- proved-table -->
+| Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
+|---|---|---|---|---|---|---|
+| N=52, 1/100 | 30 | 86 | 2.9x | BOUNDED | Lean-proved plan for 52 cards within 1/100 | Lean: 6 passes, 3 cuts and stacks |
+| N=52, 1/1000 | 30 | 106 | 3.5x | BOUNDED | Lean-proved plan for 52 cards within 1/1000 | Lean: 6 passes, 3 cuts and stacks |
+| N=99, 1/100 | 55 | 251 | 4.6x | BOUNDED | Lean-proved plan for 99 cards within 1/100 | Lean: 13 passes, 4 cuts and stacks |
+| N=99, 1/1000 | 55 | 338 | 6.1x | BOUNDED | Lean-proved plan for 99 cards within 1/1000 | Lean: 13 passes, 4 cuts and stacks |
+| N=100, 1/100 | 51 | 251 | 4.9x | BOUNDED | Lean-proved plan for 100 cards within 1/100 | Lean: 13 passes, 3 cuts and stacks |
+| N=100, 1/1000 | 55 | 338 | 6.1x | BOUNDED | Lean-proved plan for 100 cards within 1/1000 | Lean: 13 passes, 4 cuts and stacks |
+| N=200, 1/100 | 128 | 813 | 6.4x | BOUNDED | Lean-proved plan for 200 cards within 1/100 | Lean: 28 passes, 11 cuts and stacks |
+| N=200, 1/1000 | 134 | 1073 | 8.0x | BOUNDED | Lean-proved plan for 200 cards within 1/1000 | Lean: 30 passes, 11 cuts and stacks |
+| N=500, 1/100 | 405 | 3117 | 7.7x | BOUNDED | Lean-proved plan for 500 cards within 1/100 | Lean: 79 passes, 42 cuts and stacks |
+| N=500, 1/1000 | 421 | 4094 | 9.7x | BOUNDED | Lean-proved plan for 500 cards within 1/1000 | Lean: 83 passes, 43 cuts and stacks |
+| N=1000, 1/100 | 933 | 21067 | 22.6x | BOUNDED | Lean-proved plan for 1000 cards within 1/100 | Lean: 171 passes, 105 cuts and stacks |
+| N=1000, 1/1000 | 961 | 22813 | 23.7x | BOUNDED | Lean-proved plan for 1000 cards within 1/1000 | Lean: 179 passes, 106 cuts and stacks |
+| N=503, 1/100 (size-dep., cap 47) | 624.9 | 6614.34 | 10.6x | BOUNDED | Lean-proved plan for 503 cards within 1/100 | Lean: prices by size |
+| N=503, 1/1000 (size-dep., cap 47) | 649.5 | 8451.08 | 13.0x | BOUNDED | Lean-proved plan for 503 cards within 1/1000 | Lean: prices by size |
+<!-- /proved-table -->
+
 Clumpy riffles: the next card comes from the same packet as the last one with probability `stay` (1/2 is GSR; clumps have mean
 length 1 / (1 - stay)). Only L so far (`charged_cuts_time_lower_bound(..., stay=...)`), in seconds at 1/100 ; 1/1000:
 
@@ -129,7 +154,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 |---|---|
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open, see the table |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. Open as an improvement: a good factor at sizes a person can hold (D2) |
-| M3. Planner's plans backed by Lean | open. Lean has its own plans for every headline deck from N=52 on: at N=52 one pass more than the planner's (86 and 106 s against 83 and 103), elsewhere clearly slower; L in Lean falls short of the planner's at N=99, 100 and in a few other rows |
+| M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.2 to 1.4 times at N=99 to 503, about 3 times at N=1000. Closing that is F4 |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U only up to 7 cards (`clumpy.py`). Open as an improvement: a usable clumpy U for a full hand (C2) |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 
@@ -150,7 +175,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | D2. A good factor at real sizes: a smaller threshold on N in `many_hands`, or a faster rate for the sweep of `Sweep.lean`. The sweep's rate 1 - 1/(m^3 (m+1)^2) and the price N! of going from mean square to every start are both far from the truth | M2 | a Lean factor below 100 for some deck of 2 or more hands with N <= 1000, from a general theorem |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
-| F3. The planner's own 23 and 28 passes at N=52 in Lean, or the planner prints the Lean plans. The missing pass needs the norm of 6 riffles from degree 2 (`PAIR_NORMS`) | M3 | the N=52 rows of the planner say Lean |
+| F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
 | F4. `riffle_fifty` in the plans of N=99 to 1000: a term of `plan_near` with two or more errors may take the norm of an error instead of its L1 size | M3 | a Lean U falls |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
 | Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: a usable clumpy U for a full hand (existence is `every_clumpy`). | M3, M4 | |
@@ -205,6 +230,13 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-25, the planner prints plans that Lean has proved** (M3). `catalogue` (`Catalogue.lean`) lists the plans for N = 52, 99, 100, 200, 500,
+  503 and 1000 at 1/100 and 1/1000, each with what every plan needs, free of prices; `catalogue_good` is about the whole list. Lean writes the list to
+  `catalogue.tsv`; `plan(..., proved=True)` and `--proved` price it for any profile, and the default planner now takes a plan from it when it is the
+  fastest. Lower bounds in Lean are at constant prices, and for 503 cards at `size_dependent_example`. The old 34- and 47-pass plans for 52 cards are
+  removed. Evidence: Lean; the times equal those of the Lean theorems, and the scripts are replayed on slots (`tests/test_proved_plans.py`).
+  Without `--proved` the planner still prints faster plans that are not in Lean. Next: F4, E2.
 
 - **2026-12-25, imperfect riffles for every deck, both directions, in Lean** (M4). `every_riffle` (`EveryRiffle.lean`): let every riffle follow one
   law Q that is at least theta times the ideal riffle. Then there is a plan and an explicit factor (`factorBy`) against every legal script riffled by Q,
@@ -318,7 +350,7 @@ One entry per landed change: what changed, evidence, next step.
   path — one planner plan into Lean.
 
 - **2026-12-25, task F scoped: the planner's two-sided certificate is a larger object than the Lean upper-bound machinery.** The N=52
-  resting-cards plan is already in Lean (`UpperBound.lean`: `fifty_two_hundredth : Between 52 (1/100) 30 114 2`, and 157 at 1/1000),
+  resting-cards plan is already in Lean (`UpperBound.lean`, since replaced by `FiftyTwo.lean`: `fifty_two_hundredth : Between 52 (1/100) 30 114 2`, and 157 at 1/1000),
   built from `Covers`/`rifflePassTV`/`slicedTV`/`secondOrder`/`planTV` with exact `decide +kernel` chain bounds (`far52`). But the
   planner's U=86/106 comes from the two-sided residual certificate in `two_sided.py` — `operator_error`, `phase_errors`,
   `cancellations`, junction/descent/dealt variance terms — which is *not* the Lean `Covers`/`planTV` system. So task F is a

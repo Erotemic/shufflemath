@@ -76,21 +76,25 @@ theorem cert_thousandth : ByDegree 50 50 [7, 8, 8, 6] (51498 / 1000) (306 / 10 ^
   norm r hr := nu52_ok (by revert hr; revert r; decide)
   small := by decide +kernel
 
-theorem by_degree_hundredth_reached : Reaches 50 52 (1 / 100) (24, 3, 3, 2) :=
-  have h : (resting 52 50 6 [11, 7]).Plays 50 52 0 0 := ⟨by decide +kernel, by decide +kernel⟩
-  ⟨_, _, h, by have := resting_degree (s := 50) (by norm_num) cert_hundredth h; exact_mod_cast this, by decide +kernel⟩
+def by_degree_hundredth_plan : Script (Fin 3) := resting 52 50 6 [11, 7]
 
-theorem by_degree_thousandth_reached : Reaches 50 52 (1 / 1000) (29, 4, 4, 3) :=
+theorem by_degree_hundredth_reached : by_degree_hundredth_plan.Reaches 50 52 (1 / 100) (24, 3, 3, 2) :=
+  have h : (resting 52 50 6 [11, 7]).Plays 50 52 0 0 := ⟨by decide +kernel, by decide +kernel⟩
+  ⟨h, by have := resting_degree (s := 50) (by norm_num) cert_hundredth h; exact_mod_cast this, by decide +kernel⟩
+
+def by_degree_thousandth_plan : Script (Fin 3) := resting 52 50 6 [8, 8, 7]
+
+theorem by_degree_thousandth_reached : by_degree_thousandth_plan.Reaches 50 52 (1 / 1000) (29, 4, 4, 3) :=
   have h : (resting 52 50 6 [8, 8, 7]).Plays 50 52 0 0 := ⟨by decide +kernel, by decide +kernel⟩
-  ⟨_, _, h, by have := resting_degree (s := 50) (by norm_num) cert_thousandth h; exact_mod_cast this, by decide +kernel⟩
+  ⟨h, by have := resting_degree (s := 50) (by norm_num) cert_thousandth h; exact_mod_cast this, by decide +kernel⟩
 
 /-- **52 cards within 1/100.** -/
 theorem by_degree_hundredth : Between 52 (1 / 100) 30 84 2 :=
-  by_degree_hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_52 hc h hε
+  Reaches.between ⟨_, _, by_degree_hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_52 hc h hε
 
 /-- **52 cards within 1/1000.** -/
 theorem by_degree_thousandth : Between 52 (1 / 1000) 30 103 3 :=
-  by_degree_thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε =>
+  Reaches.between ⟨_, _, by_degree_thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε =>
     time_ge_52 hc h (hε.trans (Rat.cast_le.mpr (by norm_num)))
 
 end Shufflemath.HumanTime

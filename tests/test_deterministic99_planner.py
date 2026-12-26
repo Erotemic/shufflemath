@@ -292,16 +292,18 @@ class TestDeterministic99Actions(unittest.TestCase):
     def test_planner_merge(self):
         """The deterministic-99 family candidate is merged into plan() and
         wins the incumbent at N=99 (routing family, the general two-pile
-        family and the two-sided family stubbed for speed; those are
-        tested separately in test_two_pile_family_planner.py and
-        test_planner_merge_two_sided)."""
+        family, the two-sided family and Lean's catalogue stubbed; those are
+        tested separately in test_two_pile_family_planner.py,
+        test_planner_merge_two_sided and test_proved_plans.py)."""
         from experiments.human_shuffle import planner as PL
         orig = RT.plan_deterministic_routing
         orig_tpf = RT.plan_two_pile_family
         orig_two = PL.plan_two_sided
+        orig_proved = PL.proved_plan
         RT.plan_deterministic_routing = lambda *a, **k: None
         RT.plan_two_pile_family = lambda *a, **k: None
         PL.plan_two_sided = lambda *a, **k: None
+        PL.proved_plan = lambda *a, **k: None
         try:
             r = PL.plan(self.profile, N, F(1, 1000), r_max=2)
             r2 = PL.plan(self.profile, N, F(1, 100), r_max=2)
@@ -309,6 +311,7 @@ class TestDeterministic99Actions(unittest.TestCase):
             RT.plan_deterministic_routing = orig
             RT.plan_two_pile_family = orig_tpf
             PL.plan_two_sided = orig_two
+            PL.proved_plan = orig_proved
         self.assertEqual(r.status, "BOUNDED")
         self.assertEqual(r.incumbent_seconds, F(473))
         self.assertEqual(r.lower_bound_seconds, F(59))  # five cuts, surviving pairs

@@ -264,21 +264,35 @@ def Between (ε L U : ℚ) : Prop :=
     as.Plays 47 503 r r' → as.tv 503 r r' ≤ ε → L ≤ as.time sizeDependent 503 r
 
 /-- Four routes. -/
-theorem hundredth : Between (1 / 100) 624.9 6614.34 := by
-  refine ⟨?_, fun _ _ _ _ _ _ h hε => time_ge_503' h hε⟩
+def hundredth_plan : Script (Slot 11) :=
+  script 11 sz table (fun _ => 13)
+    [fun _ => 14, fun u => if u < 5 then 14 else 13, fun _ => 14, fun _ => 11]
+
+theorem hundredth_reached : hundredth_plan.Plays 47 503 0 0 ∧ hundredth_plan.tv 503 0 0 ≤ ((1 / 100) : ℚ) ∧
+    hundredth_plan.time sizeDependent 503 0 = 6614.34 := by
   obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent)
     (fun _ hK => rates.mixes fits hK) (c := 10 / 3) (by norm_num) pass_ok
     (r := fun _ => 13) (rs := [fun _ => 14, fun u => if u < 5 then 14 else 13, fun _ => 14, fun _ => 11])
     (by decide +kernel) (ε := 1 / 100) (by decide +kernel)
-  exact ⟨_, _, h, tv, time.trans (by decide +kernel)⟩
+  exact ⟨h, tv, time.trans (by decide +kernel)⟩
+
+theorem hundredth : Between (1 / 100) 624.9 6614.34 :=
+  ⟨⟨_, _, hundredth_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_503' h hε⟩
 
 /-- Five routes. -/
-theorem thousandth : Between (1 / 1000) 649.5 8451.08 := by
-  refine ⟨?_, fun _ _ _ _ _ _ h hε => time_ge_503 h hε⟩
+def thousandth_plan : Script (Slot 11) :=
+  script 11 sz table (fun _ => 13)
+    [fun _ => 14, fun _ => 17, fun _ => 17, fun _ => 14, fun u => if u < 6 then 11 else 10]
+
+theorem thousandth_reached : thousandth_plan.Plays 47 503 0 0 ∧ thousandth_plan.tv 503 0 0 ≤ ((1 / 1000) : ℚ) ∧
+    thousandth_plan.time sizeDependent 503 0 = 8451.08 := by
   obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent)
     (fun _ hK => rates.mixes fits hK) (c := 10 / 3) (by norm_num) pass_ok
     (r := fun _ => 13) (rs := [fun _ => 14, fun _ => 17, fun _ => 17, fun _ => 14, fun u => if u < 6 then 11 else 10])
     (by decide +kernel) (ε := 1 / 1000) (by decide +kernel)
-  exact ⟨_, _, h, tv, time.trans (by decide +kernel)⟩
+  exact ⟨h, tv, time.trans (by decide +kernel)⟩
+
+theorem thousandth : Between (1 / 1000) 649.5 8451.08 :=
+  ⟨⟨_, _, thousandth_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_503 h hε⟩
 
 end Shufflemath.HumanTime.FiveHundredThree

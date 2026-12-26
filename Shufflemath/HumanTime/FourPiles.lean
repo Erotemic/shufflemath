@@ -162,21 +162,29 @@ lemma pass_ok : ∀ x ∈ [(50, 11), (50, 12), (50, 13), (50, 14), (50, 15), (50
   decide +kernel
 
 /-- Three routes. -/
-theorem hundredth_reached : Reaches 50 200 (1 / 100) (208, 39, 39, 33) :=
+def hundredth_plan : Script (Slot 4) :=
+  script 4 (fun _ => 50) table (fun _ => 16)
+    [fun _ => 12, fun _ => 12, fun _ => 12]
+
+theorem hundredth_reached : hundredth_plan.Reaches 50 200 (1 / 100) (208, 39, 39, 33) :=
   reached (fits.plan goes Script.tally_lens (fun _ hK => rates.mixes fits hK) (c := 2) (by norm_num) pass_ok
     (r := fun _ => 16) (rs := [fun _ => 12, fun _ => 12, fun _ => 12])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem hundredth : Between 200 (1 / 100) 128 780 33 :=
-  hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200' hc h hε
+  Reaches.between ⟨_, _, hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200' hc h hε
 
 /-- Four routes. -/
-theorem thousandth_reached : Reaches 50 200 (1 / 1000) (275, 51, 51, 44) :=
+def thousandth_plan : Script (Slot 4) :=
+  script 4 (fun _ => 50) table (fun _ => 13)
+    [fun _ => 15, fun u => if u < 3 then 15 else 14, fun _ => 15, fun _ => 11]
+
+theorem thousandth_reached : thousandth_plan.Reaches 50 200 (1 / 1000) (275, 51, 51, 44) :=
   reached (fits.plan goes Script.tally_lens (fun _ hK => rates.mixes fits hK) (c := 2) (by norm_num) pass_ok
     (r := fun _ => 13) (rs := [fun _ => 15, fun u => if u < 3 then 15 else 14, fun _ => 15, fun _ => 11])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem thousandth : Between 200 (1 / 1000) 134 1029 44 :=
-  thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200 hc h hε
+  Reaches.between ⟨_, _, thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200 hc h hε
 
 end Shufflemath.HumanTime.FourPiles

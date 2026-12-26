@@ -1,0 +1,68 @@
+"""`--proved`: the scripts that Lean wrote out, translated and priced by the planner."""
+import sys
+import unittest
+from fractions import Fraction as F
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from experiments.human_shuffle.actions import interpret
+from experiments.human_shuffle.planner import plan
+from experiments.human_shuffle.profile import load_profile
+from experiments.human_shuffle.proved import catalogue, on_row, proved_lower
+
+REFERENCE = load_profile(str(ROOT / "examples/profiles/reference_constant_time.json"))
+SIZED = load_profile(str(ROOT / "examples/profiles/size_dependent_example.json"))
+
+# (cards, 1/eps): lower bound, plan without carries, carries, as in the Lean theorems `Between ...`
+LEAN = {(52, 100): (30, 84, 2), (52, 1000): (30, 103, 3), (99, 100): (55, 248, 3), (99, 1000): (55, 334, 4),
+        (100, 100): (51, 248, 3), (100, 1000): (55, 334, 4), (200, 100): (128, 780, 33), (200, 1000): (134, 1029, 44),
+        (500, 100): (405, 2850, 267), (500, 1000): (421, 3738, 356),
+        (1000, 100): (933, 18414, 2653), (1000, 1000): (961, 20160, 2653)}
+LEAN_SIZED = {100: ("624.9", "6614.34"), 1000: ("649.5", "8451.08")}
+
+
+def slots_replay(script, n):
+    """The same script on slots, as `doCut` and `doStack` do it; riffles leave the order alone."""
+    piles = {0: list(range(n))}
+    for word in script.split():
+        if word[0] != "r":
+            i, j, *k = map(int, word[1:].split(","))
+            if k:
+                piles[i], piles[j] = piles[i][:k[0]], piles[i][k[0]:]
+            else:
+                piles[i] += piles.pop(j)
+    return tuple(tuple(piles[i]) for i in sorted(piles))
+
+
+class TestProved(unittest.TestCase):
+    def test_times_are_those_of_the_theorems(self):
+        for (n, inv), (low, seconds, carries) in LEAN.items():
+            r = plan(REFERENCE, n, F(1, inv), proved=True)
+            self.assertEqual((r.lower_bound_seconds, r.incumbent_seconds), (low, seconds + carries), (n, inv))
+            self.assertEqual(r.backing, {"plan": "Lean", "lower_bound": "Lean"})
+        for inv, (low, seconds) in LEAN_SIZED.items():
+            r = plan(SIZED, 503, F(1, inv), proved=True)
+            self.assertEqual((r.lower_bound_seconds, r.incumbent_seconds), (F(low), F(seconds)))
+
+    def test_translation_moves_the_same_cards(self):
+        for e in catalogue():
+            profile = REFERENCE if e.cap == 50 else SIZED
+            self.assertEqual(interpret(profile, on_row(e.script, e.cards), e.cards).final_layout,
+                             slots_replay(e.script, e.cards))
+
+    def test_thresholds(self):
+        self.assertEqual(plan(REFERENCE, 52, F(1, 200), proved=True).incumbent_seconds, 106)
+        self.assertEqual(plan(REFERENCE, 52, F(1, 2000), proved=True).status, "NO_PLAN_WITHIN_BUDGET")
+        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2000))[0], 30)
+        self.assertIsNone(proved_lower(REFERENCE, 52, F(1, 50))[0])
+        self.assertIsNone(proved_lower(SIZED, 52, F(1, 100))[0])    # riffles of 47 only, prices without a theorem
+        self.assertIsNone(plan(REFERENCE, 60, F(1, 100), proved=True).incumbent_seconds)
+
+    def test_ideal_riffles_only(self):
+        with self.assertRaises(ValueError):
+            plan(REFERENCE, 52, F(1, 100), proved=True, fault=F(1, 20))
+
+
+if __name__ == "__main__":
+    unittest.main()

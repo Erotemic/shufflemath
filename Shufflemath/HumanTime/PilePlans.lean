@@ -393,7 +393,7 @@ theorem Fits.plan {A : Type*} [AddCommMonoid A] {N cap : ℕ} {pl source : ℕ �
 /-- The same by counts, for any constant prices. -/
 theorem reached {N : ℕ} {r : Fin p → ℕ} {rs : List (Fin p → ℕ)} {ε : ℚ} {cap : ℕ}
     {s k : ℕ × ℕ × ℕ × ℕ} (h : (script p n T r rs).Plays cap N 0 0 ∧ (script p n T r rs).tv N 0 0 ≤ ε ∧
-      (script p n T r rs).total Action.tally (newView N 0) = s) (e : s = k) : Reaches cap N ε k :=
-  ⟨_, _, h.1, h.2.1, h.2.2.trans e⟩
+      (script p n T r rs).total Action.tally (newView N 0) = s) (e : s = k) : (script p n T r rs).Reaches cap N ε k :=
+  ⟨h.1, h.2.1, h.2.2.trans e⟩
 
 end Shufflemath.HumanTime.PilePlans

@@ -243,21 +243,29 @@ lemma pass_ok : ∀ x ∈ [(50, 15), (50, 16), (50, 17), (50, 19), (50, 20), (50
   decide +kernel
 
 /-- Seven routes. -/
-theorem hundredth_reached : Reaches 50 1000 (1 / 100) (2566, 2679, 2679, 2653) :=
+def hundredth_plan : Script (Slot 20) :=
+  script 20 (fun _ => 50) table (fun _ => 17)
+    [fun u => if u < 6 then 16 else 15, fun _ => 16, fun _ => 16, fun _ => 16, fun _ => 16, fun _ => 16, fun _ => 16]
+
+theorem hundredth_reached : hundredth_plan.Reaches 50 1000 (1 / 100) (2566, 2679, 2679, 2653) :=
   reached (fits.plan goes Script.tally_lens (fun _ hK => rates.mixes fits hK) (c := 9 / 2) (by norm_num) pass_ok
     (r := fun _ => 17) (rs := [fun u => if u < 6 then 16 else 15, fun _ => 16, fun _ => 16, fun _ => 16, fun _ => 16, fun _ => 16, fun _ => 16])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem hundredth : Between 1000 (1 / 100) 933 18414 2653 :=
-  hundredth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000' hc h hε
+  Reaches.between ⟨_, _, hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000' hc h hε
 
 /-- Seven routes. -/
-theorem thousandth_reached : Reaches 50 1000 (1 / 1000) (3148, 2679, 2679, 2653) :=
+def thousandth_plan : Script (Slot 20) :=
+  script 20 (fun _ => 50) table (fun _ => 21)
+    [fun _ => 19, fun _ => 19, fun _ => 19, fun u => if u < 8 then 20 else 19, fun _ => 20, fun _ => 20, fun _ => 20]
+
+theorem thousandth_reached : thousandth_plan.Reaches 50 1000 (1 / 1000) (3148, 2679, 2679, 2653) :=
   reached (fits.plan goes Script.tally_lens (fun _ hK => rates.mixes fits hK) (c := 9 / 2) (by norm_num) pass_ok
     (r := fun _ => 21) (rs := [fun _ => 19, fun _ => 19, fun _ => 19, fun u => if u < 8 then 20 else 19, fun _ => 20, fun _ => 20, fun _ => 20])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
 theorem thousandth : Between 1000 (1 / 1000) 961 20160 2653 :=
-  thousandth_reached.between (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000 hc h hε
+  Reaches.between ⟨_, _, thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000 hc h hε
 
 end Shufflemath.HumanTime.Thousand

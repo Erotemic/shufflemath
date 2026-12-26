@@ -34,6 +34,7 @@ from .oracle import (
     exclusion_certificate, exact_min_time, exact_single_pile_min_passes,
 )
 from .profile import HumanProfile, ProfileError
+from .proved import proved_lower, proved_plan
 from .resting import plan_resting
 from .two_sided import plan_two_sided
 
@@ -99,6 +100,8 @@ class PlannerResult:
             bound = "search of every legal script, computed"
         elif self.lower_bound_seconds is None:
             bound = "no bound"
+        elif source.startswith("Lean:"):
+            bound = "Lean"
         elif source.startswith("surviving pairs"):
             bound = "Lean theorem for every deck; this number from exact Python, which can be a cut or a pass above the one in Lean"
         else:
@@ -230,6 +233,18 @@ def plan_imperfect(profile: HumanProfile, n: int, eps: Fraction, *, fault: Fract
         tv_upper=tv, actions=acts, lower_bound_seconds=low, lower_bound_source=source, notes=notes)
 
 
+def plan_proved(profile: HumanProfile, n: int, eps: Fraction) -> PlannerResult:
+    """As :func:`plan`, but only with plans and lower bounds proved in Lean."""
+    low, source = proved_lower(profile, n, eps)
+    seconds, tv, acts, notes = proved_plan(profile, n, eps) or (None, None, (), (
+        f"Lean has no plan for {n} cards within {eps} at riffles of at most {profile.max_riffle_cards} cards",))
+    return PlannerResult(
+        status="NO_PLAN_WITHIN_BUDGET" if seconds is None else "BOUNDED", model="ideal", n=n, eps=eps,
+        profile_name=profile.name, provenance=profile.provenance,
+        incumbent_seconds=seconds, incumbent_seconds_float=None if seconds is None else float(seconds),
+        tv_upper=tv, actions=acts, lower_bound_seconds=low, lower_bound_source=source, notes=notes)
+
+
 def plan(profile: HumanProfile, n: int, eps: Fraction, *,
          model: str = "ideal",
          exact_max_n: int = DEFAULT_EXACT_MAX_N,
@@ -237,8 +252,11 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
          p_max: Optional[int] = None,
          all_pairs: bool = False,
          fault: Fraction = Fraction(0),
-         stay: Optional[Fraction] = None) -> PlannerResult:
+         stay: Optional[Fraction] = None,
+         proved: bool = False) -> PlannerResult:
     """Produce the best available answer for (profile, n, eps, model).
+
+    ``proved`` allows only what Lean has proved: :func:`plan_proved`.
 
     ``fault`` and ``stay`` (ideal model only) describe imperfect riffles: :func:`plan_imperfect`.
 
@@ -252,6 +270,11 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
     if model not in ("ideal", "randomized_counts"):
         raise ValueError(f"unknown model {model!r}")
     notes: List[str] = []
+
+    if proved:
+        if model != "ideal" or fault or stay is not None:
+            raise ValueError("proved plans are for ideal riffles")
+        return plan_proved(profile, n, eps)
 
     # --- trivial deck -------------------------------------------------------
     if n == 1:
@@ -409,6 +432,10 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
     if few is not None:
         candidates.append(few)
 
+    lean = proved_plan(profile, n, eps) if model == "ideal" else None
+    if lean is not None:
+        candidates.append(lean)
+
     if not candidates:
         return PlannerResult(
             status="NO_PLAN_WITHIN_BUDGET", model=model, n=n, eps=eps,
@@ -428,6 +455,8 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
         status = "OPTIMAL"
         extra = ("lower bound matches the incumbent; optimal within the "
                  "declared grammar",)
+    if lean is not None and lean[0] > cost:
+        extra += (f"the fastest plan that Lean has proved takes {float(lean[0]):g} s (--proved)",)
     return PlannerResult(
         status=status, model=model, n=n, eps=eps,
         profile_name=profile.name, provenance=profile.provenance,

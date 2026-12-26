@@ -60,6 +60,9 @@ def main(argv=None) -> int:
     ap.add_argument("--riffle-stay", type=Fraction, default=None,
                     help="clumpy riffles: probability that the next card comes from the same "
                          "packet as the last one (1/2 is a perfect riffle); plans for at most 7 cards")
+    ap.add_argument("--proved", action="store_true",
+                    help="print only a plan and a lower bound that are proved in Lean "
+                         "(52, 99, 100, 200, 500, 503 and 1000 cards)")
     args = ap.parse_args(argv)
 
     eps = Fraction(args.epsilon)
@@ -69,7 +72,7 @@ def main(argv=None) -> int:
     result = plan(profile, args.n, eps, model=args.model,
                   r_max=args.r_max, p_max=args.p_max,
                   exact_max_n=args.exact_max_n, all_pairs=args.all_pairs,
-                  fault=args.riffle_fault, stay=args.riffle_stay)
+                  fault=args.riffle_fault, stay=args.riffle_stay, proved=args.proved)
 
     execution = None
     if result.incumbent_seconds is not None:

@@ -186,6 +186,10 @@ elif [[ "${1:-}" != "" ]]; then
   exit 2
 fi
 
+# The planner's proved plans must be the ones in Lean.
+lake env lean --run dev/human_shuffle_planner/export_catalogue.lean | diff -q - experiments/human_shuffle/catalogue.tsv || {
+  echo "verify_next_phase: catalogue.tsv is not what Lean writes; see export_catalogue.lean" >&2; exit 1; }
+
 # Run the test files in parallel: one process per file (guide 3 §1.4: the
 # 53 files take 818 s summed sequentially; parallel, wall time is the
 # slowest single file).  Fail if any file fails.  Keep every test.
