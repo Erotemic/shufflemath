@@ -1,7 +1,7 @@
 """Two full piles that exchange half their cards on every route: plans certified by degree.
 
 The numbers do not depend on prices.  ``dev/human_shuffle_planner/two_full_piles.py`` computes them; the proof is in
-docs/planning/proof-strategies/2026-12-26-two-full-piles.md.  Status: paper proof + Python in floating point, Lean pending.
+docs/planning/proof-strategies/2026-12-26-two-full-piles.md.  Status: paper proof + Python with proved rounding, Lean pending.
 """
 from __future__ import annotations
 
@@ -40,6 +40,6 @@ def plan_full_piles(profile, n: int, eps: F, *, below=None):
             below = cost
             best = cost, tv, tuple(acts), (
                 f"full piles certificate, by degree: piles={sizes}, routes={'F' * (len(passes) - 1)}, "
-                f"passes/phase={[r + q for r, q in passes]}; TV<={float(tv):.4e} <= eps; paper proof + Python in floating "
-                "point (experiments/human_shuffle/full_piles.py), Lean pending — NOT machine-checked",)
+                f"passes/phase={[r + q for r, q in passes]}; TV<={float(tv):.4e} <= eps; paper proof + Python with "
+                "proved rounding (experiments/human_shuffle/full_piles.py), Lean pending — NOT machine-checked",)
     return best

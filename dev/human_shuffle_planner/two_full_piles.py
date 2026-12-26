@@ -5,8 +5,8 @@
     python3 two_full_piles.py 100 7,11/10,7 7,10,10,7   # passes per pile (first/second), by phase
     python3 two_full_piles.py --check                # against the full law of decks of 6 to 8 cards
 
-Proof: docs/planning/proof-strategies/2026-12-26-two-full-piles.md.  Doubles, quad precision for the traces
-on a few cards, fractions for the trace on the whole deck.
+Proof: docs/planning/proof-strategies/2026-12-26-two-full-piles.md.  Every number is an upper bound: fractions,
+or floating point with a proved bound for its error (section "Rounding" of the note).
 Needs numpy, gmpy2 and g++.
 """
 import subprocess
@@ -15,7 +15,7 @@ import tempfile
 from decimal import Decimal, getcontext
 from functools import lru_cache
 from itertools import permutations
-from math import comb, exp, factorial, inf, prod, sqrt
+from math import comb, exp, factorial, inf, isqrt, prod
 from pathlib import Path
 
 import numpy as np
@@ -23,9 +23,9 @@ from gmpy2 import mpq
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "dev/human_shuffle_planner")]
-from degree_norms import dims, norm  # noqa: E402
+from degree_norms import chi, dims  # noqa: E402
 from experiments.human_shuffle.plancherel import log_min_dims  # noqa: E402
-from few_card_distance import centred, pairs, powers, shares  # noqa: E402
+from few_card_distance import pairs, powers  # noqa: E402
 
 getcontext().prec = 45
 CARDS = 8               # degrees up to here one by one, the rest together
@@ -77,24 +77,84 @@ def frozen(s, k, top):
     return out
 
 
+UNIT = 2.0 ** -53
+PASS = 6000 * UNIT      # relative error of an entry of one pass: at most 17^3 terms, each a few products of comb / 2^n
+
+
 @lru_cache(None)
 def kernels(s):
     return powers(s, 13)
 
 
+def kernel_error(s, r):
+    """Relative error of every entry of r passes: products of nonnegative matrices, any order of summation."""
+    return 1.01 * r * (PASS + s * s * UNIT)
+
+
+def up(x):
+    """A number with 80 binary digits, at least x > 0."""
+    x = mpq(x)
+    shift = 80 - int(x.numerator).bit_length() + int(x.denominator).bit_length()
+    scale = mpq(2) ** shift
+    return mpq(int(x * scale) + 1) / scale
+
+
+def root(x):
+    """At least the square root of x > 0."""
+    x = up(x)
+    scale = 2 ** (100 + abs(int(x.denominator).bit_length() - int(x.numerator).bit_length()))
+    return up(mpq(isqrt(int(x * scale * scale)) + 1, scale))
+
+
+def squares_of(one, two, error):
+    """Upper bounds for the squared HS norms of the parts of a kernel: one card; an unordered pair, less one card;
+    what depends on the order, less one card.  `error` bounds the relative error of the entries.
+
+    Centring and averaging over the orders are projections, so the error of a norm is at most error * |kernel|, plus a few
+    units per entry; a sum of N squares has a relative error of at most N units."""
+    n, size = len(one), len(two)
+    i, j = np.array([(i, j) for i in range(n) for j in range(n) if i != j]).T
+    rev = pairs(n)[j, i]
+    even = (two + two[rev] + two[:, rev] + two[rev][:, rev]) / 4 - 1 / size
+
+    def between(m, whole):              # bounds for the square of the true norm of the computed m
+        value = float(np.linalg.norm(m))
+        slack = (error + 20 * UNIT) * (2 + float(np.linalg.norm(whole))) + 2 * m.size * UNIT * value
+        return mpq(max(value - slack, 0)) ** 2, mpq(value + slack) ** 2
+    (low1, high1), (low2, high2), (_, high) = between(one - 1 / n, one), between(even, two), between(two - 1 / size, two)
+    return high1, max(high2 - low1, 0), max(high - low2 - low1, 0)
+
+
+def operator_norm(one, error):
+    """Upper bound for the norm of the centred kernel of one card: t^2 - A^T A is positive definite, in fractions."""
+    n = len(one)
+    a = np.array([[mpq(x) - mpq(1, n) for x in row] for row in one.tolist()], dtype=object)
+    t = mpq(float(np.linalg.norm(one - 1 / n, 2)) * (1 + 1e-9) + 1e-15)
+    m = t * t * np.array([[mpq(i == j) for j in range(n)] for i in range(n)], dtype=object) - a.T @ a
+    for k in range(n):
+        assert m[k, k] > 0
+        m[k + 1:, k + 1:] -= np.outer(m[k + 1:, k], m[k, k + 1:]) / m[k, k]
+    return up(t + mpq(error * (2 + float(np.linalg.norm(one)))))
+
+
 @lru_cache(None)
+def both_norms(s, r):
+    """Bounds on degree 0 to s-1 for r passes less the uniform part: the norm, and the squared HS norm on an irreducible."""
+    one, two = kernels(s)[r]
+    error = kernel_error(s, r)
+    h1, free, order = squares_of(one, two, error)
+    # the squared norms count both irreducibles of degree 2 once in the kernel, so they are their squared HS norms
+    square = [mpq(1), up(h1), up(max(free if s > 3 else 0, order))]
+    square += [up(chi(s, r, (k + 1) // 2) / dims(s)[k]) for k in range(3, s)]
+    return (mpq(1), min(operator_norm(one, error), root(square[1])), *map(root, square[2:])), tuple(square)
+
+
 def norms(s, r):
-    """Bounds for the norm of r passes on degree 0 to s-1, less the uniform part."""
-    one, two = map(centred, kernels(s)[r])
-    _, free, order = shares(one, two)
-    second = max(sqrt(max(free, 0) / (s * (s - 3) / 2)) if s > 3 else 0, sqrt(order / ((s - 1) * (s - 2) / 2)))
-    return (1, float(np.linalg.norm(one, 2)), second, *(norm(s, r, k) for k in range(3, s)))
+    return both_norms(s, r)[0]
 
 
 def squares(s, r):
-    """The same for the square of the Hilbert-Schmidt norm on an irreducible."""
-    one = centred(kernels(s)[r][0])
-    return (1, float((one ** 2).sum()), *(x * x for x in norms(s, r)[2:]))
+    return both_norms(s, r)[1]
 
 
 def least(t):
@@ -104,10 +164,12 @@ def least(t):
 
 @lru_cache(None)
 def weights(s, bound, top):
-    """Weights w of the frozen averages whose sum is at least bound[k] on every degree k up to top."""
-    nu, w = [mpq(x) for x in bound], [mpq(0)] * (top + 1)
+    """Weights w of the frozen averages whose sum is at least bound[k] on every degree k up to top, as decimals."""
+    nu, w = [mpq(x) * (1 + mpq(1, 10 ** 15)) for x in bound], [mpq(0)] * (top + 1)
     for k in range(min(top, s - 1), -1, -1):
         w[k] = max((nu[k] - sum(w[j] * v[j] for j in range(k + 1, top + 1))) / v[k] for v in frozen(s, k, top))
+        w[k] = mpq(text(w[k]))
+        assert all(sum(x * y for x, y in zip(w, v)) >= bound[k] for v in frozen(s, k, top))
     return w
 
 
@@ -123,15 +185,17 @@ def all_weights(s, bound):
 
 # --- one route --------------------------------------------------------------------------------
 def text(x):
+    """45 digits."""
     return str(Decimal(int(x.numerator)) / Decimal(int(x.denominator)))
 
 
 def few_card_traces(sizes, cells, first, second, slices, top):
-    """Clean traces of M_0 D T M_1 T on 0..top cards, from the weights of M_0 and M_1 (by pile) and of D (by cell, or none)."""
+    """Upper bounds for the clean traces of M_0 D T M_1 T on 0..top cards, from the weights of M_0 and M_1 (by pile) and of D (by cell, or none)."""
     args = [program(), *map(str, (top, top, *sizes, *cells[0], *cells[1]))]
     for w in (*first, *second, *slices):
         args += map(text, w)
-    return [float(x) for x in subprocess.run(args, capture_output=True, text=True, check=True).stdout.split()]
+    out = [mpq(x) for x in subprocess.run(args, capture_output=True, text=True, check=True).stdout.split()]
+    return [value + error for value, error in zip(out[::2], out[1::2])]
 
 
 @lru_cache(None)
@@ -173,13 +237,13 @@ def whole_trace(sizes, cells, first, second, divide=True):
     u, v = (on_cells(s, c, w) for s, c, w in zip(sizes, zip(*cells), second))
     g = [[gram(t, divide) for t in row] for row in cells]
     left, right = g[0][0].T @ x @ g[0][1], g[1][0].T @ y @ g[1][1]
-    return float(((u.T @ left @ v) * right).sum() * factorial(sum(sizes)))
+    return ((u.T @ left @ v) * right).sum() * factorial(sum(sizes))
 
 
 @lru_cache(None)
 def least_dimension(n, degree):
     """log of the least dimension of a shape whose rows and columns all have at most n - degree boxes."""
-    return min((log_min_dims(n, a)[n - a] for a in range(n - degree, 1, -1) if a * a >= n), default=inf)
+    return min((log_min_dims(n, a)[n - a] for a in range(n - degree, 1, -1) if a * a >= n), default=inf) - 1e-6
 
 
 def rest(sizes, cells, plan, top):
@@ -192,12 +256,12 @@ def rest(sizes, cells, plan, top):
         return whole_trace(sizes, cells, [all_weights(s, squares(s, r)) for s, r in zip(sizes, end)],
                            [all_weights(s, x) for s, x in zip(sizes, inner)])
     tall = max((x * y for i, x in enumerate(before[0]) for j, y in enumerate(before[1]) if i + j >= n - top - 2))
-    return trace(plan[0], second) * (trace(plan[-1], before) * exp(-least_dimension(n, top + 1)) + tall)
+    return trace(plan[0], second) * (trace(plan[-1], before) * mpq(exp(-least_dimension(n, top + 1))) + tall)
 
 
 # --- a plan ----------------------------------------------------------------------------------
 def few(sizes, cells, plan):
-    """Shares of degree 1 and 2, from the kernels of one and two cards."""
+    """Share of degrees 1 and 2, from the kernels of one and two cards."""
     (s1, s2), n = sizes, sum(sizes)
     top, keep, ix = cells[0][0], cells[1][1], pairs(n)
     source = np.r_[0:top, s1 + keep:n, s1:s1 + keep, top:s1]
@@ -218,15 +282,17 @@ def few(sizes, cells, plan):
 
     i, j = np.array([(i, j) for i in range(n) for j in range(n) if i != j]).T
     move = ix[source[i], source[j]]
-    x1, x2 = map(centred, phase(plan[0]))
+    x1, x2 = phase(plan[0])
     for passes in plan[1:]:
         one, two = phase(passes)
         x1, x2 = x1[:, source] @ one, x2[:, move] @ two
-    return sum(shares(x1, x2))
+    error = 1.01 * sum(2 * max(kernel_error(s, r) for s, r in zip(sizes, p)) + n * n * UNIT for p in plan)
+    one, free, order = squares_of(x1, x2, error)
+    return (n - 1) * one + mpq(n * (n - 3), 2) * free + mpq((n - 1) * (n - 2), 2) * order
 
 
 def certify(sizes, cells, plan, top=CARDS):
-    """Shares of degrees 1 and 2 together (exact), 3..top one by one, and the rest.  TV <= half the root of the sum."""
+    """Upper bounds for the shares of degrees 1 and 2 together (sharp), 3..top one by one, and the rest.  TV <= half the root of the sum."""
     last = len(plan) - 1
     routes = [clean(sizes, cells, plan[0], plan[1], True, top)]
     routes += [clean(sizes, cells, plan[i], plan[i + 1], False, top) for i in range(1, last - 1)]
@@ -303,13 +369,13 @@ def check_traces():
     raw = [matrix(list(permutations(range(n), j)), number[:2], number[2:4], number[4:]) for j in range(top + 1)]
     got = few_card_traces(sizes, cells, first, second, slices, top)
     # the trace on j cards holds the clean trace of i cards C(j, i) times
-    assert np.allclose([sum(comb(j, i) * got[i] for i in range(j + 1)) for j in range(top + 1)], raw), (got, raw)
+    assert np.allclose([float(sum(comb(j, i) * got[i] for i in range(j + 1))) for j in range(top + 1)], raw), (got, raw)
     # D is 1/dimension on S_2 and S_1, so 1
     ones = [[0.0] * t + [1.0] for t in (2, 1, 1, 2)]
     a, b = ([[mpq(int(x), 16) for x in rng.integers(1, 17, 3)] + [mpq(0)] for _ in range(2)] for _ in range(2))
     f = lambda w: [[float(x) for x in y] for y in w]  # noqa: E731
     full = matrix(list(permutations(range(n))), f(a), f(b), ones)
-    assert np.isclose(full, whole_trace(sizes, cells, a, b)) and np.isclose(full, whole_trace(sizes, cells, a, b, False))
+    assert all(np.isclose(full, float(whole_trace(sizes, cells, a, b, d))) for d in (True, False))
     print("traces on 0..3 cards and on all orders agree with explicit matrices")
 
 
@@ -323,8 +389,8 @@ def check():
         for plan in plans:
             low, middle, high = certify(sizes, cells, plan, top)
             true = true_square(sizes, cells, plan)
-            assert low <= true * (1 + 1e-9) and true <= low + sum(middle) + high
-            print(sizes, plan, "exact low part %.3e <= true %.3e <= bound %.3e" % (low, true, low + sum(middle) + high))
+            assert low <= true * (1 + 1e-6) and true <= low + sum(middle) + high
+            print(sizes, plan, "degrees 1, 2 %.3e <= true %.3e <= bound %.3e" % (low, true, low + sum(middle) + high))
 
 
 def main(argv):
@@ -339,7 +405,7 @@ def main(argv):
         low, middle, high = certify(*{99: NINETY_NINE, 100: HUNDRED}[n], plan)
         print(n, plan, "passes", sum(map(sum, plan)), "| degrees 1, 2: %.1e | 3, 4, ...:" % low,
               *("%.1e" % x for x in middle), "| above %d: %.1e | TV <= %.4e" % (
-                  CARDS, high, sqrt(low + sum(middle) + high) / 2), flush=True)
+                  CARDS, high, float(root(low + sum(middle) + high) / 2) * (1 + 1e-12)), flush=True)
 
 
 if __name__ == "__main__":

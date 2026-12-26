@@ -1,6 +1,6 @@
 # Two full piles: a certificate by degree
 
-Status: **paper proof + Python** (doubles; quad precision for the traces on a few cards, fractions for the trace on the whole deck); not in Lean, not reviewed by a person.
+Status: **paper proof + Python in which every number is an upper bound** (fractions, or floating point with a proved error bound, see Rounding); not in Lean, not reviewed by a person.
 Code: `dev/human_shuffle_planner/two_full_piles.py` (3 minutes), plans in `experiments/human_shuffle/full_piles.py`.
 
 | Deck | passes of pile 1 / pile 2 by phase | passes | TV at most | time |
@@ -57,6 +57,17 @@ TV <= 1/2 |P - 1|_2, and |P - 1|^2 = sum over the irreducibles V_lambda of S_N o
    shapes with rows and columns of at most N - 9 boxes: by conjugation let the first row be the longest line and use `log_min_dims`. For shapes with a longer column use |X_1 X_2|_HS <= |X_1|_HS |X_2|;
    they restrict to H with k_1 + k_2 >= N - 10, where e = max nu(k_1) nu(k_2) bounds |X_2|^2 and is negligible.
 
+## Rounding
+
+- *Kernels of one and two cards*: products of nonnegative matrices in doubles. Each entry has a relative error of at most (number of terms) x 2^-53 for any order of summation, so r passes of s cards
+  are off by at most r (6000 + s^2) units and the plan by about 1e-11, relative. Centring and averaging over the two orders are projections, so a norm is off by at most this times the norm
+  of the kernel, about 1. This assumes that the BLAS multiplies by the definition (OpenBLAS does; no Strassen).
+- *nu(1)*: t^2 - A^T A is shown positive definite in fractions. Roots and all other bounds are fractions rounded up.
+- *Weights*: rounded to 45 digits, then checked in fractions against every shape.
+- *Traces on 0 to 8 cards*: quad precision where every operation carries an error bound (`E` in the C++ file); integers are checked to stay below 2^113. The errors are below 2e-23, the values above 5e-12.
+- *Trace on the whole deck*: fractions.
+- *Least dimension*: logarithms in doubles, lowered by 1e-6; about a thousand operations on numbers below 400, so the error is below 1e-9.
+
 ## Checks
 
 - `two_full_piles.py --check`: the traces on 0 to 3 cards and on all orders of 3 + 3 cards against explicit matrices, with random weights in every M and D.
@@ -65,7 +76,7 @@ TV <= 1/2 |P - 1|_2, and |P - 1|^2 = sum over the irreducibles V_lambda of S_N o
 - With ideal end phases and D = 1, T = 6.3137, the known value.
 - The lemma behind nu: `tests/test_degree_norms.py`, exact.
 
-Not done: error analysis of the floating point (the TV is rounded up in the third digit), exact arithmetic throughout, riffles that fail.
+Not done: riffles that fail.
 
 ## What is left on the table
 

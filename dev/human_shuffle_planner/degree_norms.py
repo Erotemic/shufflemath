@@ -27,7 +27,7 @@ def chi(s,r,m):
     a=2**r; t=0
     for e,p in zip(eul(s),coef(s)):
         x=sum(p[j]*a**(s-j) for j in range(m,s+1)); t+=e*x*x
-    return float(F(t,a**(2*s)*factorial(s)))
+    return F(t,a**(2*s)*factorial(s))
 @lru_cache(None)
 def dims(s): # least dimension of each degree, all partitions of s
     best={}
