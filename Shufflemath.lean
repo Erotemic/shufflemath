@@ -88,6 +88,7 @@ public import Shufflemath.HumanTime.AnyRiffle
 public import Shufflemath.HumanTime.AnySize
 public import Shufflemath.HumanTime.BigSpaces
 public import Shufflemath.HumanTime.BlockSum
+public import Shufflemath.HumanTime.BigPile
 public import Shufflemath.HumanTime.BlockTable
 public import Shufflemath.HumanTime.Blocks
 public import Shufflemath.HumanTime.ByDegree
@@ -101,6 +102,7 @@ public import Shufflemath.HumanTime.Damping
 public import Shufflemath.HumanTime.Descents
 public import Shufflemath.HumanTime.Entropy
 public import Shufflemath.HumanTime.EvenRate
+public import Shufflemath.HumanTime.Draws
 public import Shufflemath.HumanTime.EveryDeck
 public import Shufflemath.HumanTime.EveryDeckFactor
 public import Shufflemath.HumanTime.EveryRiffle

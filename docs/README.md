@@ -6,6 +6,7 @@
 |---|---|
 | [GOAL.md](GOAL.md) | what the project is after and when it is done |
 | [how-to-shuffle.md](how-to-shuffle.md) | the advice for players, on one page |
+| [big-piles.md](big-piles.md) | the same for piles of up to 1000 cards |
 | [results.md](results.md) | the theorems, what was known, what goes further |
 | [planning/human-time-planner-ledger.md](planning/human-time-planner-ledger.md) | all numbers, the milestones, the open tasks |
 | [literature.md](literature.md), [related_work/](related_work/) | the sources |

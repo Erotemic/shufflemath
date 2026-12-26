@@ -65,6 +65,16 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | Without riffles there is no randomness | `Script.Plays.no_riffles` (`HumanTime/Habits.lean`) |
 | With hands for half the deck, one swap leaves more than 1/3 however often the halves are riffled | `one_swap` (`HumanTime/Habits.lean`) |
 
+[big-piles.md](big-piles.md) is the page for big piles.
+
+| Result | Lean |
+|---|---|
+| After a shuffle within `ε`, whatever is asked about the draws of all games until the pile runs out is within `ε` of fair | `Script.Plays.fair_games` (`HumanTime/Draws.lean`) |
+| Fillers that are skipped do no harm, so a plan for 500 cards serves every smaller pile | `Script.Plays.fair_filled`, `share_filled` (`HumanTime/Draws.lean`) |
+| Any pile of up to 1000 cards, hands of 50: a plan with every draw within 1/3, and one within 1/10 | `big_pile_third`, `big_pile_tenth` (`HumanTime/BigPile.lean`) |
+
+These follow easily from the distance of the whole order; the point is what they say about playing.
+
 ### The decks people ask about
 
 `catalogue_good` (`HumanTime/Catalogue.lean`) proves the plans the planner prints for 52, 99, 100, 200, 500, 503 and 1000 cards; the minimums are in `HumanTime/Headline.lean`. The times

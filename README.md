@@ -7,7 +7,7 @@ You have a deck, hands that can riffle only so many cards at once, and a speed f
 way could save at most. The proofs are checked by [Lean 4](https://lean-lang.org).
 
 **Just want to shuffle?** [**How to shuffle a deck of 51 to 100 cards**](docs/how-to-shuffle.md), on one page. In short: riffle the whole deck 11 times. If you can only do half
-at a time, there is a routine with two swaps.
+at a time, there is a routine with two swaps. For [**big piles**](docs/big-piles.md): shuffle once, play until it runs out.
 
 ## What is proved
 

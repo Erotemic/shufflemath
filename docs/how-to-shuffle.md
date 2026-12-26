@@ -30,6 +30,9 @@ Count the cards when you split and swap; the proof is for these numbers:
 | 60 | 30 and 30 | 15 / 15 |
 | any other | the odd card goes to A | B gives half of A's number, rounded down; A keeps the rest of its number on top |
 
+**There is probably a shorter one.** For 100 cards a proof on paper, checked by a program but not by Lean and not reviewed by anyone, says that 7, 11 and 7 riffles, with
+the same two swaps, are already within 1/100. Until Lean confirms it, the numbers above are the ones to trust.
+
 This is about five times the work of the first way, so it pays to learn to handle the whole deck, or to shuffle with a second person who helps hold it.
 
 ## What "within 1/10" means
