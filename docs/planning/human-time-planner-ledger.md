@@ -191,7 +191,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | D5. **Done 2026-12-26**: three and more hands (`EvenRate.lean`, `ManyHandsFactor.lean`, `HandOfFifty.lean`), factor 34 at N=200 from a general theorem | M2 | |
 | D6. A useful factor for more hands than about the root of the hand | M2 | **done 2026-12-26**: every deck up to 500 cards, 91 at N=500 (`hand_of_fifty`, `full_hands`) |
 | D7. More than 750 cards with a hand of 50 | M2 | **done 2026-12-26**: every deck up to 1000 cards, at most 420, 392 at N=1000 (`hand_of_fifty`) |
-| A7. The targets of M1 with plans in Lean. **N=52 done 2026-12-26** (3.43 at 1/1000, by riffling the two ends of a deck that lies still). Left: the certificate by degree for two full piles (N=99 and 100) | M1, M3 | X <= 4 at N=99 and 100 in the first table |
+| A7. The targets of M1 with plans in Lean. **N=52 done 2026-12-26** (3.43 at 1/1000, by riffling the two ends of a deck that lies still). Left: N=99 and 100. Refining `planTV` cannot do it (log, 2026-12-26): it takes the certificate by degree for two full piles, and at 1/1000 also the fifth cut (B2), since 235 s needs L = 59 | M1, M3 | X <= 4 at N=99 and 100 in the first table |
 | G1. More decks with an answer in Lean. **Every deck that fits in one hand is done 2026-12-26** (`AnswerOnePile.lean`: exact law, any threshold and prices). Left: 51 to 98 cards, where `twoPiles_tv_le` and the resting piles need numbers for each size | M3, M5 | the planner answers for every deck of up to 100 cards |
 | D8. Smaller factors above 800 cards. Statistics of nearly all cards ask for many routes there (R + 2 = 19 phases at N=1000), because `BlockTable` gives them far fewer dimensions than they have (454 against at least 683 in log units, N=1000, 22 piles): it counts equal parts in pairs and loses the last of 3 or 5. A bound for three equal parts would help, and would also carry decks above about 1050 cards | M2 | a factor below 200 at N=1000 from `hands_factor` |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
@@ -251,6 +251,11 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-26, what stands between Lean and 4x at 99 and 100 cards** (A7; no interval moves). With L = 55 the target is U <= 220 s. (1) *Phase by phase*, even with
+  every single error seen through the exchanges next to it, about 70 passes at 1/100 (233 s, 4.2x) and 94 at 1/1000 (314 s, 5.7x); 90 passes (5.5x) with the second-order
+  terms at 0. The first phase gains little: an error before an exchange keeps "first and last card from different halves", three times the junction
+  term behind one. (2) *By degree*, 49 and 68 passes (169 and 235 s) on paper. At 1/1000 that is 4.3x at L = 55, so Lean also needs L = 59, the fifth
+  cut, known only from a search through 90 billion scripts. Evidence: floating point, `dev/human_shuffle_planner/phase_by_phase_floor.py`.
 - **2026-12-26, 52 cards without carrying, in Lean** (M1, A7 first half). The deck lies still: riffle its first 50 cards, then its last 50, then its first 50.
   Between phases one cut and one stack move the border by two cards, so no packet passes another. A riffle read from the other end is a riffle
   (`riffle_turn`), so the plan is one phase repeated with the whole deck turned round in between (`turning_eq`, `TurningPile.lean`), and the certificate by
