@@ -238,14 +238,14 @@ def plan_imperfect(profile: HumanProfile, n: int, eps: Fraction, *, fault: Fract
 
 def plan_proved(profile: HumanProfile, n: int, eps: Fraction) -> PlannerResult:
     """As :func:`plan`, but only with plans and lower bounds proved in Lean."""
-    low, source = proved_lower(profile, n, eps)
-    seconds, tv, acts, notes = proved_plan(profile, n, eps) or (None, None, (), (
-        f"Lean has no plan for {n} cards within {eps} at riffles of at most {profile.max_riffle_cards} cards",))
+    bound, best = proved_lower(profile, n, eps), proved_plan(profile, n, eps)
     return PlannerResult(
-        status="NO_PLAN_WITHIN_BUDGET" if seconds is None else "BOUNDED", model="ideal", n=n, eps=eps,
+        status="NO_PLAN_WITHIN_BUDGET" if best is None else "BOUNDED", model="ideal", n=n, eps=eps,
         profile_name=profile.name, provenance=profile.provenance,
-        incumbent_seconds=seconds, incumbent_seconds_float=None if seconds is None else float(seconds),
-        tv_upper=tv, actions=acts, lower_bound_seconds=low, lower_bound_source=source, notes=notes)
+        incumbent_seconds=best and best.seconds, incumbent_seconds_float=best and float(best.seconds),
+        tv_upper=best and best.eps, actions=best.actions if best else (),
+        lower_bound_seconds=bound.seconds, lower_bound_source=bound.source,
+        notes=(best.note if best else f"Lean has no plan for {n} cards within {eps} at riffles of at most {profile.max_riffle_cards} cards",))
 
 
 def plan(profile: HumanProfile, n: int, eps: Fraction, *,
@@ -442,7 +442,7 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
 
     lean = proved_plan(profile, n, eps) if model == "ideal" else None
     if lean is not None:
-        candidates.append(lean)
+        candidates.append((lean.seconds, lean.eps, lean.actions, (lean.note,)))
 
     if not candidates:
         return PlannerResult(
@@ -463,8 +463,8 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
         status = "OPTIMAL"
         extra = ("lower bound matches the incumbent; optimal within the "
                  "declared grammar",)
-    if lean is not None and lean[0] > cost:
-        extra += (f"the fastest plan that Lean has proved takes {float(lean[0]):g} s (leave out --unproved)",)
+    if lean is not None and lean.seconds > cost:
+        extra += (f"the fastest plan that Lean has proved takes {float(lean.seconds):g} s (leave out --unproved)",)
     return PlannerResult(
         status=status, model=model, n=n, eps=eps,
         profile_name=profile.name, provenance=profile.provenance,

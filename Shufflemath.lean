@@ -212,6 +212,7 @@ public import Shufflemath.HumanTime.EveryDeckFactor
 public import Shufflemath.HumanTime.AnyRiffle
 public import Shufflemath.HumanTime.EveryRiffle
 public import Shufflemath.HumanTime.Answer
+public import Shufflemath.HumanTime.AnswerOnePile
 public import Shufflemath.HumanTime.Catalogue
 public import Shufflemath.HumanTime.ShareBound
 public import Shufflemath.HumanTime.FewCards

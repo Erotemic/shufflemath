@@ -192,7 +192,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | D6. A useful factor for more hands than about the root of the hand | M2 | **done 2026-12-26**: every deck up to 500 cards, 91 at N=500 (`hand_of_fifty`, `full_hands`) |
 | D7. More than 750 cards with a hand of 50 | M2 | **done 2026-12-26**: every deck up to 1000 cards, at most 420, 392 at N=1000 (`hand_of_fifty`) |
 | A7. The targets of M1 with plans in Lean: one riffle less at N=52, 1/1000 (X 3.53 to 3.43), and the certificate by degree for two full piles (N=99 and 100) | M1, M3 | X <= 3.5 and 4 in the first table |
-| G1. More decks with an answer in Lean. General theorems for one pile and two piles exist; the catalogue has seven sizes | M3, M5 | the planner answers for every deck of up to 100 cards |
+| G1. More decks with an answer in Lean. **Every deck that fits in one hand is done 2026-12-26** (`AnswerOnePile.lean`: exact law, any threshold and prices). Left: 51 to 98 cards, where `twoPiles_tv_le` and the resting piles need numbers for each size | M3, M5 | the planner answers for every deck of up to 100 cards |
 | D8. Smaller factors above 800 cards. Statistics of nearly all cards ask for many routes there (R + 2 = 19 phases at N=1000), because `BlockTable` gives them far fewer dimensions than they have (454 against at least 683 in log units, N=1000, 22 piles): it counts equal parts in pairs and loses the last of 3 or 5. A bound for three equal parts would help, and would also carry decks above about 1050 cards | M2 | a factor below 200 at N=1000 from `hands_factor` |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
@@ -254,7 +254,8 @@ One entry per landed change: what changed, evidence, next step.
 - **2026-12-26, Lean checks what is printed** (M3 done, operator's rule). A script names slots, the planner counts piles along a row; `Steps` (`Steps.lean`) is
   the printed language, and `say_expect` proves that the steps have the law of the script they came from. For each answer `lean_check.py` writes the steps, prices, time,
   threshold and lower bound into a Lean file; `Entry.Good.works` and `Entry.Good.fastest` (`Answer.lean`) prove it by evaluation, 7 s to a minute. Python bugs in
-  translation or pricing now make the check fail and nothing is printed. Unproved plans need `--unproved`. M1 has new targets, met only by unproved plans. Next: A7 or G1.
+  translation or pricing now make the check fail and nothing is printed. Unproved plans need `--unproved`. M1 has new targets, met only by unproved plans. Decks that fit in one hand need no catalogue
+  (`one_pile_works`, `at_least_of_gaps`): 13 riffles and at least 18 s for 50 cards at 1/100. Next: A7 or the rest of G1.
 - **2026-12-26, a hand of 50 up to 1000 cards, in Lean** (M2, D7 done). Statistics of nearly all cards are now bounded in ranges, by the trace on J cards, J at least as many as they use, and the dimensions they need among those J (`Topped` in
   `EvenRate.lean`, from `Fair.eigen_top`). Two ranges are enough. `hand_of_fifty` covers 51 to **1000** cards (was 850): at most **420** above 800 cards (287 up to 850, was 352), **392** at N=1000. The dimensions are one table for 1000 cards in
   21 piles, in a file of its own (`HandTable.lean`, about 6 minutes, 15 GB). Evidence: Lean; numbers from `hands_numbers.py`. Headline L, U and X do not move; the plans for the headline decks stay far tighter. Next: D8, C2.

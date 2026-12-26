@@ -59,6 +59,14 @@ class TestProved(unittest.TestCase):
         self.assertIsNone(proved_lower(SIZED, 52, F(1, 100))[0])    # riffles of 47 only, prices without a theorem
         self.assertIsNone(plan(REFERENCE, 60, F(1, 100), proved=True).incumbent_seconds)
 
+    def test_every_deck_in_one_hand(self):
+        for n in range(2, 51):
+            r = plan(REFERENCE, n, F(1, 100), proved=True)
+            self.assertLess(0, r.lower_bound_seconds)
+            self.assertLessEqual(r.lower_bound_seconds, r.incumbent_seconds)
+        # the exhaustive search says 24 and 33
+        self.assertEqual([plan(REFERENCE, 6, F(1, i), proved=True).incumbent_seconds for i in (100, 1000)], [24, 33])
+
     def test_ideal_riffles_only(self):
         with self.assertRaises(ValueError):
             plan(REFERENCE, 52, F(1, 100), proved=True, fault=F(1, 20))

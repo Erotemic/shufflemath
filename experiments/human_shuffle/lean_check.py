@@ -1,7 +1,7 @@
 """Have Lean check an answer of the planner: the very steps, prices and numbers that are printed.
 
 :func:`statement` writes a Lean file with those steps and two theorems, ``plan_works`` and
-``nothing_faster`` (``Shufflemath/HumanTime/Answer.lean``); :func:`check` runs Lean on it.  A bug in
+``nothing_faster`` (``Answer.lean`` and ``AnswerOnePile.lean`` in ``Shufflemath/HumanTime``); :func:`check` runs Lean on it.  A bug in
 the Python that chose, translated or priced the plan makes the file fail.  What is left to trust is
 Lean, the definitions in ``Script.lean`` and ``Steps.lean``, and the wording of the steps.
 """
@@ -14,7 +14,7 @@ from fractions import Fraction as F
 from pathlib import Path
 from typing import Optional, Tuple
 
-from .proved import bound_entry, plan_entry
+from .proved import proved_lower, proved_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = {"riffle": "s", "cut": "s k", "stack": "s t", "move_chunk": "s"}
@@ -38,7 +38,8 @@ def _prices(profile) -> str:
     constant = [profile.costs_constant.get(x) for x in NAMES]
     if None not in constant:
         return "constant " + " ".join(map(_q, constant))
-    out = [f"fun {v} => " + (_q(profile.costs_constant[x]) if x in profile.costs_constant else _formula(profile.costs_formula[x]))
+    # an action without a price is not used in the plan; it gets 0 only because Lean wants four prices
+    out = [f"fun {v} => " + (_formula(profile.costs_formula[x]) if x in profile.costs_formula else _q(profile.costs_constant.get(x, 0)))
            for x, v in NAMES.items()]
     return "⟨" + ", ".join(out) + "⟩"
 
@@ -46,29 +47,20 @@ def _prices(profile) -> str:
 def statement(profile, result) -> str:
     """The Lean file for a :class:`~.planner.PlannerResult` with ``proved=True``."""
     n, cap, eps = result.n, profile.max_riffle_cards, result.eps
-    lines = ["import Shufflemath.HumanTime.Answer", "", "open Shufflemath.HumanTime", "", "set_option maxRecDepth 1000000", "",
+    lines = ["import Shufflemath.HumanTime.AnswerOnePile", "", "open Shufflemath Shufflemath.HumanTime", "", "set_option maxRecDepth 1000000", "",
              "/-- Seconds a riffle, a cut, a stack and a carried packet. -/",
              f"def prices : Profile := {_prices(profile)}"]
     if result.incumbent_seconds is not None:
-        at = plan_entry(profile, n, eps)
         steps = ", ".join(f".{a.kind} {' '.join(map(str, a.args))}" for a in result.actions)
         lines += ["", "/-- The steps that were printed; piles are numbered from 0 here. -/", f"def steps : Steps := [{steps}]", "",
                   f"/-- They leave {n} cards within {eps} of uniform and take {result.incumbent_seconds} seconds. -/",
                   f"theorem plan_works : steps.Works {cap} {n} {_q(eps)} prices {_q(result.incumbent_seconds)} :=",
-                  f"  (catalogue_good _ (List.getElem_mem (by decide : {at} < catalogue.length))).works (by decide +kernel) (by decide +kernel)",
-                  "    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)"]
+                  f"  {proved_plan(profile, n, eps).proof}"]
     if result.lower_bound_seconds is not None:
         low = result.lower_bound_seconds
-        at = bound_entry(profile, n, eps)
-        good = f"(catalogue_good _ (List.getElem_mem (by decide : {at} < catalogue.length)))"
         lines += ["", f"/-- No legal way takes less than {low} seconds. -/",
-                  f"theorem nothing_faster : AtLeast {cap} {n} {_q(eps)} prices {_q(low)} :="]
-        if all(x in profile.costs_constant for x in NAMES):
-            handling = profile.costs_constant["cut"] + profile.costs_constant["stack"]
-            lines.append(f"  {good}.fastest {-(-low // handling)} (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) "
-                         "(by decide +kernel)")
-        else:
-            lines.append(f"  {good}.fastest_sized (by decide +kernel) (by decide +kernel) rfl (by decide +kernel)")
+                  f"theorem nothing_faster : AtLeast {cap} {n} {_q(eps)} prices {_q(low)} :=",
+                  f"  {proved_lower(profile, n, eps).proof}"]
     return "\n".join(lines) + "\n"
 
 

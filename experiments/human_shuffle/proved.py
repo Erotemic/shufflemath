@@ -1,18 +1,26 @@
 """Plans and lower bounds that Lean has proved, at the prices of any profile.
 
-``catalogue.tsv`` is written by Lean from the very list that ``catalogue_good``
-(``Shufflemath/HumanTime/Catalogue.lean``) is about; ``dev/human_shuffle_planner/export_catalogue.lean``
-gives its format.  Nothing here is about shuffling: scripts are translated action by action and priced,
-and a lower bound is the cheapest pair of counts that meets the proved inequalities.
+They come from two places, and each comes with its proof as a Lean term (``proof``), for
+:mod:`.lean_check`:
+
+- ``catalogue.tsv``, written by Lean from the very list that ``catalogue_good``
+  (``Shufflemath/HumanTime/Catalogue.lean``) is about; ``dev/human_shuffle_planner/export_catalogue.lean``
+  gives its format.  Scripts are translated action by action and priced, and a lower bound is the
+  cheapest pair of counts that meets the proved inequalities.
+- decks that fit in one hand (``AnswerOnePile.lean``): the exact law of a number of riffles, and a
+  count of neighbours that survive them.
 """
 from __future__ import annotations
 
 from fractions import Fraction as F
 from functools import lru_cache
+from itertools import count
+from math import ceil
 from pathlib import Path
 from typing import List, NamedTuple, Optional, Tuple
 
 from .actions import Action, PlanError, interpret
+from .faulty import pile_tv as riffle_tv
 
 PATH = Path(__file__).with_name("catalogue.tsv")
 
@@ -80,9 +88,42 @@ def _actions(entry: Entry) -> Tuple[Action, ...]:
     return on_row(entry.script, entry.cards)
 
 
-def _best_plan(profile, n: int, eps: F):
-    """Cheapest plan in Lean as ``(cost, place in the catalogue)``, or None."""
-    best = None
+class Plan(NamedTuple):
+    seconds: F
+    eps: F                      # proved distance
+    actions: Tuple[Action, ...]
+    note: str
+    proof: str                  # of `steps.Works cap n eps prices seconds`
+
+
+class Bound(NamedTuple):
+    seconds: Optional[F]
+    source: str
+    proof: str = ""             # of `AtLeast cap n eps prices seconds`
+
+
+EVAL = "(by decide +kernel)"
+
+
+def _good(at: int) -> str:
+    return f"(catalogue_good _ (List.getElem_mem (by decide : {at} < catalogue.length)))"
+
+
+def _riffles(profile, n: int, eps: F) -> List[Plan]:
+    """Riffling the whole deck, as often as the exact law asks."""
+    if not 2 <= n <= profile.max_riffle_cards:
+        return []
+    m = next(m for m in count(1) if riffle_tv(n, m) <= eps)
+    acts = (Action("riffle", (0, m)),)
+    unfold = "(by simp only [FiniteDeck.rifflePassTV, FiniteDeck.localTVNum, FiniteDeck.labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]; decide +kernel)"
+    return [Plan(interpret(profile, acts, n, model="ideal").total_seconds, riffle_tv(n, m), acts,
+                 f"Lean-proved plan for {n} cards: {m} riffles, exact distance (one_pile_works, Shufflemath/HumanTime/AnswerOnePile.lean)",
+                 f"one_pile_works (by decide) (by decide) {unfold} {EVAL}")]
+
+
+def proved_plan(profile, n: int, eps: F) -> Optional[Plan]:
+    """Cheapest plan in Lean, or None."""
+    found = _riffles(profile, n, eps)
     for at, e in enumerate(catalogue()):
         if e.cards != n or e.cap > profile.max_riffle_cards or e.eps > eps:
             continue
@@ -90,31 +131,16 @@ def _best_plan(profile, n: int, eps: F):
             cost = interpret(profile, _actions(e), n, model="ideal").total_seconds
         except (PlanError, ValueError):     # not enough room, or an action without a price
             continue
-        if best is None or cost < best[0]:
-            best = cost, at
-    return best
+        found.append(Plan(cost, e.eps, _actions(e), f"Lean-proved plan for {n} cards within {e.eps} (catalogue_good, Shufflemath/HumanTime/Catalogue.lean)",
+                          f"{_good(at)}.works {' '.join([EVAL] * 6)}"))
+    return min(found, key=lambda p: p.seconds, default=None)
 
 
-def plan_entry(profile, n: int, eps: F) -> int:
-    """Place in the catalogue of the plan of :func:`proved_plan`."""
-    return _best_plan(profile, n, eps)[1]
-
-
-def proved_plan(profile, n: int, eps: F):
-    """Cheapest plan ``(cost, eps proved, actions, notes)`` in Lean, or None."""
-    best = _best_plan(profile, n, eps)
-    if best is None:
-        return None
-    e = catalogue()[best[1]]
-    return best[0], e.eps, _actions(e), (
-        f"Lean-proved plan for {n} cards within {e.eps} (catalogue_good, Shufflemath/HumanTime/Catalogue.lean)",)
-
-
-def _least(entry: Entry, riffle: F, handling: F) -> Tuple[F, int, int]:
-    """Cheapest counts of passes and cuts that meet all of ``entry.low``."""
+def _least(low, riffle: F, handling: F) -> Tuple[F, int, int]:
+    """Cheapest counts of passes and cuts that meet all of ``low``."""
     best, cuts = None, 0
     while best is None or cuts * handling < best[0]:
-        need = [(a, w - b * cuts) for a, b, w in entry.low]
+        need = [(a, w - b * cuts) for a, b, w in low]
         if all(a > 0 or w <= 0 for a, w in need):
             passes = max([0, *(-(-w // a) for a, w in need if a > 0)])
             cand = passes * riffle + cuts * handling, passes, cuts
@@ -123,31 +149,48 @@ def _least(entry: Entry, riffle: F, handling: F) -> Tuple[F, int, int]:
     return best
 
 
-def _best_lower(profile, n: int, eps: F):
-    """Largest lower bound in Lean as ``(seconds, source, place in the catalogue)``."""
-    best = None, "Lean has no lower bound for this deck at these prices", None
-    names = ("riffle", "cut", "stack")
+@lru_cache(maxsize=None)
+def _survivors(n: int, eps: F) -> Tuple[Tuple[int, int, Tuple[int, ...]], ...]:
+    """``(v, b, ms)`` that meet the hypothesis of ``at_least_of_gaps``: more than ``b`` gaps riffled, counting ``v + 2`` for a cut."""
+    left = []       # for q riffles: the least of m eps + (1 + 2^-q)^(n-1) / 2^(m+1), and its m
+    out = []
+    for v in range(n.bit_length() + 3):
+        grow = (1 + F(1, 2 ** v)) ** (n - 1)
+        value, m = n * eps + grow / 2 ** (n + 1), n
+        while m and (less := (m - 1) * eps + grow / 2 ** m) <= value:
+            value, m = less, m - 1
+        left.append((value, m))
+        tariff = [F(v + 2), *(F(2 ** (q - 1) * (v + 1 - q)) for q in range(1, v + 1))]
+        allowance = sum(t * (1 - F(1, n) + x) for t, (x, _) in zip(tariff, left))
+        b = ceil((v + 2) * (n - 1) - allowance) - 1
+        if b >= 0:
+            out.append((v, b, tuple(m for _, m in left)))
+    return tuple(out)
+
+
+def _by_survivors(profile, n: int, eps: F) -> List[Bound]:
+    r, handling = profile.costs_constant["riffle"], profile.costs_constant["cut"] + profile.costs_constant["stack"]
+    out = []
+    for v, b, ms in _survivors(n, eps):
+        seconds, passes, cuts = _least([(min(n, profile.max_riffle_cards) - 1, v + 2, b + 1)], r, handling)
+        out.append(Bound(seconds, f"Lean: {passes} passes, {cuts} cuts and stacks",
+                         f"at_least_of_gaps {v} {b} {-(-seconds // handling)} {list(ms)} (by decide) {EVAL} {EVAL} {EVAL}"))
+    return out
+
+
+def proved_lower(profile, n: int, eps: F) -> Bound:
+    """Largest lower bound in Lean: at constant prices, or at :data:`SIZE_DEPENDENT`."""
+    constant = all(name in profile.costs_constant for name in ("riffle", "cut", "stack", "move_chunk"))
+    sized = all(profile.costs_formula.get(k) == v for k, v in SIZE_DEPENDENT.items())
+    found = _by_survivors(profile, n, eps) if constant and 2 <= n <= profile.max_riffle_cards else []
     for at, e in enumerate(catalogue()):
         if e.cards != n or e.cap < profile.max_riffle_cards or e.eps < eps:
             continue
-        if all(name in profile.costs_constant for name in (*names, "move_chunk")):
-            r, c, s = (profile.costs_constant[name] for name in names)
-            seconds, passes, cuts = _least(e, r, c + s)
-            found = seconds, f"Lean: {passes} passes, {cuts} cuts and stacks", at
-        elif e.sized is not None and all(profile.costs_formula.get(k) == v for k, v in SIZE_DEPENDENT.items()):
-            found = e.sized, "Lean: prices by size", at
-        else:
-            continue
-        if best[0] is None or found[0] > best[0]:
-            best = found
-    return best
-
-
-def bound_entry(profile, n: int, eps: F) -> int:
-    """Place in the catalogue of the bound of :func:`proved_lower`."""
-    return _best_lower(profile, n, eps)[2]
-
-
-def proved_lower(profile, n: int, eps: F) -> Tuple[Optional[F], str]:
-    """Largest lower bound in Lean: at constant prices, or at :data:`SIZE_DEPENDENT`."""
-    return _best_lower(profile, n, eps)[:2]
+        if constant:
+            handling = profile.costs_constant["cut"] + profile.costs_constant["stack"]
+            seconds, passes, cuts = _least(e.low, profile.costs_constant["riffle"], handling)
+            found.append(Bound(seconds, f"Lean: {passes} passes, {cuts} cuts and stacks",
+                               f"{_good(at)}.fastest {-(-seconds // handling)} {' '.join([EVAL] * 5)}"))
+        elif sized and e.sized is not None:
+            found.append(Bound(e.sized, "Lean: prices by size", f"{_good(at)}.fastest_sized {EVAL} {EVAL} rfl {EVAL}"))
+    return max(found, key=lambda b: b.seconds, default=Bound(None, "Lean has no lower bound for this deck at these prices"))

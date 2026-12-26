@@ -33,12 +33,18 @@ class TestLeanCheck(unittest.TestCase):
         r = plan(REFERENCE, 52, F(1, 100), proved=True)
         acts = r.actions
         self.assertEqual((acts[0], acts[1]), (Action("cut", (0, 50)), Action("riffle", (0, 6))))
+        hand = plan(REFERENCE, 50, F(1, 100), proved=True)
+        self.assertEqual(hand.actions, (Action("riffle", (0, 13)),))
         free = replace(REFERENCE, costs_constant={**REFERENCE.costs_constant, "move_chunk": F(1, 2), "riffle": F(5, 2)})
         cases = {
             "as printed": (REFERENCE, r, True),
             "other prices": (free, plan(free, 52, F(1, 100), proved=True), True),
             "200 cards": (REFERENCE, plan(REFERENCE, 200, F(1, 1000), proved=True), True),
             "prices by size": (SIZED, plan(SIZED, 503, F(1, 100), proved=True), True),
+            "one hand": (REFERENCE, hand, True),
+            "one hand, tiny threshold, prices by size": (SIZED, replace(plan(SIZED, 30, F(1, 10**5), proved=True)), True),
+            "one hand, a riffle less": (REFERENCE, replace(hand, actions=(Action("riffle", (0, 12)),), incumbent_seconds=F(36)), False),
+            "one hand, too large a lower bound": (REFERENCE, replace(hand, lower_bound_seconds=F(19)), False),
             "a riffle less, time adjusted": (REFERENCE, replace(r, actions=swap(acts, 1, Action("riffle", (0, 5))), incumbent_seconds=F(83)), False),
             "another cut": (REFERENCE, replace(r, actions=swap(acts, 0, Action("cut", (0, 49)))), False),
             "a second less": (REFERENCE, replace(r, incumbent_seconds=F(85)), False),

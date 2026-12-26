@@ -11,6 +11,8 @@ Usage examples::
 **Lean checks every answer.**  The steps, prices and numbers about to be printed are written to a
 Lean file that proves them (``experiments/human_shuffle/lean_check.py``), and Lean is run on it; if
 it does not accept the file, no plan is printed.  It takes 7 seconds to a minute.
+So far Lean has plans for every deck that fits in the hands, and for 52, 99, 100, 200, 500, 503 and
+1000 cards.
 
 ``--unproved`` searches for faster plans, for any deck and for imperfect riffles, with bounds that
 rest on Python and on paper proofs.  Do not rely on those.
