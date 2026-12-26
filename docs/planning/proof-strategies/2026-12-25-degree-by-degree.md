@@ -1,6 +1,6 @@
 # Degree by degree: the plans may need a quarter to a third fewer riffles
 
-A lead with numbers, **not a bound**. No planned time uses it yet.
+The lead worked: [two full piles](2026-12-26-two-full-piles.md) has the proof and the plans (56 and 74 passes). This note keeps the numbers that led there.
 
 ## What the numbers say
 
@@ -53,8 +53,8 @@ for J = 3 with the exact three-card kernel.
 Step 2 loses because nu P_k <= w F_k makes F_k act on the lower degrees too: for pairs w is about 54 at 6 passes. Allow weights of either sign instead.
 F_k (freeze k random cards of the pile, make the rest uniform) is 0 above degree k and nearly a scalar on each degree. So sum_k w_k F_k, solved from the top
 degree down, has smallest eigenvalue nu(k) on degree k; the spread inside a degree is below 1% at 7 passes. The trace is linear in w and is computed for fixed
-frozen sets, so nothing is lost there, and the lower degrees can be removed exactly. `dev/human_shuffle_planner/frozen_trace.py` does J <= 15 for
-two piles of 50, half exchanged. Share of degree J, bounded by C(N, J) times the product of the clean traces of the routes; 4 eps^2 = 4e-4 at 1/100:
+frozen sets, so nothing is lost there, and the lower degrees can be removed exactly. A first program did J <= 15 for
+two piles of 50, half exchanged (now `two_full_piles.py`, all J). Share of degree J, bounded by C(N, J) times the product of the clean traces of the routes; 4 eps^2 = 4e-4 at 1/100:
 
 | passes | J=1, 2 exact | 3 | 4 | 5 | 6 | 8 | 10 | 15 | half the root |
 |---|---|---|---|---|---|---|---|---|---|
@@ -82,11 +82,7 @@ terms with 2j >= k act, and for any function h and irreducible V of dimension D,
 before, the sum above grows from J = 6 on and is useless. `tests/test_degree_norms.py` checks the lemma exactly on 5 and 7 cards.
 The same lemma holds for every pile size and needs no representation theory if degree is taken as clean statistics, so it should suit Lean (`riffle_norm`).
 
-**Missing before the plans count:**
-1. J from 16 to 100 and more than 12 cards inside a pile. The shares fall by 4 to 5 per card, so it should only cost work. The product of the four cell sums is a
-   matrix product, which makes all J cheap; it needs more digits than quad precision. For J > 50 the lower degrees cannot be removed by the binomial inversion
-   (the multiplicities C(J, i) are right for i + J <= N only), so use upper bounds there.
-2. The argument written out in full, and brute force on small piles against it.
+What was missing here, J from 16 to 100 and the written proof, is in the [12-26 note](2026-12-26-two-full-piles.md).
 
 **Room for more.** The bound charges the norm of the first and last phase in every direction, but Tr(A* A T M T^-1) with M central only sees the average of A* A over
 conjugation by S_25 x S_25 in each pile. For J = 2 at 7,9,7 the exact end phases lower the clean trace of a route from 1.1e-2 to 3.0e-3, and then only the middle

@@ -15,12 +15,12 @@ repeat these numbers elsewhere.
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
 | N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
-| N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6]; TV<=8.5467e-03 <= eps | surviving pairs: 3 cuts, 263 pass gaps |
-| N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6]; TV<=9.6859e-04 <= eps | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/100 | 59 | 214 | 3.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 22, 20] | surviving pairs: 5 cuts, 591 pass gaps |
-| N=99, 1/1000 | 59 | 289 | 4.9x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 26, 26, 16] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/100 | 59 | 202 | 3.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[20, 22, 18] | surviving pairs: 5 cuts, 599 pass gaps |
-| N=100, 1/1000 | 59 | 271 | 4.6x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[16, 22, 22, 20] | surviving pairs: 5 cuts, 623 pass gaps |
+| N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
+| N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
+| N=99, 1/100 | 59 | 190 | 3.2x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/pile and phase=[8, 12, 8] | surviving pairs: 5 cuts, 591 pass gaps |
+| N=99, 1/1000 | 59 | 253 | 4.3x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/pile and phase=[8, 10, 11, 8] | surviving pairs: 5 cuts, 615 pass gaps |
+| N=100, 1/100 | 59 | 190 | 3.2x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/pile and phase=[8, 12, 8] | surviving pairs: 5 cuts, 599 pass gaps |
+| N=100, 1/1000 | 59 | 253 | 4.3x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/pile and phase=[8, 10, 11, 8] | surviving pairs: 5 cuts, 623 pass gaps |
 | N=200, 1/100 | 131 | 702 | 5.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 47, 45, 37] | surviving pairs: 11 cuts, 1373 pass gaps |
 | N=200, 1/1000 | 134 | 813 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 61, 56, 45] | surviving pairs: 11 cuts, 1431 pass gaps |
 | N=500, 1/100 | 408 | 2643 | 6.5x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 118, 110, 90] | surviving pairs: 42 cuts, 3874 pass gaps |
@@ -42,8 +42,8 @@ A failed riffle moves nothing, takes its time and is not noticed (`--riffle-faul
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 10 | 27 | 2.7x | BOUNDED | 9 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
 | N=6, 1/1000 | 10 | 36 | 3.6x | BOUNDED | 12 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
-| N=52, 1/100 | 30 | 89 | 3.0x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[7, 11, 7]; TV<=8.2187e-03 <= eps; riffles fail with probability 1/20 | surviving pairs: 3 cuts, 263 pass gaps |
-| N=52, 1/1000 | 30 | 112 | 3.7x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 10, 9, 6]; TV<=7.7261e-04 <= eps; riffles fail with probability 1/20 | surviving pairs: 3 cuts, 287 pass gaps |
+| N=52, 1/100 | 30 | 89 | 3.0x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[7, 11, 7] | surviving pairs: 3 cuts, 263 pass gaps |
+| N=52, 1/1000 | 30 | 112 | 3.7x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 10, 9, 6] | surviving pairs: 3 cuts, 287 pass gaps |
 | N=99, 1/100 | 55 | 232 | 4.2x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[24, 24, 22] | surviving pairs: 4 cuts, 599 pass gaps |
 | N=99, 1/1000 | 58 | 310 | 5.3x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 29, 28, 18] | surviving pairs: 4 cuts, 653 pass gaps |
 | N=100, 1/100 | 51 | 223 | 4.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 23, 22] | surviving pairs: 3 cuts, 615 pass gaps |
@@ -154,7 +154,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 |---|---|
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open, see the table |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. Open as an improvement: a good factor at sizes a person can hold (D2) |
-| M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.05 to 1.3 times at N=99 to 503, 1.2 to 1.5 times at N=1000 |
+| M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.05 to 1.35 times at N=99 to 503, 1.2 to 1.5 times at N=1000 |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U only up to 7 cards (`clumpy.py`). Open as an improvement: a usable clumpy U for a full hand (C2) |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 
@@ -177,7 +177,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
 | F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
 | F4. **Closed 2026-12-26, not worth it**: with all terms of two or more errors set to 0, plans of the present number of routes need at most 5% fewer passes (N=200, 500 and 503), and none fewer at N=503, 1/100. The single errors decide | M3 | |
-| A3. N=100 with fewer riffles, degree by degree: [note](proof-strategies/2026-12-25-degree-by-degree.md), last sections. 56 passes at 1/100 and 76 at 1/1000 (about 190 and 259 s) hold for statistics of up to 15 cards, floating point, with proved norms. Missing: 16 to 100 cards, the full written proof | M1 | U at N=100 falls |
+| A3. **Done 2026-12-26**: N=99 and 100 by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md): 56 passes at 1/100 and 74 at 1/1000 | M1 | |
+| A4. Fewer still: the end phases by their average over the slices, see the end of that note. Degrees 1 and 2 alone would allow about 46 and 52 passes. Then failing riffles, more piles, and the lemma on degrees in Lean | M1, M3 | U at N=99 or 100 falls |
 | F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Not needed for N=1000 any more (F6): statistics of many cards have room to spare there. Little gain elsewhere | M3 | a Lean U falls |
 | F7. **Done 2026-12-26** at N=503: three routes, 5658.20 s at 1/100 (planner 4953.32). At N=500 (2949 against 2643) neither this nor cheap routes in turn helps: there the trace is already as good for one and two cards, and a pair of cheap routes saves about 200 s of cuts but needs a phase more, about 390 s | M3 | |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
@@ -227,13 +228,18 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-26, N=99 and 100 by degree** (M1, A3). U: N=99 214 -> **190** s at 1/100 and 289 -> **253** s at 1/1000; N=100 202 -> **190** and 271 -> **253**. X is 3.2 and 4.3.
+  Most passes belong in the middle phases: 8,12,8 and 8,10,11,8 per pile. Degrees 1 and 2 are exact, 3 to 22 come from traces with random frozen cards, all higher
+  ones together from the trace on the whole deck over the least dimension. Evidence: paper proof + Python in floating point, no review;
+  nine small plans against the law of all orders (`two_full_piles.py --check`). Lean's own plans are unchanged. Next: A4, E2.
+
 - **2026-12-26, norms of riffles on every degree** (A3, no bound moved). A statistic of k cards is damped at least like 2^(-r ceil(k/2)): the term of order 2^(-rj)
   of the riffle law is a polynomial of degree j in the number of descents, so it sees at most 2j cards. Any pile size. Evidence: paper proof, exact check on 5 and 7 cards
   (`tests/test_degree_norms.py`). With it the plans 8,12,8 and 8,11,11,8 for two piles of 50 pass for statistics of up to 15 cards (floating point). Next: A3, all sizes.
 
 - **2026-12-26, F4 closed and a lead for 100 cards reopened** (no bound moved). F4: removing every term with two errors saves at most 5% of the passes, so the norm
   of `riffle_fifty` is not worth formalizing there. A3: weights of either sign on random frozen cards make the bound by degree usable for the middle degrees. With most
-  passes in the middle phase, 8,12,8 gives 6.4e-3 with 56 passes (planner: 60), for statistics of up to 8 cards; the rest is open. Evidence: floating point (`frozen_trace.py`). Next: A3, E2.
+  passes in the middle phase, 8,12,8 gives 6.4e-3 with 56 passes (planner: 60), for statistics of up to 8 cards; the rest is open. Evidence: floating point (now `two_full_piles.py`). Next: A3, E2.
 
 - **2026-12-26, three routes for 503 cards** (M3, F7). Lean U 6497.34 -> **5658.20** s at 1/100 (three routes instead of four) and 7773.44 -> **7321.94** s at 1/1000.
   A statistic of one or two cards shrinks by its largest eigenvalue, but the bound used the sum of all of them. `draw_le` (`FewCards.lean`) now adds up the

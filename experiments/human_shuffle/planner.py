@@ -36,6 +36,7 @@ from .oracle import (
 from .profile import HumanProfile, ProfileError
 from .proved import proved_lower, proved_plan
 from .resting import plan_resting
+from .full_piles import plan_full_piles
 from .two_sided import plan_two_sided
 
 #: Deck sizes at or below which the exact oracle is attempted by default.
@@ -431,6 +432,11 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
            if model == "ideal" else None)
     if few is not None:
         candidates.append(few)
+    # --- Two full piles, by degree -------------------------------------------
+    full = (plan_full_piles(profile, n, eps, below=min((c[0] for c in candidates), default=None))
+            if model == "ideal" else None)
+    if full is not None:
+        candidates.append(full)
 
     lean = proved_plan(profile, n, eps) if model == "ideal" else None
     if lean is not None:

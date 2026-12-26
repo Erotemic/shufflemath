@@ -32,9 +32,10 @@ def row(instance, options):
     how = next((x for x in r.notes if "certificate" in x or "exact" in x or "Lean" in x), "")
     if r.status == "OPTIMAL":
         how = f"{len(r.actions)} actions: " + ", ".join(sorted({a.kind for a in r.actions}))
-    how = (how.split("; paper proof")[0].split("; chain")[0]
+    how = (how.split("; paper proof")[0].split("; chain")[0].split("; TV<=")[0]
            .replace("two-sided residual certificate", "two-sided")
            .replace("resting cards certificate, ", "")
+           .replace("full piles certificate, ", "")
            .replace(" (catalogue_good, Shufflemath/HumanTime/Catalogue.lean)", "")
            .replace("whole-deck forward-GSR passes; EXACT TV certificate "
                     "(no relaxation)", "passes, exact TV"))
