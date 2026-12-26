@@ -93,11 +93,13 @@ def _one_card(s: int, r: int):
 
 #: (s, r) -> squared Frobenius norms of r riffles of s cards on unordered pairs of cards, for even
 #: and for odd functions: ``pair_norms.c``, in doubles.  From 9 passes on they gain under 1%.
+#: An entry of r passes sums nonnegative terms, at most 17^3 for one pass and 1225 more per product, so it is
+#: off by r (4913 + 1225 + 200) 2^-53, relative; for r <= 8 a square norm (about 1) by less than 1.2e-11.
 PAIR_NORMS = {(50, 5): (F("1.00917102734068"), F("0.01652001695153")),
               (50, 6): (F("1.00216700845468"), F("0.00420361280811")),
               (50, 7): (F("1.00053258408292"), F("0.00105670769040")),
               (50, 8): (F("1.00013254822676"), F("0.00026456258176"))}
-PAIR_ROUNDING = F(1, 10 ** 11)
+PAIR_ROUNDING = F(3, 10 ** 11)
 
 
 @lru_cache(maxsize=None)
@@ -643,7 +645,7 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                         f"TV<={_up(tv, 4)} <= eps; "
                         + (f"riffles fail with probability {fault}; " if fault else "")
                         + ("paper proof + exact Python " if set(word) == {"F"} else
-                           "paper proof + Python with split routes in doubles, padded ")
+                           "paper proof + Python with split routes in doubles, rounding proved ")
                         + f"(experiments/human_shuffle/two_sided.py), "
                         f"Lean pending — NOT machine-checked")
                 best = (sec, tv, tuple(acts), (note,))

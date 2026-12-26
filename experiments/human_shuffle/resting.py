@@ -12,7 +12,7 @@ S_n, n = s + b, by degree (n minus the first row).  Write A_j = e + E_j, e the p
   times the operator norms (``operator_error``) of the others.
 
 Proof: docs/planning/proof-strategies/2026-12-25-resting-cards.md.  Status: paper proof + Python
-(doubles, padded), Lean pending.
+(doubles with a proved error bound, ``Resting.rounding``), Lean pending.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from .actions import Action, PlanError, interpret
 from .routing import _final_stack_actions, _setup_cut_actions
 from .two_sided import operator_error, pile_moments
 
-PAD = 1e-9          # far above the rounding of the few thousand additions behind each number
+UNIT = 2.0 ** -53
 
 
 def _dot(x, y):
@@ -187,6 +187,19 @@ class Resting:
         return math.perm(self.n, self.b) * min(
             chi[i] * math.prod(norm[:i] + norm[i + 1:]) for i in range(len(passes)))
 
+    def rounding(self, passes) -> float:
+        """Bound on the error that the doubles make in :meth:`tv`.
+
+        An entry of a one-pass kernel is a sum of at most ((s+1)/3)^3 + s^2 terms; for odd functions the
+        error is relative to the even kernel.  Applying it adds at most s^2/2 terms.  The kernels without
+        signs are doubly stochastic, so they do not lengthen vectors: a pass over a unit vector is off by at
+        most the relative error, and a whole word by ``word``.  The rest counts the factors n of the
+        dimensions: at most n * word for degree 1, and 3 n word per phase for degree 2.
+        """
+        s, n = self.s, self.n
+        word = 1.01 * UNIT * (sum(passes) * (((s + 1) / 3) ** 3 + 3 * s * s) + 10 * n * n * len(passes))
+        return 2 * n * len(passes) * word
+
     def quick(self, passes) -> float:
         """The TV bound without degree two: a lower bound for :meth:`tv`."""
         return sqrt(self.degree_one(passes) + self.high(tuple(sorted(passes)))) / 2
@@ -194,7 +207,7 @@ class Resting:
     def tv(self, passes) -> float:
         passes = tuple(passes)
         rest = self.degree_two(passes) + sqrt(self.high(tuple(sorted(passes))))
-        return sqrt(self.degree_one(passes) + rest ** 2) / 2 * (1 + PAD) + PAD
+        return sqrt(self.degree_one(passes) + rest ** 2) / 2 * (1 + 1e-12) + self.rounding(passes)
 
 
 def _splits(total, phases, low):
@@ -252,7 +265,7 @@ def plan_resting(profile, n: int, eps: F, *, fault: F = F(0), below=None, R_max:
                     f"resting cards certificate, by degree: piles=1x{s}+1x{b}, routes={'F' * R}, "
                     f"passes/phase={list(found)}; TV<={float(tv) * (1 + 1e-5):.4e} <= eps; "
                     + (f"riffles fail with probability {fault}; " if fault else "")
-                    + "paper proof + Python in doubles, padded "
+                    + "paper proof + Python in doubles, rounding proved "
                     "(experiments/human_shuffle/resting.py), Lean pending — NOT machine-checked",)
                 break
     return best

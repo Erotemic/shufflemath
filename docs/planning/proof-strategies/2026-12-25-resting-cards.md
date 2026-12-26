@@ -1,6 +1,6 @@
 # One big pile and one or two resting cards: a certificate by degree
 
-Status: **paper proof + Python in doubles (padded)**, `experiments/human_shuffle/resting.py`; not in Lean, not reviewed by a person.
+Status: **paper proof + Python in doubles with proved rounding**, `experiments/human_shuffle/resting.py`; not in Lean, not reviewed by a person.
 A simpler version of the argument is in Lean and needs one pass more (`Shufflemath/HumanTime/ByDegree.lean`, `FiftyTwo.lean`: 24 and 29 passes).
 52 cards: 83 s instead of 104 s at 1/100, 103 s instead of 139 s at 1/1000 (reference prices).
 
@@ -48,8 +48,10 @@ Riffles that fail change only the law of a phase, so everything holds with the k
 TV and L2 are below the bound and degree 1 is equal. It caught phases taken in the wrong order once; that matters for plans that are not
 symmetric. `dev/human_shuffle_planner/resting_cards_l2.py` finds degrees 1 and 2 from dense two-card matrices with numpy: S1 agrees.
 
-Doubles: every number is a sum of products of a few passes' worth of dot products of nonnegative kernels with bounded vectors, so relative errors stay near
-1e-13. The result is padded by 1e-9, relative and absolute. Exact arithmetic is possible (all entries are dyadic) but slow.
+Rounding (`Resting.rounding`): an entry of a one-pass kernel is a sum of at most ((s+1)/3)^3 + s^2 terms, so its relative error is at most that many units of 2^-53 (for odd functions
+relative to the kernel without signs). Kernels without signs are doubly stochastic, so they never lengthen a vector, and a pass adds an error of at most the relative error times the length.
+All factors in items 1 to 3 have norm at most 1; the dimensions contribute at most a factor n. Together at most 2 n (phases) (word error), about 1e-8 on the TV for N=52. The former pad of 1e-9 was below what
+this proves; no plan changes.
 
 ## What is left
 

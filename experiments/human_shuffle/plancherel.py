@@ -27,7 +27,7 @@ degrees above K at most T_N (T_N/D_K)^(R-1), where d_k and D_K are least
 dimensions.  Derivation: docs/planning/proof-strategies/
 2026-12-22-plancherel-routing-certificate.md, 2026-12-24-sharper-chain.md and
 2026-12-24-swap-routes.md, 2026-12-24-split-routes.md.  Status: paper proof + Python, not Lean.  Traces are exact
-rationals rounded up; the sums use double-precision logarithms padded by ``PAD``.
+rationals rounded up; the sums use double-precision logarithms, whose error is proved to be below ``PAD``.
 """
 from __future__ import annotations
 
@@ -45,8 +45,11 @@ from ..literature_model_checks import single_tv
 BITS = 400
 ONE = 1 << BITS
 CLASS_DEGREES = 5
-PAD = 1e-6          # far above the rounding error of the log arithmetic
-LOG_PAD = 1e-6      # the same for traces kept as logarithms (measured error: below 1e-12)
+# Rounding.  A logarithm here is a sum of a few hundred lgamma and log values below 6000 for N <= 1000 (``log_min_dims``: at most
+# N levels of recursion, ten terms each), and lgamma and log are good to a few units in the last place: the error is below
+# 1000 * 10 * 6000 * 2^-50 < 1e-7.
+PAD = 1e-6          # relative, on sums of exponentials of such logarithms
+LOG_PAD = 1e-6      # on the logarithms of traces: those errors, and those of ``_block_poly``
 
 
 def up(x: F) -> int:
@@ -158,19 +161,24 @@ def _grid_blocks(first):
 
 def _block_poly(shapes, first, middle, size, z):
     """Generating polynomial of one block: rows weighted by f of ``exponentials``,
-    columns exactly by ``middle``; each card carries z.  In doubles: z must keep the
-    coefficients near or above 1, so that what underflows on the way is negligible."""
+    columns exactly by ``middle``; each card carries z.  In doubles, and nothing is negative:
+    fewer than 10^6 roundings lie behind each term, so the relative error is below 10^6 * 2^-52 < 1e-9.  A
+    product that underflows loses at most 2^-1074, and what follows multiplies it by at most
+    ``growth``; the assertion keeps 10^12 such losses below 1e-10 of every coefficient."""
     p = len(shapes)
     alike = defaultdict(list)
     for i, key in enumerate(zip(shapes, first)):
         alike[key].append(i)
 
+    growth = 0.0                                # logarithm
+
     @lru_cache(maxsize=None)
     def column(j, nodes):
-        poly = [1.0]
+        poly, grow = [1.0], log(max(1.0, *middle[j]))
         for row, (c, t) in zip(first, nodes):   # c can be 1e-140: spread it over the columns
-            poly = _convolve(poly, [c ** (1 / len(middle)) * x for x in _steps((row[j],), t * z)])
-        return [x * y for x, y in zip(poly, middle[j])]
+            factor = [c ** (1 / len(middle)) * x for x in _steps((row[j],), t * z)]
+            poly, grow = _convolve(poly, factor), grow + log(max(1.0, sum(factor)))
+        return [x * y for x, y in zip(poly, middle[j])], grow
 
     total = [0.0] * (sum(shapes) + 1)
     for picks in product(*(combinations_with_replacement(exponentials(n, size), len(rows))
@@ -180,11 +188,13 @@ def _block_poly(shapes, first, middle, size, z):
             weight *= factorial(len(rows)) / prod(factorial(pick.count(x)) for x in set(pick))
             for i, node in zip(rows, pick):
                 nodes[i] = node
-        poly = [weight]
+        poly, grow = [weight], log(weight)
         for j in range(len(middle)):
-            poly = _convolve(poly, column(j, tuple(nodes)))
+            factor, more = column(j, tuple(nodes))
+            poly, grow = _convolve(poly, factor), grow + more
+        growth = max(growth, grow)
         total = list(map(add, total, poly))
-    assert min(total) > 1e-100 and max(total) < 1e300, "out of range for doubles"
+    assert max(total) < 1e300 and growth < log(min(total)) + 1074 * log(2) - log(1e22), "out of range for doubles"
     return total
 
 
