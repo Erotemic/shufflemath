@@ -154,7 +154,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | Milestone | State |
 |---|---|
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open. **Met at N=99 and 100, 1/100** (X 2.9, paper proof + Python with proved rounding, 2026-12-26). Not met: N=99 and 100 at 1/1000 (4.0), N=52 (2.8 and 3.4) |
-| M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, 28 and 37 at N=100, below 100 for all of 64 to 1000 cards. Open as an improvement: three and more hands at such sizes (D5) |
+| M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, every N >= 16: 71 and 92 at N=52, 28 and 37 at N=100, below 100 for all of 52 to 1000 cards. Open as an improvement: three and more hands at such sizes (D5) |
 | M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.4 to 1.5 times at N=99 and 100, 1.05 to 1.35 times at N=200 to 503, 1.2 to 1.5 times at N=1000 |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U only up to 7 cards (`clumpy.py`). Open as an improvement: a usable clumpy U for a full hand (C2) |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
@@ -173,8 +173,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F1. **Done 2026-12-25**: a statistic that shuffles of the pile leave alone sees only the b resting cards, and a perfect shuffle of the pile sends every clean statistic of more than b cards to 0 (`Settled.lean`) | M3 | |
 | D. **Done 2026-12-25**: two routes and a fixed-eps lower bound, [note](proof-strategies/2026-12-25-two-routes-and-shares.md) | M2 | |
 | D4. **Done 2026-12-25**: a plan and a factor for every deck without exception (`EveryDeckFactor.lean`) | M2 | |
-| D2. **Done 2026-12-26 for two hands**: `two_hands_factor` (`TwoHandsFactor.lean`), every deck of 64 or more cards in two hands, factor 28 and 37 at N=100, below 100 up to 1000 cards | M2 | |
-| D5. The same for three and more hands: an explicit rate for tables of p piles at real N, as `halves_powers` has for two. Then N=52 (two piles below 64 cards: `total₂_le` asks for q >= 16) | M2 | a Lean factor below 100 at N=200 or 500 from a general theorem |
+| D2. **Done 2026-12-26 for two hands**: `two_hands_factor` (`TwoHandsFactor.lean`), every deck of 16 or more cards in two hands; at 1/128 and 1/1024 the factor is 71 and 92 for N=52, 28 and 37 for N=100, 13 and 19 for 1000 cards in hands of 500 | M2 | |
+| D5. The same for three and more hands: an explicit rate for tables of p piles at real N, as `halves_powers` has for two | M2 | a Lean factor below 100 at N=200 or 500 from a general theorem |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
 | F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
@@ -231,6 +231,10 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, two hands from 16 cards on, in Lean** (M2, D2). `halves_powers` holds for N >= 16 instead of 64, and the number of exchanges in `two_hands_factor` now falls with N. N=52 with a hand of 50: **71** at 1/128 and
+  **92** at 1/1024 (`every_deck`: 3e6). N=100 stays at 28 and 37; 1000 cards in two hands: 13 and 19. From 52 to 1000 cards never above 94 at 1/1024; for smaller decks up to 261
+  (`tests/test_two_hands_factor.py`). Evidence: Lean, the ranges by Python from the formula. Next: D5, E2.
 
 - **2026-12-26, a factor of real size for every deck in two hands, in Lean** (M2, D2). `two_hands_factor`: for every N >= 64, every hand with cap < N <= 2 cap, every eps with
   1/N + eps < 1 and all constant prices at which a carried packet costs at most a cut and a stack, one script is within `twoFactor N cap k` of the fastest. At N=100: **28** at 1/128 and **37**

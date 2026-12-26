@@ -55,7 +55,7 @@ lemma room_exchange (i j : Fin 2) : room (fun x => (side N (swapHalves N x), sid
     simp only [side, v, Prod.mk.injEq]; split_ifs <;> simp <;> omega
 
 /-- `R + 2` exchanges bring the ideal chain within `d` of uniform. -/
-lemma halves_mixes (hN : 64 ≤ N) (hs : ∑ i, caps N (N / 2) i = N) {R : ℕ} {d : ℚ} (d0 : 0 ≤ d)
+lemma halves_mixes (hN : 16 ≤ N) (hs : ∑ i, caps N (N / 2) i = N) {R : ℕ} {d : ℚ} (d0 : 0 ≤ d)
     (hd : (256 : ℚ) ^ (R + 1) * (9 * N) ≤ (2 * d) ^ 4 * (N ^ 3) ^ (R + 1)) :
     Mixes hs (swapHalves N) fun k => if k = R + 2 then d else 1 := by
   have inv : swapHalves N * swapHalves N = 1 := swap_mul_self (by omega) (by omega) (by omega)
@@ -80,7 +80,7 @@ lemma halves_mixes (hN : 64 ≤ N) (hs : ∑ i, caps N (N / 2) i = N) {R : ℕ} 
   have r1 : room (side N) 1 = 2 * (N / 4) + (N - N / 2 - 2 * (N / 4)) :=
     (room_places (N / 2) (b := N) le_rfl fun x => by simp [side]).trans (by omega)
   have pw := halves_powers (by omega) (by omega) (by omega) (by omega) (by omega) inv r0 r1 room_exchange R
-  have n64 : (64 : ℝ) ≤ N := by exact_mod_cast hN
+  have n16 : (16 : ℝ) ≤ N := by exact_mod_cast hN
   have ss : Real.sqrt N ^ 2 = N := Real.sq_sqrt (by linarith)
   have hd := (Rat.cast_le (K := ℝ)).mpr hd
   push_cast at hd
@@ -200,7 +200,7 @@ lemma rounds_runs {l q : ℕ} (hq : 0 < q) (hm : q < m) (hl : q < l) (hm' : m �
     rcases hbc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp <;> omega
 
 /-- **Two hands.**  `R + 2` exchanges, with `r` riffles of both piles before, between and after them. -/
-theorem two_hands_reaches (hN : 64 ≤ N) (hcap : N ≤ 2 * cap) {R r : ℕ} {d e ε : ℚ} (d0 : 0 ≤ d)
+theorem two_hands_reaches (hN : 16 ≤ N) (hcap : N ≤ 2 * cap) {R r : ℕ} {d e ε : ℚ} (d0 : 0 ≤ d)
     (hd : (256 : ℚ) ^ (R + 1) * (9 * N) ≤ (2 * d) ^ 4 * (N ^ 3) ^ (R + 1))
     (near : ∀ n : ℕ, 0 < n → 2 * n ≤ N + 1 → rifflePassTV n r ≤ e / 2) (hε : d + (R + 3) * e ≤ ε) :
     Reaches cap N ε (2 * (R + 3) * r, 2 * R + 5, 2 * R + 5, R + 2 + (R + 2) / 2) := by
@@ -236,7 +236,7 @@ theorem two_hands {L : ℕ} (hcap : N ≤ 2 * cap) (k : ℕ) (hN : 4 ^ (k + 3) �
   have h64 : 64 ≤ N := by rw [pow_add] at hN; omega
   have n0 : (0 : ℚ) < N := by exact_mod_cast (by omega : 0 < N)
   have := two_hands_reaches (cap := cap) (R := 0) (r := riffles L (k + 4)) (d := 1 / 2 ^ (k + 1)) (e := 2 / 2 ^ (k + 4)) (ε := 1 / 2 ^ k)
-    h64 hcap (by positivity) ?_ (fun n hn le => ?_) ?_
+    (by omega) hcap (by positivity) ?_ (fun n hn le => ?_) ?_
   · simpa using this
   · have hN : (4 ^ (k + 3) : ℚ) ≤ N := by exact_mod_cast hN
     have e : (2 * (1 / 2 ^ (k + 1)) : ℚ) ^ 4 = 1 / (4 ^ k) ^ 2 := by

@@ -262,9 +262,9 @@ lemma total₂_even {q : ℕ} (hq : 0 < q) : total₂ q 0 0 ≤ Real.sqrt (4 * q
   nlinarith
 
 /-- One or two or three cards more. -/
-lemma total₂_le {q a b : ℕ} (hq : 16 ≤ q) (ha : a ≤ 1) (hab : a ≤ b) (hba : b ≤ a + 1) :
+lemma total₂_le {q a b : ℕ} (hq : 4 ≤ q) (ha : a ≤ 1) (hab : a ≤ b) (hba : b ≤ a + 1) :
     total₂ q a b ≤ 2 * Real.sqrt (4 * q) := by
-  have q0 : (16 : ℝ) ≤ q := by exact_mod_cast hq
+  have q0 : (4 : ℝ) ≤ q := by exact_mod_cast hq
   have t0 := total₂_even (q := q) (by omega)
   have s0 := Real.sqrt_nonneg (4 * q : ℝ)
   have p0 : 0 ≤ total₂ q 0 0 := by unfold total₂; positivity
@@ -318,20 +318,20 @@ lemma total₂_le {q a b : ℕ} (hq : 16 ≤ q) (ha : a ≤ 1) (hab : a ≤ b) (
 def table₂ (q a b : ℕ) : Fin 2 → Fin 2 → ℕ := fun i j =>
   if i = 0 then if j = 0 then q + a else q else if j = 0 then q else q + b
 
-/-- **The powers of a round**, for every deck of at least 64 cards. -/
-theorem halves_powers {q a b : ℕ} (hq : 16 ≤ q) (ha : a ≤ 1) (hab : a ≤ b) (hba : b ≤ a + 1) (hN : N = 4 * q + a + b)
+/-- **The powers of a round**, for every deck of at least 16 cards. -/
+theorem halves_powers {q a b : ℕ} (hq : 4 ≤ q) (ha : a ≤ 1) (hab : a ≤ b) (hba : b ≤ a + 1) (hN : N = 4 * q + a + b)
     (hκ : κ * κ = 1) (h0 : room u 0 = 2 * q + a) (h1 : room u 1 = 2 * q + b)
     (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = table₂ q a b i j) (R : ℕ) :
     powers (round_fair (u := u) hκ).symmetric (2 * (R + 2)) ≤
       (16 * Real.sqrt N / N ^ 2) ^ (R + 1) * (3 * Real.sqrt N) := by
   have fair := round_fair (u := u) hκ
-  have q0 : (16 : ℝ) ≤ q := by exact_mod_cast hq
-  have n64 : (64 : ℝ) ≤ N := by rw [hN]; exact_mod_cast (by omega : 64 ≤ 4 * q + a + b)
+  have q0 : (4 : ℝ) ≤ q := by exact_mod_cast hq
+  have n16 : (16 : ℝ) ≤ N := by rw [hN]; exact_mod_cast (by omega : 16 ≤ 4 * q + a + b)
   have nq : (N : ℝ) ≤ 4 * q + 3 := by rw [hN]; exact_mod_cast (by omega : 4 * q + a + b ≤ 4 * q + 3)
   have qn : (4 * q : ℝ) ≤ N := by rw [hN]; push_cast; linarith [(Nat.cast_nonneg a : (0 : ℝ) ≤ a), (Nat.cast_nonneg b : (0 : ℝ) ≤ b)]
   set s := Real.sqrt N with hs
   have ss : s ^ 2 = N := Real.sq_sqrt (by linarith)
-  have s8 : 8 ≤ s := Real.le_sqrt_of_sq_le (by linarith)
+  have s4 : 4 ≤ s := Real.le_sqrt_of_sq_le (by linarith)
   have hroom : ∀ i, room u i = if i = 0 then 2 * q + a else 2 * q + b := fun i => by fin_cases i <;> simp [h0, h1]
   have S0 : 0 ≤ 2 * s := by linarith
   have tr : TraceLe (round u κ) univ (2 * s) := fun t => by
@@ -351,8 +351,8 @@ theorem halves_powers {q a b : ℕ} (hq : 16 ≤ q) (ha : a ≤ 1) (hab : a ≤ 
     rw [hlam, div_le_div_iff₀ (by positivity) (by positivity)]
     have : (q * (a + b) + a * b : ℝ) ≤ 3 * q + 2 := by nlinarith
     nlinarith [mul_nonneg a0 b0, mul_nonneg a0 (by linarith : (0 : ℝ) ≤ q), mul_nonneg b0 (by linarith : (0 : ℝ) ≤ q)]
-  have lamsq : lam ^ 2 ≤ 18 / N ^ 2 := by
-    have : (1 / q : ℝ) ^ 2 ≤ 18 / N ^ 2 := by
+  have lamsq : lam ^ 2 ≤ 23 / N ^ 2 := by
+    have : (1 / q : ℝ) ^ 2 ≤ 23 / N ^ 2 := by
       rw [div_pow, one_pow, div_le_div_iff₀ (by positivity) (by positivity)]
       nlinarith
     exact (pow_le_pow_left₀ lam0 lamle 2).trans this
@@ -407,9 +407,9 @@ theorem halves_powers {q a b : ℕ} (hq : 16 ≤ q) (ha : a ≤ 1) (hab : a ≤ 
   -- one card: `N lam² ≤ s`, and `lam²` is below the rate
   have small : lam ^ 2 ≤ 16 * s / N ^ 2 := lamsq.trans (by gcongr; linarith)
   have few : (N : ℝ) * lam ^ 2 ≤ s := by
-    calc _ ≤ (N : ℝ) * (18 / N ^ 2) := by gcongr
-      _ = 18 / N := by field_simp
-      _ ≤ 1 := by rw [div_le_one (by linarith)]; linarith
+    calc _ ≤ (N : ℝ) * (23 / N ^ 2) := by gcongr
+      _ = 23 / N := by field_simp
+      _ ≤ 4 := by rw [div_le_iff₀ (by linarith)]; linarith
       _ ≤ s := by linarith
   have pw := pow_le_pow_left₀ (sq_nonneg lam) small (R + 1)
   have r0 : 0 ≤ (16 * s / (N : ℝ) ^ 2) ^ (R + 1) := by positivity
