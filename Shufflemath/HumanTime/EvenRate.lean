@@ -16,7 +16,7 @@ check on a few numbers (`Rated`).  Each pile sends `q + 1` cards to `b` partners
   most `p ^ k` of them for one set of cards (`few_rank`);
 * for more cards the trace on `J` cards is shared by many copies (`Fair.eigen_low`).  One value of the generating function bounds that
   trace (`partTrace`), and only the ends of a range of `k` need a check (`Covered`);
-* statistics of nearly all cards need many dimensions (`Fair.eigen_top`).
+* statistics of nearly all cards need many dimensions (`Fair.eigen_top`), among as many cards as they use or more (`Topped`).
 -/
 
 namespace Shufflemath.HumanTime
@@ -303,9 +303,56 @@ lemma Covered.eigen {b₀ : ℕ} {n : Fin p → ℕ} {c : ℚ} {e : ℕ} (reg : 
     push_cast [Nat.cast_sub kJ] at num ⊢
     linarith
 
+/-- Statistics of `a` cards and more, up to all, by ranges `(J, x, t)`: up to `J` cards by the trace `t` on `J` cards and the
+dimensions they need there if at most `N - a` cards are free, `w` quarter bits. -/
+def Topped (N q b₀ : ℕ) (n : Fin p → ℕ) (c : ℚ) (w : ℕ → ℕ → ℕ) : List (ℕ × ℕ × ℚ) → ℕ → Prop
+  | [], a => N < a
+  | (J, x, t) :: l, a => a ≤ J ∧ J ≤ N ∧ (J = N ∧ allTrace N q b₀ n ≤ t ∨ PartTrace q b₀ n J x t) ∧ t ^ 4 ≤ c ^ 4 * 2 ^ w (N - a) J ∧
+      Topped N q b₀ n c w l (J + 1)
+
+instance decidableTopped (N q b₀ : ℕ) (n : Fin p → ℕ) (c : ℚ) (w : ℕ → ℕ → ℕ) : ∀ l a, Decidable (Topped N q b₀ n c w l a)
+  | [], _ => inferInstanceAs (Decidable (_ < _))
+  | (_, _, _) :: l, _ => have := decidableTopped N q b₀ n c w l; inferInstanceAs (Decidable (_ ∧ _))
+
+/-- The table `D` gives at least `w` quarter bits. -/
+def Needs (N cap : ℕ) (w : ℕ → ℕ → ℕ) (D : ℕ → ℕ → ℝ) : Prop := ∀ c ≤ cap, ∀ J ≤ N, 0 ≤ D J c ∧ (2 : ℝ) ^ w c J ≤ D J c ^ 4
+
+lemma Topped.eigen {b₀ cap : ℕ} {n : Fin p → ℕ} {c : ℚ} {w : ℕ → ℕ → ℕ} {D : ℕ → ℕ → ℝ} (grow : Grows N p cap D) (need : Needs N cap w D)
+    (c0 : 0 ≤ c) (reg : Regular q b₀ n) (p0 : 0 < p) (hκ : κ * κ = 1)
+    (hroom : ∀ i, room u i = n i) (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = mixTable q b₀ n i j)
+    (all : TraceLe (round u κ) univ (allTrace N q b₀ n : ℚ)) {a : ℝ} (a0 : a ≠ 0) {S : Finset (Fin N)}
+    (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) :
+    ∀ (l : List (ℕ × ℕ × ℚ)) (b : ℕ), Topped N q b₀ n c w l b → N ≤ b + cap → b ≤ #S → a ^ 2 ≤ (c : ℝ)
+  | [], b, h, _, hb => absurd (card_le_univ S) (by unfold Topped at h; rw [Fintype.card_fin]; omega)
+  | (J, x, t) :: l, b, ⟨h1, h2, tr, num, more⟩, hc, hb => by
+    rcases Nat.lt_or_ge J #S with lt | ge
+    · exact Topped.eigen grow need c0 reg p0 hκ hroom hT all a0 ne l _ more (by omega) lt
+    obtain ⟨Q, -, hQ⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := J) (by simpa using h2)
+    have trace : TraceLe (round u κ) Q (t : ℝ) := by
+      rcases tr with ⟨-, le⟩ | part
+      · exact fun s => ((all.mono Q) s).trans (Rat.cast_le.mpr le)
+      · exact part.le reg p0 hκ hroom hT hQ
+    have col : ∀ f ∈ Module.End.eigenspace (round u κ) a, Coloured u f := fun f hf π hπ σ => by
+      have ev := Module.End.mem_eigenspace_iff.mp hf
+      have : f = a⁻¹ • round u κ f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
+      rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured κ f π hπ]
+    have b' := (round_fair (u := u) hκ).eigen_top grow (c := N - b) (by omega) col (J := Q) (by omega) (by omega) trace ne
+    rw [hQ] at b'
+    obtain ⟨D0, hD⟩ := need (N - b) (by omega) J h2
+    have num := (Rat.cast_le (K := ℝ)).mpr num
+    push_cast at num
+    have c0 : (0 : ℝ) ≤ c := by exact_mod_cast c0
+    have le : (t : ℝ) ≤ c * D J (N - b) := by
+      refine le_of_pow_le_pow_left₀ (n := 4) (by norm_num) (mul_nonneg c0 D0) (num.trans ?_)
+      rw [mul_pow]; exact mul_le_mul_of_nonneg_left hD (by positivity)
+    have pos : 0 < D J (N - b) := D0.lt_of_ne fun z => by
+      rw [← z] at hD; norm_num at hD; linarith [pow_pos (two_pos (α := ℝ)) (w (N - b) J)]
+    exact le_of_mul_le_mul_right (b'.trans le) pos
+
 /-- `R` routes leave a distance `d`: few cards up to `K` of them, more cards by the bound `c`, up to `cap` cards less than all by the ranges
-`l` and the rest because they need `2 ^ (w / 4)` dimensions; `T` bounds the trace of all squares. -/
-structure Rated (N p q b₀ : ℕ) (n : Fin p → ℕ) (m K R : ℕ) (α g c d T : ℚ) (l : List (ℕ × ℕ × ℕ × ℚ)) (cap w : ℕ) : Prop where
+`l` and the rest by the ranges `l'`; `T` bounds the trace of all squares. -/
+structure Rated (N p q b₀ : ℕ) (n : Fin p → ℕ) (m K R : ℕ) (α g c d T : ℚ) (l : List (ℕ × ℕ × ℕ × ℚ)) (l' : List (ℕ × ℕ × ℚ)) (cap : ℕ)
+    (w : ℕ → ℕ → ℕ) : Prop where
   size : ∀ i, m ≤ n i
   reg : Regular q b₀ n
   share0 : 0 ≤ α
@@ -316,21 +363,23 @@ structure Rated (N p q b₀ : ℕ) (n : Fin p → ℕ) (m K R : ℕ) (α g c d T
   low : g + (K - 1 : ℕ) ≤ m - (K - 1 : ℕ)
   trace : allTrace N q b₀ n ≤ T
   mid : Covered N q b₀ n c (N - cap - 1) l (K + 1)
-  top : T ^ 4 ≤ c ^ 4 * 2 ^ w
+  top : Topped N q b₀ n c w l' (N - cap)
   high0 : 0 ≤ c
   sum : ∑ k ∈ Icc 1 K, (N.descFactorial k / k.factorial * p ^ k : ℚ) * leaves m g k ^ (R + 1) + c ^ R * T ≤ (2 * d) ^ 2
 
-instance {n : Fin p → ℕ} {b₀ m K R : ℕ} {α g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {cap w : ℕ} : Decidable (Rated N p q b₀ n m K R α g c d T l cap w) :=
+instance {n : Fin p → ℕ} {b₀ m K R : ℕ} {α g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {l' : List (ℕ × ℕ × ℚ)} {cap : ℕ}
+    {w : ℕ → ℕ → ℕ} : Decidable (Rated N p q b₀ n m K R α g c d T l l' cap w) :=
   decidable_of_iff ((∀ i, m ≤ n i) ∧ Regular q b₀ n ∧ 0 ≤ α ∧ α ≤ 1 ∧ K < m ∧ 0 < K ∧
     (∀ j, ∑ i, |(mixTable q b₀ n i j : ℚ) - α * n i| ≤ g) ∧ g + (K - 1 : ℕ) ≤ m - (K - 1 : ℕ) ∧
-    allTrace N q b₀ n ≤ T ∧ Covered N q b₀ n c (N - cap - 1) l (K + 1) ∧ T ^ 4 ≤ c ^ 4 * 2 ^ w ∧ 0 ≤ c ∧
+    allTrace N q b₀ n ≤ T ∧ Covered N q b₀ n c (N - cap - 1) l (K + 1) ∧ Topped N q b₀ n c w l' (N - cap) ∧ 0 ≤ c ∧
     ∑ k ∈ Icc 1 K, (N.descFactorial k / k.factorial * p ^ k : ℚ) * leaves m g k ^ (R + 1) + c ^ R * T ≤ (2 * d) ^ 2)
     ⟨fun ⟨a, b, a0, a1, c, d, e, f, g, h, i, j, k⟩ => ⟨a, b, a0, a1, c, d, e, f, g, h, i, j, k⟩,
       fun ⟨a, b, a0, a1, c, d, e, f, g, h, i, j, k⟩ => ⟨a, b, a0, a1, c, d, e, f, g, h, i, j, k⟩⟩
 
 /-- **The rate of the table**, all constants stays. -/
-theorem Rated.powers_le {n : Fin p → ℕ} {b₀ m K R : ℕ} {α g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {cap w : ℕ}
-    (h : Rated N p q b₀ n m K R α g c d T l cap w) {D : ℕ → ℕ → ℝ} (grow : Grows N p cap D) (hD : (2 : ℝ) ^ w ≤ D N cap ^ 4) (D0 : 0 ≤ D N cap)
+theorem Rated.powers_le {n : Fin p → ℕ} {b₀ m K R : ℕ} {α g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {l' : List (ℕ × ℕ × ℚ)} {cap : ℕ}
+    {w : ℕ → ℕ → ℕ}
+    (h : Rated N p q b₀ n m K R α g c d T l l' cap w) {D : ℕ → ℕ → ℝ} (grow : Grows N p cap D) (need : Needs N cap w D)
     (p0 : 0 < p) (hκ : κ * κ = 1) (hroom : ∀ i, room u i = n i)
     (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = mixTable q b₀ n i j) :
     powers (round_fair (u := u) hκ).symmetric (2 * (R + 1)) ≤ ((2 * d) ^ 2 : ℚ) := by
@@ -409,20 +458,7 @@ theorem Rated.powers_le {n : Fin p → ℕ} {b₀ m K R : ℕ} {α g c d T : ℚ
     by_cases a0 : a = 0
     · rw [a0]; simpa using c0
     rcases Nat.lt_or_ge (N - cap - 1) #S with big | small
-    · have col : ∀ f ∈ Module.End.eigenspace (round u κ) a, Coloured u f := fun f hf π hπ σ => by
-        have ev := Module.End.mem_eigenspace_iff.mp hf
-        have : f = a⁻¹ • round u κ f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
-        rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured κ f π hπ]
-      have b := fair.eigen_top grow le_rfl col (card_le_univ S) (by omega) all ne
-      rw [card_univ, Fintype.card_fin] at b
-      have b := b.trans (cast h.trace)
-      have num := cast h.top
-      push_cast at num
-      have t : (T : ℝ) ≤ c * D N cap := by
-        refine le_of_pow_le_pow_left₀ (n := 4) (by norm_num) (mul_nonneg c0 D0) (num.trans ?_)
-        rw [mul_pow]; exact mul_le_mul_of_nonneg_left hD (by positivity)
-      have pos : 0 < D N cap := D0.lt_of_ne fun z => by rw [← z] at hD; norm_num at hD; linarith [pow_pos (two_pos (α := ℝ)) w]
-      exact le_of_mul_le_mul_right (b.trans t) pos
+    · exact Topped.eigen grow need h.high0 h.reg p0 hκ hroom hT all a0 ne _ _ h.top (by omega) (by omega)
     · exact Covered.eigen h.reg p0 hκ hroom hT all ne small _ _ h.mid hS
   have all' : TraceLe (round u κ) univ (T : ℝ) := fun s => (all s).trans (cast h.trace)
   have b := fair.modes_le (t := fun k => ((p ^ k * leaves m g k : ℚ) : ℝ)) (c := fun k => ((leaves m g k : ℚ) : ℝ)) K R

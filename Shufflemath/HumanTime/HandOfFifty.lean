@@ -4,11 +4,13 @@ public import Shufflemath.HumanTime.HandChecks
 public import Shufflemath.HumanTime.HandChecksTwo
 public import Shufflemath.HumanTime.HandChecksThree
 public import Shufflemath.HumanTime.HandChecksFour
+public import Shufflemath.HumanTime.HandChecksFive
+public import Shufflemath.HumanTime.HandTable
 
 @[expose] public section
 
 /-!
-# A hand of 50 cards: every deck from 51 to 850 cards
+# A hand of 50 cards: every deck from 51 to 1000 cards
 
 `hand_of_fifty`: for each of these decks, every threshold from 1/1024 to 1/128, and all constant prices at which carrying a packet
 costs no more than a cut and a stack, one script is within a factor `most N` of the fastest legal one.  Only checks of numbers here.
@@ -20,27 +22,10 @@ open BlockTable
 
 variable {F N : ℕ}
 
-/-! ### Dimensions -/
-
-/-- The kernel computes the table for 850 cards in 17 piles once. -/
-lemma table_ok : run 850 17 (fun c A => Nat.ble (dims.getD (2 * c) 0) (look A (2 * c)) &&
-    Nat.ble (dims.getD (2 * c + 1) 0) (look A (2 * c + 1))) 425 0 (none 850) = true := by decide +kernel
-
-lemma dims_ok (h : N ≤ 850) : (2 : ℝ) ^ dims.getD N 0 ≤ dim 850 17 N (N / 2) ^ 4 := by
-  have := run_all table_ok (N / 2) (by omega)
-  rw [Bool.and_eq_true] at this
-  have le : dims.getD N 0 ≤ look (col 850 17 (N / 2)) N := by
-    rcases Nat.mod_two_eq_zero_or_one N with e | e
-    · have := Nat.le_of_ble_eq_true this.1; rwa [show 2 * (N / 2) = N by omega] at this
-    · have := Nat.le_of_ble_eq_true this.2; rwa [show 2 * (N / 2) + 1 = N by omega] at this
-  rw [dim, ← pow_mul, mul_comm, pow_mul, root_pow]
-  exact pow_le_pow_right₀ (by norm_num) le
-
-lemma Good.within : ∀ {x}, Good F N x → 51 ≤ N → N ≤ 850 → Fast F N
-  | (_, _, _, _, _, _, _, _, _, _, _, _), ⟨p2, p17, q0, cap, s0, few, le, rated⟩, hN, hN' =>
+lemma Good.within : ∀ {x}, Good F N x → 51 ≤ N → N ≤ 1000 → Fast F N
+  | (_, _, _, _, _, _, _, _, _, _, _, _, _), ⟨p2, p21, q0, cap, s0, few, le, rated⟩, hN, hN' =>
     (hands_factor p2 (by omega) cap q0 (by norm_num)
-      ((grows (cap := 425) (by norm_num) (by norm_num)).mono hN' p17 (by omega)) (dims_ok hN')
-      (pow_nonneg (zero_le_one.trans root_ge) _) rated s0 few).mono (by omega) le_rfl le_rfl (by exact_mod_cast le)
+      ((grows (cap := 500) (by norm_num) (by norm_num)).mono hN' p21 (by omega)) (fun c hc => needs_ok N c (hc.trans (by omega))) rated s0 few).mono (by omega) le_rfl le_rfl (by exact_mod_cast le)
 
 /-! ### Every deck -/
 
@@ -60,9 +45,9 @@ lemma within_two (h : 51 ≤ N) (h' : N ≤ 100) : Fast 94 N := by
   exact (two_hands_factor (by omega) (by omega) (by omega) small).mono (by omega) le_rfl le_rfl (by exact_mod_cast two i (by omega))
 
 /-- The factor that is proved for `N` cards. -/
-def most (N : ℕ) : ℕ := if N ≤ 100 then 94 else if N ≤ 250 then 53 else if N ≤ 400 then 92 else if N ≤ 600 then 150 else if N ≤ 800 then 218 else 352
+def most (N : ℕ) : ℕ := if N ≤ 100 then 94 else if N ≤ 250 then 53 else if N ≤ 400 then 92 else if N ≤ 600 then 150 else if N ≤ 800 then 218 else 420
 
-lemma within_most (h : 51 ≤ N) (h' : N ≤ 850) : Fast (most N) N := by
+lemma within_most (h : 51 ≤ N) (h' : N ≤ 1000) : Fast (most N) N := by
   rcases Nat.lt_or_ge 100 N with a | a
   swap
   · rw [most, ite_eq_left a]; exact within_two h a
@@ -120,17 +105,30 @@ lemma within_most (h : 51 ≤ N) (h' : N ≤ 850) : Fast (most N) N := by
   · exact pick check776 (by omega) b
   rcases Nat.lt_or_ge N 826 with b | b
   · exact pick check801 (by omega) b
-  exact pick check826 (by omega) (by omega)
+  rcases Nat.lt_or_ge N 851 with b | b
+  · exact pick check826 (by omega) b
+  rcases Nat.lt_or_ge N 876 with b | b
+  · exact pick check851 (by omega) b
+  rcases Nat.lt_or_ge N 901 with b | b
+  · exact pick check876 (by omega) b
+  rcases Nat.lt_or_ge N 926 with b | b
+  · exact pick check901 (by omega) b
+  rcases Nat.lt_or_ge N 951 with b | b
+  · exact pick check926 (by omega) b
+  rcases Nat.lt_or_ge N 976 with b | b
+  · exact pick check951 (by omega) b
+  exact pick check976 (by omega) (by omega)
 
-/-- **A hand of 50, every deck from 51 to 850 cards.**  For every threshold between 1/1024 and 1/128 one script is, at all constant
+/-- **A hand of 50, every deck from 51 to 1000 cards.**  For every threshold between 1/1024 and 1/128 one script is, at all constant
 prices at which carrying a packet costs no more than a cut and a stack, within a factor `most N` of the fastest legal script: 94 up to
-100 cards, 53 up to 250, 92 up to 400, 150 up to 600, 218 up to 800 and 352 up to 850. -/
-theorem hand_of_fifty (h : 51 ≤ N) (h' : N ≤ 850) {ε : ℝ} (lo : 1 / 1024 ≤ ε) (hi : ε ≤ 1 / 128) : WithinFactor 50 N ε ε (most N) :=
+100 cards, 53 up to 250, 92 up to 400, 150 up to 600, 218 up to 800 and 420 up to 1000. -/
+theorem hand_of_fifty (h : 51 ≤ N) (h' : N ≤ 1000) {ε : ℝ} (lo : 1 / 1024 ≤ ε) (hi : ε ≤ 1 / 128) : WithinFactor 50 N ε ε (most N) :=
   (within_most h h').mono (by omega) (by norm_num at lo ⊢; exact lo) (by norm_num at hi ⊢; exact hi) le_rfl
 
-/-- Full hands: 150, 200, ..., 850 cards. -/
-theorem full_hands : Fast 25 150 ∧ Fast 27 200 ∧ Fast 31 250 ∧ Fast 44 300 ∧ Fast 50 350 ∧ Fast 66 400 ∧ Fast 83 450 ∧ Fast 91 500 ∧
-    Fast 111 550 ∧ Fast 118 600 ∧ Fast 141 650 ∧ Fast 167 700 ∧ Fast 191 750 ∧ Fast 202 800 ∧ Fast 210 850 := by
+/-- Full hands: 150, 200, ..., 1000 cards. -/
+theorem full_hands : Fast 25 150 ∧ Fast 27 200 ∧ Fast 31 250 ∧ Fast 44 300 ∧ Fast 50 350 ∧ Fast 66 400 ∧ Fast 83 450 ∧
+    Fast 91 500 ∧ Fast 111 550 ∧ Fast 118 600 ∧ Fast 141 650 ∧ Fast 167 700 ∧ Fast 191 750 ∧ Fast 202 800 ∧
+    Fast 210 850 ∧ Fast 260 900 ∧ Fast 312 950 ∧ Fast 392 1000 := by
   refine ⟨Good.within (x := from101.getD 49 default) ?_ ?_ ?_,
     Good.within (x := from151.getD 49 default) ?_ ?_ ?_,
     Good.within (x := from201.getD 49 default) ?_ ?_ ?_,
@@ -145,6 +143,9 @@ theorem full_hands : Fast 25 150 ∧ Fast 27 200 ∧ Fast 31 250 ∧ Fast 44 300
     Good.within (x := from651.getD 49 default) ?_ ?_ ?_,
     Good.within (x := from701.getD 49 default) ?_ ?_ ?_,
     Good.within (x := from751.getD 49 default) ?_ ?_ ?_,
-    Good.within (x := from801.getD 49 default) ?_ ?_ ?_⟩ <;> decide +kernel
+    Good.within (x := from801.getD 49 default) ?_ ?_ ?_,
+    Good.within (x := from851.getD 49 default) ?_ ?_ ?_,
+    Good.within (x := from901.getD 49 default) ?_ ?_ ?_,
+    Good.within (x := from951.getD 49 default) ?_ ?_ ?_⟩ <;> decide +kernel
 
 end Shufflemath.HumanTime.HandOfFifty

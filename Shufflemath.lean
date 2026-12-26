@@ -225,6 +225,9 @@ public import Shufflemath.HumanTime.HandChecks
 public import Shufflemath.HumanTime.HandChecksTwo
 public import Shufflemath.HumanTime.HandChecksThree
 public import Shufflemath.HumanTime.HandChecksFour
+public import Shufflemath.HumanTime.HandChecksFive
+public import Shufflemath.HumanTime.HandNeeds
+public import Shufflemath.HumanTime.HandTable
 public import Shufflemath.HumanTime.HandNumbers
 public import Shufflemath.HumanTime.HandOfFifty
 public import Shufflemath.HumanTime.HeadlineFactors

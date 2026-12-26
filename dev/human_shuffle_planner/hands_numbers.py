@@ -1,6 +1,6 @@
 """Numbers for `Shufflemath/HumanTime/HandOfFifty.lean`: for each deck the parameters of `Rated` with the least `handsFactor`.
 
-    python hands_numbers.py            # the Lean tables for N = 101..850, hand 50, thresholds 1/1024 to 1/128
+    python hands_numbers.py            # the Lean tables for N = 101..1000, hand 50, thresholds 1/1024 to 1/128
     python hands_numbers.py 300 300    # another range of decks
 
 The search is in floating point with a margin; Lean checks every row, so a wrong number here only fails the build.
@@ -14,7 +14,7 @@ from math import ceil, comb, exp, factorial, floor, lgamma, log as ln, sumprod
 from pile_numbers import table, times
 
 CAP, STRICT, LOOSE = 50, 10, 7
-MOST, PILES = 850, 17
+MOST, PILES = 1000, 21
 SMALL = -2 * STRICT * ln(2)  # log of (2 d)^2
 
 
@@ -109,9 +109,8 @@ def error(piles, q, b):
 
 @lru_cache(None)
 def dimensions():
-    """Quarter bits of the dimension that n cards must give, at most n // 2 of them free."""
-    D = table(MOST, PILES, MOST // 2)
-    return [D[n // 2][n] for n in range(MOST + 1)]
+    """[c][m]: quarter bits of the dimension that m cards must give, at most c of them free."""
+    return table(MOST, PILES, MOST // 2)
 
 
 def cuts(n):
@@ -167,6 +166,22 @@ def ranges(n, piles, q, b0, c, first, last, T):
     return out
 
 
+def tops(n, piles, q, b0, c, T):
+    """Ranges [(J, x, t, e)] of statistics that leave at most n // 2 cards free, or None: they need many dimensions among J cards."""
+    out, first = [], n - n // 2
+    while first <= n:
+        need = dimensions()[n - first]
+        for J in [n, *range(n - n % 10, first - 1, -10)]:
+            t, x = (T, 1) if J == n else part_trace(piles, q, b0, J)
+            if t + .01 <= c + need[J] / 4 * ln(2):
+                break
+        else:
+            return None
+        out.append((J, x, *digits(t)))
+        first = J + 1
+    return out
+
+
 def row_with(n, p, s, best):
     """`best`, or a smaller row with p piles."""
     piles = tuple((n + u) // p for u in range(p))
@@ -183,23 +198,35 @@ def row_with(n, p, s, best):
                 if best and f >= best[0]:
                     break
                 c = (SMALL - ln(2) - T - .01) / R
-                if T + .01 > c + dimensions()[n] / 4 * ln(2):
+                top = tops(n, piles, q, b, c, T)
+                if top is None:
                     continue
                 K = few_cards(n, p, m, g / 100, R)
                 l = K and ranges(n, piles, q, b, c - .01, K + 1, n - n // 2 - 1, T)
                 if K and l is not None:
                     a, e = digits(c - .003)
-                    best = f, p, q, b, K, R, g, a, e, *digits(T), s, l
+                    best = f, p, q, b, K, R, g, a, e, *digits(T), s, l, top
                     break
     return best
 
 
 def row(n):
-    """(factor, p, q, b, K, R, 100 g, c, e, T, E, s, ranges), or None.  More piles than hands may deal more evenly."""
+    """(factor, p, q, b, K, R, 100 g, c, e, T, E, s, ranges, ranges of nearly all cards), or None.  More piles than hands may deal more evenly."""
     best, least = None, ceil_div(n, CAP)
     for p in range(least, min(PILES, least + 2) + 1):
         best = row_with(n, p, cuts(n), best)
     return best
+
+
+def needs(found):
+    """[c]: the dimensions [(J, quarter bits)] that the rows {n: row} ask of J cards with at most c free."""
+    out = [set() for _ in range(MOST // 2 + 1)]
+    for n, x in found.items():
+        first = n - n // 2
+        for J, *_ in x[-1]:
+            out[n - first].add((J, dimensions()[n - first][J]))
+            first = J + 1
+    return list(map(sorted, out))
 
 
 def show(name, rows, width=4):
@@ -218,6 +245,6 @@ if __name__ == "__main__":
         part = [(x[0], n) for n, x in enumerate(rows, first) if x and a <= n < a + 50]
         print(f"{a}..: largest factor {max(part)}, last {part[-1]}", file=sys.stderr)
     if first == 101:
-        print(show("dims : List ℕ", dimensions(), 25), "\n")
+        print(show("needs : List (List (ℕ × ℕ))", needs(dict(enumerate(rows, first))), 6), "\n")
     for a in range(first, last + 1, 50):
         print(show(f"from{a} : List Row", [x[1:] for x in rows[a - first:a - first + 50] if x], 2), "\n")
