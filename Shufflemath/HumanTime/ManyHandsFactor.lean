@@ -28,8 +28,9 @@ def beyond (N p q : ℕ) (u : Fin p) : ℕ := (N + u) / p - p * q
 def phaseRiffles (N p k R : ℕ) : ℕ := riffles (Nat.log 2 (N - 1)) (k + 2 + Nat.clog 2 ((R + 2) * p))
 
 /-- **A plan for `p` piles**, if the rate of the table is good enough. -/
-theorem hands_reach (p2 : 2 ≤ p) (hcap : N ≤ p * cap) (q0 : 0 < q) (two : p * q + 2 ≤ N / p) {g c : ℚ}
-    (h : Rated N p q (beyond N p q) (N / p) K R g c (1 / 2 ^ (k + 1))) :
+theorem hands_reach (p2 : 2 ≤ p) (hcap : N ≤ p * cap) (q0 : 0 < q) (two : p * q + 2 ≤ N / p) {g c T : ℚ} {L : List (ℕ × ℕ × ℕ × ℚ)}
+    {free w : ℕ} {D : ℕ → ℕ → ℝ} (grow : Grows N p free D) (dim : (2 : ℝ) ^ w ≤ D N free ^ 4) (D0 : 0 ≤ D N free)
+    (h : Rated N p q (beyond N p q) (N / p) K R g c (1 / 2 ^ (k + 1)) T L free w) :
     ∃ M ≤ 2 * routeCuts p (R + 1), Reaches cap N (1 / 2 ^ k)
       ((R + 2) * p * phaseRiffles N p k R, routeCuts p (R + 1), routeCuts p (R + 1), M) := by
   have p0 : 0 < p := by omega
@@ -38,7 +39,7 @@ theorem hands_reach (p2 : 2 ≤ p) (hcap : N ≤ p * cap) (q0 : 0 < q) (two : p 
   obtain ⟨M, hM, t, as, h1, h2, h3⟩ := transpose_reaches (N := N) (m := fun v => (N + v) / p) (r := beyond N p q) (cap := cap) p2
     (before_even p0 N) size (fun u => by have := least u; unfold beyond; omega) (fun v => by have := least v; omega)
     (fun u => Nat.le_of_lt_succ (Nat.div_lt_of_lt_mul (by have := u.isLt; rw [Nat.mul_succ]; omega))) q0 (Nat.succ_pos R)
-    (phaseRiffles N p k R) (by positivity) (h.powers_le p0)
+    (phaseRiffles N p k R) (by positivity) (h.powers_le grow dim D0 p0)
   refine ⟨M, hM, t, as, h1, h2.trans (Rat.cast_le.mpr ?_), by simpa [add_assoc] using h3⟩
   set j := Nat.clog 2 ((R + 2) * p) with hj
   have each : ∀ u : Fin p, rifflePassTV ((N + u) / p) (phaseRiffles N p k R) ≤ 2 * (1 / 2 ^ (k + 2 + j)) := fun u =>
@@ -94,10 +95,11 @@ lemma le_ceil_mul {a b : ℕ} (hb : 0 < b) : a ≤ (a + b - 1) / b * b := by
 
 /-- **Any number of hands**: one script within `handsFactor` of the fastest at all constant prices at which a carried packet costs at
 most a cut and a stack, for all thresholds from `2 ^ -k` to `2 ^ -l`. -/
-theorem hands_factor (p2 : 2 ≤ p) (hN : 4 ≤ N) (hcap : N ≤ p * cap) (q0 : 0 < q) (two : p * q + 2 ≤ N / p) (l0 : 0 < l) {g c : ℚ}
-    (h : Rated N p q (beyond N p q) (N / p) K R g c (1 / 2 ^ (k + 1))) (s0 : 0 < s) (few : FewerCuts N cap l s) :
+theorem hands_factor (p2 : 2 ≤ p) (hN : 4 ≤ N) (hcap : N ≤ p * cap) (q0 : 0 < q) (two : p * q + 2 ≤ N / p) (l0 : 0 < l) {g c T : ℚ} {L : List (ℕ × ℕ × ℕ × ℚ)}
+    {free w : ℕ} {D : ℕ → ℕ → ℝ} (grow : Grows N p free D) (dim : (2 : ℝ) ^ w ≤ D N free ^ 4) (D0 : 0 ≤ D N free)
+    (h : Rated N p q (beyond N p q) (N / p) K R g c (1 / 2 ^ (k + 1)) T L free w) (s0 : 0 < s) (few : FewerCuts N cap l s) :
     WithinFactor cap N (1 / 2 ^ k) (1 / 2 ^ l) (handsFactor N cap p k R s) := by
-  obtain ⟨M, hM, plan⟩ := hands_reach p2 hcap q0 two h
+  obtain ⟨M, hM, plan⟩ := hands_reach p2 hcap q0 two grow dim D0 h
   have M0 : 0 < cap := Nat.pos_of_ne_zero fun z => by rw [z] at hcap; omega
   have small : 1 / (N : ℚ) + 1 / 2 ^ l < 1 := by
     have a : 1 / (N : ℚ) ≤ 1 / 4 := one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast hN)

@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.HumanTime.FewCards
 public import Shufflemath.HumanTime.Blocks
+public import Shufflemath.HumanTime.Tables
 
 @[expose] public section
 
@@ -9,11 +10,13 @@ public import Shufflemath.HumanTime.Blocks
 # Any number of piles at real sizes: an explicit rate for an even table
 
 `even_fourth` needs decks that are astronomically large for the number of piles.  Here all constants are kept, so the rate is a
-check on a few numbers (`Rated`), which holds once a pile has about `p ^ 2` cards for `p` piles:
+check on a few numbers (`Rated`):
 
-* statistics of `k ≤ K` cards keep at most `((g + k - 1) / (m - k + 1)) ^ ⌈k / 2⌉` of themselves (`clean_eigen`), and there are at
+* statistics of `k ≤ K` cards keep at most `leaves m g k` of their square, by the recursion of `clean_shrinks`, and there are at
   most `p ^ k` of them for one set of cards (`few_rank`);
-* for more cards the trace of all eigenvalues is shared by many copies (`Fair.eigen_low`).
+* for more cards the trace on `J` cards is shared by many copies (`Fair.eigen_low`).  One value of the generating function bounds that
+  trace (`partTrace`), and only the ends of a range of `k` need a check (`Covered`);
+* statistics of nearly all cards need many dimensions (`Fair.eigen_top`).
 -/
 
 namespace Shufflemath.HumanTime
@@ -75,67 +78,201 @@ lemma few_rank {u : Fin N → C} {κ : Perm (Fin N)} (S : Finset (Fin N)) {s : F
 
 variable {p q : ℕ} {u : Fin N → Fin p} {κ : Perm (Fin N)}
 
+/-- `β b` and `β (b - 1)` for `β b = x β (b - 1) + y β (b - 2)`. -/
+def decay (x y : ℚ) : ℕ → ℚ × ℚ
+  | 0 => (1, 1)
+  | b + 1 => let d := decay x y b; (x * d.1 + y * d.2, d.1)
+
+lemma decay_snd (x y : ℚ) (b : ℕ) : (decay x y b).2 = (decay x y (b - 1)).1 := by cases b <;> rfl
+
+lemma decay_nonneg {x y : ℚ} (hx : 0 ≤ x) (hy : 0 ≤ y) (b : ℕ) : 0 ≤ (decay x y b).1 ∧ 0 ≤ (decay x y b).2 := by
+  induction b with
+  | zero => simp [decay]
+  | succ b ih => exact ⟨add_nonneg (mul_nonneg hx ih.1) (mul_nonneg hy ih.2), ih.1⟩
+
+lemma decay_anti {x y : ℚ} (hx : 0 ≤ x) (hy : 0 ≤ y) (h : x + y ≤ 1) : Antitone fun b => (decay x y b).1 := by
+  have key : ∀ b, (decay x y b).1 ≤ (decay x y b).2 ∧ (decay x y (b + 1)).1 ≤ (decay x y b).1 := fun b => by
+    induction b with
+    | zero => simpa [decay] using h
+    | succ b ih => exact ⟨ih.2, add_le_add (mul_le_mul_of_nonneg_left ih.2 hx) (mul_le_mul_of_nonneg_left ih.1 hy)⟩
+  exact antitone_nat_of_succ_le fun b => (key b).2
+
 /-- The square of what a statistic of `k` cards keeps, for piles of at least `m` cards and an error `g` of the table. -/
-def leaves (m : ℕ) (g : ℚ) (k : ℕ) : ℚ := ((g + (k - 1 : ℕ)) / (m - (k - 1 : ℕ))) ^ (2 * ((k + 1) / 2))
+def leaves (m : ℕ) (g : ℚ) (k : ℕ) : ℚ := (decay (g / (m - (k - 1 : ℕ))) ((k - 1 : ℕ) / (m - (k - 1 : ℕ))) k).1 ^ 2
 
 /-- The trace of all squares of eigenvalues. -/
 def allTrace (N q : ℕ) (r : Fin p → ℕ) : ℚ :=
   N.factorial * (∏ i, ∏ j, (evenTable q r i j).factorial : ℕ) / (∏ i, (p * q + r i).factorial : ℕ) ^ 2
 
-/-- So many more cards may be added to `k` cards and the copies stay nearly orthogonal. -/
-def spare (N k : ℕ) : ℕ := min (N - k) ((N - k) ^ 2 / k)
+/-! ### Traces on some of the cards -/
 
-/-- `overlap N (k + x) k`, for the kernel. -/
-def copies (N k x : ℕ) : ℚ :=
-  ∑ j ∈ range (min k x + 1), (k.descFactorial j * x.descFactorial j : ℚ) / (N - k).descFactorial j ^ 2
+/-- The product of the cells of a row, at `x`. -/
+def rowCells (p q r x : ℕ) : ℕ := cellVal q x ^ (p - 1) * cellVal (q + r) x
 
-lemma overlap_copies {k x : ℕ} : overlap N (k + x) k = copies N k x := by
-  unfold overlap copies
-  rw [Nat.add_sub_cancel_left]; push_cast
-  refine sum_congr rfl fun j _ => ?_
-  have f0 : (j.factorial : ℝ) ≠ 0 := by positivity
-  simp only [Nat.descFactorial_eq_factorial_mul_choose]; push_cast
-  rw [show (j.factorial * k.choose j * (j.factorial * x.choose j) : ℝ) = j.factorial ^ 2 * (k.choose j * x.choose j) by ring,
-    mul_pow, mul_div_mul_left _ _ (pow_ne_zero 2 f0)]
+/-- The generating function of the traces, at `x`. -/
+def tracesAt (q : ℕ) (r : Fin p → ℕ) (x : ℕ) : ℕ :=
+  ∏ i, rowVal (p * q + r i) (rowCells p q (r i) 1 + 1) (rowCells p q (r i) (rowCells p q (r i) 1 + 1)) x
 
-/-- A trace `T` shared by the copies on `k + x` cards, with overlap `o`, leaves at most `c`. -/
-def Shared (T c : ℚ) (k x : ℕ) (o : ℚ) : Prop := T * o * k.factorial * x.factorial ≤ c * (k + x).factorial
+lemma tracesAt_eq (r : Fin p → ℕ) (x : ℕ) :
+    (∏ i, rowPoly (p * q + r i) (∏ j, cell (evenTable q r i j)).coeff).eval x = tracesAt q r x := by
+  have cells : ∀ i x, (∏ j, cell (evenTable q r i j)).eval x = rowCells p q (r i) x := fun i x => by
+    rw [Polynomial.eval_prod, ← mul_prod_erase _ _ (mem_univ i), prod_congr rfl fun j hj => by
+      rw [evenTable, ite_eq_right (ne_of_mem_erase hj).symm, cell_eval], prod_const, card_erase_of_mem (mem_univ i), card_univ,
+      Fintype.card_fin, evenTable, ite_eq_left rfl, cell_eval, rowCells, mul_comm]
+  rw [Polynomial.eval_prod, tracesAt]
+  refine prod_congr rfl fun i _ => ?_
+  rw [row_eval (w := rowCells p q (r i) 1 + 1) (by rw [cells]; exact Nat.lt_succ_self _), cells]
 
-instance (T c : ℚ) (k x : ℕ) (o : ℚ) : Decidable (Shared T c k x o) := inferInstanceAs (Decidable (_ ≤ _))
+lemma coeff_le_eval (P : Polynomial ℕ) (J x : ℕ) : P.coeff J * x ^ J ≤ P.eval x := by
+  rw [Polynomial.eval_eq_sum_range]
+  by_cases h : J ≤ P.natDegree
+  · exact single_le_sum (f := fun i => P.coeff i * x ^ i) (fun _ _ => Nat.zero_le _) (mem_range.mpr (by omega))
+  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), zero_mul]; exact Nat.zero_le _
 
-/-- `R` routes leave a distance `d`: few cards up to `K` of them, more cards by the bound `c`. -/
-structure Rated (N p q : ℕ) (r : Fin p → ℕ) (m K R : ℕ) (g c d : ℚ) : Prop where
+/-- The trace on `J` cards is at most `t`, by the generating function at `x`. -/
+def PartTrace (q : ℕ) (r : Fin p → ℕ) (J x : ℕ) (t : ℚ) : Prop :=
+  0 < x ∧ (J.factorial * tracesAt q r x : ℕ) ≤ t * (x ^ J * orders fun i => p * q + r i : ℕ)
+
+instance (r : Fin p → ℕ) (J x : ℕ) (t : ℚ) : Decidable (PartTrace q r J x t) := inferInstanceAs (Decidable (_ ∧ _))
+
+lemma PartTrace.le {r : Fin p → ℕ} {J x : ℕ} {t : ℚ} (h : PartTrace q r J x t) (p0 : 0 < p) (hκ : κ * κ = 1)
+    (hroom : ∀ i, room u i = p * q + r i) (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j)
+    {S : Finset (Fin N)} (hS : #S = J) : TraceLe (round u κ) S (t : ℝ) := fun s => by
+  refine (trace_table hκ (n := fun i => p * q + r i) hroom hT (fun i j => ?_) ⟨0, p0⟩ S s).trans ?_
+  · unfold evenTable; by_cases e : i = j
+    · subst e; rfl
+    · rw [ite_eq_right e, ite_eq_right (Ne.symm e)]
+  obtain ⟨x0, h⟩ := h
+  have o0 : 0 < orders fun i => p * q + r i := prod_pos fun i _ => by positivity
+  have gen := gen_weight (T := evenTable q r) (n := fun i => p * q + r i) (row_even r) J
+  have le := coeff_le_eval (∏ i, rowPoly (p * q + r i) (∏ j, cell (evenTable q r i j)).coeff) J x
+  rw [tracesAt_eq] at le
+  have all : (total univ (weight (fun i => p * q + r i) (evenTable q r)) J * x ^ J : ℕ) ≤ J.factorial * tracesAt q r x := by
+    rw [gen, mul_assoc]; exact Nat.mul_le_mul_left _ le
+  have all : ((total univ (weight (fun i => p * q + r i) (evenTable q r)) J : ℕ) : ℚ) * x ^ J ≤ t * (x ^ J * orders fun i => p * q + r i : ℕ) :=
+    (by exact_mod_cast all : ((total univ (weight (fun i => p * q + r i) (evenTable q r)) J : ℕ) : ℚ) * x ^ J ≤ _).trans h
+  have xJ : (0 : ℚ) < x ^ J := by positivity
+  have : ((total univ (weight (fun i => p * q + r i) (evenTable q r)) J : ℕ) : ℚ) ≤ t * orders fun i => p * q + r i := by
+    refine le_of_mul_le_mul_right (all.trans (le_of_eq ?_)) xJ
+    push_cast; ring
+  have : ((total univ (weight (fun i => p * q + r i) (evenTable q r)) J : ℕ) : ℝ) / orders (fun i => p * q + r i) ≤ t := by
+    rw [div_le_iff₀ (by exact_mod_cast o0)]; exact_mod_cast this
+  rw [hS]; linarith
+
+/-! ### A range of statistics by its ends -/
+
+/-- `t` shared by the copies on `J` cards leaves at most `c` to a statistic of `k` cards. -/
+def Shared (J : ℕ) (t c : ℚ) (k : ℕ) : Prop := t * (k.factorial * (J + 1 - k).factorial : ℕ) ≤ c * J.factorial
+
+instance (J : ℕ) (t c : ℚ) (k : ℕ) : Decidable (Shared J t c k) := inferInstanceAs (Decidable (_ ≤ _))
+
+lemma ends_le {J a b k : ℕ} (ak : a ≤ k) (kb : k ≤ b) (bJ : b ≤ J) :
+    k.factorial * (J + 1 - k).factorial ≤ max (a.factorial * (J + 1 - a).factorial) (b.factorial * (J + 1 - b).factorial) := by
+  have step : ∀ k < J, (k + 1).factorial * (J + 1 - (k + 1)).factorial * (J + 1 - k) = k.factorial * (J + 1 - k).factorial * (k + 1) := fun k hk => by
+    obtain ⟨x, rfl⟩ := Nat.exists_eq_add_of_lt hk
+    rw [show k + x + 1 + 1 - (k + 1) = x + 1 by omega, show k + x + 1 + 1 - k = x + 1 + 1 by omega, Nat.factorial_succ k, Nat.factorial_succ (x + 1)]
+    ring
+  rcases Nat.le_total (2 * k) (J + 1) with h | h
+  · refine le_max_of_le_left ?_
+    induction k, ak using Nat.le_induction with
+    | base => exact le_rfl
+    | succ k ak ih =>
+      refine le_trans ?_ (ih (by omega) (by omega))
+      refine Nat.le_of_mul_le_mul_right ((step k (by omega)).le.trans ?_) (show 0 < J + 1 - k by omega)
+      exact Nat.mul_le_mul_left _ (by omega)
+  · refine le_max_of_le_right ?_
+    induction b, kb using Nat.le_induction with
+    | base => exact le_rfl
+    | succ b kb ih =>
+      refine (ih (by omega)).trans ?_
+      refine Nat.le_of_mul_le_mul_right (le_trans ?_ (step b (by omega)).ge) (show 0 < J + 1 - b by omega)
+      exact Nat.mul_le_mul_left _ (by omega)
+
+/-- Statistics of `a` cards and more, up to `e`, by ranges `(b, J, x, t)`: up to `b` cards by the trace `t` on `J` cards. -/
+def Covered (N q : ℕ) (r : Fin p → ℕ) (c : ℚ) (e : ℕ) : List (ℕ × ℕ × ℕ × ℚ) → ℕ → Prop
+  | [], a => e < a
+  | (b, J, x, t) :: l, a => a ≤ b ∧ b ≤ J ∧ J ≤ N ∧ 4 * b ≤ 2 * N + J ∧ a * (J - a) ≤ (N - a) ^ 2 ∧ b * (J - b) ≤ (N - b) ^ 2 ∧ 0 ≤ t ∧
+      (J = N ∧ allTrace N q r ≤ t ∨ PartTrace q r J x t) ∧ Shared J t c a ∧ Shared J t c b ∧ Covered N q r c e l (b + 1)
+
+instance decidableCovered (N q : ℕ) (r : Fin p → ℕ) (c : ℚ) (e : ℕ) : ∀ l a, Decidable (Covered N q r c e l a)
+  | [], _ => inferInstanceAs (Decidable (_ < _))
+  | (_, _, _, _) :: l, _ => have := decidableCovered N q r c e l; inferInstanceAs (Decidable (_ ∧ _))
+
+lemma side_le' {J b k : ℕ} (kb : k ≤ b) (bJ : b ≤ J) (JN : J ≤ N) (h4 : 4 * b ≤ 2 * N + J) (h : b * (J - b) ≤ (N - b) ^ 2) :
+    k * (J - k) ≤ (N - k) ^ 2 := by
+  zify [bJ, bJ.trans JN, kb.trans bJ, (kb.trans bJ).trans JN] at *
+  nlinarith [mul_nonneg (sub_nonneg.mpr kb) (by linarith : (0 : ℤ) ≤ 2 * N + J - 2 * b - 2 * k)]
+
+lemma Covered.eigen {r : Fin p → ℕ} {c : ℚ} {e : ℕ} (p0 : 0 < p) (hκ : κ * κ = 1)
+    (hroom : ∀ i, room u i = p * q + r i) (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j)
+    (all : TraceLe (round u κ) univ (allTrace N q r : ℚ)) {a : ℝ} {S : Finset (Fin N)}
+    (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) (hS : #S ≤ e) :
+    ∀ (l : List (ℕ × ℕ × ℕ × ℚ)) (b : ℕ), Covered N q r c e l b → b ≤ #S → a ^ 2 ≤ (c : ℝ)
+  | [], b, h, hb => absurd h (by unfold Covered; omega)
+  | (b', J, x, t) :: l, b, ⟨h1, h2, h3, h4, _, h6, t0, tr, s1, s2, more⟩, hb => by
+    rcases Nat.lt_or_ge b' #S with lt | ge
+    · exact Covered.eigen p0 hκ hroom hT all ne hS l _ more lt
+    obtain ⟨Q, -, hQ⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := J) (by simpa using h3)
+    have trace : TraceLe (round u κ) Q (t : ℝ) := by
+      rcases tr with ⟨-, le⟩ | part
+      · exact fun s => ((all.mono Q) s).trans (Rat.cast_le.mpr le)
+      · exact part.le p0 hκ hroom hT hQ
+    have kJ := ge.trans h2
+    have b := (round_fair (u := u) hκ).eigen_low (J := Q) (by omega) trace ne
+    rw [hQ] at b
+    have b := b.trans (mul_le_mul_of_nonneg_left (overlap_le' kJ h3 (side_le' ge h2 h3 h4 h6)) (by exact_mod_cast t0))
+    have num : Shared J t c #S := by
+      have m := ends_le hb ge h2
+      rcases le_max_iff.mp m with m | m
+      · exact (mul_le_mul_of_nonneg_left (by exact_mod_cast m) t0).trans s1
+      · exact (mul_le_mul_of_nonneg_left (by exact_mod_cast m) t0).trans s2
+    have num := (Rat.cast_le (K := ℝ)).mpr num
+    have f1 : (J.choose #S * (#S).factorial * (J - #S).factorial : ℝ) = J.factorial := by exact_mod_cast Nat.choose_mul_factorial_mul_factorial kJ
+    have f2 : ((J + 1 - #S).factorial : ℝ) = ((J - #S : ℕ) + 1) * (J - #S).factorial := by
+      rw [Nat.succ_sub kJ, Nat.factorial_succ]; push_cast; ring
+    push_cast at num
+    rw [f2, ← f1] at num
+    have pos : (0 : ℝ) < (#S).factorial * (J - #S).factorial := by positivity
+    have c0 : (0 : ℝ) < J.choose #S := by exact_mod_cast Nat.choose_pos kJ
+    refine le_of_mul_le_mul_right (b.trans ?_) c0
+    refine le_of_mul_le_mul_right ?_ pos
+    push_cast [Nat.cast_sub kJ] at num ⊢
+    linarith
+
+/-- `R` routes leave a distance `d`: few cards up to `K` of them, more cards by the bound `c`, up to `cap` cards less than all by the ranges
+`l` and the rest because they need `2 ^ (w / 4)` dimensions; `T` bounds the trace of all squares. -/
+structure Rated (N p q : ℕ) (r : Fin p → ℕ) (m K R : ℕ) (g c d T : ℚ) (l : List (ℕ × ℕ × ℕ × ℚ)) (cap w : ℕ) : Prop where
   size : ∀ i, m ≤ p * q + r i
   block : q ≤ m
   few : K < m
   least : 0 < K
   dev : ∀ j, ∑ i, |(evenTable q r i j : ℚ) - q / m * (p * q + r i : ℕ)| ≤ g
-  low : ∀ k ∈ Icc 1 K, g + (k - 1 : ℕ) ≤ m - (k - 1 : ℕ)
-  high : ∀ k ∈ Icc (K + 1) (N - m), Shared (allTrace N q r) c k (spare N k) (spare N k + 1) ∨
-    Shared (allTrace N q r) c k ((N - k) * 3 / 5) (copies N k ((N - k) * 3 / 5))
+  low : g + (K - 1 : ℕ) ≤ m - (K - 1 : ℕ)
+  trace : allTrace N q r ≤ T
+  mid : Covered N q r c (N - cap - 1) l (K + 1)
+  top : T ^ 4 ≤ c ^ 4 * 2 ^ w
   high0 : 0 ≤ c
-  sum : ∑ k ∈ Icc 1 K, (N.descFactorial k / k.factorial * p ^ k : ℚ) * leaves m g k ^ (R + 1) + c ^ R * allTrace N q r ≤ (2 * d) ^ 2
+  sum : ∑ k ∈ Icc 1 K, (N.descFactorial k / k.factorial * p ^ k : ℚ) * leaves m g k ^ (R + 1) + c ^ R * T ≤ (2 * d) ^ 2
 
-instance {r : Fin p → ℕ} {m K R : ℕ} {g c d : ℚ} : Decidable (Rated N p q r m K R g c d) :=
+instance {r : Fin p → ℕ} {m K R : ℕ} {g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {cap w : ℕ} : Decidable (Rated N p q r m K R g c d T l cap w) :=
   decidable_of_iff ((∀ i, m ≤ p * q + r i) ∧ q ≤ m ∧ K < m ∧ 0 < K ∧
-    (∀ j, ∑ i, |(evenTable q r i j : ℚ) - q / m * (p * q + r i : ℕ)| ≤ g) ∧
-    (∀ k ∈ Icc 1 K, g + (k - 1 : ℕ) ≤ m - (k - 1 : ℕ)) ∧
-    (∀ k ∈ Icc (K + 1) (N - m), Shared (allTrace N q r) c k (spare N k) (spare N k + 1) ∨
-      Shared (allTrace N q r) c k ((N - k) * 3 / 5) (copies N k ((N - k) * 3 / 5))) ∧ 0 ≤ c ∧
-    ∑ k ∈ Icc 1 K, (N.descFactorial k / k.factorial * p ^ k : ℚ) * leaves m g k ^ (R + 1) + c ^ R * allTrace N q r ≤ (2 * d) ^ 2)
-    ⟨fun ⟨a, b, c, d, e, f, g, h, i⟩ => ⟨a, b, c, d, e, f, g, h, i⟩, fun ⟨a, b, c, d, e, f, g, h, i⟩ => ⟨a, b, c, d, e, f, g, h, i⟩⟩
+    (∀ j, ∑ i, |(evenTable q r i j : ℚ) - q / m * (p * q + r i : ℕ)| ≤ g) ∧ g + (K - 1 : ℕ) ≤ m - (K - 1 : ℕ) ∧
+    allTrace N q r ≤ T ∧ Covered N q r c (N - cap - 1) l (K + 1) ∧ T ^ 4 ≤ c ^ 4 * 2 ^ w ∧ 0 ≤ c ∧
+    ∑ k ∈ Icc 1 K, (N.descFactorial k / k.factorial * p ^ k : ℚ) * leaves m g k ^ (R + 1) + c ^ R * T ≤ (2 * d) ^ 2)
+    ⟨fun ⟨a, b, c, d, e, f, g, h, i, j, k⟩ => ⟨a, b, c, d, e, f, g, h, i, j, k⟩,
+      fun ⟨a, b, c, d, e, f, g, h, i, j, k⟩ => ⟨a, b, c, d, e, f, g, h, i, j, k⟩⟩
 
 /-- **The rate of an even table**, all constants kept. -/
-theorem Rated.powers_le {r : Fin p → ℕ} {m K R : ℕ} {g c d : ℚ} (h : Rated N p q r m K R g c d) (p0 : 0 < p) (hκ : κ * κ = 1)
-    (hroom : ∀ i, room u i = p * q + r i)
+theorem Rated.powers_le {r : Fin p → ℕ} {m K R : ℕ} {g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {cap w : ℕ}
+    (h : Rated N p q r m K R g c d T l cap w) {D : ℕ → ℕ → ℝ} (grow : Grows N p cap D) (hD : (2 : ℝ) ^ w ≤ D N cap ^ 4) (D0 : 0 ≤ D N cap)
+    (p0 : 0 < p) (hκ : κ * κ = 1) (hroom : ∀ i, room u i = p * q + r i)
     (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j) :
     powers (round_fair (u := u) hκ).symmetric (2 * (R + 1)) ≤ ((2 * d) ^ 2 : ℚ) := by
   have fair := round_fair (u := u) hκ
   have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => Rat.cast_le.mpr h
-  have m0 : 0 < m := (Nat.zero_le K).trans_lt h.few
   have g0 : 0 ≤ g := (sum_nonneg fun _ _ => abs_nonneg _).trans (h.dev ⟨0, p0⟩)
-  have T0 : 0 ≤ allTrace N q r := by unfold allTrace; positivity
-  have keep0 : ∀ k, 0 ≤ leaves m g k := fun k => by unfold leaves; exact (even_two_mul _).pow_nonneg _
+  have T0 : 0 ≤ T := le_trans (by unfold allTrace; positivity) h.trace
+  have keep0 : ∀ k, 0 ≤ leaves m g k := fun k => sq_nonneg _
   have all : TraceLe (round u κ) univ (allTrace N q r : ℚ) := fun s => by
     refine (full_trace hκ ⟨0, p0⟩ hroom hT s).trans ?_
     unfold allTrace; push_cast
@@ -144,33 +281,38 @@ theorem Rated.powers_le {r : Fin p → ℕ} {m K R : ℕ} {g c d : ℚ} (h : Rat
       a ^ 2 ≤ (leaves m g #S : ℚ) := by
     intro a a0 S hS ne
     obtain ⟨S0, SK⟩ := mem_Icc.mp hS
-    have hS' := h.low _ hS
+    have mk : ((#S - 1 : ℕ) : ℚ) ≤ (K - 1 : ℕ) := by exact_mod_cast Nat.sub_le_sub_right SK 1
+    have hS' : g + (#S - 1 : ℕ) ≤ m - (#S - 1 : ℕ) := by linarith [h.low]
     have lt : #S - 1 < m := by have := h.few; omega
     have den : (0 : ℚ) < m - (#S - 1 : ℕ) := sub_pos.mpr (by exact_mod_cast lt)
-    set ρ : ℚ := (g + (#S - 1 : ℕ)) / (m - (#S - 1 : ℕ)) with hρ
-    have ρ0 : 0 ≤ ρ := by positivity
-    have ρ1 : ρ ≤ 1 := (div_le_one den).mpr hS'
-    have ρm : (m - (#S - 1 : ℕ) : ℚ) * ρ = g + (#S - 1 : ℕ) := mul_div_cancel₀ _ den.ne'
+    have m0 : (0 : ℚ) < m := by exact_mod_cast (Nat.zero_le _).trans_lt lt
+    set x : ℚ := g / (m - (#S - 1 : ℕ)) with hx
+    set y : ℚ := (#S - 1 : ℕ) / (m - (#S - 1 : ℕ)) with hy
+    have x0 : 0 ≤ x := by positivity
+    have y0 : 0 ≤ y := by positivity
+    have xy : x + y ≤ 1 := by rw [hx, hy, ← add_div]; exact (div_le_one den).mpr hS'
+    have mx : (m - (#S - 1 : ℕ) : ℚ) * x = g := mul_div_cancel₀ _ den.ne'
+    have my : (m - (#S - 1 : ℕ) : ℚ) * y = (#S - 1 : ℕ) := mul_div_cancel₀ _ den.ne'
     have key := clean_shrinks (u := u) (κ := κ) (S := S) (K := #S - 1) (α := fun _ => ((q / m : ℚ) : ℝ)) (g := g)
-      (m := ((m - (#S - 1 : ℕ) : ℚ) : ℝ)) (β := fun b => ((ρ ^ ((b + 1) / 2) : ℚ) : ℝ)) (by omega) S0
+      (m := ((m - (#S - 1 : ℕ) : ℚ) : ℝ)) (β := fun b => (((decay x y b).1 : ℚ) : ℝ)) (by omega) S0
       (fun _ => by exact_mod_cast (by positivity : (0 : ℚ) ≤ q / m))
-      (fun _ => by exact_mod_cast (div_le_one (by exact_mod_cast m0 : (0 : ℚ) < m)).mpr (by exact_mod_cast h.block))
-      (by exact_mod_cast den) (fun j => ?_) (fun j => ?_) (by simp) (fun b => by exact_mod_cast pow_nonneg ρ0 _)
-      (fun b b' hb => cast (pow_le_pow_of_le_one ρ0 ρ1 (by omega))) (fun b b0 _ => ?_) a0 ne
+      (fun _ => by exact_mod_cast (div_le_one m0).mpr (by exact_mod_cast h.block))
+      (by exact_mod_cast den) (fun j => ?_) (fun j => ?_) (by simp [decay]) (fun b => by exact_mod_cast (decay_nonneg x0 y0 b).1)
+      (fun b b' hb => cast (decay_anti x0 y0 xy hb)) (fun b b0 _ => ?_) a0 ne
     · have := pow_le_pow_left₀ (abs_nonneg a) key 2
       rw [sq_abs] at this
       refine this.trans (le_of_eq ?_)
-      rw [leaves, ← hρ, mul_comm 2, pow_mul]; push_cast; rfl
+      rw [leaves]; push_cast; rfl
     · simp only [hT, hroom]; exact_mod_cast cast (h.dev j)
     · rw [hroom]; push_cast
       have : (m : ℝ) ≤ ((p * q + r j : ℕ) : ℝ) := by exact_mod_cast h.size j
       push_cast at this; linarith
-    · have e : (b + 1) / 2 = (b - 1) / 2 + 1 := by omega
-      have : g * ρ ^ ((b - 1 + 1) / 2) + (#S - 1 : ℕ) * ρ ^ ((b - 2 + 1) / 2) ≤ (m - (#S - 1 : ℕ) : ℚ) * ρ ^ ((b + 1) / 2) := by
-        rw [e, pow_succ', ← mul_assoc, ρm, add_mul]
-        exact add_le_add (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one ρ0 ρ1 (by omega)) g0)
-          (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one ρ0 ρ1 (by omega)) (Nat.cast_nonneg _))
-      exact_mod_cast cast this
+    · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero b0.ne'
+      have e : (decay x y (b + 1)).1 = x * (decay x y b).1 + y * (decay x y (b - 1)).1 := by rw [← decay_snd]; rfl
+      have : g * (decay x y b).1 + (#S - 1 : ℕ) * (decay x y (b - 1)).1 = (m - (#S - 1 : ℕ) : ℚ) * (decay x y (b + 1)).1 := by
+        rw [e, mul_add, ← mul_assoc, ← mul_assoc, mx, my]
+      rw [Nat.add_sub_cancel, show b + 1 - 2 = b - 1 by omega]
+      exact_mod_cast cast this.le
   have low' : ∀ a, ∀ S : Finset (Fin N), #S ∈ Icc 1 K → Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥ →
       a ^ 2 ≤ (leaves m g #S : ℚ) := by
     intro a S hS ne
@@ -196,42 +338,28 @@ theorem Rated.powers_le {r : Fin p → ℕ} {m K R : ℕ} {g c d : ℚ} (h : Rat
       _ = _ := by push_cast; ring
   have high : ∀ a, ∀ S : Finset (Fin N), K < #S → Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥ → a ^ 2 ≤ (c : ℝ) := by
     intro a S hS ne
+    have c0 : (0 : ℝ) ≤ c := by exact_mod_cast h.high0
     by_cases a0 : a = 0
-    · rw [a0]; simpa using (by exact_mod_cast h.high0 : (0 : ℝ) ≤ c)
-    have SN : #S ≤ N := (card_le_univ S).trans (by simp)
-    rcases Nat.lt_or_ge (N - m) #S with big | small
-    · obtain ⟨f, ⟨hf, cl⟩, f0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ne
-      refine absurd (many_cards (u := u) ⟨0, p0⟩ (fun π hπ σ => ?_) cl (by rw [hroom]; have := h.size ⟨0, p0⟩; omega)) f0
-      have ev := Module.End.mem_eigenspace_iff.mp hf
-      have : f = a⁻¹ • round u κ f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
-      rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured κ f π hπ]
-    set k := #S
-    have share : ∀ (x : ℕ) (o : ℚ), x ≤ N - k → overlap N (k + x) k ≤ o → Shared (allTrace N q r) c k x o → a ^ 2 ≤ (c : ℝ) := by
-      intro x o xN o' num
-      obtain ⟨J, -, hJ⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := k + x) (by simp; omega)
-      have e := fair.eigen_low (J := J) (by omega) (all.mono J) ne
-      rw [hJ] at e
-      have e := e.trans (mul_le_mul_of_nonneg_left o' (by exact_mod_cast T0))
-      have num := cast num
+    · rw [a0]; simpa using c0
+    rcases Nat.lt_or_ge (N - cap - 1) #S with big | small
+    · have col : ∀ f ∈ Module.End.eigenspace (round u κ) a, Coloured u f := fun f hf π hπ σ => by
+        have ev := Module.End.mem_eigenspace_iff.mp hf
+        have : f = a⁻¹ • round u κ f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
+        rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured κ f π hπ]
+      have b := fair.eigen_top grow le_rfl col (card_le_univ S) (by omega) all ne
+      rw [card_univ, Fintype.card_fin] at b
+      have b := b.trans (cast h.trace)
+      have num := cast h.top
       push_cast at num
-      have fac : (((k + x).choose k : ℕ) : ℝ) * k.factorial * x.factorial = (k + x).factorial := by
-        have := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right k x)
-        rw [Nat.add_sub_cancel_left] at this; exact_mod_cast this
-      have f0 : (0 : ℝ) < (k + x).factorial := by positivity
-      refine le_of_mul_le_mul_right ?_ f0
-      calc _ = a ^ 2 * (k + x).choose k * (k.factorial * x.factorial) := by rw [← fac]; ring
-        _ ≤ (allTrace N q r : ℚ) * o * (k.factorial * x.factorial) := mul_le_mul_of_nonneg_right e (by positivity)
-        _ = (allTrace N q r : ℚ) * o * k.factorial * x.factorial := by ring
-        _ ≤ _ := num
-    rcases h.high k (mem_Icc.mpr ⟨hS, small⟩) with num | num
-    · have xN : spare N k ≤ N - k := min_le_left _ _
-      have xk : k * spare N k ≤ (N - k) ^ 2 := (Nat.mul_le_mul_left _ (min_le_right _ _)).trans (Nat.mul_div_le _ _)
-      refine share _ _ xN ?_ num
-      have o := overlap_le' (N := N) (J := k + spare N k) (k := k) (by omega) (by omega) (by rwa [Nat.add_sub_cancel_left])
-      push_cast at o ⊢; linarith
-    · exact share _ _ (by omega) overlap_copies.le num
+      have t : (T : ℝ) ≤ c * D N cap := by
+        refine le_of_pow_le_pow_left₀ (n := 4) (by norm_num) (mul_nonneg c0 D0) (num.trans ?_)
+        rw [mul_pow]; exact mul_le_mul_of_nonneg_left hD (by positivity)
+      have pos : 0 < D N cap := D0.lt_of_ne fun z => by rw [← z] at hD; norm_num at hD; linarith [pow_pos (two_pos (α := ℝ)) w]
+      exact le_of_mul_le_mul_right (b.trans t) pos
+    · exact Covered.eigen p0 hκ hroom hT all ne small _ _ h.mid hS
+  have all' : TraceLe (round u κ) univ (T : ℝ) := fun s => (all s).trans (cast h.trace)
   have b := fair.modes_le (t := fun k => ((p ^ k * leaves m g k : ℚ) : ℝ)) (c := fun k => ((leaves m g k : ℚ) : ℝ)) K R
-    (fun k => by exact_mod_cast keep0 k) (by exact_mod_cast h.high0) few all low' high
+    (fun k => by exact_mod_cast keep0 k) (by exact_mod_cast h.high0) few all' low' high
   refine b.trans ((le_of_eq ?_).trans (cast h.sum))
   push_cast
   congr 1

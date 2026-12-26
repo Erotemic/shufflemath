@@ -289,6 +289,12 @@ def Grows (N p cap : ℕ) (D : ℕ → ℕ → ℝ) : Prop := (∀ c ≤ cap, D 
   ∀ m ≤ N, ∀ c ≤ cap, ∀ f ≤ c, 0 < m → m ≤ p * f → f ≤ m → D m c * ((min f (m - f) : ℕ) + 1) ≤
     (f + min f (m - f)).choose (min f (m - f)) * D (m - f - min f (m - f)) f
 
+/-- A table for more cards, more piles and more free cards will do. -/
+lemma Grows.mono {N' p' cap cap' : ℕ} {D : ℕ → ℕ → ℝ} (h : Grows N' p' cap' D) (hN : N ≤ N') (hp : p ≤ p') (hc : cap ≤ cap') :
+    Grows N p cap D :=
+  ⟨fun c c' => h.1 c (c'.trans hc), fun m mN c c' f fc m0 mp fm =>
+    h.2 m (mN.trans hN) c (c'.trans hc) f fc m0 (mp.trans (Nat.mul_le_mul_right f hp)) fm⟩
+
 theorem dim_ge {cap : ℕ} {D : ℕ → ℕ → ℝ} (hD : Grows N p cap D) (U : Finset (Fin N))
     (V : Submodule ℝ (Perm (Fin N) → ℝ)) (ne : V ≠ ⊥) (hV : RenamesIn U V)
     (col : ∀ f ∈ V, Coloured u f) {c : ℕ} (hc : c ≤ cap)
