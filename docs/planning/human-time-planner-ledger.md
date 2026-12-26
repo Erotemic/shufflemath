@@ -201,6 +201,15 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-25, the operator norm of a shuffle, in Lean without representation theory** (towards F2). `push_sq_le` (`ShuffleNorm.lean`): a
+  shuffle leaves at most a share nu of the mean square of a statistic, with nu the largest of the one-card kernel's squares, the same with
+  signs, and chi^2 / D. `dim_big` (`BigSpaces.lean`) gives D: a space closed under renaming has, or its product with the sign has, a
+  statistic that does not tell 8 of 50 cards apart (50 > 7 * 7), and those cards give many copies. In exact Python D = 1175 for 50 cards,
+  the value the planner takes from Rasala, and nu^2 is 1.5e-4 at 8 passes against the planner's 1.3e-4, equal within 5% from 9 passes on; at
+  45 to 49 cards D is 429, about 2.4 times too small. This was the step that both the N=52 certificate and the two-sided one lacked in
+  Lean. Evidence: Lean for the two theorems, exact Python for these numbers. No headline number moves. Next: the three inputs for riffles
+  in Lean, then the certificate itself.
+
 - **2026-12-25, the planner prints all that M5 asks for.** New: steps in plain words, the time by kind of handling, X, and what backs each
   bound. This table named a CLI that did not exist, and plans with split routes (N=500 at 1/1000, N=1000) called themselves exact Python
   although their two-step trace is in padded doubles; both are corrected. Evidence: tests. No number moves. Next: F2, E2.
