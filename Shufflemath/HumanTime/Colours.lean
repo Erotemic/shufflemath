@@ -236,67 +236,88 @@ lemma wears_paint {u : Fin N → C} {S : Finset (Fin N)} {a : C} {x : S → C} {
   · rintro rfl c hc
     simp [paint, hc]
 
-/-- **The trace of one round.**  `B` is a round minus the uniform one: it sends every statistic
-to one of colours, and between statistics of colours it is the route `κ` alone. -/
-theorem trace_colours {B : Module.End ℝ (Perm (Fin N) → ℝ)} (hB : Fair B) {u : Fin N → C}
-    (range : ∀ f, Coloured u (B f)) {κ : Perm (Fin N)}
-    (form : ∀ f g, Coloured u f → Coloured u g →
-      ∑ σ, g σ * B f σ = ∑ σ, g σ * f (κ * σ) - (∑ σ, g σ) * (∑ σ, f σ) / N.factorial)
-    (S : Finset (Fin N)) (a₀ : C) {T : ℝ}
-    (hT : ∑ x : S → C, ∑ y : S → C,
-      (#(univ.filter fun σ => Wears u S (paint S a₀ x) (κ * σ) ∧ Wears u S (paint S a₀ y) σ) : ℝ) ^ 2 /
-        (wears u S (paint S a₀ x) * wears u S (paint S a₀ y)) ≤ T) :
-    TraceLe B S (T - 1) := by
+/-- 1 if the cards `S` have the colours `x`, else 0. -/
+def wearing (u : Fin N → C) (S : Finset (Fin N)) (a₀ : C) (x : S → C) (σ : Perm (Fin N)) : ℝ :=
+  if Wears u S (paint S a₀ x) σ then 1 else 0
+
+section Wearing
+
+variable {u : Fin N → C} {S : Finset (Fin N)} {a₀ : C}
+
+omit [Fintype C] in
+lemma sum_wearing (x : S → C) : ∑ σ, wearing u S a₀ x σ = wears u S (paint S a₀ x) := by
+  simp [wearing, wears]
+
+omit [Fintype C] in
+lemma wearing_local (x : S → C) : wearing u S a₀ x ∈ locals S := fun a ha b hb σ => by
+  simp only [wearing, wears_paint]
+  refine if_congr (Eq.congr (funext fun c => ?_) rfl) rfl rfl
+  rw [Perm.mul_apply, swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem c.2 ha) (ne_of_mem_of_not_mem c.2 hb)]
+
+lemma wearing_one (σ : Perm (Fin N)) : ∑ x, wearing u S a₀ x σ = 1 := by simp [wearing, wears_paint]
+
+omit [Fintype C] in
+lemma wearing_coloured (x : S → C) : Coloured u (wearing u S a₀ x) := fun π hπ σ => by
+  simp only [wearing, wears_paint, Perm.mul_apply, hπ]
+
+omit [Fintype C] in
+lemma wearing_zero {x : S → C} (h : wears u S (paint S a₀ x) = 0) : wearing u S a₀ x = 0 := funext fun σ => by
+  have := card_eq_zero.mp h
+  exact ite_eq_right fun hσ => (notMem_empty σ) (this ▸ mem_filter.mpr ⟨mem_univ _, hσ⟩)
+
+/-- Coloured statistics of `S` are expanded in the colours of `S`. -/
+lemma expand_colours {f g : Perm (Fin N) → ℝ} (hf : f ∈ locals S) (cf : Coloured u f) (hg : g ∈ locals S) (cg : Coloured u g) :
+    ∑ σ, f σ * g σ = ∑ x, (∑ σ, wearing u S a₀ x σ * f σ) * (∑ σ, wearing u S a₀ x σ * g σ) / wears u S (paint S a₀ x) := by
+  have part : ∀ x, (∑ σ, wearing u S a₀ x σ * f σ) * (∑ σ, wearing u S a₀ x σ * g σ) / wears u S (paint S a₀ x) =
+      ∑ σ, wearing u S a₀ x σ * (f σ * g σ) := by
+    intro x
+    by_cases h : ∃ τ, Wears u S (paint S a₀ x) τ
+    · obtain ⟨τ, hτ⟩ := h
+      have val : ∀ {f}, f ∈ locals S → Coloured u f → ∀ σ, wearing u S a₀ x σ * f σ = wearing u S a₀ x σ * f τ := by
+        intro f hl hc σ
+        simp only [wearing]
+        split_ifs with hσ
+        · rw [coloured_eq hl hc fun c hcS => (hσ c hcS).trans (hτ c hcS).symm]
+        · simp
+      have npos : (wears u S (paint S a₀ x) : ℝ) ≠ 0 := by
+        exact_mod_cast (card_pos.mpr ⟨τ, mem_filter.mpr ⟨mem_univ _, hτ⟩⟩).ne'
+      have both : ∀ σ, wearing u S a₀ x σ * (f σ * g σ) = wearing u S a₀ x σ * (f τ * g τ) := fun σ => by
+        rw [← mul_assoc, val hf cf, mul_right_comm, val hg cg]; ring
+      rw [sum_congr rfl fun σ _ => val hf cf σ, sum_congr rfl fun σ _ => val hg cg σ, sum_congr rfl fun σ _ => both σ,
+        ← sum_mul, ← sum_mul, ← sum_mul, sum_wearing]
+      field_simp
+    · push Not at h
+      have z : ∀ σ, wearing u S a₀ x σ = 0 := fun σ => ite_eq_right (h σ)
+      simp [z]
+  rw [sum_congr rfl fun x _ => part x, sum_comm]
+  exact sum_congr rfl fun σ _ => by rw [← sum_mul, wearing_one, one_mul]
+
+end Wearing
+
+/-- **The trace of an operator on colours.**  `T` treats all cards alike, sends every statistic to one of colours and
+kills constants; `B` is symmetric and as large as `T` at every statistic. -/
+theorem trace_by {B T : Module.End ℝ (Perm (Fin N) → ℝ)} (hB : Fair B) {u : Fin N → C}
+    (size : ∀ f, ∑ σ, B f σ ^ 2 = ∑ σ, T f σ ^ 2) (rename : ∀ f (π : Perm (Fin N)), T (fun σ => f (σ * π)) = fun σ => T f (σ * π))
+    (const : T (fun _ => 1) = 0) (range : ∀ f, Coloured u (T f))
+    (eigen : ∀ a ≠ 0, ∀ f ∈ Module.End.eigenspace B a, Coloured u f) (S : Finset (Fin N)) (a₀ : C)
+    {m : (S → C) → (S → C) → ℝ} (form : ∀ x y, ∑ σ, wearing u S a₀ y σ * T (wearing u S a₀ x) σ =
+      m x y - wears u S (paint S a₀ y) * wears u S (paint S a₀ x) / N.factorial) {t : ℝ}
+    (ht : ∑ x, ∑ y, m x y ^ 2 / (wears u S (paint S a₀ x) * wears u S (paint S a₀ y)) ≤ t) : TraceLe B S (t - 1) := by
   classical
-  let I : (S → C) → Perm (Fin N) → ℝ := fun x σ => if Wears u S (paint S a₀ x) σ then 1 else 0
+  let I := wearing u S a₀
   let n : (S → C) → ℝ := fun x => wears u S (paint S a₀ x)
-  let m : (S → C) → (S → C) → ℝ := fun x y =>
-    #(univ.filter fun σ => Wears u S (paint S a₀ x) (κ * σ) ∧ Wears u S (paint S a₀ y) σ)
   let F : ℝ := N.factorial
   have F0 : 0 < F := by simp only [F]; positivity
   have n0 : ∀ x, 0 ≤ n x := fun _ => Nat.cast_nonneg _
-  have nsum : ∀ x, ∑ σ, I x σ = n x := fun x => by simp [I, n, wears]
-  have sq_I : ∀ x σ, I x σ * I x σ = I x σ := fun x σ => by simp only [I]; split_ifs <;> simp
   let e : (S → C) → Perm (Fin N) → ℝ := fun x σ => (Real.sqrt (n x))⁻¹ * I x σ
-  have Iloc : ∀ x, I x ∈ locals S := fun x a ha b hb σ => by
-    simp only [I, wears_paint]
-    refine if_congr (Eq.congr (funext fun c => ?_) rfl) rfl rfl
-    rw [Perm.mul_apply, swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem c.2 ha) (ne_of_mem_of_not_mem c.2 hb)]
-  have one : ∀ σ, ∑ x, I x σ = 1 := fun σ => by simp [I, wears_paint]
-  have Icol : ∀ x, Coloured u (I x) := fun x π hπ σ => by
-    simp only [I, wears_paint, Perm.mul_apply, hπ]
-  -- expansion of a coloured statistic of `S`
-  have expand : ∀ f ∈ locals S, Coloured u f →
-      ∑ σ, f σ * f σ = ∑ x, (∑ σ, e x σ * f σ) ^ 2 := by
+  have expand : ∀ f ∈ locals S, Coloured u f → ∑ σ, f σ * f σ = ∑ x, (∑ σ, e x σ * f σ) ^ 2 := by
     intro f hl hc
-    have part : ∀ x, (∑ σ, e x σ * f σ) ^ 2 = ∑ σ, I x σ * (f σ * f σ) := by
-      intro x
-      by_cases h : ∃ τ, Wears u S (paint S a₀ x) τ
-      · obtain ⟨τ, hτ⟩ := h
-        have val : ∀ (g : ℝ → ℝ) σ, I x σ * g (f σ) = I x σ * g (f τ) := by
-          intro g σ
-          simp only [I]
-          split_ifs with hσ
-          · rw [coloured_eq hl hc fun c hcS => (hσ c hcS).trans (hτ c hcS).symm]
-          · simp
-        have npos : 0 < n x := by
-          simp only [n]
-          exact_mod_cast card_pos.mpr ⟨τ, mem_filter.mpr ⟨mem_univ _, hτ⟩⟩
-        have s1 : ∑ σ, e x σ * f σ = (Real.sqrt (n x))⁻¹ * (n x * f τ) := by
-          rw [show n x * f τ = ∑ σ, I x σ * f τ by rw [← sum_mul, nsum], mul_sum]
-          exact sum_congr rfl fun σ _ => (mul_assoc _ _ _).trans (congrArg _ (val id σ))
-        rw [s1, sum_congr rfl fun σ _ => val (fun y => y * y) σ, ← sum_mul, nsum, mul_pow, inv_pow,
-          Real.sq_sqrt npos.le]
-        field_simp
-      · push Not at h
-        have z : ∀ σ, I x σ = 0 := fun σ => ite_eq_right (h σ)
-        simp [e, z]
-    rw [sum_congr rfl fun x _ => part x, sum_comm]
-    refine sum_congr rfl fun σ _ => ?_
-    rw [← sum_mul]
-    rw [one, one_mul]
-  have Bloc : ∀ f ∈ locals S, B f ∈ locals S := fun f hf a ha b hb σ => by
-    have r := congrFun (hB.rename f (swap a b)) σ
+    rw [expand_colours (a₀ := a₀) hl hc hl hc]
+    refine sum_congr rfl fun x _ => ?_
+    simp only [e, mul_assoc, ← mul_sum]
+    rw [mul_pow, inv_pow, Real.sq_sqrt (n0 x), div_eq_inv_mul, pow_two]
+  have Tloc : ∀ f ∈ locals S, T f ∈ locals S := fun f hf a ha b hb σ => by
+    have r := congrFun (rename f (swap a b)) σ
     have s : (fun σ => f (σ * swap a b)) = f := funext fun σ => hf a ha b hb σ
     rw [s] at r; exact r.symm
   -- the space of coloured statistics of `S`
@@ -327,61 +348,60 @@ theorem trace_colours {B : Module.End ℝ (Perm (Fin N) → ℝ)} (hB : Fair B) 
     rintro _ ⟨f, ⟨hf, hl⟩, rfl⟩
     rw [eigen_map]
     refine ⟨⟨f, hf, rfl⟩, f, ⟨hl, ?_⟩, rfl⟩
-    have ev := Module.End.mem_eigenspace_iff.mp hf
-    have : f = a⁻¹ • B f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
-    intro π hπ σ
-    rw [this, Pi.smul_apply, Pi.smul_apply, range f π hπ]
+    exact eigen a a0 f hf
   refine (sum_le_sum fun a _ => same a).trans (key.trans ?_)
   -- the squared norms
-  have entry : ∀ x y, (∑ σ, e y σ * B (e x) σ) ^ 2 =
-      (m x y - n y * n x / F) ^ 2 / (n x * n y) := by
+  have entry : ∀ x y, (∑ σ, e y σ * T (e x) σ) ^ 2 = (m x y - n y * n x / F) ^ 2 / (n x * n y) := by
     intro x y
     have hx : e x = (Real.sqrt (n x))⁻¹ • I x := rfl
-    have hm : ∑ σ, I y σ * I x (κ * σ) = m x y := by
-      simp only [I, m, ← ite_and, mul_ite, mul_one, mul_zero, sum_boole]
-    have f1 := form (I x) (I y) (Icol x) (Icol y)
-    rw [hm, nsum, nsum] at f1
-    have : ∑ σ, e y σ * B (e x) σ =
-        (Real.sqrt (n y))⁻¹ * (Real.sqrt (n x))⁻¹ * (m x y - n y * n x / F) := by
-      rw [hx, map_smul, ← f1, mul_sum]
-      exact sum_congr rfl fun σ _ => by simp only [e, Pi.smul_apply, smul_eq_mul]; ring
+    have : ∑ σ, e y σ * T (e x) σ = (Real.sqrt (n y))⁻¹ * (Real.sqrt (n x))⁻¹ * (m x y - n y * n x / F) := by
+      rw [hx, map_smul, ← form, mul_sum]
+      exact sum_congr rfl fun σ _ => by simp only [e, I, Pi.smul_apply, smul_eq_mul]; ring
     rw [this, mul_pow, mul_pow, inv_pow, inv_pow, Real.sq_sqrt (n0 x), Real.sq_sqrt (n0 y)]
     rw [div_eq_mul_inv _ (n x * n y), mul_inv]; ring
-  have total : ∑ x, ‖onVec B (vec (e x))‖ ^ 2 =
-      ∑ x, ∑ y, (m x y - n y * n x / F) ^ 2 / (n x * n y) := by
+  have total : ∑ x, ‖onVec B (vec (e x))‖ ^ 2 = ∑ x, ∑ y, (m x y - n y * n x / F) ^ 2 / (n x * n y) := by
     refine sum_congr rfl fun x _ => ?_
-    have eL : e x ∈ locals S := Submodule.smul_mem _ _ (Iloc x)
-    rw [onVec_vec, norm_vec, expand _ (Bloc _ eL) (range _)]
+    have eL : e x ∈ locals S := Submodule.smul_mem _ _ (wearing_local x)
+    have sz := size (e x)
+    simp only [pow_two] at sz
+    rw [onVec_vec, norm_vec, sz, expand _ (Tloc _ eL) (range _)]
     exact sum_congr rfl fun y _ => entry x y
   have ncard : ∑ x, n x = F := by
-    simp only [← nsum]
+    simp only [n, ← sum_wearing (a₀ := a₀)]
     rw [sum_comm]
-    simp [one, F, Fintype.card_perm]
-  have m_le : ∀ x y, m x y ≤ n x ∧ m x y ≤ n y := by
-    intro x y
-    refine ⟨Nat.cast_le.mpr ?_, Nat.cast_le.mpr (card_le_card fun σ h => ?_)⟩
-    · refine card_le_card_of_injOn (κ * ·) (fun σ h => ?_) fun _ _ _ _ h => mul_left_cancel h
-      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at h ⊢
-      exact h.1
-    · simp only [mem_filter, mem_univ, true_and] at h ⊢; exact h.2
+    simp [wearing_one, F, Fintype.card_perm]
+  have m_zero : ∀ x y, n x = 0 ∨ n y = 0 → m x y = 0 := by
+    intro x y h
+    have f := form x y
+    have z : ∑ σ, wearing u S a₀ y σ * T (wearing u S a₀ x) σ = 0 := by
+      rcases h with h | h <;> rw [wearing_zero (Nat.cast_eq_zero.mp h)] <;> simp
+    rw [z] at f
+    rcases h with h | h <;> simp only [n] at h <;> rw [h] at f <;> simp at f <;> exact f.symm
   have msum : ∑ x, ∑ y, m x y = F := by
-    have : ∀ x y, m x y = ∑ σ, I y σ * I x (κ * σ) := fun x y => by
-      simp only [I, m, ← ite_and, mul_ite, mul_one, mul_zero, sum_boole]
-    simp only [this]
-    rw [sum_congr rfl fun x _ => sum_comm, sum_comm]
-    have : ∀ σ, ∑ x, ∑ y, I y σ * I x (κ * σ) = 1 := fun σ => by
-      simp only [← sum_mul, one, one_mul]
-    simp [this, F, Fintype.card_perm]
+    have : ∀ x y, m x y = (∑ σ, I y σ * T (I x) σ) + n y * n x / F := fun x y => by
+      simp only [I, n, F]; rw [form]; ring
+    simp only [this, sum_add_distrib]
+    have all : ∑ x, T (I x) = 0 := by
+      rw [← map_sum, ← const]
+      exact congrArg T (funext fun σ => by rw [Finset.sum_apply]; exact wearing_one σ)
+    have z : ∑ x, ∑ y, ∑ σ, I y σ * T (I x) σ = 0 := by
+      have : ∀ x, ∑ y, ∑ σ, I y σ * T (I x) σ = ∑ σ, T (I x) σ := fun x => by
+        rw [sum_comm]
+        exact sum_congr rfl fun σ _ => by rw [← sum_mul]; simp only [I, wearing_one, one_mul]
+      rw [sum_congr rfl fun x _ => this x, sum_comm]
+      refine sum_eq_zero fun σ _ => ?_
+      rw [← Finset.sum_apply, all]; rfl
+    rw [z, zero_add]
+    simp only [← sum_div, ← sum_mul, ← mul_sum, ncard]
+    field_simp
   rw [total]
   have split : ∀ x y, (m x y - n y * n x / F) ^ 2 / (n x * n y) =
       m x y ^ 2 / (n x * n y) - 2 * m x y / F + n x * n y / F ^ 2 := by
     intro x y
     by_cases hx : n x = 0
-    · have : m x y = 0 := le_antisymm (hx ▸ (m_le x y).1) (Nat.cast_nonneg _)
-      simp [hx, this]
+    · simp [hx, m_zero x y (.inl hx)]
     by_cases hy : n y = 0
-    · have : m x y = 0 := le_antisymm (hy ▸ (m_le x y).2) (Nat.cast_nonneg _)
-      simp [hy, this]
+    · simp [hy, m_zero x y (.inr hy)]
     field_simp
     ring
   simp only [split, sum_add_distrib, sum_sub_distrib]
@@ -391,5 +411,32 @@ theorem trace_colours {B : Module.End ℝ (Perm (Fin N) → ℝ)} (hB : Fair B) 
     simp only [← sum_div, ← mul_sum, ncard, ← sum_mul]; field_simp
   rw [s2, s3]
   linarith
+
+/-- Decks whose cards `S` have the colours `x` before the route `κ` and `y` behind it. -/
+def wearsBoth (u : Fin N → C) (S : Finset (Fin N)) (a₀ : C) (κ : Perm (Fin N)) (x y : S → C) : ℕ :=
+  #(univ.filter fun σ => Wears u S (paint S a₀ x) (κ * σ) ∧ Wears u S (paint S a₀ y) σ)
+
+omit [Fintype C] in
+lemma sum_wearing_both {u : Fin N → C} {S : Finset (Fin N)} {a₀ : C} (κ : Perm (Fin N)) (x y : S → C) :
+    ∑ σ, wearing u S a₀ y σ * wearing u S a₀ x (κ * σ) = wearsBoth u S a₀ κ x y := by
+  simp only [wearing, wearsBoth, ← ite_and, mul_ite, mul_one, mul_zero, sum_boole]
+
+/-- **The trace of one round.**  `B` is a round minus the uniform one: it sends every statistic
+to one of colours, and between statistics of colours it is the route `κ` alone. -/
+theorem trace_colours {B : Module.End ℝ (Perm (Fin N) → ℝ)} (hB : Fair B) {u : Fin N → C}
+    (range : ∀ f, Coloured u (B f)) {κ : Perm (Fin N)}
+    (form : ∀ f g, Coloured u f → Coloured u g →
+      ∑ σ, g σ * B f σ = ∑ σ, g σ * f (κ * σ) - (∑ σ, g σ) * (∑ σ, f σ) / N.factorial)
+    (S : Finset (Fin N)) (a₀ : C) {T : ℝ}
+    (hT : ∑ x : S → C, ∑ y : S → C,
+      (#(univ.filter fun σ => Wears u S (paint S a₀ x) (κ * σ) ∧ Wears u S (paint S a₀ y) σ) : ℝ) ^ 2 /
+        (wears u S (paint S a₀ x) * wears u S (paint S a₀ y)) ≤ T) :
+    TraceLe B S (T - 1) := by
+  refine trace_by hB (fun _ => rfl) hB.rename hB.const range (fun a a0 f hf π hπ σ => ?_) S a₀
+    (m := fun x y => wearsBoth u S a₀ κ x y) (fun x y => ?_) hT
+  · have ev := Module.End.mem_eigenspace_iff.mp hf
+    have : f = a⁻¹ • B f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
+    rw [this, Pi.smul_apply, Pi.smul_apply, range f π hπ]
+  · rw [form _ _ (wearing_coloured x) (wearing_coloured y), sum_wearing_both, sum_wearing, sum_wearing]
 
 end Shufflemath.HumanTime

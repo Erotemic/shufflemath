@@ -282,6 +282,19 @@ def deals (slot : Fin p → ι) (route finish : Script ι) :
   | r, [] => sweepScript slot r (List.finRange p) ++ finish
   | r, r' :: rs => sweepScript slot r (List.finRange p) ++ (route ++ deals slot route finish r' rs)
 
+/-- The same with the route `route m` in front of the last `m` phases. -/
+def dealsBy (slot : Fin p → ι) (route : ℕ → Script ι) (finish : Script ι) :
+    (Fin p → ℕ) → List (Fin p → ℕ) → Script ι
+  | r, [] => sweepScript slot r (List.finRange p) ++ finish
+  | r, r' :: rs => sweepScript slot r (List.finRange p) ++ (route (rs.length + 1) ++ dealsBy slot route finish r' rs)
+
+omit [DecidableEq ι] in
+lemma dealsBy_const (slot : Fin p → ι) (route finish : Script ι) (r : Fin p → ℕ) (rs : List (Fin p → ℕ)) :
+    dealsBy slot (fun _ => route) finish r rs = deals slot route finish r rs := by
+  induction rs generalizing r with
+  | nil => rfl
+  | cons r' rs ih => rw [dealsBy, deals, ih]
+
 /-- `start`, `route` and `finish` do with positions what they should: `route` moves the card
 at position `K i` to position `i`. -/
 structure Deals (N : ℕ) (n : Fin p → ℕ) (who : ι → Option (Fin p)) (slot : Fin p → ι)
@@ -322,21 +335,29 @@ lemma Deals.finish_deck (D : Deals N n who slot a b start route finish K) (σ : 
 /-- Exchange positions by `K`. -/
 def shift (K : Deck N) (σ : Deck N) : Deck N := σ * K
 
+theorem deals_eq_plans {route : ℕ → Script ι} {K : ℕ → Deck N}
+    (D : ∀ m, Deals N n who slot a b start (route m) finish (K m)) {f : (ι → List ℕ) → ℝ}
+    (r : Fin p → ℕ) (rs : List (Fin p → ℕ)) (σ : Deck N) :
+    (dealsBy slot route finish r rs).expect f (laid n who (card σ)) =
+      plans (fun m => shift (K m)) (fun r => sweep (fun u => pilePasses hs u (r u)) (List.finRange p))
+        (fun τ => f (onePile b (deck (τ * (K 0)⁻¹)))) (r :: rs) σ := by
+  induction rs generalizing r σ with
+  | nil =>
+    rw [dealsBy, Script.expect_append, expect_sweep hs (D 0).holds, plans]
+    congr 1; funext τ
+    rw [Script.expect_still (D 0).still.2.2, (D 0).finish_deck, plans, shift, List.length_nil, mul_inv_cancel_right]
+  | cons r' rs ih =>
+    rw [dealsBy, Script.expect_append, expect_sweep hs (D 0).holds, plans]
+    congr 1; funext τ
+    rw [Script.expect_append, Script.expect_still (D _).still.2.1, (D _).route_deck hs]
+    exact ih r' _
+
 theorem Deals.eq_plan (D : Deals N n who slot a b start route finish K) {f : (ι → List ℕ) → ℝ}
     (r : Fin p → ℕ) (rs : List (Fin p → ℕ)) (σ : Deck N) :
     (deals slot route finish r rs).expect f (laid n who (card σ)) =
       plan (shift K) (fun r => sweep (fun u => pilePasses hs u (r u)) (List.finRange p))
         (fun τ => f (onePile b (deck (τ * K⁻¹)))) (r :: rs) σ := by
-  induction rs generalizing r σ with
-  | nil =>
-    rw [deals, Script.expect_append, expect_sweep hs D.holds, plan]
-    congr 1; funext τ
-    rw [Script.expect_still D.still.2.2, D.finish_deck, plan, shift, mul_inv_cancel_right]
-  | cons r' rs ih =>
-    rw [deals, Script.expect_append, expect_sweep hs D.holds, plan]
-    congr 1; funext τ
-    rw [Script.expect_append, Script.expect_still D.still.2.1, D.route_deck hs]
-    exact ih r' _
+  rw [← dealsBy_const, ← plans_const, deals_eq_plans hs fun _ => D]
 
 /-- Errors of one phase, added up. -/
 def sweepTV (n r : Fin p → ℕ) : ℚ := ((List.finRange p).map fun u => rifflePassTV (n u) (r u)).sum
@@ -363,6 +384,10 @@ lemma avg_ideal_piles (G : Deck N → ℝ) : avg (fun σ => ex (ideal hs σ) G) 
 def Mixes (K : Deck N) (q : ℕ → ℚ) : Prop := ∀ k (G : Deck N → ℝ) (w : ℝ), Within w G → ∀ σ,
   |(idealStep (ideal hs) (shift K))^[k + 1] G σ - avg G| ≤ w * q k
 
+/-- The same for alternating routes, in every window. -/
+def MixesBy (K : ℕ → Deck N) (q : ℕ → ℚ) : Prop := ∀ m k (G : Deck N → ℝ) (w : ℝ), Within w G → ∀ σ,
+  |chain (ideal hs) (fun m => shift (K m)) m (k + 1) G σ - avg G| ≤ w * q k
+
 /-- `e` bounds the error of the phase `r`. -/
 def Near (r : Fin p → ℕ) (e : ℚ) : Prop := ∀ (G : Deck N → ℝ) (w : ℝ), Within w G → ∀ σ,
   |ex (phases hs r σ) G - ex (ideal hs σ) G| ≤ w * e
@@ -374,22 +399,32 @@ def Behind (K : Deck N) (r : Fin p → ℕ) (e : ℚ) : Prop := ∀ (G : Deck N 
 
 /-- If the ideal chain mixes at rate `q` and `e` bounds the errors of the phases, the script is within
 `planTV q` of uniform. -/
+theorem deals_tv_le [Fintype ι] {cap : ℕ} {route : ℕ → Script ι} {K : ℕ → Deck N}
+    (D : ∀ m, Deals N n who slot a b start (route m) finish (K m))
+    {q : ℕ → ℚ} (hq : MixesBy hs K q) {e : (Fin p → ℕ) → ℚ × ℚ} {r : Fin p → ℕ} {rs : List (Fin p → ℕ)}
+    (he : ∀ x ∈ r :: rs, Near hs x (e x).1 ∧ ∀ m, Behind hs (K m) x (e x).2)
+    (h : (start ++ dealsBy slot route finish r rs).Plays cap N a b) :
+    (start ++ dealsBy slot route finish r rs).tv N a b ≤ (planTV q ((r :: rs).map e) : ℚ) := by
+  refine h.tv_le fun E _ => ?_
+  have near := plans_near (avg_phases hs) (avg_ideal_piles hs) hq ((within_event E).comp fun τ => τ * (K 0)⁻¹)
+    (fun m => (Equiv.mulRight (K m)).bijective) (ideal_twice hs) (e := fun x => (e x).1) (e' := fun x => (e x).2)
+    r rs (fun x hx => (he x hx).1) (fun m x hx => (he x hx).2 m) 1
+  rw [avg_shift (K 0)⁻¹ fun σ : Deck N => if E (deck σ) then (1 : ℝ) else 0, avg_event] at near
+  rw [Script.expect_append, Script.expect_still (D 0).still.1, (D 0).start_eq,
+    laid_congr (g := card (1 : Deck N)) hs (fun i h => by simp [card, h]), deals_eq_plans hs D]
+  simp only [onePile_same]
+  have := (abs_le.mp near).1
+  unfold phases at this
+  linarith
+
 theorem Deals.tv_le [Fintype ι] {cap : ℕ} (D : Deals N n who slot a b start route finish K)
     {q : ℕ → ℚ} (hq : Mixes hs K q) {e : (Fin p → ℕ) → ℚ × ℚ} {r : Fin p → ℕ} {rs : List (Fin p → ℕ)}
     (he : ∀ x ∈ r :: rs, Near hs x (e x).1 ∧ Behind hs K x (e x).2)
     (h : (start ++ deals slot route finish r rs).Plays cap N a b) :
     (start ++ deals slot route finish r rs).tv N a b ≤ (planTV q ((r :: rs).map e) : ℚ) := by
-  refine h.tv_le fun E _ => ?_
-  have near := plan_near (avg_phases hs) (avg_ideal_piles hs) hq ((within_event E).comp fun τ => τ * K⁻¹)
-    (Equiv.mulRight K).bijective (ideal_twice hs) (e := fun x => (e x).1) (e' := fun x => (e x).2)
-    r rs (fun x hx => (he x hx).1) (fun x hx => (he x hx).2) 1
-  rw [avg_shift K⁻¹ fun σ : Deck N => if E (deck σ) then (1 : ℝ) else 0, avg_event] at near
-  rw [Script.expect_append, Script.expect_still D.still.1, D.start_eq,
-    laid_congr (g := card (1 : Deck N)) hs (fun i h => by simp [card, h]), D.eq_plan hs]
-  simp only [onePile_same]
-  have := (abs_le.mp near).1
-  unfold phases at this
-  linarith
+  rw [← dealsBy_const] at h ⊢
+  exact deals_tv_le hs (fun _ => D) (fun m k G w hG σ => by rw [chain_const]; exact hq k G w hG σ)
+    (fun x hx => ⟨(he x hx).1, fun _ => (he x hx).2⟩) h
 
 /-! ### Routes given by a table -/
 
@@ -400,14 +435,17 @@ variable (p)
 /-- Pile `i` lies in slot `i p`, and the slots to its right are for its slices. -/
 def slice (i e : ℕ) : ℕ := i * p + e
 
-/-- Cut every pile `i` into slices of `T i i, T i (i + 1), …` cards (mod `p`), then stack the
-slices meant for pile `j` under the one that is there, in the order `j`, `j + 1`, … of the piles
-they come from.  For a symmetric `T` the route then undoes itself. -/
+/-- The piles that pile `i` sends cards to, starting from `i` and in the order of the piles (mod `p`). -/
+def partners (T : ℕ → ℕ → ℕ) (i : ℕ) : List ℕ := ((List.range p).map fun e => (i + e) % p).filter fun j => T i j ≠ 0
+
+/-- Cut every pile `i` into slices of `T i i, T i j, …` cards for its partners `j`, then stack the
+slices meant for pile `j` under the one that is there, in the order of the partners of `j`.  For a symmetric
+`T` that deals every pile evenly around, or does so inside groups of piles, the route undoes itself. -/
 def tableRoute (T : ℕ → ℕ → ℕ) : List (Action ℕ) :=
-  ((List.range p).flatMap fun i => (List.range (p - 1)).map fun e =>
-    .cut (slice p i e) (slice p i (e + 1)) (T i ((i + e) % p))) ++
-  (List.range p).flatMap fun j => (List.range (p - 1)).map fun e =>
-    .stack (slice p j 0) (slice p ((j + e + 1) % p) (p - 1 - e))
+  ((List.range p).flatMap fun i => (partners p T i).dropLast.zipIdx.map fun (j, e) =>
+    .cut (slice p i e) (slice p i (e + 1)) (T i j)) ++
+  (List.range p).flatMap fun j => (partners p T j).tail.map fun i =>
+    .stack (slice p j 0) (slice p i ((partners p T i).idxOf j))
 
 end Tables
 

@@ -228,6 +228,13 @@ public import Shufflemath.HumanTime.FiveHundred
 public import Shufflemath.HumanTime.Keeping
 public import Shufflemath.HumanTime.FiveHundredThree
 public import Shufflemath.HumanTime.Thousand
+public import Shufflemath.HumanTime.Levels
+public import Shufflemath.HumanTime.Alternate
+public import Shufflemath.HumanTime.PairTrace
+public import Shufflemath.HumanTime.BlockSum
+public import Shufflemath.HumanTime.ThousandTable
+public import Shufflemath.HumanTime.ThousandPiles
+public import Shufflemath.HumanTime.ThousandTraces
 public import Shufflemath.HumanTime.FourPiles
 public import Shufflemath.HumanTime.ManySlices
 public import Shufflemath.HumanTime.Squares

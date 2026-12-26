@@ -479,21 +479,30 @@ lemma sweep_runs (h : ∀ u, 2 ≤ s (slot u) ∧ s (slot u) ≤ cap) (r : Fin p
     exact this
 
 omit [LT ι] [DecidableLT ι] [Fintype ι] in
+theorem dealsBy_run (h : ∀ u, 2 ≤ s (slot u) ∧ s (slot u) ≤ cap) {route : ℕ → Script ι} {t : ℕ → A}
+    (hr : ∀ m, Script.Runs cap f (route m) s s (t m)) (hf : Script.Runs cap f finish s s' t')
+    (r : Fin p → ℕ) (rs : List (Fin p → ℕ)) :
+    Script.Runs cap f (dealsBy slot route finish r rs) s s'
+      (((r :: rs).map (phaseSum f slot s)).sum + ∑ m ∈ Finset.range rs.length, t (m + 1) + t') := by
+  induction rs generalizing r with
+  | nil =>
+    have := (sweep_runs h r (List.finRange p)).append hf
+    simpa [dealsBy, phaseSum] using this
+  | cons r' rs ih =>
+    have := (sweep_runs h r (List.finRange p)).append ((hr (rs.length + 1)).append (ih r'))
+    refine ⟨this.ok, this.after, this.sum.trans ?_⟩
+    change phaseSum f slot s r + _ = _
+    simp only [List.map_cons, List.sum_cons, List.length_cons, Finset.sum_range_succ]
+    abel
+
+omit [LT ι] [DecidableLT ι] [Fintype ι] in
 theorem deals_run (h : ∀ u, 2 ≤ s (slot u) ∧ s (slot u) ≤ cap)
     (hr : Script.Runs cap f route s s t) (hf : Script.Runs cap f finish s s' t')
     (r : Fin p → ℕ) (rs : List (Fin p → ℕ)) :
     Script.Runs cap f (deals slot route finish r rs) s s'
       (((r :: rs).map (phaseSum f slot s)).sum + rs.length • t + t') := by
-  induction rs generalizing r with
-  | nil =>
-    have := (sweep_runs h r (List.finRange p)).append hf
-    simpa [deals, phaseSum] using this
-  | cons r' rs ih =>
-    have := (sweep_runs h r (List.finRange p)).append (hr.append (ih r'))
-    refine ⟨this.ok, this.after, this.sum.trans ?_⟩
-    change phaseSum f slot s r + _ = _
-    simp only [List.map_cons, List.sum_cons, List.length_cons, succ_nsmul]
-    abel
+  have := dealsBy_run h (fun _ => hr) hf r rs
+  rwa [dealsBy_const, Finset.sum_const, Finset.card_range] at this
 
 end Deals
 

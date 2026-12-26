@@ -84,6 +84,23 @@ def show(name, kind, items, doc):
     print(f"/-- {doc} -/\ndef {name} : List {kind} := [\n" + "\n".join(lines)[:-1] + "]\n")
 
 
+def sizes(n):
+    """Numbers of cards whose traces are used."""
+    return sorted(set(range(1, 101)) | set(range(10, n + 1, 10)) | {n})
+
+
+def distance(n, low, ev, rounded, ev_high, routes):
+    """Bound for the squared distance after equal routes, times 4."""
+    return sum(comb(n, k) * val(ev[k]) ** (routes - 1) * val(rounded[k]) for k in range(1, low + 1)) \
+        + val(ev_high) ** (routes - 1) * val(rounded[n])
+
+
+def distance_pairs(n, low, ev, rounded, ev_high, routes):
+    """The same for two routes in turn (`PairRates`)."""
+    return sum(comb(n, k) * val(ev[k]) ** (routes // 2) for k in range(1, low + 1)) \
+        + val(ev_high) ** (routes // 2 - 1) * val(rounded[n])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("rows", nargs="+")
@@ -94,7 +111,11 @@ def main():
         m, row = x.split(":")
         rows.append((int(m), [int(t) for y in row.split("+") for t in [y.split("x")[1]] * int(y.split("x")[0])]))
     n, p = sum(m * sum(row) for m, row in rows), sum(m for m, _ in rows)
-    tr = traces(rows, sorted(set(range(1, 101)) | set(range(10, n + 1, 10)) | {n}))
+    numbers(n, p, traces(rows, sizes(n)), a.routes, distance)
+
+
+def numbers(n, p, tr, routes, distance, source="pile_numbers.py"):
+    """Print the lists for traces `tr`."""
     big = [J for J in tr if J % 10 == 0 or J == n]
     L = {J: lg(t) for J, t in tr.items()}
     cap0 = (n // 2 - n % 10) // 10 * 10 + n % 10
@@ -135,11 +156,10 @@ def main():
          "Number of cards whose trace bounds `ev k`.")
     show("viaHigh", "ℕ", [via.get(d, 0) for d in range(n // 10 + 1)], "The same for `k` in the tens.")
     print(f"def evHigh : ℚ := {ev_high[0]} / 10 ^ {ev_high[1]}\n")
-    print('/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/pile_numbers.py`. -/')
+    print(f'/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/{source}`. -/')
     print("def far : ℕ → ℚ")
-    for R in a.routes:
-        total = sum(comb(n, k) * val(ev[k]) ** (R - 1) * val(rounded[k]) for k in range(1, low + 1)) \
-            + val(ev_high) ** (R - 1) * val(rounded[n])
+    for R in routes:
+        total = distance(n, low, ev, rounded, ev_high, R)
         x = total * 10 ** 24 / 4
         far = F(isqrt(-(-x.numerator // x.denominator)) + 1, 10 ** 12)
         if far < 1:
