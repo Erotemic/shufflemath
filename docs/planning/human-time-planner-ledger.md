@@ -128,7 +128,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | Milestone | State |
 |---|---|
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open, see the table |
-| M2. General theorem | L done for constant prices (`time_ge_any`). U for one and two hands and any fixed number of hands (`one_hand`, `two_hands_between`, `many_hands_between`). **An explicit X that does not grow with the number of hands** (`one_hand_factor`, `many_hands_factor`), for large enough decks. Open: all N, and hands that grow with the deck |
+| M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. Open as an improvement: a good factor at sizes a person can hold (D2) |
 | M3. Planner's plans backed by Lean | open. Lean has its own plans for every headline deck from N=52 on: at N=52 one pass more than the planner's (86 and 106 s against 83 and 103), elsewhere clearly slower; L in Lean falls short of the planner's at N=99, 100 and in a few other rows |
 | M4. Imperfect riffles | failing riffles: L and U in the planner, Lean for L and for U with one hand. Clumpy riffles: L only |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
@@ -146,7 +146,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | C1. **Done 2026-12-25**: `--riffle-stay`, exact law for one pile of at most 7 cards (`clumpy.py`) | M4 | |
 | F1. **Done 2026-12-25**: a statistic that shuffles of the pile leave alone sees only the b resting cards, and a perfect shuffle of the pile sends every clean statistic of more than b cards to 0 (`Settled.lean`) | M3 | |
 | D. **Done 2026-12-25**: two routes and a fixed-eps lower bound, [note](proof-strategies/2026-12-25-two-routes-and-shares.md) | M2 | |
-| D2. A useful threshold on N in `many_hands`, or a plan for a number of hands that grows with the deck | M2 | a Lean theorem that covers a deck a person could hold with p >= 3, or p growing with N |
+| D4. **Done 2026-12-25**: a plan and a factor for every deck without exception (`EveryDeckFactor.lean`) | M2 | |
+| D2. A good factor at real sizes: a smaller threshold on N in `many_hands`, or a faster rate for the sweep of `Sweep.lean`. The sweep's rate 1 - 1/(m^3 (m+1)^2) and the price N! of going from mean square to every start are both far from the truth | M2 | a Lean factor below 100 for some deck of 2 or more hands with N <= 1000, from a general theorem |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
 | F3. The planner's own 23 and 28 passes at N=52 in Lean, or the planner prints the Lean plans. The missing pass needs the norm of 6 riffles from degree 2 (`PAIR_NORMS`) | M3 | the N=52 rows of the planner say Lean |
@@ -204,6 +205,15 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-25, every deck, every hand, every threshold, in Lean** (M2, D4). `every_deck` (`EveryDeckFactor.lean`): for N >= 2, cap >= 2,
+  eps < 1 - 1/N there is one script within eps of uniform that takes at most `factor N cap k` times as long as any legal script that is, for all
+  constant prices at once, zero included. No size condition and no condition that cuts are dear. Plan: a row of piles of half a hand; stack two
+  neighbours, riffle, cut back, and sweep along the row; no carries (`EveryDeck.lean`). Why it works (`Sweep.lean`): every order is a product of
+  m(m+1)/2 moves inside windows, and such a move changes a statistic by no more than the sweep loses of it, so its mean square shrinks by
+  1 - 1/(m^3 (m+1)^2). Minimum: (N-1)/cap cuts and log2(N!)/cap passes, about. **The factor is far too large to be of use** (3e6 at N=52), and the
+  plan is not one to play; no headline number moves. Evidence: Lean; the rate also checked exactly on five small decks
+  (`tests/test_every_deck.py`). Next: F3, F4, E2.
 
 - **2026-12-25, 52 cards in 24 and 29 passes, in Lean** (F2). U in Lean falls from 114 to 84 s at 1/100 and from 157 to 103 s at 1/1000, carries
   free (86 and 106 s at c = 1; the planner has 83 and 103). Passes 6, 11, 7 and 6, 8, 8, 7. `runs_near` is fed by the law of one place and of the two

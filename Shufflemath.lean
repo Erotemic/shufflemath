@@ -206,6 +206,8 @@ public import Shufflemath.HumanTime.PlaceLaw
 public import Shufflemath.HumanTime.RestLaw
 public import Shufflemath.HumanTime.RestDegree
 public import Shufflemath.HumanTime.FiftyTwo
+public import Shufflemath.HumanTime.Sweep
+public import Shufflemath.HumanTime.EveryDeckFactor
 public import Shufflemath.HumanTime.ShareBound
 public import Shufflemath.HumanTime.FewCards
 public import Shufflemath.HumanTime.Factor
