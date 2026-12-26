@@ -1,0 +1,72 @@
+# How to shuffle a deck of 51 to 100 cards
+
+For Commander, 60-card decks and anything else up to 100 cards. Every number in the first two sections is proved in Lean; the names are at the end.
+
+## If you can riffle or mash the whole deck at once
+
+> **Riffle the whole deck 11 times.** (9 times if you are in a hurry.)
+
+That is all: no piles, no counting. Eleven riffles get any deck of up to 100 cards within 1/10 of perfectly random, nine within 1/3.
+For 99 or 100 cards ten are not enough for 1/10.
+
+## If you can only do half the deck
+
+> 1. Split the deck into two halves, A and B.
+> 2. Riffle each half **11** times.
+> 3. **Swap:** cut both halves in the middle. Put the two top parts together as the new A, the two bottom parts together as the new B.
+> 4. Riffle each half **9** times.
+> 5. Swap again.
+> 6. Riffle each half **9** times. Put A on B.
+
+In a hurry: 10, 8 and 8 instead of 11, 9 and 9. That gets within 1/3 instead of 1/10.
+
+Count the cards when you split and swap; the proof is for these numbers:
+
+| Deck | A and B | top part of A / of B in a swap |
+|---|---|---|
+| 100 | 50 and 50 | 25 / 25 |
+| 99 | 50 and 49 | 25 / 25 |
+| 80 | 40 and 40 | 20 / 20 |
+| 60 | 30 and 30 | 15 / 15 |
+| any other | the odd card goes to A | B gives half of A's number, rounded down; A keeps the rest of its number on top |
+
+This is about five times the work of the first way, so it pays to learn to handle the whole deck, or to shuffle with a second person who helps hold it.
+
+## What "within 1/10" means
+
+Imagine a perfectly random deck next to yours, matched as well as possible. At least 9 times out of 10 the two are in exactly the same order. It does not matter how the
+deck was sorted before, or whether somebody remembers the last game. This is about the order of *all* the cards; what you notice in a game, such as your opening hand, is at
+least as close.
+
+## Better than what people usually do?
+
+For 99 or 100 cards:
+
+| Habit | How far from random | |
+|---|---|---|
+| Counting the deck into piles | as far as possible | the same deal always gives the same order |
+| Seven riffles of the whole deck | more than 0.74 | seven is the famous number for 52 cards, where it leaves 0.33 |
+| Two halves, swapped **once**, riffled as often as you like | more than 1/3 | once is never enough, so do swap twice |
+| Eleven riffles of the whole deck | less than 1/10 | |
+
+**Is there anything faster?** Among ways that only riffle the whole deck, no: 11 is the fewest. If cuts and piles are allowed too, we do not know; with a riffle at 3 seconds and
+a cut and putting together at 4, Lean proves that nothing takes less than 19 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
+196 seconds, and nothing takes less than 49.
+
+## What we assume
+
+- **Your riffles are reasonable**: you cut roughly in the middle, not always at the same card, and the cards fall irregularly, mostly one or two at a time. If big clumps stay
+  together, do a few more. We have not measured how real mashing of sleeved cards compares.
+- **You do not look** and do not steer.
+
+For other hands, prices or thresholds, ask the planner (see the [README](../README.md)); it answers for every deck that fits in two hands and has Lean check the answer.
+
+## Where it is proved
+
+| Statement | Lean, in `Shufflemath/HumanTime/` |
+|---|---|
+| 9 and 11 riffles, up to 100 cards | `whole_deck` (`Commander.lean`) |
+| the routine for halves, 51 to 100 cards | `half_deck_tenth`, `half_deck_third` (`Commander.lean`) |
+| 11 is the fewest at 99 and 100 cards; seven riffles | `hundred_riffles`, `seven_riffles` (`Habits.lean`) |
+| no riffles, no randomness | `Script.Plays.no_riffles` (`Habits.lean`) |
+| one swap is never enough | `one_swap` (`Habits.lean`) |

@@ -1,0 +1,140 @@
+"""Plans for a deck that fits in two hands: riffle both halves, swap about half of each, riffle again, and so on.
+
+:func:`plans` finds riffle counts and the numbers that ``two_piles_work`` (``Shufflemath/HumanTime/AnswerTwoPiles.lean``) asks for.
+The bound is `planTV` in ``Damping.lean``; Lean checks every number again.
+"""
+from __future__ import annotations
+
+from fractions import Fraction as F
+from functools import lru_cache
+from itertools import product
+from math import ceil, comb, factorial, isqrt
+from operator import add
+from typing import Iterator, NamedTuple, Sequence, Tuple
+
+from .faulty import pile_tv
+
+Pair = Tuple[int, int]
+
+#: changes of the riffles in three or four phases that save some, the largest saving first
+MOVES = {p: sorted((d for d in product(range(-4, 5), repeat=p) if sum(d) < 0), key=sum) for p in (3, 4)}
+
+
+class Halves(NamedTuple):
+    top: int                                # cards in the top pile
+    swap: int
+    riffles: Tuple[Pair, ...]               # of both piles, phase by phase
+    junction: F
+    errors: Tuple[Tuple[F, F], ...]
+    chains: Tuple[F, ...]                   # distance of two, three, ... ideal swaps
+    bits: int                               # numbers in the check of `chains` stay below 2 ^ bits
+    bound: F
+
+
+def up(x: F, scale: int = 10**6) -> F:
+    """``x`` rounded up; small numbers keep their digits."""
+    while x and x * scale < 1000:
+        scale *= 10
+    return F(ceil(x * scale), scale)
+
+
+@lru_cache(maxsize=None)
+def eulerian(n: int) -> Tuple[int, ...]:
+    row = [1]
+    for s in range(2, n + 1):
+        row = [(k + 1) * (row[k] if k < len(row) else 0) + (s - k) * (row[k - 1] if k else 0) for k in range(s)]
+    return tuple(row)
+
+
+@lru_cache(maxsize=None)
+def sliced_tv(s: int, v: F, r: int) -> F:
+    """`slicedTV` in ``Slices.lean``."""
+    a, f = 2**r, factorial(s)
+    off = sum(c * abs(2 * f * comb(a + s - 1 - d, s) - 2 * a**s - a**(s - 1) * s * (s - 1 - 2 * d)) for d, c in enumerate(eulerian(s)))
+    return s * v / (4 * a) + F(off, 4 * a**s * f)
+
+
+@lru_cache(maxsize=None)
+def chain_tv(n: int, m: int, k: int, swaps: int) -> F:
+    """Distance from uniform of which cards are on top, after ideal swaps of ``k``."""
+    law = {m: 1}                            # cards on top that began there
+    for _ in range(swaps):
+        new: dict = {}
+        for x, w in law.items():
+            for a in range(max(0, k - (m - x)), min(k, x) + 1):
+                part = w * comb(x, a) * comb(m - x, k - a)
+                for b in range(max(0, k - (n - 2 * m + x)), min(k, m - x) + 1):
+                    y = x - a + b
+                    new[y] = new.get(y, 0) + part * comb(m - x, b) * comb(n - 2 * m + x, k - b)
+        law = new
+    total, ways = (comb(m, k) * comb(n - m, k)) ** swaps, comb(n, m)
+    return F(sum(abs(law.get(x, 0) * ways - total * comb(m, x) * comb(n - m, m - x)) for x in range(max(0, 2 * m - n), m + 1)), 2 * total * ways)
+
+
+def plan_tv(far: Sequence, errors: Sequence[Tuple]) -> F:
+    """`planTV` in ``Damping.lean``; ``far[n]``: distance after ``n`` ideal swaps."""
+    def reach(n):
+        return 1 if n == 0 else min(1, 2 * far[n - 1])
+
+    size, drifts = len(errors), {}
+
+    def drift(n, i):
+        if i == size:
+            return 0
+        if (n, i) not in drifts:
+            weight = errors[i][0] if n == 0 else reach(n) * errors[i][1]
+            drifts[n, i] = weight * min(1, reach(size - i - 1) + 2 * drift(0, i + 1)) + drift(n + 1, i + 1)
+        return drifts[n, i]
+
+    return far[size - 1] + drift(0, 0)
+
+
+def plans(n: int, cap: int, eps: F, most: int = 4) -> Iterator[Halves]:
+    """For three to ``most`` phases, a plan with few riffles, if there is one."""
+    m = (n + 1) // 2
+    if m > cap or n < 12:
+        return
+    for phases in range(3, most + 1):
+        k = min(range(max(2, m // 2 - 2), min(n - m, m // 2 + 3)), key=lambda k: chain_tv(n, m, k, 2))
+        chains = tuple(up(chain_tv(n, m, k, i)) for i in range(2, phases))
+        far = (1, 1, *chains)
+        if far[-1] >= eps:
+            continue
+        spread = max(F(a + b + 1, 3 * a * b) for a, b in ((m - k, k), (k, n - m - k)))
+        v = F(isqrt(ceil(spread * 10**6)) + 1, 10**3)
+
+        @lru_cache(maxsize=None)
+        def error(both: int) -> Tuple[F, F]:
+            a, b = both - both // 2, both // 2
+            return up(pile_tv(m, a) + pile_tv(n - m, b)), up(sliced_tv(m, v, a) + sliced_tv(n - m, v, b))
+
+        # local search on the totals of both piles; Lean checks what comes out, so floats will do
+        rough_far = tuple(map(float, far))
+
+        def fits(totals) -> bool:
+            return min(totals) >= 4 and plan_tv(rough_far, [tuple(map(float, error(t))) for t in totals]) <= float(eps) * (1 - 1e-9)
+
+        same = next((t for t in range(4, 99) if fits((t,) * phases)), None)
+        if same is None:
+            continue
+        totals, better = (same,) * phases, True
+        while better:
+            better = next((new for step in MOVES[phases] if fits(new := tuple(map(add, totals, step)))), None)
+            totals = better or totals
+        errors = tuple(error(t) for t in totals)
+        bound = plan_tv(far, errors)
+        if bound <= eps:
+            ways = (comb(m, k) * comb(n, k)) ** (phases - 1)     # `ways` in PackedChain.lean
+            yield Halves(m, k, tuple((t - t // 2, t // 2) for t in totals), v, errors, chains, ways.bit_length(), bound)
+
+
+def script(p: Halves) -> str:
+    """`twoPiles` in ``TwoPiles.lean``, in the format of ``catalogue.tsv``."""
+    a, b, c, d = 0, 2, 1, 3
+    out = [f"c{a},{b},{p.top}"]
+    for i, (x, y) in enumerate(p.riffles):
+        if i:
+            out += [f"c{b},{d},{p.swap}", f"c{a},{c},{p.top - p.swap}", f"s{a},{b}", f"s{c},{d}"]
+            b, c = c, b
+        out += [f"r{a}*{x}", f"r{b}*{y}"]
+    return " ".join([*out, f"s{a},{b}"])

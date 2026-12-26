@@ -6,6 +6,9 @@ You have a deck, hands that can riffle only so many cards at once, and a speed f
 `shufflemath` gives you a step-by-step shuffle, proves how close to random it leaves the deck, and proves how much time any other
 way could save at most. The proofs are checked by [Lean 4](https://lean-lang.org).
 
+**Just want to shuffle?** [**How to shuffle a deck of 51 to 100 cards**](docs/how-to-shuffle.md), on one page. In short: riffle the whole deck 11 times. If you can only do half
+at a time, there is a routine with two swaps.
+
 ## What is proved
 
 A hand riffles at most 50 cards. A riffle takes 3 s, a cut and putting the piles back together 4 s, carrying a packet past another pile 1 s.
@@ -19,7 +22,9 @@ A hand riffles at most 50 cards. A riffle takes 3 s, a cut and putting the piles
 | 500 cards | 1816 s | 300 s | 2628 s | 376 s |
 | 1000 cards | 6406 s | 713 s | 6904 s | 881 s |
 
-So for 100 cards within 1/10, our shuffle takes at most 4 times as long as the best one there is. The truth is somewhere in between: the minimums
+If you can riffle all 100 cards at once, 11 riffles (33 s) are within 1/10, and nothing is faster than 19 s.
+
+With a hand of 50, for 100 cards within 1/10, our shuffle takes at most 4 times as long as the best one there is. The truth is somewhere in between: the minimums
 only count riffles and cuts that nobody can avoid, and are probably too low.
 
 "Within 1/10 of random" means that no bet on the final order, by someone who knows exactly how you shuffled, wins more than 10 percentage points more often
@@ -51,8 +56,8 @@ python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_
     --n 100 --epsilon 1/10 --output instructions
 ```
 
-Python looks for a plan, then writes the steps, your prices and the claimed bounds into a Lean file. If Lean does not accept it, you get no answer. This works for decks
-of 2 to 50, 52, 99, 100, 200, 500, 503 and 1000 cards. `--unproved` also searches for faster plans that rest on proofs on paper, and says so.
+Python looks for a plan, then writes the steps, your prices and the claimed bounds into a Lean file. If Lean does not accept it, you get no answer. This works for every deck
+that fits in one or two hands (up to 100 cards for hands of 50), and for 200, 500, 503 and 1000 cards. `--unproved` also searches for faster plans that rest on proofs on paper, and says so.
 
 ## Build and check
 

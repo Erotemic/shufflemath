@@ -24,6 +24,7 @@ public import Shufflemath.FiniteDeck.DeterministicCutCertificate
 public import Shufflemath.FiniteDeck.DeterministicFixedCut
 public import Shufflemath.FiniteDeck.EmbedRowBound
 public import Shufflemath.FiniteDeck.EulerianBridge
+public import Shufflemath.FiniteDeck.EulerianTriangle
 public import Shufflemath.FiniteDeck.ExactPassTV
 public import Shufflemath.FiniteDeck.ExactTV
 public import Shufflemath.FiniteDeck.Fiber
@@ -81,6 +82,7 @@ public import Shufflemath.HumanTime.AllPrices
 public import Shufflemath.HumanTime.Alternate
 public import Shufflemath.HumanTime.Answer
 public import Shufflemath.HumanTime.AnswerOnePile
+public import Shufflemath.HumanTime.AnswerTwoPiles
 public import Shufflemath.HumanTime.AnyHands
 public import Shufflemath.HumanTime.AnyRiffle
 public import Shufflemath.HumanTime.AnySize
@@ -93,6 +95,7 @@ public import Shufflemath.HumanTime.Catalogue
 public import Shufflemath.HumanTime.Clean
 public import Shufflemath.HumanTime.ColourEvents
 public import Shufflemath.HumanTime.Colours
+public import Shufflemath.HumanTime.Commander
 public import Shufflemath.HumanTime.Copies
 public import Shufflemath.HumanTime.Damping
 public import Shufflemath.HumanTime.Descents
@@ -118,6 +121,7 @@ public import Shufflemath.HumanTime.FiveHundredThree
 public import Shufflemath.HumanTime.FourCuts
 public import Shufflemath.HumanTime.FourPiles
 public import Shufflemath.HumanTime.Halves
+public import Shufflemath.HumanTime.Habits
 public import Shufflemath.HumanTime.HandChecks
 public import Shufflemath.HumanTime.HandChecksFive
 public import Shufflemath.HumanTime.HandChecksFour

@@ -36,7 +36,10 @@ class TestLeanCheck(unittest.TestCase):
         hand = plan(REFERENCE, 50, F(1, 100), proved=True)
         self.assertEqual(hand.actions, (Action("riffle", (0, 13)),))
         free = replace(REFERENCE, costs_constant={**REFERENCE.costs_constant, "move_chunk": F(1, 2), "riffle": F(5, 2)})
+        halves = plan(REFERENCE, 60, F(1, 10), proved=True)
         cases = {
+            "two hands": (REFERENCE, halves, True),
+            "two hands, a riffle less": (REFERENCE, replace(halves, actions=swap(halves.actions, 1, Action("riffle", (0, 9))), incumbent_seconds=F(175)), False),
             "as printed": (REFERENCE, r, True),
             "other prices": (free, plan(free, 52, F(1, 100), proved=True), True),
             "200 cards": (REFERENCE, plan(REFERENCE, 200, F(1, 1000), proved=True), True),
@@ -44,7 +47,7 @@ class TestLeanCheck(unittest.TestCase):
             "one hand": (REFERENCE, hand, True),
             "one hand, tiny threshold, prices by size": (SIZED, replace(plan(SIZED, 30, F(1, 10**5), proved=True)), True),
             "one hand, a riffle less": (REFERENCE, replace(hand, actions=(Action("riffle", (0, 12)),), incumbent_seconds=F(36)), False),
-            "one hand, too large a lower bound": (REFERENCE, replace(hand, lower_bound_seconds=F(19)), False),
+            "one hand, too large a lower bound": (REFERENCE, replace(hand, lower_bound_seconds=hand.lower_bound_seconds + 1), False),
             "a riffle less, time adjusted": (REFERENCE, replace(r, actions=swap(acts, 1, Action("riffle", (0, 5))), incumbent_seconds=F(83)), False),
             "another cut": (REFERENCE, replace(r, actions=swap(acts, 0, Action("cut", (0, 49)))), False),
             "a second less": (REFERENCE, replace(r, incumbent_seconds=F(85)), False),
@@ -78,10 +81,11 @@ class TestWithoutLean(unittest.TestCase):
         self.assertEqual((run.returncode, run.stdout), (3, ""))
         self.assertIn("Lean is not installed", run.stderr)
 
-    def test_nothing_in_lean(self):
-        run = self.run_cli("--n", "60", "--epsilon", "1/100", "--output", "instructions")
+    def test_no_plan_in_lean(self):
+        run = self.run_cli("--n", "150", "--epsilon", "1/100", "--output", "instructions")
         self.assertEqual(run.returncode, 2)
-        self.assertNotIn("Checked by Lean", run.stdout)
+        self.assertTrue(run.stdout.startswith("Checked by Lean: the lower bound below."))
+        self.assertNotIn("cost:", run.stdout)
 
     def test_unproved_only_on_request(self):
         self.assertNotEqual(self.run_cli("--n", "5", "--epsilon", "2/3", "--riffle-fault", "1/20").returncode, 0)

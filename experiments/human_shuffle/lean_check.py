@@ -1,7 +1,7 @@
 """Have Lean check an answer of the planner: the very steps, prices and numbers that are printed.
 
 :func:`statement` writes a Lean file with those steps and two theorems, ``plan_works`` and
-``nothing_faster`` (``Answer.lean`` and ``AnswerOnePile.lean`` in ``Shufflemath/HumanTime``); :func:`check` runs Lean on it.  A bug in
+``nothing_faster`` (``Answer.lean``, ``AnswerOnePile.lean`` and ``AnswerTwoPiles.lean`` in ``Shufflemath/HumanTime``); :func:`check` runs Lean on it.  A bug in
 the Python that chose, translated or priced the plan makes the file fail.  What is left to trust is
 Lean, the definitions in ``Script.lean`` and ``Steps.lean``, and the wording of the steps.
 """
@@ -47,7 +47,7 @@ def _prices(profile) -> str:
 def statement(profile, result) -> str:
     """The Lean file for a :class:`~.planner.PlannerResult` with ``proved=True``."""
     n, cap, eps = result.n, profile.max_riffle_cards, result.eps
-    lines = ["import Shufflemath.HumanTime.AnswerOnePile", "", "open Shufflemath Shufflemath.HumanTime", "", "set_option maxRecDepth 1000000", "",
+    lines = ["import Shufflemath.HumanTime.AnswerOnePile", "import Shufflemath.HumanTime.AnswerTwoPiles", "", "open Shufflemath Shufflemath.HumanTime", "", "set_option maxRecDepth 1000000", "",
              "/-- Seconds a riffle, a cut, a stack and a carried packet. -/",
              f"def prices : Profile := {_prices(profile)}"]
     if result.incumbent_seconds is not None:

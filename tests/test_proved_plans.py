@@ -55,12 +55,12 @@ class TestProved(unittest.TestCase):
 
     def test_thresholds(self):
         self.assertEqual(plan(REFERENCE, 52, F(1, 200), proved=True).incumbent_seconds, 103)
-        self.assertEqual(plan(REFERENCE, 52, F(1, 2000), proved=True).status, "NO_PLAN_WITHIN_BUDGET")
+        self.assertEqual(plan(REFERENCE, 52, F(1, 10**8), proved=True).status, "NO_PLAN_WITHIN_BUDGET")
         self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2000))[0], 30)
-        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 50))[0], 23)
-        self.assertIsNone(proved_lower(REFERENCE, 52, F(1, 2))[0])
+        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 50))[0], 26)
+        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2))[0], 6)
         self.assertIsNone(proved_lower(SIZED, 52, F(1, 100))[0])    # riffles of 47 only, prices without a theorem
-        self.assertIsNone(plan(REFERENCE, 60, F(1, 100), proved=True).incumbent_seconds)
+        self.assertIsNone(plan(REFERENCE, 150, F(1, 100), proved=True).incumbent_seconds)     # three hands
 
     def test_every_deck_in_one_hand(self):
         for n in range(2, 51):
@@ -69,6 +69,14 @@ class TestProved(unittest.TestCase):
             self.assertLessEqual(r.lower_bound_seconds, r.incumbent_seconds)
         # the exhaustive search says 24 and 33
         self.assertEqual([plan(REFERENCE, 6, F(1, i), proved=True).incumbent_seconds for i in (100, 1000)], [24, 33])
+
+    def test_every_deck_in_two_hands(self):
+        got = {n: plan(REFERENCE, n, F(1, 10), proved=True) for n in (51, 60, 75, 98)}
+        self.assertEqual([got[n].incumbent_seconds for n in (51, 60)], [175, 178])
+        for n, r in got.items():
+            self.assertLess(0, r.lower_bound_seconds)
+            self.assertLessEqual(r.incumbent_seconds, 196)
+            self.assertEqual(sorted(interpret(REFERENCE, r.actions, n).final_layout[0]), list(range(n)))
 
     def test_ideal_riffles_only(self):
         with self.assertRaises(ValueError):

@@ -7,8 +7,8 @@ They come from two places, and each comes with its proof as a Lean term (``proof
   (``Shufflemath/HumanTime/Catalogue.lean``) is about; ``dev/human_shuffle_planner/export_catalogue.lean``
   gives its format.  Scripts are translated action by action and priced, and a lower bound is the
   cheapest pair of counts that meets the proved inequalities.
-- decks that fit in one hand (``AnswerOnePile.lean``): the exact law of a number of riffles, and a
-  count of neighbours that survive them.
+- any deck that fits in one hand (``AnswerOnePile.lean``, by the exact law of riffles) or in two
+  (``AnswerTwoPiles.lean``), and lower bounds for every deck and hand.
 """
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from typing import List, NamedTuple, Optional, Tuple
 
 from .actions import Action, PlanError, interpret
 from .faulty import pile_tv as riffle_tv
+from . import two_halves
 
 PATH = Path(__file__).with_name("catalogue.tsv")
 
@@ -103,6 +104,10 @@ class Bound(NamedTuple):
 
 
 EVAL = "(by decide +kernel)"
+# the same for distances of riffles
+_LAW = "FiniteDeck.rifflePassTV, FiniteDeck.localTVNum, FiniteDeck.eulerianCounts_eq, FiniteDeck.labelFiberNum, Nat.choose_eq_descFactorial_div_factorial"
+RIFFLES = f"(by simp only [{_LAW}]; decide +kernel)"
+PHASES = f"(by simp only [PhaseBelow, phaseTV, phaseSlicedTV, slicedTV, secondOrder, {_LAW}]; decide +kernel)"
 
 
 def _good(at: int) -> str:
@@ -115,15 +120,35 @@ def _riffles(profile, n: int, eps: F) -> List[Plan]:
         return []
     m = next(m for m in count(1) if riffle_tv(n, m) <= eps)
     acts = (Action("riffle", (0, m)),)
-    unfold = "(by simp only [FiniteDeck.rifflePassTV, FiniteDeck.localTVNum, FiniteDeck.labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]; decide +kernel)"
     return [Plan(interpret(profile, acts, n, model="ideal").total_seconds, riffle_tv(n, m), acts,
                  f"Lean-proved plan for {n} cards: {m} riffles, exact distance (one_pile_works, Shufflemath/HumanTime/AnswerOnePile.lean)",
-                 f"one_pile_works (by decide) (by decide) {unfold} {EVAL}")]
+                 f"one_pile_works (by decide) (by decide) {RIFFLES} {EVAL}")]
+
+
+def _halves(profile, n: int, eps: F) -> List[Plan]:
+    """Riffle both halves, swap half of each, and so on."""
+    if n <= profile.max_riffle_cards:
+        return []
+    out = []
+    for p in two_halves.plans(n, profile.max_riffle_cards, eps):
+        acts = on_row(two_halves.script(p), n)
+        try:
+            cost = interpret(profile, acts, n, model="ideal").total_seconds
+        except (PlanError, ValueError):
+            continue
+        first, *rest = [f"({a}, {b})" for a, b in p.riffles]
+        e, *es = [f"({a}, {b})" for a, b in p.errors]
+        script = f"(m := {p.top}) (k := {p.swap}) (r := {first}) (rs := [{', '.join(rest)}])"
+        numbers = f"(v := {p.junction}) (e := {e}) (es := [{', '.join(es)}]) (L := [{', '.join(map(str, p.chains))}])"
+        out.append(Plan(cost, p.bound, acts, f"Lean-proved plan for {n} cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean)",
+                        f"two_piles_work (2 ^ {p.bits}) {script}\n    {numbers}\n    "
+                        f"(by decide) {EVAL} rfl\n    {PHASES}\n    {' '.join([EVAL] * 8)}"))
+    return out
 
 
 def proved_plan(profile, n: int, eps: F) -> Optional[Plan]:
     """Cheapest plan in Lean, or None."""
-    found = _riffles(profile, n, eps)
+    found = _riffles(profile, n, eps) + _halves(profile, n, eps)
     for at, e in enumerate(catalogue()):
         if e.cards != n or e.cap > profile.max_riffle_cards or e.eps > eps:
             continue
@@ -151,7 +176,7 @@ def _least(low, riffle: F, handling: F) -> Tuple[F, int, int]:
 
 @lru_cache(maxsize=None)
 def _survivors(n: int, eps: F) -> Tuple[Tuple[int, int, Tuple[int, ...]], ...]:
-    """``(v, b, ms)`` that meet the hypothesis of ``at_least_of_gaps``: more than ``b`` gaps riffled, counting ``v + 2`` for a cut."""
+    """``(v, b, ms)`` that meet the hypothesis of ``known_gaps``: more than ``b`` gaps riffled, counting ``v + 2`` for a cut."""
     left = []       # for q riffles: the least of m eps + (1 + 2^-q)^(n-1) / 2^(m+1), and its m
     out = []
     for v in range(n.bit_length() + 3):
@@ -168,13 +193,35 @@ def _survivors(n: int, eps: F) -> Tuple[Tuple[int, int, Tuple[int, ...]], ...]:
     return tuple(out)
 
 
-def _by_survivors(profile, n: int, eps: F) -> List[Bound]:
-    r, handling = profile.costs_constant["riffle"], profile.costs_constant["cut"] + profile.costs_constant["stack"]
+def _known(cap: int, n: int, eps: F) -> List[Tuple[Tuple[int, int, int], str]]:
+    """What Lean knows of every deck and hand (``Always`` in ``AnswerOnePile.lean``): ``(a, b, w)`` for w <= a passes + b cuts, and why."""
     out = []
-    for v, b, ms in _survivors(n, eps):
-        seconds, passes, cuts = _least([(min(n, profile.max_riffle_cards) - 1, v + 2, b + 1)], r, handling)
+    if n >= 5 and eps <= F(1, 3):
+        if 4 <= cap and 2 * cap <= n + 1:
+            out.append(((0, 1, 4), "known_four (by decide) (by decide) (by norm_num)"))
+        elif cap < n:
+            out.append(((0, 1, 2), "known_two (by decide) (by decide) (by norm_num)"))
+    if n <= cap:
+        m = next(m for m in count() if riffle_tv(n, m) <= eps)
+        out.append(((1, m, m), f"known_riffles (by decide) {RIFFLES}"))
+    return out
+
+
+def _by_counts(profile, n: int, eps: F) -> List[Bound]:
+    r, handling = profile.costs_constant["riffle"], profile.costs_constant["cut"] + profile.costs_constant["stack"]
+    cap, out = profile.max_riffle_cards, []
+    known = _known(cap, n, eps)
+    gaps = [((min(n, cap) - 1, v + 2, b + 1), f"known_gaps {v} {b} {list(ms)} (by decide) {EVAL}") for v, b, ms in _survivors(n, eps)]
+    for extra in gaps or [None]:
+        low = known + [extra] if extra else known
+        if not low:
+            continue
+        seconds, passes, cuts = _least([x for x, _ in low], r, handling)
+        proof = "(List.forall_mem_nil _)"
+        for _, why in reversed(low):
+            proof = f"(List.forall_mem_cons.mpr ⟨{why}, {proof}⟩)"
         out.append(Bound(seconds, f"Lean: {passes} passes, {cuts} cuts and stacks",
-                         f"at_least_of_gaps {v} {b} {-(-seconds // handling)} {list(ms)} (by decide) {EVAL} {EVAL} {EVAL}"))
+                         f"at_least (low := [{', '.join(str(x) for x, _ in low)}]) {-(-seconds // handling)} (by decide) {EVAL} {proof} {EVAL}"))
     return out
 
 
@@ -182,7 +229,7 @@ def proved_lower(profile, n: int, eps: F) -> Bound:
     """Largest lower bound in Lean: at constant prices, or at :data:`SIZE_DEPENDENT`."""
     constant = all(name in profile.costs_constant for name in ("riffle", "cut", "stack", "move_chunk"))
     sized = all(profile.costs_formula.get(k) == v for k, v in SIZE_DEPENDENT.items())
-    found = _by_survivors(profile, n, eps) if constant and 2 <= n <= profile.max_riffle_cards else []
+    found = _by_counts(profile, n, eps) if constant and n >= 2 else []
     for at, e in enumerate(catalogue()):
         if e.cards != n or e.cap < profile.max_riffle_cards or e.eps < eps:
             continue

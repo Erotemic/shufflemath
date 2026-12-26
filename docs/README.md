@@ -5,6 +5,7 @@
 | Document | What |
 |---|---|
 | [GOAL.md](GOAL.md) | what the project is after and when it is done |
+| [how-to-shuffle.md](how-to-shuffle.md) | the advice for players, on one page |
 | [results.md](results.md) | the theorems, what was known, what goes further |
 | [planning/human-time-planner-ledger.md](planning/human-time-planner-ledger.md) | all numbers, the milestones, the open tasks |
 | [literature.md](literature.md), [related_work/](related_work/) | the sources |

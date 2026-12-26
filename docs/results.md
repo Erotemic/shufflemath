@@ -15,6 +15,7 @@ We also found no earlier formalization of riffle shuffles in Lean, Isabelle or C
 | `t` riffles are one `2^t`-shuffle | `powConv_singleRiffleLaw_eq_gsrPermutationLaw` (`Shufflemath/FiniteDeck/WordRiffleEuler.lean`) | Bayer and Diaconis 1992; Aldous and Diaconis 1986 for the inverse shuffle |
 | About `(3/2) log₂ n` riffles are enough for one pile, here with an explicit bound for every `n` | `rifflePassTV_le_cube` (`HumanTime/Descents.lean`) | the rate: Aldous 1983, Bayer and Diaconis 1992 |
 | Exchanging cards between two piles is an urn chain; its law and its symmetry | `Earlier/BernoulliLaplaceGeneral.lean`, `Earlier/BernoulliLaplaceFiber.lean` | Diaconis and Shahshahani 1987; Nestoridi and White 2019 |
+| Descent counts row by row, by putting one more card into an order; so riffles leave a smaller deck at least as close to uniform as a larger one | `eulerianCounts_eq`, `rifflePassTV_mono` (`Shufflemath/FiniteDeck/EulerianTriangle.lean`) | the recurrence: Euler; the consequence is elementary |
 | Several piles and colours: the stationary law of the table of counts | `histogram_stationary_mass` (`Earlier/FiniteDeck/HistogramCounts.lean`) | Diaconis and Simper 2022; Simper 2024 |
 
 The full table for the earlier work is in the
@@ -50,6 +51,19 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | 51 to 1000 cards, hand of 50, thresholds 1/1024 to 1/128: factor at most 94, 53, 92, 150, 218 or 420 depending on the size | `hand_of_fifty` (`HumanTime/HandOfFifty.lean`) |
 | Any two hands, 16 cards or more | `two_hands_factor` (`HumanTime/TwoHandsFactor.lean`) |
 | Any fixed number `p` of hands, large decks: every factor above about `4.5 p / (p - 1)` | `many_hands_factor` (`HumanTime/Factor.lean`) |
+
+### A routine to remember, and the usual habits
+
+[how-to-shuffle.md](how-to-shuffle.md) is the page for players.
+
+| Result | Lean |
+|---|---|
+| Whole deck in one hand, up to 100 cards: 9 riffles are within 1/3, 11 within 1/10 | `whole_deck` (`HumanTime/Commander.lean`) |
+| Half the deck at a time, 51 to 100 cards: 11, 9 and 9 riffles of each half with two swaps are within 1/10; 10, 8 and 8 within 1/3 | `half_deck_tenth`, `half_deck_third` (`HumanTime/Commander.lean`) |
+| Any deck in two hands, any riffles: legal and as close as the kernel computes | `two_piles_work` (`HumanTime/AnswerTwoPiles.lean`) |
+| At 99 and 100 cards, whoever only riffles needs 11 for 1/10; seven leave more than 0.74 | `hundred_riffles`, `seven_riffles` (`HumanTime/Habits.lean`) |
+| Without riffles there is no randomness | `Script.Plays.no_riffles` (`HumanTime/Habits.lean`) |
+| With hands for half the deck, one swap leaves more than 1/3 however often the halves are riffled | `one_swap` (`HumanTime/Habits.lean`) |
 
 ### The decks people ask about
 

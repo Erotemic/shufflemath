@@ -105,7 +105,8 @@ def main(argv=None) -> int:
         if args.unproved:
             print("NOT PROVED IN LEAN: this answer rests on Python and paper proofs. Leave out --unproved for one that is.")
         elif known:
-            print("Checked by Lean: the steps, the time, the distance from uniform and the lower bound below.")
+            print("Checked by Lean: " + ("the steps, the time, the distance from uniform and the lower bound below."
+                                         if result.incumbent_seconds is not None else "the lower bound below. Lean has no plan for this."))
         else:
             print("Lean has neither a plan nor a lower bound for this. --unproved searches for a plan without proof.")
         print(f"status: {result.status}  (model={result.model}, "

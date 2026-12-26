@@ -1,5 +1,6 @@
 module
 
+public import Shufflemath.FiniteDeck.EulerianTriangle
 public import Shufflemath.HumanTime.Passes
 
 @[expose] public section
