@@ -25,7 +25,7 @@ def far : ℕ → ℚ
   | _ => 1
 
 set_option maxHeartbeats 4000000 in -- all of it is arithmetic for the kernel
-lemma rates : PairRates 1000 20 (traces.map (·.1)) (trOf traces) (evOf eigens)
+lemma rates : Rates 1000 20 2 (traces.map (·.1)) (trOf traces) (evOf eigens)
     (viaOf 79 viaLow viaHigh) (wantOf traces) evHigh 79 280 far where
   piles := by norm_num
   room := by norm_num
@@ -68,7 +68,7 @@ def hundredth_plan : Script (Slot 20) :=
     [fun u => if u < 16 then 14 else 13, fun _ => 14, fun _ => 14, fun _ => 14, fun _ => 14, fun _ => 14]
 
 theorem hundredth_reached : hundredth_plan.Reaches 50 1000 (1 / 100) (2016, 439, 439, 408) :=
-  reached (Fits.plan_by fits goes Script.tally_lens (rates.mixes fits (fun m => by rw [(turn (m + 2)).2, (turn m).2, Nat.add_mod_right]) grid half)
+  reached (Fits.plan_by fits goes Script.tally_lens (rates.mixes_pair fits (fun m => by rw [(turn (m + 2)).2, (turn m).2, Nat.add_mod_right]) grid half)
     (c := 9 / 2) (by norm_num) pass_ok (r := fun _ => 17)
     (rs := [fun u => if u < 16 then 14 else 13, fun _ => 14, fun _ => 14, fun _ => 14, fun _ => 14, fun _ => 14])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
@@ -82,7 +82,7 @@ def thousandth_plan : Script (Slot 20) :=
     [fun _ => 13, fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 12, fun _ => 11]
 
 theorem thousandth_reached : thousandth_plan.Reaches 50 1000 (1 / 1000) (2709, 579, 579, 544) :=
-  reached (Fits.plan_by fits goes Script.tally_lens (rates.mixes fits (fun m => by rw [(turn (m + 2)).2, (turn m).2, Nat.add_mod_right]) grid half)
+  reached (Fits.plan_by fits goes Script.tally_lens (rates.mixes_pair fits (fun m => by rw [(turn (m + 2)).2, (turn m).2, Nat.add_mod_right]) grid half)
     (c := 9 / 2) (by norm_num) pass_ok (r := fun u => if u < 9 then 15 else 14)
     (rs := [fun _ => 13, fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 12, fun _ => 11])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)

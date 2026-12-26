@@ -162,6 +162,15 @@ lemma TraceLe.one {S : Finset (Fin N)} {t : ℝ} (h : TraceLe B S t) (a : ℝ) :
 lemma cleans_le {T S : Finset (Fin N)} (h : T ⊆ S) : cleans T ≤ locals S := fun _ hf a ha b hb =>
   hf.other a (by simpa using fun m => ha (h m)) b (by simpa using fun m => hb (h m))
 
+/-- `B ^ 2` has trace at most `t` on the clean statistics of the cards `S`. -/
+def CleanTraceLe (B : Module.End ℝ (Perm (Fin N) → ℝ)) (S : Finset (Fin N)) (t : ℝ) : Prop :=
+  ∀ s : Finset ℝ, ∑ a ∈ s, a ^ 2 *
+    Module.finrank ℝ (Module.End.eigenspace B a ⊓ cleans S : Submodule ℝ _) ≤ t
+
+lemma TraceLe.clean {S : Finset (Fin N)} {t : ℝ} (h : TraceLe B S t) : CleanTraceLe B S t := fun s =>
+  (sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (Submodule.finrank_mono
+    (inf_le_inf le_rfl (cleans_le subset_rfl)))) (sq_nonneg a)).trans (h s)
+
 lemma locals_univ : locals (univ : Finset (Fin N)) = ⊤ :=
   eq_top_iff.mpr fun _ _ a ha => absurd (mem_univ a) ha
 
@@ -221,11 +230,11 @@ lemma Fair.no_card (h : Fair B) {a : ℝ} (ha : a ≠ 0) :
   rw [z] at hf
   exact (Submodule.mem_bot ℝ).mpr ((smul_eq_zero.mp hf.symm).resolve_left ha)
 
-/-- All eigenvalues: up to `K` cards by the trace for that many cards, beyond by the trace of
+/-- All eigenvalues: up to `K` cards by the trace on their clean statistics, beyond by the trace of
 everything. -/
 theorem Fair.modes_le (h : Fair B) {t c : ℕ → ℝ} {cH tN : ℝ} (K R : ℕ)
     (hc : ∀ k, 0 ≤ c k) (hH : 0 ≤ cH)
-    (tr : ∀ S : Finset (Fin N), #S ∈ Icc 1 K → TraceLe B S (t #S)) (trN : TraceLe B univ tN)
+    (tr : ∀ S : Finset (Fin N), #S ∈ Icc 1 K → CleanTraceLe B S (t #S)) (trN : TraceLe B univ tN)
     (low : ∀ a, ∀ S : Finset (Fin N), #S ∈ Icc 1 K → Module.End.eigenspace B a ⊓ cleans S ≠ ⊥ →
       a ^ 2 ≤ c #S)
     (high : ∀ a, ∀ S : Finset (Fin N), K < #S → Module.End.eigenspace B a ⊓ cleans S ≠ ⊥ →
@@ -281,9 +290,7 @@ theorem Fair.modes_le (h : Fair B) {t c : ℕ → ℝ} {cH tN : ℝ} (K R : ℕ)
       intro S hS
       rw [← mul_sum]
       refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (hc _) R)
-      refine (sum_le_sum fun a _ => ?_).trans (tr S hS (evs.filter fun a => ¬Hi a))
-      exact mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (Submodule.finrank_mono
-        (inf_le_inf le_rfl (cleans_le subset_rfl)))) (sq_nonneg a)
+      exact tr S hS _
     refine (sum_le_sum fun S hS => c0 S (mem_filter.mp hS).2).trans (le_of_eq ?_)
     rw [← sum_fiberwise_of_maps_to (g := card) (t := Icc 1 K) fun S hS => (mem_filter.mp hS).2]
     refine sum_congr rfl fun k hk => ?_

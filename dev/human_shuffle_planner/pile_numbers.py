@@ -10,7 +10,7 @@ Nothing here is trusted: Lean checks every number.
 """
 import argparse
 from fractions import Fraction as F
-from math import comb, factorial, isqrt, log, log10, prod
+from math import comb, exp, factorial, isqrt, lgamma, log, log10, prod
 
 
 def times(a, b):
@@ -56,6 +56,13 @@ def overlap(n, J, k):
     return sum(F(comb(k, j) * comb(J - k, j), comb(n - k, j) ** 2) for j in range(min(k, J - k) + 1))
 
 
+def lg_overlap(n, J, k):
+    """log10 of the overlap, in floating point."""
+    ch = lambda a, b: lgamma(a + 1) - lgamma(b + 1) - lgamma(a - b + 1)
+    x = [ch(k, j) + ch(J - k, j) - 2 * ch(n - k, j) for j in range(min(k, J - k) + 1)]
+    return (max(x) + log(sum(exp(y - max(x)) for y in x))) / log(10)
+
+
 def lg(x):
     return (log(x.numerator) - log(x.denominator)) / log(10) if x > 0 else -1e9
 
@@ -89,16 +96,9 @@ def sizes(n):
     return sorted(set(range(1, 101)) | set(range(10, n + 1, 10)) | {n})
 
 
-def distance(n, low, ev, rounded, ev_high, routes):
-    """Bound for the squared distance after equal routes, times 4."""
-    return sum(comb(n, k) * val(ev[k]) ** (routes - 1) * val(rounded[k]) for k in range(1, low + 1)) \
-        + val(ev_high) ** (routes - 1) * val(rounded[n])
-
-
-def distance_pairs(n, low, ev, rounded, ev_high, routes):
-    """The same for two routes in turn (`PairRates`)."""
-    return sum(comb(n, k) * val(ev[k]) ** (routes // 2) for k in range(1, low + 1)) \
-        + val(ev_high) ** (routes // 2 - 1) * val(rounded[n])
+def distance(n, low, ev, rounded, ev_high, k):
+    """Bound for the squared distance after `k` symmetric operators (`Rates`), times 4."""
+    return sum(comb(n, j) * val(ev[j]) ** k for j in range(1, low + 1)) + val(ev_high) ** (k - 1) * val(rounded[n])
 
 
 def main():
@@ -111,11 +111,11 @@ def main():
         m, row = x.split(":")
         rows.append((int(m), [int(t) for y in row.split("+") for t in [y.split("x")[1]] * int(y.split("x")[0])]))
     n, p = sum(m * sum(row) for m, row in rows), sum(m for m, _ in rows)
-    numbers(n, p, traces(rows, sizes(n)), a.routes, distance)
+    numbers(n, p, traces(rows, sizes(n)), a.routes)
 
 
-def numbers(n, p, tr, routes, distance, source="pile_numbers.py"):
-    """Print the lists for traces `tr`."""
+def numbers(n, p, tr, routes, turn=1, source="pile_numbers.py"):
+    """Print the lists for the traces `tr` of `turn` routes in turn."""
     big = [J for J in tr if J % 10 == 0 or J == n]
     L = {J: lg(t) for J, t in tr.items()}
     cap0 = (n // 2 - n % 10) // 10 * 10 + n % 10
@@ -123,8 +123,7 @@ def numbers(n, p, tr, routes, distance, source="pile_numbers.py"):
 
     def mid(d):
         ks = [k for k in range(10 * d, min(10 * d + 9, n) + 1) if k]
-        return min([(max(L[J] + log10(J - k + 1) - log10(comb(J, k)) for k in ks), J) for J in big
-                    if J >= ks[-1] and all(k * (J - k) <= (n - k) ** 2 for k in ks)], default=(999, 0))
+        return min((max(L[J] + lg_overlap(n, J, k) - log10(comb(J, k)) for k in ks), J) for J in big if J >= ks[-1])
 
     def top(d):
         ks = range(10 * d, min(10 * d + 9, n) + 1)
@@ -136,13 +135,13 @@ def numbers(n, p, tr, routes, distance, source="pile_numbers.py"):
                          [tops[d][0] for d in range((n - c) // 10, n // 10 + 1)]), c)
                     for c in range(10 + n % 10, cap0 + 1, 10))
     ev_high = up(F(10 ** 12) * F(10 ** (high + 40)) / 10 ** 52 * F(1001, 1000), 3)
-    first = next(d for d in range(1, 9) if all(mids[e][0] <= high for e in range(d, 9)))
+    first = next(d for d in range(1, 9) if all(mids[e][0] <= high for e in range(d, max(9, (n - cap) // 10))))
     low = 10 * first - 1
     few = {}
     for k in range(1, low + 1):
         few[k] = min((lg(tr[J] * overlap(n, J, k) / comb(J, k)), J) for J in [k] + big if J >= k)[1]
     via = {d: (mids[d] if 10 * d < n - cap else tops[d])[1] for d in range(first, n // 10 + 1)}
-    used = sorted(set(range(1, low + 1)) | set(few.values()) | set(via.values()) | {n})
+    used = sorted(set(few.values()) | set(via.values()) | {n})
     rounded = {J: up(tr[J]) for J in used}
     ev = [(0, 0)] + [up(val(rounded[few[k]]) * overlap(n, few[k], k) / comb(few[k], k))
                      for k in range(1, low + 1)]
@@ -159,7 +158,7 @@ def numbers(n, p, tr, routes, distance, source="pile_numbers.py"):
     print(f'/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/{source}`. -/')
     print("def far : ℕ → ℚ")
     for R in routes:
-        total = distance(n, low, ev, rounded, ev_high, R)
+        total = distance(n, low, ev, rounded, ev_high, R // turn)
         x = total * 10 ** 24 / 4
         far = F(isqrt(-(-x.numerator // x.denominator)) + 1, 10 ** 12)
         if far < 1:

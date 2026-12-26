@@ -15,7 +15,7 @@ from fractions import Fraction as F
 from math import comb, factorial
 from pathlib import Path
 
-from pile_numbers import distance_pairs, numbers, sizes
+from pile_numbers import numbers, sizes
 
 N, PILES, CARDS, E, D = 1000, 20, 50, 2 ** 464, 320000
 
@@ -111,7 +111,7 @@ def main():
     digit = lambda x, J: x >> (big * J) & (1 << big) - 1
     den = 2 * E ** PILES * factorial(CARDS) ** (2 * PILES)
     tr = {J: F(factorial(J) * (digit(inside, J) + digit(across, J)), den * D ** J) - 1 for J in sizes(N)}
-    numbers(N, PILES, tr, [6, 8], distance_pairs, "pair_numbers.py")
+    numbers(N, PILES, tr, [6, 8], 2, "pair_numbers.py")
 
 
 if __name__ == "__main__":

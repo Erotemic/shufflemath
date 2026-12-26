@@ -329,8 +329,7 @@ lemma onVec_pow' (T : Module.End ℝ (Perm (Fin N) → ℝ)) (n : ℕ) : onVec (
 theorem squares_pow_le {T B : Module.End ℝ (Perm (Fin N) → ℝ)} (hT : TreatsAlike T) (h : Fair B)
     (same : ∀ f, ∑ σ, B f σ ^ 2 = ∑ σ, T f σ ^ 2) {t c : ℕ → ℝ} {cH tN : ℝ} (K R : ℕ)
     (hc : ∀ k, 0 ≤ c k) (hH : 0 ≤ cH)
-    (tr : ∀ S : Finset (Fin N), #S ∈ Icc 1 K → ∀ s : Finset ℝ, ∑ a ∈ s, a ^ 2 *
-      Module.finrank ℝ (Module.End.eigenspace B a ⊓ cleans S : Submodule ℝ _) ≤ t #S) (trN : TraceLe B univ tN)
+    (tr : ∀ S : Finset (Fin N), #S ∈ Icc 1 K → CleanTraceLe B S (t #S)) (trN : TraceLe B univ tN)
     (low : ∀ a, ∀ S : Finset (Fin N), #S ∈ Icc 1 K → Module.End.eigenspace B a ⊓ cleans S ≠ ⊥ → a ^ 2 ≤ c #S)
     (high : ∀ a, ∀ S : Finset (Fin N), K < #S → Module.End.eigenspace B a ⊓ cleans S ≠ ⊥ → a ^ 2 ≤ cH) :
     squares (T ^ (R + 1)) ≤ ∑ k ∈ Icc 1 K, N.choose k * (c k ^ R * t k) + cH ^ R * tN := by

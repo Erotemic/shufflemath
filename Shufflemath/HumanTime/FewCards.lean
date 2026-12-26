@@ -370,7 +370,7 @@ theorem even_fourth {r : Fin p → ℕ} (p2 : 2 ≤ p) (hq : 8 * manyCards p ^ 2
   set cH : ℝ := (4 * (p * q)) ^ (p * p) * (q + 1) * K.factorial / (q + 1) ^ K
   have modes := (round_fair (u := u) hκ).modes_le (t := fun _ => 16 * K ^ 2 / q) (c := fun k => (4 * K / q) ^ k)
     (cH := cH) (tN := (4 * (p * q)) ^ (p * p)) K 1 (fun k => by positivity) (by positivity)
-    (fun S hS => few_even hr hκ hroom hT p2 K6 pK hq (mem_Icc.mp hS).2) (total_le (by omega) hr hκ (by omega) hroom hT)
+    (fun S hS => (few_even hr hκ hroom hT p2 K6 pK hq (mem_Icc.mp hS).2).clean) (total_le (by omega) hr hκ (by omega) hroom hT)
     (fun a S hS ne => ?_) fun a S hS ne => many_even hr hκ hroom hT p2 (by omega) hS.le ne
   · refine modes.trans ?_
     have Nle : (N : ℝ) ≤ 2 * (p * p) * q := by

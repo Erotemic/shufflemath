@@ -402,7 +402,7 @@ theorem halves_powers {q a b : ℕ} (hq : 16 ≤ q) (ha : a ≤ 1) (hab : a ≤ 
       _ = 2 * s * ((#T + 1) * N.choose 2) := by ring
       _ ≤ 2 * s * (3 * N.choose #T) := mul_le_mul_of_nonneg_left grow S0
       _ = _ := by ring
-  have := fair.modes_le (t := fun _ => lam ^ 2) 1 (R + 1) (fun _ => sq_nonneg lam) (by positivity) one tr low high
+  have := fair.modes_le (t := fun _ => lam ^ 2) 1 (R + 1) (fun _ => sq_nonneg lam) (by positivity) (fun S hS => (one S hS).clean) tr low high
   refine this.trans ?_
   -- one card: `N lam² ≤ s`, and `lam²` is below the rate
   have small : lam ^ 2 ≤ 16 * s / N ^ 2 := lamsq.trans (by gcongr; linarith)

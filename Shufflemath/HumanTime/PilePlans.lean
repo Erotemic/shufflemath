@@ -14,7 +14,7 @@ public import Shufflemath.HumanTime.Sizes
 
 Everything about such a deck that does not depend on numbers.  A deck supplies its piles and table
 (`Fits`), what its scripts cost (`Goes`), the traces of a round and what follows from them (`Rates`);
-then `Rates.mixes` is the mixing rate of the ideal chain and `Fits.plan` turns pass counts into a
+then `Rates.mixes` (or `Rates.mixes_pair`, for two routes in turn) is the mixing rate of the ideal chain and `Fits.plan` turns pass counts into a
 script.
 -/
 
@@ -173,7 +173,7 @@ lemma overlap_eq (u J q : ℕ) : overlap u J q = (overlapD u J q : ℝ) := by
 
 /-- Numbers from which bounds for squared eigenvalues follow.  `tr J` bounds the trace on `J` cards.  It bounds
 squared eigenvalues of clean statistics of `k` cards through any `J ≥ k`, here `J = via k`: by `ev k`
-for `k ≤ low`, and by `evHigh` for more, through copies (`mid`) or, if at most `cap` cards are free,
+for `k ≤ low`, and by `evHigh` for more, through copies (`mid`, by a quick bound if that is enough) or, if at most `cap` cards are free,
 through the table of dimensions (`cols`, where `want J` quarter bits are enough for `J` cards). -/
 structure Numbers (N p : ℕ) (Js : List ℕ) (tr ev : ℕ → ℚ) (via want : ℕ → ℕ) (evHigh : ℚ) (low cap : ℕ) : Prop where
   piles : 2 ≤ p
@@ -184,27 +184,19 @@ structure Numbers (N p : ℕ) (Js : List ℕ) (tr ev : ℕ → ℚ) (via want : 
     tr (via k) * overlapD N (via k) k * k.factorial ≤ ev k * (via k).descFactorial k
   high0 : 0 ≤ evHigh
   mid : ∀ k ∈ Ioc low (N - cap - 1), k * (via k - k) ≤ (N - k) ^ 2 ∧
-    tr (via k) * (via k - k + 1 : ℕ) * k.factorial ≤ evHigh * (via k).descFactorial k
+    tr (via k) * (via k - k + 1 : ℕ) * k.factorial ≤ evHigh * (via k).descFactorial k ∨
+    tr (via k) * overlapD N (via k) k * k.factorial ≤ evHigh * (via k).descFactorial k
   want_ok : ∀ J ∈ Js, tr J ^ 4 ≤ evHigh ^ 4 * 2 ^ want J
   cols : BlockTable.run N p (fun c A =>
     Nat.ble (want (via (N - c))) (BlockTable.look A (via (N - c)))) cap 0 (BlockTable.none N) = true
 
-/-- Numbers from which the mixing rate of one route follows: `far k` bounds the distance after `k` routes. -/
-structure Rates (N p : ℕ) (n : ℕ → ℕ) (T : ℕ → ℕ → ℕ) (Js : List ℕ) (tr ev : ℕ → ℚ) (via want : ℕ → ℕ)
+/-- Numbers from which the mixing rate follows, if the traces are those of `s` routes in turn:
+`far k` bounds the distance after `k` routes. -/
+structure Rates (N p s : ℕ) (Js : List ℕ) (tr ev : ℕ → ℚ) (via want : ℕ → ℕ)
     (evHigh : ℚ) (low cap : ℕ) (far : ℕ → ℚ) : Prop extends Numbers N p Js tr ev via want evHigh low cap where
-  tr_ok : ∀ J ∈ Js, (total univ (weight (sizes p n) fun i j : Fin p => T i j) J : ℚ) /
-    orders (sizes p n) - 1 ≤ tr J
-  one : ∀ k ∈ Icc 1 low, k ∈ Js
-  far_ok : ∀ k, 1 ≤ far k ∨ 0 < k ∧ 0 ≤ far k ∧
-    ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * (ev j ^ (k - 1) * tr j) +
-      evHigh ^ (k - 1) * tr N ≤ (2 * far k) ^ 2
-
-/-- Numbers from which the mixing rate of two routes in turn follows. -/
-structure PairRates (N p : ℕ) (Js : List ℕ) (tr ev : ℕ → ℚ) (via want : ℕ → ℕ)
-    (evHigh : ℚ) (low cap : ℕ) (far : ℕ → ℚ) : Prop extends Numbers N p Js tr ev via want evHigh low cap where
-  far_ok : ∀ k, 1 ≤ far k ∨ 2 ≤ k ∧ 0 ≤ far k ∧
-    ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * ev j ^ (k / 2) +
-      evHigh ^ (k / 2 - 1) * tr N ≤ (2 * far k) ^ 2
+  far_ok : ∀ k, 1 ≤ far k ∨ s ≤ k ∧ 0 ≤ far k ∧
+    ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * ev j ^ (k / s) +
+      evHigh ^ (k / s - 1) * tr N ≤ (2 * far k) ^ 2
 
 /-! The numbers come as lists. -/
 
@@ -254,8 +246,7 @@ lemma Numbers.low_le (a : ℝ) (S : Finset (Fin N)) (hS : #S ∈ Icc 1 low)
   linarith
 
 /-- The trace on the clean statistics of `k` cards is no larger than the bound for one eigenvalue. -/
-lemma Numbers.low_trace (S : Finset (Fin N)) (hS : #S ∈ Icc 1 low) (s : Finset ℝ) : ∑ a ∈ s, a ^ 2 *
-    Module.finrank ℝ (Module.End.eigenspace B a ⊓ cleans S : Submodule ℝ _) ≤ (ev #S : ℚ) := by
+lemma Numbers.low_trace (S : Finset (Fin N)) (hS : #S ∈ Icc 1 low) : CleanTraceLe B S (ev #S : ℚ) := fun s => by
   obtain ⟨-, num⟩ := M.few _ hS
   obtain ⟨mem, le, -⟩ := M.via_ok _ (mem_Icc.mpr ⟨(mem_Icc.mp hS).1, by simpa using card_le_univ S⟩)
   obtain ⟨J, hJ⟩ := M.choose S (card_pos.mp (mem_Icc.mp hS).1)
@@ -278,20 +269,24 @@ lemma Numbers.high_le {pl : Fin N → Fin p} (eigen : ∀ a ≠ 0, ∀ f ∈ Mod
   by_cases a0 : a = 0
   · rw [a0]; simpa using M.high0
   by_cases h : #S ≤ N - cap - 1
-  · obtain ⟨side, num⟩ := M.mid #S (mem_Ioc.mpr ⟨hS, h⟩)
-    have b := fair.eigen_low (by rw [hJ]; exact le) (trace J (hJ ▸ mem)) ne
+  · have b := fair.eigen_low (by rw [hJ]; exact le) (trace J (hJ ▸ mem)) ne
     rw [hJ] at b
     have t0 : (0 : ℝ) ≤ (tr (via #S) : ℚ) := by
       have := trace J (hJ ▸ mem) ∅
       rwa [sum_empty, hJ] at this
-    have b := b.trans (mul_le_mul_of_nonneg_left (overlap_le' le leN side) t0)
-    have num := (Rat.cast_le (K := ℝ)).mpr num
-    push_cast [Nat.descFactorial_eq_factorial_mul_choose, le] at num
     have f0 : (0 : ℝ) < (#S).factorial := by positivity
     have c0 : (0 : ℝ) < (via #S).choose #S := by exact_mod_cast Nat.choose_pos le
     refine le_of_mul_le_mul_right (b.trans ?_) c0
     refine le_of_mul_le_mul_right ?_ f0
-    linarith
+    rcases M.mid #S (mem_Ioc.mpr ⟨hS, h⟩) with ⟨side, num⟩ | num <;>
+      have num := (Rat.cast_le (K := ℝ)).mpr num
+    · push_cast [Nat.descFactorial_eq_factorial_mul_choose, le] at num
+      have := mul_le_mul_of_nonneg_left (overlap_le' le leN side) t0
+      have := mul_le_mul_of_nonneg_right this f0.le
+      linarith
+    · push_cast [Nat.descFactorial_eq_factorial_mul_choose] at num
+      rw [overlap_eq]
+      linarith
   · have col := eigen a a0
     have cc : N - #S ≤ cap := by omega
     have b := fair.eigen_top (BlockTable.grows M.piles M.room) cc col (by rw [hJ]; exact le)
@@ -309,84 +304,25 @@ lemma Numbers.high_le {pl : Fin N → Fin p} (eigen : ∀ a ≠ 0, ∀ f ∈ Mod
     refine le_of_mul_le_mul_right ((b.trans t).trans ?_) (pow_pos r0 _)
     exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ BlockTable.root_ge look) e0
 
-end Numbers
-
-theorem Rates.mixes {N : ℕ} {pl source : ℕ → ℕ} {v : ℚ} (F : Fits N p n pl T source v) {K : Deck N}
-    (hK : ∀ x : Fin N, (K x : ℕ) = source x) {Js : List ℕ} {tr ev : ℕ → ℚ}
-    {via want : ℕ → ℕ} {evHigh : ℚ} {low cap : ℕ} {far : ℕ → ℚ}
-    (R : Rates N p n T Js tr ev via want evHigh low cap far) : Mixes F.size K far := by
-  have fair := round_fair (u := F.pile) (F.involution hK)
-  have trace : ∀ S : Finset (Fin N), #S ∈ Js → TraceLe (round F.pile K) S (tr #S : ℚ) := by
-    intro S hS s
-    refine (F.trace_le hK (two_pos.trans_le R.piles) S s).trans ?_
-    have := (Rat.cast_le (K := ℝ)).mpr (R.tr_ok _ hS)
-    push_cast at this ⊢
-    exact this
-  have ev0 : ∀ k, 0 ≤ ((if k ∈ Icc 1 low then ev k else 0 : ℚ) : ℝ) := fun k => by
+omit M fair trace in
+/-- From sums over eigenvalues to distances. -/
+lemma Rates.distance {s k : ℕ} {far : ℕ → ℚ} (R : Rates N p s Js tr ev via want evHigh low cap far) (s0 : 0 < s) (sk : s ≤ k)
+    (f0 : 0 ≤ far k) (num : ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * ev j ^ (k / s) +
+      evHigh ^ (k / s - 1) * tr N ≤ (2 * far k) ^ 2) {x : ℝ}
+    (b : (∀ k, 0 ≤ ((if k ∈ Icc 1 low then ev k else 0 : ℚ) : ℝ)) → x ≤ ∑ j ∈ Icc 1 low, (N.choose j : ℝ) *
+      (((if j ∈ Icc 1 low then ev j else 0 : ℚ) : ℝ) ^ (k / s - 1) * (ev j : ℚ)) + (evHigh : ℝ) ^ (k / s - 1) * (tr N : ℚ)) :
+    Real.sqrt x / 2 ≤ far k := by
+  have b := b fun k => by
     split_ifs with h
     · exact_mod_cast (R.few k h).1
     · simp
-  refine mixes_of_round (u := F.pile) _ F.pile_posn (F.involution hK) fun k => ?_
-  refine (R.far_ok k).imp id fun ⟨k0, f0, num⟩ => ⟨k0, ?_⟩
-  have b := fair.modes_le (t := fun j => (tr j : ℚ)) low (k - 1) ev0
-    (by exact_mod_cast R.high0) (fun S hS => trace S (R.one _ hS)) (R.all_cards trace)
-    (fun a S hS ne => by rw [ite_eq_left hS]; exact R.low_le fair trace a S hS ne)
-    (R.high_le fair trace fun a a0 f hf π hπ σ => by
-      have ev := Module.End.mem_eigenspace_iff.mp hf
-      have : f = a⁻¹ • round F.pile K f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
-      rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured K f π hπ])
-  rw [Nat.sub_add_cancel k0] at b
-  have num := (Rat.cast_le (K := ℝ)).mpr num
-  push_cast at num
-  have same : ∑ j ∈ Icc 1 low, (N.choose j : ℝ) *
-      (((if j ∈ Icc 1 low then ev j else 0 : ℚ) : ℝ) ^ (k - 1) * (tr j : ℚ)) =
-      ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℝ) * ((ev j : ℝ) ^ (k - 1) * tr j) := by
-    refine sum_congr rfl fun j hj => ?_
-    rw [ite_eq_left hj, Nat.descFactorial_eq_factorial_mul_choose]
-    have : (j.factorial : ℝ) ≠ 0 := by positivity
-    push_cast
-    rw [mul_div_cancel_left₀ _ this]
-  rw [same] at b
-  have f0 : (0 : ℝ) ≤ (far k : ℚ) := by exact_mod_cast f0
-  have := Real.sqrt_le_iff.mpr ⟨by linarith, b.trans num⟩
-  linarith
-
-/-- **The mixing rate of two routes in turn**, if the first and the last pile of a card determine the one in between. -/
-theorem PairRates.mixes {N : ℕ} {pl : ℕ → ℕ} {T : ℕ → ℕ → ℕ → ℕ} {source : ℕ → ℕ → ℕ} {v : ℚ}
-    (F : ∀ m, Fits N p n pl (T m) (source m) v) (turn : ∀ m, source (m + 2) = source m)
-    {mid : Fin p → Fin p → Fin p} (grid : ∀ i j m : Fin p, T 0 i m ≠ 0 → T 1 j m ≠ 0 → m = mid i j)
-    {Js : List ℕ} {tr ev : ℕ → ℚ} {via want : ℕ → ℕ} {evHigh : ℚ} {low cap : ℕ} {far : ℕ → ℚ}
-    (R : PairRates N p Js tr ev via want evHigh low cap far)
-    (half : ∀ S : Finset (Fin N), #S ∈ Js →
-      (halfTrace S (sizes p n) (fun i j : Fin p => T 0 i j) (fun i j : Fin p => T 1 i j) +
-        halfTrace S (sizes p n) (fun i j : Fin p => T 1 i j) (fun i j : Fin p => T 0 i j)) / 2 - 1 ≤ (tr #S : ℚ))
-    (K : ℕ → Deck N) (hK : ∀ m, ∀ x : Fin N, (K m x : ℕ) = source m x) : MixesBy (F 0).size K far := by
-  have inv : ∀ m, K m * K m = 1 := fun m => (F m).involution (hK m)
-  refine mixesBy_of_pair (u := (F 0).pile) _ (F 0).pile_posn inv
-    (fun m => Equiv.ext fun x => Fin.ext (by rw [hK, hK, turn])) fun k => ?_
-  refine (R.far_ok k).imp id fun ⟨k2, f0, num⟩ => ⟨k2, ?_⟩
-  obtain ⟨B, fair, same, root⟩ := exists_root (T := pair (F 0).pile (K 0) (K 1)) (T' := pair (F 0).pile (K 1) (K 0))
-    pair_alike pair_alike (pair_adj (inv 0) (inv 1)) pair_const
-  have trace : ∀ S : Finset (Fin N), #S ∈ Js → TraceLe B S (tr #S : ℚ) := fun S hS s =>
-    (pair_trace fair (inv 0) same root ((F 0).room_pile (hK 0)) ((F 0).room_pairs (hK 0)) ((F 1).room_pairs (hK 1))
-      grid ⟨0, two_pos.trans_le R.piles⟩ S s).trans (half S hS)
-  have ev0 : ∀ k, 0 ≤ ((if k ∈ Icc 1 low then ev k else 0 : ℚ) : ℝ) := fun k => by
-    split_ifs with h
-    · exact_mod_cast (R.few k h).1
-    · simp
-  have b := squares_pow_le (T := pair (F 0).pile (K 0) (K 1)) (t := fun j => (ev j : ℚ)) pair_alike fair same low (k / 2 - 1) ev0
-    (by exact_mod_cast R.high0) (fun S hS => R.low_trace fair trace S hS) (R.all_cards trace)
-    (fun a S hS ne => by rw [ite_eq_left hS]; exact R.low_le fair trace a S hS ne)
-    (R.high_le fair trace (root_coloured root))
-  have half1 : k / 2 - 1 + 1 = k / 2 := Nat.sub_add_cancel (by omega)
-  rw [half1] at b
   have num := (Rat.cast_le (K := ℝ)).mpr num
   push_cast at num
   have eq : ∑ j ∈ Icc 1 low, (N.choose j : ℝ) *
-      (((if j ∈ Icc 1 low then ev j else 0 : ℚ) : ℝ) ^ (k / 2 - 1) * (ev j : ℚ)) =
-      ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℝ) * (ev j : ℝ) ^ (k / 2) := by
+      (((if j ∈ Icc 1 low then ev j else 0 : ℚ) : ℝ) ^ (k / s - 1) * (ev j : ℚ)) =
+      ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℝ) * (ev j : ℝ) ^ (k / s) := by
     refine sum_congr rfl fun j hj => ?_
-    rw [ite_eq_left hj, Nat.descFactorial_eq_factorial_mul_choose, ← pow_succ, half1]
+    rw [ite_eq_left hj, Nat.descFactorial_eq_factorial_mul_choose, ← pow_succ, Nat.sub_add_cancel (Nat.div_pos sk s0)]
     have : (j.factorial : ℝ) ≠ 0 := by positivity
     push_cast
     rw [mul_div_cancel_left₀ _ this]
@@ -394,6 +330,58 @@ theorem PairRates.mixes {N : ℕ} {pl : ℕ → ℕ} {T : ℕ → ℕ → ℕ �
   have f0 : (0 : ℝ) ≤ (far k : ℚ) := by exact_mod_cast f0
   have := Real.sqrt_le_iff.mpr ⟨by linarith, b.trans num⟩
   linarith
+
+end Numbers
+
+/-- **The mixing rate of one route.** -/
+theorem Rates.mixes {N : ℕ} {pl source : ℕ → ℕ} {v : ℚ} (F : Fits N p n pl T source v)
+    {Js : List ℕ} {tr ev : ℕ → ℚ} {via want : ℕ → ℕ} {evHigh : ℚ} {low cap : ℕ} {far : ℕ → ℚ}
+    (R : Rates N p 1 Js tr ev via want evHigh low cap far)
+    (traces : ∀ J ∈ Js, (total univ (weight (sizes p n) fun i j : Fin p => T i j) J : ℚ) / orders (sizes p n) - 1 ≤ tr J)
+    (K : Deck N) (hK : ∀ x : Fin N, (K x : ℕ) = source x) : Mixes F.size K far := by
+  have fair := round_fair (u := F.pile) (F.involution hK)
+  have trace : ∀ S : Finset (Fin N), #S ∈ Js → TraceLe (round F.pile K) S (tr #S : ℚ) := by
+    intro S hS s
+    refine (F.trace_le hK (two_pos.trans_le R.piles) S s).trans ?_
+    have := (Rat.cast_le (K := ℝ)).mpr (traces _ hS)
+    push_cast at this ⊢
+    exact this
+  refine mixes_of_round (u := F.pile) _ F.pile_posn (F.involution hK) fun k => ?_
+  refine (R.far_ok k).imp id fun ⟨k0, f0, num⟩ => ⟨k0, R.distance one_pos k0 f0 num fun ev0 => ?_⟩
+  have b := fair.modes_le (t := fun j => (ev j : ℚ)) low (k - 1) ev0
+    (by exact_mod_cast R.high0) (fun S hS => R.low_trace fair trace S hS) (R.all_cards trace)
+    (fun a S hS ne => by rw [ite_eq_left hS]; exact R.low_le fair trace a S hS ne)
+    (R.high_le fair trace fun a a0 f hf π hπ σ => by
+      have ev := Module.End.mem_eigenspace_iff.mp hf
+      have : f = a⁻¹ • round F.pile K f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
+      rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured K f π hπ])
+  rw [Nat.sub_add_cancel k0] at b
+  simpa only [Nat.div_one] using b
+
+/-- **The mixing rate of two routes in turn**, if the first and the last pile of a card determine the one in between. -/
+theorem Rates.mixes_pair {N : ℕ} {pl : ℕ → ℕ} {T : ℕ → ℕ → ℕ → ℕ} {source : ℕ → ℕ → ℕ} {v : ℚ}
+    (F : ∀ m, Fits N p n pl (T m) (source m) v) (turn : ∀ m, source (m + 2) = source m)
+    {mid : Fin p → Fin p → Fin p} (grid : ∀ i j m : Fin p, T 0 i m ≠ 0 → T 1 j m ≠ 0 → m = mid i j)
+    {Js : List ℕ} {tr ev : ℕ → ℚ} {via want : ℕ → ℕ} {evHigh : ℚ} {low cap : ℕ} {far : ℕ → ℚ}
+    (R : Rates N p 2 Js tr ev via want evHigh low cap far)
+    (half : ∀ S : Finset (Fin N), #S ∈ Js →
+      (halfTrace S (sizes p n) (fun i j : Fin p => T 0 i j) (fun i j : Fin p => T 1 i j) +
+        halfTrace S (sizes p n) (fun i j : Fin p => T 1 i j) (fun i j : Fin p => T 0 i j)) / 2 - 1 ≤ (tr #S : ℚ))
+    (K : ℕ → Deck N) (hK : ∀ m, ∀ x : Fin N, (K m x : ℕ) = source m x) : MixesBy (F 0).size K far := by
+  have inv : ∀ m, K m * K m = 1 := fun m => (F m).involution (hK m)
+  refine mixesBy_of_pair (u := (F 0).pile) _ (F 0).pile_posn inv
+    (fun m => Equiv.ext fun x => Fin.ext (by rw [hK, hK, turn])) fun k => ?_
+  refine (R.far_ok k).imp id fun ⟨k2, f0, num⟩ => ⟨k2, R.distance two_pos k2 f0 num fun ev0 => ?_⟩
+  obtain ⟨B, fair, same, root⟩ := exists_root (T := pair (F 0).pile (K 0) (K 1)) (T' := pair (F 0).pile (K 1) (K 0))
+    pair_alike pair_alike (pair_adj (inv 0) (inv 1)) pair_const
+  have trace : ∀ S : Finset (Fin N), #S ∈ Js → TraceLe B S (tr #S : ℚ) := fun S hS s =>
+    (pair_trace fair (inv 0) same root ((F 0).room_pile (hK 0)) ((F 0).room_pairs (hK 0)) ((F 1).room_pairs (hK 1))
+      grid ⟨0, two_pos.trans_le R.piles⟩ S s).trans (half S hS)
+  have b := squares_pow_le (T := pair (F 0).pile (K 0) (K 1)) (t := fun j => (ev j : ℚ)) pair_alike fair same low (k / 2 - 1) ev0
+    (by exact_mod_cast R.high0) (fun S hS => R.low_trace fair trace S hS) (R.all_cards trace)
+    (fun a S hS ne => by rw [ite_eq_left hS]; exact R.low_le fair trace a S hS ne)
+    (R.high_le fair trace (root_coloured root))
+  rwa [Nat.sub_add_cancel (Nat.div_pos k2 two_pos)] at b
 
 /-! ### Scripts -/
 
