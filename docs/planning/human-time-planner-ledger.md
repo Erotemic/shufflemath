@@ -79,7 +79,8 @@ length 1 / (1 - stay)). Only L so far (`charged_cuts_time_lower_bound(..., stay=
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python (doubles, padded) | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | U, N=52 | by degree, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | paper + Python (doubles, padded) | no |
-| Both sides: N=52 [30, 114] / [30, 157], N=99 [55, 248] / [55, 334], N=100 [51, 248] / [55, 334] at 1/100 / 1/1000 | `fifty_two_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `resting_tv_le` and `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
+| Both sides: N=52 [30, 84] / [30, 103] at 1/100 / 1/1000 | `by_degree_hundredth`, `by_degree_thousandth` in `Shufflemath/HumanTime/FiftyTwo.lean`, from `resting_degree` | Lean | **yes, one model, kernel-evaluated** |
+| Both sides: N=99 [55, 248] / [55, 334], N=100 [51, 248] / [55, 334] at 1/100 / 1/1000 | `ninety_nine_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except the fifth cut and rounding, see below |
 
@@ -98,8 +99,8 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 
 | Deck, TV | L | passes R | cuts = stacks C | carries M | U at c = 0 | U at c = 1 |
 |---|---|---|---|---|---|---|
-| N=52, 1/100 | 30 | 34 | 3 | 2 | 114 | 116 |
-| N=52, 1/1000 | 30 | 47 | 4 | 3 | 157 | 160 |
+| N=52, 1/100 | 30 | 24 | 3 | 2 | 84 | 86 |
+| N=52, 1/1000 | 30 | 29 | 4 | 3 | 103 | 106 |
 | N=99 and 100, 1/100 | 55 and 51 | 76 | 5 | 3 | 248 | 251 |
 | N=99 and 100, 1/1000 | 55 | 102 | 7 | 4 | 334 | 338 |
 | N=200, 1/100 | 128 | 208 | 39 | 33 | 780 | 813 |
@@ -128,7 +129,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 |---|---|
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open, see the table |
 | M2. General theorem | L done for constant prices (`time_ge_any`). U for one and two hands and any fixed number of hands (`one_hand`, `two_hands_between`, `many_hands_between`). **An explicit X that does not grow with the number of hands** (`one_hand_factor`, `many_hands_factor`), for large enough decks. Open: all N, and hands that grow with the deck |
-| M3. Planner's plans backed by Lean | open. Lean has its own, slower plans for every headline deck from N=52 on; L in Lean falls short of the planner's at N=99, 100 and in a few other rows |
+| M3. Planner's plans backed by Lean | open. Lean has its own plans for every headline deck from N=52 on: at N=52 one pass more than the planner's (86 and 106 s against 83 and 103), elsewhere clearly slower; L in Lean falls short of the planner's at N=99, 100 and in a few other rows |
 | M4. Imperfect riffles | failing riffles: L and U in the planner, Lean for L and for U with one hand. Clumpy riffles: L only |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 
@@ -147,8 +148,11 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | D. **Done 2026-12-25**: two routes and a fixed-eps lower bound, [note](proof-strategies/2026-12-25-two-routes-and-shares.md) | M2 | |
 | D2. A useful threshold on N in `many_hands`, or a plan for a number of hands that grows with the deck | M2 | a Lean theorem that covers a deck a person could hold with p >= 3, or p growing with N |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
+| F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
+| F3. The planner's own 23 and 28 passes at N=52 in Lean, or the planner prints the Lean plans. The missing pass needs the norm of 6 riffles from degree 2 (`PAIR_NORMS`) | M3 | the N=52 rows of the planner say Lean |
+| F4. `riffle_fifty` in the plans of N=99 to 1000: a term of `plan_near` with two or more errors may take the norm of an error instead of its L1 size | M3 | a Lean U falls |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
-| Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: clumpy U for a full hand. F2: a whole planner plan in Lean (the norm of a phase of 50 cards is done, `riffle_fifty`; see the log) | M3, M4 | |
+| Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: clumpy U for a full hand. | M3, M4 | |
 
 Background on each front:
 
@@ -200,6 +204,13 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-25, 52 cards in 24 and 29 passes, in Lean** (F2). U in Lean falls from 114 to 84 s at 1/100 and from 157 to 103 s at 1/1000, carries
+  free (86 and 106 s at c = 1; the planner has 83 and 103). Passes 6, 11, 7 and 6, 8, 8, 7. `runs_near` is fed by the law of one place and of the two
+  places at rest. These are carried through every pass as digits of one large number (`cardStep`, `pairStep` in `RestLaw.lean`), rounded down to
+  2^-50, with the total error proved (`Good.pass`); the law of one riffle on two places is a product over coins (`two_row`). All but the numbers is for
+  any pile size. Numbers: `dev/human_shuffle_planner/by_degree_numbers.py`. Building the four `FiftyTwoLaw*` files takes about 5 minutes and up to
+  16 GB, so they are chained to run one at a time. Evidence: Lean, both directions. Next: F3, F4.
 
 - **2026-12-25, the distance by degree for a pile and two resting cards, in Lean** (F2). `runs_near` (`ByDegree.lean`), for any pile size, any
   phase densities and any move between phases: half of sqrt(S + X^2) bounds the TV, S from the law of the place that one place draws from, X from

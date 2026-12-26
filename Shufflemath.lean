@@ -201,6 +201,11 @@ public import Shufflemath.HumanTime.ShuffleNorm
 public import Shufflemath.HumanTime.RiffleNorm
 public import Shufflemath.HumanTime.FiftyNorm
 public import Shufflemath.HumanTime.ByDegree
+public import Shufflemath.HumanTime.PairRow
+public import Shufflemath.HumanTime.PlaceLaw
+public import Shufflemath.HumanTime.RestLaw
+public import Shufflemath.HumanTime.RestDegree
+public import Shufflemath.HumanTime.FiftyTwo
 public import Shufflemath.HumanTime.ShareBound
 public import Shufflemath.HumanTime.FewCards
 public import Shufflemath.HumanTime.Factor

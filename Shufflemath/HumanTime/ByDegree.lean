@@ -348,10 +348,11 @@ lemma rest_pair (hR : Rests ι x₀ y₀) {g : Perm (Fin N) → ℝ} (hg : Flat 
 
 /-! ### The bound -/
 
-/-- What flat statistics can leave: `H` bounds the law of the two places at rest, `χ` the root mean square of an error, `ν` its norm. -/
+/-- What flat statistics can leave: `H` bounds the law of the two places at rest, `χ` the root mean square
+of a density, `ν` the norm of its error. -/
 def flatBound {K : Type*} [Semiring K] (C : K) (H : List ρ → K) (χ ν : ρ → K) : List ρ → K
   | [] => 0
-  | [r] => C * (H [] + χ r)
+  | [r] => C * χ r
   | r :: r' :: l => C * H (r' :: l) + ν r * flatBound C H χ ν (r' :: l)
 
 variable {C : ℝ} {H : List ρ → ℝ} {χ ν : ρ → ℝ}
@@ -392,7 +393,7 @@ lemma head_near (hR : Rests ι x₀ y₀) (hC : 0 ≤ C) (hC2 : (N : ℝ) * (N -
   calc _ ≤ h * (C * size g) := mul_le_mul s1 s2 (Real.sqrt_nonneg _) h0
     _ = _ := by ring
 
-/-- The error of the phase next to the start. -/
+/-- The phase next to the start. -/
 lemma first_near (hR : Rests ι x₀ y₀) (hC : 0 ≤ C) (hC2 : (N : ℝ) * (N - 1) ≤ C ^ 2) (w : Perm (Fin s) → ℝ) (g : Perm (Fin N) → ℝ)
     (σ : Perm (Fin N)) : |reorder ι w g σ| ≤ C * size w * size g := by
   refine (avg_mul_le _ _).trans ?_
@@ -415,24 +416,19 @@ lemma first_near (hR : Rests ι x₀ y₀) (hC : 0 ≤ C) (hC2 : (N : ℝ) * (N 
 
 /-- **What the phases leave of a flat statistic.** -/
 theorem flat_near (hR : Rests ι x₀ y₀) (hC : 0 ≤ C) (hC2 : (N : ℝ) * (N - 1) ≤ C ^ 2) (hν0 : ∀ r, 0 ≤ ν r) : ∀ l : List ρ, l ≠ [] →
-    (∀ r ∈ l, size (fun p => D r p - 1) ≤ χ r) →
+    (∀ r ∈ l, size (D r) ≤ χ r) →
     (∀ r ∈ l, ∀ f, ∑ σ, push (fun p => D r p - 1) f σ ^ 2 ≤ ν r ^ 2 * ∑ σ, f σ ^ 2) →
-    (∀ l', l' <:+ l → l' ≠ l → HeadOk ι t D x₀ y₀ l' (H l')) →
+    (∀ l', l' <:+ l → l' ≠ l → l' ≠ [] → HeadOk ι t D x₀ y₀ l' (H l')) →
     0 ≤ flatBound C H χ ν l ∧ ∀ g, Flat g → ∀ σ, |runs ι t D l g σ| ≤ flatBound C H χ ν l * size g
   | [], h, _, _, _ => absurd rfl h
-  | [r], _, hχ, _, hH => by
-    have h0 := hH [] List.nil_suffix (by simp)
+  | [r], _, hχ, _, _ => by
     have x0 := (size_nonneg _).trans (hχ r (.head _))
-    refine ⟨mul_nonneg hC (add_nonneg h0.1 x0), fun g hg σ => ?_⟩
-    rw [runs, reorder_split, runs, flatBound]
-    have a := head_near hR hC hC2 h0 (hg.turn t) σ
-    have b := (first_near hR hC hC2 (fun p => D r p - 1) (fun σ => g (σ * t)) σ).trans
+    refine ⟨mul_nonneg hC x0, fun g _ σ => ?_⟩
+    have b := (first_near hR hC hC2 (D r) (fun σ => g (σ * t)) σ).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hχ r (.head _)) hC) (size_nonneg _))
-    rw [size_turn] at a b
-    rw [runs] at a
-    exact (abs_add_le _ _).trans (by linarith)
+    rwa [size_turn] at b
   | r :: r' :: l, _, hχ, hν, hH => by
-    have h1 := hH (r' :: l) (List.suffix_cons _ _) (by simp)
+    have h1 := hH (r' :: l) (List.suffix_cons _ _) (by simp) (by simp)
     obtain ⟨pos, ih⟩ := flat_near hR hC hC2 hν0 (r' :: l) (by simp) (fun r hr => hχ r (.tail _ hr)) (fun r hr => hν r (.tail _ hr))
       (fun l' hl' _ => hH l' (hl'.trans (List.suffix_cons _ _)) fun e => by
         have := hl'.length_le; rw [e] at this; simp at this)
@@ -446,9 +442,9 @@ theorem flat_near (hR : Rests ι x₀ y₀) (hC : 0 ≤ C) (hC2 : (N : ℝ) * (N
 
 /-- **The distance by degree.**  `S` bounds the law of the place that a place draws from, `flatBound` the rest. -/
 theorem runs_near (hR : Rests ι x₀ y₀) (hC : 0 ≤ C) (hC2 : (N : ℝ) * (N - 1) ≤ C ^ 2) (hν0 : ∀ r, 0 ≤ ν r) {l : List ρ} (hl : l ≠ [])
-    (hχ : ∀ r ∈ l, size (fun p => D r p - 1) ≤ χ r)
+    (hχ : ∀ r ∈ l, size (D r) ≤ χ r)
     (hν : ∀ r ∈ l, ∀ f, ∑ σ, push (fun p => D r p - 1) f σ ^ 2 ≤ ν r ^ 2 * ∑ σ, f σ ^ 2)
-    (hH : ∀ l', l' <:+ l → l' ≠ l → HeadOk ι t D x₀ y₀ l' (H l')) {S : ℝ}
+    (hH : ∀ l', l' <:+ l → l' ≠ l → l' ≠ [] → HeadOk ι t D x₀ y₀ l' (H l')) {S : ℝ}
     (one : (N - 1) * ∑ x : Fin N, ∑ z, (law ι t D l (Pi.single x 1) z - 1 / N) ^ 2 ≤ S)
     {f : Perm (Fin N) → ℝ} (h0 : avg f = 0) (σ : Perm (Fin N)) :
     |runs ι t D l f σ| ≤ √(S + flatBound C H χ ν l ^ 2) * size f := by

@@ -1,6 +1,7 @@
 # One big pile and one or two resting cards: a certificate by degree
 
 Status: **paper proof + Python in doubles (padded)**, `experiments/human_shuffle/resting.py`; not in Lean, not reviewed by a person.
+A simpler version of the argument is in Lean and needs one pass more (`Shufflemath/HumanTime/ByDegree.lean`, `FiftyTwo.lean`: 24 and 29 passes).
 52 cards: 83 s instead of 104 s at 1/100, 103 s instead of 139 s at 1/1000 (reference prices).
 
 A pile of s cards, b <= 2 cards resting, n = s + b. A plan is A_0 T A_1 T ... T A_R: A_j riffles the pile r_j times, T swaps the
@@ -52,7 +53,8 @@ Doubles: every number is a sum of products of a few passes' worth of dot product
 
 ## What is left
 
-- **Lean.** Item 4 needs nu, which rests on dimensions of irreducibles. `Squares.lean` and the vectors of item 3 are elementary.
+- **Lean, for these exact plans.** Lean bounds nu without irreducibles (`push_sq_le`), but at 6 passes four times too high in the square. It also bounds what follows the
+  last ideal phase by nu instead of the vectors of item 3. Those two cost the one pass.
 - **Only n = cap + 1 and cap + 2.** With three resting cards e no longer vanishes in degree 3, and v becomes a function of three cards.
 
 ## Why it does not carry over to 100 cards as it is
