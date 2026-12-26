@@ -207,6 +207,7 @@ public import Shufflemath.HumanTime.RestLaw
 public import Shufflemath.HumanTime.RestDegree
 public import Shufflemath.HumanTime.FiftyTwo
 public import Shufflemath.HumanTime.Sweep
+public import Shufflemath.HumanTime.EvenRate
 public import Shufflemath.HumanTime.EveryDeckFactor
 public import Shufflemath.HumanTime.AnyRiffle
 public import Shufflemath.HumanTime.EveryRiffle
@@ -220,7 +221,9 @@ public import Shufflemath.HumanTime.Colours
 public import Shufflemath.HumanTime.Copies
 public import Shufflemath.HumanTime.OneHand
 public import Shufflemath.HumanTime.TwoHands
+public import Shufflemath.HumanTime.HandOfFifty
 public import Shufflemath.HumanTime.ManyHands
+public import Shufflemath.HumanTime.ManyHandsFactor
 public import Shufflemath.HumanTime.PilePlans
 public import Shufflemath.HumanTime.Exists
 public import Shufflemath.HumanTime.Faulty

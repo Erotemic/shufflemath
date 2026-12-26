@@ -69,25 +69,15 @@ def twoFactor (N cap k : ℕ) : ℕ :=
   max (2 * extra N k + 5 + (extra N k + 2 + (extra N k + 2) / 2))
     (2 * (extra N k + 3) * pileRiffles N k * cap / (Nat.log 2 N.factorial - Nat.log 2 (N - 1) - 1) + 1)
 
-lemma orders_large (hN : 4 ≤ N) : Nat.log 2 (N - 1) + 2 ≤ Nat.log 2 N.factorial := by
-  have six : 4 * N ≤ N.factorial := by
-    obtain ⟨n, rfl⟩ : ∃ n, N = n + 4 := ⟨N - 4, by omega⟩
-    have : 4 ≤ (n + 3).factorial := le_trans (by decide) (Nat.factorial_le (show 3 ≤ n + 3 by omega))
-    calc 4 * (n + 4) ≤ (n + 3).factorial * (n + 4) := Nat.mul_le_mul_right _ this
-      _ = (n + 4).factorial := by rw [Nat.factorial_succ (n + 3)]; ring
-  have p : 2 ^ Nat.log 2 (N - 1) ≤ N - 1 := Nat.pow_log_le_self 2 (by omega)
-  refine Nat.le_log_of_pow_le (by norm_num) (le_trans ?_ six)
-  rw [pow_add]; omega
-
 /-- **Every deck of 16 or more cards in two hands, every threshold, and all constant prices at which a carried packet costs at
-most a cut and a stack**: one script within `twoFactor N cap k` of the fastest. -/
-theorem two_hands_factor (hN : 16 ≤ N) (two : cap < N) (hcap : N ≤ 2 * cap) {ε : ℝ} (small : 1 / N + ε < 1) (hk : 1 / 2 ^ k ≤ ε) :
-    ∃ (t : ℕ) (as : Script (Fin (t + 1))), as.Plays cap N 0 0 ∧ as.tv N 0 0 ≤ ε ∧
+most a cut and a stack**: one script gets within `2 ^ -k` and takes at most `twoFactor N cap k` times as long as any that gets within `ε`. -/
+theorem two_hands_factor (hN : 16 ≤ N) (two : cap < N) (hcap : N ≤ 2 * cap) {ε : ℝ} (small : 1 / N + ε < 1) :
+    ∃ (t : ℕ) (as : Script (Fin (t + 1))), as.Plays cap N 0 0 ∧ as.tv N 0 0 ≤ 1 / 2 ^ k ∧
       ∀ ρ x y c : ℚ, 0 ≤ ρ → 0 ≤ c → c ≤ x + y →
         ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (bs : Script ι) (r r' : ι), bs.Plays cap N r r' → bs.tv N r r' ≤ ε →
           as.time (constant ρ x y c) N 0 ≤ twoFactor N cap k * bs.time (constant ρ x y c) N r := by
   obtain ⟨t, as, h1, h2, h3⟩ := (two_hands_any hN hcap k).time
-  refine ⟨t, as, h1, h2.trans (by push_cast; exact hk), fun ρ x y c hρ hc hcx ι _ _ bs r r' h hε => ?_⟩
+  refine ⟨t, as, h1, h2.trans (by push_cast; exact le_rfl), fun ρ x y c hρ hc hcx ι _ _ bs r r' h hε => ?_⟩
   obtain ⟨-, PD⟩ := passes_general h (by omega) hε small
   have C1 := h.cuts_ge (by omega) (by linarith)
   have Q1 : 1 ≤ (N - 1) / cap := (Nat.one_le_div_iff (by omega)).mpr (by omega)

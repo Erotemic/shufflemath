@@ -70,6 +70,16 @@ theorem every_deck_reaches (hcap : 2 ≤ cap) (hN : cap < N) (k : ℕ) :
 
 variable {ι : Type*} [LinearOrder ι] [Fintype ι] {as : Script ι} {r r' : ι}
 
+lemma orders_large (hN : 4 ≤ N) : Nat.log 2 (N - 1) + 2 ≤ Nat.log 2 N.factorial := by
+  have six : 4 * N ≤ N.factorial := by
+    obtain ⟨n, rfl⟩ : ∃ n, N = n + 4 := ⟨N - 4, by omega⟩
+    have : 4 ≤ (n + 3).factorial := le_trans (by decide) (Nat.factorial_le (show 3 ≤ n + 3 by omega))
+    calc 4 * (n + 4) ≤ (n + 3).factorial * (n + 4) := Nat.mul_le_mul_right _ this
+      _ = (n + 4).factorial := by rw [Nat.factorial_succ (n + 3)]; ring
+  have p : 2 ^ Nat.log 2 (N - 1) ≤ N - 1 := Nat.pow_log_le_self 2 (by omega)
+  refine Nat.le_log_of_pow_le (by norm_num) (le_trans ?_ six)
+  rw [pow_add]; omega
+
 /-- At least one riffle, and enough of them to reach the orders. -/
 lemma passes_general (h : as.Plays cap N r r') (hN : 2 ≤ N) {ε : ℝ} (hε : as.tv N r r' ≤ ε) (small : 1 / N + ε < 1) :
     1 ≤ as.total Action.passCount (newView N r) ∧
