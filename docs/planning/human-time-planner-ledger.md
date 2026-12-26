@@ -177,6 +177,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
 | F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
 | F4. `riffle_fifty` in the plans of N=99 to 1000: a term of `plan_near` with two or more errors may take the norm of an error instead of its L1 size | M3 | a Lean U falls |
+| F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Worth 1 or 2 of the 7 routes at N=1000, little elsewhere | M3 | a Lean U at N=1000 falls |
+| F6. Cheap routes inside groups of piles (the planner's `5e`) in Lean. This is most of the factor 3 at N=1000: a full route takes 380 cuts, a cheap one 60 to 80 | M3 | a Lean U at N=1000 falls |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
 | Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: a usable clumpy U for a full hand (existence is `every_clumpy`). | M3, M4 | |
 
@@ -230,6 +232,11 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-25, why the Lean plan for 1000 cards is 3 times slower** (M3, no bound moved). Seven routes are forced by statistics of about 950 cards: the trace
+  is 10^204 and the dimensions in Lean (`BlockTable.lean`) give 10^-38 per route there, about one bit per card where the truth is about four. With true
+  dimensions 5 or 6 routes would do; then statistics of one and two cards decide (TV about 6e-3 after five routes). That saves about 15 to 25%, not a factor
+  of 3. A finer sum over degrees alone gains nothing. The rest is the price of a full route: F6. Evidence: floating point, `true_dimensions.py`. Next: F6, E2.
 
 - **2026-12-25, the planner prints plans that Lean has proved** (M3). `catalogue` (`Catalogue.lean`) lists the plans for N = 52, 99, 100, 200, 500,
   503 and 1000 at 1/100 and 1/1000, each with what every plan needs, free of prices; `catalogue_good` is about the whole list. Lean writes the list to
