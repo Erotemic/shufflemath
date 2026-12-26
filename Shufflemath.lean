@@ -222,6 +222,8 @@ public import Shufflemath.HumanTime.Copies
 public import Shufflemath.HumanTime.OneHand
 public import Shufflemath.HumanTime.TwoHands
 public import Shufflemath.HumanTime.HandChecks
+public import Shufflemath.HumanTime.HandChecksTwo
+public import Shufflemath.HumanTime.HandChecksThree
 public import Shufflemath.HumanTime.HandNumbers
 public import Shufflemath.HumanTime.HandOfFifty
 public import Shufflemath.HumanTime.HeadlineFactors

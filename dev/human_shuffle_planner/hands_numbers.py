@@ -1,6 +1,6 @@
 """Numbers for `Shufflemath/HumanTime/HandOfFifty.lean`: for each deck the parameters of `Rated` with the least `handsFactor`.
 
-    python hands_numbers.py            # the Lean tables for N = 101..500, hand 50, thresholds 1/1024 to 1/128
+    python hands_numbers.py            # the Lean tables for N = 101..750, hand 50, thresholds 1/1024 to 1/128
     python hands_numbers.py 300 300    # another range of decks
 
 The search is in floating point with a margin; Lean checks every row, so a wrong number here only fails the build.
@@ -14,7 +14,7 @@ from math import ceil, comb, exp, factorial, floor, lgamma, log as ln
 from pile_numbers import table, times
 
 CAP, STRICT, LOOSE = 50, 10, 7
-MOST, PILES = 500, 10
+MOST, PILES = 750, 15
 SMALL = -2 * STRICT * ln(2)  # log of (2 d)^2
 
 
@@ -136,10 +136,9 @@ def ranges(n, piles, q, c, first, last, T):
     return out
 
 
-def row(n):
-    """(factor, q, K, R, 100 g, c, e, T, E, s, ranges), or None."""
-    p = ceil_div(n, CAP)
-    piles, s, best = tuple((n + u) // p for u in range(p)), cuts(n), None
+def row_with(n, p, s, best):
+    """`best`, or a smaller row with p piles."""
+    piles = tuple((n + u) // p for u in range(p))
     m = piles[0]
     for q in range(m // p, max(1, m // p - 2), -1):
         T = full_trace(piles, q)
@@ -156,8 +155,16 @@ def row(n):
             l = K and ranges(n, piles, q, c - .01, K + 1, n - n // 2 - 1, T)
             if K and l is not None:
                 a, e = digits(c - .003)
-                best = f, q, K, R, g, a, e, *digits(T), s, l
+                best = f, p, q, K, R, g, a, e, *digits(T), s, l
                 break
+    return best
+
+
+def row(n):
+    """(factor, p, q, K, R, 100 g, c, e, T, E, s, ranges), or None.  More piles than hands may deal more evenly."""
+    best, least = None, ceil_div(n, CAP)
+    for p in range(least, min(PILES, least + 2) + 1):
+        best = row_with(n, p, cuts(n), best)
     return best
 
 
