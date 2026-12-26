@@ -1,7 +1,8 @@
 """Plans for clumpy riffles: deal evenly between piles and riffle every pile well.
 
-TV <= distance of the plan with perfect piles + the distances of all pile shuffles from uniform, since perfect piles can be
-put back one at a time.  Piles: :func:`clumpy.coupled`.  Dealing: the ideal chains of ``two_sided.py``.
+TV <= distance of the plan with perfect piles + the errors of all pile shuffles, since perfect piles can be put back one at
+a time, the last first.  An error counts as far as the later phases, by then perfect, do not undo it (:func:`_rules`).
+Piles: :func:`clumpy.coupled`.  Dealing: the ideal chains of ``two_sided.py``.
 """
 from __future__ import annotations
 
@@ -18,21 +19,76 @@ from .two_sided import _layouts
 MOST_ROUTES = 12
 
 
-def _phases(piles, stay: F, room: F, count: int) -> Optional[Tuple[List[List[int]], F]]:
-    """Few passes over ``piles`` in each of ``count`` phases, distances adding up to at most ``room``; and their sum."""
-    share = room / (count * len(piles))
-    rows = {s: (F(1), *coupled(s, stay, share)) for s in set(piles)}
-    r = {s: next((k for k, tv in enumerate(row) if tv <= share), None) for s, row in rows.items()}
-    if None in r.values():
+def _rules(sizes, table, active: int, routes: int):
+    """{(pile, later routes): rule}: places of the pile with the chance that an exchange there outlives the later phases.
+
+    Two places that go to the same riffled pile are forgotten there.  ``apart[a][b]``: chance that two cards at random
+    places of piles a and b never meet in one.
+    """
+    piles = range(len(sizes))
+    apart = [[F(a != b or a >= active) for b in piles] for a in piles]
+    out = {}
+    for later in range(1, routes + 1):
+        for i in range(active):
+            blocks, start = [], 0
+            for v in piles:
+                blocks.append((v, range(start, start + table[i][v])))
+                start += table[i][v]
+            rule, before = [], []
+            for v, places in sorted(blocks, key=lambda b: -len(b[1])):
+                for x in places:
+                    rule.append((x, sum(apart[u][v] for u in before) / len(before) if before else F(0)))
+                    before.append(v)
+            out[i, later] = tuple(rule)
+        apart = [[_meet(sizes, table, active, apart, a, b) for b in piles] for a in piles]
+    return out
+
+
+def _meet(sizes, table, active, apart, a, b):
+    if a == b:                      # a resting pile moves on as one block
+        return F(0) if a < active else max(apart[v][v] for v in range(len(sizes)) if table[a][v])
+    return sum(F(table[a][u] * table[b][v], sizes[a] * sizes[b]) * apart[u][v]
+               for u in range(len(sizes)) for v in range(len(sizes)))
+
+
+def _phases(sizes, table, active: int, stay: F, room: F, routes: int) -> Optional[Tuple[List[List[int]], F]]:
+    """Few passes for the riffled piles in every phase, errors adding up to at most ``room``; and their sum."""
+    share = room / ((routes + 1) * active)
+    rules = _rules(sizes, table, active, routes)
+    rows = {}                       # (pile, later routes): bounds after 0, 1, ... passes
+    for s in set(sizes[:active]):
+        mine = [key for key in rules if sizes[key[0]] == s]
+        distinct = tuple(dict.fromkeys(rules[key] for key in mine))
+        found = coupled(s, stay, share / 4, rules=distinct)
+        if not found:
+            return None
+        plain = (F(1), *found[0])
+        for i in range(active):
+            if sizes[i] == s:
+                rows[i, 0] = plain
+        for key in mine:
+            rows[key] = tuple(map(min, plain, (F(1), *found[1 + distinct.index(rules[key])])))
+
+    def passes(level):
+        r = {key: next((k for k, x in enumerate(row) if x <= level), None) for key, row in rows.items()}
+        return None if None in r.values() or sum(rows[key][k] for key, k in r.items()) > room else r
+    low, best = share, passes(share)
+    if best is None:
         return None
-    phases = [[r[s] for s in piles] for _ in range(count)]
-    used = count * sum(rows[s][r[s]] for s in piles)
-    for phase in phases:
-        for i, s in enumerate(piles):
-            more = rows[s][phase[i] - 1] - rows[s][phase[i]]
-            if used + more <= room:
-                phase[i], used = phase[i] - 1, used + more
-    return phases, used
+    high = room
+    for _ in range(30):             # the largest common level that fits
+        level = (low + high) / 2
+        r = passes(level)
+        if r is None:
+            high = level
+        else:
+            low, best = level, r
+    used = sum(rows[key][k] for key, k in best.items())
+    for key in sorted(best, key=lambda key: rows[key][best[key] - 1]):
+        more = rows[key][best[key] - 1] - rows[key][best[key]]
+        if best[key] > 1 and used + more <= room:
+            best[key], used = best[key] - 1, used + more
+    return [[best[i, routes - j] for i in range(active)] for j in range(routes + 1)], used
 
 
 def _candidates(n: int, cap: int):
@@ -54,7 +110,7 @@ def plan_clumpy(profile, n: int, eps: F, stay: F) -> Optional[Tuple[F, F, Tuple[
     best = None
     for sizes, table, active, ideal in _candidates(n, min(profile.max_riffle_cards, MAX_PILE)):
         for routes, chain in enumerate(ideal):
-            found = _phases(sizes[:active], stay, eps - chain, routes + 1) if chain < eps else None
+            found = _phases(sizes, table, active, stay, eps - chain, routes) if chain < eps else None
             if found is None:
                 continue
             acts = list(_setup_cut_actions(sizes))

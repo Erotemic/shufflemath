@@ -7,8 +7,7 @@ from math import factorial
 
 import pytest
 
-from experiments.literature_model_checks import chain
-from experiments.human_shuffle import clumpy
+from experiments.human_shuffle import clumpy, clumpy_plans
 from experiments.human_shuffle.bounds import charged_cuts_time_lower_bound, pass_gaps_needed
 from experiments.human_shuffle.faulty import pile_tv
 from experiments.human_shuffle.planner import plan
@@ -93,21 +92,20 @@ def test_exact_law_against_all_words(n, stay):
 @pytest.mark.parametrize("n", [2, 3, 4, 5, 6])
 @pytest.mark.parametrize("stay", [F(3, 10), F(1, 2), F(11, 20), F(7, 10), F(9, 10)])
 def test_coupling_is_above_the_exact_law(n, stay):
-    bounds = clumpy.coupled(n, stay, F(1, 100), r_max=25)
+    bounds = clumpy.coupled(n, stay, F(1, 100), r_max=25)[0]
     exact = list(zip(bounds, list(zip(range(len(bounds) + 1), clumpy.distances(n, stay)))[1:]))
     assert len(exact) == len(bounds) > 5 and all(b >= tv for b, (_, tv) in exact)
 
 
 def test_coupling_for_perfect_riffles_is_the_birthday_bound():
-    for r, b in enumerate(clumpy.coupled(50, F(1, 2), F(1, 1000)), 1):
+    for r, b in enumerate(clumpy.coupled(50, F(1, 2), F(1, 1000))[0], 1):
         assert b <= clumpy.MARGIN * F(50 * 49, 2 ** (r + 1)) and (r < 12 or b > F(50 * 49, 2 ** (r + 2)))
 
 
-def test_piles_against_the_exact_law():
-    """Six cards in two piles of three, dealt twice: the bound of the plan is above its exact distance."""
-    n, stay, table = 6, F(3, 5), ((2, 1), (1, 2))
-    ideal, one = chain(n, 3, 1, 2)[2], [F(1), *clumpy.coupled(3, stay, F(1, 100))]
-    pile = list(words(3, stay))
+def exact_plan(sizes, table, phases, stay):
+    """Exact distance of a plan of riffles and routes, over all orders."""
+    n = sum(sizes)
+    starts = [sum(sizes[:i]) for i in range(len(sizes))]
 
     def add(law, moves):
         new = {}
@@ -116,17 +114,41 @@ def test_piles_against_the_exact_law():
                 e = move(deck)
                 new[e] = new.get(e, 0) + p * q
         return new
-    for r in (2, 5):
-        law = {tuple(range(n)): 1.0}
-        for phase in range(3):
-            if phase:       # pile 0 keeps two cards and sends one, pile 1 the other way round
-                (a, b), (c, d) = table
-                law = add(law, [(lambda x: x[:a] + x[3:3 + c] + x[a:3] + x[3 + c:], 1.0)])
+
+    def deal(x):
+        cells = []
+        for start, row in zip(starts, table):
+            cells.append([])
+            for t in row:
+                cells[-1].append(x[start:start + t])
+                start += t
+        return sum((row[v] for v in range(len(sizes)) for row in cells), ())
+    law = {tuple(range(n)): 1.0}
+    for k, phase in enumerate(phases):
+        if k:
+            law = add(law, [(deal, 1.0)])
+        for start, s, r in zip(starts, sizes, phase):
+            moves = [(lambda x, w=w, a=start, b=start + s: x[:a] + riffle(w, x[a:b]) + x[b:], float(q)) for w, q in words(s, stay)]
             for _ in range(r):
-                law = add(law, [(lambda x, w=w: riffle(w, x[:3]) + x[3:], float(q)) for w, q in pile])
-                law = add(law, [(lambda x, w=w: x[:3] + riffle(w, x[3:]), float(q)) for w, q in pile])
-        exact = sum(abs(p - 1 / factorial(n)) for p in law.values()) / 2 + (1 - len(law) / factorial(n)) / 2
-        assert exact <= ideal + 6 * one[r]
+                law = add(law, moves)
+    return sum(abs(p - 1 / factorial(n)) for p in law.values()) / 2 + (1 - len(law) / factorial(n)) / 2
+
+
+@pytest.mark.parametrize("sizes, table, active", [((3, 3), ((2, 1), (1, 2)), 2), ((4, 2), ((2, 2), (2, 0)), 1), ((3, 2), ((1, 2), (2, 0)), 1),
+                                                  ((2, 2, 2), ((1, 1, 0), (0, 1, 1), (1, 0, 1)), 3)])
+def test_plans_against_the_exact_law(sizes, table, active):
+    """Bounds for a few passes per phase, with later phases undoing errors, are above the exact distance of the plan."""
+    stay, n = F(3, 5), sum(sizes)
+    for routes in (1, 2, 3):
+        perfect = exact_plan(sizes, table, [[14] * active] * (routes + 1), F(1, 2))
+        rules = clumpy_plans._rules(sizes, table, active, routes)
+        for r in ((1, 3, 6), (4, 2, 5), (3, 6, 2)):
+            phases, error = [[r[j % 3]] * active for j in range(routes + 1)], F(0)
+            for j in range(routes + 1):
+                for i in range(active):
+                    key = (rules[i, routes - j],) if j < routes else ()
+                    error += min(b[r[j % 3] - 1] for b in clumpy.coupled(sizes[i], stay, F(1, 10 ** 6), 14, key)[-1:])
+            assert exact_plan(sizes, table, phases, stay) <= perfect + float(error) + 1e-9
 
 
 def test_a_perfect_riffle_is_not_clumpy():
@@ -140,7 +162,7 @@ def test_planner_for_clumpy_riffles():
     assert len(r.actions) == 18 and r.incumbent_seconds == 54 and r.tv_upper <= F(1, 100)
     assert 0 < r.lower_bound_seconds <= r.incumbent_seconds
     r = plan(profile, 52, F(1, 100), stay=F(11, 20))
-    assert (r.incumbent_seconds, r.lower_bound_seconds) == (968, 30) and r.tv_upper <= F(1, 100)
+    assert (r.incumbent_seconds, r.lower_bound_seconds) == (680, 30) and r.tv_upper <= F(1, 100)
     assert "not in Lean" in r.backing["plan"]
     assert plan(profile, 52, F(1, 100), stay=F(1, 2)).incumbent_seconds == plan(profile, 52, F(1, 100)).incumbent_seconds
     with pytest.raises(ValueError):

@@ -67,20 +67,25 @@ def fewest_passes(n: int, eps: F, stay: F, r_max: int = 400) -> Optional[Tuple[i
 
 
 @lru_cache(maxsize=None)
-def _coupled(n: int, stay: F, depth: int, r_max: int) -> Tuple[F, ...]:
+def _coupled(n: int, stay: F, depth: int, r_max: int, rules) -> Tuple[Tuple[F, ...], ...]:
     program = compiled(Path(__file__).with_name("pair_coupling.c"))
     if program is None:
         return ()
     out = subprocess.run([str(program), str(n), repr(float(stay)), repr(10.0 ** -depth), str(r_max)],
+                         input="\n".join(" ".join(f"{x} {float(w)!r}" for x, w in rule) for rule in rules),
                          capture_output=True, text=True, check=True).stdout
-    return tuple(F(float(x)) * MARGIN for x in out.split())
+    return tuple(zip(*(tuple(F(float(x)) * MARGIN for x in line.split()) for line in out.splitlines())))
 
 
-def coupled(n: int, stay: F, eps: F, r_max: int = 1000) -> Tuple[F, ...]:
-    """Bounds on TV after 1, 2, ... passes over n cards, down to eps or for ``r_max`` passes."""
+def coupled(n: int, stay: F, eps: F, r_max: int = 1000, rules: Tuple = ()) -> Tuple[Tuple[F, ...], ...]:
+    """Bounds after 1, 2, ... passes over n cards, down to eps or for ``r_max`` passes: first on TV, then for every rule.
+
+    A rule lists all places with weights: how likely an exchange of that place with a random earlier one still
+    matters after later phases.
+    """
     if not 1 < n <= MAX_PILE:
         raise ValueError(f"the coupling is for 2 to {MAX_PILE} cards")
     depth = 3
     while 10 ** depth * eps < 2:
         depth += 1
-    return _coupled(n, stay, depth, r_max)
+    return _coupled(n, stay, depth, r_max, rules)

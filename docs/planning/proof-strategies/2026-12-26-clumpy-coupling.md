@@ -22,7 +22,22 @@ The choice may depend on anything that w and w* share.
 pass its neighbours one by one. The code takes the smaller for each i. For s = 1/2 only neighbours matter, V_r(i, i+1) = 2^-r, and the
 bound is at most n (n - 1) / 2^(r+1), the known one.
 
-*Piles.* A plan with imperfect pile shuffles is within the sum of their distances of the plan with perfect ones, replaced one at a time.
+*Piles.* A plan with imperfect pile shuffles is within the sum of their errors of the plan with perfect ones. Put perfect ones back one at a
+time, the last first. When it is the turn of a pile in phase j, all later phases H are perfect already.
+
+*Later phases undo errors* (`clumpy_plans._rules`). Exchange the cards in places x, y of that pile before H. Let E be the event that H brings both
+into the same riffled pile. The shuffle there is uniform, so given E the law of H does not change if x and y are exchanged first. Hence the two laws
+differ only on the complement, by P(not E) times the distance of two laws of decks that differ by that exchange. In the inverse order H comes first and
+the imperfect passes after it, so an exchange of x, y costs at most P(not E) V_r(x, y).
+Now build the uniform order of the pile place by place, in any fixed order o_0, o_1, ... of its places: t_k exchanges o_k with o_J, J uniform on 0..k.
+Compare t_1 ... t_(k-1) with t_1 ... t_k. On the side of V_r this is the exchange of o_J and o_k. On the side of H it is the exchange of o_k with the
+place to which t_1 ... t_(k-1) sends o_J, which is uniform on o_0..o_(k-1) and independent of J. So the averages factor, and the error is at most
+
+    sum over k of k / (k + 1) * (mean of P(not E) for o_k and a random earlier place) * (mean of V_r(o_i, o_k) over i < k).
+
+Places of one block go to the same pile, so P(not E) = 0 there if that pile is riffled. The largest block comes first in the order. P(not E) for two
+blocks follows from the table, since two cards in different piles are at independent uniform places after a perfect phase. A pile that rests forgets
+nothing itself, but moves on as one block.
 
 *Rounding.* All terms are products and sums of numbers >= 0. The one difference, |P(w) - P(w*)|, is raised by 1e-15 of its terms. A pass adds a
 relative error below 1e-12, and at most 1000 passes are followed; `MARGIN` is 1e-8.

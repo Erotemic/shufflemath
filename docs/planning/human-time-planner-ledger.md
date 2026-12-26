@@ -102,12 +102,12 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | Deck | stay 0.55, 1/100 | stay 0.55, 1/1000 | stay 0.6, 1/100 | stay 0.6, 1/1000 |
 |---|---|---|---|---|
 | N=50 | 18 to 273, 15x | 21 to 345, 16x | 21 to 576, 27x | 24 to 732, 31x |
-| N=52 | 30 to 968, 32x | 33 to 1585, 48x | 33 to 2036, 62x | 36 to 3355, 93x |
-| N=99 | 55 to 2023, 37x | 61 to 3277, 54x | 61 to 4270, 70x | 67 to 6946, 104x |
-| N=100 | 51 to 2041, 40x | 61 to 3310, 54x | 60 to 4315, 72x | 70 to 7021, 100x |
-| N=200 | 125 to 5931, 47x | 143 to 7206, 50x | 140 to 12411, 89x | 161 to 15162, 94x |
-| N=500 | 396 to 16992, 43x | 442 to 25161, 57x | 408 to 34662, 85x | 487 to 51669, 106x |
-| N=1000 | 933 to 39118, 42x | 985 to 56563, 57x | 933 to 76930, 82x | 1078 to 112183, 104x |
+| N=52 | 30 to 680, 23x | 33 to 1003, 30x | 33 to 1406, 43x | 36 to 2080, 58x |
+| N=99 | 55 to 1876, 34x | 61 to 2995, 49x | 61 to 3940, 65x | 67 to 6313, 94x |
+| N=100 | 51 to 1897, 37x | 61 to 3025, 50x | 60 to 3985, 66x | 70 to 6382, 91x |
+| N=200 | 125 to 5706, 46x | 143 to 6981, 49x | 140 to 11883, 85x | 161 to 14637, 91x |
+| N=500 | 396 to 16791, 42x | 442 to 24825, 56x | 408 to 34203, 84x | 487 to 50913, 105x |
+| N=1000 | 933 to 39034, 42x | 985 to 56386, 57x | 933 to 76663, 82x | 1078 to 111688, 104x |
 
 ## What backs the numbers
 
@@ -183,7 +183,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | E1. **Done 2026-12-25**, see the log: on decks of 4 to 6 cards the true optimum is 1.7 to 2.5 times L. L is about right on cuts; passes are what is missing | M1 | |
 | E2. A larger L at N=52 to 100. By E1 it must come from **passes**: at N=52 L has 6 and our plan 23, while both have 3 cuts. But passes alone cannot do it: rearrangements between them must be charged (log, 2026-12-25) | M1 | the L column rises |
 | C1. **Done 2026-12-25**: `--riffle-stay`, exact law for one pile of at most 7 cards (`clumpy.py`) | M4 | |
-| C2. A tighter clumpy U. A first one exists for every deck (2026-12-26, `clumpy_plans.py`). It loses most when two neighbours with different letters stick to their other neighbours (last section of `2026-12-26-clumpy-coupling.md`): find a coupling for that case. The first phases could also be damped by the later ones, as in `two_sided.py` | M4 | fewer than 91 passes for 50 cards at stay 0.55, 1/100 |
+| C2. A tighter clumpy U. A first one exists for every deck (2026-12-26, `clumpy_plans.py`). It loses most when two neighbours with different letters stick to their other neighbours (last section of `2026-12-26-clumpy-coupling.md`): find a coupling for that case. Damping by later phases is done | M4 | fewer than 91 passes for 50 cards at stay 0.55, 1/100 |
 | F1. **Done 2026-12-25**: a statistic that shuffles of the pile leave alone sees only the b resting cards, and a perfect shuffle of the pile sends every clean statistic of more than b cards to 0 (`Settled.lean`) | M3 | |
 | D. **Done 2026-12-25**: two routes and a fixed-eps lower bound, [note](proof-strategies/2026-12-25-two-routes-and-shares.md) | M2 | |
 | D4. **Done 2026-12-25**: a plan and a factor for every deck without exception (`EveryDeckFactor.lean`) | M2 | |
@@ -247,6 +247,10 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, later phases undo errors of clumpy riffles** (M4, part of C2). Two cards that meet again in a riffled pile forget their order there, so an early phase is charged only for pairs that never do. U falls at every deck
+  above one hand: N=52, stay 0.55: 968 -> **680 s** at 1/100, 1585 -> **1003 s** at 1/1000; N=99 and 100 by 7 to 10%; 5% or less from 200 cards on, where most pairs do not meet. Evidence: paper proof + Python in doubles with a margin,
+  four small plans against exact laws; no review. Next: C2, the one bad case of the coupling.
 
 - **2026-12-26, traces over fewer cards do not carry D7** (M2, no factor moves). See the row of D7 for the numbers. Below 750 cards they would give 301 for 313 and 190 for 204, not worth new Lean. Evidence: floating-point
   search on every ninth deck from 101 to 1000. Next: C2 with later phases damping the first, or D7 with mixed blocks.

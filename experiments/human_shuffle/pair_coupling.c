@@ -1,6 +1,9 @@
 /* Distance from uniform of clumpy riffles of one pile, bounded by coupling.
  *
- *   pair_coupling n s stop most     prints a bound on TV after 1, 2, ... passes until one is <= stop
+ *   pair_coupling n s stop most     prints a line of bounds after 1, 2, ... passes until all of them are <= stop
+ *
+ * The first bound is on TV.  Every line "place weight place weight ..." of the input, n pairs, adds one: the sum over i of the weight of
+ * the i-th place times the mean of V over it and the places before it.
  *
  * The next letter of a word equals the last one with probability s.  Follow the inverse riffle.  V[p][q] bounds the distance after r
  * passes between two decks that differ by exchanging the cards in places p < q.  One more pass (proof: clumpy-coupling.md):
@@ -118,10 +121,33 @@ static double uniform(void) {
     return total;
 }
 
+/* Bounds that count an exchange only by the chance `weight` that later phases do not undo it. */
+static double weighted(const int *place, const double *weight) {
+    double total = 0;
+    for (int i = 1; i < n; i++) {
+        double one = 0;
+        if (weight[i] == 0) continue;
+        for (int j = 0; j < i; j++) one += V[place[j]][place[i]];
+        total += weight[i] * one / (i + 1);
+    }
+    return total;
+}
+
 int main(int argc, char **argv) {
     if (argc != 5 || (n = atoi(argv[1])) < 2 || n >= MAX) return 1;
     s = atof(argv[2]);
     double stop = atof(argv[3]);
+    int rules = 0, room = 0, *place = NULL, x;
+    double *weight = NULL, y;
+    for (int k = 0; scanf("%d %lf", &x, &y) == 2; k++) {
+        if (k == room) {
+            room = 2 * room + n;
+            place = realloc(place, room * sizeof *place), weight = realloc(weight, room * sizeof *weight);
+            if (!place || !weight) return 1;
+        }
+        if (x < 0 || x >= n) return 1;
+        place[k] = x, weight[k] = y, rules = (k + 1) / n;
+    }
     tables();
     for (int p = 0; p < n; p++)
         for (int q = 0; q < n; q++) V[p][q] = p != q;
@@ -133,9 +159,15 @@ int main(int argc, char **argv) {
         for (int p = 0; p < n; p++)
             for (int q = p + 1; q < n; q++) V[p][q] = V[q][p] = W[p][q];
         triangle();
-        double tv = uniform();
-        printf("%.17g\n", tv);
-        if (tv <= stop) break;
+        double worst = uniform();
+        printf("%.17g", worst);
+        for (int k = 0; k < rules; k++) {
+            double tv = weighted(place + k * n, weight + k * n);
+            printf(" %.17g", tv);
+            worst = tv > worst ? tv : worst;
+        }
+        printf("\n");
+        if (worst <= stop) break;
     }
     return 0;
 }
