@@ -130,7 +130,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open, see the table |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. Open as an improvement: a good factor at sizes a person can hold (D2) |
 | M3. Planner's plans backed by Lean | open. Lean has its own plans for every headline deck from N=52 on: at N=52 one pass more than the planner's (86 and 106 s against 83 and 103), elsewhere clearly slower; L in Lean falls short of the planner's at N=99, 100 and in a few other rows |
-| M4. Imperfect riffles | failing riffles: L and U in the planner, Lean for L and for U with one hand. Clumpy riffles: L only |
+| M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U only up to 7 cards (`clumpy.py`). Open as an improvement: a usable clumpy U for a full hand (C2) |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 
 ## Next steps
@@ -153,7 +153,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F3. The planner's own 23 and 28 passes at N=52 in Lean, or the planner prints the Lean plans. The missing pass needs the norm of 6 riffles from degree 2 (`PAIR_NORMS`) | M3 | the N=52 rows of the planner say Lean |
 | F4. `riffle_fifty` in the plans of N=99 to 1000: a term of `plan_near` with two or more errors may take the norm of an error instead of its L1 size | M3 | a Lean U falls |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
-| Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: clumpy U for a full hand. | M3, M4 | |
+| Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: a usable clumpy U for a full hand (existence is `every_clumpy`). | M3, M4 | |
 
 Background on each front:
 
@@ -205,6 +205,14 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-25, imperfect riffles for every deck, both directions, in Lean** (M4). `every_riffle` (`EveryRiffle.lean`): let every riffle follow one
+  law Q that is at least theta times the ideal riffle. Then there is a plan and an explicit factor (`factorBy`) against every legal script riffled by Q,
+  for N >= 2, cap >= 2, eps < 1 - 1/N and all constant prices. theta = 1 - delta if riffles fail, (2 min(rho, 1 - rho))^cards if they are clumpy, the product
+  for both. Why (`AnyRiffle.lean`): if R ideal passes come within 1/4, each block of R passes shrinks the spread of any statistic by
+  1 - theta^R / 2 (`turns_near`). One hand is only riffled; a larger deck is swept two cards at a time, where theta is largest. `EveryDeck.lean` now runs
+  under any law, and the ideal case is an instance. **No useful number for clumpy riffles comes out of this**: the factor is astronomical.
+  Evidence: Lean; theta and the rate also checked exactly on up to 6 cards (`tests/test_any_riffle.py`). Next: F3, F4, E2.
 
 - **2026-12-25, every deck, every hand, every threshold, in Lean** (M2, D4). `every_deck` (`EveryDeckFactor.lean`): for N >= 2, cap >= 2,
   eps < 1 - 1/N there is one script within eps of uniform that takes at most `factor N cap k` times as long as any legal script that is, for all

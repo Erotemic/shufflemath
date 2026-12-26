@@ -217,6 +217,28 @@ lemma IsLaw.event_le (E : List ℕ → Prop) [DecidablePred E] :
     fun _ => by split <;> norm_num
   rwa [Finset.sum_boole, one_mul] at this
 
+/-- Conversely, if no event is much rarer than under uniform, the TV distance is small. -/
+lemma IsLaw.tv_le {δ : ℝ} (hδ : ∀ (E : List ℕ → Prop) [DecidablePred E],
+    (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => E (HumanTime.deck σ)).card / n.factorial - δ ≤
+      T (fun S => if E (S r') then 1 else 0)) : lawTV n T r' ≤ δ := by
+  classical
+  set E : List ℕ → Prop := fun l => ∃ σ, l = HumanTime.deck σ ∧ lawProb T r' σ < 1 / n.factorial
+  have hE : ∀ σ : Equiv.Perm (Fin n), E (HumanTime.deck σ) ↔ lawProb T r' σ < 1 / n.factorial := fun σ =>
+    ⟨fun ⟨τ, e, hτ⟩ => deck_injective e ▸ hτ, fun hσ => ⟨σ, rfl, hσ⟩⟩
+  have := hδ E
+  rw [L.eq_sum ends fun l => if E l then 1 else 0, sub_le_iff_le_add'] at this
+  have key : ∀ σ : Equiv.Perm (Fin n), (if E (HumanTime.deck σ) then 1 else 0) * (1 / n.factorial : ℝ) =
+      lawProb T r' σ * (if E (HumanTime.deck σ) then 1 else 0) +
+        (|lawProb T r' σ - 1 / n.factorial| - (lawProb T r' σ - 1 / n.factorial)) / 2 := by
+    intro σ
+    by_cases hσ : lawProb T r' σ < 1 / n.factorial
+    · rw [ite_eq_left ((hE σ).mpr hσ), abs_of_neg (sub_neg.mpr hσ)]; ring
+    · rw [ite_eq_right (mt (hE σ).mp hσ), abs_of_nonneg (sub_nonneg.mpr (not_lt.mp hσ))]; ring
+  have total := Finset.sum_congr rfl fun σ (_ : σ ∈ Finset.univ) => key σ
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_boole, ← Finset.sum_div,
+    Finset.sum_sub_distrib, L.sum_prob_sub ends, sub_zero, mul_one_div] at total
+  rw [lawTV]; linarith
+
 end law
 
 open Classical in
@@ -269,24 +291,7 @@ lemma Script.Plays.event_le (E : List ℕ → Prop) [DecidablePred E] :
 /-- Conversely, if no event is much rarer than under uniform, the TV distance is small. -/
 lemma Script.Plays.tv_le {δ : ℝ} (hδ : ∀ (E : List ℕ → Prop) [DecidablePred E],
     (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => E (deck σ)).card / n.factorial - δ ≤
-      as.expect (fun S => if E (S r') then 1 else 0) (newDeck n r)) : as.tv n r r' ≤ δ := by
-  classical
-  set E : List ℕ → Prop := fun l => ∃ σ, l = deck σ ∧ as.prob r r' σ < 1 / n.factorial
-  have hE : ∀ σ : Equiv.Perm (Fin n), E (deck σ) ↔ as.prob r r' σ < 1 / n.factorial := fun σ =>
-    ⟨fun ⟨τ, e, hτ⟩ => deck_injective e ▸ hτ, fun hσ => ⟨σ, rfl, hσ⟩⟩
-  have := hδ E
-  rw [h.expect_eq_sum fun l => if E l then 1 else 0, sub_le_iff_le_add'] at this
-  have key : ∀ σ : Equiv.Perm (Fin n), (if E (deck σ) then 1 else 0) * (1 / n.factorial : ℝ) =
-      as.prob r r' σ * (if E (deck σ) then 1 else 0) +
-        (|as.prob r r' σ - 1 / n.factorial| - (as.prob r r' σ - 1 / n.factorial)) / 2 := by
-    intro σ
-    by_cases hσ : as.prob r r' σ < 1 / n.factorial
-    · rw [ite_eq_left ((hE σ).mpr hσ), abs_of_neg (sub_neg.mpr hσ)]; ring
-    · rw [ite_eq_right (mt (hE σ).mp hσ), abs_of_nonneg (sub_nonneg.mpr (not_lt.mp hσ))]; ring
-  have total := Finset.sum_congr rfl fun σ (_ : σ ∈ Finset.univ) => key σ
-  rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_boole, ← Finset.sum_div,
-    Finset.sum_sub_distrib, h.sum_prob_sub, sub_zero, mul_one_div] at total
-  rw [Script.tv]; linarith
+      as.expect (fun S => if E (S r') then 1 else 0) (newDeck n r)) : as.tv n r r' ≤ δ := (isLaw h.legal).tv_le h.ends hδ
 
 lemma Script.Plays.length : (as.view (newView n r) r').length = n := by
   have L := isLaw h.legal

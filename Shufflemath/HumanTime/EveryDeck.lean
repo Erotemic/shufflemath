@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.OneHand
+public import Shufflemath.HumanTime.AnyRiffle
 public import Shufflemath.HumanTime.Sizes
 public import Shufflemath.HumanTime.Sweep
 
@@ -12,6 +12,8 @@ public import Shufflemath.HumanTime.Sweep
 Lay the deck out in a row of `m + 1` piles of half a hand, `b` cards each (the last may be smaller).  For `i = 0, ..., m - 1` stack pile `i + 1`
 under pile `i`, riffle, and cut the packet back into two; repeat this sweep.  Nothing is carried past another pile.  `every_deck_reaches`: this
 comes as close to uniform as wanted, for every deck and every hand of at least two cards.
+
+The script is run with any law `Q` of a riffle (`row_reaches_by`); all that matters is how far it leaves a window from uniform.
 -/
 
 namespace Shufflemath.HumanTime
@@ -180,36 +182,37 @@ lemma evenly_averages (i : ℕ) : Averages (evenly N b i) (inWindow N b i) := by
     exact (congrArg avg (funext fun q => avg_shift _ f)).trans (avg_same _)
 
 /-- Window `i` riffled `r` times. -/
-noncomputable def riffled (N b r i : ℕ) (f : Perm (Fin N) → ℝ) (σ : Perm (Fin N)) : ℝ :=
-  ex (powConv (singleRiffleLaw (wide N b i)) r) fun q => f (σ * inner N b i q)
+noncomputable def riffled (Q : WordLaw) (N b r i : ℕ) (f : Perm (Fin N) → ℝ) (σ : Perm (Fin N)) : ℝ :=
+  (onePassBy Q (wide N b i))^[r] (fun q => f (σ * inner N b i q)) 1
 
-lemma riffled_near {r i : ℕ} (h : 0 < wide N b i) {f : Perm (Fin N) → ℝ} {w : ℝ} (hf : Within w f) (σ : Perm (Fin N)) :
-    |riffled N b r i f σ - evenly N b i f σ| ≤ w * (rifflePassTV (wide N b i) r : ℚ) := by
-  rw [rifflePassTV_eq_tv _ h r]
-  exact abs_ex_sub_avg_le _ (hf.comp _)
+/-- `r` passes leave a pile of `s` cards within `e` of uniform. -/
+def Settles (Q : WordLaw) (r s : ℕ) (e : ℝ) : Prop := ∀ g : Perm (Fin s) → ℝ, Within 1 g → |(onePassBy Q s)^[r] g 1 - avg g| ≤ e
+
+variable {Q : WordLaw}
 
 /-- Errors add up. -/
-lemma sweeps_near {r : ℕ} {e : ℚ} (l : List ℕ) (h : ∀ i ∈ l, 0 < wide N b i ∧ rifflePassTV (wide N b i) r ≤ e) {f : Perm (Fin N) → ℝ}
-    (hf : Within 1 f) (σ : Perm (Fin N)) : |sweeps (riffled N b r) f l σ - sweeps (evenly N b) f l σ| ≤ l.length * e := by
-  have within : ∀ l : List ℕ, Within 1 (sweeps (riffled N b r) f l) := fun l => by
+lemma sweeps_near {r : ℕ} {e : ℝ} (l : List ℕ) (h : ∀ i ∈ l, Settles Q r (wide N b i) e) {f : Perm (Fin N) → ℝ}
+    (hf : Within 1 f) (σ : Perm (Fin N)) : |sweeps (riffled Q N b r) f l σ - sweeps (evenly N b) f l σ| ≤ l.length * e := by
+  have within : ∀ l : List ℕ, Within 1 (sweeps (riffled Q N b r) f l) := fun l => by
     induction l with
     | nil => exact hf
     | cons i l ih =>
       obtain ⟨lo, g⟩ := ih
-      refine ⟨lo, fun σ => ⟨(ex_const _ lo).ge.trans (ex_mono _ fun q => (g _).1), (ex_mono _ fun q => (g _).2).trans (ex_const _ _).le⟩⟩
+      have M := passBy_mean Q r (1 : Perm (Fin (wide N b i)))
+      exact ⟨lo, fun σ => ⟨(M.const lo).ge.trans (M.mono _ _ fun q _ => (g _).1), (M.mono _ _ fun q _ => (g _).2).trans (M.const _).le⟩⟩
   induction l generalizing σ with
   | nil => simp [sweeps]
   | cons i l ih =>
-    have a := riffled_near (r := r) (h i (.head _)).1 (within l) σ
-    have b' : |evenly N b i (sweeps (riffled N b r) f l) σ - evenly N b i (sweeps (evenly N b) f l) σ| ≤ l.length * e := by
+    have a : |riffled Q N b r i (sweeps (riffled Q N b r) f l) σ - evenly N b i (sweeps (riffled Q N b r) f l) σ| ≤ e :=
+      h i (.head _) _ ((within l).comp _)
+    have b' : |evenly N b i (sweeps (riffled Q N b r) f l) σ - evenly N b i (sweeps (evenly N b) f l) σ| ≤ l.length * e := by
       unfold evenly
       rw [← avg_sub]
       exact (abs_avg_le _).trans ((avg_le_avg fun q => ih (fun i hi => h i (.tail _ hi)) _).trans (avg_same _).le)
-    have c : ((rifflePassTV (wide N b i) r : ℚ) : ℝ) ≤ e := by exact_mod_cast (h i (.head _)).2
-    have t := abs_sub_le (riffled N b r i (sweeps (riffled N b r) f l) σ) (evenly N b i (sweeps (riffled N b r) f l) σ)
+    have t := abs_sub_le (riffled Q N b r i (sweeps (riffled Q N b r) f l) σ) (evenly N b i (sweeps (riffled Q N b r) f l) σ)
       (evenly N b i (sweeps (evenly N b) f l) σ)
     rw [List.length_cons]; push_cast
-    change |riffled N b r i (sweeps (riffled N b r) f l) σ - evenly N b i (sweeps (evenly N b) f l) σ| ≤ _
+    change |riffled Q N b r i (sweeps (riffled Q N b r) f l) σ - evenly N b i (sweeps (evenly N b) f l) σ| ≤ _
     linarith
 
 /-! ### The script -/
@@ -217,6 +220,13 @@ lemma sweeps_near {r : ℕ} {e : ℚ} (l : List ℕ) (h : ∀ i ∈ l, 0 < wide 
 /-- Stack, riffle, cut. -/
 def beat' (m b r i : ℕ) : Script (Fin (m + 1)) :=
   .stack (at' m i) (at' m (i + 1)) :: (List.replicate r (.riffle (at' m i)) ++ [.cut (at' m i) (at' m (i + 1)) b])
+
+/-- One riffle law throughout is a way of handling the piles. -/
+lemma handled_run {ι : Type*} [DecidableEq ι] (Q : WordLaw) {n : ℕ} (r : ι) (as : Script ι) :
+    Handled n r as fun f => as.run Q f (newDeck n r) := by
+  induction as using List.reverseRecOn with
+  | nil => exact .new
+  | append_singleton as a ih => simpa only [Script.run_snoc] using ih.step a Q.mixer
 
 /-- Lay out, play the windows of `l`, gather. -/
 def rowScript (m b r : ℕ) (l : List ℕ) : Script (Fin (m + 1)) :=
@@ -246,38 +256,44 @@ lemma opened_riffle {i : ℕ} (hi : i < m) (σ : Perm (Fin N)) (q : Perm (Fin (w
     · have := Nat.mul_le_mul_right b (show i + 2 ≤ (x : ℕ) by omega)
       omega
 
+lemma Script.run_append {ι : Type*} [DecidableEq ι] (as bs : Script ι) (f : (ι → List ℕ) → ℝ) :
+    Script.run Q (as ++ bs) f = Script.run Q as (Script.run Q bs f) := by
+  induction as with
+  | nil => rfl
+  | cons a as ih => simp only [List.cons_append, Script.run, ih]
+
 lemma beat_eq {i r : ℕ} (hi : i < m) (f : (Fin (m + 1) → List ℕ) → ℝ) (σ : Perm (Fin N)) :
-    (beat' m b r i).expect f (rows m b (deck σ)) = riffled N b r i (fun τ => f (rows m b (deck τ))) σ := by
-  change Script.expect (_ ++ _) f (doStack _ _ _) = _
-  rw [stack_rows hi, Script.expect_append, expect_passes (at' m i) r _ _ (fun j : Fin (wide N b i) => (σ (spot j) : ℕ))]
-  · refine congrArg (ex _) (funext fun q => ?_)
+    (beat' m b r i).run Q f (rows m b (deck σ)) = riffled Q N b r i (fun τ => f (rows m b (deck τ))) σ := by
+  change Script.run Q (_ ++ _) f (doStack _ _ _) = _
+  rw [stack_rows hi, Script.run_append, run_passes Q (at' m i) r _ _ (fun j : Fin (wide N b i) => (σ (spot j) : ℕ))]
+  · refine congrArg (fun g => (onePassBy Q (wide N b i))^[r] g 1) (funext fun q => ?_)
     rw [opened_riffle hi]
     exact congrArg f (cut_opened hi _)
   · simp only [opened, at_val (show i ≤ m by omega), ite_true]
     exact List.ext_getElem (by simp [deck]) fun j h h' => by simp [deck, spot]
 
 lemma beats_eq {r : ℕ} (l : List ℕ) (hl : ∀ i ∈ l, i < m) (f : (Fin (m + 1) → List ℕ) → ℝ) (σ : Perm (Fin N)) :
-    Script.expect (l.flatMap (beat' m b r)) f (rows m b (deck σ)) = sweeps (riffled N b r) (fun τ => f (rows m b (deck τ))) l σ := by
+    Script.run Q (l.flatMap (beat' m b r)) f (rows m b (deck σ)) = sweeps (riffled Q N b r) (fun τ => f (rows m b (deck τ))) l σ := by
   induction l generalizing σ with
   | nil => rfl
   | cons i l ih =>
-    rw [List.flatMap_cons, Script.expect_append, beat_eq (hl i (.head _)), sweeps]
-    exact congrArg (fun g => riffled N b r i g σ) (funext fun τ => ih (fun i hi => hl i (.tail _ hi)) τ)
+    rw [List.flatMap_cons, Script.run_append, beat_eq (hl i (.head _)), sweeps]
+    exact congrArg (fun g => riffled Q N b r i g σ) (funext fun τ => ih (fun i hi => hl i (.tail _ hi)) τ)
 
 lemma lay_eq (k : ℕ) (hk : k ≤ m) (f : (Fin (m + 1) → List ℕ) → ℝ) (L : List ℕ) :
-    Script.expect ((List.range k).map fun j => .cut (at' m j) (at' m (j + 1)) b) f (onePile 0 L) = f (laying m b k L) := by
+    Script.run Q ((List.range k).map fun j => .cut (at' m j) (at' m (j + 1)) b) f (onePile 0 L) = f (laying m b k L) := by
   induction k generalizing f with
   | zero => rw [laying_zero]; rfl
   | succ k ih =>
-    rw [List.range_succ, List.map_append, Script.expect_append, ih (by omega)]
+    rw [List.range_succ, List.map_append, Script.run_append, ih (by omega)]
     exact congrArg f (cut_laying (by omega) L)
 
 lemma join_eq (k : ℕ) (hk : k ≤ m) (f : (Fin (m + 1) → List ℕ) → ℝ) (L : List ℕ) :
-    Script.expect ((List.range k).map fun j => .stack 0 (at' m (j + 1))) f (rows m b L) = f (joining m b k L) := by
+    Script.run Q ((List.range k).map fun j => .stack 0 (at' m (j + 1))) f (rows m b L) = f (joining m b k L) := by
   induction k generalizing f with
   | zero => rw [joining_zero]; rfl
   | succ k ih =>
-    rw [List.range_succ, List.map_append, Script.expect_append, ih (by omega)]
+    rw [List.range_succ, List.map_append, Script.run_append, ih (by omega)]
     exact congrArg f (stack_joining (by omega) L)
 
 /-! ### Counts -/
@@ -379,7 +395,9 @@ lemma row_runs (b0 : 0 < b) (hcap : 2 * b ≤ cap) (hD : m * b < D.length) (hD' 
     | cons i l ih =>
       have := (beat_runs (r := r) b0 hcap hD (hl i (.head _))).append (ih fun i hi => hl i (.tail _ hi))
       rw [List.flatMap_cons, List.length_cons]
-      convert this using 2 <;> simp <;> ring_nf <;> trivial
+      have e : (((l.length + 1) * r, l.length + 1, l.length + 1, 0) : ℕ × ℕ × ℕ × ℕ) = (r, 1, 1, 0) + (l.length * r, l.length, l.length, 0) := by
+        simp [add_mul, add_comm]
+      rw [e]; exact this
   have first := lay_runs (cap := cap) b0 hD m le_rfl
   have last := join_runs (cap := cap) b0 hD m le_rfl
   rw [laying_all hD'] at first
@@ -482,11 +500,12 @@ lemma rounds_uniform (hm : 1 ≤ m) (hN : N ≤ (m + 1) * b) {D k : ℕ} (hD : N
         rw [pow_mul]; exact pow_le_pow_left₀ (pow_nonneg q0 _) half _
     _ = _ := by rw [pow_add, pow_mul' (1 / 2 : ℝ) 2 k]; simp only [one_div, inv_pow]; field_simp
 
-/-- **The plan**, with everything free: `b` cards a block, `m + 1` blocks, `r` riffles a window. -/
-theorem row_reaches {cap r D k : ℕ} {e : ℚ} (hm : 1 ≤ m) (b0 : 0 < b) (hcap : 2 * b ≤ cap) (lo : m * b < N) (hi : N ≤ (m + 1) * b)
-    (hD : N.factorial ≤ 2 ^ D) (he : ∀ n, 0 < n → n ≤ N → rifflePassTV n r ≤ e) :
+/-- **The plan**, for any riffle: `b` cards a block, `m + 1` blocks, `r` riffles a window. -/
+theorem row_reaches_by {cap r D k : ℕ} {e : ℝ} (hm : 1 ≤ m) (b0 : 0 < b) (hcap : 2 * b ≤ cap) (lo : m * b < N) (hi : N ≤ (m + 1) * b)
+    (hD : N.factorial ≤ 2 ^ D) (he : ∀ i < m, Settles Q r (wide N b i) e) :
     let T := slowness m * (D + 2 * k)
-    Reaches cap N (1 / 2 ^ k + T * m * e) (T * m * r, T * m + m, T * m + m, 0) := by
+    ∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays cap N 0 0 ∧ as.tvBy Q N 0 0 ≤ 1 / 2 ^ k + T * m * e ∧
+      as.total Action.tally (newView N 0) = (T * m * r, T * m + m, T * m + m, 0) := by
   intro T
   have runs := row_runs (cap := cap) (D := (List.range N).map some) (r := r) b0 hcap (by simpa using lo) (by simpa using hi) (rounds' m T)
     fun i h => rounds_mem h
@@ -494,21 +513,32 @@ theorem row_reaches {cap r D k : ℕ} {e : ℚ} (hm : 1 ≤ m) (b0 : 0 < b) (hca
     funext x; simp only [Script.lens, onlySize, onePile, update_apply]; split_ifs <;> simp
   rw [size, rounds_length] at runs
   obtain ⟨plays, count⟩ := runs.plays (b := 0) Script.tally_lens fun i hi => by simp [onlySize, hi]
-  refine ⟨m, _, plays, plays.tv_le fun E _ => ?_, count⟩
+  refine ⟨m, _, plays, ((handled_run Q 0 _).isLaw plays.legal).tv_le plays.ends fun E _ => ?_, count⟩
   have start : newDeck N (0 : Fin (m + 1)) = onePile 0 (deck (1 : Perm (Fin N))) := by
     rw [newDeck]; exact congrArg _ (List.ext_getElem (by simp [deck]) (by simp [deck]))
   have L : ∀ σ : Perm (Fin N), (deck σ).length ≤ (m + 1) * b := fun σ => by simpa [deck] using hi
-  rw [start, rowScript, Script.expect_append, lay_eq m le_rfl, laying_all (L 1), Script.expect_append, beats_eq _ fun i h => rounds_mem h]
+  rw [start, rowScript, Script.run_append, lay_eq m le_rfl, laying_all (L 1), Script.run_append, beats_eq _ fun i h => rounds_mem h]
   simp only [join_eq m le_rfl, joining_all (L _), onePile_same]
-  have near := sweeps_near (N := N) (b := b) (r := r) (e := e) (rounds' m T) (fun i h => by
-    have := Nat.mul_le_mul_right b (show i + 1 ≤ m from rounds_mem h)
-    rw [add_mul] at this
-    have : 0 < min (2 * b) (N - i * b) ∧ min (2 * b) (N - i * b) ≤ N := by omega
-    exact ⟨this.1, he _ this.1 this.2⟩) (within_event E) 1
+  have near := sweeps_near (Q := Q) (N := N) (b := b) (r := r) (e := e) (rounds' m T) (fun i h => he i (rounds_mem h)) (within_event E) 1
   have far := rounds_uniform (N := N) (b := b) (k := k) hm hi hD (f := fun σ => if E (deck σ) then 1 else 0) (fun σ => by split_ifs <;> simp) 1
   rw [avg_event] at far
   rw [rounds_length] at near
-  push_cast at near ⊢
+  push_cast at near
   linarith [(abs_le.mp near).1, (abs_le.mp far).1]
+
+/-- **The plan**, for ideal riffles. -/
+theorem row_reaches {cap r D k : ℕ} {e : ℚ} (hm : 1 ≤ m) (b0 : 0 < b) (hcap : 2 * b ≤ cap) (lo : m * b < N) (hi : N ≤ (m + 1) * b)
+    (hD : N.factorial ≤ 2 ^ D) (he : ∀ n, 0 < n → n ≤ N → rifflePassTV n r ≤ e) :
+    let T := slowness m * (D + 2 * k)
+    Reaches cap N (1 / 2 ^ k + T * m * e) (T * m * r, T * m + m, T * m + m, 0) := by
+  intro T
+  obtain ⟨p, as, h1, h2, h3⟩ := row_reaches_by (Q := .coin) (r := r) (k := k) (e := e) hm b0 hcap lo hi hD fun i im g hg => by
+    have := Nat.mul_le_mul_right b (show i + 1 ≤ m from im)
+    rw [add_mul] at this
+    have : 0 < min (2 * b) (N - i * b) ∧ min (2 * b) (N - i * b) ≤ N := by omega
+    refine (passBy_coin this.1 r hg 1).trans ?_
+    rw [one_mul]; exact_mod_cast he _ this.1 this.2
+  rw [Script.tvBy_coin] at h2
+  exact ⟨p, as, h1, by push_cast; exact h2, h3⟩
 
 end Shufflemath.HumanTime
