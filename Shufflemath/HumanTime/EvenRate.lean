@@ -7,10 +7,10 @@ public import Shufflemath.HumanTime.Tables
 @[expose] public section
 
 /-!
-# Any number of piles at real sizes: an explicit rate for an even table
+# Any number of piles at real sizes: an explicit rate for a nearly even table
 
-`even_fourth` needs decks that are astronomically large for the number of piles.  Here all constants are kept, so the rate is a
-check on a few numbers (`Rated`):
+`even_fourth` needs decks that are astronomically large for the number of piles.  Here all constants are stays, so the rate is a
+check on a few numbers (`Rated`).  Each pile sends `q + 1` cards to `b` partners and `q` to the others (`mixTable`):
 
 * statistics of `k ≤ K` cards keep at most `leaves m g k` of their square, by the recursion of `clean_shrinks`, and there are at
   most `p ^ k` of them for one set of cards (`few_rank`);
@@ -76,7 +76,76 @@ lemma few_rank {u : Fin N → C} {κ : Perm (Fin N)} (S : Finset (Fin N)) {s : F
 
 /-! ### The check -/
 
-variable {p q : ℕ} {u : Fin N → Fin p} {κ : Perm (Fin N)}
+/-- The `b` nearest piles in a circle, and for odd `b` the opposite one. -/
+def Partners (p b i j : ℕ) : Prop :=
+  let d := (i - j) + (j - i)
+  0 < d ∧ (2 * d ≤ b ∨ 2 * (p - d) ≤ b ∨ b % 2 = 1 ∧ 2 * d = p)
+
+instance (p b i j : ℕ) : Decidable (Partners p b i j) := inferInstanceAs (Decidable (_ ∧ _))
+
+lemma Partners.symm {p b i j : ℕ} : Partners p b i j ↔ Partners p b j i := by
+  unfold Partners; rw [add_comm (i - j)]
+
+/-- What pile `i` sends to another pile `j`. -/
+def mixBlock (p q b i j : ℕ) : ℕ := if Partners p b i j then q + 1 else q
+
+/-- What stays of `s` cards. -/
+def stays (p q b s : ℕ) : ℕ := s - ((p - 1) * q + b)
+
+variable {p q b : ℕ} {u : Fin N → Fin p} {κ : Perm (Fin N)}
+
+/-- The table for piles of `n i` cards. -/
+def mixTable (q b : ℕ) (n : Fin p → ℕ) (i j : Fin p) : ℕ := if i = j then stays p q b (n i) else mixBlock p q b i j
+
+/-- Every pile has `b` partners and keeps two cards or more. -/
+def Regular (q b : ℕ) (n : Fin p → ℕ) : Prop := ∀ i : Fin p, #(univ.filter fun j : Fin p => Partners p b i j) = b ∧ (p - 1) * q + b + 2 ≤ n i
+
+instance (n : Fin p → ℕ) : Decidable (Regular q b n) := inferInstanceAs (Decidable (∀ _, _))
+
+lemma mixTable_symm (n : Fin p → ℕ) (i j : Fin p) : mixTable q b n i j = mixTable q b n j i := by
+  unfold mixTable mixBlock
+  by_cases e : i = j
+  · subst e; rfl
+  · rw [ite_eq_right e, ite_eq_right (Ne.symm e)]; exact if_congr Partners.symm rfl rfl
+
+lemma Regular.partners {n : Fin p → ℕ} (h : Regular q b n) (i : Fin p) :
+    #((univ.erase i).filter fun j : Fin p => Partners p b i j) = b ∧ #((univ.erase i).filter fun j : Fin p => ¬Partners p b i j) = p - 1 - b := by
+  have own : ¬Partners p b i i := by simp [Partners]
+  have one : #((univ.erase i).filter fun j : Fin p => Partners p b i j) = b := by
+    rw [filter_erase, erase_eq_of_notMem (by simp [own]), (h i).1]
+  refine ⟨one, ?_⟩
+  have := card_filter_add_card_filter_not (s := univ.erase i) fun j : Fin p => Partners p b i j
+  rw [one, card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin] at this
+  omega
+
+/-- A product over a row has three different factors. -/
+lemma Regular.prod_row {n : Fin p → ℕ} (h : Regular q b n) (i : Fin p) (f : ℕ → ℕ) :
+    ∏ j, f (mixTable q b n i j) = f q ^ (p - 1 - b) * f (q + 1) ^ b * f (stays p q b (n i)) := by
+  rw [← mul_prod_erase _ _ (mem_univ i), ← prod_filter_mul_prod_filter_not (univ.erase i) fun j : Fin p => Partners p b i j,
+    prod_congr rfl (g := fun _ => f (q + 1)), prod_congr (s₁ := (univ.erase i).filter fun j : Fin p => ¬Partners p b i j) rfl (g := fun _ => f q),
+    prod_const, prod_const, (h.partners i).1, (h.partners i).2, mixTable, ite_eq_left rfl]
+  · ring
+  all_goals
+    intro j hj
+    obtain ⟨a, c⟩ := mem_filter.mp hj
+    rw [mixTable, ite_eq_right (ne_of_mem_erase a).symm, mixBlock]
+    simp [c]
+
+lemma Regular.sum_row {n : Fin p → ℕ} (h : Regular q b n) (i : Fin p) : ∑ j, mixTable q b n i j = n i := by
+  have := h.prod_row i fun x => 2 ^ x
+  rw [prod_pow_eq_pow_sum] at this
+  have e : ∑ j, mixTable q b n i j = q * (p - 1 - b) + (q + 1) * b + stays p q b (n i) :=
+    Nat.pow_right_injective le_rfl (this.trans (by beta_reduce; rw [pow_add _ (_ + _), pow_add _ (q * _), pow_mul, pow_mul]))
+  have le : b ≤ p - 1 := by
+    have := (h.partners i).1 ▸ card_filter_le (univ.erase i) fun j : Fin p => Partners p b i j
+    rwa [card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin] at this
+  have := (h i).2
+  obtain ⟨x, hx⟩ := Nat.exists_eq_add_of_le le
+  rw [e, stays, hx, Nat.add_sub_cancel_left]
+  rw [hx] at this
+  have : (b + x) * q = q * x + q * b := by ring
+  have : (q + 1) * b = q * b + b := by ring
+  omega
 
 /-- `β b` and `β (b - 1)` for `β b = x β (b - 1) + y β (b - 2)`. -/
 def decay (x y : ℚ) : ℕ → ℚ × ℚ
@@ -101,27 +170,25 @@ lemma decay_anti {x y : ℚ} (hx : 0 ≤ x) (hy : 0 ≤ y) (h : x + y ≤ 1) : A
 def leaves (m : ℕ) (g : ℚ) (k : ℕ) : ℚ := (decay (g / (m - (k - 1 : ℕ))) ((k - 1 : ℕ) / (m - (k - 1 : ℕ))) k).1 ^ 2
 
 /-- The trace of all squares of eigenvalues. -/
-def allTrace (N q : ℕ) (r : Fin p → ℕ) : ℚ :=
-  N.factorial * (∏ i, ∏ j, (evenTable q r i j).factorial : ℕ) / (∏ i, (p * q + r i).factorial : ℕ) ^ 2
+def allTrace (N q b : ℕ) (n : Fin p → ℕ) : ℚ :=
+  N.factorial * (∏ i, (q.factorial ^ (p - 1 - b) * (q + 1).factorial ^ b * (stays p q b (n i)).factorial) : ℕ) / (∏ i, (n i).factorial : ℕ) ^ 2
 
 /-! ### Traces on some of the cards -/
 
-/-- The product of the cells of a row, at `x`. -/
-def rowCells (p q r x : ℕ) : ℕ := cellVal q x ^ (p - 1) * cellVal (q + r) x
+/-- The product of the cells of a row of `s` cards, at `x`. -/
+def rowCells (p q b s x : ℕ) : ℕ := cellVal q x ^ (p - 1 - b) * cellVal (q + 1) x ^ b * cellVal (stays p q b s) x
 
 /-- The generating function of the traces, at `x`. -/
-def tracesAt (q : ℕ) (r : Fin p → ℕ) (x : ℕ) : ℕ :=
-  ∏ i, rowVal (p * q + r i) (rowCells p q (r i) 1 + 1) (rowCells p q (r i) (rowCells p q (r i) 1 + 1)) x
+def tracesAt (q b : ℕ) (n : Fin p → ℕ) (x : ℕ) : ℕ :=
+  ∏ i, rowVal (n i) (rowCells p q b (n i) 1 + 1) (rowCells p q b (n i) (rowCells p q b (n i) 1 + 1)) x
 
-lemma tracesAt_eq (r : Fin p → ℕ) (x : ℕ) :
-    (∏ i, rowPoly (p * q + r i) (∏ j, cell (evenTable q r i j)).coeff).eval x = tracesAt q r x := by
-  have cells : ∀ i x, (∏ j, cell (evenTable q r i j)).eval x = rowCells p q (r i) x := fun i x => by
-    rw [Polynomial.eval_prod, ← mul_prod_erase _ _ (mem_univ i), prod_congr rfl fun j hj => by
-      rw [evenTable, ite_eq_right (ne_of_mem_erase hj).symm, cell_eval], prod_const, card_erase_of_mem (mem_univ i), card_univ,
-      Fintype.card_fin, evenTable, ite_eq_left rfl, cell_eval, rowCells, mul_comm]
+lemma tracesAt_eq {n : Fin p → ℕ} (h : Regular q b n) (x : ℕ) :
+    (∏ i, rowPoly (n i) (∏ j, cell (mixTable q b n i j)).coeff).eval x = tracesAt q b n x := by
+  have cells : ∀ i x, (∏ j, cell (mixTable q b n i j)).eval x = rowCells p q b (n i) x := fun i x => by
+    rw [Polynomial.eval_prod, prod_congr rfl fun j _ => cell_eval _ _, h.prod_row i fun t => cellVal t x, rowCells]
   rw [Polynomial.eval_prod, tracesAt]
   refine prod_congr rfl fun i _ => ?_
-  rw [row_eval (w := rowCells p q (r i) 1 + 1) (by rw [cells]; exact Nat.lt_succ_self _), cells]
+  rw [row_eval (w := rowCells p q b (n i) 1 + 1) (by rw [cells]; exact Nat.lt_succ_self _), cells]
 
 lemma coeff_le_eval (P : Polynomial ℕ) (J x : ℕ) : P.coeff J * x ^ J ≤ P.eval x := by
   rw [Polynomial.eval_eq_sum_range]
@@ -130,32 +197,29 @@ lemma coeff_le_eval (P : Polynomial ℕ) (J x : ℕ) : P.coeff J * x ^ J ≤ P.e
   · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), zero_mul]; exact Nat.zero_le _
 
 /-- The trace on `J` cards is at most `t`, by the generating function at `x`. -/
-def PartTrace (q : ℕ) (r : Fin p → ℕ) (J x : ℕ) (t : ℚ) : Prop :=
-  0 < x ∧ (J.factorial * tracesAt q r x : ℕ) ≤ t * (x ^ J * orders fun i => p * q + r i : ℕ)
+def PartTrace (q b : ℕ) (n : Fin p → ℕ) (J x : ℕ) (t : ℚ) : Prop :=
+  0 < x ∧ (J.factorial * tracesAt q b n x : ℕ) ≤ t * (x ^ J * orders n : ℕ)
 
-instance (r : Fin p → ℕ) (J x : ℕ) (t : ℚ) : Decidable (PartTrace q r J x t) := inferInstanceAs (Decidable (_ ∧ _))
+instance (n : Fin p → ℕ) (J x : ℕ) (t : ℚ) : Decidable (PartTrace q b n J x t) := inferInstanceAs (Decidable (_ ∧ _))
 
-lemma PartTrace.le {r : Fin p → ℕ} {J x : ℕ} {t : ℚ} (h : PartTrace q r J x t) (p0 : 0 < p) (hκ : κ * κ = 1)
-    (hroom : ∀ i, room u i = p * q + r i) (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j)
+lemma PartTrace.le {n : Fin p → ℕ} {J x : ℕ} {t : ℚ} (h : PartTrace q b n J x t) (reg : Regular q b n) (p0 : 0 < p) (hκ : κ * κ = 1)
+    (hroom : ∀ i, room u i = n i) (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = mixTable q b n i j)
     {S : Finset (Fin N)} (hS : #S = J) : TraceLe (round u κ) S (t : ℝ) := fun s => by
-  refine (trace_table hκ (n := fun i => p * q + r i) hroom hT (fun i j => ?_) ⟨0, p0⟩ S s).trans ?_
-  · unfold evenTable; by_cases e : i = j
-    · subst e; rfl
-    · rw [ite_eq_right e, ite_eq_right (Ne.symm e)]
+  refine (trace_table hκ (n := n) hroom hT (mixTable_symm n) ⟨0, p0⟩ S s).trans ?_
   obtain ⟨x0, h⟩ := h
-  have o0 : 0 < orders fun i => p * q + r i := prod_pos fun i _ => by positivity
-  have gen := gen_weight (T := evenTable q r) (n := fun i => p * q + r i) (row_even r) J
-  have le := coeff_le_eval (∏ i, rowPoly (p * q + r i) (∏ j, cell (evenTable q r i j)).coeff) J x
-  rw [tracesAt_eq] at le
-  have all : (total univ (weight (fun i => p * q + r i) (evenTable q r)) J * x ^ J : ℕ) ≤ J.factorial * tracesAt q r x := by
+  have o0 : 0 < orders n := prod_pos fun i _ => by positivity
+  have gen := gen_weight (T := mixTable q b n) (n := n) reg.sum_row J
+  have le := coeff_le_eval (∏ i, rowPoly (n i) (∏ j, cell (mixTable q b n i j)).coeff) J x
+  rw [tracesAt_eq reg] at le
+  have all : (total univ (weight n (mixTable q b n)) J * x ^ J : ℕ) ≤ J.factorial * tracesAt q b n x := by
     rw [gen, mul_assoc]; exact Nat.mul_le_mul_left _ le
-  have all : ((total univ (weight (fun i => p * q + r i) (evenTable q r)) J : ℕ) : ℚ) * x ^ J ≤ t * (x ^ J * orders fun i => p * q + r i : ℕ) :=
-    (by exact_mod_cast all : ((total univ (weight (fun i => p * q + r i) (evenTable q r)) J : ℕ) : ℚ) * x ^ J ≤ _).trans h
+  have all : ((total univ (weight n (mixTable q b n)) J : ℕ) : ℚ) * x ^ J ≤ t * (x ^ J * orders n : ℕ) :=
+    (by exact_mod_cast all : ((total univ (weight n (mixTable q b n)) J : ℕ) : ℚ) * x ^ J ≤ _).trans h
   have xJ : (0 : ℚ) < x ^ J := by positivity
-  have : ((total univ (weight (fun i => p * q + r i) (evenTable q r)) J : ℕ) : ℚ) ≤ t * orders fun i => p * q + r i := by
+  have : ((total univ (weight n (mixTable q b n)) J : ℕ) : ℚ) ≤ t * orders n := by
     refine le_of_mul_le_mul_right (all.trans (le_of_eq ?_)) xJ
     push_cast; ring
-  have : ((total univ (weight (fun i => p * q + r i) (evenTable q r)) J : ℕ) : ℝ) / orders (fun i => p * q + r i) ≤ t := by
+  have : ((total univ (weight n (mixTable q b n)) J : ℕ) : ℝ) / orders n ≤ t := by
     rw [div_le_iff₀ (by exact_mod_cast o0)]; exact_mod_cast this
   rw [hS]; linarith
 
@@ -189,34 +253,34 @@ lemma ends_le {J a b k : ℕ} (ak : a ≤ k) (kb : k ≤ b) (bJ : b ≤ J) :
       exact Nat.mul_le_mul_left _ (by omega)
 
 /-- Statistics of `a` cards and more, up to `e`, by ranges `(b, J, x, t)`: up to `b` cards by the trace `t` on `J` cards. -/
-def Covered (N q : ℕ) (r : Fin p → ℕ) (c : ℚ) (e : ℕ) : List (ℕ × ℕ × ℕ × ℚ) → ℕ → Prop
+def Covered (N q b₀ : ℕ) (n : Fin p → ℕ) (c : ℚ) (e : ℕ) : List (ℕ × ℕ × ℕ × ℚ) → ℕ → Prop
   | [], a => e < a
   | (b, J, x, t) :: l, a => a ≤ b ∧ b ≤ J ∧ J ≤ N ∧ 4 * b ≤ 2 * N + J ∧ a * (J - a) ≤ (N - a) ^ 2 ∧ b * (J - b) ≤ (N - b) ^ 2 ∧ 0 ≤ t ∧
-      (J = N ∧ allTrace N q r ≤ t ∨ PartTrace q r J x t) ∧ Shared J t c a ∧ Shared J t c b ∧ Covered N q r c e l (b + 1)
+      (J = N ∧ allTrace N q b₀ n ≤ t ∨ PartTrace q b₀ n J x t) ∧ Shared J t c a ∧ Shared J t c b ∧ Covered N q b₀ n c e l (b + 1)
 
-instance decidableCovered (N q : ℕ) (r : Fin p → ℕ) (c : ℚ) (e : ℕ) : ∀ l a, Decidable (Covered N q r c e l a)
+instance decidableCovered (N q b₀ : ℕ) (n : Fin p → ℕ) (c : ℚ) (e : ℕ) : ∀ l a, Decidable (Covered N q b₀ n c e l a)
   | [], _ => inferInstanceAs (Decidable (_ < _))
-  | (_, _, _, _) :: l, _ => have := decidableCovered N q r c e l; inferInstanceAs (Decidable (_ ∧ _))
+  | (_, _, _, _) :: l, _ => have := decidableCovered N q b₀ n c e l; inferInstanceAs (Decidable (_ ∧ _))
 
 lemma side_le' {J b k : ℕ} (kb : k ≤ b) (bJ : b ≤ J) (JN : J ≤ N) (h4 : 4 * b ≤ 2 * N + J) (h : b * (J - b) ≤ (N - b) ^ 2) :
     k * (J - k) ≤ (N - k) ^ 2 := by
   zify [bJ, bJ.trans JN, kb.trans bJ, (kb.trans bJ).trans JN] at *
   nlinarith [mul_nonneg (sub_nonneg.mpr kb) (by linarith : (0 : ℤ) ≤ 2 * N + J - 2 * b - 2 * k)]
 
-lemma Covered.eigen {r : Fin p → ℕ} {c : ℚ} {e : ℕ} (p0 : 0 < p) (hκ : κ * κ = 1)
-    (hroom : ∀ i, room u i = p * q + r i) (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j)
-    (all : TraceLe (round u κ) univ (allTrace N q r : ℚ)) {a : ℝ} {S : Finset (Fin N)}
+lemma Covered.eigen {b₀ : ℕ} {n : Fin p → ℕ} {c : ℚ} {e : ℕ} (reg : Regular q b₀ n) (p0 : 0 < p) (hκ : κ * κ = 1)
+    (hroom : ∀ i, room u i = n i) (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = mixTable q b₀ n i j)
+    (all : TraceLe (round u κ) univ (allTrace N q b₀ n : ℚ)) {a : ℝ} {S : Finset (Fin N)}
     (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) (hS : #S ≤ e) :
-    ∀ (l : List (ℕ × ℕ × ℕ × ℚ)) (b : ℕ), Covered N q r c e l b → b ≤ #S → a ^ 2 ≤ (c : ℝ)
+    ∀ (l : List (ℕ × ℕ × ℕ × ℚ)) (b : ℕ), Covered N q b₀ n c e l b → b ≤ #S → a ^ 2 ≤ (c : ℝ)
   | [], b, h, hb => absurd h (by unfold Covered; omega)
   | (b', J, x, t) :: l, b, ⟨h1, h2, h3, h4, _, h6, t0, tr, s1, s2, more⟩, hb => by
     rcases Nat.lt_or_ge b' #S with lt | ge
-    · exact Covered.eigen p0 hκ hroom hT all ne hS l _ more lt
+    · exact Covered.eigen reg p0 hκ hroom hT all ne hS l _ more lt
     obtain ⟨Q, -, hQ⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := J) (by simpa using h3)
     have trace : TraceLe (round u κ) Q (t : ℝ) := by
       rcases tr with ⟨-, le⟩ | part
       · exact fun s => ((all.mono Q) s).trans (Rat.cast_le.mpr le)
-      · exact part.le p0 hκ hroom hT hQ
+      · exact part.le reg p0 hκ hroom hT hQ
     have kJ := ge.trans h2
     have b := (round_fair (u := u) hκ).eigen_low (J := Q) (by omega) trace ne
     rw [hQ] at b
@@ -241,41 +305,45 @@ lemma Covered.eigen {r : Fin p → ℕ} {c : ℚ} {e : ℕ} (p0 : 0 < p) (hκ : 
 
 /-- `R` routes leave a distance `d`: few cards up to `K` of them, more cards by the bound `c`, up to `cap` cards less than all by the ranges
 `l` and the rest because they need `2 ^ (w / 4)` dimensions; `T` bounds the trace of all squares. -/
-structure Rated (N p q : ℕ) (r : Fin p → ℕ) (m K R : ℕ) (g c d T : ℚ) (l : List (ℕ × ℕ × ℕ × ℚ)) (cap w : ℕ) : Prop where
-  size : ∀ i, m ≤ p * q + r i
-  block : q ≤ m
+structure Rated (N p q b₀ : ℕ) (n : Fin p → ℕ) (m K R : ℕ) (α g c d T : ℚ) (l : List (ℕ × ℕ × ℕ × ℚ)) (cap w : ℕ) : Prop where
+  size : ∀ i, m ≤ n i
+  reg : Regular q b₀ n
+  share0 : 0 ≤ α
+  share1 : α ≤ 1
   few : K < m
   least : 0 < K
-  dev : ∀ j, ∑ i, |(evenTable q r i j : ℚ) - q / m * (p * q + r i : ℕ)| ≤ g
+  dev : ∀ j, ∑ i, |(mixTable q b₀ n i j : ℚ) - α * n i| ≤ g
   low : g + (K - 1 : ℕ) ≤ m - (K - 1 : ℕ)
-  trace : allTrace N q r ≤ T
-  mid : Covered N q r c (N - cap - 1) l (K + 1)
+  trace : allTrace N q b₀ n ≤ T
+  mid : Covered N q b₀ n c (N - cap - 1) l (K + 1)
   top : T ^ 4 ≤ c ^ 4 * 2 ^ w
   high0 : 0 ≤ c
   sum : ∑ k ∈ Icc 1 K, (N.descFactorial k / k.factorial * p ^ k : ℚ) * leaves m g k ^ (R + 1) + c ^ R * T ≤ (2 * d) ^ 2
 
-instance {r : Fin p → ℕ} {m K R : ℕ} {g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {cap w : ℕ} : Decidable (Rated N p q r m K R g c d T l cap w) :=
-  decidable_of_iff ((∀ i, m ≤ p * q + r i) ∧ q ≤ m ∧ K < m ∧ 0 < K ∧
-    (∀ j, ∑ i, |(evenTable q r i j : ℚ) - q / m * (p * q + r i : ℕ)| ≤ g) ∧ g + (K - 1 : ℕ) ≤ m - (K - 1 : ℕ) ∧
-    allTrace N q r ≤ T ∧ Covered N q r c (N - cap - 1) l (K + 1) ∧ T ^ 4 ≤ c ^ 4 * 2 ^ w ∧ 0 ≤ c ∧
+instance {n : Fin p → ℕ} {b₀ m K R : ℕ} {α g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {cap w : ℕ} : Decidable (Rated N p q b₀ n m K R α g c d T l cap w) :=
+  decidable_of_iff ((∀ i, m ≤ n i) ∧ Regular q b₀ n ∧ 0 ≤ α ∧ α ≤ 1 ∧ K < m ∧ 0 < K ∧
+    (∀ j, ∑ i, |(mixTable q b₀ n i j : ℚ) - α * n i| ≤ g) ∧ g + (K - 1 : ℕ) ≤ m - (K - 1 : ℕ) ∧
+    allTrace N q b₀ n ≤ T ∧ Covered N q b₀ n c (N - cap - 1) l (K + 1) ∧ T ^ 4 ≤ c ^ 4 * 2 ^ w ∧ 0 ≤ c ∧
     ∑ k ∈ Icc 1 K, (N.descFactorial k / k.factorial * p ^ k : ℚ) * leaves m g k ^ (R + 1) + c ^ R * T ≤ (2 * d) ^ 2)
-    ⟨fun ⟨a, b, c, d, e, f, g, h, i, j, k⟩ => ⟨a, b, c, d, e, f, g, h, i, j, k⟩,
-      fun ⟨a, b, c, d, e, f, g, h, i, j, k⟩ => ⟨a, b, c, d, e, f, g, h, i, j, k⟩⟩
+    ⟨fun ⟨a, b, a0, a1, c, d, e, f, g, h, i, j, k⟩ => ⟨a, b, a0, a1, c, d, e, f, g, h, i, j, k⟩,
+      fun ⟨a, b, a0, a1, c, d, e, f, g, h, i, j, k⟩ => ⟨a, b, a0, a1, c, d, e, f, g, h, i, j, k⟩⟩
 
-/-- **The rate of an even table**, all constants kept. -/
-theorem Rated.powers_le {r : Fin p → ℕ} {m K R : ℕ} {g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {cap w : ℕ}
-    (h : Rated N p q r m K R g c d T l cap w) {D : ℕ → ℕ → ℝ} (grow : Grows N p cap D) (hD : (2 : ℝ) ^ w ≤ D N cap ^ 4) (D0 : 0 ≤ D N cap)
-    (p0 : 0 < p) (hκ : κ * κ = 1) (hroom : ∀ i, room u i = p * q + r i)
-    (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j) :
+/-- **The rate of the table**, all constants stays. -/
+theorem Rated.powers_le {n : Fin p → ℕ} {b₀ m K R : ℕ} {α g c d T : ℚ} {l : List (ℕ × ℕ × ℕ × ℚ)} {cap w : ℕ}
+    (h : Rated N p q b₀ n m K R α g c d T l cap w) {D : ℕ → ℕ → ℝ} (grow : Grows N p cap D) (hD : (2 : ℝ) ^ w ≤ D N cap ^ 4) (D0 : 0 ≤ D N cap)
+    (p0 : 0 < p) (hκ : κ * κ = 1) (hroom : ∀ i, room u i = n i)
+    (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = mixTable q b₀ n i j) :
     powers (round_fair (u := u) hκ).symmetric (2 * (R + 1)) ≤ ((2 * d) ^ 2 : ℚ) := by
   have fair := round_fair (u := u) hκ
   have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => Rat.cast_le.mpr h
   have g0 : 0 ≤ g := (sum_nonneg fun _ _ => abs_nonneg _).trans (h.dev ⟨0, p0⟩)
   have T0 : 0 ≤ T := le_trans (by unfold allTrace; positivity) h.trace
   have keep0 : ∀ k, 0 ≤ leaves m g k := fun k => sq_nonneg _
-  have all : TraceLe (round u κ) univ (allTrace N q r : ℚ) := fun s => by
+  have all : TraceLe (round u κ) univ (allTrace N q b₀ n : ℚ) := fun s => by
     refine (full_trace hκ ⟨0, p0⟩ hroom hT s).trans ?_
-    unfold allTrace; push_cast
+    unfold allTrace
+    simp only [h.reg.prod_row _ Nat.factorial]
+    push_cast
     rw [mul_div_assoc]; linarith
   have low : ∀ a ≠ 0, ∀ S : Finset (Fin N), #S ∈ Icc 1 K → Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥ →
       a ^ 2 ≤ (leaves m g #S : ℚ) := by
@@ -285,7 +353,6 @@ theorem Rated.powers_le {r : Fin p → ℕ} {m K R : ℕ} {g c d T : ℚ} {l : L
     have hS' : g + (#S - 1 : ℕ) ≤ m - (#S - 1 : ℕ) := by linarith [h.low]
     have lt : #S - 1 < m := by have := h.few; omega
     have den : (0 : ℚ) < m - (#S - 1 : ℕ) := sub_pos.mpr (by exact_mod_cast lt)
-    have m0 : (0 : ℚ) < m := by exact_mod_cast (Nat.zero_le _).trans_lt lt
     set x : ℚ := g / (m - (#S - 1 : ℕ)) with hx
     set y : ℚ := (#S - 1 : ℕ) / (m - (#S - 1 : ℕ)) with hy
     have x0 : 0 ≤ x := by positivity
@@ -293,10 +360,10 @@ theorem Rated.powers_le {r : Fin p → ℕ} {m K R : ℕ} {g c d T : ℚ} {l : L
     have xy : x + y ≤ 1 := by rw [hx, hy, ← add_div]; exact (div_le_one den).mpr hS'
     have mx : (m - (#S - 1 : ℕ) : ℚ) * x = g := mul_div_cancel₀ _ den.ne'
     have my : (m - (#S - 1 : ℕ) : ℚ) * y = (#S - 1 : ℕ) := mul_div_cancel₀ _ den.ne'
-    have key := clean_shrinks (u := u) (κ := κ) (S := S) (K := #S - 1) (α := fun _ => ((q / m : ℚ) : ℝ)) (g := g)
+    have key := clean_shrinks (u := u) (κ := κ) (S := S) (K := #S - 1) (α := fun _ => ((α : ℚ) : ℝ)) (g := g)
       (m := ((m - (#S - 1 : ℕ) : ℚ) : ℝ)) (β := fun b => (((decay x y b).1 : ℚ) : ℝ)) (by omega) S0
-      (fun _ => by exact_mod_cast (by positivity : (0 : ℚ) ≤ q / m))
-      (fun _ => by exact_mod_cast (div_le_one m0).mpr (by exact_mod_cast h.block))
+      (fun _ => by exact_mod_cast h.share0)
+      (fun _ => by exact_mod_cast h.share1)
       (by exact_mod_cast den) (fun j => ?_) (fun j => ?_) (by simp [decay]) (fun b => by exact_mod_cast (decay_nonneg x0 y0 b).1)
       (fun b b' hb => cast (decay_anti x0 y0 xy hb)) (fun b b0 _ => ?_) a0 ne
     · have := pow_le_pow_left₀ (abs_nonneg a) key 2
@@ -305,8 +372,8 @@ theorem Rated.powers_le {r : Fin p → ℕ} {m K R : ℕ} {g c d T : ℚ} {l : L
       rw [leaves]; push_cast; rfl
     · simp only [hT, hroom]; exact_mod_cast cast (h.dev j)
     · rw [hroom]; push_cast
-      have : (m : ℝ) ≤ ((p * q + r j : ℕ) : ℝ) := by exact_mod_cast h.size j
-      push_cast at this; linarith
+      have : (m : ℝ) ≤ n j := by exact_mod_cast h.size j
+      linarith
     · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero b0.ne'
       have e : (decay x y (b + 1)).1 = x * (decay x y b).1 + y * (decay x y (b - 1)).1 := by rw [← decay_snd]; rfl
       have : g * (decay x y b).1 + (#S - 1 : ℕ) * (decay x y (b - 1)).1 = (m - (#S - 1 : ℕ) : ℚ) * (decay x y (b + 1)).1 := by
@@ -356,7 +423,7 @@ theorem Rated.powers_le {r : Fin p → ℕ} {m K R : ℕ} {g c d T : ℚ} {l : L
         rw [mul_pow]; exact mul_le_mul_of_nonneg_left hD (by positivity)
       have pos : 0 < D N cap := D0.lt_of_ne fun z => by rw [← z] at hD; norm_num at hD; linarith [pow_pos (two_pos (α := ℝ)) w]
       exact le_of_mul_le_mul_right (b.trans t) pos
-    · exact Covered.eigen p0 hκ hroom hT all ne small _ _ h.mid hS
+    · exact Covered.eigen h.reg p0 hκ hroom hT all ne small _ _ h.mid hS
   have all' : TraceLe (round u κ) univ (T : ℝ) := fun s => (all s).trans (cast h.trace)
   have b := fair.modes_le (t := fun k => ((p ^ k * leaves m g k : ℚ) : ℝ)) (c := fun k => ((leaves m g k : ℚ) : ℝ)) K R
     (fun k => by exact_mod_cast keep0 k) (by exact_mod_cast h.high0) few all' low' high

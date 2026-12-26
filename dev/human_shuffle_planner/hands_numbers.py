@@ -1,6 +1,6 @@
 """Numbers for `Shufflemath/HumanTime/HandOfFifty.lean`: for each deck the parameters of `Rated` with the least `handsFactor`.
 
-    python hands_numbers.py            # the Lean tables for N = 101..750, hand 50, thresholds 1/1024 to 1/128
+    python hands_numbers.py            # the Lean tables for N = 101..850, hand 50, thresholds 1/1024 to 1/128
     python hands_numbers.py 300 300    # another range of decks
 
 The search is in floating point with a margin; Lean checks every row, so a wrong number here only fails the build.
@@ -9,12 +9,12 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from fractions import Fraction as F
 from functools import lru_cache
-from math import ceil, comb, exp, factorial, floor, lgamma, log as ln
+from math import ceil, comb, exp, factorial, floor, lgamma, log as ln, sumprod
 
 from pile_numbers import table, times
 
 CAP, STRICT, LOOSE = 50, 10, 7
-MOST, PILES = 750, 15
+MOST, PILES = 850, 17
 SMALL = -2 * STRICT * ln(2)  # log of (2 d)^2
 
 
@@ -45,35 +45,66 @@ def digits(x):
     return ceil(exp(x + e * ln(10)) * 1.001), e
 
 
+def partners(p, b, i, j):
+    """Pile i sends q + 1 cards to b piles j and q to the others."""
+    d = abs(i - j)
+    return 0 < d and (2 * d <= b or 2 * (p - d) <= b or b % 2 == 1 and 2 * d == p)
+
+
+def cells(p, q, b, n):
+    return [q] * (p - 1 - b) + [q + 1] * b + [n - (p - 1) * q - b]
+
+
 @lru_cache(None)
-def row_poly(p, q, n):
+def row_poly(p, q, b, n):
     """Logarithms of the coefficients of a row, over those of its orders."""
     poly = [1]
-    for t in [q] * (p - 1) + [n - (p - 1) * q]:
+    for t in cells(p, q, b, n):
         poly = times(poly, [comb(t, k) ** 2 * factorial(k) for k in range(t + 1)])
     return [ln(c) + 2 * lg(n - k) - 2 * lg(n) for k, c in enumerate(poly)]
 
 
 @lru_cache(None)
-def part_trace(piles, q, J):
+def part_trace(piles, q, b, J):
     """(log of the bound, x): the generating function of the traces at the best whole x."""
-    def value(x):
-        y = ln(x)
-        return lg(J) - J * y + sum(piles.count(n) * lg_sum([c + k * y for k, c in enumerate(row_poly(len(piles), q, n))]) for n in set(piles))
-    lo, hi = 1, 10 ** 6
-    while hi - lo > 2:
-        a = max(lo + 1, round((lo * hi) ** .5))
-        if value(a) <= value(a + max(1, a // 50)):
-            hi = min(hi - 1, a + max(1, a // 50))
-        else:
-            lo = a
-    x = min(range(lo, hi + 1), key=value)
-    return value(x), x
+    rows = [(piles.count(n), row_poly(len(piles), q, b, n)) for n in set(piles)]
+    degree = [float(k) for k in range(max(piles) + 1)]
+    square = [k * k for k in degree]
+
+    def value(y):
+        """The bound at x = exp(y) and its first two derivatives in y; it is convex."""
+        total, mean, spread = lg(J) - J * y, -J, 0
+        for number, row in rows:
+            a = [c + k * y for k, c in enumerate(row)]
+            top = max(a)
+            w = [exp(z - top) for z in a]
+            w0, w1, w2 = sum(w), sumprod(w, degree[:len(w)]), sumprod(w, square[:len(w)])
+            total += number * (top + ln(w0))
+            mean += number * w1 / w0
+            spread += number * (w2 / w0 - (w1 / w0) ** 2)
+        return total, mean, spread
+    low, high, y = 0, ln(10 ** 6), ln(50)
+    while high - low > 1e-7:
+        _, slope, bend = value(y)
+        low, high = (low, y) if slope > 0 else (y, high)
+        new = y - slope / bend
+        if abs(new - y) < 1e-7:
+            break
+        y = new if low < new < high else (low + high) / 2
+    return min((value(ln(x))[0], x) for x in (max(1, floor(exp(y))), ceil(exp(y))))
 
 
-def full_trace(piles, q):
-    p = len(piles)
-    return lg(sum(piles)) + sum(lg(n - (p - 1) * q) + (p - 1) * lg(q) - 2 * lg(n) for n in piles)
+def full_trace(piles, q, b):
+    return lg(sum(piles)) + sum(sum(map(lg, cells(len(piles), q, b, n))) - 2 * lg(n) for n in piles)
+
+
+def error(piles, q, b):
+    """A hundred times the error of the table: how far the columns are from one share of each pile."""
+    p, m = len(piles), piles[0]
+    share = q + (p < 2 * b)
+    kept = [n - (p - 1) * q - b for n in piles]
+    g = max(sum(abs(m * (kept[i] if i == j else q + partners(p, b, i, j)) - share * n) for i, n in enumerate(piles)) for j in range(p))
+    return ceil_div(100 * g, m)
 
 
 @lru_cache(None)
@@ -110,13 +141,13 @@ def few_cards(n, p, m, g, R):
     return K
 
 
-def ranges(n, piles, q, c, first, last, T):
+def ranges(n, piles, q, b0, c, first, last, T):
     """Ranges [(b, J, x, t, e)] of numbers of cards from `first` to `last`, or None."""
     out = []
     while first <= last:
         best = None
         for J in [*range(first + first % 2, n, 2), n]:
-            t, x = (T, 1) if J == n else part_trace(piles, q, J)
+            t, x = (T, 1) if J == n else part_trace(piles, q, b0, J)
 
             def ok(k):
                 return k <= J and k * (J - k) <= (n - k) ** 2 and 4 * k <= 2 * n + J and t + .01 + lg(k) + lg(J + 1 - k) - lg(J) <= c
@@ -140,28 +171,31 @@ def row_with(n, p, s, best):
     """`best`, or a smaller row with p piles."""
     piles = tuple((n + u) // p for u in range(p))
     m = piles[0]
-    for q in range(m // p, max(1, m // p - 2), -1):
-        T = full_trace(piles, q)
-        g = max(sum(abs((x - (p - 1) * q if i == j else q) - F(q * x, m)) for i, x in enumerate(piles)) for j in range(p))
-        g = ceil_div(g.numerator * 100, g.denominator)
-        for R in range(1, 60):
-            f = factor(n, p, R, s)
-            if best and f >= best[0]:
-                break
-            c = (SMALL - ln(2) - T - .01) / R
-            if T + .01 > c + dimensions()[n] / 4 * ln(2):
+    for q in range(m // p, max(0, m // p - 2), -1):
+        room = m - (p - 1) * q - 2          # a pile keeps two cards at least
+        for b in range(min(p - 1, room), -1, -1):
+            if b * p % 2 or b < min(p - 1, room) - q - 2 and b:
                 continue
-            K = few_cards(n, p, m, g / 100, R)
-            l = K and ranges(n, piles, q, c - .01, K + 1, n - n // 2 - 1, T)
-            if K and l is not None:
-                a, e = digits(c - .003)
-                best = f, p, q, K, R, g, a, e, *digits(T), s, l
-                break
+            T = full_trace(piles, q, b)
+            g = error(piles, q, b)
+            for R in range(1, 60):
+                f = factor(n, p, R, s)
+                if best and f >= best[0]:
+                    break
+                c = (SMALL - ln(2) - T - .01) / R
+                if T + .01 > c + dimensions()[n] / 4 * ln(2):
+                    continue
+                K = few_cards(n, p, m, g / 100, R)
+                l = K and ranges(n, piles, q, b, c - .01, K + 1, n - n // 2 - 1, T)
+                if K and l is not None:
+                    a, e = digits(c - .003)
+                    best = f, p, q, b, K, R, g, a, e, *digits(T), s, l
+                    break
     return best
 
 
 def row(n):
-    """(factor, p, q, K, R, 100 g, c, e, T, E, s, ranges), or None.  More piles than hands may deal more evenly."""
+    """(factor, p, q, b, K, R, 100 g, c, e, T, E, s, ranges), or None.  More piles than hands may deal more evenly."""
     best, least = None, ceil_div(n, CAP)
     for p in range(least, min(PILES, least + 2) + 1):
         best = row_with(n, p, cuts(n), best)

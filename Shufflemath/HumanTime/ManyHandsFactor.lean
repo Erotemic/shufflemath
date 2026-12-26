@@ -12,39 +12,57 @@ public import Shufflemath.HumanTime.Mixing
 
 `hands_factor` compares one plan with every legal script, for any number `p` of piles, any deck, hand and threshold
 `2 ^ -k`, and all constant prices at which carrying a packet costs no more than a cut and a stack.  Its hypotheses are two checks on
-numbers: the rate of the even table (`Rated`), and a count of cuts by entropy (`FewerCuts`).
+numbers: the rate of the table (`Rated`), and a count of cuts by entropy (`FewerCuts`).
 -/
 
 namespace Shufflemath.HumanTime
 
 open FiniteDeck
 
-variable {N cap p q k l K R s : ℕ}
+variable {N cap p q b k l K R s : ℕ}
 
-/-- Cards of pile `u` beyond `p` blocks of `q`, if `N` cards are dealt into `p` piles as evenly as possible. -/
-def beyond (N p q : ℕ) (u : Fin p) : ℕ := (N + u) / p - p * q
+/-- `N` cards dealt into `p` piles as evenly as possible. -/
+def evenPiles (N p : ℕ) (u : Fin p) : ℕ := (N + u) / p
+
+/-- A regular table leaves room above and below the blocks. -/
+lemma Regular.hasRoom {n : Fin p → ℕ} (h : Regular q b n) (q0 : 0 < q) : HasRoom (mixBlock p q b) n where
+  sym u v := if_congr Partners.symm rfl rfl
+  pos u v := by unfold mixBlock; split_ifs <;> omega
+  room u := by
+    have row := h.sum_row u
+    have e : ∑ v, mixTable q b n u v = stays p q b (n u) + ∑ v : Fin p, across (mixBlock p q b) u v := by
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u), ← Finset.add_sum_erase _ (fun v : Fin p => across (mixBlock p q b) u v) (Finset.mem_univ u)]
+      simp only [mixTable, across, ite_true, zero_add]
+      refine congrArg _ (Finset.sum_congr rfl fun v hv => ?_)
+      have := (Finset.ne_of_mem_erase hv).symm
+      rw [ite_eq_right this, ite_eq_right fun c => this (Fin.ext c)]
+    rw [above, ← Fin.sum_univ_eq_sum_range fun v => across (mixBlock p q b) u v]
+    have := (h u).2
+    unfold stays at e; omega
 
 /-- Riffles of each pile in each phase, for `R + 1` routes. -/
 def phaseRiffles (N p k R : ℕ) : ℕ := riffles (Nat.log 2 (N - 1)) (k + 2 + Nat.clog 2 ((R + 2) * p))
 
 /-- **A plan for `p` piles**, if the rate of the table is good enough. -/
-theorem hands_reach (p2 : 2 ≤ p) (hcap : N ≤ p * cap) (q2 : 2 ≤ q) (two : p * q ≤ N / p) {g c T : ℚ} {L : List (ℕ × ℕ × ℕ × ℚ)}
+theorem hands_reach (p2 : 2 ≤ p) (hcap : N ≤ p * cap) (q0 : 0 < q) {α g c T : ℚ} {L : List (ℕ × ℕ × ℕ × ℚ)}
     {free w : ℕ} {D : ℕ → ℕ → ℝ} (grow : Grows N p free D) (dim : (2 : ℝ) ^ w ≤ D N free ^ 4) (D0 : 0 ≤ D N free)
-    (h : Rated N p q (beyond N p q) (N / p) K R g c (1 / 2 ^ (k + 1)) T L free w) :
+    (h : Rated N p q b (evenPiles N p) (N / p) K R α g c (1 / 2 ^ (k + 1)) T L free w) :
     ∃ M ≤ 2 * routeCuts p (R + 1), Reaches cap N (1 / 2 ^ k)
       ((R + 2) * p * phaseRiffles N p k R, routeCuts p (R + 1), routeCuts p (R + 1), M) := by
   have p0 : 0 < p := by omega
   have least : ∀ v, N / p ≤ (N + v) / p := fun v => Nat.div_le_div_right (Nat.le_add_right N v)
-  have size : ∀ u : Fin p, (N + u) / p = p * q + beyond N p q u := fun u => by have := least u; unfold beyond; omega
-  have some : ∀ v, 0 < (N + v) / p := fun v => by have := least v; have := Nat.mul_pos p0 (Nat.zero_lt_of_lt q2); omega
-  obtain ⟨M, hM, t, as, h1, h2, h3⟩ := transpose_reaches (N := N) (m := fun v => (N + v) / p) (r := beyond N p q) (cap := cap) p2
-    (before_even p0 N) size some
-    (fun u => Nat.le_of_lt_succ (Nat.div_lt_of_lt_mul (by have := u.isLt; rw [Nat.mul_succ]; omega))) q2 (Nat.succ_pos R)
+  have two : 2 ≤ N / p := by
+    have := (h.reg ⟨0, p0⟩).2
+    unfold evenPiles at this; simp only [add_zero] at this; omega
+  have some : ∀ v, 0 < (N + v) / p := fun v => by have := least v; omega
+  obtain ⟨M, hM, t, as, h1, h2, h3⟩ := transpose_reaches (N := N) (m := fun v => (N + v) / p) (T := mixTable q b (evenPiles N p)) (cap := cap) p2
+    (before_even p0 N) (h.reg.hasRoom q0) (fun i j ij => ite_eq_right ij) h.reg.sum_row some
+    (fun u => Nat.le_of_lt_succ (Nat.div_lt_of_lt_mul (by have := u.isLt; rw [Nat.mul_succ]; omega))) (Nat.succ_pos R)
     (phaseRiffles N p k R) (by positivity) (h.powers_le grow dim D0 p0)
   refine ⟨M, hM, t, as, h1, h2.trans (Rat.cast_le.mpr ?_), by simpa [add_assoc] using h3⟩
   set j := Nat.clog 2 ((R + 2) * p) with hj
   have each : ∀ u : Fin p, rifflePassTV ((N + u) / p) (phaseRiffles N p k R) ≤ 2 * (1 / 2 ^ (k + 2 + j)) := fun u =>
-    few_left (by have := least u; have := Nat.le_mul_of_pos_left q p0; omega) ((Nat.div_le_iff_le_mul_add_pred p0).mpr (by
+    few_left (by have := least u; omega) ((Nat.div_le_iff_le_mul_add_pred p0).mpr (by
       have := u.isLt; have := Nat.le_mul_of_pos_left N p0; omega)) (by omega)
   have phases := Finset.sum_le_sum fun u (_ : u ∈ (Finset.univ : Finset (Fin p))) => each u
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at phases
@@ -96,11 +114,11 @@ lemma le_ceil_mul {a b : ℕ} (hb : 0 < b) : a ≤ (a + b - 1) / b * b := by
 
 /-- **Any number of hands**: one script within `handsFactor` of the fastest at all constant prices at which a carried packet costs at
 most a cut and a stack, for all thresholds from `2 ^ -k` to `2 ^ -l`. -/
-theorem hands_factor (p2 : 2 ≤ p) (hN : 4 ≤ N) (hcap : N ≤ p * cap) (q2 : 2 ≤ q) (two : p * q ≤ N / p) (l0 : 0 < l) {g c T : ℚ} {L : List (ℕ × ℕ × ℕ × ℚ)}
+theorem hands_factor (p2 : 2 ≤ p) (hN : 4 ≤ N) (hcap : N ≤ p * cap) (q0 : 0 < q) (l0 : 0 < l) {α g c T : ℚ} {L : List (ℕ × ℕ × ℕ × ℚ)}
     {free w : ℕ} {D : ℕ → ℕ → ℝ} (grow : Grows N p free D) (dim : (2 : ℝ) ^ w ≤ D N free ^ 4) (D0 : 0 ≤ D N free)
-    (h : Rated N p q (beyond N p q) (N / p) K R g c (1 / 2 ^ (k + 1)) T L free w) (s0 : 0 < s) (few : FewerCuts N cap l s) :
+    (h : Rated N p q b (evenPiles N p) (N / p) K R α g c (1 / 2 ^ (k + 1)) T L free w) (s0 : 0 < s) (few : FewerCuts N cap l s) :
     WithinFactor cap N (1 / 2 ^ k) (1 / 2 ^ l) (handsFactor N cap p k R s) := by
-  obtain ⟨M, hM, plan⟩ := hands_reach p2 hcap q2 two grow dim D0 h
+  obtain ⟨M, hM, plan⟩ := hands_reach p2 hcap q0 grow dim D0 h
   have M0 : 0 < cap := Nat.pos_of_ne_zero fun z => by rw [z] at hcap; omega
   have small : 1 / (N : ℚ) + 1 / 2 ^ l < 1 := by
     have a : 1 / (N : ℚ) ≤ 1 / 4 := one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast hN)

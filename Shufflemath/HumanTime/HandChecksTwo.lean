@@ -12,10 +12,10 @@ In files of their own, so that they are built at the same time as the table of d
 
 namespace Shufflemath.HumanTime.HandOfFifty
 
-lemma check501 : ∀ i < 25, Good 313 (501 + i) (from501.getD i default) := by decide +kernel
-lemma check526 : ∀ i < 25, Good 313 (526 + i) (from501.getD (25 + i) default) := by decide +kernel
-lemma check551 : ∀ i < 25, Good 313 (551 + i) (from551.getD i default) := by decide +kernel
-lemma check576 : ∀ i < 25, Good 313 (576 + i) (from551.getD (25 + i) default) := by decide +kernel
-lemma check601 : ∀ i < 25, Good 313 (601 + i) (from601.getD i default) := by decide +kernel
+lemma check501 : ∀ i < 25, Good 150 (501 + i) (from501.getD i default) := by decide +kernel
+lemma check526 : ∀ i < 25, Good 150 (526 + i) (from501.getD (25 + i) default) := by decide +kernel
+lemma check551 : ∀ i < 25, Good 150 (551 + i) (from551.getD i default) := by decide +kernel
+lemma check576 : ∀ i < 25, Good 150 (576 + i) (from551.getD (25 + i) default) := by decide +kernel
+lemma check601 : ∀ i < 25, Good 218 (601 + i) (from601.getD i default) := by decide +kernel
 
 end Shufflemath.HumanTime.HandOfFifty

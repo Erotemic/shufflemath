@@ -9,9 +9,8 @@ public import Shufflemath.HumanTime.Layout
 /-!
 # A legal route for any number of piles
 
-Every pile is one card, then `p` blocks of `q` cards, then a tail; only block `u` of pile `u`, which stays, has two cards fewer (`across`),
-so that `p q` cards are enough for a pile.  The route exchanges block `j` of pile `i` with block `i` of pile `j`, for all `i < j`: it
-transposes the matrix of blocks (`transpose_moves`).  Heads and tails stay, so there is
+Every pile `u` is one card, then a block of `W u v` cards for every other pile `v`, then a tail of what stays.  The route exchanges block
+`j` of pile `i` with block `i` of pile `j`, for all `i < j`, where `W i j = W j i`: it transposes the matrix of blocks (`transpose_moves`).  Heads and tails stay, so there is
 always something above and below a block and all cuts are legal.  One exchange takes four cuts and four stacks.
 -/
 
@@ -173,19 +172,22 @@ lemma inSlots_update (hold : Holds who slot) (F : Fin p → List α) (u : Fin p)
       have : v ≠ u := fun c => h (c ▸ (hold _ _).mp e)
       simp [update_of_ne this]
 
-/-- Cards in block `v` of pile `u`. -/
-def across (q u v : ℕ) : ℕ := if u = v then q - 2 else q
+/-- Cards in block `v` of pile `u`: none for the pile itself. -/
+def across (W : ℕ → ℕ → ℕ) (u v : ℕ) : ℕ := if u = v then 0 else W u v
 
 /-- Where block `v` of pile `u` starts. -/
-def above (q u v : ℕ) : ℕ := 1 + v * q - if u < v then 2 else 0
+def above (W : ℕ → ℕ → ℕ) (u v : ℕ) : ℕ := 1 + ∑ k ∈ Finset.range v, across W u k
 
-lemma above_zero (q u : ℕ) : above q u 0 = 1 := by simp [above]
+lemma above_zero (W : ℕ → ℕ → ℕ) (u : ℕ) : above W u 0 = 1 := by simp [above]
 
-lemma above_succ {q : ℕ} (hq : 2 ≤ q) (u v : ℕ) : above q u (v + 1) = above q u v + across q u v := by
-  have : v ≠ 0 → q ≤ v * q := fun h => Nat.le_mul_of_pos_left q (Nat.pos_of_ne_zero h)
-  unfold above across
-  rw [Nat.succ_mul]
-  split_ifs <;> omega
+lemma above_succ (W : ℕ → ℕ → ℕ) (u v : ℕ) : above W u (v + 1) = above W u v + across W u v := by
+  rw [above, Finset.sum_range_succ, ← add_assoc]; rfl
+
+lemma above_mono (W : ℕ → ℕ → ℕ) (u : ℕ) : Monotone (above W u) :=
+  monotone_nat_of_le_succ fun v => by rw [above_succ]; exact Nat.le_add_right _ _
+
+lemma across_comm {W : ℕ → ℕ → ℕ} (sym : ∀ u v, W u v = W v u) (u v : ℕ) : across W u v = across W v u := by
+  simp only [across, eq_comm, sym u v]
 
 /-- Head, blocks, tail. -/
 def blocks (h t : Fin p → List α) (M : Fin p → Fin p → List α) (u : Fin p) : List α :=
@@ -195,8 +197,8 @@ def blocks (h t : Fin p → List α) (M : Fin p → Fin p → List α) (u : Fin 
 def exch (i j : Fin p) (M : Fin p → Fin p → List α) (a b : Fin p) : List α :=
   if a = i ∧ b = j then M j i else if a = j ∧ b = i then M i j else M a b
 
-def exchScript (slot : Fin p → ι) (x y z w : ι) (q : ℕ) (i j : Fin p) : Script ι :=
-  [.cut (slot i) x (above q i j), .cut x y q, .cut (slot j) z (above q j i), .cut z w q,
+def exchScript (slot : Fin p → ι) (x y z w : ι) (W : ℕ → ℕ → ℕ) (i j : Fin p) : Script ι :=
+  [.cut (slot i) x (above W i j), .cut x y (W i j), .cut (slot j) z (above W j i), .cut z w (W j i),
     .stack (slot i) z, .stack (slot i) y, .stack (slot j) x, .stack (slot j) w]
 
 lemma split_blocks (f : Fin p → List α) (j : Fin p) : (List.finRange p).flatMap f =
@@ -205,20 +207,20 @@ lemma split_blocks (f : Fin p → List α) (j : Fin p) : (List.finRange p).flatM
   conv_lhs => rw [← List.take_append_drop j (List.finRange p), List.drop_eq_getElem_cons hj]
   simp
 
-lemma len_blocks {q : ℕ} (hq : 2 ≤ q) {f : Fin p → List α} {u : ℕ} (hf : ∀ v : Fin p, (f v).length = across q u v) :
-    ∀ v ≤ p, 1 + (((List.finRange p).take v).flatMap f).length = above q u v := fun v => by
+lemma len_blocks {W : ℕ → ℕ → ℕ} {f : Fin p → List α} {u : ℕ} (hf : ∀ v : Fin p, (f v).length = across W u v) :
+    ∀ v ≤ p, 1 + (((List.finRange p).take v).flatMap f).length = above W u v := fun v => by
   induction v with
   | zero => intro _; simp [above_zero]
   | succ v ih =>
     intro hv
     have h : v < (List.finRange p).length := by simpa using hv
-    rw [List.take_succ_eq_append_getElem h, List.flatMap_append, List.length_append, ← add_assoc, ih (by omega), above_succ hq]
+    rw [List.take_succ_eq_append_getElem h, List.flatMap_append, List.length_append, ← add_assoc, ih (by omega), above_succ]
     simp [hf]
 
 theorem exch_moves (hold : Holds who slot) {x y z w : ι} (out : ∀ e ∈ [x, y, z, w], who e = none) (ne : [x, y, z, w].Nodup)
-    {q : ℕ} (hq : 2 ≤ q) {h t : Fin p → List α} (hh : ∀ u, (h u).length = 1) (ht : ∀ u, t u ≠ [])
-    {M : Fin p → Fin p → List α} (hM : ∀ u v : Fin p, (M u v).length = across q u v) {i j : Fin p} (ij : i ≠ j) :
-    Moves cap (exchScript slot x y z w q i j) (inSlots who (blocks h t M)) (inSlots who (blocks h t (exch i j M))) 4 4 := by
+    {W : ℕ → ℕ → ℕ} (pos : ∀ u v, 0 < W u v) {h t : Fin p → List α} (hh : ∀ u, (h u).length = 1) (ht : ∀ u, t u ≠ [])
+    {M : Fin p → Fin p → List α} (hM : ∀ u v : Fin p, (M u v).length = across W u v) {i j : Fin p} (ij : i ≠ j) :
+    Moves cap (exchScript slot x y z w W i j) (inSlots who (blocks h t M)) (inSlots who (blocks h t (exch i j M))) 4 4 := by
   have none : ∀ e ∈ [x, y, z, w], inSlots who (blocks h t M) e = [] := fun e he => by rw [inSlots, out e he]; rfl
   have far : ∀ u, ∀ e ∈ [x, y, z, w], slot u ≠ e := fun u e he c => by
     have := (hold e u).mpr c.symm
@@ -230,11 +232,11 @@ theorem exch_moves (hold : Holds who slot) {x y z w : ι} (out : ∀ e ∈ [x, y
   let C := fun u v : Fin p => ((List.finRange p).drop (v + 1)).flatMap (M u) ++ t u
   have cut : ∀ u v, blocks h t M u = A u v ++ M u v ++ C u v := fun u v => by
     rw [blocks, split_blocks (M u) v]; simp [A, C]
-  have lA : ∀ u v : Fin p, (A u v).length = above q u v := fun u v => by
-    simp only [A]; rw [List.length_append, hh, len_blocks hq (hM u) v v.isLt.le]
-  have side : ∀ {u v : Fin p}, u ≠ v → (M u v).length = q := fun {u v} uv => by
+  have lA : ∀ u v : Fin p, (A u v).length = above W u v := fun u v => by
+    simp only [A]; rw [List.length_append, hh, len_blocks (hM u) v v.isLt.le]
+  have side : ∀ {u v : Fin p}, u ≠ v → (M u v).length = W u v := fun {u v} uv => by
     rw [hM, across, ite_eq_right fun c => uv (Fin.ext c)]
-  have full : ∀ {u v : Fin p}, u ≠ v → M u v ≠ [] := fun uv c => by have := side uv; rw [c] at this; simp at this; omega
+  have full : ∀ {u v : Fin p}, u ≠ v → M u v ≠ [] := fun {u v} uv c => by have s := side uv; rw [c] at s; exact absurd s (pos u v).ne
   have a0 : ∀ u v : Fin p, A u v ≠ [] := fun u v c => by
     have := congrArg List.length c; simp only [A, List.length_append, hh] at this; simp at this
   have c0 : ∀ u v, C u v ≠ [] := fun u v => by simp [C, ht]
@@ -281,14 +283,14 @@ theorem exch_moves (hold : Holds who slot) {x y z w : ι} (out : ∀ e ∈ [x, y
   exact go
 
 /-- The route: all pairs in `L`. -/
-def pairsScript (slot : Fin p → ι) (x y z w : ι) (q : ℕ) (L : List (Fin p × Fin p)) : Script ι :=
-  L.flatMap fun ij => exchScript slot x y z w q ij.1 ij.2
+def pairsScript (slot : Fin p → ι) (x y z w : ι) (W : ℕ → ℕ → ℕ) (L : List (Fin p × Fin p)) : Script ι :=
+  L.flatMap fun ij => exchScript slot x y z w W ij.1 ij.2
 
 theorem transpose_moves (hold : Holds who slot) {x y z w : ι} (out : ∀ e ∈ [x, y, z, w], who e = none)
-    (ne : [x, y, z, w].Nodup) {q : ℕ} (hq : 2 ≤ q) {h t : Fin p → List α} (hh : ∀ u, (h u).length = 1)
+    (ne : [x, y, z, w].Nodup) {W : ℕ → ℕ → ℕ} (wsym : ∀ u v, W u v = W v u) (pos : ∀ u v, 0 < W u v) {h t : Fin p → List α} (hh : ∀ u, (h u).length = 1)
     (ht : ∀ u, t u ≠ []) (L : List (Fin p × Fin p)) (lt : ∀ ij ∈ L, ij.1 < ij.2) (nd : L.Nodup)
-    {M : Fin p → Fin p → List α} (hM : ∀ u v : Fin p, (M u v).length = across q u v) :
-    Moves cap (pairsScript slot x y z w q L) (inSlots who (blocks h t M))
+    {M : Fin p → Fin p → List α} (hM : ∀ u v : Fin p, (M u v).length = across W u v) :
+    Moves cap (pairsScript slot x y z w W L) (inSlots who (blocks h t M))
       (inSlots who (blocks h t fun a b => if (a, b) ∈ L ∨ (b, a) ∈ L then M b a else M a b)) (4 * L.length) (4 * L.length) := by
   induction L generalizing M with
   | nil => simpa [pairsScript] using Moves.nil (cap := cap) (inSlots who (blocks h t M))
@@ -297,10 +299,10 @@ theorem transpose_moves (hold : Holds who slot) {x y z w : ι} (out : ∀ e ∈ 
     have ij : i < j := lt (i, j) (by simp)
     obtain ⟨new, nd⟩ := List.nodup_cons.mp nd
     have rev : (j, i) ∉ L := fun c => absurd (lt _ (List.mem_cons_of_mem _ c)) (not_lt.mpr ij.le)
-    have one := exch_moves (cap := cap) hold out ne hq hh ht hM ij.ne
+    have one := exch_moves (cap := cap) hold out ne pos hh ht hM ij.ne
     have := one.append (ih (fun x hx => lt x (List.mem_cons_of_mem _ hx)) nd (M := exch i j M)
       fun u v => by
-        have sym : ∀ a b : Fin p, across q a b = across q b a := fun a b => by simp only [across, eq_comm]
+        have sym : ∀ a b : Fin p, across W a b = across W b a := fun a b => across_comm wsym a b
         unfold exch
         split_ifs with a b
         · rw [hM, a.1, a.2, sym]
