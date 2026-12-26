@@ -56,19 +56,24 @@ degree down, has smallest eigenvalue nu(k) on degree k; the spread inside a degr
 frozen sets, so nothing is lost there, and the lower degrees can be removed exactly. `dev/human_shuffle_planner/frozen_trace.py` does J <= 8 for
 two piles of 50, half exchanged. Share of degree J, bounded by C(N, J) times the product of the clean traces of the routes; 4 eps^2 = 4e-4 at 1/100:
 
-| passes | J=2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|---|---|---|---|---|---|---|---|
-| 7,9,7 (46) | 5.9e-1 | 4.1e-1 | 5.4 | 8.7 | 5.2e1 | 8.7e1 | 1.9e2 |
-| 9,9,9 (54) | 6.2e-2 | 3.3e-3 | 8.8e-3 | 1.2e-3 | 1.3e-3 | 1.7e-4 | 7.5e-5 |
-| 10,10,10 (60) | 1.3e-2 | 9.9e-5 | 2.2e-4 | 3.7e-6 | 2.9e-6 | 5.6e-8 | 2.2e-8 |
-| 8,9,9,8 (68) | 1.2e-2 | 5.3e-4 | 5.7e-3 | 1.5e-3 | 4.9e-3 | 1.3e-3 | 9.3e-4 |
+| passes | J=1, 2 exact | 3 | 4 | 5 | 6 | 7 | 8 | half the root |
+|---|---|---|---|---|---|---|---|---|
+| **8,12,8 (56)** | 5.4e-5 | 6.5e-5 | 4.1e-5 | 3.4e-6 | 9.2e-7 | 1.0e-7 | 1.7e-8 | **6.4e-3** |
+| 8,11,8 (54) | 5.9e-5 | 3.6e-4 | 4.5e-4 | 5.9e-5 | 3.2e-5 | 5.4e-6 | 1.4e-6 | 1.6e-2 |
+| 7,13,7 (54) | 5.4e-5 | 4.4e-4 | 2.9e-4 | 6.3e-5 | 2.5e-5 | 6.6e-6 | 1.6e-6 | 1.5e-2 |
 
-**So the middle degrees are no longer hopeless** (about 1e13 at J = 20 before): from 54 passes on the shares fall with J. **But this gains nothing yet**: J >= 3 fits at
-60 passes, which the planner needs already. Evidence: floating point only. Norms from 9 passes on are extrapolated, degrees above 4 inside a pile and J > 8 are
-left out. One check: without frozen cards q_2 = 1/98^2, the known value.
+**The passes belong in the middle phase.** Even splits hid this: 9,9,9 has 1.4e-2 in degrees 3 to 8. With 8,12,8 the planner's 60 passes at 1/100 would become 56,
+202 -> about 190 s. Evidence: floating point only. The norms are computed from the one- and two-card kernels and the total chi^2 (degree 3 and 4: rest of the
+chi^2 over the smallest dimension). Check: without frozen cards q_2 = 1/98^2, the known value. Four phases have not paid so far: 7,10,10,7 (68 passes) gives 2.7e-2 with rough norms.
 
-Where it loses: at 7,9,7 degrees 1 and 2 together are 1.5e-4 by the exact two-card product, and here J = 2 alone is 0.59. The norm nu(2) = 3/a is attained in
-about one direction of the 1176 of its irreducible, and the bound charges all of them. For the first and last phase this can be repaired: the trace
-Tr(A* A T M T^-1) with M central only sees the average of A* A over conjugation by S_25 x S_25 in each pile. Next step for whoever takes this: that average for J = 3 and 4.
+**Missing before this is a bound:**
+1. Degrees above 4 inside a pile. With only share / dimension as norm, ten cards in one cell would already cost about 1e-2, too much. Needed: the share of each
+   degree k of r riffles, or a norm bound falling like 2^(-r k / 2).
+2. Statistics of more than 8 cards, all J up to 100. With item 1 the traces should keep falling; not computed.
+3. The argument written out with proof, brute force on small piles, and exact or padded arithmetic.
 
-What it can give at best (degrees 1 and 2 alone): N=100 about 150 to 160 s at 1/100 and 190 s at 1/1000, against L = 59. So X <= 3 at 1/1000 needs a larger L as well.
+**Room for more.** The bound charges the norm of the first and last phase in every direction, but Tr(A* A T M T^-1) with M central only sees the average of A* A over
+conjugation by S_25 x S_25 in each pile. For J = 2 at 7,9,7 the exact end phases lower the clean trace of a route from 1.1e-2 to 3.0e-3, and then only the middle
+phase counts (9,9,9 gives the same). So 7,11,7 or 7,10,7 (50 or 48 passes) may do. Not computed for J >= 3.
+
+What degrees 1 and 2 alone allow: about 150 to 160 s at 1/100 and 190 s at 1/1000, against L = 59. So X <= 3 at 1/1000 needs a larger L as well.
