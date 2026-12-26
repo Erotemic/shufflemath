@@ -25,3 +25,8 @@ nearly perfect alone. Here only the middle one has to be. That gives 7, 11, 7 ri
 [certificate by degree](2026-12-26-two-full-piles.md), not in Lean, says that 7, 11 and 7 are even within 1/100: it does not lose the square root of `X`.
 
 **Swaps that are off by a few cards** (floating point only, 100 cards, 7, 11, 7): 24 instead of 25 cards gives 0.13, 23 gives 0.21, 22 gives 0.35. Only `l` grows.
+
+The same for every deck of 51 to 100 cards, 7, 11, 7, worst case (floating point only): split off by up to 2 cards and swaps by up to 1 gives 0.161; swaps off by 2 give 0.34,
+at 54 cards. This is for packets that are equal both ways and in both swaps, which only needs a larger `g` in `Swap` (now 1). Real miscounts also change the sizes of the piles and
+differ between the swaps. For that `three_phases` needs one exchange for each swap, `swap_small` an exchange between piles of different sizes before and after, and
+`riffle_fifty` a pile of a few cards more than 50.
