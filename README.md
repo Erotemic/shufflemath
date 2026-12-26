@@ -7,7 +7,7 @@ You have a deck, hands that can riffle only so many cards at once, and a speed f
 way could save at most. The proofs are checked by [Lean 4](https://lean-lang.org).
 
 **Just want to shuffle?** [**How to shuffle a deck of 51 to 100 cards**](docs/how-to-shuffle.md), on one page. In short: riffle the whole deck 11 times. If you can only do half
-at a time, there is a routine with two swaps. For [**big piles**](docs/big-piles.md): shuffle once, play until it runs out.
+at a time: riffle each half 7 times, swap, 11 times, swap, 7 times. For [**big piles**](docs/big-piles.md): shuffle once, play until it runs out.
 
 ## What is proved
 
@@ -17,14 +17,14 @@ A hand riffles at most 50 cards. A riffle takes 3 s, a cut and putting the piles
 |---|---|---|---|---|
 | | our shuffle | nothing is faster than | our shuffle | nothing is faster than |
 | 52 cards | 56 s | 23 s | 72 s | 23 s |
-| 99 or 100 cards | 175 s | 49 s | 196 s | 49 s |
+| 99 or 100 cards | 154 s | 49 s | 172 s | 49 s |
 | 200 cards | 454 s | 91 s | 511 s | 115 s |
 | 500 cards | 1816 s | 300 s | 2628 s | 376 s |
 | 1000 cards | 6406 s | 713 s | 6904 s | 881 s |
 
 If you can riffle all 100 cards at once, 11 riffles (33 s) are within 1/10, and nothing is faster than 19 s.
 
-With a hand of 50, for 100 cards within 1/10, our shuffle takes at most 4 times as long as the best one there is. The truth is somewhere in between: the minimums
+With a hand of 50, for 100 cards within 1/10, our shuffle takes at most 3.6 times as long as the best one there is. The truth is somewhere in between: the minimums
 only count riffles and cuts that nobody can avoid, and are probably too low.
 
 "Within 1/10 of random" means that no bet on the final order, by someone who knows exactly how you shuffled, wins more than 10 percentage points more often
@@ -32,7 +32,7 @@ than with a perfectly shuffled deck (total variation distance). The well-known s
 one hand; here two cards are too many.
 
 **Other prices.** The proofs count riffles, cuts and carries, not seconds, so you can put in your own. As long as carrying a packet costs no more than a cut
-and a stack, the shuffle for 100 cards is within a factor 58/11 of the best at *every* price (`AllPrices.hundred_tenth`).
+and a stack, the shuffle for 100 cards is within a factor 50/11 of the best at *every* price (`AllPrices.hundred_tenth`).
 
 **Other decks.** One theorem covers every deck, hand, threshold and all constant prices (`every_deck`), and another every deck of 51 to 1000 cards with a hand of 50
 (`hand_of_fifty`), with larger factors.

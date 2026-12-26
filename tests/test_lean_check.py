@@ -39,7 +39,7 @@ class TestLeanCheck(unittest.TestCase):
         halves = plan(REFERENCE, 60, F(1, 10), proved=True)
         cases = {
             "two hands": (REFERENCE, halves, True),
-            "two hands, a riffle less": (REFERENCE, replace(halves, actions=swap(halves.actions, 1, Action("riffle", (0, 9))), incumbent_seconds=F(175)), False),
+            "two hands, a riffle less": (REFERENCE, replace(halves, actions=swap(halves.actions, 1, Action("riffle", (0, 5))), incumbent_seconds=F(160)), False),
             "as printed": (REFERENCE, r, True),
             "other prices": (free, plan(free, 52, F(1, 100), proved=True), True),
             "200 cards": (REFERENCE, plan(REFERENCE, 200, F(1, 1000), proved=True), True),

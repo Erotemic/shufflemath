@@ -97,6 +97,14 @@ public import Shufflemath.HumanTime.Clean
 public import Shufflemath.HumanTime.ColourEvents
 public import Shufflemath.HumanTime.Colours
 public import Shufflemath.HumanTime.Commander
+public import Shufflemath.HumanTime.HalfDeck
+public import Shufflemath.HumanTime.OneSwap
+public import Shufflemath.HumanTime.PileNorms
+public import Shufflemath.HumanTime.SlicesAhead
+public import Shufflemath.HumanTime.SmallerPile
+public import Shufflemath.HumanTime.SwapNumbers
+public import Shufflemath.HumanTime.ThreePhases
+public import Shufflemath.HumanTime.TwoSwaps
 public import Shufflemath.HumanTime.Copies
 public import Shufflemath.HumanTime.Damping
 public import Shufflemath.HumanTime.Descents

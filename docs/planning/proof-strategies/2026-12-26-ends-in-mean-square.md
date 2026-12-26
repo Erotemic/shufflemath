@@ -1,0 +1,27 @@
+# Two swaps: the first and the last phase in mean square
+
+Status: **Lean** (`TwoSwaps.lean`, `two_swaps_near`; for 51 to 100 cards `half_deck_tenth` and `half_deck_third` in `HalfDeck.lean`). Nobody outside has reviewed it.
+
+Riffle both piles `a` times, exchange, `b` times, exchange, `c` times. The earlier proof added the distance of every phase from a perfect mix, so every phase had to be
+nearly perfect alone. Here only the middle one has to be. That gives 7, 11, 7 riffles for each half instead of 11, 9, 9 (100 cards, within 1/10).
+
+1. **Middle phase.** Replace it by a perfect mix of both piles. This costs its exact distance `t` from that mix.
+2. **End.** Of any statistic of the deck, the perfect mix, the exchange and `c` riffles leave at most the share `l + ν` of the mean square:
+   - `l` bounds the squared eigenvalues of "mix, exchange, mix" (`swap_small`). Statistics of one or two cards lose nearly everything in an exchange of half a pile
+     (`clean_shrinks`). A statistic of `j >= 3` cards comes in at least `C(N, j) / (j + 1)` copies, so the trace leaves little for each.
+   - `ν` is what `c` riffles keep of a statistic of one pile (`riffle_fifty`). A pile of fewer cards is a pile of 50 seen through some of its cards (`push_smaller`),
+     so one number serves all sizes.
+3. **Front.** Behind the first phase and its exchange, a statistic that does not see the order inside the piles is at most `√(X - 1)` times its root mean square. The exchange
+   alone gives `N! · (its cells)! / (piles)!²`, about 6.3 at 100 cards. The riffles before it add little (`ahead_sq`): averaged over the order inside the parts that are
+   exchanged, the first-order error of a riffle telescopes, and only the first and the last card of the pile count.
+4. So the distance is at most `t + √((X - 1)(l + ν)) / 2`.
+
+| 100 cards | `t` | end term | sum |
+|---|---|---|---|
+| 7, 11, 7 | 0.0406 | 0.0592 | 0.0998 |
+| 7, 9, 6 | 0.1614 | 0.1621 | 0.3235 |
+
+**Limits.** The end term does not fall below 1/50 with any number of riffles, because `l` stays, so at 1/100 the planner still uses the older plans (76 riffles). The
+[certificate by degree](2026-12-26-two-full-piles.md), not in Lean, says that 7, 11 and 7 are even within 1/100: it does not lose the square root of `X`.
+
+**Swaps that are off by a few cards** (floating point only, 100 cards, 7, 11, 7): 24 instead of 25 cards gives 0.13, 23 gives 0.21, 22 gives 0.35. Only `l` grows.

@@ -110,6 +110,9 @@ RIFFLES = f"(by simp only [{_LAW}]; decide +kernel)"
 PHASES = f"(by simp only [PhaseBelow, phaseTV, phaseSlicedTV, slicedTV, secondOrder, {_LAW}]; decide +kernel)"
 
 
+ENDS = f"(by simp only [PileFront, meanSq, secondOrder, {_LAW}]; decide +kernel)"
+
+
 def _good(at: int) -> str:
     return f"(catalogue_good _ (List.getElem_mem (by decide : {at} < catalogue.length)))"
 
@@ -127,22 +130,31 @@ def _riffles(profile, n: int, eps: F) -> List[Plan]:
 
 def _halves(profile, n: int, eps: F) -> List[Plan]:
     """Riffle both halves, swap half of each, and so on."""
-    if n <= profile.max_riffle_cards:
+    cap = profile.max_riffle_cards
+    if n <= cap:
         return []
     out = []
-    for p in two_halves.plans(n, profile.max_riffle_cards, eps):
+
+    def add(p, theorem: str, where: str, proof: str) -> None:
         acts = on_row(two_halves.script(p), n)
         try:
             cost = interpret(profile, acts, n, model="ideal").total_seconds
         except (PlanError, ValueError):
-            continue
+            return
+        out.append(Plan(cost, p.bound, acts, f"Lean-proved plan for {n} cards in two halves ({theorem}, Shufflemath/HumanTime/{where}.lean)", proof))
+
+    for p in two_halves.plans(n, cap, eps):
         first, *rest = [f"({a}, {b})" for a, b in p.riffles]
         e, *es = [f"({a}, {b})" for a, b in p.errors]
         script = f"(m := {p.top}) (k := {p.swap}) (r := {first}) (rs := [{', '.join(rest)}])"
         numbers = f"(v := {p.junction}) (e := {e}) (es := [{', '.join(es)}]) (L := [{', '.join(map(str, p.chains))}])"
-        out.append(Plan(cost, p.bound, acts, f"Lean-proved plan for {n} cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean)",
-                        f"two_piles_work (2 ^ {p.bits}) {script}\n    {numbers}\n    "
-                        f"(by decide) {EVAL} rfl\n    {PHASES}\n    {' '.join([EVAL] * 8)}"))
+        add(p, "two_piles_work", "AnswerTwoPiles",
+            f"two_piles_work (2 ^ {p.bits}) {script}\n    {numbers}\n    (by decide) {EVAL} rfl\n    {PHASES}\n    {' '.join([EVAL] * 8)}")
+    for p in two_halves.ends_plan(n, cap, eps):
+        (a, _), b, (c, _) = p.riffles
+        add(p, "two_swaps_work", "AnswerTwoPiles",
+            f"two_swaps_work (m := {p.top}) (k := {p.swap}) (a := {a}) (b := ({b[0]}, {b[1]})) (c := {c})\n    "
+            f"(v := {p.part}) (z := {p.second}) (l := {p.exchange}) (y := {p.ends}) (t := {p.middle})\n    {EVAL}\n    {ENDS}\n    {' '.join([EVAL] * 7)}")
     return out
 
 

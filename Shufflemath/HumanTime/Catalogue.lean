@@ -1,6 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.FiftyTwo
+public import Shufflemath.HumanTime.HalfDeck
 public import Shufflemath.HumanTime.FourPiles
 public import Shufflemath.HumanTime.FiveHundred
 public import Shufflemath.HumanTime.FiveHundredThree
@@ -65,12 +66,12 @@ def catalogue : List Entry := [
   ⟨52, 50, 1 / 10, _, by_degree_tenth_plan, [(1, 0, 5), (0, 1, 2)], none⟩,
   ⟨52, 50, 1 / 100, _, by_degree_hundredth_plan, [(0, 1, 3), (49, 7, 279)], none⟩,
   ⟨52, 50, 1 / 1000, _, by_degree_thousandth_plan, [(0, 1, 3), (49, 7, 279)], none⟩,
-  ⟨99, 50, 1 / 3, _, ninety_nine_third_plan, [(1, 0, 11), (0, 1, 4)], none⟩,
-  ⟨99, 50, 1 / 10, _, ninety_nine_tenth_plan, [(1, 0, 11), (0, 1, 4)], none⟩,
+  ⟨99, 50, 1 / 3, _, halfDeck 99 7 9 6, [(1, 0, 11), (0, 1, 4)], none⟩,
+  ⟨99, 50, 1 / 10, _, halfDeck 99 7 11 7, [(1, 0, 11), (0, 1, 4)], none⟩,
   ⟨99, 50, 1 / 100, _, ninety_nine_hundredth_plan, [(0, 1, 4), (49, 8, 625)], none⟩,
   ⟨99, 50, 1 / 1000, _, ninety_nine_thousandth_plan, [(0, 1, 4), (49, 8, 650)], none⟩,
-  ⟨100, 50, 1 / 3, _, hundred_third_plan, [(1, 0, 11), (0, 1, 4)], none⟩,
-  ⟨100, 50, 1 / 10, _, hundred_tenth_plan, [(1, 0, 11), (0, 1, 4)], none⟩,
+  ⟨100, 50, 1 / 3, _, halfDeck 100 7 9 6, [(1, 0, 11), (0, 1, 4)], none⟩,
+  ⟨100, 50, 1 / 10, _, halfDeck 100 7 11 7, [(1, 0, 11), (0, 1, 4)], none⟩,
   ⟨100, 50, 1 / 100, _, hundred_hundredth_plan, [(0, 1, 4), (49, 8, 632)], none⟩,
   ⟨100, 50, 1 / 1000, _, hundred_thousandth_plan, [(0, 1, 4), (49, 8, 658)], none⟩,
   ⟨200, 50, 1 / 3, _, FourPiles.third_plan, [(1, 0, 25), (0, 1, 4)], none⟩,
@@ -110,13 +111,13 @@ theorem catalogue_good : ∀ e ∈ catalogue, e.Good := by
     ⟨by_degree_hundredth_reached.1, by_degree_hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_52 h hε) rfl, no⟩⟩,
     ⟨by_degree_thousandth_reached.1, by_degree_thousandth_reached.2.1, fun _ _ _ _ _ _ h hε =>
       ⟨two (counts_52 h (hε.trans (Rat.cast_le.mpr (by norm_num)))) rfl, no⟩⟩,
-    ⟨ninety_nine_third_reached.1, ninety_nine_third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_99 h hε), no⟩⟩,
-    ⟨ninety_nine_tenth_reached.1, ninety_nine_tenth_reached.2.1, fun _ _ _ _ _ _ h hε =>
+    ⟨(half_deck_third (N := 99) (by norm_num)).1, (half_deck_third (N := 99) (by norm_num)).2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_99 h hε), no⟩⟩,
+    ⟨(half_deck_tenth (N := 99) (by norm_num)).1, (half_deck_tenth (N := 99) (by norm_num)).2.1, fun _ _ _ _ _ _ h hε =>
       ⟨both (needs_99 h (hε.trans (Rat.cast_le.mpr (by norm_num)))), no⟩⟩,
     ⟨ninety_nine_hundredth_reached.1, ninety_nine_hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_99' h hε) rfl, no⟩⟩,
     ⟨ninety_nine_thousandth_reached.1, ninety_nine_thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_99 h hε) rfl, no⟩⟩,
-    ⟨hundred_third_reached.1, hundred_third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_100 h hε), no⟩⟩,
-    ⟨hundred_tenth_reached.1, hundred_tenth_reached.2.1, fun _ _ _ _ _ _ h hε =>
+    ⟨(half_deck_third (N := 100) (by norm_num)).1, (half_deck_third (N := 100) (by norm_num)).2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_100 h hε), no⟩⟩,
+    ⟨(half_deck_tenth (N := 100) (by norm_num)).1, (half_deck_tenth (N := 100) (by norm_num)).2.1, fun _ _ _ _ _ _ h hε =>
       ⟨both (needs_100 h (hε.trans (Rat.cast_le.mpr (by norm_num)))), no⟩⟩,
     ⟨hundred_hundredth_reached.1, hundred_hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_100' h hε) rfl, no⟩⟩,
     ⟨hundred_thousandth_reached.1, hundred_thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_100 h hε) rfl, no⟩⟩,

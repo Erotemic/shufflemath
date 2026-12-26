@@ -18,14 +18,14 @@ and numbers, and prints nothing unless Lean accepts it (`Answer.lean`, `lean_che
 | N=52, 1/10 | 23 | 72 | 3.1x | BOUNDED | Lean-proved plan for 52 cards within 1/10 | Lean: 5 passes, 2 cuts and stacks |
 | N=52, 1/100 | 30 | 84 | 2.8x | BOUNDED | Lean-proved plan for 52 cards within 1/100 | Lean: 6 passes, 3 cuts and stacks |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | Lean-proved plan for 52 cards within 1/1000 | Lean: 6 passes, 3 cuts and stacks |
-| N=99, 1/3 | 49 | 175 | 3.6x | BOUNDED | Lean-proved plan for 99 cards within 1/3 | Lean: 11 passes, 4 cuts and stacks |
-| N=99, 1/10 | 49 | 196 | 4.0x | BOUNDED | Lean-proved plan for 99 cards within 1/10 | Lean: 11 passes, 4 cuts and stacks |
-| N=99, 1/100 | 55 | 250 | 4.5x | BOUNDED | Lean-proved plan for 99 cards within 1/100 | Lean: 13 passes, 4 cuts and stacks |
-| N=99, 1/1000 | 55 | 337 | 6.1x | BOUNDED | Lean-proved plan for 99 cards within 1/1000 | Lean: 13 passes, 4 cuts and stacks |
-| N=100, 1/3 | 49 | 175 | 3.6x | BOUNDED | Lean-proved plan for 100 cards within 1/3 | Lean: 11 passes, 4 cuts and stacks |
-| N=100, 1/10 | 49 | 196 | 4.0x | BOUNDED | Lean-proved plan for 100 cards within 1/10 | Lean: 11 passes, 4 cuts and stacks |
-| N=100, 1/100 | 55 | 250 | 4.5x | BOUNDED | Lean-proved plan for 100 cards within 1/100 | Lean: 13 passes, 4 cuts and stacks |
-| N=100, 1/1000 | 55 | 337 | 6.1x | BOUNDED | Lean-proved plan for 100 cards within 1/1000 | Lean: 13 passes, 4 cuts and stacks |
+| N=99, 1/3 | 49 | 154 | 3.1x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 4 cuts and stacks |
+| N=99, 1/10 | 49 | 172 | 3.5x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 4 cuts and stacks |
+| N=99, 1/100 | 55 | 250 | 4.5x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 4 cuts and stacks |
+| N=99, 1/1000 | 55 | 337 | 6.1x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 4 cuts and stacks |
+| N=100, 1/3 | 49 | 154 | 3.1x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 4 cuts and stacks |
+| N=100, 1/10 | 49 | 172 | 3.5x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 4 cuts and stacks |
+| N=100, 1/100 | 55 | 250 | 4.5x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 4 cuts and stacks |
+| N=100, 1/1000 | 55 | 337 | 6.1x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 4 cuts and stacks |
 | N=200, 1/3 | 91 | 454 | 5.0x | BOUNDED | Lean-proved plan for 200 cards within 1/3 | Lean: 25 passes, 4 cuts and stacks |
 | N=200, 1/10 | 115 | 511 | 4.4x | BOUNDED | Lean-proved plan for 200 cards within 1/10 | Lean: 25 passes, 10 cuts and stacks |
 | N=200, 1/100 | 128 | 741 | 5.8x | BOUNDED | Lean-proved plan for 200 cards within 1/100 | Lean: 28 passes, 11 cuts and stacks |
@@ -146,11 +146,11 @@ repeat these numbers elsewhere.
 | N=52, 1/10 | 23 | 69 | 3.0x | BOUNDED | two-sided: piles=1x50+1x2, routes=F, passes/phase=[10, 10] | support knapsack + 2 cuts/stacks |
 | N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/3 | 49 | 163 | 3.3x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[16, 16, 15] | support knapsack + 4 cuts/stacks |
+| N=99, 1/3 | 49 | 154 | 3.1x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 4 cuts/stacks |
 | N=99, 1/10 | 49 | 169 | 3.4x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | support knapsack + 4 cuts/stacks |
 | N=99, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 591 pass gaps |
 | N=99, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/3 | 49 | 163 | 3.3x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[16, 16, 15] | support knapsack + 4 cuts/stacks |
+| N=100, 1/3 | 49 | 154 | 3.1x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 4 cuts/stacks |
 | N=100, 1/10 | 49 | 169 | 3.4x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | support knapsack + 4 cuts/stacks |
 | N=100, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 599 pass gaps |
 | N=100, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 623 pass gaps |
@@ -224,7 +224,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 
 | Milestone | State |
 |---|---|
-| M1. X <= 3.5 at N=52, X <= 4 at N=99 and 100, at 1/3 and 1/10 | **met 2026-12-26, plans and minimums in Lean**: 2.4 and 3.1 at N=52, 3.6 and 4.0 (196 s against 49 s, exactly 4) at N=99 and 100. The older, stricter thresholds are only reported: 2.8 and 3.4 at N=52, 4.5 and 6.1 at N=99 and 100 |
+| M1. X <= 3.5 at N=52, X <= 4 at N=99 and 100, at 1/3 and 1/10 | **met 2026-12-26, plans and minimums in Lean**: 2.4 and 3.1 at N=52, 3.1 and 3.5 (154 s and 172 s against 49 s) at N=99 and 100. The older, stricter thresholds are only reported: 2.8 and 3.4 at N=52, 4.5 and 6.1 at N=99 and 100 |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, every N >= 16: 71 and 92 at N=52, 28 and 37 at N=100, below 100 for all of 52 to 1000 cards. **Real sizes, more hands (2026-12-26)**: `hands_factor` for any number of hands, by checks on numbers; `hand_of_fifty`: **every deck of 51 to 1000 cards** with a hand of 50, every eps from 1/1024 to 1/128, factor 94 up to 100 cards, 53 up to 250, 92 up to 400, 150 up to 600, 218 up to 800, 420 up to 1000 (full hands: 27 at N=200, 44 at 300, 66 at 400, 91 at 500, 118 at 600, 202 at 800, 392 at 1000). **One plan at all prices (2026-12-26)**: `HeadlineFactors.lean`, table in the log. Open as an improvement: smaller factors above 800 cards (D8) |
 | M3. Lean confirms what is printed | **met 2026-12-26** for all these decks: the planner prints only plans and bounds of Lean's catalogue, and Lean checks the very steps, prices and numbers of each answer (`Steps.lean`, `Answer.lean`; tests with tampered answers in `test_lean_check.py`). Trusted: Lean, the definitions in `Script.lean` and `Steps.lean`, and the wording of the steps. Faster plans without this need `--unproved` and say so |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U for every deck since 2026-12-26 by a coupling (`clumpy_plans.py`), 15x to 57x L at stay 0.55 for 50 to 1000 cards. Open as an improvement: a tighter clumpy U (C2), and its proof in Lean |
@@ -238,10 +238,10 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | Task | Milestone | Finished when |
 |---|---|---|
 | P1. **Done 2026-12-26**: [the page for players](../how-to-shuffle.md), `whole_deck`, `half_deck_tenth`, `half_deck_third` (`Commander.lean`); plans for every deck in two hands (`AnswerTwoPiles.lean`), minimums for every deck and hand (`AnswerOnePile.lean`) | M7 | |
-| P1b. Hands between half and the whole deck. A hand of 60 or 75 still gets the plan for halves: at 100 cards within 1/10 196 s against a minimum of 32 or 26 s, and at 51 to 98 cards with a hand of 50 X is 5 to 9. Riffling the top part, then the bottom part, then the top again, with a large overlap, should be far better; Lean has it for 2 cards of overhang only | M7 | the planner's X at 60 cards with a hand of 50 falls below 5 |
-| P1c. The routine for halves asks for exact counts. Prove it for cuts that are off by a few cards | M7 | `half_deck_tenth` for swaps of 22 to 28 cards |
+| P1b. Hands between half and the whole deck. A hand of 60 or 75 still gets the plan for halves: at 100 cards within 1/10 172 s against a minimum of 32 or 26 s, and at 51 to 98 cards with a hand of 50 X is 5 to 9. Riffling the top part, then the bottom part, then the top again, with a large overlap, should be far better; Lean has it for 2 cards of overhang only | M7 | the planner's X at 60 cards with a hand of 50 falls below 5 |
+| P1c. The routine for halves asks for exact counts. Prove it for cuts that are off by a few cards | M7 | `half_deck_tenth` for swaps of 22 to 28 cards. Lead (floating point): the bound of `two_swaps_near` gives 0.13, 0.21 and 0.35 for swaps of 24, 23 and 22 of 50, so being off by up to 2 cards would still be within 1/3 |
 | P2. **Done 2026-12-26** (`Habits.lean`): no riffles, seven riffles, one swap (more than 1/3; exact Python says at least 0.84), and 11 riffles are the fewest at 99 and 100 cards. **The routine for halves is not the shortest of its kind**: at 100 cards the certificate by degree (paper proof + Python with proved rounding) gives 7, 11 (10 for one half) and 7 riffles with the same two swaps, 49 in all against 58, and within 0.00975 instead of 1/10 | M8 | |
-| P2b. The certificate by degree for two full piles in Lean ([two full piles](proof-strategies/2026-12-26-two-full-piles.md)). It would replace 11, 9, 9 by 7, 11, 7, ten times closer; then look for the fewest riffles at 1/10 with it, which the planner does not search for | M7, M8 | a Lean plan for 100 cards with fewer than 58 riffles |
+| P2b. **Done 2026-12-26, another way**: 7, 11, 7 (50 riffles, 1/10) and 7, 9, 6 (44, 1/3) in Lean for every deck of 51 to 100 cards, by [ends in mean square](proof-strategies/2026-12-26-ends-in-mean-square.md) (`HalfDeck.lean`). Not proved shortest. Open: the certificate by degree in Lean would show 1/100 for the same riffles, and at 1/100 the Lean plan still has 76 | M7, M8 | |
 | P3. **First version done 2026-12-26**: [the page](../big-piles.md). One shuffle serves all games until the pile runs out, and fillers let the plans for 100, 200, 500 and 1000 cards serve every pile up to 1000 (`Draws.lean`, `BigPile.lean`). Weak: 30 minutes for 500 cards | M9 | |
 | P3b. Fewer riffles when only the first k cards are drawn. **Lead, floating point only**: riffle all piles, take a sample of each into about 7 piles, riffle those, deal the k cards into 2 piles, riffle. With perfect piles the counts at k = 100, N = 500 have variance 6.6 against 7.2 (a normal estimate puts the distance near 0.08; six piles near 0.13). A pile shared out in parts of 5 needs as many riffles as a pile in full order (0.142 against 0.160 after 8, `segment_distance.py`), so the saving is in piles, not in riffles of a pile: about 150 instead of 294, if later rounds damp errors as they do for the whole order. Needs a bound for statistics of the drawn cards only | M9 | a proved plan for 100 draws from 500 cards with fewer than 200 riffles |
 | P3c. Plans for 150, 300, 400 cards and so on, so that less filling is needed (`pile_numbers.py` prints the numbers) | M9 | filling adds at most a quarter |
@@ -323,6 +323,10 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-26, the shorter routine for halves, in Lean** (P2b; M1, M7). 99 and 100 cards: U 175 to 154 s at 1/3 and 196 to 172 s at 1/10 with L = 49, so X 3.1 and 3.5; at 51 to
+  98 cards 4 to 8 riffles fewer than the planner had. The first and last phase are bounded in mean square, only the middle one by its distance
+  ([proof](proof-strategies/2026-12-26-ends-in-mean-square.md)). `HalfDeck.lean`, with `ThreePhases`, `SwapNumbers`, `SlicesAhead`, `OneSwap`, `PileNorms`, `SmallerPile`; the planner finds
+  such plans itself (`two_halves.ends_plan`, `two_swaps_work`). At every price 100 cards are within 50/11 at 1/10 and 4 at 1/3. Next: P1c, swaps off by a few cards.
 - **2026-12-26, the library split in two, and pages for readers** (M6, H1 to H4). `lake build` now builds only what the results use: 71 earlier modules, trimmed
   to the declarations that `HumanTime` needs, and `HumanTime`. The whole earlier library is in `Earlier/`, unchanged but for its imports; `lake build Earlier` and the gate
   build it. Both libraries use the same names, so a file can import one or the other, not both. New: `Reaches.within_counts` and the factors at all prices for

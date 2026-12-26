@@ -16,8 +16,8 @@ SIZED = load_profile(str(ROOT / "examples/profiles/size_dependent_example.json")
 
 # (cards, 1/eps): lower bound, plan without carries, carries, as in the Lean theorems `Between ...`
 LEAN = {(52, 3): (23, 56, 0), (52, 10): (23, 72, 0), (52, 100): (30, 84, 0), (52, 1000): (30, 103, 0),
-        (99, 3): (49, 173, 2), (99, 10): (49, 194, 2), (99, 100): (55, 248, 2), (99, 1000): (55, 334, 3),
-        (100, 3): (49, 173, 2), (100, 10): (49, 194, 2), (100, 100): (55, 248, 2), (100, 1000): (55, 334, 3),
+        (99, 3): (49, 152, 2), (99, 10): (49, 170, 2), (99, 100): (55, 248, 2), (99, 1000): (55, 334, 3),
+        (100, 3): (49, 152, 2), (100, 10): (49, 170, 2), (100, 100): (55, 248, 2), (100, 1000): (55, 334, 3),
         (200, 3): (91, 432, 22), (200, 10): (115, 489, 22), (200, 100): (128, 708, 33), (200, 1000): (134, 939, 33),
         (500, 3): (300, 1638, 178), (500, 10): (376, 2361, 267), (500, 100): (405, 2682, 267), (500, 1000): (421, 3552, 356),
         (1000, 3): (713, 5998, 408), (1000, 10): (881, 6496, 408), (1000, 100): (933, 7804, 408), (1000, 1000): (961, 10443, 544)}
@@ -72,10 +72,10 @@ class TestProved(unittest.TestCase):
 
     def test_every_deck_in_two_hands(self):
         got = {n: plan(REFERENCE, n, F(1, 10), proved=True) for n in (51, 60, 75, 98)}
-        self.assertEqual([got[n].incumbent_seconds for n in (51, 60)], [175, 178])
+        self.assertEqual([got[n].incumbent_seconds for n in (51, 60)], [160, 163])
         for n, r in got.items():
             self.assertLess(0, r.lower_bound_seconds)
-            self.assertLessEqual(r.incumbent_seconds, 196)
+            self.assertLessEqual(r.incumbent_seconds, 172)
             self.assertEqual(sorted(interpret(REFERENCE, r.actions, n).final_layout[0]), list(range(n)))
 
     def test_ideal_riffles_only(self):

@@ -1,7 +1,8 @@
 """Plans for a deck that fits in two hands: riffle both halves, swap about half of each, riffle again, and so on.
 
 :func:`plans` finds riffle counts and the numbers that ``two_piles_work`` (``Shufflemath/HumanTime/AnswerTwoPiles.lean``) asks for.
-The bound is `planTV` in ``Damping.lean``; Lean checks every number again.
+The bound is `planTV` in ``Damping.lean``; Lean checks every number again.  :func:`ends_plan` does the same for ``two_swaps_work`` (``TwoSwaps.lean``),
+which needs fewer riffles at loose thresholds.
 """
 from __future__ import annotations
 
@@ -128,7 +129,68 @@ def plans(n: int, cap: int, eps: F, most: int = 4) -> Iterator[Halves]:
             yield Halves(m, k, tuple((t - t // 2, t // 2) for t in totals), v, errors, chains, ways.bit_length(), bound)
 
 
-def script(p: Halves) -> str:
+#: `normFifty` in ``FiftyNorm.lean``: the share that riffles leave of a statistic of a pile of up to 50 cards
+NORM = {6: 84482460, 7: 7331400, 8: 1434180, 9: 337760, 10: 83197, 11: 20723, 12: 5176}
+
+
+class Ends(NamedTuple):
+    """Two swaps, with the first and the last phase bounded in mean square (``TwoSwaps.lean``)."""
+    top: int
+    swap: int
+    riffles: Tuple[Pair, Pair, Pair]
+    part: F                                 # `v`, `z`, `l`, `y` of `EndNumbers`, and the middle phase
+    second: F
+    exchange: F
+    ends: F
+    middle: F
+    bound: F
+
+
+def root_up(x: F, scale: int = 10**5) -> F:
+    """A number whose square is at least ``x``."""
+    return F(isqrt(ceil(x * scale**2)) + 1, scale)
+
+
+@lru_cache(maxsize=None)
+def second_order(s: int, r: int) -> F:
+    """`meanSq` of `secondOrder` in ``Squares.lean``."""
+    a, f = 2**r, factorial(s)
+    off = sum(c * (2 * f * comb(a + s - 1 - d, s) - 2 * a**s - a**(s - 1) * s * (s - 1 - 2 * d))**2 for d, c in enumerate(eulerian(s)))
+    return F(off, 4 * a**(2 * s) * f)
+
+
+def ends_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
+    """The plan of this kind with the fewest riffles, if there is one."""
+    m, k = (n + 1) // 2, (n + 1) // 4
+    low = n - m
+    if m > min(cap, 50) or low < 6:
+        return
+    focus = F(comb(n, m), comb(m, k) * comb(low, k))
+    exchange = up(max(F(1, low**2), F(low + 1, (low - 1)**2)**2, 4 * (focus - 1) / comb(n, 3)), 10**7)
+    cuts = ((m, m - k), (low, k))
+    part = root_up(max(F(2 * t * (s - t), s * (s - 1)) for s, t in cuts))
+    best = None
+    for a in range(5, 13):
+        second = root_up(max(second_order(s, a) for s, _ in cuts))
+        front = focus
+        for s, _ in cuts:
+            front *= 1 + (s * part / 2**(a + 1) + second)**2
+        for c, norm in NORM.items():
+            ends = root_up((front - 1) * (exchange + F(norm, 10**10)) / 4)
+            for both in range(8, 40):
+                riffles = 2 * a + both + 2 * c
+                if ends >= eps or best and riffles >= best[0]:
+                    break
+                b = both - both // 2, both // 2
+                middle = up(pile_tv(m, b[0]) + pile_tv(low, b[1]))
+                if ends + middle <= eps:
+                    best = riffles, Ends(m, k, ((a, a), b, (c, c)), part, second, exchange, ends, middle, ends + middle)
+                    break
+    if best:
+        yield best[1]
+
+
+def script(p) -> str:
     """`twoPiles` in ``TwoPiles.lean``, in the format of ``catalogue.tsv``."""
     a, b, c, d = 0, 2, 1, 3
     out = [f"c{a},{b},{p.top}"]

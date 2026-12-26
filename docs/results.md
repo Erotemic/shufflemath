@@ -59,8 +59,9 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | Result | Lean |
 |---|---|
 | Whole deck in one hand, up to 100 cards: 9 riffles are within 1/3, 11 within 1/10 | `whole_deck` (`HumanTime/Commander.lean`) |
-| Half the deck at a time, 51 to 100 cards: 11, 9 and 9 riffles of each half with two swaps are within 1/10; 10, 8 and 8 within 1/3 | `half_deck_tenth`, `half_deck_third` (`HumanTime/Commander.lean`) |
-| Any deck in two hands, any riffles: legal and as close as the kernel computes | `two_piles_work` (`HumanTime/AnswerTwoPiles.lean`) |
+| Half the deck at a time, 51 to 100 cards: 7, 11 and 7 riffles of each half with two swaps are within 1/10; 7, 9 and 6 within 1/3 ([proof in words](planning/proof-strategies/2026-12-26-ends-in-mean-square.md)) | `half_deck_tenth`, `half_deck_third` (`HumanTime/HalfDeck.lean`) |
+| The same for any two piles of up to 50 cards, with the numbers that must hold | `two_swaps_near` (`HumanTime/TwoSwaps.lean`) |
+| Any deck in two hands, any riffles: legal and as close as the kernel computes | `two_piles_work`, `two_swaps_work` (`HumanTime/AnswerTwoPiles.lean`) |
 | At 99 and 100 cards, whoever only riffles needs 11 for 1/10; seven leave more than 0.74 | `hundred_riffles`, `seven_riffles` (`HumanTime/Habits.lean`) |
 | Without riffles there is no randomness | `Script.Plays.no_riffles` (`HumanTime/Habits.lean`) |
 | With hands for half the deck, one swap leaves more than 1/3 however often the halves are riffled | `one_swap` (`HumanTime/Habits.lean`) |
@@ -86,8 +87,8 @@ With your own constant prices, as long as a carry costs no more than a cut and a
 | Deck | within 1/3 | | within 1/10 | |
 |---|---|---|---|---|
 | 52 | 3.2 | `fifty_two_third` | 4 | `fifty_two_tenth` |
-| 99 | 4.64 | `ninety_nine_third` | 5.28 | `ninety_nine_tenth` |
-| 100 | 4.64 | `hundred_third` | 5.28 | `hundred_tenth` |
+| 99 | 4 | `ninety_nine_third` | 4.55 | `ninety_nine_tenth` |
+| 100 | 4 | `hundred_third` | 4.55 | `hundred_tenth` |
 | 200 | 12.25 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
 | 500 | 20.4 | `five_hundred_third` | 14.8 | `five_hundred_tenth` |
 | 1000 | 16.94 | `thousand_third` | 9.24 | `thousand_tenth` |

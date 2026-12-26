@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.HumanTime.Answer
 public import Shufflemath.HumanTime.UpperBound
+public import Shufflemath.HumanTime.TwoSwaps
 
 @[expose] public section
 
@@ -73,5 +74,15 @@ theorem two_piles_work {cap N m k : ℕ} (W : ℕ) {r : ℕ × ℕ} {rs : List (
     (ends : (twoPiles m k r rs).seats [0] = [0]) (ok : steps.Ok cap [N] [N]) (cost : steps.cost P [N] = U) : steps.Works cap N ε P U :=
   have h : (twoPiles m k r rs).Plays cap N 0 0 := ⟨legal, one⟩
   h.works (two_piles_near sizes cuts len errs chains tv h) (by omega) le_rfl said ends ok cost
+
+/-- **The same for two swaps with the ends in mean square** (`TwoSwaps.lean`), which needs fewer riffles at loose thresholds. -/
+theorem two_swaps_work {N m k a c cap : ℕ} {b : ℕ × ℕ} {v z l y t ε U : ℚ} {P : Profile} {steps : Steps} (h : EndNumbers N m k a c v z l y)
+    (piles : PileFront m (m - k) a v z ∧ PileFront (N - m) k a v z ∧ rifflePassTV m b.1 + rifflePassTV (N - m) b.2 ≤ t) (sum : t + y ≤ ε)
+    (legal : (twoPiles m k (a, a) [b, (c, c)]).Legal cap (newView N 0)) (one : ∀ i ≠ 0, (twoPiles m k (a, a) [b, (c, c)]).view (newView N 0) i = [])
+    (said : (twoPiles m k (a, a) [b, (c, c)]).say [0] = steps.expand) (ends : (twoPiles m k (a, a) [b, (c, c)]).seats [0] = [0])
+    (ok : steps.Ok cap [N] [N]) (cost : steps.cost P [N] = U) : steps.Works cap N ε P U :=
+  have hp : (twoPiles m k (a, a) [b, (c, c)]).Plays cap N 0 0 := ⟨legal, one⟩
+  hp.works ((two_swaps_near h piles.1 piles.2.1 piles.2.2 hp).trans (Rat.cast_le.mpr sum))
+    (by have := h.2.2.2.2.2.2.1.1; have := h.2.2.2.2.2.2.1.2.1; omega) le_rfl said ends ok cost
 
 end Shufflemath.HumanTime

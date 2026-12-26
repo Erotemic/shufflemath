@@ -12,13 +12,13 @@ For 99 or 100 cards ten are not enough for 1/10.
 ## If you can only do half the deck
 
 > 1. Split the deck into two halves, A and B.
-> 2. Riffle each half **11** times.
+> 2. Riffle each half **7** times.
 > 3. **Swap:** cut both halves in the middle. Put the two top parts together as the new A, the two bottom parts together as the new B.
-> 4. Riffle each half **9** times.
+> 4. Riffle each half **11** times.
 > 5. Swap again.
-> 6. Riffle each half **9** times. Put A on B.
+> 6. Riffle each half **7** times. Put A on B.
 
-In a hurry: 10, 8 and 8 instead of 11, 9 and 9. That gets within 1/3 instead of 1/10.
+In a hurry: 7, 9 and 6 instead of 7, 11 and 7. That gets within 1/3 instead of 1/10.
 
 Count the cards when you split and swap; the proof is for these numbers:
 
@@ -30,8 +30,8 @@ Count the cards when you split and swap; the proof is for these numbers:
 | 60 | 30 and 30 | 15 / 15 |
 | any other | the odd card goes to A | B gives half of A's number, rounded down; A keeps the rest of its number on top |
 
-**There is probably a shorter one.** For 100 cards a proof on paper, checked by a program but not by Lean and not reviewed by anyone, says that 7, 11 and 7 riffles, with
-the same two swaps, are already within 1/100. Until Lean confirms it, the numbers above are the ones to trust.
+**It is probably even better than that.** For 100 cards a proof on paper, checked by a program but not by Lean and not reviewed by anyone, says that the same 7, 11 and 7
+riffles are already within 1/100. We do not know whether a still shorter routine would do; for smaller decks a few riffles can be saved (the planner says which).
 
 This is about five times the work of the first way, so it pays to learn to handle the whole deck, or to shuffle with a second person who helps hold it.
 
@@ -54,7 +54,7 @@ For 99 or 100 cards:
 
 **Is there anything faster?** Among ways that only riffle the whole deck, no: 11 is the fewest. If cuts and piles are allowed too, we do not know; with a riffle at 3 seconds and
 a cut and putting together at 4, Lean proves that nothing takes less than 19 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
-196 seconds, and nothing takes less than 49.
+172 seconds, and nothing takes less than 49: at most 3.6 times as long as the fastest way there is.
 
 ## What we assume
 
@@ -69,7 +69,7 @@ For other hands, prices or thresholds, ask the planner (see the [README](../READ
 | Statement | Lean, in `Shufflemath/HumanTime/` |
 |---|---|
 | 9 and 11 riffles, up to 100 cards | `whole_deck` (`Commander.lean`) |
-| the routine for halves, 51 to 100 cards | `half_deck_tenth`, `half_deck_third` (`Commander.lean`) |
+| the routine for halves, 51 to 100 cards | `half_deck_tenth`, `half_deck_third` (`HalfDeck.lean`) |
 | 11 is the fewest at 99 and 100 cards; seven riffles | `hundred_riffles`, `seven_riffles` (`Habits.lean`) |
 | no riffles, no randomness | `Script.Plays.no_riffles` (`Habits.lean`) |
 | one swap is never enough | `one_swap` (`Habits.lean`) |
