@@ -141,7 +141,7 @@ def row(n):
     p = ceil_div(n, CAP)
     piles, s, best = tuple((n + u) // p for u in range(p)), cuts(n), None
     m = piles[0]
-    for q in range((m - 2) // p, max(0, (m - 2) // p - 2), -1):
+    for q in range(m // p, max(1, m // p - 2), -1):
         T = full_trace(piles, q)
         g = max(sum(abs((x - (p - 1) * q if i == j else q) - F(q * x, m)) for i, x in enumerate(piles)) for j in range(p))
         g = ceil_div(g.numerator * 100, g.denominator)

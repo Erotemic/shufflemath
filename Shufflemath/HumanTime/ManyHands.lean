@@ -22,39 +22,81 @@ variable {N p q : ℕ}
 
 /-! ### The transposition as a permutation of places -/
 
-/-- Height `1 + q v + t` in pile `u` belongs to height `1 + q u + t` in pile `v`. -/
+/-- The height if all blocks had `q` cards. -/
+def lifted (q u x : ℕ) : ℕ := if x < 1 + u * q + (q - 2) then x else x + 2
+
+/-- Card `t` of block `v` in pile `u` belongs to block `u` in pile `v`. -/
 def otherPile (q : ℕ) (u : Fin p) (x : ℕ) : Fin p :=
-  if h : 1 ≤ x ∧ x < 1 + p * q then ⟨(x - 1) / q, Nat.div_lt_of_lt_mul (by rw [mul_comm]; omega)⟩ else u
+  if h : 1 ≤ x ∧ x + 1 < p * q then ⟨(lifted q u x - 1) / q, Nat.div_lt_of_lt_mul (by rw [mul_comm]; unfold lifted; split_ifs <;> omega)⟩ else u
 
-def otherHeight (q : ℕ) (u : Fin p) (x : ℕ) : ℕ := if 1 ≤ x ∧ x < 1 + p * q then 1 + (u * q + (x - 1) % q) else x
+def otherHeight (q : ℕ) (u : Fin p) (x : ℕ) : ℕ :=
+  if 1 ≤ x ∧ x + 1 < p * q then above q (otherPile q u x) u + (lifted q u x - 1) % q else x
 
-lemma block_lt (v : Fin p) {t : ℕ} (ht : t < q) : v * q + t < p * q :=
-  calc _ < v * q + q := by omega
-    _ = (v + 1) * q := by ring
-    _ ≤ p * q := Nat.mul_le_mul_right _ v.isLt
+lemma across_le (q u v : ℕ) : across q u v ≤ q := by unfold across; split_ifs <;> omega
+
+lemma across_comm (q u v : ℕ) : across q u v = across q v u := by simp only [across, eq_comm]
+
+lemma row_le {q u v : ℕ} (h : u < v) : u * q + q ≤ v * q := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right q h
+
+lemma lifted_block {q : ℕ} (q2 : 2 ≤ q) {u v t : ℕ} (ht : t < across q u v) : lifted q u (above q u v + t) = 1 + (v * q + t) := by
+  unfold across at ht
+  unfold lifted above
+  rcases Nat.lt_trichotomy u v with h | h | h
+  · have := row_le (q := q) h
+    rw [ite_eq_right h.ne] at ht
+    split_ifs <;> omega
+  · subst h; simp only [ite_true] at ht; split_ifs <;> omega
+  · have := row_le (q := q) h
+    rw [ite_eq_right h.ne'] at ht
+    split_ifs <;> omega
+
+lemma block_lt {q : ℕ} (q2 : 2 ≤ q) (u v : Fin p) {t : ℕ} (ht : t < across q u v) : 1 ≤ above q u v + t ∧ above q u v + t + 1 < p * q := by
+  have a := row_le (q := q) v.isLt
+  have c := across_le q u v
+  have d : (u : ℕ) < v → (u : ℕ) * q + q ≤ v * q := row_le
+  have e : (v : ℕ) < u → (u : ℕ) * q + q ≤ p * q := fun _ => row_le u.isLt
+  have f : (v : ℕ) < u → (v : ℕ) * q + q ≤ u * q := row_le
+  unfold across at ht
+  unfold above at *
+  by_cases uv : (u : ℕ) = v
+  · rw [ite_eq_left uv] at ht; split_ifs <;> omega
+  · rw [ite_eq_right uv] at ht; split_ifs <;> omega
 
 /-- A height is in a block or not. -/
-lemma height_cases (p : ℕ) {q : ℕ} (x : ℕ) : (∃ (v : Fin p) (t : ℕ), t < q ∧ x = 1 + (v * q + t)) ∨ ¬(1 ≤ x ∧ x < 1 + p * q) := by
-  by_cases h : 1 ≤ x ∧ x < 1 + p * q
+lemma height_cases {q : ℕ} (q2 : 2 ≤ q) (u : Fin p) (x : ℕ) :
+    (∃ (v : Fin p) (t : ℕ), t < across q u v ∧ x = above q u v + t) ∨ ¬(1 ≤ x ∧ x + 1 < p * q) := by
+  by_cases h : 1 ≤ x ∧ x + 1 < p * q
   · have q0 : 0 < q := Nat.pos_of_ne_zero fun c => by rw [c] at h; omega
-    refine .inl ⟨⟨(x - 1) / q, Nat.div_lt_of_lt_mul (by rw [mul_comm]; omega)⟩, (x - 1) % q, Nat.mod_lt _ q0, ?_⟩
-    have := Nat.div_add_mod' (x - 1) q
-    simp only; omega
+    have lt : lifted q u x - 1 < p * q := by unfold lifted; split_ifs <;> omega
+    refine .inl ⟨⟨(lifted q u x - 1) / q, Nat.div_lt_of_lt_mul (by rwa [mul_comm])⟩, (lifted q u x - 1) % q, ?_⟩
+    have split := Nat.div_add_mod' (lifted q u x - 1) q
+    have tq := Nat.mod_lt (lifted q u x - 1) q0
+    simp only
+    set v := (lifted q u x - 1) / q
+    set t := (lifted q u x - 1) % q
+    have d : (u : ℕ) < v → (u : ℕ) * q + q ≤ v * q := row_le
+    have f : v < u → v * q + q ≤ u * q := row_le
+    unfold lifted at split
+    unfold across above
+    by_cases uv : (u : ℕ) = v
+    · rw [← uv] at split ⊢; simp only [ite_true, lt_irrefl, ite_false]; split_ifs at split <;> omega
+    · rw [ite_eq_right uv]; split_ifs at split ⊢ <;> omega
   · exact .inr h
 
-lemma other_block (u v : Fin p) {t : ℕ} (ht : t < q) :
-    otherPile q u (1 + (v * q + t)) = v ∧ otherHeight q u (1 + (v * q + t)) = 1 + (u * q + t) := by
-  have lt := block_lt v ht
-  have c : 1 ≤ 1 + (v * q + t) ∧ 1 + (v * q + t) < 1 + p * q := by omega
+lemma other_block {q : ℕ} (q2 : 2 ≤ q) (u v : Fin p) {t : ℕ} (ht : t < across q u v) :
+    otherPile q u (above q u v + t) = v ∧ otherHeight q u (above q u v + t) = above q v u + t := by
+  have c := block_lt q2 u v ht
+  have tq := ht.trans_le (across_le q u v)
   have q0 : 0 < q := by omega
-  constructor
-  · rw [otherPile, dite_eq_left c]
+  have pile : otherPile q u (above q u v + t) = v := by
+    rw [otherPile, dite_eq_left c]
     refine Fin.ext ?_
-    simp only [Nat.add_sub_cancel_left]
-    rw [mul_comm, Nat.mul_add_div q0, Nat.div_eq_of_lt ht, add_zero]
-  · rw [otherHeight, ite_eq_left c, Nat.add_sub_cancel_left, mul_comm (v : ℕ), Nat.mul_add_mod, Nat.mod_eq_of_lt ht]
+    simp only [lifted_block q2 ht, Nat.add_sub_cancel_left]
+    rw [mul_comm, Nat.mul_add_div q0, Nat.div_eq_of_lt tq, add_zero]
+  refine ⟨pile, ?_⟩
+  rw [otherHeight, ite_eq_left c, pile, lifted_block q2 ht, Nat.add_sub_cancel_left, mul_comm (v : ℕ), Nat.mul_add_mod, Nat.mod_eq_of_lt tq]
 
-lemma other_rest (u : Fin p) {x : ℕ} (h : ¬(1 ≤ x ∧ x < 1 + p * q)) : otherPile q u x = u ∧ otherHeight q u x = x :=
+lemma other_rest {q : ℕ} (u : Fin p) {x : ℕ} (h : ¬(1 ≤ x ∧ x + 1 < p * q)) : otherPile q u x = u ∧ otherHeight q u x = x :=
   ⟨dite_eq_right h, ite_eq_right h⟩
 
 section Places
@@ -86,13 +128,13 @@ lemma room_pileOf (u : Fin p) : room (pileOf hs) u = n u := by
 lemma posn_congr {u v : Fin p} (h : u = v) {j : Fin (n u)} {j' : Fin (n v)} (hj : (j : ℕ) = j') :
     posn hs u j = posn hs v j' := by subst h; rw [Fin.ext hj]
 
-variable (hn : ∀ u, 1 + p * q ≤ n u)
+variable (hn : 2 ≤ q ∧ ∀ u, p * q ≤ n u)
 
 include hn in
 lemma otherHeight_lt (u : Fin p) (x : Fin (n u)) : otherHeight q u x < n (otherPile q u x) := by
-  rcases height_cases p (q := q) x with ⟨v, t, ht, e⟩ | h
-  · rw [e, (other_block u v ht).1, (other_block u v ht).2]
-    have := block_lt u ht; have := hn v; omega
+  rcases height_cases hn.1 u x with ⟨v, t, ht, e⟩ | h
+  · rw [e, (other_block hn.1 u v ht).1, (other_block hn.1 u v ht).2]
+    have := block_lt hn.1 v u (across_comm q u v ▸ ht); have := hn.2 v; omega
   · rw [(other_rest u h).1, (other_rest u h).2]; exact x.isLt
 
 /-- Transpose the blocks. -/
@@ -108,10 +150,10 @@ lemma turn_posn (u : Fin p) (j : Fin (n u)) : turn hs hn (posn hs u j) =
 lemma turn_turn : Involutive (turn hs hn) := fun x => by
   obtain ⟨u, j, rfl⟩ := exists_posn hs x
   rw [turn_posn, turn_posn]
-  rcases height_cases p (q := q) j with ⟨v, t, ht, e⟩ | h
-  · refine posn_congr hs ?_ ?_ <;> simp only [e, (other_block u v ht).1, (other_block u v ht).2]
-    · exact (other_block v u ht).1
-    · exact (other_block v u ht).2
+  rcases height_cases hn.1 u j with ⟨v, t, ht, e⟩ | h
+  · refine posn_congr hs ?_ ?_ <;> simp only [e, (other_block hn.1 u v ht).1, (other_block hn.1 u v ht).2]
+    · exact (other_block hn.1 v u (across_comm q u v ▸ ht)).1
+    · exact (other_block hn.1 v u (across_comm q u v ▸ ht)).2
   · refine posn_congr hs ?_ ?_ <;> simp only [(other_rest u h).1, (other_rest u h).2]
 
 /-- The route. -/
@@ -127,13 +169,14 @@ lemma room_transpose {r : Fin p → ℕ} (hr : ∀ u, n u = p * q + r u) (i j : 
     room (fun x => (pileOf hs (transpose hs hn x), pileOf hs x)) (i, j) = evenTable q r i j := by
   have off : ∀ i ≠ j, room (fun x => (pileOf hs (transpose hs hn x), pileOf hs x)) (i, j) = q := by
     intro i ij
-    have lt : ∀ t ∈ range q, 1 + (i * q + t) < n j := fun t ht => by
-      have := block_lt i (mem_range.mp ht); have := hn j; omega
+    have w : across q j i = q := ite_eq_right fun c => ij (Fin.ext c.symm)
+    have lt : ∀ t ∈ range q, above q j i + t < n j := fun t ht => by
+      have := block_lt hn.1 j i (w.symm ▸ mem_range.mp ht); have := hn.2 j; omega
     refine (card_bij (fun t ht => posn hs j ⟨_, lt t ht⟩) (fun t ht => ?_) (fun t _ t' _ h => ?_) fun x hx => ?_).symm.trans (card_range q)
     · rw [mem_filter]
       beta_reduce
       rw [transpose_apply, turn_posn, pileOf_posn, pileOf_posn]
-      exact ⟨mem_univ _, Prod.ext (other_block j i (mem_range.mp ht)).1 rfl⟩
+      exact ⟨mem_univ _, Prod.ext (other_block hn.1 j i (w.symm ▸ mem_range.mp ht)).1 rfl⟩
     · have := congrArg Fin.val h
       simp only [posn] at this; omega
     · obtain ⟨v, x, rfl⟩ := exists_posn hs x
@@ -141,10 +184,10 @@ lemma room_transpose {r : Fin p → ℕ} (hr : ∀ u, n u = p * q + r u) (i j : 
       beta_reduce at hx
       rw [transpose_apply, turn_posn, pileOf_posn, pileOf_posn, Prod.mk.injEq] at hx
       obtain ⟨-, h, rfl⟩ := hx
-      rcases height_cases p (q := q) x with ⟨w, t, ht, e⟩ | c
-      · rw [e, (other_block v w ht).1] at h
+      rcases height_cases hn.1 v x with ⟨w', t, ht, e⟩ | c
+      · rw [e, (other_block hn.1 v w' ht).1] at h
         subst h
-        exact ⟨t, mem_range.mpr ht, posn_congr hs rfl e.symm⟩
+        exact ⟨t, mem_range.mpr (w ▸ ht), posn_congr hs rfl e.symm⟩
       · rw [(other_rest v c).1] at h; exact absurd h.symm ij
   by_cases ij : i = j
   · subst ij
@@ -162,34 +205,37 @@ lemma room_transpose {r : Fin p → ℕ} (hr : ∀ u, n u = p * q + r u) (i j : 
   · rw [off i ij, evenTable, ite_eq_right ij]
 
 /-- A labelled pile is a head, blocks and a tail. -/
-lemma laid_blocks {ι α : Type*} (who : ι → Option (Fin p)) (f : ℕ → α) (hn : ∀ u, 1 + p * q ≤ n u) :
+lemma laid_blocks {ι α : Type*} (who : ι → Option (Fin p)) (f : ℕ → α) (hn : 2 ≤ q ∧ ∀ u, p * q ≤ n u) :
     laid n who f = inSlots who (blocks (fun u => [f (prefixCap p n u)])
-      (fun u => (List.range (n u - (1 + p * q))).map fun t => f (prefixCap p n u + (1 + p * q + t)))
-      fun u v => (List.range q).map fun t => f (prefixCap p n u + (1 + (v * q + t)))) := by
+      (fun u => (List.range (n u - (p * q - 1))).map fun t => f (prefixCap p n u + (p * q - 1 + t)))
+      fun u v => (List.range (across q u v)).map fun t => f (prefixCap p n u + (above q u v + t))) := by
   rw [laid_inSlots]
   congr 1; funext u
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (hn u)
-  have cells : ∀ (g : ℕ → α) (p : ℕ), (List.range (p * q)).map g =
-      (List.range p).flatMap fun v => (List.range q).map fun t => g (v * q + t) := by
-    intro g p
-    induction p with
-    | zero => simp
-    | succ p ih => rw [Nat.succ_mul, List.range_add, List.map_append, ih, List.range_succ, List.flatMap_append]; simp [Function.comp_def]
+  have pq : q ≤ p * q := Nat.le_mul_of_pos_left q u.pos
+  have q2 := hn.1
+  have cells : ∀ (g : ℕ → α) (k : ℕ), (List.range (above q u k)).map g =
+      g 0 :: (List.range k).flatMap fun v => (List.range (across q u v)).map fun t => g (above q u v + t) := by
+    intro g k
+    induction k with
+    | zero => simp [above_zero]
+    | succ k ih => rw [above_succ hn.1, List.range_add, List.map_append, ih, List.range_succ, List.flatMap_append]; simp [Function.comp_def]
   have fin : ∀ g : ℕ → List α, (List.finRange p).flatMap (fun v : Fin p => g v) = (List.range p).flatMap g := fun g => by
     have : List.range p = (List.finRange p).map Fin.val := by apply List.ext_getElem <;> simp
     rw [this, List.flatMap_map]
+  have last : above q u p = p * q - 1 := by unfold above; rw [ite_eq_left u.isLt]; omega
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le ((Nat.sub_le (p * q) 1).trans (hn.2 u))
   unfold blocks
   beta_reduce
-  rw [hk, Nat.add_sub_cancel_left, List.range_add, List.map_append, List.range_add, List.map_append,
-    fin fun v : ℕ => (List.range q).map fun t => f (prefixCap p n u + (1 + (v * q + t))), List.map_map,
-    cells ((fun j => f (prefixCap p n u + j)) ∘ (1 + ·)) p]
+  rw [hk, Nat.add_sub_cancel_left, List.range_add, List.map_append,
+    fin fun v : ℕ => (List.range (across q u v)).map fun t => f (prefixCap p n u + (above q u v + t)), ← last,
+    cells (fun j => f (prefixCap p n u + j)) p]
   simp [Function.comp_def]
 
 /-- Transposing the matrix of blocks is `transpose`. -/
 lemma laid_transpose {ι : Type*} (who : ι → Option (Fin p)) : laid n who (card (transpose hs hn)) =
     inSlots who (blocks (fun u => [prefixCap p n u])
-      (fun u => (List.range (n u - (1 + p * q))).map fun t => prefixCap p n u + (1 + p * q + t))
-      fun u v => (List.range q).map fun t => prefixCap p n v + (1 + (u * q + t))) := by
+      (fun u => (List.range (n u - (p * q - 1))).map fun t => prefixCap p n u + (p * q - 1 + t))
+      fun u v => (List.range (across q v u)).map fun t => prefixCap p n v + (above q v u + t)) := by
   have at' : ∀ (u : Fin p) (x : ℕ) (hx : x < n u), card (transpose hs hn) (prefixCap p n u + x) =
       prefixCap p n (otherPile q u x) + otherHeight q u x := by
     intro u x hx
@@ -198,7 +244,9 @@ lemma laid_transpose {ι : Type*} (who : ι → Option (Fin p)) : laid n who (ca
     exact congrArg Fin.val (turn_posn hs hn u ⟨x, hx⟩)
   rw [laid_blocks who _ hn]
   congr 1; funext u
-  have big := hn u
+  have big := hn.2 u
+  have q2 := hn.1
+  have pq : q ≤ p * q := Nat.le_mul_of_pos_left q u.pos
   have hd : card (transpose hs hn) (prefixCap p n u) = prefixCap p n u := by
     have := at' u 0 (by omega)
     rwa [(other_rest u (by omega)).1, (other_rest u (by omega)).2] at this
@@ -207,10 +255,11 @@ lemma laid_transpose {ι : Type*} (who : ι → Option (Fin p)) : laid n who (ca
   rw [hd]
   congr 1
   · congr 2; funext v
+    rw [across_comm q v u]
     refine List.map_congr_left fun t ht => ?_
     have ht := List.mem_range.mp ht
-    have := block_lt v ht
-    rw [at' u _ (by omega), (other_block u v ht).1, (other_block u v ht).2]
+    have := block_lt hn.1 u v ht
+    rw [at' u _ (by omega), (other_block hn.1 u v ht).1, (other_block hn.1 u v ht).2]
   · refine List.map_congr_left fun t ht => ?_
     have ht := List.mem_range.mp ht
     rw [at' u _ (by omega), (other_rest u (by omega)).1, (other_rest u (by omega)).2]
@@ -272,8 +321,8 @@ abbrev handCuts (p : ℕ) : ℕ := routeCuts p 2
 /-- **The plan**: `p` piles of `m u = p q + r u` cards, `R` routes, `b` riffles of each pile before, between and after them, if
 the rate `hd` of the table is known. -/
 theorem transpose_reaches {m : ℕ → ℕ} {r : Fin p → ℕ} {cap : ℕ} (p2 : 2 ≤ p) (hs : before m p = N)
-    (hm : ∀ u : Fin p, m u = p * q + r u) (r2 : ∀ u, 2 ≤ r u) (m0 : ∀ v, 0 < m v)
-    (hcap : ∀ u : Fin p, m u ≤ cap) (q0 : 0 < q) {R : ℕ} (R0 : 0 < R) (b : ℕ) {d : ℚ} (d0 : 0 ≤ d)
+    (hm : ∀ u : Fin p, m u = p * q + r u) (m0 : ∀ v, 0 < m v)
+    (hcap : ∀ u : Fin p, m u ≤ cap) (q2 : 2 ≤ q) {R : ℕ} (R0 : 0 < R) (b : ℕ) {d : ℚ} (d0 : 0 ≤ d)
     (hd : ∀ {u : Fin N → Fin p} {κ : Equiv.Perm (Fin N)} (hκ : κ * κ = 1), (∀ i, room u i = p * q + r i) →
       (∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j) →
         powers (round_fair (u := u) hκ).symmetric (2 * R) ≤ ((2 * d) ^ 2 : ℚ)) :
@@ -282,7 +331,8 @@ theorem transpose_reaches {m : ℕ → ℕ} {r : Fin p → ℕ} {cap : ℕ} (p2 
   classical
   let n : Fin p → ℕ := fun u => m u
   have hs' : ∑ u, n u = N := by rw [← hs, before, ← Fin.sum_univ_eq_sum_range]
-  have hn : ∀ u, 1 + p * q ≤ n u := fun u => by have := hm u; have := r2 u; simp only [n]; omega
+  have hn : 2 ≤ q ∧ ∀ u, p * q ≤ n u := ⟨q2, fun u => by have := hm u; simp only [n]; omega⟩
+  have pq : q ≤ p * q := Nat.le_mul_of_pos_left q (by omega)
   let K := transpose hs' hn
   let who := firstSlots p
   let s : ℕ → Fin (p + 3 + 1) := Fin.ofNat (p + 3 + 1)
@@ -300,14 +350,14 @@ theorem transpose_reaches {m : ℕ → ℕ} {r : Fin p → ℕ} {cap : ℕ} (p2 
         have : ¬(e : ℕ) < p := by
           rcases he with rfl | rfl | rfl | rfl <;> rw [val _ (by omega)] <;> omega
         exact dite_eq_right this)
-      (by simp [Fin.ext_iff, val]) q0 (h := fun u => [prefixCap p n u])
-      (t := fun u => (List.range (n u - (1 + p * q))).map fun t => prefixCap p n u + (1 + p * q + t)) (fun _ => rfl)
+      (by simp [Fin.ext_iff, val]) q2 (h := fun u => [prefixCap p n u])
+      (t := fun u => (List.range (n u - (p * q - 1))).map fun t => prefixCap p n u + (p * q - 1 + t)) (fun _ => rfl)
       (fun u c => by
         have := congrArg List.length c
-        have := hm u; have := r2 u
+        have := hm u
         simp [n] at *; omega) L
       (fun x hx => (mem_filter.mp (mem_toList.mp hx)).2) (nodup_toList _)
-      (M := fun u v => (List.range q).map fun t => prefixCap p n u + (1 + (v * q + t))) fun u v => by simp
+      (M := fun u v => (List.range (across q u v)).map fun t => prefixCap p n u + (above q u v + t)) fun u v => by simp
     have mem : ∀ a b : Fin p, (a, b) ∈ L ↔ a < b := fun a b => by simp [L, allPairs]
     have turned : ∀ M : Fin p → Fin p → List ℕ, (fun a b => if (a, b) ∈ L ∨ (b, a) ∈ L then M b a else M a b) = fun a b => M b a := by
       intro M; funext a b
@@ -332,7 +382,7 @@ theorem transpose_reaches {m : ℕ → ℕ} {r : Fin p → ℕ} {cap : ℕ} (p2 
   obtain ⟨m2, h2, run2⟩ := hroute.run
   obtain ⟨m3, h3, run3⟩ := hgather.run
   rw [same] at run2
-  have run := run1.append (deals_run (fun u => by rw [full]; exact ⟨by have := hm u; have := r2 u; simp only [n]; omega, hcap u⟩)
+  have run := run1.append (deals_run (fun u => by rw [full]; exact ⟨by have := hm u; simp only [n]; omega, hcap u⟩)
     run2 run3 (fun _ => b) (List.replicate R fun _ => b))
   have lone : len (newDeck N (s 0)) = onlySize (s 0) N := by
     funext x; simp only [len, onePile, onlySize, update_apply]; split_ifs <;> simp
@@ -421,10 +471,10 @@ theorem many_hands {cap L : ℕ} (p2 : 2 ≤ p) (hcap : N ≤ p * cap) (k : ℕ)
   have qQ : (0 : ℚ) < q := by exact_mod_cast q0
   have two : (0 : ℚ) < 2 ^ k := by positivity
   obtain ⟨M, hM, h⟩ := transpose_reaches (N := N) (q := q) (m := fun v => (N + v) / p) (r := fun u => 2 + (s + u) / p) (cap := cap) p2
-    (before_even p0 N) (fun u => by rw [size, add_assoc]) (fun u => Nat.le_add_right _ _)
+    (before_even p0 N) (fun u => by rw [size, add_assoc])
     some
     (fun u => Nat.le_of_lt_succ (Nat.div_lt_of_lt_mul (by have := u.isLt; rw [Nat.mul_succ]; omega)))
-    q0 (R := 2) two_pos (riffles L (k + 4)) (d := 1 / 2 ^ (k + 1)) (by positivity) (fun hκ hroom hT => by
+    (by unfold manyCards at q1; nlinarith) (R := 2) two_pos (riffles L (k + 4)) (d := 1 / 2 ^ (k + 1)) (by positivity) (fun hκ hroom hT => by
       refine (even_fourth p2 q1 (fun u => by have := rest u; omega) hκ hroom hT).trans ?_
       have q2 : (4 ^ k * spread p : ℚ) ≤ q := by exact_mod_cast q2
       have e : (2 * (1 / 2 ^ (k + 1)) : ℚ) ^ 2 = 1 / 4 ^ k := by

@@ -34,20 +34,20 @@ lemma dims_ok (h : N ≤ 500) : (2 : ℝ) ^ dims.getD N 0 ≤ dim 500 10 N (N / 
   exact pow_le_pow_right₀ (by norm_num) le
 
 lemma Good.within : ∀ {x}, Good F N x → 51 ≤ N → N ≤ 500 → Fast F N
-  | (_, _, _, _, _, _, _, _, _, _), ⟨q0, two, cap, s0, few, le, rated⟩, hN, hN' =>
-    (hands_factor (by unfold hands; omega) (by omega) cap q0 two (by norm_num)
+  | (_, _, _, _, _, _, _, _, _, _), ⟨q2, two, cap, s0, few, le, rated⟩, hN, hN' =>
+    (hands_factor (by unfold hands; omega) (by omega) cap q2 two (by norm_num)
       ((grows (cap := 250) (by norm_num) (by norm_num)).mono hN' (by unfold hands; omega) (by omega)) (dims_ok hN')
       (pow_nonneg (zero_le_one.trans root_ge) _) rated s0 few).mono (by omega) le_rfl le_rfl (by exact_mod_cast le)
 
 /-! ### Every deck -/
 
 lemma two : ∀ i < 50, twoFactor (51 + i) 50 10 ≤ 94 := by decide +kernel
-lemma check101 : ∀ i < 50, Good 71 (101 + i) (from101.getD i default) := by decide +kernel
-lemma check151 : ∀ i < 50, Good 71 (151 + i) (from151.getD i default) := by decide +kernel
-lemma check201 : ∀ i < 50, Good 71 (201 + i) (from201.getD i default) := by decide +kernel
-lemma check251 : ∀ i < 50, Good 142 (251 + i) (from251.getD i default) := by decide +kernel
-lemma check301 : ∀ i < 25, Good 142 (301 + i) (from301.getD i default) := by decide +kernel
-lemma check326 : ∀ i < 25, Good 142 (326 + i) (from301.getD (25 + i) default) := by decide +kernel
+lemma check101 : ∀ i < 50, Good 57 (101 + i) (from101.getD i default) := by decide +kernel
+lemma check151 : ∀ i < 50, Good 57 (151 + i) (from151.getD i default) := by decide +kernel
+lemma check201 : ∀ i < 50, Good 57 (201 + i) (from201.getD i default) := by decide +kernel
+lemma check251 : ∀ i < 50, Good 117 (251 + i) (from251.getD i default) := by decide +kernel
+lemma check301 : ∀ i < 25, Good 117 (301 + i) (from301.getD i default) := by decide +kernel
+lemma check326 : ∀ i < 25, Good 117 (326 + i) (from301.getD (25 + i) default) := by decide +kernel
 
 lemma within_two (h : 51 ≤ N) (h' : N ≤ 100) : Fast 94 N := by
   have small : 1 / (N : ℝ) + 1 / 2 ^ 7 < 1 := by
@@ -57,7 +57,7 @@ lemma within_two (h : 51 ≤ N) (h' : N ≤ 100) : Fast 94 N := by
   exact (two_hands_factor (by omega) (by omega) (by omega) small).mono (by omega) le_rfl le_rfl (by exact_mod_cast two i (by omega))
 
 /-- The factor that is proved for `N` cards. -/
-def most (N : ℕ) : ℕ := if N ≤ 100 then 94 else if N ≤ 250 then 71 else if N ≤ 400 then 142 else 328
+def most (N : ℕ) : ℕ := if N ≤ 100 then 94 else if N ≤ 250 then 57 else if N ≤ 400 then 117 else 271
 
 lemma within_most (h : 51 ≤ N) (h' : N ≤ 500) : Fast (most N) N := by
   rcases Nat.lt_or_ge 100 N with a | a
@@ -93,12 +93,12 @@ lemma within_most (h : 51 ≤ N) (h' : N ≤ 500) : Fast (most N) N := by
 
 /-- **A hand of 50, every deck from 51 to 500 cards.**  For every threshold between 1/1024 and 1/128 one script is, at all constant
 prices at which carrying a packet costs no more than a cut and a stack, within a factor `most N` of the fastest legal script: 94 up to
-100 cards, 71 up to 250, 142 up to 400 and 328 up to 500. -/
+100 cards, 57 up to 250, 117 up to 400 and 271 up to 500. -/
 theorem hand_of_fifty (h : 51 ≤ N) (h' : N ≤ 500) {ε : ℝ} (lo : 1 / 1024 ≤ ε) (hi : ε ≤ 1 / 128) : WithinFactor 50 N ε ε (most N) :=
   (within_most h h').mono (by omega) (by norm_num at lo ⊢; exact lo) (by norm_num at hi ⊢; exact hi) le_rfl
 
 /-- Full hands: 150, 200, ..., 500 cards. -/
-theorem full_hands : Fast 25 150 ∧ Fast 27 200 ∧ Fast 39 250 ∧ Fast 44 300 ∧ Fast 79 350 ∧ Fast 66 400 ∧ Fast 95 450 ∧ Fast 245 500 := by
+theorem full_hands : Fast 25 150 ∧ Fast 27 200 ∧ Fast 31 250 ∧ Fast 44 300 ∧ Fast 50 350 ∧ Fast 66 400 ∧ Fast 95 450 ∧ Fast 91 500 := by
   refine ⟨Good.within (x := from101.getD 49 default) ?_ ?_ ?_, Good.within (x := from151.getD 49 default) ?_ ?_ ?_,
     Good.within (x := from201.getD 49 default) ?_ ?_ ?_, Good.within (x := from251.getD 49 default) ?_ ?_ ?_,
     Good.within (x := from301.getD 49 default) ?_ ?_ ?_, Good.within (x := from351.getD 49 default) ?_ ?_ ?_,

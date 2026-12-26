@@ -25,8 +25,8 @@ class TestHandsNumbers(unittest.TestCase):
 
     def test_factors(self):
         most = lambda a, b: max(self.found[n][0] for n in range(a, b + 1))
-        self.assertEqual((most(101, 250), most(251, 400), most(401, 500)), (71, 142, 328))
-        self.assertEqual([self.found[n][0] for n in range(150, 501, 50)], [25, 27, 39, 44, 79, 66, 95, 245])
+        self.assertEqual((most(101, 250), most(251, 400), most(401, 500)), (57, 117, 271))
+        self.assertEqual([self.found[n][0] for n in range(150, 501, 50)], [25, 27, 31, 44, 50, 66, 95, 91])
 
 
 if __name__ == "__main__":
