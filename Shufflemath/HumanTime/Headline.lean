@@ -168,8 +168,11 @@ def sizeDependent : Profile :=
     fun s => 1 + s / 30⟩
 
 omit h in
-lemma time_sizeDependent (as : Script ι) (D : ι → List (Option ℕ)) (h : as.Legal 47 D) :
-    57 / 460 * (as.total Action.gapCount D : ℕ) + 11 / 5 * (as.total Action.cutCount D : ℕ) +
+lemma time_sizeDependent_of {ρ : ℚ} (q : Action ι → (ι → List (Option ℕ)) → ℕ)
+    (hq : ∀ a D, (∀ i, a ≠ .riffle i) → q a D = 0)
+    (hr : ∀ i D, 2 ≤ (D i).length → (D i).length ≤ 47 → ρ * q (.riffle i) D ≤ 1 + (D i).length / 10)
+    (as : Script ι) (D : ι → List (Option ℕ)) (h : as.Legal 47 D) :
+    ρ * (as.total q D : ℕ) + 11 / 5 * (as.total Action.cutCount D : ℕ) +
         26 / 25 * (as.total Action.stackCount D : ℕ) ≤ as.total (Action.price sizeDependent) D := by
   have hx : ∀ s k : ℕ, 0 < k → k < s → (11 / 5 : ℚ) ≤ sizeDependent.cut s k := by
     intro s k h0 h1
@@ -183,11 +186,27 @@ lemma time_sizeDependent (as : Script ι) (D : ι → List (Option ℕ)) (h : as
     have b1 : (1 : ℚ) ≤ b := by exact_mod_cast h1
     simp only [sizeDependent]; linarith
   have hm : ∀ s : ℕ, 0 ≤ sizeDependent.move s := fun s => by simp only [sizeDependent]; positivity
-  refine time_ge_linear _ Action.gapCount (fun a D ha => ?_) (fun i D h2 hc => ?_) hx hy hm as D h
+  exact time_ge_linear _ q hq hr hx hy hm as D h
+
+omit h in
+lemma time_sizeDependent (as : Script ι) (D : ι → List (Option ℕ)) (h : as.Legal 47 D) :
+    57 / 460 * (as.total Action.gapCount D : ℕ) + 11 / 5 * (as.total Action.cutCount D : ℕ) +
+        26 / 25 * (as.total Action.stackCount D : ℕ) ≤ as.total (Action.price sizeDependent) D := by
+  refine time_sizeDependent_of Action.gapCount (fun a D ha => ?_) (fun i D h2 hc => ?_) as D h
   · cases a <;> simp_all [Action.gapCount]
   · have : ((D i).length : ℚ) ≤ 47 := by exact_mod_cast hc
-    simp only [Action.gapCount, sizeDependent, Nat.cast_sub (show 1 ≤ (D i).length by omega)]
+    simp only [Action.gapCount, Nat.cast_sub (show 1 ≤ (D i).length by omega)]
     push_cast; linarith
+
+omit h in
+lemma time_sizeDependent_coins (as : Script ι) (D : ι → List (Option ℕ)) (h : as.Legal 47 D) :
+    57 / 470 * (as.total Action.coinCount D : ℕ) + 11 / 5 * (as.total Action.cutCount D : ℕ) +
+        26 / 25 * (as.total Action.stackCount D : ℕ) ≤ as.total (Action.price sizeDependent) D := by
+  refine time_sizeDependent_of Action.coinCount (fun a D ha => ?_) (fun i D h2 hc => ?_) as D h
+  · cases a <;> simp_all [Action.coinCount]
+  · have : ((D i).length : ℚ) ≤ 47 := by exact_mod_cast hc
+    simp only [Action.coinCount]
+    linarith
 
 end prices
 
@@ -362,6 +381,94 @@ theorem time_ge_503' (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 1
   have c1 : (46 : ℚ) ≤ (as.total Action.cutCount (newView 503 r) : ℕ) := by exact_mod_cast cuts
   have g1 : (4301 : ℚ) ≤ (as.total Action.gapCount (newView 503 r) : ℕ) +
     10 * (as.total Action.cutCount (newView 503 r) : ℕ) := by exact_mod_cast gaps
+  linarith
+
+/-! 200 and more cards within 1/3 and 1/10: the cuts from the entropy of the split, the riffles from the number of orders. -/
+
+theorem needs_third_200 (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 3 : ℚ)) :
+    25 ≤ as.total Action.passCount (newView 200 r) ∧ 4 ≤ as.total Action.cutCount (newView 200 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸ h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 24
+    (by decide +kernel)
+
+theorem time_ge_third_200 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 200 r r')
+    (hε : as.tv 200 r r' ≤ (1 / 3 : ℚ)) : 91 ≤ as.time (reference c) 200 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 91) (by have := needs_third_200 h hε; omega)
+
+theorem needs_tenth_200 (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 10 : ℚ)) :
+    25 ≤ as.total Action.passCount (newView 200 r) ∧ 10 ≤ as.total Action.cutCount (newView 200 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    9 21 (by norm_num) (by decide +kernel)) 24 (by decide +kernel)
+
+theorem time_ge_tenth_200 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 200 r r')
+    (hε : as.tv 200 r r' ≤ (1 / 10 : ℚ)) : 115 ≤ as.time (reference c) 200 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 115) (by have := needs_tenth_200 h hε; omega)
+
+theorem needs_third_500 (h : as.Plays 50 500 r r') (hε : as.tv 500 r r' ≤ (1 / 3 : ℚ)) :
+    76 ≤ as.total Action.passCount (newView 500 r) ∧ 18 ≤ as.total Action.cutCount (newView 500 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    17 168 (by norm_num) (by decide +kernel)) 75 (by decide +kernel)
+
+theorem time_ge_third_500 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 500 r r')
+    (hε : as.tv 500 r r' ≤ (1 / 3 : ℚ)) : 300 ≤ as.time (reference c) 500 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 300) (by have := needs_third_500 h hε; omega)
+
+theorem needs_tenth_500 (h : as.Plays 50 500 r r') (hε : as.tv 500 r r' ≤ (1 / 10 : ℚ)) :
+    76 ≤ as.total Action.passCount (newView 500 r) ∧ 37 ≤ as.total Action.cutCount (newView 500 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    36 51 (by norm_num) (by decide +kernel)) 75 (by decide +kernel)
+
+theorem time_ge_tenth_500 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 500 r r')
+    (hε : as.tv 500 r r' ≤ (1 / 10 : ℚ)) : 376 ≤ as.time (reference c) 500 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 376) (by have := needs_tenth_500 h hε; omega)
+
+theorem needs_third_1000 (h : as.Plays 50 1000 r r') (hε : as.tv 1000 r r' ≤ (1 / 3 : ℚ)) :
+    171 ≤ as.total Action.passCount (newView 1000 r) ∧ 50 ≤ as.total Action.cutCount (newView 1000 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    49 335 (by norm_num) (by decide +kernel)) 170 (by decide +kernel)
+
+theorem time_ge_third_1000 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 1000 r r')
+    (hε : as.tv 1000 r r' ≤ (1 / 3 : ℚ)) : 713 ≤ as.time (reference c) 1000 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 713) (by have := needs_third_1000 h hε; omega)
+
+theorem needs_tenth_1000 (h : as.Plays 50 1000 r r') (hε : as.tv 1000 r r' ≤ (1 / 10 : ℚ)) :
+    171 ≤ as.total Action.passCount (newView 1000 r) ∧ 92 ≤ as.total Action.cutCount (newView 1000 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    91 101 (by norm_num) (by decide +kernel)) 170 (by decide +kernel)
+
+theorem time_ge_tenth_1000 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 1000 r r')
+    (hε : as.tv 1000 r r' ≤ (1 / 10 : ℚ)) : 881 ≤ as.time (reference c) 1000 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 881) (by have := needs_tenth_1000 h hε; omega)
+
+theorem needs_third_503 (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 3 : ℚ)) :
+    81 ≤ as.total Action.passCount (newView 503 r) ∧ 20 ≤ as.total Action.cutCount (newView 503 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    19 169 (by norm_num) (by decide +kernel)) 80 (by decide +kernel)
+
+theorem time_ge_third_503 (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 3 : ℚ)) :
+    524.9 ≤ as.time sizeDependent 503 r := by
+  have cuts := (needs_third_503 h hε).2
+  have coins := h.coins_gt hε 3793 (by decide +kernel)
+  have := time_sizeDependent_coins as (newView 503 r) h.legal
+  rw [h.stacks_eq (by norm_num)] at this
+  rw [Script.time]
+  have c1 : (20 : ℚ) ≤ (as.total Action.cutCount (newView 503 r) : ℕ) := by exact_mod_cast cuts
+  have g1 : (3794 : ℚ) ≤ (as.total Action.coinCount (newView 503 r) : ℕ) := by exact_mod_cast coins
+  linarith
+
+theorem needs_tenth_503 (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 10 : ℚ)) :
+    81 ≤ as.total Action.passCount (newView 503 r) ∧ 41 ≤ as.total Action.cutCount (newView 503 r) :=
+  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
+    40 52 (by norm_num) (by decide +kernel)) 80 (by decide +kernel)
+
+theorem time_ge_tenth_503 (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 10 : ℚ)) :
+    593 ≤ as.time sizeDependent 503 r := by
+  have cuts := (needs_tenth_503 h hε).2
+  have coins := h.coins_gt hε 3794 (by decide +kernel)
+  have := time_sizeDependent_coins as (newView 503 r) h.legal
+  rw [h.stacks_eq (by norm_num)] at this
+  rw [Script.time]
+  have c1 : (41 : ℚ) ≤ (as.total Action.cutCount (newView 503 r) : ℕ) := by exact_mod_cast cuts
+  have g1 : (3795 : ℚ) ≤ (as.total Action.coinCount (newView 503 r) : ℕ) := by exact_mod_cast coins
   linarith
 
 end Shufflemath.HumanTime

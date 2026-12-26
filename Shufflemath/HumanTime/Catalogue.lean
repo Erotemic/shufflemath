@@ -73,12 +73,20 @@ def catalogue : List Entry := [
   ⟨100, 50, 1 / 10, _, hundred_tenth_plan, [(1, 0, 11), (0, 1, 4)], none⟩,
   ⟨100, 50, 1 / 100, _, hundred_hundredth_plan, [(0, 1, 4), (49, 8, 632)], none⟩,
   ⟨100, 50, 1 / 1000, _, hundred_thousandth_plan, [(0, 1, 4), (49, 8, 658)], none⟩,
+  ⟨200, 50, 1 / 3, _, FourPiles.third_plan, [(1, 0, 25), (0, 1, 4)], none⟩,
+  ⟨200, 50, 1 / 10, _, FourPiles.tenth_plan, [(1, 0, 25), (0, 1, 10)], none⟩,
   ⟨200, 50, 1 / 100, _, FourPiles.hundredth_plan, [(0, 1, 11), (49, 9, 1461)], none⟩,
   ⟨200, 50, 1 / 1000, _, FourPiles.thousandth_plan, [(0, 1, 11), (49, 9, 1524)], none⟩,
+  ⟨500, 50, 1 / 3, _, FiveHundred.third_plan, [(1, 0, 76), (0, 1, 18)], none⟩,
+  ⟨500, 50, 1 / 10, _, FiveHundred.tenth_plan, [(1, 0, 76), (0, 1, 37)], none⟩,
   ⟨500, 50, 1 / 100, _, FiveHundred.hundredth_plan, [(0, 1, 42), (49, 10, 4272)], none⟩,
   ⟨500, 50, 1 / 1000, _, FiveHundred.thousandth_plan, [(0, 1, 43), (49, 10, 4453)], none⟩,
+  ⟨503, 47, 1 / 3, _, FiveHundredThree.third_plan, [(1, 0, 81), (0, 1, 20)], some 524.9⟩,
+  ⟨503, 47, 1 / 10, _, FiveHundredThree.tenth_plan, [(1, 0, 81), (0, 1, 41)], some 593⟩,
   ⟨503, 47, 1 / 100, _, FiveHundredThree.hundredth_plan, [(0, 1, 46), (46, 10, 4301)], some 624.9⟩,
   ⟨503, 47, 1 / 1000, _, FiveHundredThree.thousandth_plan, [(0, 1, 47), (46, 10, 4483)], some 649.5⟩,
+  ⟨1000, 50, 1 / 3, _, Thousand.third_plan, [(1, 0, 171), (0, 1, 50)], none⟩,
+  ⟨1000, 50, 1 / 10, _, Thousand.tenth_plan, [(1, 0, 171), (0, 1, 92)], none⟩,
   ⟨1000, 50, 1 / 100, _, Thousand.hundredth_plan, [(1, 0, 171), (0, 1, 105)], none⟩,
   ⟨1000, 50, 1 / 1000, _, Thousand.thousandth_plan, [(0, 1, 106), (49, 11, 9910)], none⟩]
 
@@ -112,14 +120,22 @@ theorem catalogue_good : ∀ e ∈ catalogue, e.Good := by
       ⟨both (needs_100 h (hε.trans (Rat.cast_le.mpr (by norm_num)))), no⟩⟩,
     ⟨hundred_hundredth_reached.1, hundred_hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_100' h hε) rfl, no⟩⟩,
     ⟨hundred_thousandth_reached.1, hundred_thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_100 h hε) rfl, no⟩⟩,
+    ⟨FourPiles.third_reached.1, FourPiles.third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_third_200 h hε), no⟩⟩,
+    ⟨FourPiles.tenth_reached.1, FourPiles.tenth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_tenth_200 h hε), no⟩⟩,
     ⟨FourPiles.hundredth_reached.1, FourPiles.hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_200' h hε) rfl, no⟩⟩,
     ⟨FourPiles.thousandth_reached.1, FourPiles.thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_200 h hε) rfl, no⟩⟩,
+    ⟨FiveHundred.third_reached.1, FiveHundred.third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_third_500 h hε), no⟩⟩,
+    ⟨FiveHundred.tenth_reached.1, FiveHundred.tenth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_tenth_500 h hε), no⟩⟩,
     ⟨FiveHundred.hundredth_reached.1, FiveHundred.hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_500' h hε) rfl, no⟩⟩,
     ⟨FiveHundred.thousandth_reached.1, FiveHundred.thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_500 h hε) rfl, no⟩⟩,
+    ⟨FiveHundredThree.third_reached.1, FiveHundredThree.third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_third_503 h hε), one (time_ge_third_503 h hε)⟩⟩,
+    ⟨FiveHundredThree.tenth_reached.1, FiveHundredThree.tenth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_tenth_503 h hε), one (time_ge_tenth_503 h hε)⟩⟩,
     ⟨FiveHundredThree.hundredth_reached.1, FiveHundredThree.hundredth_reached.2.1, fun _ _ _ _ _ _ h hε =>
       ⟨two (counts_503' h hε) rfl, one (time_ge_503' h hε)⟩⟩,
     ⟨FiveHundredThree.thousandth_reached.1, FiveHundredThree.thousandth_reached.2.1, fun _ _ _ _ _ _ h hε =>
       ⟨two (counts_503 h hε) rfl, one (time_ge_503 h hε)⟩⟩,
+    ⟨Thousand.third_reached.1, Thousand.third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_third_1000 h hε), no⟩⟩,
+    ⟨Thousand.tenth_reached.1, Thousand.tenth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_tenth_1000 h hε), no⟩⟩,
     ⟨Thousand.hundredth_reached.1, Thousand.hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_1000' h hε), no⟩⟩,
     ⟨Thousand.thousandth_reached.1, Thousand.thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_1000 h hε) rfl, no⟩⟩⟩
 

@@ -248,6 +248,14 @@ lemma rates : Rates 503 11 1 (traces.map (·.1)) (trOf traces) (evOf eigens) top
 
 /-- Root mean square errors of `r` passes over `s` cards, rounded up: in full, and behind a route. -/
 def pass : ℕ × ℕ → ℚ × ℚ
+  | (45, 9) => (173267466 / 10 ^ 9, 46791428 / 10 ^ 9)
+  | (45, 10) => (86187941 / 10 ^ 9, 18273713 / 10 ^ 9)
+  | (45, 11) => (43038510 / 10 ^ 9, 7863335 / 10 ^ 9)
+  | (45, 13) => (10755301 / 10 ^ 9, 1727402 / 10 ^ 9)
+  | (46, 9) => (179118322 / 10 ^ 9, 48779525 / 10 ^ 9)
+  | (46, 10) => (89066342 / 10 ^ 9, 18914905 / 10 ^ 9)
+  | (46, 11) => (44471880 / 10 ^ 9, 8096731 / 10 ^ 9)
+  | (46, 13) => (11113189 / 10 ^ 9, 1769453 / 10 ^ 9)
   | (45, 12) => (21512330 / 10 ^ 9, 3613721 / 10 ^ 9)
   | (45, 14) => (5377542 / 10 ^ 9, 843838 / 10 ^ 9)
   | (45, 17) => (672189 / 10 ^ 9, 103308 / 10 ^ 9)
@@ -257,7 +265,7 @@ def pass : ℕ × ℕ → ℚ × ℚ
   | (46, 17) => (694555 / 10 ^ 9, 105618 / 10 ^ 9)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ x ∈ [(45, 12), (45, 14), (45, 17), (46, 12), (46, 14), (46, 15), (46, 17)],
+lemma pass_ok : ∀ x ∈ [(45, 9), (45, 10), (45, 11), (45, 13), (46, 9), (46, 10), (46, 11), (46, 13), (45, 12), (45, 14), (45, 17), (46, 12), (46, 14), (46, 15), (46, 17)],
     Deviates x.1 (3 / 5) (pass x) x.2 := by
   simp only [Deviates, meanSq, allOrders, secondOrder, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
@@ -269,6 +277,38 @@ def Between (ε L U : ℚ) : Prop :=
     as.time sizeDependent 503 0 = U) ∧
   ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (as : Script ι) (r r' : ι),
     as.Plays 47 503 r r' → as.tv 503 r r' ≤ ε → L ≤ as.time sizeDependent 503 r
+
+/-- Three routes. -/
+def third_plan : Script (Slot 11) :=
+  script 11 sz table (fun u => if u < 10 then 11 else 10)
+    [fun _ => 9, fun _ => 9, fun _ => 9]
+
+theorem third_reached : third_plan.Plays 47 503 0 0 ∧ third_plan.tv 503 0 0 ≤ ((1 / 3) : ℚ) ∧
+    third_plan.time sizeDependent 503 0 = 4320.60 := by
+  obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent)
+    (rates.mixes fits traces_ok sharp) (c := 10 / 3) (by norm_num) pass_ok
+    (r := fun u => if u < 10 then 11 else 10) (rs := [fun _ => 9, fun _ => 9, fun _ => 9])
+    (by decide +kernel) (ε := 1 / 3) (by decide +kernel)
+  exact ⟨h, tv, time.trans (by decide +kernel)⟩
+
+theorem third : Between (1 / 3) 524.9 4320.60 :=
+  ⟨⟨_, _, third_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_third_503 h hε⟩
+
+/-- Three routes. -/
+def tenth_plan : Script (Slot 11) :=
+  script 11 sz table (fun _ => 13)
+    [fun _ => 10, fun _ => 10, fun _ => 11]
+
+theorem tenth_reached : tenth_plan.Plays 47 503 0 0 ∧ tenth_plan.tv 503 0 0 ≤ ((1 / 10) : ℚ) ∧
+    tenth_plan.time sizeDependent 503 0 = 4693.90 := by
+  obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent)
+    (rates.mixes fits traces_ok sharp) (c := 10 / 3) (by norm_num) pass_ok
+    (r := fun _ => 13) (rs := [fun _ => 10, fun _ => 10, fun _ => 11])
+    (by decide +kernel) (ε := 1 / 10) (by decide +kernel)
+  exact ⟨h, tv, time.trans (by decide +kernel)⟩
+
+theorem tenth : Between (1 / 10) 593 4693.90 :=
+  ⟨⟨_, _, tenth_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_tenth_503 h hε⟩
 
 /-- Three routes. -/
 def hundredth_plan : Script (Slot 11) :=

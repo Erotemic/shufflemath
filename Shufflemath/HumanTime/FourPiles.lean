@@ -146,6 +146,9 @@ lemma rates : Rates 200 4 1 (traces.map (·.1)) (trOf traces) (evOf eigens) (evO
 
 /-- Root mean square errors of `r` passes over `s` cards, rounded up: in full, and behind a route. -/
 def pass : ℕ × ℕ → ℚ × ℚ
+  | (50, 8) => (418332115 / 10 ^ 9, 138742186 / 10 ^ 9)
+  | (50, 9) => (203243026 / 10 ^ 9, 40290624 / 10 ^ 9)
+  | (50, 11) => (50360676 / 10 ^ 9, 4797451 / 10 ^ 9)
   | (50, 10) => (100900433 / 10 ^ 9, 13093879 / 10 ^ 9)
   | (50, 12) => (25169163 / 10 ^ 9, 1962184 / 10 ^ 9)
   | (50, 14) => (6291419 / 10 ^ 9, 408737 / 10 ^ 9)
@@ -153,10 +156,36 @@ def pass : ℕ × ℕ → ℚ × ℚ
   | (50, 18) => (393211 / 10 ^ 9, 23949 / 10 ^ 9)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ x ∈ [(50, 10), (50, 12), (50, 14), (50, 17), (50, 18)],
+lemma pass_ok : ∀ x ∈ [(50, 8), (50, 9), (50, 11), (50, 10), (50, 12), (50, 14), (50, 17), (50, 18)],
     Deviates x.1 (1 / 4) (pass x) x.2 := by
   simp only [Deviates, meanSq, allOrders, secondOrder, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
+
+/-- Two routes. -/
+def third_plan : Script (Slot 4) :=
+  script 4 (fun _ => 50) table (fun _ => 10)
+    [fun _ => 8, fun _ => 9]
+
+theorem third_reached : third_plan.Reaches 50 200 (1 / 3) (108, 27, 27, 22) :=
+  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok fun _ _ => .inl le_rfl) (c := 2) (by norm_num) pass_ok
+    (r := fun _ => 10) (rs := [fun _ => 8, fun _ => 9])
+    (by decide +kernel) (by decide +kernel)) (by decide +kernel)
+
+theorem third : Between 200 (1 / 3) 91 432 22 :=
+  Reaches.between ⟨_, _, third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_200 hc h hε
+
+/-- Two routes. -/
+def tenth_plan : Script (Slot 4) :=
+  script 4 (fun _ => 50) table (fun u => if u < 3 then 12 else 11)
+    [fun _ => 10, fun _ => 10]
+
+theorem tenth_reached : tenth_plan.Reaches 50 200 (1 / 10) (127, 27, 27, 22) :=
+  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok fun _ _ => .inl le_rfl) (c := 2) (by norm_num) pass_ok
+    (r := fun u => if u < 3 then 12 else 11) (rs := [fun _ => 10, fun _ => 10])
+    (by decide +kernel) (by decide +kernel)) (by decide +kernel)
+
+theorem tenth : Between 200 (1 / 10) 115 489 22 :=
+  Reaches.between ⟨_, _, tenth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_tenth_200 hc h hε
 
 /-- Three routes. -/
 def hundredth_plan : Script (Slot 4) :=

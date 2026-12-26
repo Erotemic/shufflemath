@@ -19,8 +19,8 @@ from experiments.human_shuffle.profile import load_profile  # noqa: E402
 
 LEDGER = ROOT / "docs/planning/human-time-planner-ledger.md"
 SIZES = (6, 52, 99, 100, 200, 500, 1000)
-INSTANCES = [(n, eps, "reference_constant_time") for n in SIZES for eps in (100, 1000)]
-INSTANCES += [(503, eps, "size_dependent_example") for eps in (100, 1000)]
+INSTANCES = [(n, eps, "reference_constant_time") for n in SIZES for eps in (3, 10, 100, 1000)]
+INSTANCES += [(503, eps, "size_dependent_example") for eps in (3, 10, 100, 1000)]
 TABLES = {"headline-table": {}, "faulty-table": {"fault": F(1, 20)}, "proved-table": {"proved": True}}
 
 

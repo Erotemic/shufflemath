@@ -50,6 +50,8 @@ lemma rates : Rates 1000 20 2 (traces.map (·.1)) (trOf traces) (evOf eigens) (e
 
 /-- Root mean square errors of `r` passes over 50 cards, rounded up: in full, and behind a route. -/
 def pass : ℕ × ℕ → ℚ × ℚ
+  | (50, 9) => (203243026 / 10 ^ 9, 41950781 / 10 ^ 9)
+  | (50, 10) => (100900434 / 10 ^ 9, 13923958 / 10 ^ 9)
   | (50, 11) => (50360675 / 10 ^ 9, 5212489 / 10 ^ 9)
   | (50, 12) => (25169163 / 10 ^ 9, 2169703 / 10 ^ 9)
   | (50, 13) => (12583186 / 10 ^ 9, 975768 / 10 ^ 9)
@@ -58,10 +60,36 @@ def pass : ℕ × ℕ → ℚ × ℚ
   | (50, 17) => (786421 / 10 ^ 9, 54595 / 10 ^ 9)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ x ∈ [(50, 11), (50, 12), (50, 13), (50, 14), (50, 15), (50, 17)],
+lemma pass_ok : ∀ x ∈ [(50, 9), (50, 10), (50, 11), (50, 12), (50, 13), (50, 14), (50, 15), (50, 17)],
     Deviates x.1 (284 / 1000) (pass x) x.2 := by
   simp only [Deviates, meanSq, allOrders, secondOrder, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
+
+/-- Six routes. -/
+def third_plan : Script (Slot 20) :=
+  scriptBy 20 (fun _ => 50) table (fun _ => 11)
+    [fun _ => 10, fun u => if u < 14 then 10 else 9, fun _ => 10, fun _ => 10, fun _ => 10, fun _ => 10]
+
+theorem third_reached : third_plan.Reaches 50 1000 (1 / 3) (1414, 439, 439, 408) :=
+  reached (Fits.plan_by fits goes Script.tally_lens (rates.mixes_pair fits (fun m => by rw [(turn (m + 2)).2, (turn m).2, Nat.add_mod_right]) grid (fun _ _ => le_rfl) half) (c := 9 / 2) (by norm_num) pass_ok
+    (r := fun _ => 11) (rs := [fun _ => 10, fun u => if u < 14 then 10 else 9, fun _ => 10, fun _ => 10, fun _ => 10, fun _ => 10])
+    (by decide +kernel) (by decide +kernel)) (by decide +kernel)
+
+theorem third : Between 1000 (1 / 3) 713 5998 408 :=
+  Reaches.between ⟨_, _, third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_1000 hc h hε
+
+/-- Six routes. -/
+def tenth_plan : Script (Slot 20) :=
+  scriptBy 20 (fun _ => 50) table (fun _ => 13)
+    [fun _ => 11, fun _ => 11, fun _ => 11, fun _ => 11, fun _ => 11, fun _ => 11]
+
+theorem tenth_reached : tenth_plan.Reaches 50 1000 (1 / 10) (1580, 439, 439, 408) :=
+  reached (Fits.plan_by fits goes Script.tally_lens (rates.mixes_pair fits (fun m => by rw [(turn (m + 2)).2, (turn m).2, Nat.add_mod_right]) grid (fun _ _ => le_rfl) half) (c := 9 / 2) (by norm_num) pass_ok
+    (r := fun _ => 13) (rs := [fun _ => 11, fun _ => 11, fun _ => 11, fun _ => 11, fun _ => 11, fun _ => 11])
+    (by decide +kernel) (by decide +kernel)) (by decide +kernel)
+
+theorem tenth : Between 1000 (1 / 10) 881 6496 408 :=
+  Reaches.between ⟨_, _, tenth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_tenth_1000 hc h hε
 
 /-- Six routes. -/
 def hundredth_plan : Script (Slot 20) :=
