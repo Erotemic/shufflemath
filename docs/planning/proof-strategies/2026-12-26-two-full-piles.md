@@ -56,3 +56,29 @@ Not done: error analysis of the floating point (the TV is rounded up in the thir
 
 55 passes at 1/100 just miss (degrees 1 to 8 alone give 1.05e-2). Item 3 charges the end phases their norm in every direction; for J = 2 the exact end phase is up to 3.6 times
 better, see the 12-25 note. Degrees 1 and 2 alone would allow about 46 and 52 passes.
+
+### End phases averaged over the slices: the short version fails (2026-12-26)
+
+X <= 3 at 1/100 needs 177 s, that is 51 passes; 7,11,7 has 50.
+
+**True and useful.** In t_1 = Tr(A_0* A_0 T S_1 T) the factor T S_1 T commutes with Y = S_25^4, so A_0* A_0 may be averaged over conjugation by Y. On a component of the pile of degree k
+whose restriction to the two slices has degrees (i, j), i + j <= k, the average has norm at most
+
+    b(k; i, j) = h(k) / (d_25(i) d_25(j)),   h(k) the squared HS norm of the riffles on the irreducible, d_25(i) the least dimension of degree i of S_25,
+
+because each eigenvalue occurs at least d(i) d(j) times. At i + j = k this gains the dimension.
+
+**Tried.** Forget k: b <= e + max_(k >= max(1, i+j)) b(k; i, j), an operator of the slices alone, with weights on random frozen cards of each slice. Valid (five small plans against the law of all
+orders), but worse than item 4 at N=100, floating point, shares for J = 3, 4, 5:
+
+| passes | this | item 4 |
+|---|---|---|
+| 8,12,8 | 2.1e-4, 1.4e-3, 6.8e-3 | 6.6e-5, 4.1e-5, 3.7e-6 |
+| 7,12,7 | 3.2e-3, 2.1e-2, 1.1e-1 | about 1.9e-3, 2.3e-3, 7.7e-4 |
+
+The reason: components with i = j = 0 and k >= 2 (which cards lie in the top slice, order free) are charged h(1) instead of h(k), and there are many. Do not repeat this.
+
+**What it takes.** The product M_0 D_1 D_2: M_0 for h(k) on the pile, D for 1/d_25(i) on each slice; they commute. Its kernel x -> u -> y (u after D) does not depend on the numbers
+(c, m, e) alone, as the frozen sets K (pile) and L (slice) meet the places of x and y in a pattern. But only its sum over all x, y with given (c, m, e) is needed.
+Sort the places of a slice by membership in K and L. A card in K and L stays. A card in L only goes to a place outside K. A card outside L goes to K without L or to a place
+outside K. Counting such maps is a product of falling factorials, with inclusion and exclusion over loops. Not coded; whether 50 passes then fit is not known.

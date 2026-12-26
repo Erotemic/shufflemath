@@ -178,7 +178,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
 | F4. **Closed 2026-12-26, not worth it**: with all terms of two or more errors set to 0, plans of the present number of routes need at most 5% fewer passes (N=200, 500 and 503), and none fewer at N=503, 1/100. The single errors decide | M3 | |
 | A3. **Done 2026-12-26**: N=99 and 100 by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md): 56 passes at 1/100 and 74 at 1/1000 | M1 | |
-| A4. Fewer still: the end phases by their average over the slices, see the end of that note. Degrees 1 and 2 alone would allow about 46 and 52 passes. Then failing riffles, more piles, and the lemma on degrees in Lean | M1, M3 | U at N=99 or 100 falls |
+| A4. Fewer still: 51 passes would give X <= 3 at N=99 and 100, 1/100. End phases by their average over the slices, [last section](proof-strategies/2026-12-26-two-full-piles.md). The version with slices alone was tried and is worse; next is the product with the bound by degree. Then failing riffles, more piles, and the lemma on degrees in Lean | M1, M3 | U at N=99 or 100 falls |
 | F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Not needed for N=1000 any more (F6): statistics of many cards have room to spare there. Little gain elsewhere | M3 | a Lean U falls |
 | F7. **Done 2026-12-26** at N=503: three routes, 5658.20 s at 1/100 (planner 4953.32). At N=500 (2949 against 2643) neither this nor cheap routes in turn helps: there the trace is already as good for one and two cards, and a pair of cheap routes saves about 200 s of cuts but needs a phase more, about 390 s | M3 | |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
@@ -227,6 +227,9 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, end phases by slices alone: a failure** (A4, no bound moved). Averaging the first and last phase over the slices without keeping the degree inside the pile gives a valid bound that is
+  30 times worse at J = 4. The note has the reason and the recipe for the product of both. Evidence: floating point; five small plans against the law of all orders. Next: A4 (product), E2.
 
 - **2026-12-26, N=99 and 100 by degree** (M1, A3). U: N=99 214 -> **190** s at 1/100 and 289 -> **253** s at 1/1000; N=100 202 -> **190** and 271 -> **253**. X is 3.2 and 4.3.
   Most passes belong in the middle phases: 8,12,8 and 8,10,11,8 per pile. Degrees 1 and 2 are exact, 3 to 22 come from traces with random frozen cards, all higher
