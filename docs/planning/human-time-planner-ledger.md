@@ -154,7 +154,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 |---|---|
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open, see the table |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. Open as an improvement: a good factor at sizes a person can hold (D2) |
-| M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.2 to 1.4 times at N=99 to 503, about 3 times at N=1000. Closing that is F4 |
+| M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.05 to 1.3 times at N=99 to 503, 1.2 to 1.5 times at N=1000 |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U only up to 7 cards (`clumpy.py`). Open as an improvement: a usable clumpy U for a full hand (C2) |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 
@@ -176,7 +176,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
 | F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
-| F4. `riffle_fifty` in the plans of N=99 to 1000: a term of `plan_near` with two or more errors may take the norm of an error instead of its L1 size | M3 | a Lean U falls |
+| F4. **Closed 2026-12-26, not worth it**: with all terms of two or more errors set to 0, plans of the present number of routes need at most 5% fewer passes (N=200, 500 and 503), and none fewer at N=503, 1/100. The single errors decide | M3 | |
+| A3. N=100 with fewer riffles, degree by degree: [note](proof-strategies/2026-12-25-degree-by-degree.md), last section. Degrees 3 to 8 now fall with the degree, but fit only from about 60 passes on. Next: average A* A over the slices for J = 3 and 4 | M1 | U at N=100 falls |
 | F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Not needed for N=1000 any more (F6): statistics of many cards have room to spare there. Little gain elsewhere | M3 | a Lean U falls |
 | F7. **Done 2026-12-26** at N=503: three routes, 5658.20 s at 1/100 (planner 4953.32). At N=500 (2949 against 2643) neither this nor cheap routes in turn helps: there the trace is already as good for one and two cards, and a pair of cheap routes saves about 200 s of cuts but needs a phase more, about 390 s | M3 | |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
@@ -225,6 +226,10 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, F4 closed and a lead for 100 cards reopened** (no bound moved). F4: removing every term with two errors saves at most 5% of the passes, so the norm
+  of `riffle_fifty` is not worth formalizing there. A3: weights of either sign on random frozen cards make the bound by degree usable for the middle degrees; it does
+  not beat 60 passes yet. Evidence: floating point (`frozen_trace.py`). Next: A3, E2.
 
 - **2026-12-26, three routes for 503 cards** (M3, F7). Lean U 6497.34 -> **5658.20** s at 1/100 (three routes instead of four) and 7773.44 -> **7321.94** s at 1/1000.
   A statistic of one or two cards shrinks by its largest eigenvalue, but the bound used the sum of all of them. `draw_le` (`FewCards.lean`) now adds up the

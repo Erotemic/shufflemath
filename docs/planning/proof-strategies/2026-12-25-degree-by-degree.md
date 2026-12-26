@@ -47,3 +47,28 @@ plan is a product of contractions and of blocks S^1/2 T S^1/2, one per route, as
 
 First test: two piles of 50, J = 3 and 4, 6 passes. If q_J < 1e-3 there, go on to all J and then to ten piles. If not, sharpen step 2
 for J = 3 with the exact three-card kernel.
+
+## Freezing random cards (2026-12-26)
+
+Step 2 loses because nu P_k <= w F_k makes F_k act on the lower degrees too: for pairs w is about 54 at 6 passes. Allow weights of either sign instead.
+F_k (freeze k random cards of the pile, make the rest uniform) is 0 above degree k and nearly a scalar on each degree. So sum_k w_k F_k, solved from the top
+degree down, has smallest eigenvalue nu(k) on degree k; the spread inside a degree is below 1% at 7 passes. The trace is linear in w and is computed for fixed
+frozen sets, so nothing is lost there, and the lower degrees can be removed exactly. `dev/human_shuffle_planner/frozen_trace.py` does J <= 8 for
+two piles of 50, half exchanged. Share of degree J, bounded by C(N, J) times the product of the clean traces of the routes; 4 eps^2 = 4e-4 at 1/100:
+
+| passes | J=2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|
+| 7,9,7 (46) | 5.9e-1 | 4.1e-1 | 5.4 | 8.7 | 5.2e1 | 8.7e1 | 1.9e2 |
+| 9,9,9 (54) | 6.2e-2 | 3.3e-3 | 8.8e-3 | 1.2e-3 | 1.3e-3 | 1.7e-4 | 7.5e-5 |
+| 10,10,10 (60) | 1.3e-2 | 9.9e-5 | 2.2e-4 | 3.7e-6 | 2.9e-6 | 5.6e-8 | 2.2e-8 |
+| 8,9,9,8 (68) | 1.2e-2 | 5.3e-4 | 5.7e-3 | 1.5e-3 | 4.9e-3 | 1.3e-3 | 9.3e-4 |
+
+**So the middle degrees are no longer hopeless** (about 1e13 at J = 20 before): from 54 passes on the shares fall with J. **But this gains nothing yet**: J >= 3 fits at
+60 passes, which the planner needs already. Evidence: floating point only. Norms from 9 passes on are extrapolated, degrees above 4 inside a pile and J > 8 are
+left out. One check: without frozen cards q_2 = 1/98^2, the known value.
+
+Where it loses: at 7,9,7 degrees 1 and 2 together are 1.5e-4 by the exact two-card product, and here J = 2 alone is 0.59. The norm nu(2) = 3/a is attained in
+about one direction of the 1176 of its irreducible, and the bound charges all of them. For the first and last phase this can be repaired: the trace
+Tr(A* A T M T^-1) with M central only sees the average of A* A over conjugation by S_25 x S_25 in each pile. Next step for whoever takes this: that average for J = 3 and 4.
+
+What it can give at best (degrees 1 and 2 alone): N=100 about 150 to 160 s at 1/100 and 190 s at 1/1000, against L = 59. So X <= 3 at 1/1000 needs a larger L as well.
