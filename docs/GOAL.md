@@ -12,6 +12,23 @@ better thresholds than 1/100 and 1/1000. Seven riffles of 52 cards, the well-kno
 0.334, so 1/3 is about that standard and 1/10 is stricter. The simplification and the presentation of
 the repository are now part of the work (M6).
 
+## What it is for (operator, 2026-12-26)
+
+1. **First: practical advice that is proved.** Players of Commander (99 or 100 cards) and owners of big piles such as Cards Against Humanity (any
+   number of cards) get one fixed routine, the same every time, with no phone or dice, and can say: this is proved, and this is how you
+   should shuffle, because it beats anything you would think of.
+2. **Second: interesting new mathematics**, where it turns up.
+
+M1 to M6 below are the groundwork. What the advice still needs:
+
+| # | Milestone | Done when |
+|---|---|---|
+| M7 | **Commander routine** | one routine that fits on an index card, for players who can riffle or mash the whole deck and for those who can only do half; Lean proves how random it is; other sizes from 51 to 98 follow from a small table |
+| M8 | **Better than the habits** | Lean proves how far from random the usual ways leave the deck (counting into piles, seven riffles, one swap between halves), and that our routine is the shortest of its kind, next to the factor against every legal shuffle |
+| M9 | **Big piles** | one rule for any number of cards, with a promise about **the cards that get drawn** instead of the order of the whole pile; first find out how much shuffling that takes |
+
+Do not say "the best" or "better than anything" before it is proved; until then give the factor.
+
 ## The question
 
 > A person has a deck of **N** cards, a **profile** (how long they take to cut,

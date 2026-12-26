@@ -237,6 +237,9 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 
 | Task | Milestone | Finished when |
 |---|---|---|
+| P1. The whole deck in one hand. At 100 cards, 11 riffles (33 s) get within 1/10, Lean-checked, against 58 riffles and 196 s with a hand of 50. Ten leave 0.112. So the hand size decides more than anything else: ask what players can do, and cover hands between 50 and 100, where the planner has no lower bound yet | M7 | the planner gives plan and minimum for 100 cards at hands of 50 to 100 |
+| P2. The habits. Exact Python, 100 cards: 7 riffles of the whole deck leave 0.747; one fixed swap between two halves leaves at least 0.84 however well the halves are shuffled; counting into piles has no randomness at all | M8 | the three statements in Lean |
+| P3. How much shuffling makes the first k cards drawn from N a fair selection | M9 | a table of bounds for N = 200 to 1000 and k about 100 |
 | A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | M1 | |
 | A2. **Done 2026-12-25**: norms of degree 2 (`PAIR_NORMS`), 83 s and 103 s at N=52 | M1 | |
 | E1. **Done 2026-12-25**, see the log: on decks of 4 to 6 cards the true optimum is 1.7 to 2.5 times L. L is about right on cuts; passes are what is missing | M1 | |
