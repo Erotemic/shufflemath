@@ -1,6 +1,7 @@
 # Ledger: human-time-optimal shuffle planner
 
-> **Project status: NOT COMPLETE.** Goal and milestones: [`docs/GOAL.md`](../GOAL.md), rewritten 2026-12-25.
+> **Project status: M1 to M6 are met as worded (2026-12-26).** Weak spots: the general factors of M2 are large, and so are the plans for clumpy riffles (M4).
+> The tasks still open below improve on that. Goal and milestones: [`docs/GOAL.md`](../GOAL.md), rewritten 2026-12-25.
 > `OPTIMAL` so far: N <= 6 at 1/100 and 1/1000, and N=7 at 1/100. Every row below from N=52 on is `BOUNDED`.
 > Older entries: [`human-time-planner-ledger-history.md`](human-time-planner-ledger-history.md).
 
