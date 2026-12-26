@@ -127,7 +127,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | Milestone | State |
 |---|---|
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open, see the table |
-| M2. General theorem | L done for constant prices (`time_ge_any`). U for one and two hands and any fixed number of hands (`one_hand`, `two_hands_between`, `many_hands_between`), with restrictions on N and eps and a loose factor for many hands |
+| M2. General theorem | L done for constant prices (`time_ge_any`). U for one and two hands and any fixed number of hands (`one_hand`, `two_hands_between`, `many_hands_between`). **An explicit X that does not grow with the number of hands** (`one_hand_factor`, `many_hands_factor`), for large enough decks. Open: all N, and hands that grow with the deck |
 | M3. Planner's plans backed by Lean | open. Lean has its own, slower plans for every headline deck from N=52 on; L in Lean falls short of the planner's at N=99, 100 and in a few other rows |
 | M4. Imperfect riffles | failing riffles: L and U in the planner, Lean for L and for U with one hand. Clumpy riffles: L only |
 | M5. CLI and report | CLI done (`human_shuffle_planner_cli`); check the report against M5 |
@@ -144,7 +144,9 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | E2. A larger L at N=52 to 100. By E1 it must come from **passes**: at N=52 L has 6 and our plan 23, while both have 3 cuts. But passes alone cannot do it: rearrangements between them must be charged (log, 2026-12-25) | M1 | the L column rises |
 | C1. **Done 2026-12-25**: `--riffle-stay`, exact law for one pile of at most 7 cards (`clumpy.py`) | M4 | |
 | F1. First half of the certificate by degree in Lean, without representation theory: a function on decks that does not change under shuffles of the pile depends only on where the b resting cards are | M3 | that lemma, and that such functions are orthogonal to everything of degree above b |
-| D. `many_hands_between` with a better factor than 2 (p^2 + 3), or for all N and eps | M2 | a stronger Lean theorem |
+| D. **Done 2026-12-25**: two routes and a fixed-eps lower bound, [note](proof-strategies/2026-12-25-two-routes-and-shares.md) | M2 | |
+| D2. A useful threshold on N in `many_hands`, or a plan for a number of hands that grows with the deck | M2 | a Lean theorem that covers a deck a person could hold with p >= 3, or p growing with N |
+| D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
 | Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: clumpy U for a full hand. F2: a whole planner plan in Lean | M3, M4 | |
 
@@ -189,15 +191,24 @@ Background on each front:
 4. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
    statements for all prices, and for all N and eps where possible. **L is done**: `Script.Plays.time_ge_any`
    (`AnySize.lean`) is one formula in N, cap, eps and constant prices. U is done for decks that fit in one hand
-   (`one_hand`, `OneHand.lean`): plain riffling is within a factor of about two of any plan as N grows with eps
-   fixed. Two hands likewise (`two_hands_between`, `TwoHands.lean`), a factor of about six in passes, for every N >= 4^(k+3) at eps = 2^-k.
-   Any fixed number p of hands: `many_hands_between` (`ManyHands.lean`), a factor of about 2 (p^2 + 3) in passes, with a fixed number of
-   cuts, but only for astronomically large decks (see the log). Wanted: a useful threshold on N, a factor that does not grow with p,
-   and a number of hands that grows with the deck.
+   (`one_hand`, `OneHand.lean`): plain riffling is within any factor above (3/2) / (1 - 3 eps / 2) of any plan as N grows with eps
+   fixed (before 2026-12-25 this said "about two", which did not follow: the lower bound then lost eps L^2 / 2). Two hands likewise (`two_hands_between`, `TwoHands.lean`), a factor of about six in passes, for every N >= 4^(k+3) at eps = 2^-k.
+   Any fixed number p of hands: `many_hands_between` (`ManyHands.lean`), two routes and 3 p ((3 L + 4) / 2 + k + 4) riffles, and
+   `many_hands_factor` (`Factor.lean`): X at most a little over (9/2) p / ((p - 1)(1 - 3 eps / 2)), but only for astronomically large
+   decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-25, a factor X that does not grow with the number of hands, in Lean** (tasks D and D3). For large enough decks that need p
+  hands, eps = 2^-k and constant prices, a plan is within any X > (9/2) p / ((p - 1)(1 - 3 eps / 2)) of the fastest script, and within any
+  X > (3/2) / (1 - 3 eps / 2) for one hand (`Factor.lean`). Three ideas: a round shrinks statistics of k cards by q^(-ceil(k/2)), so two routes replace
+  p^2 + 2 (`clean_eigen`, `even_fourth`); a pile of n needs (3/2) log2 n riffles, not 2 log2 n, since descents of places that are
+  not neighbours are uncorrelated (`rifflePassTV_le_cube`); and an event of mass eps holds only its share of the surviving pairs, so the lower bound loses
+  (3/2) eps L, not eps L^2 / 2 (`gaps_ge_share`). **Correction**: the old lower bound was void for large N at fixed eps, so the
+  old claims of a factor of about two and six "as N grows with eps fixed" did not follow. Evidence: Lean, full gate.
+  [Note](proof-strategies/2026-12-25-two-routes-and-shares.md). No headline number moves. Next: F1.
 
 - **2026-12-25, tasks A2, E1 and C1.** *A2:* the two irreducibles of degree 2 of a 50-card pile get their own norms, computed by `pair_norms.c` and checked against
   characters on five cards. U at N=52, 1/100 ; 1/1000: 86 -> 83 ; 106 -> 103 (X = 2.8 and 3.4). No other row moves. *C1:* plans for clumpy riffles by the exact law, for one

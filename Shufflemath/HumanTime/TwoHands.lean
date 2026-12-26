@@ -11,41 +11,13 @@ public import Shufflemath.HumanTime.Sizes
 
 A deck of `N` cards in two piles of `⌊N / 2⌋` and `⌈N / 2⌉ ≤ cap`: riffle both piles, exchange `⌊N / 4⌋` cards, and
 repeat.  `two_hands_reaches` prices any number of exchanges.  Since the exchange chain mixes at a rate that improves with
-`N` (`halves_powers`), two exchanges are enough for `ε = 2 ^ -k` once `N ≥ 4 ^ (k + 3)` (`two_hands`): about `12 log₂ N`
+`N` (`halves_powers`), two exchanges are enough for `ε = 2 ^ -k` once `N ≥ 4 ^ (k + 3)` (`two_hands`): about `9 log₂ N`
 riffles of half the deck, five cuts and five stacks, however large the deck.
 -/
 
 namespace Shufflemath.HumanTime
 
 open Finset Function FiniteDeck
-
-/-- `r` riffles leave a pile of `n` cards within `n (n - 1) / 2 ^ (r + 1)` of uniform. -/
-lemma rifflePassTV_le {n : ℕ} (hn : 0 < n) (r : ℕ) : rifflePassTV n r ≤ n * (n - 1) / 2 ^ (r + 1) := by
-  rw [rifflePassTV_eq_tv n hn]
-  set P := powConv (singleRiffleLaw n) r
-  set η : ℝ := n * (n - 1) / 2 ^ (r + 1) with hη
-  have f0 : (0 : ℝ) < n.factorial := by positivity
-  have n1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have η0 : 0 ≤ η := div_nonneg (mul_nonneg (by linarith) (by linarith)) (by positivity)
-  have unif : ∀ q, (Dist.mass (GSR.uniformDist (Equiv.Perm (Fin n))) q : ℝ) = 1 / n.factorial := fun q => by
-    rw [GSR.mass_uniformDist]; simp [Fintype.card_perm]
-  have one : ∑ q, (Dist.mass P q : ℝ) = 1 := by exact_mod_cast P.sum_mass
-  have each : ∀ q, |(Dist.mass P q : ℝ) - Dist.mass (GSR.uniformDist (Equiv.Perm (Fin n))) q| ≤
-      Dist.mass P q - 1 / n.factorial + 2 * η / n.factorial := fun q => by
-    have := mass_passes_ge hn r q
-    rw [← hη, sub_div] at this
-    have p : 0 ≤ η / n.factorial := by positivity
-    rw [unif, abs_le, mul_div_assoc]
-    constructor <;> linarith
-  have total := sum_le_sum fun q (_ : q ∈ univ) => each q
-  rw [sum_add_distrib, sum_sub_distrib, one, sum_const, sum_const, card_univ, Fintype.card_perm,
-    Fintype.card_fin, nsmul_eq_mul, nsmul_eq_mul, mul_one_div_cancel f0.ne', mul_div_cancel₀ _ f0.ne'] at total
-  have : ((Dist.tv P (GSR.uniformDist (Equiv.Perm (Fin n))) : ℚ) : ℝ) ≤ η := by
-    simp only [Dist.tv, vectorTV]
-    push_cast
-    linarith
-  rw [hη] at this
-  exact_mod_cast this
 
 /-! ### The exchange as a round -/
 
@@ -228,9 +200,9 @@ lemma rounds_runs {l q : ℕ} (hq : 0 < q) (hm : q < m) (hl : q < l) (hm' : m �
     rcases hbc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp <;> omega
 
 /-- **Two hands.**  `R + 2` exchanges, with `r` riffles of both piles before, between and after them. -/
-theorem two_hands_reaches (hN : 64 ≤ N) (hcap : N ≤ 2 * cap) {R r : ℕ} {d ε : ℚ} (d0 : 0 ≤ d)
+theorem two_hands_reaches (hN : 64 ≤ N) (hcap : N ≤ 2 * cap) {R r : ℕ} {d e ε : ℚ} (d0 : 0 ≤ d)
     (hd : (256 : ℚ) ^ (R + 1) * (9 * N) ≤ (2 * d) ^ 4 * (N ^ 3) ^ (R + 1))
-    (hε : d + (R + 3) * (N ^ 2 / 2 ^ (r + 2)) ≤ ε) :
+    (near : ∀ n : ℕ, 0 < n → 2 * n ≤ N + 1 → rifflePassTV n r ≤ e / 2) (hε : d + (R + 3) * e ≤ ε) :
     Reaches cap N ε (2 * (R + 3) * r, 2 * R + 5, 2 * R + 5, R + 2 + (R + 2) / 2) := by
   have start : Script.Runs cap Action.tallyOf [.cut 0 2 (N / 2)] (onlySize (0 : Fin 4) N) (two 2 (N / 2) (N - N / 2))
       (0, 1, 0, 0) := by
@@ -245,16 +217,9 @@ theorem two_hands_reaches (hN : 64 ≤ N) (hcap : N ≤ 2 * cap) {R r : ℕ} {d 
     refine (twoPiles_tv_le' (by omega) (by omega) (by omega) (by omega) (halves_mixes hN hs d0 hd) plays).trans
       (Rat.cast_le.mpr (le_trans ?_ hε))
     rw [List.length_replicate, ite_eq_left rfl]
-    have one : phaseTV N (N / 2) (r, r) ≤ N ^ 2 / 2 ^ (r + 2) := by
-      have each : ∀ n : ℕ, 0 < n → 2 * n ≤ N + 1 → rifflePassTV n r ≤ N ^ 2 / 2 ^ (r + 2) / 2 := fun n hn le => by
-        refine (rifflePassTV_le hn r).trans ?_
-        have le : (2 * n : ℚ) ≤ N + 1 := by exact_mod_cast le
-        have hn : (1 : ℚ) ≤ n := by exact_mod_cast hn
-        rw [div_div, show (2 : ℚ) ^ (r + 2) * 2 = 2 ^ (r + 1) * 4 by ring, ← div_div, div_right_comm]
-        gcongr
-        rw [le_div_iff₀ (by norm_num)]; nlinarith
-      have := each (N / 2) (by omega) (by omega)
-      have := each (N - N / 2) (by omega) (by omega)
+    have one : phaseTV N (N / 2) (r, r) ≤ e := by
+      have := near (N / 2) (by omega) (by omega)
+      have := near (N - N / 2) (by omega) (by omega)
       rw [phaseTV]; linarith
     rw [← List.replicate_succ, List.map_replicate, List.sum_replicate, nsmul_eq_mul]
     have := mul_le_mul_of_nonneg_left one (Nat.cast_nonneg (α := ℚ) (R + 2 + 1))
@@ -264,14 +229,14 @@ theorem two_hands_reaches (hN : 64 ≤ N) (hcap : N ≤ 2 * cap) {R r : ℕ} {d 
     refine ⟨by ring, by ring, by ring, by simp⟩
 
 /-- **Two exchanges are enough**, for `ε = 2 ^ -k` and every deck of `N ≥ 4 ^ (k + 3)` cards that fits in two
-hands: with `L = ⌊log₂ (N - 1)⌋`, `6 (2 L + k + 3)` riffles, five cuts, five stacks and three carried packets. -/
+hands: with `L = ⌊log₂ (N - 1)⌋`, `6 ((3 L + 4) / 2 + k + 4)` riffles, five cuts, five stacks and three carried packets. -/
 theorem two_hands {L : ℕ} (hcap : N ≤ 2 * cap) (k : ℕ) (hN : 4 ^ (k + 3) ≤ N) (hL : L = Nat.log 2 (N - 1)) :
-    Reaches cap N (1 / 2 ^ k) (6 * (2 * L + k + 3), 5, 5, 3) := by
+    Reaches cap N (1 / 2 ^ k) (6 * riffles L (k + 4), 5, 5, 3) := by
   have p4 : 0 < 4 ^ k := by positivity
   have h64 : 64 ≤ N := by rw [pow_add] at hN; omega
   have n0 : (0 : ℚ) < N := by exact_mod_cast (by omega : 0 < N)
-  have := two_hands_reaches (cap := cap) (R := 0) (r := 2 * L + k + 3) (d := 1 / 2 ^ (k + 1)) (ε := 1 / 2 ^ k) h64 hcap
-    (by positivity) ?_ ?_
+  have := two_hands_reaches (cap := cap) (R := 0) (r := riffles L (k + 4)) (d := 1 / 2 ^ (k + 1)) (e := 2 / 2 ^ (k + 4)) (ε := 1 / 2 ^ k)
+    h64 hcap (by positivity) ?_ (fun n hn le => ?_) ?_
   · simpa using this
   · have hN : (4 ^ (k + 3) : ℚ) ≤ N := by exact_mod_cast hN
     have e : (2 * (1 / 2 ^ (k + 1)) : ℚ) ^ 4 = 1 / (4 ^ k) ^ 2 := by
@@ -283,35 +248,36 @@ theorem two_hands {L : ℕ} (hcap : N ≤ 2 * cap) (k : ℕ) (hN : 4 ^ (k + 3) �
       _ ≤ N * (4 ^ (k + 3)) ^ 2 := mul_le_mul_of_nonneg_left (by rw [pow_add]; nlinarith) n0.le
       _ ≤ N * N ^ 2 := mul_le_mul_of_nonneg_left this n0.le
       _ = _ := by ring
-  · have up : N ≤ 2 ^ (L + 1) := by
-      have := Nat.lt_pow_succ_log_self (b := 2) (by norm_num) (N - 1)
-      rw [← hL] at this; omega
-    have up : (N : ℚ) ≤ 2 ^ (L + 1) := by exact_mod_cast up
-    have : (N ^ 2 / 2 ^ (2 * L + k + 3 + 2) : ℚ) ≤ 1 / 2 ^ (k + 3) := by
-      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      calc _ ≤ (2 ^ (L + 1)) ^ 2 * 2 ^ (k + 3) := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ n0.le up 2) (by positivity)
-        _ = _ := by ring
-    calc _ ≤ 1 / 2 ^ (k + 1) + (((0 : ℕ) : ℚ) + 3) * (1 / 2 ^ (k + 3)) := by gcongr
-      _ ≤ (1 : ℚ) / 2 ^ k := by
-        rw [pow_succ, pow_add]
-        have : (0 : ℚ) < 1 / 2 ^ k := by positivity
-        field_simp; norm_num
+  · have p1 : (1 : ℚ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
+    refine (rifflePassTV_le_cube hn (t := 1 / 2 ^ (k + 4) / 2) (by positivity) ?_ ?_).trans (le_of_eq (by ring))
+    · rw [pow_add, div_div, div_le_div_iff₀ (by positivity) (by norm_num)]; linarith
+    · have le : (2 * n : ℚ) ≤ N + 1 := by exact_mod_cast le
+      have N64 : (64 : ℚ) ≤ N := by exact_mod_cast h64
+      have a : (4 * n ^ 3 : ℚ) ≤ N ^ 3 := by
+        have b := pow_le_pow_left₀ (by positivity) (le.trans (by linarith : (N + 1 : ℚ) ≤ 5 / 4 * N)) 3
+        have : (0 : ℚ) ≤ N ^ 3 := by positivity
+        rw [mul_pow, mul_pow] at b; norm_num at b; linarith
+      have := cube_le hL (k + 4)
+      rw [div_pow]; linarith
+  · rw [pow_succ, pow_add]
+    have : (0 : ℚ) < 1 / 2 ^ k := by positivity
+    field_simp; norm_num
 
 /-- **Two hands, both directions**, for every deck of `4 ^ (k + 3) ≤ N ≤ 2 cap` cards, `ε = 2 ^ -k` and constant prices at
-which a cut and a stack cost at least `(L + 1) / (cap - 1)` riffles: the plan takes `6 (2 L + k + 3)` riffles, five cuts, five
-stacks and three carries, and nothing takes less time than `(N - 1) / (cap - 1)` times `L - 1/2 - ε (L² + 3 L + 8) / 2`
-riffles.  For piles as large as the hand the riffles of the two are a factor of about six apart as the deck grows. -/
+which a cut and a stack cost at least `L / (cap - 1)` riffles: the plan takes `6 ((3 L + 4) / 2 + k + 4)` riffles, five cuts, five
+stacks and three carries, and nothing takes less time than `(N - 1) / (cap - 1)` times `(1 - 3 ε / 2) L - 2`
+riffles. -/
 theorem two_hands_between {L : ℕ} (hcap : N ≤ 2 * cap) (k : ℕ) (hN : 4 ^ (k + 3) ≤ N)
-    (hL : L = Nat.log 2 (N - 1)) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c) (dear : ρ * (L + 1) ≤ (x + y) * (cap - 1)) :
+    (hL : L = Nat.log 2 (N - 1)) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c) (dear : ρ * L ≤ (x + y) * (cap - 1)) :
     (∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays cap N 0 0 ∧ as.tv N 0 0 ≤ ((1 / 2 ^ k : ℚ) : ℝ) ∧
-      as.time (constant ρ x y c) N 0 = ρ * (6 * (2 * L + k + 3)) + 5 * (x + y) + 3 * c) ∧
+      as.time (constant ρ x y c) N 0 = ρ * (6 * riffles L (k + 4)) + 5 * (x + y) + 3 * c) ∧
     ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (as : Script ι) (r r' : ι), as.Plays cap N r r' →
       as.tv N r r' ≤ 1 / 2 ^ k →
-        (ρ : ℝ) * ((N - 1) * (L - 1 / 2 - 1 / 2 ^ k * (L ^ 2 + 3 * L + 8) / 2)) ≤
+        (ρ : ℝ) * ((N - 1) * (L - 2 - 3 / 2 * (1 / 2 ^ k) * L)) ≤
           (cap - 1) * as.time (constant ρ x y c) N r := by
   have p4 : 0 < 4 ^ k := by positivity
   have h64 : 64 ≤ N := by rw [pow_add] at hN; omega
-  refine ⟨?_, fun ι _ _ as r r' h tv => h.time_ge_passes (by omega) (by omega) (by positivity) tv hρ hc hL dear⟩
+  refine ⟨?_, fun ι _ _ as r r' h tv => h.time_ge_passes (by omega) (by omega) tv hρ hc hL dear⟩
   obtain ⟨p, as, h1, h2, h3⟩ := (two_hands hcap k hN hL).time
   exact ⟨p, as, h1, h2, by rw [h3]; push_cast; ring⟩
 

@@ -5,16 +5,15 @@ public import Shufflemath.HumanTime.Halves
 @[expose] public section
 
 /-!
-# Any fixed number of piles: the chain mixes at a rate that improves with the deck
+# Any fixed number of piles: traces of an even table
 
-`p` piles trade cards by an even table: `q` cards from each pile to each other one, and a few more stay.  Every eigenvalue `a ≠ 0` of a round has
-`a² ≤ C / q`, with `C` a function of `p` alone (`even_eigen`), for three reasons.
+`p` piles trade cards by an even table: `q` cards from each pile to each other one, and a few more stay.
 
-* Few cards: they hardly notice that places are taken, so the pile a card came from says little about the pile it goes to
-  (`few_ratio`).
-* More cards: all squared eigenvalues add up to a power of `q` with a fixed exponent (`total_le`), and each has a higher
-  power of `q` copies.
-* So many cards that fewer are left than a pile holds: there is no such statistic (`many_cards`).
+* Few cards hardly notice that places are taken, so the pile a card came from says little about the pile it goes to
+  (`few_even`).
+* All squared eigenvalues add up to a power of `q` with a fixed exponent (`total_le`), and an eigenvalue of many cards has a
+  higher power of `q` copies, so it is small (`many_even`).
+* On so many cards that fewer are left than a pile holds there is no clean statistic (`many_cards`).
 -/
 
 namespace Shufflemath.HumanTime
@@ -30,62 +29,26 @@ lemma TraceLe.mono {B : Module.End ℝ (Perm (Fin N) → ℝ)} {t : ℝ} (h : Tr
   refine (sum_le_sum fun a _ => mul_le_mul_of_nonneg_left ?_ (sq_nonneg a)).trans (h.all s)
   exact_mod_cast Submodule.finrank_mono inf_le_left
 
-/-- If few cards have a small trace, all cards some trace, and there is nothing on nearly all cards, every eigenvalue is small. -/
-theorem Fair.eigen_le {B : Module.End ℝ (Perm (Fin N) → ℝ)} (h : Fair B) {K q : ℕ} {δ t c : ℝ}
-    (few : ∀ S : Finset (Fin N), #S ≤ K → TraceLe B S δ) (all : TraceLe B univ t) (t0 : 0 ≤ t)
-    (none : ∀ a ≠ 0, ∀ S : Finset (Fin N), N < #S + q ∨ (N - #S) ^ 2 < #S * q →
-      Module.End.eigenspace B a ⊓ cleans S = ⊥)
-    (h1 : δ ≤ c) (h2 : t * (q + 1) ≤ c * (K + q).choose K) {a : ℝ} (a0 : a ≠ 0)
-    (ne : Module.End.eigenspace B a ≠ ⊥) : a ^ 2 ≤ c := by
-  obtain ⟨S, hS⟩ : ∃ S : Finset (Fin N), Module.End.eigenspace B a ⊓ cleans S ≠ ⊥ := by
-    by_contra none
-    push Not at none
-    have d := h.dim_le a
-    rw [sum_eq_zero fun S _ => by rw [none S, finrank_bot]] at d
-    exact ne (Submodule.finrank_eq_zero.mp (Nat.le_zero.mp d))
-  rcases Nat.lt_or_ge K #S with big | small
-  · have big' : ¬(N < #S + q ∨ (N - #S) ^ 2 < #S * q) := fun x => hS (none a a0 S x)
-    push Not at big'
-    obtain ⟨J, -, hJ⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := #S + q) (by simpa using big'.1)
-    have low := h.eigen_low (by omega) (all.mono J) hS
-    have o := overlap_le' (N := N) (J := #J) (k := #S) (by omega) (by omega)
-      (by rw [hJ, Nat.add_sub_cancel_left]; exact big'.2)
-    rw [hJ] at low o
-    have c0 : (0 : ℝ) < (K + q).choose K := by exact_mod_cast Nat.choose_pos (by omega)
-    have grow : ((K + q).choose K : ℝ) ≤ (#S + q).choose #S := by
-      rw [Nat.choose_symm_add, Nat.choose_symm_add]
-      exact_mod_cast Nat.choose_le_choose q (by omega)
-    refine le_of_mul_le_mul_right ?_ c0
-    calc _ ≤ a ^ 2 * (#S + q).choose #S := mul_le_mul_of_nonneg_left grow (sq_nonneg a)
-      _ ≤ _ := low
-      _ ≤ t * (q + 1) := mul_le_mul_of_nonneg_left (o.trans (by push_cast; linarith)) t0
-      _ ≤ _ := h2
-  · have low := h.eigen_low le_rfl (few S small) hS
-    have o : overlap N #S #S = 1 := by simp [overlap]
-    rw [o, Nat.choose_self, Nat.cast_one, mul_one, mul_one] at low
-    exact low.trans h1
-
-/-- Then so are the powers. -/
-theorem Fair.powers_le {B : Module.End ℝ (Perm (Fin N) → ℝ)} (h : Fair B) {c t : ℝ} (all : TraceLe B univ t)
-    (small : ∀ a ≠ 0, Module.End.eigenspace B a ≠ ⊥ → a ^ 2 ≤ c) (c0 : 0 ≤ c) (R : ℕ) :
-    powers h.symmetric (2 * (R + 1)) ≤ c ^ R * t := by
-  rw [powers_eq]
-  refine le_trans (sum_le_sum fun a _ => ?_) ((mul_sum _ _ _).symm.trans_le
-    (mul_le_mul_of_nonneg_left (all.all (univ.image (h.symmetric.eigenvalues rfl))) (pow_nonneg c0 R)))
-  have e : Module.finrank ℝ (Module.End.eigenspace (onVec B) a) = Module.finrank ℝ (Module.End.eigenspace B a) := by
-    rw [eigen_map]; exact (vec.submoduleMap _).finrank_eq.symm
-  rw [e, ← mul_assoc]
-  by_cases z : Module.End.eigenspace B a = ⊥
-  · rw [z, finrank_bot]; simp
-  refine mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _)
-  rw [pow_mul, pow_succ]
-  refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg a)
+/-- If all cards have some trace, and there is nothing on nearly all cards, an eigenvalue of many cards is small. -/
+theorem Fair.eigen_high {B : Module.End ℝ (Perm (Fin N) → ℝ)} (h : Fair B) {K q : ℕ} {t : ℝ} (all : TraceLe B univ t) (t0 : 0 ≤ t)
+    (none : ∀ a ≠ 0, ∀ S : Finset (Fin N), N < #S + q ∨ (N - #S) ^ 2 < #S * q → Module.End.eigenspace B a ⊓ cleans S = ⊥)
+    {a : ℝ} {S : Finset (Fin N)} (big : K ≤ #S) (hS : Module.End.eigenspace B a ⊓ cleans S ≠ ⊥) :
+    a ^ 2 * (K + q).choose K ≤ t * (q + 1) := by
   by_cases a0 : a = 0
-  · subst a0
-    rcases R with _ | R
-    · simp
-    · simpa using pow_nonneg c0 (R + 1)
-  · exact pow_le_pow_left₀ (sq_nonneg a) (small a a0 z) R
+  · rw [a0]; simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul]; positivity
+  have big' : ¬(N < #S + q ∨ (N - #S) ^ 2 < #S * q) := fun x => hS (none a a0 S x)
+  push Not at big'
+  obtain ⟨J, -, hJ⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := #S + q) (by simpa using big'.1)
+  have low := h.eigen_low (by omega) (all.mono J) hS
+  have o := overlap_le' (N := N) (J := #J) (k := #S) (by omega) (by omega)
+    (by rw [hJ, Nat.add_sub_cancel_left]; exact big'.2)
+  rw [hJ] at low o
+  have grow : ((K + q).choose K : ℝ) ≤ (#S + q).choose #S := by
+    rw [Nat.choose_symm_add, Nat.choose_symm_add]
+    exact_mod_cast Nat.choose_le_choose q (by omega)
+  calc _ ≤ a ^ 2 * (#S + q).choose #S := mul_le_mul_of_nonneg_left grow (sq_nonneg a)
+    _ ≤ _ := low
+    _ ≤ _ := mul_le_mul_of_nonneg_left (o.trans (by push_cast; linarith)) t0
 
 /-! ### Traces of an even table -/
 
@@ -245,35 +208,48 @@ theorem total_le {r : Fin p → ℕ} (hq : 2 * p ≤ q) (hr : ∀ i, r i ≤ 2 *
     rw [mul_div_assoc', div_le_iff₀ (by positivity), sq]; exact main
   linarith
 
-/-- What bounds the eigenvalues, up to the factor `1 / q`. -/
-def spread (p : ℕ) : ℕ := (4 * p) ^ (p * p) * (p * p + 2).factorial
+section Even
 
-/-- **Every eigenvalue is small**: `a² ≤ spread p / q`. -/
-theorem even_eigen {r : Fin p → ℕ} (p2 : 2 ≤ p) (hq : 8 * (p * p + 2) ^ 2 ≤ q) (hr : ∀ i, r i ≤ 2 * p) (hκ : κ * κ = 1)
-    (hroom : ∀ i, room u i = p * q + r i)
-    (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j) {a : ℝ} (a0 : a ≠ 0)
-    (ne : Module.End.eigenspace (round u κ) a ≠ ⊥) : a ^ 2 ≤ spread p / q := by
-  set K := p * p + 2 with hK
-  have K6 : 6 ≤ K := by nlinarith
-  have pK : 2 * p ≤ K := by nlinarith
+variable {r : Fin p → ℕ} {K : ℕ} (hr : ∀ i, r i ≤ 2 * p) (hκ : κ * κ = 1) (hroom : ∀ i, room u i = p * q + r i)
+  (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j)
+
+include hroom in
+lemma even_size : N = p * (p * q) + ∑ i, r i := by
+  have := card_eq_sum_card_fiberwise (s := (univ : Finset (Fin N))) (t := univ) (f := u) fun _ _ => mem_univ _
+  rw [card_univ, Fintype.card_fin] at this
+  rw [this]
+  refine (sum_congr rfl fun i _ => hroom i).trans ?_
+  simp [sum_add_distrib]
+
+include hr in
+lemma even_rest : ∑ i, r i ≤ 2 * (p * p) :=
+  (sum_le_card_nsmul _ _ (2 * p) fun i _ => hr i).trans (le_of_eq (by simp; ring))
+
+include hr hκ hroom hT in
+/-- Few cards have a small trace. -/
+theorem few_even (p2 : 2 ≤ p) (K6 : 6 ≤ K) (pK : 2 * p ≤ K) (hq : 8 * K ^ 2 ≤ q) {S : Finset (Fin N)} (hS : #S ≤ K) :
+    TraceLe (round u κ) S (16 * K ^ 2 / q) := by
   have Kq : K ≤ q := by nlinarith
   have q0 : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
-  have total : N = p * (p * q) + ∑ i, r i := by
-    have := card_eq_sum_card_fiberwise (s := (univ : Finset (Fin N))) (t := univ) (f := u) fun _ _ => mem_univ _
-    rw [card_univ, Fintype.card_fin] at this
-    rw [this]
-    refine (sum_congr rfl fun i _ => hroom i).trans ?_
-    simp [sum_add_distrib]
-  have rp : ∑ i, r i ≤ 2 * (p * p) := (sum_le_card_nsmul _ _ (2 * p) fun i _ => hr i).trans (le_of_eq (by simp; ring))
+  have total := even_size hroom
+  have rp := even_rest hr
   have qpq : q ≤ p * q := Nat.le_mul_of_pos_left _ (by omega)
   have pN : p * q ≤ N := by have := Nat.le_mul_of_pos_left (p * q) (by omega : 0 < p); omega
   have KN : K ≤ N := by omega
-  have fact : (720 : ℝ) ≤ K.factorial := by exact_mod_cast (Nat.factorial_le K6 : Nat.factorial 6 ≤ _)
-  refine (round_fair hκ).eigen_le (K := K) (q := q) (δ := (1 + 8 * K / q) ^ K - 1) (t := (4 * (p * q)) ^ (p * p))
-    (fun S hS => few_trace (by have : (0 : ℝ) ≤ 8 * K / q := by positivity
-                               linarith) hκ ⟨0, by omega⟩ hroom hT (fun i => by omega) KN (fun i j => ?_) S hS)
-    (total_le (by omega) hr hκ (by omega) hroom hT) (by positivity) ?_ ?_ ?_ a0 ne
-  · -- few cards
+  have small := few_trace (E := 1 + 8 * K / q) (by have : (0 : ℝ) ≤ 8 * K / q := by positivity
+                                                   linarith) hκ ⟨0, by omega⟩ hroom hT (fun i => by omega) KN (fun i j => ?_) S hS
+  · refine fun s => (small s).trans ?_
+    have K0 : (0 : ℝ) < K := by exact_mod_cast (by omega : 0 < K)
+    have x1 : (8 * K * K / q : ℝ) ≤ 1 := by rw [div_le_one q0]; exact_mod_cast (by nlinarith : 8 * K * K ≤ q)
+    have x0 : (0 : ℝ) ≤ 8 * K * K / q := by positivity
+    have e : (1 + 8 * K / q : ℝ) ^ K ≤ Real.exp (8 * K * K / q) := by
+      refine (pow_le_pow_left₀ (b := Real.exp (8 * K / q)) (by positivity)
+        (by linarith [Real.add_one_le_exp (8 * K / q : ℝ)]) K).trans (le_of_eq ?_)
+      rw [← Real.exp_natCast_mul]; ring_nf
+    have f := (abs_le.mp (Real.abs_exp_sub_one_le (by rwa [abs_of_nonneg x0]))).2
+    rw [abs_of_nonneg x0] at f
+    refine (show _ ≤ 2 * (8 * K * K / q : ℝ) by linarith).trans (le_of_eq (by ring))
+  · -- the table
     have Kq : (8 * K ^ 2 : ℝ) ≤ q := by exact_mod_cast hq
     have K6 : (6 : ℝ) ≤ K := by exact_mod_cast K6
     have pK : (2 * p : ℝ) ≤ K := by exact_mod_cast pK
@@ -299,7 +275,27 @@ theorem even_eigen {r : Fin p → ℕ} (p2 : 2 ≤ p) (hq : 8 * (p * p + 2) ^ 2 
       _ ≤ _ := by
         refine mul_le_mul_of_nonneg_left (mul_le_mul (big i) (big j) (by positivity) ?_) (by positivity)
         exact (by positivity : (0 : ℝ) ≤ p * (q - K)).trans (big i)
+
+include hr hκ hroom hT in
+/-- Many cards have a small eigenvalue. -/
+theorem many_even (p2 : 2 ≤ p) (hq : 2 * p ≤ q) {a : ℝ} {S : Finset (Fin N)} (hS : K ≤ #S)
+    (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) :
+    a ^ 2 ≤ (4 * (p * q)) ^ (p * p) * (q + 1) * K.factorial / (q + 1) ^ K := by
+  have total := even_size hroom
+  have rp := even_rest hr
+  have high := (round_fair hκ).eigen_high (K := K) (q := q) (total_le hq hr hκ (by omega) hroom hT) (by positivity) ?_ hS ne
+  · have copies : ((q + 1) ^ K : ℝ) ≤ K.factorial * (K + q).choose K := by
+      have := Nat.pow_succ_le_ascFactorial (q + 1) K
+      rw [Nat.ascFactorial_eq_factorial_mul_choose, add_comm q K] at this
+      exact_mod_cast this
+    rw [le_div_iff₀ (by positivity)]
+    calc _ ≤ a ^ 2 * (K.factorial * (K + q).choose K) := mul_le_mul_of_nonneg_left copies (sq_nonneg a)
+      _ = K.factorial * (a ^ 2 * (K + q).choose K) := by ring
+      _ ≤ K.factorial * _ := mul_le_mul_of_nonneg_left high (by positivity)
+      _ = _ := by ring
   · -- nearly all cards
+    have qpq : q ≤ p * q := Nat.le_mul_of_pos_left _ (by omega)
+    have pN : p * q ≤ N := by have := Nat.le_mul_of_pos_left (p * q) (by omega : 0 < p); omega
     intro b b0 S hS
     have few : N - (p * q + r ⟨0, by omega⟩) < #S := by
       rcases hS with h | h
@@ -321,54 +317,7 @@ theorem even_eigen {r : Fin p → ℕ} (p2 : 2 ≤ p) (hq : 8 * (p * p + 2) ^ 2 
     have ev := Module.End.mem_eigenspace_iff.mp hg
     have : g = b⁻¹ • round u κ g := by rw [ev, smul_smul, inv_mul_cancel₀ b0, one_smul]
     rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured κ g π hπ]
-  · -- `(1 + x / K) ^ K ≤ 1 + 2 x` for `x ≤ 1`
-    have K0 : (0 : ℝ) < K := by exact_mod_cast (by omega : 0 < K)
-    have x1 : (8 * K * K / q : ℝ) ≤ 1 := by rw [div_le_one q0]; exact_mod_cast (by nlinarith : 8 * K * K ≤ q)
-    have x0 : (0 : ℝ) ≤ 8 * K * K / q := by positivity
-    have e : (1 + 8 * K / q : ℝ) ^ K ≤ Real.exp (8 * K * K / q) := by
-      refine (pow_le_pow_left₀ (b := Real.exp (8 * K / q)) (by positivity)
-        (by linarith [Real.add_one_le_exp (8 * K / q : ℝ)]) K).trans (le_of_eq ?_)
-      rw [← Real.exp_nat_mul]; ring_nf
-    have f := (abs_le.mp (Real.abs_exp_sub_one_le (by rwa [abs_of_nonneg x0]))).2
-    rw [abs_of_nonneg x0] at f
-    refine (show _ ≤ 2 * (8 * K * K / q : ℝ) by linarith).trans ?_
-    rw [mul_div_assoc', div_le_div_iff_of_pos_right q0]
-    have : 2 * (8 * K * K) ≤ spread p := by
-      have a : 256 ≤ (4 * p) ^ (p * p) :=
-        calc 256 = 4 ^ 4 := by norm_num
-          _ ≤ (4 * p) ^ 4 := Nat.pow_le_pow_left (by omega) _
-          _ ≤ _ := Nat.pow_le_pow_right (by omega) (by nlinarith)
-      have b : K * (K - 1) ≤ K.factorial := by
-        obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (by omega : 2 ≤ K)
-        rw [hk, show 2 + k = k + 1 + 1 by omega, Nat.factorial_succ, Nat.factorial_succ, Nat.add_sub_cancel]
-        exact Nat.mul_le_mul_left _ (Nat.le_mul_of_pos_right _ k.factorial_pos)
-      have c : K * K ≤ 2 * (K * (K - 1)) := by
-        obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (by omega : 2 ≤ K)
-        rw [hk, show 2 + k - 1 = k + 1 by omega]; nlinarith
-      calc _ = 16 * (K * K) := by ring
-        _ ≤ 256 * K.factorial := by omega
-        _ ≤ _ := Nat.mul_le_mul_right _ a
-    exact_mod_cast this
-  · -- more cards
-    have copies : ((q + 1) ^ K : ℝ) ≤ K.factorial * (K + q).choose K := by
-      have := Nat.pow_succ_le_ascFactorial (q + 1) K
-      rw [Nat.ascFactorial_eq_factorial_mul_choose, add_comm q K] at this
-      exact_mod_cast this
-    rw [div_mul_eq_mul_div, le_div_iff₀ q0]
-    have sp : (spread p : ℝ) = (4 * p) ^ (p * p) * K.factorial := by simp [spread, hK]
-    rw [sp]
-    calc _ = (4 * p : ℝ) ^ (p * p) * (q ^ (p * p) * (q + 1) * q) := by rw [← mul_assoc, mul_pow]; ring
-      _ ≤ (4 * p : ℝ) ^ (p * p) * ((q + 1) ^ (p * p) * (q + 1) * (q + 1)) := by gcongr <;> linarith
-      _ = (4 * p : ℝ) ^ (p * p) * (q + 1) ^ K := by rw [hK]; ring
-      _ ≤ (4 * p : ℝ) ^ (p * p) * (K.factorial * (K + q).choose K) := by gcongr
-      _ = _ := by ring
 
-/-- **The powers of a round of an even table** gain a factor `q / spread p` with every round. -/
-theorem even_powers {r : Fin p → ℕ} (p2 : 2 ≤ p) (hq : 8 * (p * p + 2) ^ 2 ≤ q) (hr : ∀ i, r i ≤ 2 * p) (hκ : κ * κ = 1)
-    (hroom : ∀ i, room u i = p * q + r i)
-    (hT : ∀ i j, room (fun x => (u (κ x), u x)) (i, j) = evenTable q r i j) (R : ℕ) :
-    powers (round_fair (u := u) hκ).symmetric (2 * (R + 1)) ≤ (spread p / q) ^ R * (4 * (p * q)) ^ (p * p) :=
-  (round_fair hκ).powers_le (total_le (by nlinarith) hr hκ (by omega) hroom hT)
-    (fun _ a0 ne => even_eigen p2 hq hr hκ hroom hT a0 ne) (by positivity) R
+end Even
 
 end Shufflemath.HumanTime

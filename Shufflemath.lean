@@ -194,6 +194,10 @@ public import Shufflemath.HumanTimeDyadic
 public import Shufflemath.HumanTimeForcing
 public import Shufflemath.HumanTimeCutTree
 public import Shufflemath.HumanTime.AnySize
+public import Shufflemath.HumanTime.Descents
+public import Shufflemath.HumanTime.ShareBound
+public import Shufflemath.HumanTime.FewCards
+public import Shufflemath.HumanTime.Factor
 public import Shufflemath.HumanTime.Blocks
 public import Shufflemath.HumanTime.Clean
 public import Shufflemath.HumanTime.Colours

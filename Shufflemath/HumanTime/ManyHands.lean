@@ -1,5 +1,6 @@
 module
 
+public import Shufflemath.HumanTime.FewCards
 public import Shufflemath.HumanTime.Transpose
 public import Shufflemath.HumanTime.TwoHands
 
@@ -9,8 +10,8 @@ public import Shufflemath.HumanTime.TwoHands
 # Any fixed number of hands, both directions
 
 A deck of `N` cards in `p` piles of `⌊N / p⌋` or `⌈N / p⌉ ≤ cap` cards: riffle all piles, transpose the blocks
-(`transpose_moves`), and repeat.  The chain mixes at a rate that improves with the deck (`even_powers`), so for every `p` and `ε` a
-fixed number of routes, `p² + 2`, is enough for all large decks (`many_hands`).
+(`transpose_moves`), and repeat.  What two routes leave shrinks as the deck grows (`even_fourth`), so for every `p` and `ε`
+two routes, with riffles before, between and after them, are enough for all large decks (`many_hands`).
 -/
 
 namespace Shufflemath.HumanTime
@@ -262,21 +263,20 @@ lemma allPairs_length (p : ℕ) : 2 * (allPairs p).length = p * (p - 1) := by
   rw [offDiag_card, card_univ, Fintype.card_fin, e] at all
   rw [allPairs, length_toList, Nat.mul_sub, mul_one]; omega
 
-/-- Cuts of a plan with `R` routes, and stacks. -/
-def handCuts (p R : ℕ) : ℕ := (p - 1) * (1 + 2 * p * R)
+/-- Cuts of a plan with two routes, and stacks. -/
+def handCuts (p : ℕ) : ℕ := (p - 1) * (1 + 4 * p)
 
-/-- **The plan**: `p` piles of `m u = p q + r u` cards, `R` routes, `b` riffles of each pile before, between and after them. -/
+/-- **The plan**: `p` piles of `m u = p q + r u` cards, two routes, `b` riffles of each pile before, between and after them. -/
 theorem transpose_reaches {m : ℕ → ℕ} {r : Fin p → ℕ} {cap : ℕ} (p2 : 2 ≤ p) (hs : before m p = N)
     (hm : ∀ u : Fin p, m u = p * q + r u) (r2 : ∀ u, 2 ≤ r u) (hr : ∀ u, r u ≤ 2 * p) (m0 : ∀ v, 0 < m v)
-    (hcap : ∀ u : Fin p, m u ≤ cap) (hq : 8 * (p * p + 2) ^ 2 ≤ q) (R b : ℕ) {d : ℚ} (d0 : 0 ≤ d)
-    (hd : ((spread p / q) ^ R * (4 * (p * q)) ^ (p * p) : ℚ) ≤ (2 * d) ^ 2) :
-    ∃ M ≤ 2 * handCuts p (R + 1), Reaches cap N (d + (R + 2) * ∑ u : Fin p, rifflePassTV (m u) b)
-      (p * (R + 2) * b, handCuts p (R + 1), handCuts p (R + 1), M) := by
+    (hcap : ∀ u : Fin p, m u ≤ cap) (hq : 8 * manyCards p ^ 2 ≤ q) (b : ℕ) {d : ℚ} (d0 : 0 ≤ d)
+    (hd : (spread p / q : ℚ) ≤ (2 * d) ^ 2) :
+    ∃ M ≤ 2 * handCuts p, Reaches cap N (d + 3 * ∑ u : Fin p, rifflePassTV (m u) b) (3 * p * b, handCuts p, handCuts p, M) := by
   classical
   let n : Fin p → ℕ := fun u => m u
   have hs' : ∑ u, n u = N := by rw [← hs, before, ← Fin.sum_univ_eq_sum_range]
   have hn : ∀ u, 1 + p * q ≤ n u := fun u => by have := hm u; have := r2 u; simp only [n]; omega
-  have q0 : 0 < q := by nlinarith
+  have q0 : 0 < q := by unfold manyCards at hq; nlinarith
   let K := transpose hs' hn
   let who := firstSlots p
   let s : ℕ → Fin (p + 3 + 1) := Fin.ofNat (p + 3 + 1)
@@ -327,41 +327,40 @@ theorem transpose_reaches {m : ℕ → ℕ} {r : Fin p → ℕ} {cap : ℕ} (p2 
   obtain ⟨m3, h3, run3⟩ := hgather.run
   rw [same] at run2
   have run := run1.append (deals_run (fun u => by rw [full]; exact ⟨by have := hm u; have := r2 u; simp only [n]; omega, hcap u⟩)
-    run2 run3 (fun _ => b) (List.replicate (R + 1) fun _ => b))
+    run2 run3 (fun _ => b) (List.replicate 2 fun _ => b))
   have lone : len (newDeck N (s 0)) = onlySize (s 0) N := by
     funext x; simp only [len, onePile, onlySize, update_apply]; split_ifs <;> simp
   rw [lone] at run
   obtain ⟨plays, sum⟩ := run.plays Script.tally_lens (b := s 0) fun i hi => by simp [onlySize, hi]
   have s0 : s 0 = 0 := rfl
-  have mixes : Mixes hs' K fun k => if k = R + 1 then d else 1 := by
+  have mixes : Mixes hs' K fun k => if k = 2 then d else 1 := by
     refine mixes_of_round (u := pileOf hs') hs' (pileOf_posn hs') (transpose_mul_self hs' hn) fun k => ?_
-    by_cases hk : k = R + 1
+    by_cases hk : k = 2
     swap
     · left; simp [hk]
     right
     subst hk
     refine ⟨by omega, ?_⟩
     rw [ite_eq_left rfl]
-    have pw := even_powers p2 hq hr (transpose_mul_self hs' hn) (fun u => (room_pileOf hs' u).trans (hm u))
-      (room_transpose hs' hn hm) R
+    have pw := even_fourth p2 hq hr (transpose_mul_self hs' hn) (fun u => (room_pileOf hs' u).trans (hm u))
+      (room_transpose hs' hn hm)
     have hd := (Rat.cast_le (K := ℝ)).mpr hd
     push_cast at hd
     have d0 : (0 : ℝ) ≤ d := by exact_mod_cast d0
     have := Real.sqrt_le_iff.mpr ⟨by linarith, pw.trans hd⟩
     linarith
   have pairs := allPairs_length p
-  refine ⟨m1 + ((R + 1) * m2 + m3), ?_, p + 3, _, plays, ?_, sum.trans ?_⟩
-  · have e : handCuts p (R + 1) = (p - 1) + (R + 1) * (4 * L.length) := by
+  refine ⟨m1 + (2 * m2 + m3), ?_, p + 3, _, plays, ?_, sum.trans ?_⟩
+  · have e : handCuts p = (p - 1) + 2 * (4 * L.length) := by
       rw [show 4 * L.length = 2 * (2 * L.length) by ring, pairs, handCuts]; ring
-    have := Nat.mul_le_mul_left (R + 1) h2
-    rw [e]; nlinarith
+    rw [e]; omega
   · refine (D.tv_le_sum hs' (fun u => m0 u) mixes plays).trans (le_of_eq ?_)
     rw [List.length_replicate, ite_eq_left rfl, ← List.replicate_succ, List.map_replicate, List.sum_replicate, nsmul_eq_mul]
     have : sweepTV n (fun _ => b) = ∑ u : Fin p, rifflePassTV (m u) b := (Fin.sum_univ_def _).symm
     rw [this]; push_cast; ring
   · have phase : ∀ S, phaseSum Action.tallyOf slot S (fun _ => b) = (p * b, 0, 0, 0) := fun S => by
       simp [phaseSum, Action.weigh]
-    have e : handCuts p (R + 1) = (p - 1) + (R + 1) * (4 * L.length) := by
+    have e : handCuts p = (p - 1) + 2 * (4 * L.length) := by
       rw [show 4 * L.length = 2 * (2 * L.length) by ring, pairs, handCuts]; ring
     rw [← List.replicate_succ, List.map_replicate, List.sum_replicate, phase, List.length_replicate, e]
     simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, Prod.mk.injEq]
@@ -386,13 +385,13 @@ lemma before_even (hp : 0 < p) (N : ℕ) : before (fun v => (N + v) / p) p = N :
     omega
 
 /-- Blocks of this many cards are enough for `ε = 2 ^ -k`. -/
-def enough (p k : ℕ) : ℕ := 8 * (p * p + 2) ^ 2 + 4 ^ k * (spread p ^ (p * p + 1) * (4 * p) ^ (p * p))
+def enough (p k : ℕ) : ℕ := 8 * manyCards p ^ 2 + 4 ^ k * spread p
 
-/-- **Any number `p` of hands.**  For `ε = 2 ^ -k` and every large enough deck of at most `p cap` cards, `p² + 2` routes are enough:
-with `L = ⌊log₂ (N - 1)⌋`, `p (p² + 3) (2 L + k + p + 4)` riffles, and a number of cuts and stacks that depends on `p` alone. -/
+/-- **Any number `p` of hands.**  For `ε = 2 ^ -k` and every large enough deck of at most `p cap` cards, two routes are enough:
+with `L = ⌊log₂ (N - 1)⌋`, `3 p ((3 L + 4) / 2 + k + 4)` riffles, and a number of cuts and stacks that depends on `p` alone. -/
 theorem many_hands {cap L : ℕ} (p2 : 2 ≤ p) (hcap : N ≤ p * cap) (k : ℕ) (hN : enough p k * (p * p) + 2 * p ≤ N)
-    (hL : L = Nat.log 2 (N - 1)) : ∃ M ≤ 2 * handCuts p (p * p + 2), Reaches cap N (1 / 2 ^ k)
-      (p * (p * p + 3) * (2 * L + k + p + 4), handCuts p (p * p + 2), handCuts p (p * p + 2), M) := by
+    (hL : L = Nat.log 2 (N - 1)) : ∃ M ≤ 2 * handCuts p, Reaches cap N (1 / 2 ^ k)
+      (3 * p * riffles L (k + 4), handCuts p, handCuts p, M) := by
   have p0 : 0 < p := by omega
   have pp : 0 < p * p := Nat.mul_pos p0 p0
   -- sizes
@@ -412,80 +411,73 @@ theorem many_hands {cap L : ℕ} (p2 : 2 ≤ p) (hcap : N ≤ p * cap) (k : ℕ)
     refine Nat.le_of_lt_succ (Nat.div_lt_of_lt_mul ?_)
     have := u.isLt
     rw [Nat.mul_succ]; omega
-  have q1 : 8 * (p * p + 2) ^ 2 ≤ q := (Nat.le_add_right _ _).trans large
-  have q2 : 4 ^ k * (spread p ^ (p * p + 1) * (4 * p) ^ (p * p)) ≤ q := (Nat.le_add_left _ _).trans large
-  have q0 : 0 < q := by nlinarith
+  have q1 : 8 * manyCards p ^ 2 ≤ q := (Nat.le_add_right _ _).trans large
+  have q2 : 4 ^ k * spread p ≤ q := (Nat.le_add_left _ _).trans large
+  have q0 : 0 < q := by unfold manyCards at q1; nlinarith
   have qQ : (0 : ℚ) < q := by exact_mod_cast q0
   have two : (0 : ℚ) < 2 ^ k := by positivity
   obtain ⟨M, hM, h⟩ := transpose_reaches (N := N) (q := q) (m := fun v => (N + v) / p) (r := fun u => 2 + (s + u) / p) (cap := cap) p2
     (before_even p0 N) (fun u => by rw [size, add_assoc]) (fun u => Nat.le_add_right _ _) (fun u => by have := rest u; omega)
     some
     (fun u => Nat.le_of_lt_succ (Nat.div_lt_of_lt_mul (by have := u.isLt; rw [Nat.mul_succ]; omega)))
-    q1 (p * p + 1) (2 * L + k + p + 4) (d := 1 / 2 ^ (k + 1)) (by positivity) (by
-      have q2 : (4 ^ k * (spread p ^ (p * p + 1) * (4 * p) ^ (p * p)) : ℚ) ≤ q := by exact_mod_cast q2
+    q1 (riffles L (k + 4)) (d := 1 / 2 ^ (k + 1)) (by positivity) (by
+      have q2 : (4 ^ k * spread p : ℚ) ≤ q := by exact_mod_cast q2
       have e : (2 * (1 / 2 ^ (k + 1)) : ℚ) ^ 2 = 1 / 4 ^ k := by
         rw [show (4 : ℚ) = 2 ^ 2 by norm_num, ← pow_mul, mul_comm 2 k, pow_mul, pow_succ]; field_simp; ring
-      have e' : ((spread p / q) ^ (p * p + 1) * (4 * (p * q)) ^ (p * p) : ℚ) =
-          spread p ^ (p * p + 1) * (4 * p) ^ (p * p) / q := by
-        rw [div_pow, ← mul_assoc 4, mul_pow _ (q : ℚ), pow_succ (q : ℚ)]; field_simp
-      rw [e, e', div_le_div_iff₀ qQ (by positivity)]
+      rw [e, div_le_div_iff₀ qQ (by positivity)]
       linarith)
   refine ⟨M, hM, ?_⟩
   obtain ⟨t, as, h1, h2, h3⟩ := h
-  refine ⟨t, as, h1, h2.trans (Rat.cast_le.mpr ?_), h3.trans (by rw [show p * (p * p + 1 + 2) = p * (p * p + 3) by ring])⟩
+  refine ⟨t, as, h1, h2.trans (Rat.cast_le.mpr ?_), h3⟩
   -- phase errors
-  have up : N ≤ 2 ^ (L + 1) := by
-    have := Nat.lt_pow_succ_log_self (b := 2) (by norm_num) (N - 1)
-    rw [← hL] at this; omega
-  have up : (N : ℚ) ≤ 2 ^ (L + 1) := by exact_mod_cast up
-  have sum : (∑ u : Fin p, (((N + u) / p : ℕ) : ℚ)) = N := by
-    have := before_even p0 N
-    rw [before, ← Fin.sum_univ_eq_sum_range] at this
-    exact_mod_cast this
-  have phases : ∑ u : Fin p, rifflePassTV ((N + u) / p) (2 * L + k + p + 4) ≤ (N * N / 2 ^ (2 * L + k + p + 4 + 1) : ℚ) := by
-    calc _ ≤ ∑ u : Fin p, (((N + u) / p : ℕ) : ℚ) * N / 2 ^ (2 * L + k + p + 4 + 1) := by
-          refine sum_le_sum fun u _ => (rifflePassTV_le (some u) _).trans ?_
-          have : (((N + u) / p : ℕ) : ℚ) ≤ N := by
-            rw [← sum]
-            exact single_le_sum (f := fun u : Fin p => (((N + u) / p : ℕ) : ℚ)) (fun _ _ => Nat.cast_nonneg _) (mem_univ u)
-          gcongr
-          linarith
-      _ = _ := by rw [← sum_div, ← sum_mul, sum]
-  have few : ((p * p + 3 : ℕ) : ℚ) ≤ 2 ^ (p + 2) := by
-    have : ∀ p, 2 ≤ p → p * p + 3 ≤ 2 ^ (p + 2) := fun p h => by
-      induction p, h using Nat.le_induction with
-      | base => norm_num
-      | succ p h ih => rw [show p + 1 + 2 = p + 2 + 1 by ring, pow_succ]; nlinarith
-    exact_mod_cast this p p2
-  have N0 : (0 : ℚ) ≤ N := Nat.cast_nonneg N
-  calc _ ≤ 1 / 2 ^ (k + 1) + (2 ^ (p + 2) * (2 ^ (L + 1) * 2 ^ (L + 1) / 2 ^ (2 * L + k + p + 4 + 1)) : ℚ) := by
-        push_cast at few phases ⊢
-        have : (p * p + 1 + 2 : ℚ) ≤ 2 ^ (p + 2) := by linarith
-        refine add_le_add_right (mul_le_mul this (phases.trans ?_) ?_ (by positivity)) _
-        · gcongr
-        · exact sum_nonneg fun u _ => pass_nonneg (some u) _
-    _ = 1 / 2 ^ k := by
-        rw [show 2 * L + k + p + 4 + 1 = (p + 2) + (L + 1) + (L + 1) + (k + 1) by ring]
-        simp only [pow_add]; field_simp; norm_num
+  have pQ : (2 : ℚ) ≤ p := by exact_mod_cast p2
+  have N4 : (4 * p : ℚ) ≤ N := by
+    have q8 : 8 ≤ q := le_trans (by unfold manyCards; nlinarith) q1
+    have : 4 * p ≤ p * (p * q) := by rw [mul_comm 4]; exact Nat.mul_le_mul_left p (by nlinarith)
+    exact_mod_cast (by rw [split, mul_add]; omega : 4 * p ≤ N)
+  have each : ∀ u : Fin p, rifflePassTV ((N + u) / p) (riffles L (k + 4)) ≤ 2 * (1 / 2 ^ (k + 4) / p) := fun u => by
+    have p1 : (1 : ℚ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
+    refine rifflePassTV_le_cube (some u) (by positivity) ?_ ?_
+    · rw [pow_add, div_div, div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith
+    · have le : (p * ((N + u) / p : ℕ) : ℚ) ≤ N + p := by
+        have := Nat.mul_div_le (N + u) p
+        have := u.isLt
+        exact_mod_cast (by omega : p * ((N + u) / p) ≤ N + p)
+      set m : ℚ := (((N + u) / p : ℕ) : ℚ)
+      have m0 : 0 ≤ m := Nat.cast_nonneg _
+      have a : p ^ 2 * m ^ 3 ≤ (N ^ 3 : ℚ) := by
+        have b := pow_le_pow_left₀ (by positivity) (le.trans (by linarith : (N + p : ℚ) ≤ 5 / 4 * N)) 3
+        have c : 2 * (p ^ 2 * m ^ 3) ≤ (p * m) ^ 3 := by
+          rw [show (p * m) ^ 3 = p * (p ^ 2 * m ^ 3) by ring]; exact mul_le_mul_of_nonneg_right pQ (by positivity)
+        have : (0 : ℚ) ≤ N ^ 3 := by positivity
+        rw [mul_pow (5 / 4 : ℚ)] at b; norm_num at b; linarith
+      rw [div_pow, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      linarith [cube_le hL (k + 4)]
+  have phases := sum_le_sum fun u (_ : u ∈ (univ : Finset (Fin p))) => each u
+  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at phases
+  calc _ ≤ 1 / 2 ^ (k + 1) + 3 * (p * (2 * (1 / 2 ^ (k + 4) / p)) : ℚ) := by gcongr
+    _ ≤ 1 / 2 ^ k := by
+        have : (0 : ℚ) < 1 / 2 ^ k := by positivity
+        rw [pow_succ, pow_add]; field_simp; norm_num
 
 /-- **Any fixed number of hands, both directions.**  For `p ≥ 2`, `ε = 2 ^ -k`, every large enough deck of `N ≤ p cap` cards and constant
-prices at which a cut and a stack cost at least `(L + 1) / (cap - 1)` riffles: a script with `p (p² + 3) (2 L + k + p + 4)` riffles and
+prices at which a cut and a stack cost at least `L / (cap - 1)` riffles: a script with `3 p ((3 L + 4) / 2 + k + 4)` riffles and
 a number of cuts, stacks and carries that depends on `p` alone does it, and nothing takes less time than `(N - 1) / (cap - 1)` times
-`L - 1/2 - ε (L² + 3 L + 8) / 2` riffles. -/
+`(1 - 3 ε / 2) L - 2` riffles. -/
 theorem many_hands_between {cap L : ℕ} (p2 : 2 ≤ p) (hcap : N ≤ p * cap) (k : ℕ) (hN : enough p k * (p * p) + 2 * p ≤ N)
-    (hL : L = Nat.log 2 (N - 1)) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c) (dear : ρ * (L + 1) ≤ (x + y) * (cap - 1)) :
+    (hL : L = Nat.log 2 (N - 1)) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c) (dear : ρ * L ≤ (x + y) * (cap - 1)) :
     (∃ (t : ℕ) (as : Script (Fin (t + 1))), as.Plays cap N 0 0 ∧ as.tv N 0 0 ≤ ((1 / 2 ^ k : ℚ) : ℝ) ∧
-      as.time (constant ρ x y c) N 0 ≤ ρ * (p * (p * p + 3) * (2 * L + k + p + 4)) + handCuts p (p * p + 2) * (x + y + 2 * c)) ∧
+      as.time (constant ρ x y c) N 0 ≤ ρ * (3 * p * riffles L (k + 4)) + handCuts p * (x + y + 2 * c)) ∧
     ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (as : Script ι) (r r' : ι), as.Plays cap N r r' →
       as.tv N r r' ≤ 1 / 2 ^ k →
-        (ρ : ℝ) * ((N - 1) * (L - 1 / 2 - 1 / 2 ^ k * (L ^ 2 + 3 * L + 8) / 2)) ≤
+        (ρ : ℝ) * ((N - 1) * (L - 2 - 3 / 2 * (1 / 2 ^ k) * L)) ≤
           (cap - 1) * as.time (constant ρ x y c) N r := by
   have N4 : 4 ≤ N := by omega
   have cap0 : 1 ≤ cap := Nat.pos_of_ne_zero fun h => by rw [h] at hcap; omega
-  refine ⟨?_, fun ι _ _ as r r' h tv => h.time_ge_passes (by omega) cap0 (by positivity) tv hρ hc hL dear⟩
+  refine ⟨?_, fun ι _ _ as r r' h tv => h.time_ge_passes (by omega) cap0 tv hρ hc hL dear⟩
   obtain ⟨M, hM, h⟩ := many_hands p2 hcap k hN hL
   obtain ⟨t, as, h1, h2, h3⟩ := h.time
-  have hM : (M : ℚ) ≤ 2 * handCuts p (p * p + 2) := by exact_mod_cast hM
+  have hM : (M : ℚ) ≤ 2 * handCuts p := by exact_mod_cast hM
   refine ⟨t, as, h1, h2, ?_⟩
   rw [h3]; push_cast
   nlinarith [mul_le_mul_of_nonneg_left hM hc]
