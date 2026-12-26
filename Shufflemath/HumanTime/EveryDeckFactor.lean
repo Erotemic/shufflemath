@@ -13,7 +13,8 @@ within `ε` of uniform and takes at most `factor N cap k` times as long as any o
 riffles, cuts, stacks and carries, zero included.  Here `k` is any number with `2 ^ -k ≤ ε`.
 
 The factor is explicit and grows like a power of the number of hands: it is a guarantee without exceptions, not a good number.  For large decks
-`many_hands_factor` has a constant, and for the headline decks the planner is far better.
+`many_hands_factor` has a constant, for 64 or more cards in two hands `two_hands_factor` stays below 100, and for the headline decks the planner
+is far better.
 -/
 
 namespace Shufflemath.HumanTime

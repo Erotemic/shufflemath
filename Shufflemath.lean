@@ -242,6 +242,7 @@ public import Shufflemath.HumanTime.Modes
 public import Shufflemath.HumanTime.Rounds
 public import Shufflemath.HumanTime.Sizes
 public import Shufflemath.HumanTime.Tables
+public import Shufflemath.HumanTime.TwoHandsFactor
 public import Shufflemath.HumanTime.UpperBound
 public import Shufflemath.HumanTime.Words
 public import Shufflemath.IntegerMassTV
