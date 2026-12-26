@@ -14,7 +14,7 @@ REFERENCE = load_profile(str(Path(__file__).resolve().parents[1] / "examples/pro
 class TestFullPiles(unittest.TestCase):
     def test_plans_are_priced_and_move_every_card_once(self):
         for n in PLANS:
-            for inv, passes in ((100, 56), (1000, 74)):
+            for inv, passes in ((100, 49), (1000, 68)):
                 cost, tv, acts, notes = plan_full_piles(REFERENCE, n, F(1, inv))
                 self.assertLessEqual(tv, F(1, inv))
                 self.assertEqual(sum(a.args[1] for a in acts if a.kind == "riffle"), passes)

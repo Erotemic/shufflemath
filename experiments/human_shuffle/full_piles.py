@@ -11,10 +11,10 @@ from .actions import Action, PlanError, interpret
 from .routing import _final_stack_actions, _setup_cut_actions
 
 CAP = 50
-# deck: (passes per pile, phase by phase; bound for the TV, rounded up)
+# deck: (passes of the first and the second pile, phase by phase; bound for the TV, rounded up)
 PLANS = {
-    99: (((8, 12, 8), F(636, 10 ** 5)), ((8, 10, 11, 8), F(822, 10 ** 6))),
-    100: (((8, 12, 8), F(646, 10 ** 5)), ((8, 10, 11, 8), F(882, 10 ** 6))),
+    99: ((((7, 7), (11, 10), (7, 7)), F(958, 10 ** 5)), (((7, 7), (10, 10), (10, 10), (7, 7)), F(729, 10 ** 6))),
+    100: ((((7, 7), (11, 10), (7, 7)), F(975, 10 ** 5)), (((7, 7), (10, 10), (10, 10), (7, 7)), F(761, 10 ** 6))),
 }
 
 
@@ -29,8 +29,8 @@ def plan_full_piles(profile, n: int, eps: F, *, below=None):
         if tv > eps:
             continue
         acts = list(_setup_cut_actions(sizes))
-        for j, r in enumerate(passes):
-            acts += [Action("route_fixed", (table,))] * (j > 0) + [Action("riffle", (0, r)), Action("riffle", (1, r))]
+        for j, (r, q) in enumerate(passes):
+            acts += [Action("route_fixed", (table,))] * (j > 0) + [Action("riffle", (0, r)), Action("riffle", (1, q))]
         acts += _final_stack_actions(2)
         try:
             cost = interpret(profile, acts, n, model="ideal").total_seconds
@@ -40,6 +40,6 @@ def plan_full_piles(profile, n: int, eps: F, *, below=None):
             below = cost
             best = cost, tv, tuple(acts), (
                 f"full piles certificate, by degree: piles={sizes}, routes={'F' * (len(passes) - 1)}, "
-                f"passes/pile and phase={list(passes)}; TV<={float(tv):.4e} <= eps; paper proof + Python in floating "
+                f"passes/phase={[r + q for r, q in passes]}; TV<={float(tv):.4e} <= eps; paper proof + Python in floating "
                 "point (experiments/human_shuffle/full_piles.py), Lean pending — NOT machine-checked",)
     return best

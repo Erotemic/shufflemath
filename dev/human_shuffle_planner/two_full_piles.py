@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Certificate by degree for two full piles that exchange half their cards on every route.
 
-    python3 two_full_piles.py                        # the plans in experiments/human_shuffle/full_piles.py (10 minutes)
-    python3 two_full_piles.py 100 8,12,8 8,10,11,8   # passes per pile, phase by phase
+    python3 two_full_piles.py                        # the plans in experiments/human_shuffle/full_piles.py (5 minutes)
+    python3 two_full_piles.py 100 7,11/10,7 7,10,10,7   # passes per pile (first/second), by phase
     python3 two_full_piles.py --check                # against the full law of decks of 6 to 8 cards
 
-Proof: docs/planning/proof-strategies/2026-12-26-two-full-piles.md.  Doubles, and quad precision for the traces.
+Proof: docs/planning/proof-strategies/2026-12-26-two-full-piles.md.  Doubles, quad precision for the traces
+on a few cards, fractions for the trace on the whole deck.
 Needs numpy, gmpy2 and g++.
 """
 import subprocess
@@ -22,12 +23,13 @@ from gmpy2 import mpq
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "dev/human_shuffle_planner")]
-from degree_norms import norm  # noqa: E402
+from degree_norms import dims, norm  # noqa: E402
 from experiments.human_shuffle.plancherel import log_min_dims  # noqa: E402
 from few_card_distance import centred, pairs, powers, shares  # noqa: E402
 
 getcontext().prec = 45
-CARDS = 22              # degrees up to here one by one, the rest together
+CARDS = 8               # degrees up to here one by one, the rest together
+SOLVED = 14
 HUNDRED = (50, 50), ((25, 25), (25, 25))
 NINETY_NINE = (50, 49), ((25, 25), (25, 24))
 
@@ -89,43 +91,89 @@ def norms(s, r):
     return (1, float(np.linalg.norm(one, 2)), second, *(norm(s, r, k) for k in range(3, s)))
 
 
+def squares(s, r):
+    """The same for the square of the Hilbert-Schmidt norm on an irreducible."""
+    one = centred(kernels(s)[r][0])
+    return (1, float((one ** 2).sum()), *(x * x for x in norms(s, r)[2:]))
+
+
+def least(t):
+    """Least dimension of an irreducible of S_t by degree."""
+    return [1] if t == 1 else [dims(t)[k] for k in range(t)]
+
+
 @lru_cache(None)
-def weights(s, r, squared, top):
-    """Weights of the frozen averages whose sum is at least the norm (squared) on every degree up to top."""
-    nu, w = [mpq(x) ** (1 + squared) for x in norms(s, r)], [mpq(0)] * (top + 1)
+def weights(s, bound, top):
+    """Weights w of the frozen averages whose sum is at least bound[k] on every degree k up to top."""
+    nu, w = [mpq(x) for x in bound], [mpq(0)] * (top + 1)
     for k in range(min(top, s - 1), -1, -1):
         w[k] = max((nu[k] - sum(w[j] * v[j] for j in range(k + 1, top + 1))) / v[k] for v in frozen(s, k, top))
-    w[0] = 1 - sum(w[1:])
-    return [str(Decimal(int(x.numerator)) / Decimal(int(x.denominator))) for x in w]
+    return w
+
+
+@lru_cache(None)
+def all_weights(s, bound):
+    """The same for every degree: solved up to degree SOLVED, and above it bound * C(s, k), which is not negative."""
+    low = min(SOLVED, s - 1)
+    w = [mpq(x) * comb(s, k) for k, x in enumerate(bound)]
+    for k in range(low, -1, -1):
+        w[k] = max((mpq(bound[k]) - sum(w[j] * v[j] for j in range(k + 1, s))) / v[k] for v in frozen(s, k, s - 1))
+    return w
 
 
 # --- one route --------------------------------------------------------------------------------
-@lru_cache(None)
-def clean(sizes, cells, p, q, end, top):
-    """Clean traces of the route between phases p and q on 0..top cards; `end`: p is the first or the last phase."""
+def text(x):
+    return str(Decimal(int(x.numerator)) / Decimal(int(x.denominator)))
+
+
+def few_card_traces(sizes, cells, first, second, slices, top):
+    """Clean traces of M_0 D T M_1 T on 0..top cards, from the weights of M_0 and M_1 (by pile) and of D (by cell, or none)."""
     args = [program(), *map(str, (top, top, *sizes, *cells[0], *cells[1]))]
-    for passes, squared in ((p, end), (q, False)):
-        for s, r in zip(sizes, passes):
-            args += weights(s, r, squared, top)
+    for w in (*first, *second, *slices):
+        args += map(text, w)
     return [float(x) for x in subprocess.run(args, capture_output=True, text=True, check=True).stdout.split()]
 
 
-def whole_trace(sizes, cells, first, second):
-    """Bound for the trace on all functions of the deck; `first`, `second`: eigenvalues by degree for each pile."""
-    def fixes(s, nu):                   # value at an order of the pile that leaves c cards in place
-        return [sum(nu[k] * comb(c, k) / factorial(s - k) for k in range(min(c, s - 1) + 1)) for c in range(s + 1)]
-    moved = [1, 0]
-    while len(moved) <= max(sizes):
-        moved.append((len(moved) - 1) * (moved[-1] + moved[-2]))
-    a, b = ([fixes(s, nu) for s, nu in zip(sizes, x)] for x in (first, second))
-    ways = [[[comb(t, c) * moved[t - c] for c in range(t + 1)] for t in row] for row in cells]
-    out = 0.0
-    for i, x in enumerate(ways[0][0]):
-        for j, y in enumerate(ways[0][1]):
-            for k, z in enumerate(ways[1][0]):
-                out += float(x * y) * z * a[0][i + j] * b[0][i + k] * sum(
-                    u * a[1][k + m] * b[1][j + m] for m, u in enumerate(ways[1][1]))
-    return out * factorial(sum(sizes))
+@lru_cache(None)
+def clean(sizes, cells, p, q, end, top):
+    """Clean traces of the route between phases p and q on 0..top cards; `end`: p is the first or the last phase."""
+    first = [weights(s, squares(s, r) if end else norms(s, r), top) for s, r in zip(sizes, p)]
+    slices = [weights(t, tuple(mpq(1, x) for x in least(t)), top) for row in cells for t in row] if end else []
+    return few_card_traces(sizes, cells, first, [weights(s, norms(s, r), top) for s, r in zip(sizes, q)], slices, top)
+
+
+@lru_cache(None)
+def gram(t, divide):
+    """Sum over the irreducibles of S_t of d (or d^2) times the eigenvalues of "freeze i" and "freeze j", over t!."""
+    fixed = []
+    for shape in shapes(t, t):
+        d, count = dimension(shape), [0] * (t + 1)
+
+        def strip(i, j, left):
+            if i == len(shape):
+                count[j] += dimension(tuple(x for x in left if x))
+                return
+            for x in range(shape[i + 1] if i + 1 < len(shape) else 0, shape[i] + 1):
+                strip(i + 1, j + x, (*left, x))
+        strip(0, 0, ())
+        fixed.append([mpq(x, d if divide else 1) for x in count])
+    a = np.array(fixed, dtype=object)
+    weight = np.array([[dimension(x)] for x in shapes(t, t)], dtype=object) if divide else 1
+    return (a * weight).T @ a / factorial(t)
+
+
+def whole_trace(sizes, cells, first, second, divide=True):
+    """The trace of M_0 D T M_1 T on all functions of the deck; D is 1 / dimension on each cell (or 1)."""
+    def on_cells(s, cell, w):           # M on the permutations that keep the cells of a pile
+        a, b = cell
+        return np.array([[w[i + j] * comb(a, i) * comb(b, j) * mpq(factorial(a - i) * factorial(b - j),
+                                                                  factorial(s - i - j) * comb(s, i + j))
+                          if i + j < s else mpq(0) for j in range(b + 1)] for i in range(a + 1)], dtype=object)
+    x, y = (on_cells(s, c, w) for s, c, w in zip(sizes, cells, first))
+    u, v = (on_cells(s, c, w) for s, c, w in zip(sizes, zip(*cells), second))
+    g = [[gram(t, divide) for t in row] for row in cells]
+    left, right = g[0][0].T @ x @ g[0][1], g[1][0].T @ y @ g[1][1]
+    return float(((u.T @ left @ v) * right).sum() * factorial(sum(sizes)))
 
 
 @lru_cache(None)
@@ -137,13 +185,14 @@ def least_dimension(n, degree):
 def rest(sizes, cells, plan, top):
     """Shares of all degrees above top."""
     n = sum(sizes)
-    square = [[[x * x for x in norms(s, r)] for s, r in zip(sizes, p)] for p in plan]
-    plain = [[norms(s, r) for s, r in zip(sizes, p)] for p in plan]
-    middle = plain if len(plan) == 3 else square        # three phases share the middle one between both routes
-    left = whole_trace(sizes, cells, square[0], middle[1])
-    right = whole_trace(sizes, cells, square[-1], middle[-2])
-    tall = max(x * y for i, x in enumerate(middle[-2][0]) for j, y in enumerate(middle[-2][1]) if i + j >= n - top - 2)
-    return left * (right * exp(-least_dimension(n, top + 1)) + tall)
+    power = 1 if len(plan) == 3 else 2                  # three phases share the middle one between both routes
+    second, before = ([tuple(x ** power for x in norms(s, r)) for s, r in zip(sizes, plan[i])] for i in (1, -2))
+
+    def trace(end, inner):
+        return whole_trace(sizes, cells, [all_weights(s, squares(s, r)) for s, r in zip(sizes, end)],
+                           [all_weights(s, x) for s, x in zip(sizes, inner)])
+    tall = max((x * y for i, x in enumerate(before[0]) for j, y in enumerate(before[1]) if i + j >= n - top - 2))
+    return trace(plan[0], second) * (trace(plan[-1], before) * exp(-least_dimension(n, top + 1)) + tall)
 
 
 # --- a plan ----------------------------------------------------------------------------------
@@ -215,7 +264,57 @@ def true_square(sizes, cells, plan):
     return ((law * len(law) - 1) ** 2).mean()
 
 
+def check_traces():
+    """Traces on a few cards and on all orders of six cards, from explicit matrices."""
+    from itertools import combinations
+    sizes, cells, goes, n = (3, 3), ((2, 1), (1, 2)), [0, 1, 3, 2, 4, 5], 6
+    blocks = [[0, 1], [2], [3], [4, 5]]
+    piles = [[0, 1, 2], [3, 4, 5]]
+    rng = np.random.default_rng(1)
+
+    def mixed(states, places, w):       # sum of w[k] "freeze k random cards of places, mix the rest", as a matrix
+        index, out = {x: i for i, x in enumerate(states)}, np.zeros((len(states),) * 2)
+        for k, x in enumerate(w[:len(places) + 1]):
+            for keep in combinations(places, k):
+                free = [i for i in places if i not in keep]
+                for image in permutations(free):
+                    move = list(range(n))
+                    for i, j in zip(free, image):
+                        move[i] = j
+                    for a, i in index.items():
+                        out[i, index[tuple(move[z] for z in a)]] += x / comb(len(places), k) / factorial(len(free))
+        return out
+
+    def matrix(states, first, second, slices):
+        index = {x: i for i, x in enumerate(states)}
+        t = np.zeros((len(states),) * 2)
+        for a, i in index.items():
+            t[i, index[tuple(goes[z] for z in a)]] = 1
+        ops = [mixed(states, p, w) for p, w in zip(piles + blocks, [*first, *slices])]
+        out = np.eye(len(states))
+        for m in (*ops, t, *(mixed(states, p, w) for p, w in zip(piles, second)), t):
+            out = out @ m
+        return np.trace(out)
+    top = 3
+    draw = lambda t: [mpq(int(x), 16) if k <= t else mpq(0) for k, x in enumerate(rng.integers(-9, 17, top + 1))]  # noqa: E731
+    first, second = ([draw(s) for s in sizes] for _ in range(2))
+    slices = [draw(len(b)) for b in blocks]
+    number = [[float(x) for x in w] for w in (*first, *second, *slices)]
+    raw = [matrix(list(permutations(range(n), j)), number[:2], number[2:4], number[4:]) for j in range(top + 1)]
+    got = few_card_traces(sizes, cells, first, second, slices, top)
+    # the trace on j cards holds the clean trace of i cards C(j, i) times
+    assert np.allclose([sum(comb(j, i) * got[i] for i in range(j + 1)) for j in range(top + 1)], raw), (got, raw)
+    # D is 1/dimension on S_2 and S_1, so 1
+    ones = [[0.0] * t + [1.0] for t in (2, 1, 1, 2)]
+    a, b = ([[mpq(int(x), 16) for x in rng.integers(1, 17, 3)] + [mpq(0)] for _ in range(2)] for _ in range(2))
+    f = lambda w: [[float(x) for x in y] for y in w]  # noqa: E731
+    full = matrix(list(permutations(range(n))), f(a), f(b), ones)
+    assert np.isclose(full, whole_trace(sizes, cells, a, b)) and np.isclose(full, whole_trace(sizes, cells, a, b, False))
+    print("traces on 0..3 cards and on all orders agree with explicit matrices")
+
+
 def check():
+    check_traces()
     for sizes, cells, top, plans in (
             ((3, 3), ((2, 1), (1, 2)), 3, (((2, 2), (3, 3), (2, 2)), ((3, 2), (4, 3), (2, 3)), ((3, 3),) * 4)),
             ((4, 3), ((2, 2), (2, 1)), 3, (((3, 3), (4, 4), (3, 3)), ((3, 2), (4, 3), (2, 3)), ((3, 3),) * 4)),
@@ -232,14 +331,14 @@ def main(argv):
     if argv == ["--check"]:
         return check()
     if argv:
-        jobs = [(int(argv[0]), tuple((int(r),) * 2 for r in a.split(","))) for a in argv[1:]]
+        jobs = [(int(argv[0]), tuple(tuple(int(x) for x in (r.split("/") * 2)[:2]) for r in a.split(","))) for a in argv[1:]]
     else:
         from experiments.human_shuffle.full_piles import PLANS
-        jobs = [(n, tuple((r, r) for r in passes)) for n in PLANS for passes, _ in PLANS[n]]
+        jobs = [(n, passes) for n in PLANS for passes, _ in PLANS[n]]
     for n, plan in jobs:
         low, middle, high = certify(*{99: NINETY_NINE, 100: HUNDRED}[n], plan)
-        print(n, [p[0] for p in plan], "passes", sum(map(sum, plan)), "| degrees 1, 2: %.1e | 3, 4, ...:" % low,
-              *("%.1e" % x for x in middle[:6]), "| above %d: %.1e | TV <= %.4e" % (
+        print(n, plan, "passes", sum(map(sum, plan)), "| degrees 1, 2: %.1e | 3, 4, ...:" % low,
+              *("%.1e" % x for x in middle), "| above %d: %.1e | TV <= %.4e" % (
                   CARDS, high, sqrt(low + sum(middle) + high) / 2), flush=True)
 
 

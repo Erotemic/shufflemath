@@ -17,10 +17,10 @@ repeat these numbers elsewhere.
 | N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
 | N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/100 | 59 | 190 | 3.2x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/pile and phase=[8, 12, 8] | surviving pairs: 5 cuts, 591 pass gaps |
-| N=99, 1/1000 | 59 | 253 | 4.3x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/pile and phase=[8, 10, 11, 8] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/100 | 59 | 190 | 3.2x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/pile and phase=[8, 12, 8] | surviving pairs: 5 cuts, 599 pass gaps |
-| N=100, 1/1000 | 59 | 253 | 4.3x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/pile and phase=[8, 10, 11, 8] | surviving pairs: 5 cuts, 623 pass gaps |
+| N=99, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 591 pass gaps |
+| N=99, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 615 pass gaps |
+| N=100, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 599 pass gaps |
+| N=100, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 623 pass gaps |
 | N=200, 1/100 | 131 | 702 | 5.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 47, 45, 37] | surviving pairs: 11 cuts, 1373 pass gaps |
 | N=200, 1/1000 | 134 | 813 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 61, 56, 45] | surviving pairs: 11 cuts, 1431 pass gaps |
 | N=500, 1/100 | 408 | 2643 | 6.5x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 118, 110, 90] | surviving pairs: 42 cuts, 3874 pass gaps |
@@ -152,9 +152,9 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 
 | Milestone | State |
 |---|---|
-| M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open, see the table |
+| M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open. **Met at N=99 and 100, 1/100** (X 2.9, paper proof + Python, 2026-12-26). Not met: N=99 and 100 at 1/1000 (4.0), N=52 (2.8 and 3.4) |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. Open as an improvement: a good factor at sizes a person can hold (D2) |
-| M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.05 to 1.35 times at N=99 to 503, 1.2 to 1.5 times at N=1000 |
+| M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.4 to 1.5 times at N=99 and 100, 1.05 to 1.35 times at N=200 to 503, 1.2 to 1.5 times at N=1000 |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U only up to 7 cards (`clumpy.py`). Open as an improvement: a usable clumpy U for a full hand (C2) |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 
@@ -178,7 +178,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
 | F4. **Closed 2026-12-26, not worth it**: with all terms of two or more errors set to 0, plans of the present number of routes need at most 5% fewer passes (N=200, 500 and 503), and none fewer at N=503, 1/100. The single errors decide | M3 | |
 | A3. **Done 2026-12-26**: N=99 and 100 by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md): 56 passes at 1/100 and 74 at 1/1000 | M1 | |
-| A4. Fewer still: 51 passes would give X <= 3 at N=99 and 100, 1/100. End phases by their average over the slices, [last section](proof-strategies/2026-12-26-two-full-piles.md). The version with slices alone was tried and is worse; next is the product with the bound by degree. Then failing riffles, more piles, and the lemma on degrees in Lean | M1, M3 | U at N=99 or 100 falls |
+| A4. **Done 2026-12-26**: end phases averaged over the half piles, [two full piles](proof-strategies/2026-12-26-two-full-piles.md): 49 passes at 1/100 (X 2.9, inside M1) and 68 at 1/1000 (X 4.0) | M1 | |
+| A5. N=99 and 100 at 1/1000: the exact share of three-card patterns. Degrees 1 and 2 alone would allow about 52 passes, so X <= 3 needs a larger L too (E2). Then the same certificate for failing riffles, for more piles, and the lemma on degrees in Lean | M1, M3 | U at 1/1000 falls |
 | F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Not needed for N=1000 any more (F6): statistics of many cards have room to spare there. Little gain elsewhere | M3 | a Lean U falls |
 | F7. **Done 2026-12-26** at N=503: three routes, 5658.20 s at 1/100 (planner 4953.32). At N=500 (2949 against 2643) neither this nor cheap routes in turn helps: there the trace is already as good for one and two cards, and a pair of cheap routes saves about 200 s of cuts but needs a phase more, about 390 s | M3 | |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
@@ -227,6 +228,11 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, end phases at N=99 and 100** (M1, A4). U: 190 -> **169** s at 1/100 and 253 -> **235** s at 1/1000. X is 2.9 and 4.0; 1/100 meets the M1 target of 3.
+  The end phases only enter through averages over the half piles, which divides their size by the dimension on each half. The trace on the whole deck is now a sum over the irreducibles of S_25 and
+  near its ideal value. Evidence: paper proof + Python, no review; traces against explicit matrices, nine small plans against the law of all orders (`two_full_piles.py --check`).
+  Lean's own plans are unchanged. Next: A5, E2.
 
 - **2026-12-26, end phases by slices alone: a failure** (A4, no bound moved). Averaging the first and last phase over the slices without keeping the degree inside the pile gives a valid bound that is
   30 times worse at J = 4. The note has the reason and the recipe for the product of both. Evidence: floating point; five small plans against the law of all orders. Next: A4 (product), E2.

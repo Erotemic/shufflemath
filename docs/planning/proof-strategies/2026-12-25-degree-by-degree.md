@@ -1,6 +1,6 @@
 # Degree by degree: the plans may need a quarter to a third fewer riffles
 
-The lead worked: [two full piles](2026-12-26-two-full-piles.md) has the proof and the plans (56 and 74 passes). This note keeps the numbers that led there.
+The lead worked: [two full piles](2026-12-26-two-full-piles.md) has the proof and the plans (49 and 68 passes). This note keeps the numbers that led there.
 
 ## What the numbers say
 
