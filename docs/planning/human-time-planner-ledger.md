@@ -234,6 +234,9 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-26, a joint is worth at most one surviving gap, for one evenly riffled pile of any size** (E2, step (a); no bound moves). The bias of two places depends only on their distance and has a one-line
+  recursion; two invariants give |bias| <= 2^-passes. Evidence: paper proof + exact Python (`tests/test_signed_neighbours.py`), no review. Next: step (b), scripts that hold cards out; else D7.
+
 - **2026-12-26, signed neighbours, a lead for E2** (M1; no bound moves). Counting neighbours with a sign, gaps made by a riffle count exactly 0. Three ways to bound the rest fail, with counterexamples;
   one survives in floating point: in one evenly riffled pile a joint is worth at most one surviving gap. Evidence and the three open steps: `proof-strategies/2026-12-26-signed-neighbours.md`. Next: its step (a), else D7.
 

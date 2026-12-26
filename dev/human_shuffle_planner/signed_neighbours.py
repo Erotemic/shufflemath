@@ -128,6 +128,17 @@ def bias(n):
         P = lambda k: (int(iu[0][far][k]), int(iu[1][far][k]))
         print('%2d adjacent %.6f..%.6f | others min %+.3f at %s max %+.3f at %s | mean of |others| %.3f'
               % (j, adj.min(), adj.max(), v[far][a], P(a), v[far][b], P(b), abs(v[far]).mean()))
+def distance_bias(n, passes):
+    """g[d] = P(the card d places lower is the next one) - P(it is the previous one), exact; the note proves |g| <= 2^-passes."""
+    g = [F(0), F(1)] + [F(0)] * (n - 2)
+
+    def mean(at, m):
+        return sum(comb(m, i) * g[at + i] for i in range(m + 1)) / F(2 ** m)
+    for _ in range(passes):
+        g = [F(0)] + [mean(1, d - 1) / 2 + (mean(d, n - d - 1) - mean(1, n - d - 1)) / 4 for d in range(1, n)]
+    return g
+
+
 def main():
     if "--bias" in sys.argv:
         global np

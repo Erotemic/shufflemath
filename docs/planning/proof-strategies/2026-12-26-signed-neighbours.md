@@ -17,10 +17,17 @@ original neighbours (+1 each) and joints of stacks. With r passes on every card 
 3. *One pass halves every antisymmetric statistic of two places.* False: the norm is 3/4 at 4 cards and 1 - 2^-(n-2) in every case run up to 26
    cards, worst for the top and bottom card.
 
-**Survives (floating point only).** For one pile of 6, 26 or 52 cards and 1 to 14 passes, the bias of *any* two places is at most 2^-j after j
-passes, with equality for neighbours. So a joint of two places of one evenly riffled pile is worth at most one surviving gap.
+**Theorem (paper proof + exact Python, no review; `tests/test_signed_neighbours.py`).** Riffle one pile of n consecutive cards j times. For any
+two places at distance d, let g_j(d) = P(the lower card is the next one) - P(it is the previous one). Then |g_j(d)| <= 2^-j, with equality at
+d = 1. So a joint of two places of one evenly riffled pile is worth at most one surviving gap.
 
-**Open.** (a) Prove that bound; it needs a class of statistics that contains the neighbour statistic and is halved, not all of them.
-(b) Scripts that hold cards out: they pay cuts and stacks for it, and the pairs and places involved are few or known, so weights on Z that depend
+*Proof.* Write B_m for a fair binomial variable. Follow the two places one pass back. With equal letters the distance becomes 1 + B_{d-1}. With
+different letters it becomes d + M in one order and 1 + M in the other, M = B_{n-d-1}. Hence
+g_{j+1}(d) = E g_j(1 + B_{d-1}) / 2 + E[g_j(d + M) - g_j(1 + M)] / 4, and g_0(d) = [d = 1].
+1. *g_j is nonincreasing:* 1 + B_{d-1} and d + M grow with d, and 1 + M falls. So the largest value is g_j(1) = 2^-j.
+2. *s_j(d) = g_j(d) + g_j(n - d) >= 0:* reflecting the binomials gives s_{j+1}(d) = (E s_j(1 + B_{d-1}) + E s_j(1 + B_{n-d-1})) / 4.
+3. By 1 and 2 the least value is g_j(n - 1) >= -g_j(1) = -2^-j. QED
+
+**Open.** (a) Done, above. (b) Scripts that hold cards out: they pay cuts and stacks for it, and the pairs and places involved are few or known, so weights on Z that depend
 on the script may remove them. Not worked out. (c) From E Z to TV: Z is unbounded, so its tail under the script's law must be controlled.
-All three are needed before L can move.
+Both are needed before L can move.
