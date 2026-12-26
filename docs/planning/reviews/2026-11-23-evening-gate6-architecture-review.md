@@ -4,7 +4,7 @@
 
 ## Executive finding
 
-Qwen has **completed the convolution contraction problem that previously consumed 23 minutes and >10 GB**. `Shufflemath/Gate6Crux.lean` now has the generic `convAsApply`, `convContraction`, the concrete `gate6_crux`, and `fullRoundDeck_le_delta1`. It is no longer useful to attack the old `h3` WHNF problem or tune recursion depth for that proof.
+Qwen has **completed the convolution contraction problem that previously consumed 23 minutes and >10 GB**. `Earlier/Gate6Crux.lean` now has the generic `convAsApply`, `convContraction`, the concrete `gate6_crux`, and `fullRoundDeck_le_delta1`. It is no longer useful to attack the old `h3` WHNF problem or tune recursion depth for that proof.
 
 The active problem has moved to **K1**, the identification of a sampled position-permutation round with the physical exchange + ideal local reset. The latest `Shufflemath/_ProbeGate6K1.lean` establishes both bookkeeping normal forms, but `K1_oneRoundLaw_eq_exchangeThenLocalReset` still ends in an explicit `sorry`. The probe is not part of the regular verification build. Its existence is **not** a proved K1 theorem.
 

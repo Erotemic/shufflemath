@@ -1,10 +1,8 @@
 module
 
-public import Shufflemath.HumanTime.Tables
 public import Shufflemath.HumanTime.BlockSum
 public import Shufflemath.HumanTime.FewCards
 public import Shufflemath.HumanTime.Squares
-public import Shufflemath.HumanTime.BlockTable
 public import Shufflemath.HumanTime.UpperBound
 public import Shufflemath.HumanTime.Sizes
 

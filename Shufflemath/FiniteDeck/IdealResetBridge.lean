@@ -1,10 +1,9 @@
 module
 
-public import Shufflemath.FiniteDeck.PileTelescope
 public import Shufflemath.FiniteDeck.PhysicalProtocol
 public import Shufflemath.FiniteDeck.FiberResetKernel
-public import Shufflemath.GSR
-public import Mathlib.Data.Fintype.Perm
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/IdealResetBridge.lean`.
 
 @[expose] public section
 
@@ -89,30 +88,6 @@ theorem depUpdate_other (N p : Nat) (n : Fin p → Nat)
   simp [depUpdate, hnot]
 
 /-! ### Pointwise evaluation -/
-
-/-- Evaluation of the glued action of a family at a block position. -/
-theorem familyDeck_blockPos (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
-    (u : ∀ j, Equiv.Perm (Fin (n j))) (d : Deck N) (i : Fin p) (y : Fin (n i)) :
-    familyDeck N p n hsum u d (blockPos N p n hsum i y) =
-      d (blockPos N p n hsum i (u i y)) := by
-  classical
-  unfold familyDeck glueFamily
-  rw [Equiv.trans_apply]
-  have hx : blockPos N p n hsum i y ∈ blockCap N p n i := by
-    rw [memBlockCap_iff]
-    show prefixCap p n i ≤ prefixCap p n i + y.val ∧ prefixCap p n i + y.val < prefixCap p n i + n i
-    exact ⟨by omega, by omega⟩
-  have hgl := glueBlocks_apply_member (blockCap N p n) (blockCap N p n)
-    (blockIsPartition N p n hsum) (blockIsPartition N p n hsum)
-    (fun j => familyPerm N p n hsum j (u j)) i (blockPos N p n hsum i y) hx
-  rw [hgl]
-  have hA : blockEnumeration N p n hsum i y = ⟨blockPos N p n hsum i y, hx⟩ := rfl
-  have hsymm : (blockEnumeration N p n hsum i).symm ⟨blockPos N p n hsum i y, hx⟩ = y := by
-    rw [← hA]
-    exact Equiv.symm_apply_apply (blockEnumeration N p n hsum i) y
-  simp only [familyPerm, Equiv.trans_apply]
-  rw [hsymm]
-  rfl
 
 /-- General evaluation: applying `familyDeck` to `d` at any block-block position. -/
 theorem familyDeck_pos_eq (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
@@ -275,12 +250,6 @@ end Shufflemath
 namespace Shufflemath.FiniteDeck
 
 open Shufflemath.FiniteDeck
-
-/-- The identity kernel applied to a point mass is the point mass. -/
-theorem apply_pointMass_identity (N : Nat) (d : Deck N) :
-    FiniteKernel.apply (Dist.pointMass d) FiniteKernel.identity = Dist.pointMass d := by
-  simp [FiniteKernel.apply_pointMass, FiniteKernel.identity]
-  rfl
 
 /-- `pileCompKernels` with a snoc on the right factors as the composition of the
 prefix's protocol with the final kernel. -/

@@ -46,7 +46,7 @@ matrix identity and applying `mulVec_smul_add_one`.
 Prepared locally for upstream contribution (not submitted; no operator
 authorization yet).  The Shufflemath local implementation of the exact
 eigenvalue relation for the production signed-pair modes is
-`Shufflemath/FiniteDeck/ImperfectMixture.lean`
+`Earlier/FiniteDeck/ImperfectMixture.lean`
 (`applyFn_signedMode_lazyMixtureKernel`), which this contribution would
 replace by a general upstream theorem once available.
 

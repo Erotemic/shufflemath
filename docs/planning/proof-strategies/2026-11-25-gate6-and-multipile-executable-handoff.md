@@ -16,7 +16,7 @@ library homes. No need to apply the previous undelivered overlay.
 >   generic `IsPartition`, `partitionSigmaEquiv`, `sigmaBlockEquiv`,
 >   `glueBlocks`, `glueBlocks_apply_member` (the **B1** foundation; no `Fintype`
 >   / positivity assumptions, empty blocks allowed). Added to the aggregator.
-> - `GenericClosure.lean` → **`Shufflemath/Gate6K1Bridges.lean`** — the **A0–A4**
+> - `GenericClosure.lean` → **`Earlier/Gate6K1Bridges.lean`** — the **A0–A4**
 >   generic bridge lemmas: `uniform_same_image`, `range_iff_mem_of_card_eq`,
 >   `reset_absorption`, `equal_after_first_run`, `action_comp_eq_conv`,
 >   `action_run_tv_noise`, `permInverseEquiv`, `perm_inverse_uniform`,

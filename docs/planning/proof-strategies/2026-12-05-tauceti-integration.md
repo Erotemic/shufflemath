@@ -145,7 +145,7 @@ explicitly. The operator has not compiled this probe in their environment.
 
 ## 3. Minimal adapter: preserve the existing exact representation
 
-Suggested new leaf module: `Shufflemath/TauCetiBridge.lean` (use a subdirectory
+Suggested new leaf module: `Earlier/TauCetiBridge.lean` (use a subdirectory
 if this becomes several modules). The exact rational kernel remains the
 single production source of truth. A noncomputable analytical interpretation
 is enough. No runtime floats, second independent transition evaluator, or

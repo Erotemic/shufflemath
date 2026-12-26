@@ -1,7 +1,8 @@
 module
 
-public import Mathlib.Tactic
 public import Shufflemath.FiniteDeck.ExactPassTV
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/WordDestEquiv.lean`.
 
 @[expose] public section
 
@@ -184,14 +185,5 @@ noncomputable def wordDestEquiv (w : Fin s → Bool) : Fin s ≃ Fin s :=
 
 @[simp] theorem wordDestEquiv_coe (w : Fin s → Bool) :
     ⇑(wordDestEquiv s w) = wordDestFn s w := rfl
-
-/-- **Structural mass preservation for every pass and every deck size.**
-The one-pass map `d ↦ d ∘ σ_w` on orderings is right multiplication by a
-permutation, hence a bijection, so any mass function's total is preserved. -/
-theorem word_pass_mass_preserved {M : Type*} [AddCommMonoid M] (w : Fin s → Bool)
-    (m : Equiv.Perm (Fin s) → M) :
-    ∑ d : Equiv.Perm (Fin s), m (d * (wordDestEquiv s w : Equiv.Perm (Fin s)))
-      = ∑ d : Equiv.Perm (Fin s), m d :=
-  Equiv.sum_comp (Equiv.mulRight (wordDestEquiv s w : Equiv.Perm (Fin s))) m
 
 end Shufflemath.FiniteDeck

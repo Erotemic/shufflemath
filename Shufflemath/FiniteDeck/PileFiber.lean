@@ -1,13 +1,8 @@
 module
 
 public import Shufflemath.FiniteDeck.PileEquiv
-public import Shufflemath.FiniteDeck.Piles
 public import Shufflemath.FiniteDeck.Partition
-public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Data.Fintype.Perm
-public import Mathlib.Data.Finset.Basic
-public import Mathlib.Tactic
 
 @[expose]
 public section

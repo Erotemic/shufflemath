@@ -4,7 +4,7 @@
 **Companion:** ledger addendum 19; guide
 [`2026-12-22-plancherel-routing-certificate.md`](2026-12-22-plancherel-routing-certificate.md) §5.5.
 
-## Increment 1 (DONE): `Shufflemath/FiniteDeck/PlancherelTrace.lean`
+## Increment 1 (DONE): `Earlier/FiniteDeck/PlancherelTrace.lean`
 
 The final conversion step of the certificate, proved over ℚ with no sqrt in
 the algebra:
@@ -28,7 +28,7 @@ no new warnings from the module.
 closes in one `calc`. The naive route (real Cauchy–Schwarz with
 `√u_x` weights) needs irrational weights and casting; unnecessary.
 
-## Increment 2, layer 1 (DONE): `Shufflemath/FiniteDeck/PlancherelSymmetry.lean`
+## Increment 2, layer 1 (DONE): `Earlier/FiniteDeck/PlancherelSymmetry.lean`
 
 The start-independence step, finite sums only, no representation theory:
 
@@ -47,7 +47,7 @@ is what the reindexing needs; the kernel-level form
 mass formula (not yet needed — deferred to the instantiation layer).
 Registered in the aggregator and the gate's targeted-module list.
 
-## Increment 2, layer 2 (DONE): `Shufflemath/FiniteDeck/PlancherelRelabel.lean`
+## Increment 2, layer 2 (DONE): `Earlier/FiniteDeck/PlancherelRelabel.lean`
 
 The permutation action on the allocation space and its transitivity — the
 hypotheses `rowSq_const_of_equivariant` / `chi2_kernel_row_const_of_transitive`
@@ -74,7 +74,7 @@ fiber gluing) was essential: pointwise `e (B.val x)` vs `e (B.val y)` are
 different equivalences requiring dependent transport, while the sigma route
 makes `A.val (g x) = B.val x` definitional.
 
-## Increment 2, layer 2b (DONE): `Shufflemath/FiniteDeck/PlancherelRouting.lean`
+## Increment 2, layer 2b (DONE): `Earlier/FiniteDeck/PlancherelRouting.lean`
 
 The symmetry instantiated for the actual routing round — the deck-level
 commutation the certificate needs:
@@ -143,7 +143,7 @@ Per guide §5.5, the pieces:
 Existing infrastructure: `Shufflemath/Finite.lean` (Dist, FiniteKernel,
 Giry monad), `Shufflemath/TotalVariation.lean` (tv machinery),
 `Shufflemath/FiniteDeck/PileTelescope.lean` (flat residual, per-pile
-passes), `Shufflemath/FiniteDeck/BLTVBounds.lean` (weighted inner products,
+passes), `Earlier/FiniteDeck/BLTVBounds.lean` (weighted inner products,
 orthogonality). No HS-norm or representation-theory layer exists yet —
 increment 2 will need at least a Matrix/Finset-based HS norm on the
 permutation action.

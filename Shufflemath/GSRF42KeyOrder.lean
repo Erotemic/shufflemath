@@ -1,9 +1,6 @@
 module
 
-public import Mathlib.Data.List.FinRange
-public import Mathlib.Data.List.Sort
 public import Mathlib.Data.List.Basic
-public import Shufflemath.GSR
 public import Shufflemath.GSRF42
 
 @[expose] public section

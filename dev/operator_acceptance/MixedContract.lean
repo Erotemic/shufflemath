@@ -2,7 +2,7 @@
    separate test-only predicate. The full general soundness proof is required
    by the semantic acceptance document as well. -/
 module
-public import Shufflemath
+public import Earlier
 @[expose] public section
 namespace Shufflemath.OperatorAcceptance
 open FiniteDeck.MixedOptimizer

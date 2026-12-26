@@ -5,7 +5,7 @@ Purpose: identify what has actually changed since the 2026-11-22 review, the log
 
 ## Bottom line
 
-The new substantive Lean work is `Shufflemath/FiniteDeck/RelabelInvariance.lean` (commit `e816181`): it proves generic TV invariance under bijective pushforward and invariance of uniform deck measure under card relabeling. The verification script includes this module. No end-to-end finite-riffle 99-card certificate is present. The source's own `GSRGate6Telescope.lean` explicitly states its `hq3` hypothesis is false for the current constant-row kernels. The original headline remains a target, not a proved theorem.
+The new substantive Lean work is `Earlier/FiniteDeck/RelabelInvariance.lean` (commit `e816181`): it proves generic TV invariance under bijective pushforward and invariance of uniform deck measure under card relabeling. The verification script includes this module. No end-to-end finite-riffle 99-card certificate is present. The source's own `GSRGate6Telescope.lean` explicitly states its `hq3` hypothesis is false for the current constant-row kernels. The original headline remains a target, not a proved theorem.
 
 The next step should *not* be to develop another specialized `Fin 99` mass expansion. Use a generic random-position-permutation law and convolution, and separately show that the ideal action kernel agrees with the established membership-exchange-plus-local-reset model.
 

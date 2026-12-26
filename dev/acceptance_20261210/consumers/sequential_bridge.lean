@@ -1,5 +1,5 @@
-import Shufflemath.FiniteDeck.BiasedHistories
-import Shufflemath.FiniteDeck.BiasedRankLaw
+import Earlier.FiniteDeck.BiasedHistories
+import Earlier.FiniteDeck.BiasedRankLaw
 
 open Shufflemath
 open Shufflemath.FiniteDeck

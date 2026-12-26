@@ -5,6 +5,8 @@ public import Mathlib.Data.Finsupp.SMulWithZero
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Tactic
 
+-- Only what the results use; the full file is `Earlier/Finite.lean`.
+
 @[expose] public section
 
 namespace Shufflemath
@@ -89,14 +91,6 @@ theorem map_mass_eq_univ_fiber {α β : Type*} [Fintype α] [Fintype β] [Decida
 theorem join_sConvexComb {X : Type*} (f : Dist (Dist X)) : f.join = f.sConvexComb := by
   ext
   simp only [Convexity.StdSimplex.join, Convexity.StdSimplex.weights_sConvexComb]
-
-/-- Joining a point mass of distributions recovers the distribution.
-
-This is the unit law for `join`, used by the kernel identity laws below. -/
-@[simp]
-theorem join_pointMass {X : Type*} (sigma : Dist X) : (pointMass sigma).join = sigma := by
-  simp only [pointMass, join_sConvexComb]
-  exact Convexity.ConvexSpace.sConvexComb_single sigma
 
 end Dist
 
@@ -193,31 +187,6 @@ theorem apply_mass_dom [Fintype alpha] [DecidableEq alpha]
   refine Finset.sum_congr rfl fun i _ => ?_
   exact Finsupp.sum_single_index (h_zero := by ring)
 
-/-- Fintype-free row-mass formula for the Giry bind: the mass of the kernel
-pushforward `apply mu K` at `y` is the `mu`-weighted sum of the corresponding
-kernel-row masses, summed over `mu`'s **finite support** rather than over
-`Finset.univ`.  This is the same statement as `apply_mass`/`apply_mass_dom`
-but with no `[Fintype alpha]` hypothesis, so it applies to non-Fintype state
-spaces such as `List (Fin n)`.  It follows from the `StdSimplex` `map`/`join`
-`Finsupp` weight definitions (no `apply_mass_dom` detour).  The F4.5
-Fintype-free kernel-contraction argument rests on this. -/
-theorem apply_mass_finsupp (mu : Dist alpha) (K : FiniteKernel alpha beta) (y : beta) :
-    Dist.mass (apply mu K) y = (mu.weights.support).sum (fun j => Dist.mass mu j * Dist.mass (K j) y) := by
-  unfold apply
-  unfold Dist.mass
-  simp only [Convexity.StdSimplex.weights_join, Convexity.StdSimplex.weights_map,
-    Finsupp.sum_apply, Finsupp.smul_apply, smul_eq_mul]
-  let h (d : Convexity.StdSimplex Rat beta) : Rat →+ Rat :=
-    AddMonoidHom.mk (ZeroHom.mk (fun (b : Rat) => b * d.weights y) (by ring)) (by intro x x2; ring)
-  have hsum : (fun (d : Convexity.StdSimplex Rat beta) (b : Rat) => b * d.weights y) = fun d b => (h d) b := by
-    ext d b
-    dsimp only [h]
-    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-  rw [hsum, Finsupp.sum_mapDomain_index_addMonoidHom h]
-  simp only [Finsupp.sum]
-  dsimp only [h]
-  simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-
 @[simp]
 theorem deterministic_apply_pointMass (x : alpha) (f : alpha -> beta) :
     apply (Dist.pointMass x) (deterministic f) = Dist.pointMass (f x) := by
@@ -295,29 +264,6 @@ theorem apply_deterministic_eq_map [Fintype alpha] [Fintype beta]
   <;> simp
   simp [Finsupp.single_apply, eq_comm, deterministic, Dist.pointMass,
     Convexity.StdSimplex.single]
-
-/-- Fintype-free Giry-mondad unit lemma: pushing a distribution through the
-measure-valued map `x ↦ deterministic f (g x)` (i.e. the point mass at `f (g x)`) and
-joining is the same as pushing through `g` and then `f`.  This is the `apply`-form
-of the monadic unit `apply_deterministic_eq_map` above with the function split as
-`f ∘ g`, and it needs no `Fintype` and no mass computation: it is exactly the
-`StdSimplex` `map`-composition law plus the fact that `join` of a point-mass-of-a-
-distribution recovers the distribution (`iConvexComb_single`).  It is the unit
-identity the Gate-6 K1 swap/membership half (kernel `comp (PAK swapLaw) (deterministic
-membership) = rawExchangeMembership`) is closed by. -/
-theorem map_det_join_eq_map {alpha beta gamma : Type*} (nu : Dist alpha)
-    (g : alpha → gamma) (f : gamma → beta) :
-    (nu.map (fun x => deterministic f (g x))).join = (nu.map g).map f := by
-  have h0 : (fun x : alpha => deterministic f (g x)) = deterministic (f ∘ g) := by
-    funext x; dsimp [deterministic]
-  rw [h0]
-  change (nu.map (fun x => Convexity.StdSimplex.single ((f ∘ g) x))).join = (nu.map g).map f
-  rw [Dist.join_sConvexComb]
-  calc
-    _ = ((nu.map (f ∘ g)).map Convexity.StdSimplex.single).sConvexComb := by
-      rw [Convexity.StdSimplex.map_map]
-    _ = nu.map (f ∘ g) := Convexity.StdSimplex.iConvexComb_single (nu.map (f ∘ g))
-    _ = (nu.map g).map f := (Convexity.StdSimplex.map_map nu g f).symm
 
 /-- Associativity of kernel composition: `comp (comp K L) M = comp K (comp L M)`.
 
@@ -404,14 +350,6 @@ theorem run_apply_self_and_succ (n : Nat) (K : FiniteKernel alpha alpha) :
       rw [run_rec_eq, run_rec_eq]
       exact ihT (apply mu K)
 
-/-- Iterating the same kernel: `run K n (apply mu K)` carries the extra step
-    through, because the `n` iterations act on the already-advanced
-    distribution. -/
-@[simp]
-theorem run_apply_self (n : Nat) (K : FiniteKernel alpha alpha) :
-    forall mu : Dist alpha, run K n (apply mu K) = apply (run K n mu) K :=
-    (run_apply_self_and_succ n K).1
-
 /-- One more iteration of a homogeneous kernel is the same as one more
     application:
 
@@ -428,7 +366,6 @@ theorem run_succ_add (n : Nat) (K : FiniteKernel alpha alpha) (mu : Dist alpha) 
     run K (n + 1) mu = apply (run K n mu) K := by
   rw [← Nat.succ_eq_add_one]
   exact run_succ n K mu
-
 
 /-- The `n`-fold composition of a homogeneous kernel in execution order.
 
@@ -460,109 +397,17 @@ theorem run_compPow (n : Nat) (K : FiniteKernel alpha alpha) (mu : Dist alpha) :
     -- final goal is definitionally `rfl`.
     rw [run_succ_add, ih, apply_comp, ← compPow_succ]
 
-
 end FiniteKernel
 
 namespace Dist
 
 variable {alpha : Type*}
 
-/-- Convenient dot-notation alias: `Dist.run K n mu` is the iterated
-application `FiniteKernel.run K n mu` (kernel first, then the step count,
-then the starting distribution). -/
-abbrev run (K : FiniteKernel alpha alpha) (n : Nat) (mu : Dist alpha) : Dist alpha :=
-  FiniteKernel.run K n mu
-
 variable {beta : Type*}
-
-/-- Convenient alias: `Dist.apply mu K` is the one-step application
-`FiniteKernel.apply mu K`. -/
-abbrev apply (mu : Dist alpha) (K : FiniteKernel alpha beta) : Dist beta :=
-  FiniteKernel.apply mu K
 
 end Dist
 
-/-- The independent (tensor) product distribution: draw `a` from `μ`, then `b`
-from `ν`.  A valid probability law (total mass 1) because the total factors as
-`(∑_a μ a)·(∑_b ν b) = 1·1`.  This is the missing F4.2/F4.3 machinery for
-composing the two within-pile shuffles into a single deck-level law.  Defined
-as an explicit `ofFun` term (not a tactic-built `by`) so the mass simp-lemma
-below unfolds it. -/
-noncomputable def distProduct {α β : Type*} [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β] [Nonempty α] [Nonempty β]
-    (μ : Dist α) (ν : Dist β) : Dist (α × β) :=
-  Dist.ofFun (fun p : α × β => Dist.mass μ p.1 * Dist.mass ν p.2)
-    (fun p => Rat.mul_nonneg (Dist.mass_nonneg μ p.1) (Dist.mass_nonneg ν p.2))
-    (by
-      classical
-      haveI : DecidableEq (α × β) := inferInstance
-      have hUniv : (Finset.univ : Finset (α × β)) =
-          (Finset.univ : Finset α) ×ˢ (Finset.univ : Finset β) := by
-        ext p
-        simp [Finset.mem_univ]
-      have hFac : (∑ a ∈ (Finset.univ : Finset α), ∑ b ∈ (Finset.univ : Finset β),
-                Dist.mass μ a * Dist.mass ν b) =
-          (∑ a ∈ (Finset.univ : Finset α), Dist.mass μ a * (∑ b ∈ (Finset.univ : Finset β), Dist.mass ν b)) := by
-        rw [Finset.sum_congr rfl (fun a _ => (Finset.mul_sum (Finset.univ) (fun b => Dist.mass ν b) (Dist.mass μ a)).symm)]
-      have hC : (∑ b ∈ (Finset.univ : Finset β), Dist.mass ν b) = 1 := by simp [Dist.sum_mass]
-      have hV : (∑ a ∈ (Finset.univ : Finset α), Dist.mass μ a) = 1 := by simp [Dist.sum_mass]
-      calc
-        (∑ p ∈ (Finset.univ : Finset (α × β)), Dist.mass μ p.1 * Dist.mass ν p.2) =
-          (∑ p ∈ (Finset.univ : Finset α) ×ˢ (Finset.univ : Finset β), Dist.mass μ p.1 * Dist.mass ν p.2) := by rw [hUniv]
-        _ = (∑ a ∈ (Finset.univ : Finset α), ∑ b ∈ (Finset.univ : Finset β), Dist.mass μ a * Dist.mass ν b) := by rw [Finset.sum_product]
-        _ = (∑ a ∈ (Finset.univ : Finset α), Dist.mass μ a * (∑ b ∈ (Finset.univ : Finset β), Dist.mass ν b)) := hFac
-        _ = (∑ a ∈ (Finset.univ : Finset α), Dist.mass μ a * 1) := by rw [hC]
-        _ = (∑ a ∈ (Finset.univ : Finset α), Dist.mass μ a) := by rw [Finset.sum_congr rfl (fun a _ => mul_one (Dist.mass μ a))]
-        _ = 1 := hV)
-
-/-- The mass of the independent product at `(a, b)` is the product of the
-marginal masses, `μ(a)·ν(b)` — the defining property that makes it a tensor
-product.  Immediate from the `ofFun` construction. -/
-@[simp]
-theorem distProduct_mass {α β : Type*} [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β] [Nonempty α] [Nonempty β]
-    (μ : Dist α) (ν : Dist β) (a : α) (b : β) :
-    Dist.mass (distProduct μ ν) (a, b) = Dist.mass μ a * Dist.mass ν b := by
-  simp [distProduct, Dist.mass_ofFun]
-
-/-- **The product-pushforward identity.**  Pushing an independent product law through
-    a map that acts componentwise (first coordinate through `f`, second through `g`)
-    is the independent product of the pushed component laws:
-    `(distProduct μ ν).map (fun z => (f z.1, g z.2)) = distProduct (μ.map f) (ν.map g)`.
-    This is the product-map transport law the two-pile corrected-law bridge uses
-    (`map_map` + the per-pile `symm` relabeling).  Proved by an `ext` on the target
-    and fiber-sum bookkeeping on both sides. -/
-theorem distProduct_map_comp {α β γ δ : Type*} [Fintype α] [Fintype β] [Fintype γ] [Fintype δ]
-    [DecidableEq α] [DecidableEq β] [DecidableEq γ] [DecidableEq δ]
-    [Nonempty α] [Nonempty β] [Nonempty γ] [Nonempty δ]
-    (μ : Dist α) (ν : Dist β) (f : α → γ) (g : β → δ) :
-    (distProduct μ ν).map (fun z => (f z.1, g z.2)) = distProduct (μ.map f) (ν.map g) := by
-  ext p
-  obtain ⟨x, y⟩ := p
-  change Dist.mass ((distProduct μ ν).map (fun z => (f z.1, g z.2))) (x, y) =
-    Dist.mass (distProduct (μ.map f) (ν.map g)) (x, y)
-  rw [Dist.map_mass_eq_univ_fiber]
-  rw [show (Finset.univ : Finset (α × β)) = (Finset.univ : Finset α) ×ˢ (Finset.univ : Finset β) from by
-    ext q
-    simp [Finset.mem_univ]]
-  rw [Finset.sum_product]
-  simp only [Prod.mk.injEq, ite_and, distProduct_mass]
-  rw [Dist.map_mass_eq_univ_fiber, Dist.map_mass_eq_univ_fiber]
-  rw [Finset.sum_mul_sum]
-  apply Finset.sum_congr rfl
-  intro a _
-  apply Finset.sum_congr rfl
-  intro b _
-  by_cases ha : f a = x
-  · by_cases hb : g b = y
-    · simp [ha, hb]
-    · simp [ha, hb]
-  · by_cases hb : g b = y
-    · simp [ha, hb]
-    · simp [ha, hb]
-
 end
-
 
 /-- The Fintype-free independent (tensor) product distribution.  `distProduct`
     above requires `[Fintype α] [Fintype β]` (built with `Dist.ofFun`); this
@@ -641,26 +486,6 @@ theorem distProductFinsupp_mass [DecidableEq α] [DecidableEq β] (p : Dist α) 
     change p.weights.sum (fun (aa : α) (v : Rat) => (if aa = a then v else 0)) = p.weights a
     exact Finsupp.sum_ite_self_eq' _ a
   rw [hsumL]
-
-/-- **The bridge between the two product laws.**  The `Fintype`-based
-    `distProduct` and the `Fintype`-free `distProductFinsupp` describe the *same*
-    law: both carry mass `μ(a)·ν(b)` at `(a, b)`.  Land this so the `Fintype`-free
-    `distProductFinsupp` machinery — the `convOf`/`convOfPow` Fubini product
-    and t-fold-power factorizations, and `distProductFinsupp_mass` — is available
-    for the deck-level product law `distProduct` (the form the two-pile corrected-law
-    bridge `rhoRoundFiniteCorrected_eq_productPullLaw` builds on).  Proved by `ext`
-    on the point, then rewriting both sides to the shared `μ(a)·ν(b)` mass. -/
-theorem distProduct_eq_distProductFinsupp {α β : Type*} [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β] [Nonempty α] [Nonempty β]
-    (μ : Dist α) (ν : Dist β) :
-    distProduct μ ν = distProductFinsupp μ ν := by
-  ext p
-  obtain ⟨a, b⟩ := p
-  have hL : (distProduct μ ν).weights (a, b) = μ.weights a * ν.weights b := by
-    show Dist.mass (distProduct μ ν) (a, b) = μ.weights a * ν.weights b
-    rw [distProduct_mass]
-    rfl
-  rw [hL, distProductFinsupp_mass]
 
 end Shufflemath
 

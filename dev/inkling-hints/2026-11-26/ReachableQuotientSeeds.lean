@@ -1,8 +1,8 @@
 module
 
-public import Shufflemath.GSR
-public import Shufflemath.Finite
-public import Shufflemath.Markov
+public import Earlier.GSR
+public import Earlier.Finite
+public import Earlier.Markov
 public import Mathlib.Tactic
 
 @[expose] public section

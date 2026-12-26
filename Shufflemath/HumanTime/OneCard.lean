@@ -1,7 +1,6 @@
 module
 
 public import Shufflemath.HumanTime.BigSpaces
-public import Shufflemath.HumanTime.Modes
 public import Shufflemath.HumanTime.Squares
 public import Shufflemath.HumanTime.Tables
 

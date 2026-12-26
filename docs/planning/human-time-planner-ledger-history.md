@@ -59,9 +59,9 @@ global support lower bound 76 riffles / 228 s.
 | H0 | Action/profile/result schema + plan interpreter | DONE | `experiments/human_shuffle/{profile,actions}.py`; v1 profile schema with restricted exact expression language, provenance tags, never-zero costs; interpreter validates capacities/conservation/final layout and prices every suboperation exactly. 12 interpreter/profile tests in `tests/test_human_shuffle_planner.py` pass. |
 | H1 | Exact small-deck oracle + exact minimum-time search over full grammar | DONE | `experiments/human_shuffle/{tv,oracle}.py`; Dijkstra over (layout, full rational law) with literal forward-GSR semantics. 11 tests pass, including all goal-supplied tiny controls matched against `dev/human_shuffle_planner/reference.py` (fast 2s/1-3 control; slow crossover 3s/2-3; limit-2 exclusion control; cap-one; n=1; `<=`-at-eps; just-below-eps fallback 4s/7-48). `forward_noise` matches the reference for s=1..6. |
 | H2 | Scalable ideal feasible incumbents + compact certificate verifier | PARTIAL (audit 2026-12-18: the goal's "existing Commander families" are not reused — the Lean-proved deterministic two-pile certificate is absent from the planner; the routing certificate has no Lean link to `route_fixed`) | `experiments/human_shuffle/routing.py` + `route_fixed` ideal-model action. chi2 / macro-q / overlap-table / E[chunks] formulas match the reference exactly on the witness grid (13 tests). **N=500, eps=1/1000:** deterministic search over p=10..64, r=1..20 reproduced the reference witness as the family optimum (p=10, r=16, 133 macros, TV ≤ 0.000914944, 250076 s) but the sparse cyclic overlap topology (2026-12-15) improved the family optima to **190476 s at eps=1/100 (was 204956) and 230496 s at eps=1/1000 (was 250076)** (p=10, r=16, 138/167 macros, 50-cell cyclic pair-cover tables, q=0.0756, interpreter-verified, LB unchanged at 228 s — gap OPEN); randomized-count routing (opt-in) finds p=10, r=18, chi2 = 3.09e-6 → TV ≤ 0.0008792 (dyadic upper), expected 1579.23 s, worst 1581 s. Analytic exploration costs are interpreter-verified on the winning plans. `finite_macro_q` cross terms are now exact integer arithmetic over a shared 2^big denominator (bit-identical results; N=100 family search 156 s → 11.6 s, N=500 177 s → 70 s). **All-pairs certificate (2026-12-17):** with the chain-free `(1-q)^t` bound (`--all-pairs`; DP-verified + measured at calibration scale, NOT the proven bound — chained `(n-1)(1-q)^t` stays the fallback; see 2026-12-17 entries) the family incumbents improve to **121476 s at eps=1/1000** and **81456 s at eps=1/100** (p=10, r=16, 88/59 macros, cyclic q=0.0756 table), LB unchanged at 228 s. |
-| H3 | Scalable exclusion + anytime actual-TV optimizer | IN_PROGRESS | `experiments/human_shuffle/bounds.py`: exact support/knapsack bounds match the reference (N=500, eps=1/1000: 76 ticks = 228 s); profile-priced knapsack gives 228 s (reference profile) and 2289/5 = 457.8 s (size-dependent profile) at N=500, eps=1/1000. **Dyadic-granularity bound (operator-specified, 2026-12-15):** `dyadic_granularity_lower_bound(m, D) = r(m-r)/(mD)` (`r = D mod m`) is exact and tight (brute-force equality on all compositions for small m,D); `dyadic_first_bad_bits` + `dyadic_pass_exclusion` convert bit granularity into a time LB — one forward-GSR pass on s cards consumes exactly s fair bits, so plans with cost < (T+1)·p_min have ≤ T passes and B ≤ T·cap bits. Reproduced the operator's N=6 control (D=4096 → TV ≥ 217/5760 > 1/100 → the [9, 24] s interval) and lifted N=4 eps=1/1000 L from 6 to 12 s. **Lean formalization (2026-12-15, commit fbc3f30):** `Shufflemath/HumanTimeDyadic.lean` proves the bound at full generality over the outcome set — `tv_ge_of_masses_dyadic`: any `Dist` on `Fintype.card alpha` points with masses in `{k/D}` has `TV(mu, uniform) ≥ r(m-r)/(mD)`, `r = D mod m`, via `posPart_exchange` + `sum_posPart_ge` (well-founded induction on ∑kᵢ²) + `tv_eq_sum_max`; builds quiet in `lake build Shufflemath`, no sorry, no new axioms. First planner-ladder theorem that scales to any deck size without recomputation. **Sharpness (2026-12-15):** `dyadic_bound_is_tight` — for every nonzero outcome count `m` and denominator `D`, the balanced mass vector on `Fin m` (`r = D mod m` heavy coordinates `D/m + 1`, `m - r` light coordinates `D/m`) is a law with `{k/D}` masses whose TV distance from uniform is *exactly* `r(m-r)/(mD)` (via `sum_balanced_eq` + `sum_posPart_balanced` + `max_zero_div_sub_inv`); the bound is now a theorem-level equality at every deck size, subsuming the small-case brute-force check. Entropy bound implemented as an explicitly-auxiliary (inexact, margin-declared) diagnostic — exclusion claims use only exact bounds. `tv_interval` exact. Remaining: projection/marginal exclusion for gap closure — foundational increments landed 2026-12-17: the exact single-card position marginal of the single riffle law at arbitrary deck size (`Shufflemath/FiniteDeck/SingleRiffleMarginal.lean`), and the general position kernel + composition theorem for arbitrary permutation types (`Shufflemath/FiniteDeck/PositionKernel.lean`: N²-entry single-card projection, K(convOf μ ν) = K_ν·K_μ, K(W^t) = K_W^t, deterministic/localization instantiations, t-pass riffle kernel = M^t as a corollary of composition; see log), and the projected TV exclusion with the uniform position-marginal crux and the boxed riffle-family lower bound (`Shufflemath/FiniteDeck/ProjectionTVExclusion.lean`: `TV(μ, U) ≥ ½ Σ_y |P_μ(x,y) − 1/N|` for every law and start position, factorial-free via a swap-bijection reindexing, specialized to the t-pass riffle law as a certified exclusion on `M^t`; see log). |
+| H3 | Scalable exclusion + anytime actual-TV optimizer | IN_PROGRESS | `experiments/human_shuffle/bounds.py`: exact support/knapsack bounds match the reference (N=500, eps=1/1000: 76 ticks = 228 s); profile-priced knapsack gives 228 s (reference profile) and 2289/5 = 457.8 s (size-dependent profile) at N=500, eps=1/1000. **Dyadic-granularity bound (operator-specified, 2026-12-15):** `dyadic_granularity_lower_bound(m, D) = r(m-r)/(mD)` (`r = D mod m`) is exact and tight (brute-force equality on all compositions for small m,D); `dyadic_first_bad_bits` + `dyadic_pass_exclusion` convert bit granularity into a time LB — one forward-GSR pass on s cards consumes exactly s fair bits, so plans with cost < (T+1)·p_min have ≤ T passes and B ≤ T·cap bits. Reproduced the operator's N=6 control (D=4096 → TV ≥ 217/5760 > 1/100 → the [9, 24] s interval) and lifted N=4 eps=1/1000 L from 6 to 12 s. **Lean formalization (2026-12-15, commit fbc3f30):** `Earlier/HumanTimeDyadic.lean` proves the bound at full generality over the outcome set — `tv_ge_of_masses_dyadic`: any `Dist` on `Fintype.card alpha` points with masses in `{k/D}` has `TV(mu, uniform) ≥ r(m-r)/(mD)`, `r = D mod m`, via `posPart_exchange` + `sum_posPart_ge` (well-founded induction on ∑kᵢ²) + `tv_eq_sum_max`; builds quiet in `lake build Shufflemath`, no sorry, no new axioms. First planner-ladder theorem that scales to any deck size without recomputation. **Sharpness (2026-12-15):** `dyadic_bound_is_tight` — for every nonzero outcome count `m` and denominator `D`, the balanced mass vector on `Fin m` (`r = D mod m` heavy coordinates `D/m + 1`, `m - r` light coordinates `D/m`) is a law with `{k/D}` masses whose TV distance from uniform is *exactly* `r(m-r)/(mD)` (via `sum_balanced_eq` + `sum_posPart_balanced` + `max_zero_div_sub_inv`); the bound is now a theorem-level equality at every deck size, subsuming the small-case brute-force check. Entropy bound implemented as an explicitly-auxiliary (inexact, margin-declared) diagnostic — exclusion claims use only exact bounds. `tv_interval` exact. Remaining: projection/marginal exclusion for gap closure — foundational increments landed 2026-12-17: the exact single-card position marginal of the single riffle law at arbitrary deck size (`Shufflemath/FiniteDeck/SingleRiffleMarginal.lean`), and the general position kernel + composition theorem for arbitrary permutation types (`Shufflemath/FiniteDeck/PositionKernel.lean`: N²-entry single-card projection, K(convOf μ ν) = K_ν·K_μ, K(W^t) = K_W^t, deterministic/localization instantiations, t-pass riffle kernel = M^t as a corollary of composition; see log), and the projected TV exclusion with the uniform position-marginal crux and the boxed riffle-family lower bound (`Earlier/FiniteDeck/ProjectionTVExclusion.lean`: `TV(μ, U) ≥ ½ Σ_y |P_μ(x,y) − 1/N|` for every law and start position, factorial-free via a swap-bijection reindexing, specialized to the t-pass riffle law as a certified exclusion on `M^t`; see log). |
 | H4 | Usable CLI/API + large-deck matrix (§4 of the goal) | DONE | `experiments/human_shuffle/planner.py` + `experiments/human_shuffle_plan.py` CLI with OPTIMAL/BOUNDED/NO_PLAN_WITHIN_BUDGET vocabulary, exact rational JSON evidence, replayable actions. **Incumbent update (operator, 2026-12-15):** the operator independently evaluated the production GSR law — eight full-deck riffles give exact TV 0.007779662314 at 24 s, eleven give 0.000972492932 at 33 s. Verified against our production law as exact rationals (17107658349/2199023255552 and 70075500881517/72057594037927936) and both are minimal pass counts (t=7 → 0.0156 > 1/100; t=10 → 0.00194 > 1/1000). Wired in as the exact single-pile pass-count incumbent path (`oracle.exact_single_pile_min_passes`): **N=6 eps=1/100 → U=24 s, interval [9,24]** (dyadic LB; was 39 s), **N=6 eps=1/1000 → U=33 s [9,33]** (was 51 s), **N=4 eps=1/1000 → U=33 s [12,33]** (was 45 s; 11 passes, exact TV 2446677/2^32). **Lean kernel verification (2026-12-15):** `Shufflemath/FiniteDeck/ExactPassTV.lean` kernel-`decide`s the N=4 11-pass forward word-model deviation identity (`dev = 481036271616`, D=2^44, M=24; TV `2446677/2^32`) with no `sorry`/`native_decide`/new axioms, via a flat gather-form mass-vector pass; the s=6 8-pass identity (TV `17107658349/2^41`) is kernel-infeasible with this representation (~10^3× the comparison budget) and stays oracle-verified. The 3-hour N=6 oracle rerun was **stopped on operator order** (not extended); the rows were upgraded by exact pass counting + the dyadic bound instead. **§4 matrix** (`docs/planning/matrix-results/2026-12-15/{matrix.json,matrix.md}`): 40 rows, zero errors — OPTIMAL (exact oracle, gap 0) N=1..4 at eps=1/100 and N=1..4 at eps=1/1000 (N=4 eps=1/1000 closed 2026-12-15 by the completed limit-33 integer-mass search: 33 s optimal, exact TV 2446677/2^32); BOUNDED with honest [L,U] gaps elsewhere; 500-card headline ideal U=190476 s (eps=1/100) / 230496 s (eps=1/1000), L=228 s (gaps OPEN, unexcluded domain documented below); N=503 cap=47 both models; N=50 (=cap) and cap=1 controls (cap=1 honestly NO_PLAN_WITHIN_BUDGET); slow-riffles/slow-handling/size-dependent profiles; randomized-count opt-in rows with separate certificates and no mixed bounds. **A BOUNDED row with an open gap is not completion of the optimization objective**; the fallback clause records evidence status only. The uncapped exact oracle remains computationally intractable at N=4 eps=1/1000 and N=6 (failure to certify ≠ proof of infeasibility); oracle improvements (integer shared-denominator masses, cached transitions, admissible pruning, progress reporting) are the next step before any prolonged search. |
-| H5 | Defect model: envelopes, retries, robust optimality | IN_PROGRESS | `experiments/human_shuffle/defects.py`: exact identity-failure TV `1/2 ((1+delta)/2)^r` reproducing the reference robust control (27/250 at delta=1/5, r=3; eps=1/10 needs 4 vs 3 passes); exact delta=0 reduction verified against the literal 2-card riffle law for r=0..7; envelope `eta=delta+(1-delta)beta`, Dobrushin recurrence, retry economics `1/p`, declared `DefectSpec` provenance. `experiments/human_shuffle/robust.py`: defect-aware robust time optimizer over the routing families via minorization contraction (`TV <= (1-beta)^t`, `beta = ((1-delta)*alpha_min)^p`, exact-rational macro-count search with exact verification); objectives `nominal_time` (robust quality at nominal time) and `retry_expected_time` (defect-free beta, expected `1/(1-delta)` per-pass charge, no finite worst case — declared); delta=0 delegates exactly to the ideal planner (reduction proven by test). 8 + 10 tests. Lean formalization of the soundness lemma: `Shufflemath/HumanTimeMinorization.lean` — `eq_uniform_of_minorization`, `apply_mass_ge_minorization`, `tv_apply_le_of_minorization` (TV(mu K, U) <= 1 - b), `tv_run_le_of_minorization` (TV(mu K^n, U) <= (1-b)^n under uniform stationarity; b=1 case forces K z = U pointwise) over exact rational masses; builds clean in `lake build Shufflemath`. Defect-model lower bound `robust_time_lower_bound`: a t-pass script's law is a mixture over defect patterns (`|supp| <= 2^t S_t`), so the ideal knapsack with doubled riffle supports bounds ANY robustly feasible plan; 4 tests (pattern factor, monotonicity vs ideal, feasible-plan respect). Observed at N=500 (reference profile): robust 222 s at both eps=1/100 and 1/1000 vs ideal 228 s — the pattern factor costs at most ~2 riffles. **Robust optimizer at N=500, eps=1/1000, delta=1/5** (`docs/planning/matrix-results/2026-12-15/robust-n500.json`): `nominal_time` BOUNDED p=10 (10x50), r=18, 64 macros, 23040 riffles, TV <= ~9.887e-4 (exact rational, 533751/533761-bit certificate), canonical **128036 s**; `retry_expected_time` BOUNDED p=10, r=24, **1 macro**, 480 riffles, TV <= ~7.299e-4, canonical 2396 s, expected **2756 s** (retry factor 5/4 per pass; geometric retries have no finite worst case). Both are BOUNDED, not optima: the robust lower bound is 222 s, so the defect-model gap [222, 128036] (nominal) is open like the ideal one. Search made feasible by two fixes this session: `log1p` macro-count estimate (exact-power crawl for small beta) and the exact `macro_count_floor` prune (families priced at a rigorous lower bound on t before any exact power). |
+| H5 | Defect model: envelopes, retries, robust optimality | IN_PROGRESS | `experiments/human_shuffle/defects.py`: exact identity-failure TV `1/2 ((1+delta)/2)^r` reproducing the reference robust control (27/250 at delta=1/5, r=3; eps=1/10 needs 4 vs 3 passes); exact delta=0 reduction verified against the literal 2-card riffle law for r=0..7; envelope `eta=delta+(1-delta)beta`, Dobrushin recurrence, retry economics `1/p`, declared `DefectSpec` provenance. `experiments/human_shuffle/robust.py`: defect-aware robust time optimizer over the routing families via minorization contraction (`TV <= (1-beta)^t`, `beta = ((1-delta)*alpha_min)^p`, exact-rational macro-count search with exact verification); objectives `nominal_time` (robust quality at nominal time) and `retry_expected_time` (defect-free beta, expected `1/(1-delta)` per-pass charge, no finite worst case — declared); delta=0 delegates exactly to the ideal planner (reduction proven by test). 8 + 10 tests. Lean formalization of the soundness lemma: `Earlier/HumanTimeMinorization.lean` — `eq_uniform_of_minorization`, `apply_mass_ge_minorization`, `tv_apply_le_of_minorization` (TV(mu K, U) <= 1 - b), `tv_run_le_of_minorization` (TV(mu K^n, U) <= (1-b)^n under uniform stationarity; b=1 case forces K z = U pointwise) over exact rational masses; builds clean in `lake build Shufflemath`. Defect-model lower bound `robust_time_lower_bound`: a t-pass script's law is a mixture over defect patterns (`|supp| <= 2^t S_t`), so the ideal knapsack with doubled riffle supports bounds ANY robustly feasible plan; 4 tests (pattern factor, monotonicity vs ideal, feasible-plan respect). Observed at N=500 (reference profile): robust 222 s at both eps=1/100 and 1/1000 vs ideal 228 s — the pattern factor costs at most ~2 riffles. **Robust optimizer at N=500, eps=1/1000, delta=1/5** (`docs/planning/matrix-results/2026-12-15/robust-n500.json`): `nominal_time` BOUNDED p=10 (10x50), r=18, 64 macros, 23040 riffles, TV <= ~9.887e-4 (exact rational, 533751/533761-bit certificate), canonical **128036 s**; `retry_expected_time` BOUNDED p=10, r=24, **1 macro**, 480 riffles, TV <= ~7.299e-4, canonical 2396 s, expected **2756 s** (retry factor 5/4 per pass; geometric retries have no finite worst case). Both are BOUNDED, not optima: the robust lower bound is 222 s, so the defect-model gap [222, 128036] (nominal) is open like the ideal one. Search made feasible by two fixes this session: `log1p` macro-count estimate (exact-power crawl for small beta) and the exact `macro_count_floor` prune (families priced at a rigorous lower bound on t before any exact power). |
 | H6 | Profile input/measurement + human-facing examples | DONE | `experiments/human_shuffle/profile_input.py` + `experiments/human_shuffle_profile_from_timing.py` CLI: declared timing-store action mapping (`local`->riffle, `cut_resplit`->cut and `block_swap`->move_chunk as declared conservative upper bounds; `uniform_swap`/`protocol` deliberately unmapped), aggregation rules (successes only, first block = warm-up, per-attempt division by `completed_count`, median rounded UP to 1/60 s tick, technique separation), `estimate` provenance citing the source store. 12 tests incl. CLI roundtrip and an end-to-end estimate-profile plan (n=2 oracle: OPTIMAL 18 s, TV 1/128). Human-facing worked example: `docs/planning/human-time-planner-example.md` — synthetic timing store -> derived profile (riffle 13/2 s, cut 11/4 s medians) -> actual CLI runs (n=4 OPTIMAL 91/2 s gap 0; n=50 BOUNDED 299/2 s, knapsack LB 65/2 s, gap reported), status vocabulary and defect-aware extension documented; all data labeled synthetic. |
 
 ## Design decisions (frozen as implemented)
@@ -254,7 +254,7 @@ global support lower bound 76 riffles / 228 s.
   optimum 4s TV 7/48 (two 3-pass riffles); reference `exact_tiny` limit-2
   control returns None and the production oracle agrees under matched
   parameters.- 2026-12-16 — **General integer-mass TV theorem landed**
-  (`Shufflemath/IntegerMassTV.lean`, in the `lake build Shufflemath`
+  (`Earlier/IntegerMassTV.lean`, in the `lake build Shufflemath`
   aggregator): for any finite nonempty type `α` (`M = |α|`) and integer
   masses `k : α → Nat` with positive total `D = ∑ x, k x`,
   `tv_of_integer_masses` proves `Dist.tv (k/D) uniformDist
@@ -458,7 +458,7 @@ global support lower bound 76 riffles / 228 s.
   relaxation over cost-bounded protocol families.
 - 2026-12-17 — **Projected total-variation exclusion: uniform position-marginal
   crux, boxed lower bound, riffle-family specialization**
-  (`Shufflemath/FiniteDeck/ProjectionTVExclusion.lean`, new module + aggregator
+  (`Earlier/FiniteDeck/ProjectionTVExclusion.lean`, new module + aggregator
   import): turns the position kernel into a certified exclusion tool via the
   data-processing inequality. Crux `uniformPerm_position_marginal`: the
   position marginal of the uniform law on `Equiv.Perm α` is the uniform law on
@@ -499,7 +499,7 @@ global support lower bound 76 riffles / 228 s.
   a lower-bound relaxation (infimum over legal continuations within the
   remaining budget), then the two-card / pile-membership projections.
 - 2026-12-17 — **Projected optimization as a lower-bound relaxation**
-  (`Shufflemath/FiniteDeck/ProjectedOptimization.lean`, new module + aggregator
+  (`Earlier/FiniteDeck/ProjectedOptimization.lean`, new module + aggregator
   import): turns the position projection into a lower-bound relaxation for the
   minimum-time program via data processing. `posMarginal_tv_le_tv`: the position
   marginal of a deck law is no closer to uniform than the deck law (data
@@ -523,7 +523,7 @@ global support lower bound 76 riffles / 228 s.
   the search-level relaxation (infimum over legal continuations within the
   remaining budget), then two-card / pile-membership projections.
 - 2026-12-17 — **Two-card position projection and its TV exclusion box**
-  (`Shufflemath/FiniteDeck/TwoCardProjection.lean`, new module + aggregator
+  (`Earlier/FiniteDeck/TwoCardProjection.lean`, new module + aggregator
   import): lifts the single-card position projection to the joint two-card level
   — the next layer of the projection hierarchy, a strictly stronger necessary
   condition with `N²`-ish state and no `N!` enumeration. `twoPosMass μ p q (c,c')
@@ -630,7 +630,7 @@ global support lower bound 76 riffles / 228 s.
   research step, and the dominant lever on the [228 s, 230496 s] gap remains
   elsewhere.  No Lean change; exact rational arithmetic throughout.
 - 2026-12-17 — **Uniform-component decomposition of the fair a-shuffle
-  (§D2 Route 2, first Lean increment)** (`Shufflemath/FiniteDeck/UniformComponent.lean`,
+  (§D2 Route 2, first Lean increment)** (`Earlier/FiniteDeck/UniformComponent.lean`,
   new module + aggregator import): the scaffold's named next step — "reuse
   `PositiveMinorization` but strengthen its atom bound to `C(a,s)/a^s`" —
   proved at full generality over deck size. `pullLaw_atom_bound_choose`:
@@ -666,7 +666,7 @@ global support lower bound 76 riffles / 228 s.
   `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
 
 **Transposition distance and chain telescoping (§D2 coupling track, second
-Lean increment)** (`Shufflemath/FiniteDeck/TranspositionDistance.lean`, new
+Lean increment)** (`Earlier/FiniteDeck/TranspositionDistance.lean`, new
 module + aggregator import) — the purely combinatorial half of the coupling
 chain the scaffold's §D1 triangle-inequality step needs.
 `swap_decomposition_aux` inducts on a support-cardinality bound: a
@@ -692,7 +692,7 @@ Shufflemath` quiet (new module zero warnings); gate
 `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
 
 **Uniform averaging against a stationary law (§D2 coupling track, third
-Lean increment)** (`Shufflemath/UniformAveraging.lean`, new module +
+Lean increment)** (`Earlier/UniformAveraging.lean`, new module +
 aggregator import) — the averaging step the scaffold's §D1 closes the chain
 with ("averaging the other start against U, which is stationary"). 
 `Dist.tv_apply_le_sum` is mixture convexity with the reference in the first
@@ -726,7 +726,7 @@ new axioms; `lake build Shufflemath` quiet (new module zero warnings); gate
 `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
 
 **Per-step contraction through the uniform component (§D2 Route 2, 2026-12-17)**
-(`Shufflemath/FiniteDeck/UniformContraction.lean`, new module + aggregator
+(`Earlier/FiniteDeck/UniformContraction.lean`, new module + aggregator
 import) — a purely algebraic contraction that bypasses the coupling machinery
 for the fair a-shuffle.  Key observation: a common-randomness coupling never
 merges for the permutation-action kernel (`x_t = W∘x`, `y_t = W∘y`, equal iff
@@ -764,7 +764,7 @@ quiet (new module zero warnings); gate `./dev/verify_next_phase.sh`
 GATE_EXIT=0 (450 Python tests OK).
 
 **Pair contraction through the uniform component (2026-12-17, second
-increment)** (`TotalVariation.lean` + `Shufflemath/FiniteDeck/UniformContraction.lean`)
+increment)** (`TotalVariation.lean` + `Earlier/FiniteDeck/UniformContraction.lean`)
 -- the scaffold's one-transposition coupling bound, made algebraic for the
 a-shuffle.  The general pair lemma `Shufflemath.tv_apply_pair_eq_of_mass_decomposition`:
 if `K`'s pushforward masses decompose as `A σ + (1 - c) * mass (apply μ R) σ`
@@ -788,7 +788,7 @@ kernels without a clean uniform component.  No sorry, no new axioms;
 `./dev/verify_next_phase.sh` GATE_EXIT=0 (450 Python tests OK).
 
 **Final D1 assembly, `min (1, (N-1) * s)` (2026-12-17, third increment)**
-(`Shufflemath/UniformAveraging.lean`, now importing
+(`Earlier/UniformAveraging.lean`, now importing
 `FiniteDeck.TranspositionDistance`) — the scaffold's headline full-deck
 upper bound, assembled from the three track pieces:
 `FiniteDeck.aShuffleKernel_tv_run_pointMass_le_min`: given an adjacent-pair
@@ -1088,7 +1088,7 @@ TV-decay rate lower bound.
 
 **Forcing core formalized in Lean: support lower bound, forcing inequality,
 merge monotonicity, and the confinement-form forcing theorem (2026-12-18,
-research increment).** New module `Shufflemath/HumanTimeForcing.lean` (in the
+research increment).** New module `Earlier/HumanTimeForcing.lean` (in the
 aggregator; note: `docs/planning/2026-12-18-forcing-core-lean.md`). Four
 theorems, quiet builds: (A) `tv_ge_one_sub_support_card_div_card` — every
 exact finite distribution satisfies `tv mu uniform >= 1 - |supp mu|/card`, via
@@ -1122,7 +1122,7 @@ lower bound.
 
 **Cut-tree lemma arithmetic core formalized in Lean: `g(m) = ceil(m/cap) - 1`,
 the DP solves-and-uniqueness pair, and the 9-cut term (2026-12-18, research
-increment).** New module `Shufflemath/HumanTimeCutTree.lean` (in the
+increment).** New module `Earlier/HumanTimeCutTree.lean` (in the
 aggregator; note: `docs/planning/2026-12-18-cut-tree-lean.md`). With
 `chunkCount cap m = (m + cap - 1) / cap` and `1 <= cap`: covering property
 `m <= chunkCount cap m * cap` (via `Nat.mod_add_div`/`Nat.mod_lt`); base
@@ -1551,7 +1551,7 @@ chain certificate at N=500); parallel concrete certified levers: audit P1
 **A1/P1 increment: 148-riffle certified family protocol at N=99 — U: 599 → 482 s
 (EXACT, Lean-certified) (2026-12-19).**
 
-(1) **Exact per-row telescope** (`Shufflemath/FiniteDeck/DeterministicFamily99.lean`):
+(1) **Exact per-row telescope** (`Earlier/FiniteDeck/DeterministicFamily99.lean`):
 the pair-collision counting bound `choose(n,2)/2^t` cannot certify r = 19
 (≈6.8e-3 per phase ≫ ε; ×4 phases ≈ 0.027). Replaced by the exact
 Eulerian-descent scalar `rifflePassTV s t = localTVNum s (2^t) / localTVDen s (2^t)`
@@ -2063,7 +2063,7 @@ and the certified intervals below are UNCHANGED. The check does however upgrade 
 telescope assembly from "unfalsified conjecture" to "supported by exact small-instance
 trajectories with 2–5× margin", which is what the priority-3 proof search should target.
 
-**Part 2 — §3.3 Lean groundwork (`Shufflemath/FiniteDeck/MultiPhaseTelescope.lean`, commit
+**Part 2 — §3.3 Lean groundwork (`Earlier/FiniteDeck/MultiPhaseTelescope.lean`, commit
 fd5fecc).** Proved: (a) `kernel_map_obsAlloc_eq_destAllocLaw`: mapping the phase kernel
 output through the allocation observation equals `destAllocLaw` — the fiber law is a LEFT
 inverse of the observation (`fiberLaw_recovers`), not definitionally transparent, so the
@@ -2094,7 +2094,7 @@ projection; either certifies the few-thousand-second U at N=500.**
 
 **Task (review priority 3, lever 2):** "use the routing-partition projection for
 non-final rounds" — the route from 230496 s to a certified few-thousand-second U at
-N = 500.  **LANDED** in `Shufflemath/FiniteDeck/MultiPhaseTelescope.lean`:
+N = 500.  **LANDED** in `Earlier/FiniteDeck/MultiPhaseTelescope.lean`:
 
 ```
 theorem actualProtocol_tv_le_projectedTelescopeBound (phis Fs μ) (hlen : phis.length = Fs.length) :
@@ -3500,7 +3500,7 @@ support bound Lean formalization; (8) B2 rate lower bound.
 
 ## 2026-12-22 (addendum 11) — B1 PER-CARD SUPPORT BOUND: Lean core FORMALIZED (`PerCardSupportBound.lean`, aggregator-green, gate-verified). TV support exclusion, support-track growth `1 + (cap−1)·t`, `rMin` ceiling spec, all headline scalars, and the participation double-counting lemma are now machine-checked theorems. Deck-grammar bridge is the named next increment
 
-**What is now proved in Lean** (new module `Shufflemath/FiniteDeck/PerCardSupportBound.lean`,
+**What is now proved in Lean** (new module `Earlier/FiniteDeck/PerCardSupportBound.lean`,
 registered in the `Shufflemath.lean` aggregator; `lake build Shufflemath` green, 19265 jobs;
 full gate `./dev/verify_next_phase.sh` green):
 
@@ -3966,7 +3966,7 @@ exact chi2(1) = 10.25 > Σ h_k).
 ## 2026-12-22 (addendum 19) — Lean trace-certificate increment 1 (`PlancherelTrace.lean`) + B2 ingredient PROVEN (structural adjacent-pair survival); N=200 merge confirmation 1188 s re-verified
 
 **Lean (review step 5, increment 1).** New module
-`Shufflemath/FiniteDeck/PlancherelTrace.lean` (registered in the
+`Earlier/FiniteDeck/PlancherelTrace.lean` (registered in the
 `Shufflemath.lean` aggregator and the `dev/verify_next_phase.sh` targeted
 list), building cleanly on `Shufflemath.TotalVariation`:
 
@@ -4072,7 +4072,7 @@ only via a rigorous degree-2 L1 bound (guide §5.3).
 
 ## 2026-12-22 (addendum 20) — Lean increment 2 layer 2 LANDED (`PlancherelRelabel.lean`); U-side 3-route probe: balanced table is h2-optimal, gap needs the degree-2 bound
 
-**Lean (review step 5).** `Shufflemath/FiniteDeck/PlancherelRelabel.lean`
+**Lean (review step 5).** `Earlier/FiniteDeck/PlancherelRelabel.lean`
 committed (ad7469a, gate exit=0): the relabelling action
 `g • A := A.val ∘ g⁻¹` on `Allocation N p n`, its `MulAction` instance,
 fiber cardinality `n i`, and **transitivity** (`perm_smul_transitive`:
@@ -4109,7 +4109,7 @@ L side the main gap; B2 still blocked on rigorous cut/route charging.  [supersed
 
 ## 2026-12-22 (addendum 21) — Lean increment 2 layer 2b LANDED (`PlancherelRouting.lean`): start-independence of chi2 for ANY position-action kernel — the routing certificate's structural core, machine-checked
 
-**Lean (review step 5).** `Shufflemath/FiniteDeck/PlancherelRouting.lean`
+**Lean (review step 5).** `Earlier/FiniteDeck/PlancherelRouting.lean`
 (gate exit=0, zero warnings, registered in the aggregator and the gate's
 targeted list): the routing round is a position-permutation noise law — an
 instance of `permutationActionKernel` — and layer 2b proves deck
@@ -5350,7 +5350,7 @@ Five speedups, each verified to return identical results (guide
 `2026-12-23-simpler-and-faster-proofs.md` §1):
 
 1. **`decide +kernel`** for `blSpectralRadius_commander_pin`
-   (`Shufflemath/FiniteDeck/BLRadius.lean`) and `dev4_law11`
+   (`Earlier/FiniteDeck/BLRadius.lean`) and `dev4_law11`
    (`Shufflemath/FiniteDeck/ExactPassTV.lean`): the proposition is evaluated
    once in the kernel instead of elaborator + kernel. The 49-way
    `interval_cases`/`norm_num` proof and its `maxHeartbeats 8000000` are

@@ -1,8 +1,8 @@
 module
 
-public import Shufflemath.TotalVariation
-public import Shufflemath.FiberDisintegration
-public import Shufflemath.UniformFiber
+public import Earlier.TotalVariation
+public import Earlier.FiberDisintegration
+public import Earlier.UniformFiber
 
 @[expose] public section
 

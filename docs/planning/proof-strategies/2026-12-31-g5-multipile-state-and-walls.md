@@ -18,7 +18,7 @@ target-sets, so their counts are equal.
 
 **2026-12-31 follow-up (2-category example):** the reusable G5 machinery now
 compiles for `k >= 3` and `c >= 2` in a worked concrete instance —
-`Shufflemath/FiniteDeck/ThreePileTwoColor.lean` (six named cards, two categories,
+`Earlier/FiniteDeck/ThreePileTwoColor.lean` (six named cards, two categories,
 three piles of two) proves its fiber count (`Fintype.card (MultiFiber 6 3 pile3
 pile3) = 8`, via the reusable `multiPile_card`) and its lumped-histogram row/column
 totals (via the reusable `lump_pileTotal` / `lump_categoryTotal`). The concrete
@@ -28,7 +28,7 @@ the card space is the six-element `Fin 6`, not a `99!` universe.
 
 **2026-12-31 follow-up 2 (T5 within-pile orbit, general `k`):** the 2-pile
 `WithinPileOrbit.embed_m_imageLeft` result is generalized to arbitrary `k` in a
-new module `Shufflemath/FiniteDeck/MultiPileOrbit.lean`.  `glueBlocks_imagePile`
+new module `Earlier/FiniteDeck/MultiPileOrbit.lean`.  `glueBlocks_imagePile`
 proves that a global deck glued from a *family of per-pile equivalences*
 `e i : {x // x ∈ P i} ≃ {x // x ∈ P i}` maps each pile `P i` onto itself
 (structurally, via `glueBlocks_apply_member` — no `native_decide`, no `99!`
@@ -49,7 +49,7 @@ half of the G5 3-pile gate; the distribution-level within-pile kernel and B4 /
   - `multiFiber_card_eq_fiberCount`
   It is **leaner than the handoff describes** — the fiber-count capstone for
   `k = 2` is already proven, not just sketched.
-- `Shufflemath/FiniteDeck/Histograms.lean` — **now committed, builds green**
+- `Earlier/FiniteDeck/Histograms.lean` — **now committed, builds green**
   (previously untracked WIP that failed to build — see Wall 1, resolved).  Defines
   the `lump` histogram (category counts inside a pile) + the row-total theorem
   `lump_pileTotal`.  This is the reusable arbitrary-finite-deck core that B4
@@ -58,7 +58,7 @@ half of the G5 3-pile gate; the distribution-level within-pile kernel and B4 /
 
 ## Wall 1 — `Histograms.lean` import-exposure — **RESOLVED**
 
-**File:** `Shufflemath/FiniteDeck/Histograms.lean`.
+**File:** `Earlier/FiniteDeck/Histograms.lean`.
 
 **Root cause (the actual diagnosis — it was NOT a missing import).**  The classic
 `Finset` spellings the WIP file used no longer exist as `Finset`-namespace names in
@@ -132,14 +132,14 @@ step**, then the multi-pile exchange kernel-equality on top (`G5capstone`).
    (`Fintype.card (MultiFiber N k P C) = ∏_i (|C i|)!`)** are all landed in
    `MultiPileFiber.lean`.
 4. ~~3-pile, 2-category example (static)~~ — **DONE (2026-12-31, commit `f3446cd`).**
-   `Shufflemath/FiniteDeck/ThreePileTwoColor.lean` compiles the reusable
+   `Earlier/FiniteDeck/ThreePileTwoColor.lean` compiles the reusable
    machinery for `k = 3`, `c = 2`: fiber count = `8` (via `multiPile_card`) and
    the row/column histogram totals (via `lump_pileTotal` / `lump_categoryTotal`).
    This satisfies the G5 gate's **"at least one 3-pile, 2-category example
    compiles"** acceptance (roadmap line 235).
 5. ~~T5 / multi-pile within-pile orbit (the example's *dynamics* half)~~ —
    **DONE (this session).**  New module
-   `Shufflemath/FiniteDeck/MultiPileOrbit.lean` generalizes the 2-pile
+   `Earlier/FiniteDeck/MultiPileOrbit.lean` generalizes the 2-pile
    `WithinPileOrbit.embed_m_imageLeft` route to arbitrary `k`:
    `glueBlocks_imagePile` proves a global deck glued from a *family of per-pile
    equivalences* `e i : {x // x ∈ P i} ≃ {x // x ∈ P i}` maps each pile `P i`
@@ -156,7 +156,7 @@ step**, then the multi-pile exchange kernel-equality on top (`G5capstone`).
 
 **2026-12-31 follow-up 3 (B4 allocation-level exchange count):** the pairwise
 multi-pile exchange **count** is now proven in a new module
-`Shufflemath/FiniteDeck/MultiPileExchange.lean`.  For two **disjoint** piles
+`Earlier/FiniteDeck/MultiPileExchange.lean`.  For two **disjoint** piles
 `A` (size `m`) and `B` (size `n`), a `k`-exchange (swap `k` cards each way, the
 map `exchangePair A B oi oj = ((A\oi)∪oj, (B\oj)∪oi)`) reaches exactly
 `choose m k * choose n k` pairs — `pairwiseExchangeCount`, the allocation-level
@@ -174,7 +174,7 @@ aggregator + verify gate (green, 37 tests).  The **involutivity/reversibility**
 (multivariate-hypergeometric T5 transition + stationary law) and the
 `G5capstone` kernel-equality.
 6. **B4 allocation-level count + involutivity** — **DONE (this session).**  New
-   module `Shufflemath/FiniteDeck/MultiPileExchange.lean` proves
+   module `Earlier/FiniteDeck/MultiPileExchange.lean` proves
    `pairwiseExchangeCount` (the T5 denominator `choose m k * choose n k`, the
    disjoint-pile generalization of the 2-pile `subsetExchangeCount`) and
    `exchangePair_involution` (the exchange is an involution up to the swap of
@@ -266,7 +266,7 @@ not-yet-landed form is the raw `histogramTransitionC_stochastic_stationary` head
 
 **2026-11-27 follow-up 4a (Fin-indexed multivariate Vandermonde):**
 the *finite-`c`* spelling of the denominator identity is now landed in
-`Shufflemath/FiniteDeck/MultivariateVandermonde.lean`
+`Earlier/FiniteDeck/MultivariateVandermonde.lean`
 (`multivariate_vandermonde`): over the finite-category fiber space
 `Fin c → Fin (M + 1)` with total sum `m`, the sum of the product of
 per-category binomials equals `choose (∑ r) m`:
@@ -561,7 +561,7 @@ law needs the lumped detailed balance, which does **not** reduce to the trivial 
 of `K`, not `π`-stationarity — the latter is a genuine combinatorial identity, see
 roadmap line 176 caveat).  **Landed session 123 (the detailed-balance core):** the
 per-category factorial rewrite (`choose_rewrite_zero_cat_all`) and its `Fin c → ℕ`
-product lift (`choose_rewrite_product`) are in `Shufflemath/FiniteDeck/Histograms.lean`
+product lift (`choose_rewrite_product`) are in `Earlier/FiniteDeck/Histograms.lean`
 — the algebraic step the general-`c` stationary proof needs: the joint two-pile
 per-category numerator factorizes through the exchanged histogram
 `Y_j = X_j - a_j + b_j` as
@@ -805,7 +805,7 @@ the target `Pick (n i) k` type (the dependent-subtype friction documented above;
 `tupleExtensionEquiv` two-sided bijection). No statement weakened. Verified: full build
 green, 37/37 tests, 0 sorries.
 
-**Landed (this session, T2 deck-level identity — `Shufflemath/FiniteDeck/HistogramFiber.lean`):**
+**Landed (this session, T2 deck-level identity — `Earlier/FiniteDeck/HistogramFiber.lean`):**
 `deckFiber` (the finset of decks whose induced left-pile allocation has per-category
 counts `X`), `deckFiber_eq_biUnion` (the fiber equals the disjoint biUnion of the
 per-`C` fibers `fiberSetPile` over the histogram fiber `histFiber`), `fiberSetPile_card`
@@ -897,7 +897,7 @@ Build green (3200 jobs), 0 sorries.  Not a tactic wall.
 `∑_{X valid} validHistPi N m r0 r1 X · histogramTransition N m r0 r1 k X X' = validHistPi N m r0 r1 X'`
 — the genuine combinatorial `∑_{a,b}`-preimage re-indexing with a non-uniform π weight
 (the πK = π tail).  Proved as `histogramTransition_stationary` in
-`Shufflemath/FiniteDeck/HistogramFiber.lean`: Fubini over `(X, a, b)`; the per-`(a, b)`
+`Earlier/FiniteDeck/HistogramFiber.lean`: Fubini over `(X, a, b)`; the per-`(a, b)`
 inner sum collapses via `stationary_inner` (one-term collapse to `π(X') · sw(X') / D`);
 the two Vandermonde splits of `∑_{a,b} sw(X') = choose (m, k) * choose (N - m) k`;
 universal normalisation `D = choose m k * choose (N - m) k`.  Build green, 0 sorries.

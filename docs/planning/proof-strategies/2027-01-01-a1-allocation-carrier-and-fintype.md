@@ -131,7 +131,7 @@ membership reduction does not simplify cleanly).
 
 ## A1.3b (done 2027-01-02): the uniform-transposition exchange kernel — a `Dist` that is symmetric
 
-**Module:** `Shufflemath/FiniteDeck/UniformExchange.lean` (added to the
+**Module:** `Earlier/FiniteDeck/UniformExchange.lean` (added to the
 `Shufflemath.lean` aggregator).  Builds directly on the A1.3a primitive
 (`swapPiles`, `swapOwner_eq_cardTransposition`, `cardTransposition`) in
 `MultiExchange.lean`.  This is the **first stochastic exchange kernel** on the
@@ -343,7 +343,7 @@ UniformExchange`, 0 errors, no `sorry`/`admit`, only the file's pre-existing `si
 ## Addendum (2027-01-05, A1.5) — the small-`N` sanity witness is **done**
 
 The last open A1.4 item (the small-`N` sanity witness) is landed in a new module,
-`Shufflemath/FiniteDeck/A1Witness.lean` (now in the standard build target).  It is the
+`Earlier/FiniteDeck/A1Witness.lean` (now in the standard build target).  It is the
 hand-enumerable `N = 2`, `p = 2`, capacities `(1,1)` check the doc required ("do not
 accept a claim"): two one-card-per-pile owners of a two-card deck (identity `A0` and
 its swap `A1`), the exchange carrying `A0` to `A1` and back, and the A1.4

@@ -2,7 +2,6 @@ module
 
 public import Shufflemath.HumanTime.AnyHands
 public import Shufflemath.HumanTime.Sizes
-public import Shufflemath.HumanTime.Layout
 
 @[expose] public section
 

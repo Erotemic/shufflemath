@@ -3,7 +3,6 @@ module
 public import Shufflemath.HumanTime.EvenRate
 public import Shufflemath.HumanTime.AllPrices
 public import Shufflemath.HumanTime.ManyHands
-public import Shufflemath.HumanTime.Mixing
 
 @[expose] public section
 

@@ -4,7 +4,7 @@ Date: 2026-12-06.  Scope: the investigation demanded by goal §6 — applicabili
 of Tau Ceti's finite-dimensional operator theory (the contributed Davis–Kahan
 and Yu–Wang–Samworth results) to Shufflemath's imperfect-shuffle models — plus
 the guide §6 "concrete first consumer" (the lazy mixture model), implemented in
-`Shufflemath/FiniteDeck/ImperfectMixture.lean` (commit `f83b4d9`).
+`Earlier/FiniteDeck/ImperfectMixture.lean` (commit `f83b4d9`).
 
 ## 1. What Tau Ceti actually offers (statements inspected)
 
@@ -45,7 +45,7 @@ the production Bernoulli–Laplace state space would require:
 4. the eigenframe/eigenbasis machinery (`finrank`, sorted spectra, population
    gaps) transported through the symmetrization.
 
-`Shufflemath/Markov.lean` already states the exact boundary: the rational
+`Earlier/Markov.lean` already states the exact boundary: the rational
 weighted form `weightedInner` is degenerate at support-zero states and
 "the real spectral statement (orthogonal eigenbasis in the stationary-weighted
 form) requires moving to ℝ and handling support/positivity, which is out of
@@ -61,7 +61,7 @@ space. It is reversible with the same π, its eigenvalues are
 `(1-η)*lambda_j + eta`, and `‖B-A‖₂ ≤ 2*eta`. Prove a selected bound for this
 model with the exact mixture definition."
 
-`Shufflemath/FiniteDeck/ImperfectMixture.lean` (aggregator-wired, standard
+`Earlier/FiniteDeck/ImperfectMixture.lean` (aggregator-wired, standard
 axioms) proves, for the exact mixture definition built with the `StdSimplex`
 convex-space structure (`Convexity.convexCombPair`, so kernel rows are valid
 distributions by construction):

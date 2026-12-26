@@ -1,6 +1,6 @@
-import Shufflemath.FiniteDeck.BalancedPeriodic
-import Shufflemath.GSR
-import Shufflemath.TotalVariation
+import Earlier.FiniteDeck.BalancedPeriodic
+import Earlier.GSR
+import Earlier.TotalVariation
 
 open Shufflemath
 open Shufflemath.FiniteDeck

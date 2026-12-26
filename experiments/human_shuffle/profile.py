@@ -226,10 +226,9 @@ class HumanProfile:
                 raise ProfileError(f"unknown constant-cost operation {op!r}")
             if not isinstance(val, Fraction):
                 raise ProfileError(f"constant cost for {op!r} must be a Fraction")
-            if val <= 0:
-                raise ProfileError(
-                    f"constant cost for {op!r} must be strictly positive "
-                    "(zero-time actions are excluded from the grammar instead)")
+            # Carrying a packet may be free. Riffles, cuts and stacks always take time, so a time limit still bounds their number.
+            if val < 0 or (val == 0 and op != "move_chunk"):
+                raise ProfileError(f"constant cost for {op!r} must be strictly positive")
         for op, text in self.costs_formula.items():
             if op not in COST_OPERATIONS:
                 raise ProfileError(f"unknown formula-cost operation {op!r}")
@@ -250,7 +249,7 @@ class HumanProfile:
         """Exact seconds for one operation instance. Missing cost -> error."""
         if op in self.costs_constant:
             # A constant price ignores size variables (callers pass them
-            # generically); constants must still be strictly positive.
+            # generically).
             return self.costs_constant[op]
         if op in self.costs_formula:
             return eval_cost_expression(

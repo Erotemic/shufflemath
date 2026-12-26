@@ -1,14 +1,12 @@
 module
 
-public import Shufflemath.FiniteDeck.TwoPile
 public import Shufflemath.FiniteDeck.TwoPileFiber
-public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.Finset.Prod
-public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Logic.Equiv.Basic
-public import Mathlib.Tactic
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/SubsetExchange.lean`.
 
 @[expose] public section
 
@@ -34,7 +32,6 @@ The next step (`subsetExchangeCount`) is the bijection
 `# ReachSet S = choose m k · choose (N - m) k`, and then the uniform kernel.
 -/
 
-
 def ReachSet (N m k : Nat) (_hm : m ≤ N) (_hk : k ≤ m) (_hkm : k ≤ N - m)
     (S : Membership N m) : Finset (Membership N m) :=
   (Finset.univ : Finset (Membership N m)).filter
@@ -54,15 +51,6 @@ theorem Rset_card (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m
   rw [Rset, Finset.card_powersetCard]
   congr
   rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), S.2, Finset.card_univ, Fintype.card_fin]
-
-/-- `ReachSet` is symmetric in source and destination: `S` is reachable from `T`
-iff `T` is reachable from `S`, since both say exactly `k` cards leave and `k`
-cards enter in each direction. -/
-theorem ReachSet_symm (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
-    (S T : Membership N m) :
-    S ∈ ReachSet N m k hm hk hkm T ↔ T ∈ ReachSet N m k hm hk hkm S := by
-  simp only [ReachSet, Finset.mem_filter, Finset.mem_univ, true_and]
-  tauto
 
 /-! ## The `k`-exchange count (`T3`)
 
@@ -194,36 +182,6 @@ def subsetExchangeKernel (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k �
     (Nat.choose m k * Nat.choose (N - m) k : Rat)⁻¹
   else 0
 
-/-- T3 symmetry: the exchange kernel is symmetric, `K(S,T) = K(T,S)`. -/
-theorem subsetExchangeKernel_symm (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
-    (S T : Finset (Fin N)) :
-    subsetExchangeKernel N m k hm hk hkm S T = subsetExchangeKernel N m k hm hk hkm T S := by
-  dsimp only [subsetExchangeKernel]
-  by_cases hc : S.card = m ∧ T.card = m ∧ (S \ T).card = k ∧ (T \ S).card = k
-  · rw [ite_eq_left (by simpa using hc)]
-    have hc2 : T.card = m ∧ S.card = m ∧ (T \ S).card = k ∧ (S \ T).card = k := by
-      constructor
-      · exact hc.2.1
-      · constructor
-        · exact hc.1
-        · constructor
-          · exact hc.2.2.2
-          · exact hc.2.2.1
-    rw [ite_eq_left hc2]
-  · have hneg : ¬(T.card = m ∧ S.card = m ∧ (T \ S).card = k ∧ (S \ T).card = k) := by
-      intro h2
-      have hC : S.card = m ∧ T.card = m ∧ (S \ T).card = k ∧ (T \ S).card = k := by
-        constructor
-        · exact h2.2.1
-        · constructor
-          · exact h2.1
-          · constructor
-            · exact h2.2.2.2
-            · exact h2.2.2.1
-      exact hc hC
-    rw [ite_eq_right hc, ite_eq_right hneg]
-
-
 /-- T4 equivariance: the subset-exchange kernel is invariant under card
   permutations. Because the kernel depends only on the four cardinalities
   `#S`, `#T`, `#(S\T)`, `#(T\S)`, and a bijection preserves each (images
@@ -250,17 +208,6 @@ theorem subsetExchangeKernel_equivariant (N m k : Nat) (hm : m ≤ N) (hk : k �
 pile `S` by a `k`-exchange. It carries the same count as the membership
 `ReachSet` (`choose m k · choose (N-m) k`) — the pile-card projection is a
 bijection between them. -/
-
-/-- The concrete piles reachable from `S` by a `k`-exchange (a subset of `pileSet`). -/
-def ReachSetConcrete (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
-    (S : Finset (Fin N)) : Finset (Finset (Fin N)) :=
-  (pileSet N m).filter (fun T => (S \ T).card = k ∧ (T \ S).card = k)
-
-theorem ReachSetConcrete_subset (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
-    (S : Finset (Fin N)) : ReachSetConcrete N m k hm hk hkm S ⊆ pileSet N m := by
-  rw [ReachSetConcrete]
-  intro U hU
-  exact (Finset.mem_filter.mp hU).1
 
 /-- T3 row-sum: for a fixed pile `S`, summing the exchange kernel over all piles `T`
   (each reachable `T` carries the equal weight `1 / (choose m k * choose (N - m) k)`)
@@ -304,43 +251,6 @@ theorem subsetExchangeKernel_rowOne (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) 
         norm_cast
         exact Nat.ne_of_gt (Nat.mul_pos (Nat.choose_pos hk) (Nat.choose_pos hkm))
       field_simp [hCnz]
-
-
-
-/-- T3 double-stochasticity: the exchange kernel's column sums are also 1,
-  because the kernel is symmetric (`K(S,T) = K(T,S)`) and its row sums are 1. -/
-theorem subsetExchangeKernel_colOne (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
-    (T : Membership N m) :
-    (Finset.univ : Finset (Membership N m)).sum
-      (fun S => subsetExchangeKernel N m k hm hk hkm S.1 T.1) = 1 := by
-  have hswap (S : Membership N m) :
-      subsetExchangeKernel N m k hm hk hkm S.1 T.1 =
-        subsetExchangeKernel N m k hm hk hkm T.1 S.1 :=
-    subsetExchangeKernel_symm N m k hm hk hkm S.1 T.1
-  calc
-    _ = (Finset.univ : Finset (Membership N m)).sum
-        (fun S => subsetExchangeKernel N m k hm hk hkm T.1 S.1) := by
-      rw [Finset.sum_congr rfl (fun S _ => hswap S)]
-    _ = 1 := subsetExchangeKernel_rowOne N m k hm hk hkm T
-
-/-- The uniform distribution on m-piles is stationary under the exchange kernel:
-  averaging the column over the uniform input gives the uniform value back, because
-  each column sums to 1. -/
-theorem subsetExchangeKernel_stationary (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
-    (T : Membership N m) :
-    (Finset.univ : Finset (Membership N m)).sum
-      (fun S => (1 / (Finset.card (pileSet N m)) : Rat) * subsetExchangeKernel N m k hm hk hkm S.1 T.1) =
-      1 / (Finset.card (pileSet N m)) := by
-  have hcol : (Finset.univ : Finset (Membership N m)).sum
-      (fun S => subsetExchangeKernel N m k hm hk hkm S.1 T.1) = 1 :=
-    subsetExchangeKernel_colOne N m k hm hk hkm T
-  have hpos : 0 < (Finset.card (pileSet N m)) := by
-    rw [pileSet, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
-    exact Nat.choose_pos hm
-  have hnz : (↑(Finset.card (pileSet N m)) : Rat) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.ne_of_gt hpos)
-  rw [← Finset.mul_sum, hcol, mul_one]
-
 
 -- The concrete reachable set has the same cardinality as the membership one, and
 -- hence `choose m k * choose (N - m) k`.

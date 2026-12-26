@@ -1,7 +1,7 @@
 """Independent exact-rational brute-force checks of the C1a/C1b profile laws.
 
-Mirrors the headline theorems of `Shufflemath/FiniteDeck/ProfileCount.lean`
-and `Shufflemath/FiniteDeck/ProductOfBinomial.lean`:
+Mirrors the headline theorems of `Earlier/FiniteDeck/ProfileCount.lean`
+and `Earlier/FiniteDeck/ProductOfBinomial.lean`:
 
 - `profileFamily_card` (C1a): the number of `k`-subsets of a pile `S` whose
   per-category counts equal `a` is the product of the per-category binomials.

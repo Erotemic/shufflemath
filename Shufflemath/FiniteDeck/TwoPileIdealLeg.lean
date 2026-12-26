@@ -2,18 +2,10 @@ module
 
 public import Shufflemath.FiniteDeck.TwoPileExchangeBridge
 public import Shufflemath.FiniteDeck.TwoPileFamily
-public import Shufflemath.FiniteDeck.DeterministicCutCertificate
-public import Shufflemath.FiniteDeck.BLRefinement
-public import Shufflemath.FiniteDeck.FixedPairExchange
-public import Shufflemath.FiniteDeck.AllocationProjection
-public import Shufflemath.FiniteDeck.Redistribution
-public import Shufflemath.FiniteDeck.IdealResetBridge
-public import Shufflemath.FiniteDeck.A3KernelLaw
-public import Shufflemath.PhysicalExchangeReduction
-public import Shufflemath.FiniteDeck.TwoPile
 public import Shufflemath.FiniteDeck.SignedPairEigenfunction
 public import Shufflemath.FiniteDeck.ArbitraryPileLift
-public import Mathlib.Tactic
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/TwoPileIdealLeg.lean`.
 
 @[expose] public section
 
@@ -748,52 +740,6 @@ theorem exchange_reset_collapse {X Y : Type*} (A : FiniteKernel X Y)
           (FiniteKernel.comp FiniteKernel.identity C) := by rw [h]
     _ = FiniteKernel.comp (FiniteKernel.comp A B) C := by
         rw [FiniteKernel.comp_id_left]
-
-/-- **Bridge-kernel corollary.**  The two-pile chain kernel `E = twoPileChainKernel`
-is a fixed point of the exchange bridge's per-step map: appending the trailing
-`localReset` after `E` changes nothing, because `E` already ends in the local lift
-and `localLift ; membership-read-back = identity`.  Concretely
-`exchangeThenLocalReset (membership) (localLift) (twoPileChainKernel …) = twoPileChainKernel …`,
-which (via `twoPileChainKernel_eq_rawExchange`) is exactly
-`exchangeThenLocalReset (membership) (localLift) (rawExchange p) = rawExchange p`.
-This is what routes the ideal-leg collapse's `run E (n+1)` into the exchange-chain
-bridge at the same kernel. -/
-theorem twoPile_exchangeThenLocalReset_chainKernel (N m k : Nat) (hm0 : 0 < m) (hmn : m < N)
-    (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m) :
-    PhysicalExchangeReduction.exchangeThenLocalReset
-      (membership N m (Nat.le_of_lt hmn)) (localLift N m (Nat.le_of_lt hmn))
-      (twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1) =
-    twoPileChainKernel N m k hm0 hmn hkpos hk0 hk1 := by
-  have hcollapse := exchange_reset_collapse
-    (twoPileDetMembership N m hmn)
-    (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1)
-    (twoPileLocalLift N m hmn)
-    (localLift_preserves_membership N m (Nat.le_of_lt hmn))
-  show FiniteKernel.comp
-      (FiniteKernel.comp
-        (FiniteKernel.comp (twoPileDetMembership N m hmn)
-          (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
-        (twoPileLocalLift N m hmn))
-      (FiniteKernel.comp (twoPileDetMembership N m hmn) (twoPileLocalLift N m hmn)) =
-    FiniteKernel.comp
-      (FiniteKernel.comp (twoPileDetMembership N m hmn)
-        (twoPileExchangeKernel N m k hm0 hmn hkpos hk0 hk1))
-      (twoPileLocalLift N m hmn)
-  exact hcollapse
-
-/-- **Bridge-kernel corollary, rawExchange form.**  Restating
-`twoPile_exchangeThenLocalReset_chainKernel` in terms of `rawExchange (exchangeAdm …)`
-(the kernel the exchange-chain bridge actually runs): the trailing `localReset` is
-absorbed, so the bridge's per-step map is the identity on `rawExchange`. -/
-theorem twoPile_exchangeThenLocalReset_rawExchange (N m k : Nat) (hm0 : 0 < m)
-    (hmn : m < N) (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
-    (hkmin : k ≤ min m (N - m)) :
-    PhysicalExchangeReduction.exchangeThenLocalReset
-      (membership N m (Nat.le_of_lt hmn)) (localLift N m (Nat.le_of_lt hmn))
-      (rawExchange (exchangeAdm N m k hm0 hmn hkpos hkmin)) =
-    rawExchange (exchangeAdm N m k hm0 hmn hkpos hkmin) := by
-  rw [(twoPileChainKernel_eq_rawExchange N m k hm0 hmn hkpos hk0 hk1 hkmin).symm]
-  exact twoPile_exchangeThenLocalReset_chainKernel N m k hm0 hmn hkpos hk0 hk1
 
 section TwoPileIdealLegInstance
 
@@ -1624,100 +1570,5 @@ theorem twoPileChain_run_pointMass_tv_eq_exchangeChainTV (n m k : Nat) (hm0 : 0 
     ← twoPile_bridge_start_law_eq_fiberLaw n m k hm0 hmn hkpos hkmin]
   exact two_pile_physical_exchange_chain_tv_eq_exchangeChainTV n m k (j + 1)
     hm0 hmn hkpos hkmin
-
-/-- **TV invariance of the two-pile cut kernel.**  `twoPileCutKernel` is the
-deterministic kernel of `fixedCutDeck`, a bijection on decks, so it preserves
-TV distance (the `hcut` hypothesis of the family bound, at the two-pile split). -/
-theorem twoPileCutKernel_tv_invariant (n m k : Nat) (hmn : m < n) (hk0 : k ≤ m)
-    (hk1 : k ≤ n - m) (μ1 μ2 : Dist (Deck n)) :
-    Dist.tv (FiniteKernel.apply μ1 (twoPileCutKernel n m k hmn hk0 hk1))
-        (FiniteKernel.apply μ2 (twoPileCutKernel n m k hmn hk0 hk1)) =
-      Dist.tv μ1 μ2 := by
-  classical
-  simp only [twoPileCutKernel]
-  rw [FiniteKernel.apply_deterministic_eq_map, FiniteKernel.apply_deterministic_eq_map]
-  exact Dist.tv_map_eq_injective _ _ _
-    (fixedCutDeck_injective (Nat.le_of_lt hmn) hk0 hk1)
-
-/-- **Family theorem with scalar routing.**  The physical `(j+2)`-phase
-two-pile family — `j + 1` interleaved `(phase, cut)` pairs followed by the
-final phase — from any point-mass start `d` is within
-`exchangeChainTV n m k (j+1) + (j+2) * pileTelescopeBoundExact` of the
-uniform deck distribution.  The family bound gives the physical-vs-ideal gap,
-the ideal side is the exchange-chain run (`twoPileFamily_ideal_side_eq_run`),
-and the routing theorem pins the run's TV to the certified `exchangeChainTV`.
-This is the machine-checked family U-side assembly: ideal two-pile family +
-certified exchange chain + telescope. -/
-theorem twoPileFamily_physical_from_pointMass_tv_le (n m k : Nat) (hm0 : 0 < m)
-    (hmn : m < n) (hkpos : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ n - m)
-    (hkmin : k ≤ min m (n - m)) (j : Nat) (t : Fin 2 → Nat) (d : Deck n) :
-    Dist.tv
-      (FiniteKernel.apply
-        (FiniteKernel.apply (Dist.pointMass d)
-          (twoPileInterleave n (fun i : Fin 2 => if i = 0 then m else n - m)
-            (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t
-            (twoPileCutKernel n m k hmn hk0 hk1) (j + 1)))
-        (twoPilePhaseKernel n (fun i : Fin 2 => if i = 0 then m else n - m)
-          (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t))
-      (GSR.uniformDist (Deck n)) ≤
-    exchangeChainTV n m k (j + 1) +
-      ((j + 2 : Nat) : Rat) *
-        pileTelescopeBoundExact 2 (fun i : Fin 2 => if i = 0 then m else n - m) t := by
-  have hn : ∀ i : Fin 2, 0 < (fun i : Fin 2 => if i = 0 then m else n - m) i := by
-    intro i
-    by_cases h : i = 0
-    · simp [h]
-      exact hm0
-    · simp [h]
-      omega
-  have hph := twoPileFamily_phases_tv_le n
-    (fun i : Fin 2 => if i = 0 then m else n - m)
-    (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t hn
-    (twoPileCutKernel n m k hmn hk0 hk1)
-    (twoPileCutKernel_tv_invariant n m k hmn hk0 hk1)
-    (j + 1) (Dist.pointMass d)
-  rw [twoPileFamily_ideal_side_eq_run hm0 hmn hkpos hk0 hk1 j t
-    (Dist.pointMass d)] at hph
-  have hroute : Dist.tv
-      (FiniteKernel.run (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
-        (Dist.pointMass d))
-      (GSR.uniformDist (Deck n)) = exchangeChainTV n m k (j + 1) :=
-    twoPileChain_run_pointMass_tv_eq_exchangeChainTV n m k hm0 hmn hkpos hk0 hk1 hkmin j d
-  have htri := Dist.tv_triangle
-    (FiniteKernel.apply
-      (FiniteKernel.apply (Dist.pointMass d)
-        (twoPileInterleave n (fun i : Fin 2 => if i = 0 then m else n - m)
-          (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t
-          (twoPileCutKernel n m k hmn hk0 hk1) (j + 1)))
-      (twoPilePhaseKernel n (fun i : Fin 2 => if i = 0 then m else n - m)
-        (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t))
-    (FiniteKernel.run (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
-      (Dist.pointMass d))
-    (GSR.uniformDist (Deck n))
-  have hcast : ((j + 1 + 1 : Nat) : Rat) *
-      pileTelescopeBoundExact 2 (fun i : Fin 2 => if i = 0 then m else n - m) t =
-      ((j + 2 : Nat) : Rat) *
-        pileTelescopeBoundExact 2 (fun i : Fin 2 => if i = 0 then m else n - m) t := by
-    rw [show j + 1 + 1 = j + 2 from by omega]
-  have hbound : Dist.tv
-      (FiniteKernel.apply
-        (FiniteKernel.apply (Dist.pointMass d)
-          (twoPileInterleave n (fun i : Fin 2 => if i = 0 then m else n - m)
-            (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t
-            (twoPileCutKernel n m k hmn hk0 hk1) (j + 1)))
-        (twoPilePhaseKernel n (fun i : Fin 2 => if i = 0 then m else n - m)
-          (twoPilePartition_sum n m (Nat.le_of_lt hmn)) t))
-      (FiniteKernel.run (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
-        (Dist.pointMass d)) +
-    Dist.tv
-      (FiniteKernel.run (twoPileChainKernel n m k hm0 hmn hkpos hk0 hk1) (j + 1)
-        (Dist.pointMass d))
-      (GSR.uniformDist (Deck n)) ≤
-    ((j + 2 : Nat) : Rat) *
-      pileTelescopeBoundExact 2 (fun i : Fin 2 => if i = 0 then m else n - m) t +
-    exchangeChainTV n m k (j + 1) := by
-    rw [← hcast]
-    exact add_le_add hph (le_of_eq hroute)
-  exact (htri.trans hbound).trans (le_of_eq (add_comm _ _))
 
 end ScalarRouting

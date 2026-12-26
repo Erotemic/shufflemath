@@ -1,4 +1,4 @@
-import Shufflemath.FiniteDeck.GeneralSearch
+import Earlier.FiniteDeck.GeneralSearch
 
 /-!
 # Executable driver: repaired general search on the two-pile six-card instance
@@ -20,7 +20,7 @@ Expected output (runtime ~70s):
 * `some (388586611 / 391820820480)` — the selected candidate's own certified
   histogram budget, ≈ 9.917e-4 < 1/1000.
 
-The theorem `twoPile_selected` in `Shufflemath/FiniteDeck/GeneralSearch.lean`
+The theorem `twoPile_selected` in `Earlier/FiniteDeck/GeneralSearch.lean`
 then lifts this executable result to optimality over the full
 19,660,725-candidate domain (via `twoPile_reduce`) and to physical-kernel
 soundness (TV < 1/1000 from every start deck).

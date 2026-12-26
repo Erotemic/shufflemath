@@ -22,7 +22,7 @@ Qwen's latest handoff calls the three remaining goals “definitively wall-bound
 
 ## 2. Highest-impact new finding: confusing noise laws with Markov kernels
 
-`Shufflemath/GSRGate6Telescope.lean` defines:
+`Earlier/GSRGate6Telescope.lean` defines:
 
 ```lean
 noncomputable def gsrRound99Finite : FiniteKernel (Equiv.Perm (Fin 99)) (Equiv.Perm (Fin 99)) :=

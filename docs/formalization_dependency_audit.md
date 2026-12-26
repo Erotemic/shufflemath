@@ -260,7 +260,7 @@ Keep the project-facing concepts (`Dist`, finite stochastic kernel, TV), but
 rebase them on `StdSimplex` and `Matrix.rowStochastic`.  Do not keep
 `Weight.IsProbability` or `Kernel.IsMarkov` as competing normalization APIs.
 
-### `Shufflemath/Cost.lean`
+### `Earlier/Cost.lean`
 
 **Keep the concept.**
 

@@ -2,7 +2,7 @@
 
 Candidate note for the orientation-corrected stable-sort round, seeded from the
 codebase's own symbols. Not a promotion claim — contents below live in the
-canonical module `Shufflemath/FiniteDeck/Gate6Corrected.lean`.
+canonical module `Earlier/FiniteDeck/Gate6Corrected.lean`.
 
 ## Correction structure (no correction term needed)
 The label law `gsrPermutationLaw` maps a label vector to `rank`

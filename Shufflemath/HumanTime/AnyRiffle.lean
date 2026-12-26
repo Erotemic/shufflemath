@@ -1,9 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.Damping
 public import Shufflemath.HumanTime.Faulty
-public import Shufflemath.HumanTime.OneHand
-public import Shufflemath.HumanTime.Slices
 
 @[expose] public section
 

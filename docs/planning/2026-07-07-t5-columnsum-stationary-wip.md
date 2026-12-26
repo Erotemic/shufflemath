@@ -3,7 +3,7 @@
 **Status:** the two-pile exchange kernel is **well-defined on the state space**
 (`exchangePairFiberMP`), **symmetric** (`exchangeTargets_symmetric`), and
 **row-stochastic** (`twoPileTransitionStochastic`) — all landed in
-`Shufflemath/FiniteDeck/MultiPileExchange.lean`.  This note captures the two
+`Earlier/FiniteDeck/MultiPileExchange.lean`.  This note captures the two
 remaining T5 steps and the exact wall the next session should attack.
 
 ## What is done (committed)

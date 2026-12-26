@@ -3,7 +3,7 @@
 Lean increment for the planner's forcing-theorem track (step 2 of
 `docs/planning/2026-12-17-joint-resource-bound-probe.md`): the arithmetic core
 of the cut-tree lemma, the 9-cut / 18 s handling term that gates the candidate
-joint bound `T >= 246 s`. New module `Shufflemath/HumanTimeCutTree.lean`
+joint bound `T >= 246 s`. New module `Earlier/HumanTimeCutTree.lean`
 (registered in the `Shufflemath.lean` aggregator); quiet build, aggregator
 builds, `./dev/verify_next_phase.sh` exit 0 (453 Python tests OK).
 

@@ -1,7 +1,7 @@
 -- Uncompiled generic candidates. These are intentionally independent of N=99.
 module
 
-public import Shufflemath.FiniteDeck.Piles
+public import Earlier.FiniteDeck.Piles
 public import Mathlib.Tactic
 
 @[expose] public section

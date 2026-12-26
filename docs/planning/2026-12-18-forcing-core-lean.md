@@ -2,7 +2,7 @@
 
 Lean increment for the planner's forcing-theorem track (next step 1 of
 `docs/planning/2026-12-17-joint-resource-bound-probe.md`). New module
-`Shufflemath/HumanTimeForcing.lean` (registered in the `Shufflemath.lean`
+`Earlier/HumanTimeForcing.lean` (registered in the `Shufflemath.lean`
 aggregator), four theorems, all building quiet with
 `lake build Shufflemath.HumanTimeForcing`; the aggregator builds and
 `./dev/verify_next_phase.sh` passes (exit 0, 453 Python tests OK).

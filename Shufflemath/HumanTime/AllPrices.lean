@@ -58,6 +58,24 @@ theorem Reaches.within (h : Reaches cap N ε (P, C, C, M)) (hN : 2 ≤ N) (cap0 
   push_cast at q
   linarith
 
+/-- **The same when the least passes `p` and cuts `s` are known**: the factor is the larger of the two quotients. -/
+theorem Reaches.within_counts {p : ℕ} (h : Reaches cap N ε (P, C, C, M)) (hN : 0 < N)
+    (least : ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (bs : Script ι) (r r' : ι), bs.Plays cap N r r' → bs.tv N r r' ≤ δ →
+      p ≤ bs.total Action.passCount (newView N r) ∧ s ≤ bs.total Action.cutCount (newView N r))
+    (F0 : 0 ≤ F) (hP : P ≤ F * p) (hC : (C + M : ℕ) ≤ F * s) : WithinFactor cap N ε δ F := by
+  obtain ⟨t, as, h1, h2, h3⟩ := h.time
+  refine ⟨t, as, h1, h2, fun ρ x y c hρ hc hcx ι _ _ bs r r' play hδ => ?_⟩
+  obtain ⟨PD, D⟩ := least ι bs r r' play hδ
+  have forCuts := hC.trans (mul_le_mul_of_nonneg_left (Nat.cast_le (α := ℚ).mpr D) F0)
+  have forPasses := hP.trans (mul_le_mul_of_nonneg_left (Nat.cast_le (α := ℚ).mpr PD) F0)
+  have f := mul_le_mul_of_nonneg_left (play.time_constant_ge (ρ := ρ) (x := x) (y := y) (c := c) hN hc le_rfl) F0
+  have a := mul_le_mul_of_nonneg_left forPasses hρ
+  have b := mul_le_mul_of_nonneg_left forCuts (hc.trans hcx)
+  have m := mul_le_mul_of_nonneg_right hcx (Nat.cast_nonneg (α := ℚ) M)
+  rw [h3]
+  push_cast at b
+  linarith
+
 lemma WithinFactor.mono {ε' : ℝ} {δ' : ℝ} {F' : ℚ} {ε : ℝ} (h : WithinFactor cap N ε δ F) (hN : 0 < N) (hε : ε ≤ ε') (hδ : δ' ≤ δ) (hF : F ≤ F') :
     WithinFactor cap N ε' δ' F' := by
   obtain ⟨t, as, h1, h2, h3⟩ := h

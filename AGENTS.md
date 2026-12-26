@@ -69,9 +69,14 @@ Every agent-authored commit must carry a `Co-authored-by:` trailer naming the ex
 ```bash
 cd ~/code/shufflemath
 lake exe cache get
-lake build Shufflemath          # canonical aggregator (all public modules)
+lake build Shufflemath          # everything the results use
+lake build Earlier              # the frozen earlier library
 ./dev/verify_next_phase.sh      # full targeted gate (adds the targeted module list + Python tests)
 ```
+
+`Earlier/` is the whole library as it was before 2026-12-26, frozen. Files of `Shufflemath/` outside `HumanTime/` are trimmed copies of it with the same declaration
+names, so never import both. New work goes into `Shufflemath/`; if you need something from `Earlier/`, copy it over. What is current
+and what is history is listed in `docs/README.md`.
 
 The toolchain and Mathlib versions are pinned (`lean-toolchain`,
 `lake-manifest.json`). Prefer `lake exe cache get` before every targeted

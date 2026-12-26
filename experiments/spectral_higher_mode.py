@@ -4,7 +4,7 @@
 Task 6.2 — G9 spectral / first-mode / lower-bound diagnostics.
 
 The first-mode eigenfunction (proven in Lean by
-`Shufflemath/BernoulliLaplaceFirstMode.lean`) is
+`Earlier/BernoulliLaplaceFirstMode.lean`) is
     applyFn (blExchangeKernel p) (fun y => y - μ) x = lambda_1 * (x - μ)
 where μ = m*r/N is the stationary mean and lambda_1 = 1 - N*k/(m*(N-m)).
 

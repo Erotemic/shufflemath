@@ -7,7 +7,7 @@ research question.
 
 ## Established (compiled in Lean, certified)
 
-* **First-mode identity.** `Shufflemath/BernoulliLaplaceFirstMode.lean` proves, for
+* **First-mode identity.** `Earlier/BernoulliLaplaceFirstMode.lean` proves, for
   the general unequal two-urn exchange kernel with admissible parameters `(N, m, r, k)`,
   that the centered macrostate `f(x) = x - μ` (stationary mean `μ = m·r/N`) is an
   eigenfunction:
@@ -42,7 +42,7 @@ research question.
   and every mode index `j ≤ r` with `r + j ≤ N`, the signed-pair mode `F_j`
   satisfies `applyFn (subsetExchangeMembershipKernel p) F_j S = blEigenvalue N m k j * F_j S`
   at every membership `S`.  The eigenvalue ladder `blEigenvalue N m k j`
-  (`Shufflemath/BernoulliLaplaceSpectrum.lean`) is pinned for the Commander
+  (`Earlier/BernoulliLaplaceSpectrum.lean`) is pinned for the Commander
   specialization (`N = 99, m = 50, k = 25`; modes `1..4 = -1/98, -1/98, 36/112847,
   36/112847`, evaluated through `Nat.choose_eq_factorial_div_factorial` + the
   `norm_num` factorial plugin — no `native_decide`, standard axioms only) and
@@ -58,7 +58,7 @@ research question.
   `card_filter_reachSet_flipCount_eq` for `a ≤ k`, and `flipCount_le_k` for the
   empty fibres above `k`.
 * **Finite exact mean-zero spectral radius + pins (guide §2.3 / WO2b).**
-  `Shufflemath/FiniteDeck/BLRadius.lean` pins `blSpectralRadius p`, the exact
+  `Earlier/FiniteDeck/BLRadius.lean` pins `blSpectralRadius p`, the exact
   rational finite maximum of `|blEigenvalue N m k j|` over the nonconstant modes
   `j = 1..blModeDegree p` (a closed `Rat` fold, empty maximum `0`), with
   `blSpectralRadius_attained` (a maximizing mode exists), the per-mode Jensen

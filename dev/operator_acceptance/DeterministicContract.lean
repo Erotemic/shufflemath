@@ -3,7 +3,7 @@
    does not compile at c83a9cd until the missing contract is implemented.
    The independent schedule is fixed here; do not edit it to match a wrong implementation. -/
 module
-public import Shufflemath
+public import Earlier
 @[expose] public section
 
 namespace Shufflemath.OperatorAcceptance

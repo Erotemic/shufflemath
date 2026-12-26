@@ -143,7 +143,7 @@ budget `3·δ1` (sub-lemma A).
   `permutationActionKernel_eq_map`, `three_physical_perfect_exchanges_uniform_unconditional`,
   `compList_telescope_nstep_le_n_times_d`, `gate6_headline_lt_thousandth`
   are all already proven/defined.
-- Promote to a named module (e.g. `Shufflemath/FiniteDeck/Gate6ThreeRound.lean`)
+- Promote to a named module (e.g. `Earlier/FiniteDeck/Gate6ThreeRound.lean`)
   and add to the `Shufflemath.lean` aggregator once it builds, mirroring how
   `gate6_headline_telescope` lives in `GSRGate6Telescope`.
 
@@ -191,7 +191,7 @@ side-result, off this path.)
 
 **Follow-up (RESOLVED — session 84, 2026-12-30):** the five theorems plus the two K1
 kernel-algebra bridges are now a single canonical module
-**`Shufflemath/FiniteDeck/Gate6ThreeRound.lean`** (aggregator +
+**`Earlier/FiniteDeck/Gate6ThreeRound.lean`** (aggregator +
 `dev/verify_next_phase.sh` wired; full `lake build` green, 9010 jobs, 0 `sorry`).
 The six scratch files `_ProbeG6ThreeRound*`, `_ProbeK1close`, `_ProbeCompListRun`
 are deleted; every `FiniteKernel.*` name is qualified in the merged module so the

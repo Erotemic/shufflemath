@@ -1,9 +1,7 @@
 module
 
 public import Shufflemath.FiberDisintegration
-public import Shufflemath.GSR
 public import Mathlib.Data.Fintype.Card
-public import Mathlib.Tactic
 
 @[expose] public section
 

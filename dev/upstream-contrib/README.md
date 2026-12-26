@@ -28,7 +28,7 @@ the production build; it is checked ad hoc with `lake env lean`.
 Generalizes upstream `lazyKernel` (stay-put weight `1/2`) to an arbitrary
 mixing weight `η ∈ [0, 1]`: row `(1-η) • κ x + η • δ_x`. This is the kernel
 used by Shufflemath's imperfect/robust shuffle models
-(`Shufflemath/FiniteDeck/ImperfectMixture.lean`), whose local eigenvalue
+(`Earlier/FiniteDeck/ImperfectMixture.lean`), whose local eigenvalue
 relation `applyFn_signedMode_lazyMixtureKernel` this contribution would
 replace by a general upstream theorem once available.
 

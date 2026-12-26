@@ -1,8 +1,8 @@
 module
 
-public import Shufflemath.Gate6K1Bridges
-public import Shufflemath.CommanderA3ExchangeCard
-public import Shufflemath.FiniteDeck.SubsetExchange
+public import Earlier.Gate6K1Bridges
+public import Earlier.CommanderA3ExchangeCard
+public import Earlier.FiniteDeck.SubsetExchange
 public import Mathlib.Tactic
 
 @[expose] public section

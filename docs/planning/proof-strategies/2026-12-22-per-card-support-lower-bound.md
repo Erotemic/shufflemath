@@ -190,7 +190,7 @@ for eps in (F(1,1000), F(1,100)):
   Pinning the exact `r_min` (and whether 11 is attainable with ε-uniformity,
   not just support) is the upper-bound side; L only needs the lower bound.
 - **Lean formalization** of the additive bound (campaign B1 follow-up):
-  **CORE DONE 2026-12-22** — `Shufflemath/FiniteDeck/PerCardSupportBound.lean`
+  **CORE DONE 2026-12-22** — `Earlier/FiniteDeck/PerCardSupportBound.lean`
   (aggregator-green, gate-verified) proves the TV support exclusion, the
   support-track growth bound `1 + (cap−1)·riffCount`, the `rMin` ceiling
   specification, all headline scalars by `norm_num`, the participation

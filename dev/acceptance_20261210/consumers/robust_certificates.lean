@@ -1,7 +1,7 @@
-import Shufflemath.FiniteDeck.RobustControl
-import Shufflemath.GSR
-import Shufflemath.KernelReset
-import Shufflemath.TotalVariation
+import Earlier.FiniteDeck.RobustControl
+import Earlier.GSR
+import Earlier.KernelReset
+import Earlier.TotalVariation
 
 open Shufflemath
 open Shufflemath.FiniteDeck

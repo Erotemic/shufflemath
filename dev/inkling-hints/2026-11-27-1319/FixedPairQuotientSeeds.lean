@@ -1,5 +1,5 @@
-import Shufflemath.FiniteDeck.FixedPairExchange
-import Shufflemath.ReversibleQuotient
+import Earlier.FiniteDeck.FixedPairExchange
+import Earlier.ReversibleQuotient
 
 /-! Candidates against 06fd99f. The reverse witness and microscopic
 stationarity are already compiled in FixedPairExchange. Do not re-prove them.

@@ -1,5 +1,7 @@
 # Literature review and novelty boundary
 
+What we proved, set against these sources, is in [results.md](results.md).
+
 Last empirical-literature update: 2026-11-28. Bibliographic records are in
 [`references.bib`](../references.bib); the primary timing-based experimental plan is in
 [`experimental_plan.md`](experimental_plan.md). The optional full-permutation
@@ -128,6 +130,11 @@ by that word. Do not generate dependent per-card histories using the
 independent-label GSR composition law without a new justification.
 
 Relevance: a strong candidate for the second local-shuffle model after GSR. It directly represents clumping instead of compressing "shuffle quality" into one ad hoc efficiency number.
+
+### Jiang (2026): adhesive riffles
+
+[arXiv:2611.02092](https://arxiv.org/abs/2611.02092), a working manuscript that has not been refereed. It studies one-parameter models of clumpy riffles, among them the
+Jonasson--Morris model, with polynomial mixing bounds and lower bounds for each model. It gives no numerical constants, so it does not give us a time for a real deck.
 
 ### Biased cuts
 

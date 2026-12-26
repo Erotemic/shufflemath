@@ -6,9 +6,9 @@
 
 ## 1. What has actually advanced
 
-- `Shufflemath/Gate6Crux.lean` proves the generic `convAsApply` and `convContraction` and the concrete finite-vs-ideal one-round TV bound `gate6_crux` (as recorded in the repository's successful targeted builds).
+- `Earlier/Gate6Crux.lean` proves the generic `convAsApply` and `convContraction` and the concrete finite-vs-ideal one-round TV bound `gate6_crux` (as recorded in the repository's successful targeted builds).
 - `Shufflemath/_ProbeGate6K1.lean` now proves generic `convPush_eq_pointMassComp`, both K1 bookkeeping lemmas, and `k1a_riffle_half`: the **ideal within-pile permutation action produces the correct uniform membership-fiber law from any deck**.
-- `Shufflemath/_ProbeK1b.lean` proves `K1a_stmt_only`: a literal swap of selected positions has the claimed membership effect, independently of the canonical pairing.
+- `Earlier/_ProbeK1b.lean` proves `K1a_stmt_only`: a literal swap of selected positions has the claimed membership effect, independently of the canonical pairing.
 - `Shufflemath/_ProbeK1k.lean` proves `k1b_beta`, the involution/swap witness lemmas, several set-cardinality bridges, and the left/right witness decomposition.
 - The numerical `q3 + 3δ1 < 1/1000` and collision-side mathematics are established in existing modules. The final end-to-end physical protocol theorem **is not**.
 

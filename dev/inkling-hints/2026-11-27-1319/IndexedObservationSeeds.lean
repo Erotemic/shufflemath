@@ -1,5 +1,5 @@
-import Shufflemath.IndexedRun
-import Shufflemath.GSR
+import Earlier.IndexedRun
+import Earlier.GSR
 
 /-! Candidate generic G7 bridge. All types may change with time. -/
 namespace Shufflemath.Nov27Seeds

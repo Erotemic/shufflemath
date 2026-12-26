@@ -2,7 +2,7 @@
 
 ## What is committed and builds (verified `lake build`)
 
-**`Shufflemath/Gate6K1Direct.lean`** (namespace `Shufflemath.Gate6K1Direct`)
+**`Earlier/Gate6K1Direct.lean`** (namespace `Shufflemath.Gate6K1Direct`)
 holds the *generic, Fintype-free kernel algebra* that **closes K1 by
 composition** — no 99, no deck-space `Fintype`, no `native_decide`:
 
@@ -32,7 +32,7 @@ preservation.  The counting core the K1 halves feed on.
 Through `kernelOfFiberRows` this *is* the kernel half `H =
 deterministic membership ; localLift` (§3.2).
 
-**`Shufflemath/_ProbeK1b.lean`** (untracked): `K1a_stmt_only` — the **core
+**`Earlier/_ProbeK1b.lean`** (untracked): `K1a_stmt_only` — the **core
 pointwise** identity `membership ((L l) (R r) c).trans d = newMembership d l r c`
 (the 25/74 swap of the exchange choice, then the 99/1 riffle, preserves the
 50/49 membership exactly).
@@ -52,7 +52,7 @@ pointwise** identity `membership ((L l) (R r) c).trans d = newMembership d l r c
 2. **Swap/membership half (§3.3): DONE (2026-12-25).**
    `k1_swapMembership_eq_exchangeMembership :
    comp (PAK swapLaw) (deterministic membership) = rawExchangeMembership`.
-   Promoted to production **`Shufflemath/Gate6K1Swap.lean`** (Fintype-free, sorry-free).
+   Promoted to production **`Earlier/Gate6K1Swap.lean`** (Fintype-free, sorry-free).
    Closed exactly as predicted: `map_det_join_eq_map` (now committed in
    `Finite.lean`, `f6296eb`) collapses the join; `permutationActionKernel_eq_map`
    unfolds the PAK (definitional, to `.map (fun p => p.trans d)`); two
@@ -94,7 +94,7 @@ Riffle-first: `comp (PAK swapLaw) (PAK rho99Ideal)`, i.e. `apply (apply
 
 - **Three wins landed.**  `map_det_join_eq_map` (the Fintype-free Giry-mondad
   unit) is committed in `Shufflemath/Finite.lean` (`f6296eb`).  The §3.3
-  swap/membership half is committed as production `Shufflemath/Gate6K1Swap.lean`
+  swap/membership half is committed as production `Earlier/Gate6K1Swap.lean`
   (promoted from the `_ProbeK1swap` probe, which was deleted; `74c7333`).
   The §3.2 *ideal-half kernel form* is now proven (sorry-free) in
   **`Shufflemath/_ProbeK1ideal.lean`** — `k1_idealKernel_eq_membershipLift :

@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.IndexedRun
+public import Earlier.IndexedRun
 
 @[expose] public section
 

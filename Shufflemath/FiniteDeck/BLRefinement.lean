@@ -1,19 +1,13 @@
 module
-public import Shufflemath.FiniteDeck.TwoPile
-public import Shufflemath.BernoulliLaplaceGeneral
 public import Shufflemath.BernoulliLaplaceFiber
 public import Shufflemath.FiberDisintegration
 public import Shufflemath.FiniteDeck.SubsetExchange
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.Finset.Prod
-public import Mathlib.Data.Fintype.Card
-public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.Combination
 public import Mathlib.Data.Set.PowersetCard
 public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
-public import Mathlib.Tactic
+-- Only what the results use; the full file is `Earlier/FiniteDeck/BLRefinement.lean`.
+
 @[expose] public section
 namespace Shufflemath
 namespace FiniteDeck
@@ -45,11 +39,6 @@ theorem markedDisjoint (N r : Nat) (hr : r ≤ N) : Disjoint (markedSet N r hr) 
   unfold markedComp
   rw [Finset.disjoint_iff_inter_eq_empty, Finset.inter_sdiff_self]
 
-theorem markedCover (N r : Nat) (hr : r ≤ N) :
-    (markedSet N r hr) ∪ (markedComp N r hr) = (Finset.univ : Finset (Fin N)) := by
-  unfold markedComp
-  exact Finset.union_sdiff_of_subset (Finset.subset_univ (markedSet N r hr))
-
 /-- A pile splits as its marked part union its unmarked part. -/
 theorem markSplit (N : Nat) (S M : Finset (Fin N)) : S = (S ∩ M) ∪ (S \ M) := by
   apply Finset.ext
@@ -64,12 +53,6 @@ theorem unmarkedCard (N : Nat) (S M : Finset (Fin N)) :
 
 def countFiber (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (x : Nat) : Finset (Finset (Fin N)) :=
   (pileSet N m).filter (fun S => (S ∩ markedSet N r hr).card = x)
-
-theorem countFiber_subset (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (x : Nat) :
-    countFiber N m r hm hr x ⊆ pileSet N m := by
-  rw [countFiber]
-  intro U hU
-  exact (Finset.mem_filter.mp hU).1
 
 /-- The marked part of a count-fiber: `x`-subsets of the marked set. -/
 def cntLset (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (x : Nat) (hx : x ≤ m) : Finset (Finset (Fin N)) :=
@@ -217,7 +200,6 @@ theorem countFiber_card (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (x : Nat) (h
       · rw [cntInvFirst N m r hm hr x hx p hp]
       · rw [cntInvSecond N m r hm hr x hx p hp]
   rw [hbij, Finset.card_product, hL, hR]
-
 
 /-! The **stationary half of the G4 macro-intertwining**: the Bernoulli-Laplace
   stationary macrostate distribution equals the pushforward of the uniform
@@ -436,16 +418,6 @@ theorem countInPile_val (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (S : Members
 
 /- S has count `x` (as a Bernoulli-Laplace macrostate) iff its underlying `m`-subset
    lies in the `x`-th count-fiber. -/
-theorem countInPile_countFiber (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (x : Nat) (S : Membership N m) :
-    (S.1 : Finset (Fin N)) ∈ countFiber N m r hm hr x ↔ (countInPile N m r hm hr S).1 = x := by
-  rw [countInPile_val, countInPileVal, countFiber, pileSet]
-  simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.mem_univ]
-  constructor
-  · intro h
-    exact h.2
-  · intro h
-    exact ⟨⟨Finset.subset_univ _, S.2⟩, h⟩
-
 
 /-! ### T4 transitivity backbone
 
@@ -460,49 +432,12 @@ pretransitive on `n`-subsets), lifted to a `Finset` statement via the
 -/
 open scoped Pointwise
 
-theorem permFinsetTransitive (N m : Nat) (hm : m ≤ N) (S T : Finset (Fin N))
-    (hS : S.card = m) (hT : T.card = m) :
-    ∃ g : Equiv.Perm (Fin N), S.image g = T := by
-  have hPre : MulAction.IsPretransitive (Equiv.Perm (Fin N))
-      (Set.powersetCard (Fin N) m) :=
-    Set.powersetCard.isPretransitive (α := Fin N) (n := m)
-  have hs : S ∈ (Set.powersetCard (Fin N) m) := by
-    simpa [Set.powersetCard.mem_iff] using hS
-  have ht : T ∈ (Set.powersetCard (Fin N) m) := by
-    simpa [Set.powersetCard.mem_iff] using hT
-  obtain ⟨g, hg⟩ := hPre.exists_smul_eq ⟨S, hs⟩ ⟨T, ht⟩
-  -- `hg : g • ⟨S, hs⟩ = ⟨T, ht⟩`  (as powersetCard-subtype elements)
-  have hval : ((g • ⟨S, hs⟩ : Set.powersetCard (Fin N) m) : Finset (Fin N)) =
-      ((⟨T, ht⟩ : Set.powersetCard (Fin N) m) : Finset (Fin N)) :=
-    congrArg (fun (x : Set.powersetCard (Fin N) m) => (x : Finset (Fin N))) hg
-  have h1 : Finset.image (fun x => g x) S = T := by
-    simpa [Set.powersetCard.coe_smul, Finset.smul_finset_def, Finset.image_congr] using hval
-  have h2 : S.image g = Finset.image (fun x => g x) S := by
-    ext z
-    simp only [Finset.mem_image]
-  exact ⟨g, by
-    rw [h2]
-    exact h1⟩
-
 /- The **count-fiber** `countFiber x` (the m-subsets with exactly x marked cards) is a
    single orbit of the full symmetric group: any two of its members are related by a
    permutation. Immediate from `permFinsetTransitive`, since count-fiber members are
    m-subsets. This is the transitivity half of the G4 macro-intertwining: the uniform
    distribution over a count-fiber is supported on one orbit, so the count-level dynamics
    preserves it. -/
-theorem countFiber_transitive (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (x : Nat)
-    (hx : x ≤ m) (S T : Finset (Fin N))
-    (hS : S ∈ countFiber N m r hm hr x) (hT : T ∈ countFiber N m r hm hr x) :
-    ∃ g : Equiv.Perm (Fin N), S.image g = T := by
-  have hScard : S.card = m := by
-    simp only [countFiber, pileSet, Finset.mem_filter, Finset.mem_powersetCard] at hS
-    exact hS.1.2
-  have hTcard : T.card = m := by
-    simp only [countFiber, pileSet, Finset.mem_filter, Finset.mem_powersetCard] at hT
-    exact hT.1.2
-  exact permFinsetTransitive N m hm S T hScard hTcard
-
-
 
 /-! ### T4 (A,B) move count (fixed marked counts) -/
 theorem countAB (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (k a b : Nat)
@@ -519,19 +454,6 @@ theorem countAB (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (k a b : Nat)
   ring
 
 /-! ### T4 filter/product helper and move set -/
-theorem filterProduct {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (s u : Finset α) (t v : Finset β) (hs : u ⊆ s) (ht : v ⊆ t) :
-    (s ×ˢ t).filter (fun p => p.1 ∈ u ∧ p.2 ∈ v) = u ×ˢ v := by
-  ext p
-  constructor
-  · intro hL
-    rw [Finset.mem_filter] at hL
-    rw [Finset.mem_product]
-    exact hL.2
-  · intro hR
-    rw [Finset.mem_product] at hR
-    rw [Finset.mem_filter, Finset.mem_product]
-    exact ⟨⟨hs hR.1, ht hR.2⟩, hR⟩
 
 def reachMoves (N m k : Nat) (S : Membership N m) : Finset (Finset (Fin N) × Finset (Fin N)) :=
   (Finset.powersetCard k S.1) ×ˢ (Finset.powersetCard k (Finset.univ \ S.1))
@@ -547,7 +469,6 @@ theorem filterCardProduct (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (k a b : N
   ext p
   simp only [Finset.mem_filter, Finset.mem_product]
   tauto
-
 
 /- `pieceCount` ... (T4 counting core: one reachable-move summand). -/
 theorem pieceCount (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (k x y a : Nat)
@@ -638,7 +559,6 @@ theorem pieceCount (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (k x y a : Nat)
       exact hxy hge
     rw [hEmpty, Finset.card_empty]
 
-
 /- `markedPileCards` ... (T4: pile/marked cards in x, m-x, r-x, N-m-r+x terms). -/
 theorem markedPileCards (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N)
     (S : Membership N m) (x : Nat) (hx : x = (S.1 ∩ markedSet N r hr).card) :
@@ -676,7 +596,6 @@ theorem markedPileCards (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N)
     rw [Finset.card_sdiff, hUnivS]
     rw [show (M ∩ (Finset.univ \ S.1)).card = ((Finset.univ \ S.1) ∩ M).card from by rw [Finset.inter_comm]]
     rw [hInt3]
-
 
 /- T4: `yMoves` (reachable moves landing at macro count `y`) + `yMoves_biUnion`
    (the disjoint union over `a` of the per-`a` landing moves). -/
@@ -749,7 +668,6 @@ theorem yMoves_biUnion (N m r k : Nat) (hm : m ≤ N) (hr : r ≤ N)
     simp only [hland, and_false]
     tauto
 
-
 /- T4: `Pa(a)` (moves removing exactly a marked cards, landing at y) + `Pa_disjoint` -/
 def Pa (N m r k : Nat) (hr : r ≤ N) (S : Membership N m) (x y a : Nat) :
     Finset (Finset (Fin N) × Finset (Fin N)) :=
@@ -772,16 +690,7 @@ theorem Pa_disjoint (N m r k : Nat) (hm : m ≤ N) (hr : r ≤ N)
   have hB : (p.1 ∩ markedSet N r hr).card = b := (Finset.mem_filter.mp hpb).2.1
   exact hab (hA.symm.trans hB)
 
-
 /- T4: filtering yMoves on (p.1∩M).card = a gives Pa(a). -/
-theorem yMoves_fiberCard (N m r k : Nat) (hm : m ≤ N) (hr : r ≤ N)
-    (S : Membership N m) (x y a : Nat) :
-    (yMoves N m r k hr S x y).filter
-      (fun p : Finset (Fin N) × Finset (Fin N) => (p.1 ∩ markedSet N r hr).card = a) =
-      Pa N m r k hr S x y a := by
-  ext p
-  simp only [yMoves, Pa, Finset.mem_filter]
-  tauto
 
 /- T4: card of a finite disjoint union: `#(s.biUnion t) = ∑ i ∈ s, #(t i)` when
    the fibers `t i` are pairwise disjoint for `i ≠ j`. The general
@@ -933,207 +842,6 @@ theorem yMoves_card_eq_transitionNumerator (N m r k : Nat) (hm : m ≤ N) (hr : 
    `Fiber.fibTransitive`, which used arbitrary permutations; the M-invariant
    group is what the T4 fiber-uniform intertwining needs (it conjugates
    moves between two targets in the same count-fiber). -/
-theorem markedFiberTransitive (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (x : Nat)
-    (S T : Membership N m) (hS : (S.1 ∩ markedSet N r hr).card = x)
-    (hT : (T.1 ∩ markedSet N r hr).card = x) :
-    ∃ g : Equiv.Perm (Fin N),
-        g '' S.1 = T.1 ∧ g '' (markedSet N r hr) = markedSet N r hr := by
-  classical
-  let M : Finset (Fin N) := markedSet N r hr
-  let MC : Finset (Fin N) := markedComp N r hr
-  have hC1 (X : Membership N m) (hX : (X.1 ∩ M).card = x) :
-      Fintype.card {a : Fin N // a ∈ M ∧ a ∈ X.1} = x := by
-    rw [Fintype.card_subtype (fun a : Fin N => a ∈ M ∧ a ∈ X.1)]
-    have hF : (Finset.univ : Finset (Fin N)).filter (fun a => a ∈ M ∧ a ∈ X.1) =
-        M ∩ X.1 := by
-      ext a
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_inter]
-    rw [hF, Finset.inter_comm M X.1]
-    exact hX
-
-  have hC2 (X : Membership N m) (hX : (X.1 ∩ M).card = x) :
-      Fintype.card {a : Fin N // a ∈ M ∧ a ∉ X.1} = r - x := by
-    rw [Fintype.card_subtype (fun a : Fin N => a ∈ M ∧ a ∉ X.1)]
-    have hF : (Finset.univ : Finset (Fin N)).filter (fun a => a ∈ M ∧ a ∉ X.1) =
-        M \ X.1 := by
-      ext a
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff]
-    rw [hF, Finset.card_sdiff, markedSet_card N r hr, hX]
-
-  have hC3 (X : Membership N m) (hX : (X.1 ∩ M).card = x) :
-      Fintype.card {a : Fin N // a ∉ M ∧ a ∈ X.1} = m - x := by
-    rw [Fintype.card_subtype (fun a : Fin N => a ∉ M ∧ a ∈ X.1)]
-    have hF : (Finset.univ : Finset (Fin N)).filter (fun a => a ∉ M ∧ a ∈ X.1) =
-        X.1 \ M := by
-      ext a
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff, not_not, and_comm]
-    rw [hF, unmarkedCard _ X.1 M, X.2, hX]
-
-  have hC4 (X : Membership N m) (hX : (X.1 ∩ M).card = x) :
-      Fintype.card {a : Fin N // a ∉ M ∧ a ∉ X.1} = (N - r) - (m - x) := by
-    let U : Finset (Fin N) := Finset.univ
-    rw [Fintype.card_subtype (fun a : Fin N => a ∉ M ∧ a ∉ X.1)]
-    have hF : U.filter (fun a => a ∉ M ∧ a ∉ X.1) = ((U \ M) \ X.1) := by
-      ext a
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff, not_and, not_not, and_assoc]
-    rw [hF, Finset.card_sdiff]
-    have hI : (X.1 ∩ (U \ M)) = X.1 \ M := by
-      ext a
-      constructor
-      · intro h
-        rw [Finset.mem_inter, Finset.mem_sdiff] at h
-        rw [Finset.mem_sdiff]
-        exact ⟨h.1, h.2.2⟩
-      · intro h
-        rw [Finset.mem_sdiff] at h
-        rw [Finset.mem_inter, Finset.mem_sdiff]
-        exact ⟨h.1, Finset.mem_univ _, h.2⟩
-    rw [hI, unmarkedCard _ X.1 M, X.2, hX]
-    have hUM : (U \ M).card = N - r := by
-      change (markedComp N r hr).card = N - r
-      exact markedComp_card N r hr
-    rw [hUM]
-
-  have hS1 := hC1 S hS
-  have hS2 := hC2 S hS
-  have hS3 := hC3 S hS
-  have hS4 := hC4 S hS
-  have hT1 := hC1 T hT
-  have hT2 := hC2 T hT
-  have hT3 := hC3 T hT
-  have hT4 := hC4 T hT
-  let eSM : {a : Fin N // a ∈ M ∧ a ∈ S.1} ≃ {a : Fin N // a ∈ M ∧ a ∈ T.1} :=
-      Fintype.equivOfCardEq (by rw [hS1, hT1])
-  let eSU : {a : Fin N // a ∈ M ∧ a ∉ S.1} ≃ {a : Fin N // a ∈ M ∧ a ∉ T.1} :=
-      Fintype.equivOfCardEq (by rw [hS2, hT2])
-  let eUM : {a : Fin N // a ∉ M ∧ a ∈ S.1} ≃ {a : Fin N // a ∉ M ∧ a ∈ T.1} :=
-      Fintype.equivOfCardEq (by rw [hS3, hT3])
-  let eUU : {a : Fin N // a ∉ M ∧ a ∉ S.1} ≃ {a : Fin N // a ∉ M ∧ a ∉ T.1} :=
-      Fintype.equivOfCardEq (by rw [hS4, hT4])
-  let g : Fin N → Fin N := fun x => by
-    by_cases hxs : x ∈ S.1
-    · by_cases hxm : x ∈ M
-      · exact (eSM ⟨x, ⟨hxm, hxs⟩⟩).1
-      · exact (eUM ⟨x, ⟨hxm, hxs⟩⟩).1
-    · by_cases hxm : x ∈ M
-      · exact (eSU ⟨x, ⟨hxm, hxs⟩⟩).1
-      · exact (eUU ⟨x, ⟨hxm, hxs⟩⟩).1
-  -- value lemmas: by_cases adds the branch facts to the context; simp only
-  -- [hA, hB, ite_true, ite_false] reduces the if-then-else body of g to the
-  -- matching branch value; congrArg + Subtype.ext (proof irrelevance) closes
-  -- the matching branch, and the non-matching branches are contradictions.
-  have hSMval (x : Fin N) (hM : x ∈ M) (hS : x ∈ S.1) :
-      g x = (eSM ⟨x, ⟨hM, hS⟩⟩).1 := by
-    by_cases hA : x ∈ S.1
-    · by_cases hB : x ∈ M
-      · simp only [g, hA, hB, ite_true, ite_false]
-        refine congrArg (fun z => (eSM z).1) ?_
-        exact Subtype.ext rfl
-      · exfalso
-        exact hB hM
-    · exfalso
-      exact hA hS
-  have hUMval (x : Fin N) (hM : x ∉ M) (hS : x ∈ S.1) :
-      g x = (eUM ⟨x, ⟨hM, hS⟩⟩).1 := by
-    by_cases hA : x ∈ S.1
-    · by_cases hB : x ∈ M
-      · exfalso
-        exact hM hB
-      · simp only [g, hA, hB, ite_true, ite_false]
-        refine congrArg (fun z => (eUM z).1) ?_
-        exact Subtype.ext rfl
-    · exfalso
-      exact hA hS
-  have hSUval (x : Fin N) (hM : x ∈ M) (hS : x ∉ S.1) :
-      g x = (eSU ⟨x, ⟨hM, hS⟩⟩).1 := by
-    by_cases hA : x ∈ S.1
-    · exfalso
-      exact hS hA
-    · by_cases hB : x ∈ M
-      · simp only [g, hA, hB, ite_true, ite_false]
-        refine congrArg (fun z => (eSU z).1) ?_
-        exact Subtype.ext rfl
-      · exfalso
-        exact hB hM
-  have hUUval (x : Fin N) (hM : x ∉ M) (hS : x ∉ S.1) :
-      g x = (eUU ⟨x, ⟨hM, hS⟩⟩).1 := by
-    by_cases hA : x ∈ S.1
-    · exfalso
-      exact hS hA
-    · by_cases hB : x ∈ M
-      · exfalso
-        exact hM hB
-      · simp only [g, hA, hB, ite_true, ite_false]
-        refine congrArg (fun z => (eUU z).1) ?_
-        exact Subtype.ext rfl
-
-  -- region-image lemmas: g sends each S-region onto the corresponding T-region
-  have hSMimg : ∀ x (hM : x ∈ M) (hS : x ∈ S.1), (eSM ⟨x, ⟨hM, hS⟩⟩).1 ∈ M ∧ (eSM ⟨x, ⟨hM, hS⟩⟩).1 ∈ T.1 :=
-      fun x hM hS => (eSM ⟨x, ⟨hM, hS⟩⟩).2
-  have hUMimg : ∀ x (hM : x ∉ M) (hS : x ∈ S.1), (eUM ⟨x, ⟨hM, hS⟩⟩).1 ∉ M ∧ (eUM ⟨x, ⟨hM, hS⟩⟩).1 ∈ T.1 :=
-      fun x hM hS => (eUM ⟨x, ⟨hM, hS⟩⟩).2
-  -- surjective: every z in one of the four T-regions has a preimage in the S-region
-  have hSurj : Function.Surjective g := by
-    intro z
-    by_cases hzM : z ∈ M
-    · by_cases hzT : z ∈ T.1
-      · obtain ⟨a, ha⟩ := eSM.surjective ⟨z, ⟨hzM, hzT⟩⟩
-        have hv : g a.1 = z := by
-          rw [hSMval (a.1) a.2.1 a.2.2]
-          simpa [ha]
-        exact ⟨a.1, hv⟩
-      · obtain ⟨a, ha⟩ := eSU.surjective ⟨z, ⟨hzM, hzT⟩⟩
-        have hv : g a.1 = z := by
-          rw [hSUval (a.1) a.2.1 a.2.2, ha]
-        exact ⟨a.1, hv⟩
-    · by_cases hzT : z ∈ T.1
-      · obtain ⟨a, ha⟩ := eUM.surjective ⟨z, ⟨hzM, hzT⟩⟩
-        have hv : g a.1 = z := by
-          rw [hUMval (a.1) a.2.1 a.2.2, ha]
-        exact ⟨a.1, hv⟩
-      · obtain ⟨a, ha⟩ := eUU.surjective ⟨z, ⟨hzM, hzT⟩⟩
-        have hv : g a.1 = z := by
-          rw [hUUval (a.1) a.2.1 a.2.2, ha]
-        exact ⟨a.1, hv⟩
-  have hBij : Function.Bijective g := by
-    constructor
-    · exact Finite.injective_iff_surjective.mpr hSurj
-    · exact hSurj
-  -- image of S.1 is T.1
-  have hImgS : g '' S.1 = T.1 := by
-    ext z
-    constructor
-    · intro hmem
-      rcases hmem with ⟨a, haS, rfl⟩
-      by_cases haM : a ∈ M
-      · rw [hSMval a haM haS]
-        exact (eSM ⟨a, ⟨haM, haS⟩⟩).2.2
-      · rw [hUMval a haM haS]
-        exact (eUM ⟨a, ⟨haM, haS⟩⟩).2.2
-    · intro hzT
-      by_cases hzM : z ∈ M
-      · obtain ⟨a, ha⟩ := eSM.surjective ⟨z, ⟨hzM, hzT⟩⟩
-        exact ⟨a.1, a.2.2, by rw [hSMval (a.1) a.2.1 a.2.2, ha]⟩
-      · obtain ⟨a, ha⟩ := eUM.surjective ⟨z, ⟨hzM, hzT⟩⟩
-        exact ⟨a.1, a.2.2, by rw [hUMval (a.1) a.2.1 a.2.2, ha]⟩
-  -- image of M is M
-  have hImgM : g '' M = M := by
-    ext z
-    constructor
-    · intro hmem
-      rcases hmem with ⟨a, haM, rfl⟩
-      by_cases haS : a ∈ S.1
-      · rw [hSMval a haM haS]
-        exact (eSM ⟨a, ⟨haM, haS⟩⟩).2.1
-      · rw [hSUval a haM haS]
-        exact (eSU ⟨a, ⟨haM, haS⟩⟩).2.1
-    · intro hzM
-      by_cases hzT : z ∈ T.1
-      · obtain ⟨a, ha⟩ := eSM.surjective ⟨z, ⟨hzM, hzT⟩⟩
-        exact ⟨a.1, a.2.1, by rw [hSMval (a.1) a.2.1 a.2.2, ha]⟩
-      · obtain ⟨a, ha⟩ := eSU.surjective ⟨z, ⟨hzM, hzT⟩⟩
-        exact ⟨a.1, a.2.1, by rw [hSUval (a.1) a.2.1 a.2.2, ha]⟩
-  exact ⟨Equiv.ofBijective g hBij, hImgS, hImgM⟩
 
 /-! ## T4 measure half: count projection, count-fiber cardinality, fiber-uniformity
 
@@ -1142,57 +850,6 @@ count-fiber over a macrostate has the hypergeometric cardinality, and the
 exchange count `#yMoves` is constant along a fiber: the counting form of the
 uniform-fiber-to-BL-kernel intertwining.
 -/ 
-
-/-- The macrostate of a pile: its number of marked (initially-left) cards,
-    with the admissibility bounds checked. -/
-noncomputable def countOf (N m r : Nat) (hr : r ≤ N) (S : Membership N m) :
-    BernoulliLaplaceGeneral.BLState N m r := by
-  let M := markedSet N r hr
-  set x := (S.1 ∩ M).card with hx
-  refine ⟨x, ?_, ?_⟩
-  · -- lo: x ≥ BernoulliLaplaceGeneral.blLo = max (r - (N - m)) 0
-    rw [BernoulliLaplaceGeneral.blLo]
-    refine max_le_iff.mpr ⟨?_, by omega⟩
-    by_cases hNmr : N - m ≤ r
-    · -- max = r - (N - m); show r - x ≤ N - m, i.e. x ≥ r - (N - m)
-      have hRsub : (M \ S.1).card = r - x := by
-        rw [Finset.card_sdiff, markedSet_card N r hr, hx]
-      have hSub : M \ S.1 ⊆ (Finset.univ : Finset (Fin N)) \ S.1 := by
-        intro a ha
-        rw [Finset.mem_sdiff] at ha ⊢
-        exact ⟨Finset.mem_univ a, ha.2⟩
-      have hUcard : ((Finset.univ : Finset (Fin N)) \ S.1).card = N - m := by
-        rw [Finset.card_sdiff_of_subset (Finset.subset_univ S.1),
-            Finset.card_univ, Fintype.card_fin, S.2]
-      have hCap : r - x ≤ N - m := by
-        calc
-          r - x = (M \ S.1).card := hRsub.symm
-          _ ≤ ((Finset.univ : Finset (Fin N)) \ S.1).card := Finset.card_le_card hSub
-          _ = N - m := hUcard
-      have hle : r ≤ x + (N - m) := by
-        rw [Nat.sub_le_iff_le_add] at hCap
-        simpa [Nat.add_comm] using hCap
-      rw [Nat.sub_le_iff_le_add]
-      exact hle
-    · -- r < N - m, so r - (N - m) = 0 ≤ x
-      rw [Nat.sub_eq_zero_of_le (Nat.le_of_lt (Nat.lt_of_not_ge hNmr))]
-      omega
-  · -- hi: x ≤ BernoulliLaplaceGeneral.blHi = min m r
-    rw [BernoulliLaplaceGeneral.blHi]
-    exact Nat.le_min.mpr ⟨
-      by
-        calc (S.1 ∩ markedSet N r hr).card ≤ (S.1).card :=
-              Finset.card_le_card (Finset.inter_subset_left : S.1 ∩ markedSet N r hr ⊆ S.1)
-          _ = m := S.2,
-      by
-        calc (S.1 ∩ markedSet N r hr).card ≤ (markedSet N r hr).card :=
-              Finset.card_le_card (Finset.inter_subset_right : S.1 ∩ markedSet N r hr ⊆ markedSet N r hr)
-          _ = r := markedSet_card N r hr⟩
-
-/-- The first projection of `countOf`: the marked-card count. -/
-@[simp] theorem countOf_val (N m r : Nat) (hr : r ≤ N) (S : Membership N m) :
-    (countOf N m r hr S).val = (S.1 ∩ markedSet N r hr).card := by
-  dsimp only [countOf]
 
 /-- The count-fiber over `Membership` (the G1 typed pile): the piles whose
     macrostate is `x`. Distinct from the `pileSet`-based `countFiber` above:
@@ -1389,78 +1046,6 @@ theorem countFiberMemb_nonempty (N m r : Nat) (hm : m ≤ N) (hr : r ≤ N) (x :
       exact Nat.le_of_lt hLT
   exact mul_pos (Nat.choose_pos hxr) (Nat.choose_pos hNmr)
 
-/-- The exchange count is constant along a count-fiber (counting form of the
-    fiber-uniformity). -/
-theorem yMoves_uniformOnFiber (N m r k : Nat) (hm : m ≤ N) (hr : r ≤ N)
-    (S T : Membership N m) (x y : Nat)
-    (hS : (S.1 ∩ markedSet N r hr).card = x)
-    (hT : (T.1 ∩ markedSet N r hr).card = x) :
-    (yMoves N m r k hr S x y).card = (yMoves N m r k hr T x y).card := by
-  rw [yMoves_card_eq_transitionNumerator N m r k hm hr S x y hS.symm,
-      yMoves_card_eq_transitionNumerator N m r k hm hr T x y hT.symm]
-
-/-- The fiber-pushforward count: the total exchange count out of a whole
-    count-fiber into the `y`-fiber is `#fiber · transitionNumerator` — the
-    counting form of the uniform-fiber-to-BL-kernel intertwining. -/
-theorem fiberPushforward_count (N m r k : Nat) (hm : m ≤ N) (hr : r ≤ N)
-    (x y : BernoulliLaplaceGeneral.BLState N m r) :
-    (∑ S ∈ countFiberMemb N m r hr x, (yMoves N m r k hr S x.val y.val).card) =
-      (countFiberMemb N m r hr x).card * BernoulliLaplaceGeneral.transitionNumerator N m r k x.val y.val := by
-  have hPt : ∀ S ∈ countFiberMemb N m r hr x,
-      (yMoves N m r k hr S x.val y.val).card = BernoulliLaplaceGeneral.transitionNumerator N m r k x.val y.val := by
-    intro S hS
-    dsimp only [countFiberMemb] at hS
-    simp only [Finset.mem_filter, Finset.mem_univ] at hS
-    have hCard : (S.1 ∩ markedSet N r hr).card = x.val := by tauto
-    rw [yMoves_card_eq_transitionNumerator N m r k hm hr S x.val y.val hCard.symm]
-  rw [Finset.sum_const_nat hPt]
-
-/-- **Strong lumpability — the pointwise membership-valued kernel fact.** The
-    per-element transition weight out of a *specific* membership `S` in the
-    count-fiber of macrostate `x` equals the macrostate kernel weight
-    `transitionWeight x y`, **independent of which** `S` in the fiber you start
-    from.  This is the pointwise core of `uniformFiber_intertwines` (which is
-    just the average of this fiber-constant) and the concrete instance of the
-    strong-lumpability condition behind the generic reversible-quotient
-    disintegration theorem `U_x ⊳ Q = ∑_y P(x,y) U_y`
-    (`docs/planning/proof-strategies/2026-11-20-deep-structural-hints-for-qwen.md`,
-    §10): the exchange kernel is constant on each membership count-fiber, so the
-    fiber-uniform pushforward reproduces the macro kernel exactly. -/
-theorem uniformFiber_weight_perElement (p : BernoulliLaplaceGeneral.ExchangeAdmissible)
-    (x y : BernoulliLaplaceGeneral.BLState p.N p.m p.r)
-    (S : Membership p.N p.m) (hS : S ∈ countFiberMemb p.N p.m p.r p.hrN x) :
-    ((yMoves p.N p.m p.r p.k p.hrN S x.val y.val).card : Rat) /
-      (BernoulliLaplaceGeneral.transitionDenominator p.N p.m p.k : Rat) =
-      BernoulliLaplaceGeneral.transitionWeight p.N p.m p.r p.k x.val y.val := by
-  dsimp only [countFiberMemb] at hS
-  simp only [Finset.mem_filter, Finset.mem_univ] at hS
-  have hCard : (S.1 ∩ markedSet p.N p.r p.hrN).card = x.val := by tauto
-  rw [yMoves_card_eq_transitionNumerator p.N p.m p.r p.k (Nat.le_of_lt p.hmn) p.hrN S x.val y.val hCard.symm,
-      BernoulliLaplaceGeneral.transitionWeight]
-
-/-- The macrostate kernel is the pushforward of the fiber-uniform kernel: a
-    fiber-uniform start at `x` puts mass `BernoulliLaplaceGeneral.transitionWeight x y` on the `y`-fiber
-    after one exchange.  Follows immediately from `uniformFiber_weight_perElement`:
-    the average of a fiber-constant is the constant. -/
-theorem uniformFiber_intertwines (p : BernoulliLaplaceGeneral.ExchangeAdmissible) (x y : BernoulliLaplaceGeneral.BLState p.N p.m p.r) :
-    (∑ S ∈ countFiberMemb p.N p.m p.r p.hrN x,
-        ((yMoves p.N p.m p.r p.k p.hrN S x.val y.val).card : Rat) /
-          (BernoulliLaplaceGeneral.transitionDenominator p.N p.m p.k : Rat)) /
-      ((countFiberMemb p.N p.m p.r p.hrN x).card : Rat) =
-      BernoulliLaplaceGeneral.transitionWeight p.N p.m p.r p.k x.val y.val := by
-  have hSum : (∑ S ∈ countFiberMemb p.N p.m p.r p.hrN x,
-      ((yMoves p.N p.m p.r p.k p.hrN S x.val y.val).card : Rat) /
-        (BernoulliLaplaceGeneral.transitionDenominator p.N p.m p.k : Rat)) =
-      (countFiberMemb p.N p.m p.r p.hrN x).card *
-        BernoulliLaplaceGeneral.transitionWeight p.N p.m p.r p.k x.val y.val := by
-    rw [Finset.sum_congr rfl (fun S hS => uniformFiber_weight_perElement p x y S hS),
-        Finset.sum_const]
-    ring
-  have hPos : 0 < (countFiberMemb p.N p.m p.r p.hrN x).card :=
-    countFiberMemb_nonempty p.N p.m p.r (Nat.le_of_lt p.hmn) p.hrN x
-  rw [hSum]
-  field_simp [hPos.ne']
-
 /-! ### The fiber-uniform membership lift (G4 kernel half)
 
 The "uniform count-fiber membership" kernel: from a `BLState` count it
@@ -1566,8 +1151,6 @@ noncomputable def subsetExchangeMembershipKernel
         rfl
       _ = 1 := subsetExchangeKernel_rowOne p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm S
 
-
-
 /- Marked-count change under a k-exchange move `p = (A, B)` out of `S`:
    the target pile `(S \ A) ∪ B` carries
    `#(S∩M) - #(A∩M) + #(B∩M)` marked cards. This is exactly the
@@ -1624,7 +1207,6 @@ theorem markedCountChange (N m r k : Nat) (hm : m ≤ N) (hr : r ≤ N)
     (((S.1 \ p.1) ∪ p.2) ∩ M).card = ((S.1 \ p.1) ∩ M).card + (p.2 ∩ M).card := hIntCard
     _ = ((S.1 ∩ M).card - (p.1 ∩ M).card) + (p.2 ∩ M).card := by rw [hLcard]
     _ = (S.1 ∩ M).card - (p.1 ∩ M).card + (p.2 ∩ M).card := by ring
-
 
 /- The fiber-restricted move/target bijection. The `k`-exchange targets of `S`
    that carry marked-count `y` (the `x`-fiber of the count map) are in bijection with
@@ -1714,14 +1296,6 @@ theorem reachSetFiberCard_eq_yMoves (N m r k : Nat) (hm : m ≤ N) (hr : r ≤ N
     · rw [inv_second N m k hm hk hkm S p hpL]
 
 -- ── G4 capstone mass-body lemmas (extracted; build G4LHS mass-sum collapse) ──
-/-- Mass body of the fiber-uniform membership lift (base form, `rfl` unfold). -/
-theorem uniformCountFiberMembership_mass (p : BernoulliLaplaceGeneral.ExchangeAdmissible)
-    (x : BernoulliLaplaceGeneral.BLState p.N p.m p.r) (j : Membership p.N p.m) :
-    (uniformCountFiberMembership p x).mass j =
-      (if (countInPile p.N p.m p.r (Nat.le_of_lt p.hmn) p.hrN j).val = x.val
-        then (1 : Rat) / ↑(countFiberMemb p.N p.m p.r p.hrN x).card else 0) := by
-  dsimp only [uniformCountFiberMembership, Dist.ofFun, Dist.mass]
-  rfl
 
 /-- Mass body of the fiber-uniform membership lift, in `ite` form over the marked-count fiber. -/
 theorem uniformCountFiberMembership_mass_ite (p : BernoulliLaplaceGeneral.ExchangeAdmissible)
@@ -1730,14 +1304,6 @@ theorem uniformCountFiberMembership_mass_ite (p : BernoulliLaplaceGeneral.Exchan
       (if (countInPileVal p.N p.m p.r (Nat.le_of_lt p.hmn) p.hrN j) = x.val
         then (1 : Rat) / ↑(countFiberMemb p.N p.m p.r p.hrN x).card else 0) := by
   dsimp only [uniformCountFiberMembership, Dist.ofFun, Dist.mass, countInPile]
-  rfl
-
-/-- Mass body of the subset-exchange kernel (base form, `rfl` unfold). -/
-theorem subsetExchangeMembershipKernel_mass (p : BernoulliLaplaceGeneral.ExchangeAdmissible)
-    (j : Membership p.N p.m) (S : Membership p.N p.m) :
-    (subsetExchangeMembershipKernel p j).mass S =
-      subsetExchangeKernel p.N p.m p.k (Nat.le_of_lt p.hmn) p.hkm p.hknm j.1 S.1 := by
-  dsimp only [subsetExchangeMembershipKernel, Dist.ofFun, Dist.mass]
   rfl
 
 /-- Mass body of the subset-exchange kernel, in `ite` form over the `ReachSet` of S. -/
@@ -1778,7 +1344,6 @@ lemma ite_mul_ite {a b : Prop} [Decidable a] [Decidable b] (x y : Rat) :
       rw [zero_mul]
     · rw [ite_eq_right ha, ite_eq_right hb, ite_eq_right (fun h => ha h.1)]
       rw [zero_mul]
-
 
 -- ── G4 capstone LHS mass-sum collapse (ported from _ProbeG4LHS) ──
 /-- G4 capstone LHS sum collapse: `∑_j (UCFM x)(j)·(SE j)(S)` = `TN c (x.val) / (#fiber(x)·D)`
@@ -2015,21 +1580,6 @@ theorem g4MacroIntertwining (p : BernoulliLaplaceGeneral.ExchangeAdmissible) :
   simp only [Nat.cast_mul] at h
   rw [mul_comm]
   exact h.symm
-
-/-- A symmetric-card-exchange is symmetric: two `m`-subsets `S`, `T` of an `N`-deck
-    exchange exactly `k` cards in each direction iff the reverse pair does.  This is
-    the seed of the reversible-flow / detailed-balance identity for the
-    physical-exchange operator (G4 RHS): the forward and reverse transitions are
-    equinumerous, so the flow `x → y` weighted by the source stationary mass equals
-    the reverse flow `y → x`.
-
-    `ReachSet S` is `{ T | # (S \ T) = k ∧ # (T \ S) = k }`; the statement says the
-    relation is symmetric in its two arguments. -/
-theorem reachSet_symm (N m k : Nat) (hm : m ≤ N) (hk : k ≤ m) (hkm : k ≤ N - m)
-    (S T : Membership N m) :
-    T ∈ ReachSet N m k hm hk hkm S ↔ S ∈ ReachSet N m k hm hk hkm T := by
-  simp only [ReachSet, Finset.mem_filter, Finset.mem_univ, true_and]
-  exact ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
 
 end FiniteDeck
 end Shufflemath

@@ -958,7 +958,7 @@ def plan_deterministic_exchange(
         "four identical (19,18) phases) + 3 size-25 block swaps; full-deck "
         "TV < 1/1000 from EVERY start deck "
         "(deterministic99Family148_cost_and_tv, "
-        "Shufflemath/FiniteDeck/DeterministicFamily99.lean).  Exact "
+        "Earlier/FiniteDeck/DeterministicFamily99.lean).  Exact "
         "telescope budget q3 + 4*(rifflePassTV 50 19 + rifflePassTV 49 18) "
         "< 1/1000 (family148_collision_scalar) — the P1 dynamic-program "
         "optimum over the (50,49) split under the exact row bound; a cost-147 "

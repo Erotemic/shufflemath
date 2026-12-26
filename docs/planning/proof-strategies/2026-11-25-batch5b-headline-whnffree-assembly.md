@@ -90,7 +90,7 @@ The probe currently fails on these — all diagnosed, none mathematical:
 
 - Probe / WIP: `Shufflemath/_ProbeHeadline3.lean` (this is the starting point — build it with
   `lake build Shufflemath._ProbeHeadline3`, ~3.7 s, no whnf).
-- Landing target: `Shufflemath/GSRSegHeadline.lean` (replace its `private theorem headline :=
+- Landing target: `Earlier/GSRSegHeadline.lean` (replace its `private theorem headline :=
   by sorry` once the probe builds), or a new `Shufflemath/GSRSegHeadlineProved.lean`.
 
 ## Next session

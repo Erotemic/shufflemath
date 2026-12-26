@@ -1,6 +1,6 @@
-import Shufflemath.FiniteDeck.BiasedHistories
-import Shufflemath.FiniteDeck.BiasedRankLaw
-import Shufflemath.Gate6F
+import Earlier.FiniteDeck.BiasedHistories
+import Earlier.FiniteDeck.BiasedRankLaw
+import Earlier.Gate6F
 
 open Shufflemath
 open Shufflemath.FiniteDeck

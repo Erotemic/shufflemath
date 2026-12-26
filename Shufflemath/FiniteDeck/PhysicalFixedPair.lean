@@ -2,11 +2,8 @@ module
 
 public import Shufflemath.FiniteDeck.FixedPairExchange
 public import Shufflemath.FiniteDeck.AllocationProjection
-public import Shufflemath.FiniteDeck.MultiExchange
-public import Shufflemath.GSR
-public import Shufflemath.Markov
-public import Mathlib.Data.Fintype.Card
-public import Mathlib.Tactic
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/PhysicalFixedPair.lean`.
 
 @[expose]
 public section
@@ -37,30 +34,6 @@ sets is chosen (`Fintype.equivOfCardEq`), exactly like `pileEquivOf`.
 /-- The position-pick type: `k`-subsets of the position block `P i`. -/
 def physicalPick (P : Fin p → Finset (Fin N)) (i : Fin p) (k : Nat) : Type :=
   {U : Finset (Fin N) // U ∈ (P i).powersetCard k}
-
-instance (P : Fin p → Finset (Fin N)) (i : Fin p) (k : Nat) :
-    Fintype (physicalPick P i k) :=
-  Fintype.subtype ((P i).powersetCard k) (fun _ => Iff.rfl)
-
-theorem physicalPick.card (P : Fin p → Finset (Fin N)) (i : Fin p) (k : Nat) :
-    Fintype.card (physicalPick P i k) = Nat.choose (P i).card k := by
-  have hSub : Fintype.card (physicalPick P i k) = ((P i).powersetCard k).card := by
-    simp only [physicalPick]
-    exact Fintype.card_coe _
-  rw [hSub, Finset.card_powersetCard]
-
-theorem physicalPick.nonempty (P : Fin p → Finset (Fin N)) (i : Fin p) (k : Nat)
-    (h : k ≤ (P i).card) : Nonempty (physicalPick P i k) := by
-  obtain ⟨U, hU⟩ := Finset.powersetCard_nonempty_of_le h
-  exact ⟨⟨U, hU⟩⟩
-
-/-- The fixed size-bijection for one position pile: `Fin ((P i).card) ≃ ↥(P i)`. -/
-noncomputable def posEquivOf (P : Fin p → Finset (Fin N)) (i : Fin p) :
-    Equiv (Fin ((P i).card)) {x : Fin N // x ∈ P i} := by
-  have hcard : Fintype.card (Fin ((P i).card)) =
-      Fintype.card {x : Fin N // x ∈ P i} := by
-    simp [Fintype.card_coe]
-  exact Fintype.equivOfCardEq hcard
 
 /-- The (arbitrary) matching between the two picked position blocks, as an
     equivalence of their underlying subtypes.  This is the faithful position-level
@@ -189,19 +162,6 @@ theorem physicalSwapEquiv_symm_apply (P : Fin p → Finset (Fin N)) (hP : IsPart
   rw [Equiv.apply_symm_apply, physicalSwapEquiv_apply, physicalSwapEquiv_apply]
   exact (physicalSwapMap_involutive P hP i j k hij z y).symm
 
-/-- The physical fixed-pair kernel: from a deck `d`, pick a pair of `k`-subsets of
-    the position blocks `P i` and `P j` (uniformly), and return the deck in which
-    the picked position sets are exchanged through `matchingEquiv`. -/
-noncomputable def physicalFixedPairKernel (P : Fin p → Finset (Fin N))
-    (hP : IsPartition P) (i j : Fin p) (k : Nat) (hij : i ≠ j)
-    (hki : k ≤ (P i).card) (hkj : k ≤ (P j).card) :
-    FiniteKernel (Deck N) (Deck N) := by
-  haveI : Nonempty (physicalPick P i k × physicalPick P j k) :=
-    ⟨⟨Classical.choice (physicalPick.nonempty P i k hki),
-      Classical.choice (physicalPick.nonempty P j k hkj)⟩⟩
-  exact fun d => (GSR.uniformDist (physicalPick P i k × physicalPick P j k)).map
-    (fun z => (physicalSwapEquiv P hP i j k hij z).trans d)
-
 /-- The card pick of a position finset in pile `i`: the pick in the fiber of the
     observed allocation whose card set is the image of the position finset. -/
 noncomputable def positionCardPick (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
@@ -215,100 +175,12 @@ noncomputable def positionCardPick (P : Fin p → Finset (Fin N)) (hP : IsPartit
       exact Finset.mem_image.mpr ⟨y, (Finset.mem_powersetCard.mp U.2).1 hyU, hyx⟩)
     (by rw [Finset.card_image_of_injective _ d.injective, (Finset.mem_powersetCard.mp U.2).2])
 
-/-- The card-image of a position finset built from a card pick lies in the
-    powersetCard of the partition block. -/
-theorem image_symm_image_subset_card (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
-    (d : Deck N) (i : Fin p) (k : Nat) (z' : Pick ((P i).card) k) :
-    ((mapPick (obsAlloc P hP d) i z').image d.symm) ∈ (P i).powersetCard k := by
-  rw [Finset.mem_powersetCard]
-  constructor
-  · intro x hx
-    rw [Finset.mem_image] at hx
-    obtain ⟨y, hy, hyx⟩ := hx
-    have hypile : y ∈ pileCard (obsAlloc P hP d) i := mapPick_subset (obsAlloc P hP d) i z' hy
-    rw [obsAlloc_pileCard P hP d i] at hypile
-    rw [Finset.mem_image] at hypile
-    obtain ⟨w, hwP, hwy⟩ := hypile
-    have hwx : x = w := by
-      rw [← hyx]
-      rw [← hwy]
-      rw [Equiv.symm_apply_apply]
-    exact hwx ▸ hwP
-  · rw [Finset.card_image_of_injective _ (d.symm).injective, mapPick_card]
-
-/-- The image-by-deck (and its inverse by deck-symm) round trip is the identity. -/
-theorem image_symm_image_eq (d : Deck N) (W : Finset (Fin N)) :
-    (W.image d.symm).image d = W := by
-  ext x
-  constructor
-  · intro hx
-    rw [Finset.mem_image] at hx
-    obtain ⟨y, hy, hyx⟩ := hx
-    rw [Finset.mem_image] at hy
-    obtain ⟨z, hzW, hz⟩ := hy
-    subst hz
-    rw [Equiv.apply_symm_apply] at hyx
-    rw [← hyx]
-    exact hzW
-  · intro hxW
-    rw [Finset.mem_image]
-    exact ⟨d.symm x, by rw [Finset.mem_image]; exact ⟨x, hxW, rfl⟩, Equiv.apply_symm_apply d x⟩
-
-theorem image_image_symm_eq (d : Deck N) (W : Finset (Fin N)) :
-    (W.image d).image d.symm = W := by
-  ext x
-  constructor
-  · intro hx
-    rw [Finset.mem_image] at hx
-    obtain ⟨y, hy, hyx⟩ := hx
-    rw [Finset.mem_image] at hy
-    obtain ⟨z, hzW, hz⟩ := hy
-    subst hz
-    rw [Equiv.symm_apply_apply] at hyx
-    rw [← hyx]
-    exact hzW
-  · intro hxW
-    rw [Finset.mem_image]
-    exact ⟨d x, by rw [Finset.mem_image]; exact ⟨x, hxW, rfl⟩, Equiv.symm_apply_apply d x⟩
-
 /-- The mapPick card set of a physical position pick is the card image of the
     position finset. -/
 theorem mapPick_positionCardPick (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (d : Deck N) (i : Fin p) (k : Nat) (U : physicalPick P i k) :
     mapPick (obsAlloc P hP d) i (positionCardPick P hP d i k U) = U.1.image d := by
   rw [positionCardPick, mapPick_pickOfCardSet']
-
-/-- The card pick of a position finset built from `W` maps to `W`'s card image. -/
-theorem positionCardPick_image_symm_image (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
-    (d : Deck N) (i : Fin p) (k : Nat) (z' : Pick ((P i).card) k) :
-    positionCardPick P hP d i k ⟨(mapPick (obsAlloc P hP d) i z').image d.symm,
-        image_symm_image_subset_card P hP d i k z'⟩ = z' := by
-  exact mapPick_injective (obsAlloc P hP d) i k (by
-    show mapPick (obsAlloc P hP d) i
-      (positionCardPick P hP d i k ⟨(mapPick (obsAlloc P hP d) i z').image d.symm,
-        image_symm_image_subset_card P hP d i k z'⟩) =
-      mapPick (obsAlloc P hP d) i z'
-    rw [mapPick_positionCardPick P hP d i k ⟨(mapPick (obsAlloc P hP d) i z').image d.symm,
-      image_symm_image_subset_card P hP d i k z'⟩]
-    exact image_symm_image_eq d (mapPick (obsAlloc P hP d) i z'))
-
-/-- **The fiber bijection** (guide §3.2): the map `U ↦ U.image d` is a bijection
-    between position picks in `P i` and fiber card picks of the observed
-    allocation `A = obsAlloc P hP d`; the two local equivalences combine by
-    `Equiv.prodCongr`. -/
-noncomputable def positionFiberEquiv (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
-    (d : Deck N) (i : Fin p) (k : Nat) :
-    Pick ((P i).card) k ≃ physicalPick P i k := by
-  classical
-  refine Equiv.mk
-    (fun z' => ⟨(mapPick (obsAlloc P hP d) i z').image d.symm, image_symm_image_subset_card P hP d i k z'⟩)
-    (fun U => positionCardPick P hP d i k U)
-    (fun z' => positionCardPick_image_symm_image P hP d i k z')
-    (fun U => by
-      apply Subtype.ext
-      show (mapPick (obsAlloc P hP d) i (positionCardPick P hP d i k U)).image d.symm = U.1
-      rw [mapPick_positionCardPick]
-      rw [image_image_symm_eq])
 
 /-- **Pointwise identity** (guide §3.1): observing the deck after the physical
     fixed-pair swap is the same allocation as the fixed-pair exchange applied to
@@ -402,57 +274,3 @@ theorem obsAlloc_physicalSwap (P : Fin p → Finset (Fin N)) (hP : IsPartition P
       rw [ite_eq_right hx_not_U, ite_eq_right hx_not_V]
       -- both sides reduce to pileOwner P hP (d.symm x)
       rfl
-
-/-- **Row-level identity** (guide §3.2): the deck-level physical fixed-pair
-kernel applied to `d`, pushed through the allocation observation, equals the
-allocation-level fixed-pair kernel applied to the observed allocation. -/
-theorem physicalFixedPairKernel_obsAlloc_eq_fixedPairKernel (P : Fin p → Finset (Fin N))
-    (hP : IsPartition P) (d : Deck N) (i j : Fin p) (k : Nat) (hij : i ≠ j)
-    (hki : k ≤ (P i).card) (hkj : k ≤ (P j).card) :
-    (physicalFixedPairKernel P hP i j k hij hki hkj d).map (obsAlloc P hP) =
-      fixedPairKernel (obsAlloc P hP d) i j k hij hki hkj := by
-  haveI : Nonempty (physicalPick P i k × physicalPick P j k) :=
-    ⟨⟨Classical.choice (physicalPick.nonempty P i k hki),
-      Classical.choice (physicalPick.nonempty P j k hkj)⟩⟩
-  haveI : Nonempty (Pick ((P i).card) k × Pick ((P j).card) k) :=
-    fixedPair_nonempty (obsAlloc P hP d) i j k hij hki hkj
-  rw [physicalFixedPairKernel]
-  rw [Convexity.StdSimplex.map_map]
-  have hfn : (fun z : physicalPick P i k × physicalPick P j k =>
-      obsAlloc P hP ((physicalSwapEquiv P hP i j k hij z).trans d)) =
-      (fun z : physicalPick P i k × physicalPick P j k =>
-        fixedPairAlloc (obsAlloc P hP d) i j k hij
-          (positionCardPick P hP d i k z.1, positionCardPick P hP d j k z.2)) := by
-    funext z
-    exact obsAlloc_physicalSwap P hP d i j k hij z
-  rw [hfn]
-  have hcomp : (fun z : physicalPick P i k × physicalPick P j k =>
-      fixedPairAlloc (obsAlloc P hP d) i j k hij
-        (positionCardPick P hP d i k z.1, positionCardPick P hP d j k z.2)) =
-      (fun w : Pick ((P i).card) k × Pick ((P j).card) k =>
-        fixedPairAlloc (obsAlloc P hP d) i j k hij w) ∘
-      ((positionFiberEquiv P hP d i k).prodCongr (positionFiberEquiv P hP d j k)).symm := by
-    funext z
-    rfl
-  rw [hcomp, Convexity.StdSimplex.map_comp]
-  rw [GSR.map_bijective_uniformDist ((positionFiberEquiv P hP d i k).prodCongr (positionFiberEquiv P hP d j k)).symm]
-  rfl
-
-/-- **The kernel commuting square** (guide §3.2): the deck-level physical
-fixed-pair kernel followed by the deterministic allocation observation equals the
-deterministic observation followed by the allocation-level fixed-pair kernel.
-This is strong lumpability for random position subset exchange. -/
-theorem physicalFixedPairKernel_obsAlloc_square (P : Fin p → Finset (Fin N))
-    (hP : IsPartition P) (i j : Fin p) (k : Nat) (hij : i ≠ j)
-    (hki : k ≤ (P i).card) (hkj : k ≤ (P j).card) :
-    FiniteKernel.comp (physicalFixedPairKernel P hP i j k hij hki hkj)
-      (FiniteKernel.deterministic (obsAlloc P hP)) =
-      FiniteKernel.comp (FiniteKernel.deterministic (obsAlloc P hP))
-        (fun A => fixedPairKernel A i j k hij hki hkj) := by
-  funext d
-  change FiniteKernel.apply (physicalFixedPairKernel P hP i j k hij hki hkj d)
-      (FiniteKernel.deterministic (obsAlloc P hP)) =
-    FiniteKernel.apply (Dist.pointMass (obsAlloc P hP d))
-      (fun A => fixedPairKernel A i j k hij hki hkj)
-  rw [GSR.apply_deterministic, physicalFixedPairKernel_obsAlloc_eq_fixedPairKernel P hP d i j k hij hki hkj,
-      FiniteKernel.apply_pointMass]

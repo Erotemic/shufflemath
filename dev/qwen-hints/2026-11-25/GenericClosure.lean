@@ -3,10 +3,10 @@
 -- Shufflemath.lean wholesale. No large concrete permutation terms here.
 module
 
-public import Shufflemath.Gate6K1Capstone
-public import Shufflemath.Gate6K1BridgeA
-public import Shufflemath.FiniteDeck.RelabelInvariance
-public import Shufflemath.Gate6K1Direct
+public import Earlier.Gate6K1Capstone
+public import Earlier.Gate6K1BridgeA
+public import Earlier.FiniteDeck.RelabelInvariance
+public import Earlier.Gate6K1Direct
 
 @[expose] public section
 

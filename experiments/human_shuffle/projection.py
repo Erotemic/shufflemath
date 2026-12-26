@@ -1,7 +1,7 @@
 """Projected single-card TV exclusion for the riffle family (H3).
 
 Exact-rational demonstration of the certified lower bound proved in
-``Shufflemath/FiniteDeck/ProjectionTVExclusion.lean``:
+``Earlier/FiniteDeck/ProjectionTVExclusion.lean``:
 
     TV(t-pass riffle, uniform)  >=  (1/2) * sum_y | (M^t)[x, y] - 1/s |
 

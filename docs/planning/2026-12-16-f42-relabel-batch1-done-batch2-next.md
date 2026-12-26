@@ -1,6 +1,6 @@
 # F4.2 relabeling-invariance — batch 1 DONE (this session), batch 2/3 next
 
-## What this session proved (committed in `Shufflemath/FiniteDeck/RelabelInvariance.lean`)
+## What this session proved (committed in `Earlier/FiniteDeck/RelabelInvariance.lean`)
 
 The **wall-free generic core** of the §7 relabeling-invariance / right-convolution bridge
 (2026-11-21 gate-6 proof-hints §7; G6.6/G6.7 endgame) that transports the on-mission

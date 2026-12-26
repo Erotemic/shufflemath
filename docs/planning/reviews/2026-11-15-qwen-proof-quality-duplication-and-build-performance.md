@@ -38,7 +38,7 @@ The code contains *real* duplication, not merely long proof scripts. The stronge
 
 ## 3. Q1: remove the duplicated subset-fiber proof chain
 
-**Concrete evidence.** `Shufflemath/ExchangeOverlap.lean:332-522` defines `s1Fiber`, `fiberA` and proves `s1Fiber_biUnion`, `fiberA_card`, `s1Fiber_card`, `s1Fiber_choose`. `Shufflemath/FinsetFiberCount.lean:20-185` independently defines `sFiber`, `sFiberA` and proves their generic counterparts, `sFiber_biUnion`, `sFiberA_card`, `sFiber_card`, `sFiber_choose`. The generic definitions use an arbitrary `Finset` universe `U` and arbitrary `T1`; the specialized definitions are exactly the same constructions for `U := starsUniv p`.
+**Concrete evidence.** `Earlier/ExchangeOverlap.lean:332-522` defines `s1Fiber`, `fiberA` and proves `s1Fiber_biUnion`, `fiberA_card`, `s1Fiber_card`, `s1Fiber_choose`. `Earlier/FinsetFiberCount.lean:20-185` independently defines `sFiber`, `sFiberA` and proves their generic counterparts, `sFiber_biUnion`, `sFiberA_card`, `sFiber_card`, `sFiber_choose`. The generic definitions use an arbitrary `Finset` universe `U` and arbitrary `T1`; the specialized definitions are exactly the same constructions for `U := starsUniv p`.
 
 The extraction succeeded conceptually but was **not integrated back**: `ExchangeOverlap` does not import `FinsetFiberCount` in this snapshot. Both long bijection/cardinality arguments remain present.
 
@@ -106,7 +106,7 @@ This is the **clearest build-granularity experiment**, not a command to reprove 
 - The earlier core includes exchange definitions, normalization, row-stochasticity, and stationary law. These are used by the fiber, counting, and Commander modules that have no reason to import the full eigenfunction proof.
 - The main external consumer of the first-mode declarations is `BernoulliLaplaceCommanderBridge.lean:129-216`. The source-level reverse import count of the whole current general module is 12.
 
-**Concrete module split:** create `Shufflemath/BernoulliLaplaceFirstMode.lean`, importing `Shufflemath.BernoulliLaplaceGeneral`. Move the complete `section firstMode` from about line 1270 to the end into it. Keep `namespace Shufflemath; namespace BernoulliLaplaceGeneral` and the *same declaration names and statements* in the new file. Adjust the existing section/namespace closures without altering the theorem types. Change `BernoulliLaplaceCommanderBridge` to import the new module in addition to its other necessary inputs. Add the new module to the relevant explicitly built target list.
+**Concrete module split:** create `Earlier/BernoulliLaplaceFirstMode.lean`, importing `Shufflemath.BernoulliLaplaceGeneral`. Move the complete `section firstMode` from about line 1270 to the end into it. Keep `namespace Shufflemath; namespace BernoulliLaplaceGeneral` and the *same declaration names and statements* in the new file. Adjust the existing section/namespace closures without altering the theorem types. Change `BernoulliLaplaceCommanderBridge` to import the new module in addition to its other necessary inputs. Add the new module to the relevant explicitly built target list.
 
 Do **not** move `innerYToB` (lines 384-629) or `innerYToB_b` (630-874) on the first pass: `blRowStochastic` in the general core depends on the unweighted earlier argument. Moving those too would change the dependency architecture and risk introducing a cycle. The first pass should be a mechanical move, **not** a rewrite of any 385-line proof.
 

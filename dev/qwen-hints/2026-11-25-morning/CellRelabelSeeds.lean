@@ -1,7 +1,7 @@
 module
 
-public import Shufflemath.FiniteDeck.Partition
-public import Shufflemath.FiniteDeck.Histograms
+public import Earlier.FiniteDeck.Partition
+public import Earlier.FiniteDeck.Histograms
 public import Mathlib.Tactic
 
 @[expose] public section

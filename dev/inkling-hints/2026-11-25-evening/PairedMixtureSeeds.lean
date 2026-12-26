@@ -1,7 +1,7 @@
 module
 
-public import Shufflemath.TotalVariation
-public import Shufflemath.GSR
+public import Earlier.TotalVariation
+public import Earlier.GSR
 public import Mathlib.Tactic
 
 @[expose] public section

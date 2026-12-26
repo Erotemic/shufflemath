@@ -1,11 +1,8 @@
 module
 
-public import Shufflemath.FiniteDeck.BlockPartition
-public import Shufflemath.FiniteDeck.Piles
-public import Shufflemath.FiniteDeck.MultiPileOrbit
 public import Shufflemath.FiniteDeck.AllocationProjection
-public import Mathlib.Data.Fintype.Perm
-public import Mathlib.Tactic
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/LocalEmbed.lean`.
 
 @[expose]
 public section
@@ -94,40 +91,6 @@ noncomputable def embedOneDeck (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n
     (blockIsPartition N p n hsum) (blockIsPartition N p n hsum)
     (fun j => embedOneFamily N p n hsum i σ j)
 
-/-- The embedding preserves every pile: each `blockCap` image equals the block. -/
-theorem embedOneDeck_imagePile (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
-    (i : Fin p) (σ : Equiv.Perm (Fin (n i))) (j : Fin p) :
-    (blockCap N p n j).image (embedOneDeck N p n hsum i σ) = blockCap N p n j := by
-  classical
-  unfold embedOneDeck
-  exact glueBlocks_imagePile (blockCap N p n) (blockIsPartition N p n hsum) j _
-
-/-- The embedding leaves the observed allocation invariant: conjugating a deck by
-the embedded deck preserves its observation. -/
-theorem embedOneDeck_preservesAllocation (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
-    (i : Fin p) (σ : Equiv.Perm (Fin (n i))) (d : Deck N) :
-    obsAlloc (blockCap N p n) (blockIsPartition N p n hsum)
-      (Equiv.trans (embedOneDeck N p n hsum i σ) d) =
-      obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d := by
-  classical
-  have hiff : obsAlloc (blockCap N p n) (blockIsPartition N p n hsum)
-      (Equiv.trans (embedOneDeck N p n hsum i σ) d) = obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d ↔
-    ∀ j, (blockCap N p n j).image (Equiv.trans (embedOneDeck N p n hsum i σ) d) =
-      pileCard (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d) j :=
-    obsAlloc_eq_iff (blockCap N p n) (blockIsPartition N p n hsum)
-      (Equiv.trans (embedOneDeck N p n hsum i σ) d)
-      (obsAlloc (blockCap N p n) (blockIsPartition N p n hsum) d)
-  apply hiff.mpr
-  intro j
-  rw [obsAlloc_pileCard (blockCap N p n) (blockIsPartition N p n hsum) d j]
-  have hfun : (fun x : Fin N => d ((embedOneDeck N p n hsum i σ) x)) =
-      (d ∘ embedOneDeck N p n hsum i σ) := by
-    funext x
-    rfl
-  change (blockCap N p n j).image (fun x => d ((embedOneDeck N p n hsum i σ) x)) =
-    (blockCap N p n j).image d
-  rw [hfun, ← Finset.image_image, embedOneDeck_imagePile N p n hsum i σ j]
-
 /-- The identity permutation on pile `i` embeds as the identity deck. -/
 theorem embedOneDeck_id (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N) (i : Fin p) :
     embedOneDeck N p n hsum i (Equiv.refl _) = Equiv.refl (Fin N) := by
@@ -146,84 +109,6 @@ theorem embedOneDeck_id (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N
   · unfold embedOneFamily
     simp
 
-/-- Any equiv on a subsingleton is the identity (all elements are equal). -/
-theorem equiv_singleton_is_refl {α : Type*} [Subsingleton α] (e : Equiv.Perm α) :
-    e = Equiv.refl α := by
-  apply Equiv.ext
-  intro x
-  exact Subsingleton.elim _ _
-
-/-- A Finset with one element has a subsingleton subtype. -/
-theorem subsingleton_card_one {α : Type*} {s : Finset α} (h : s.card = 1) : Subsingleton ↥s := by
-  refine ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ => ?_⟩
-  obtain ⟨a, ha⟩ := Finset.card_eq_one.mp h
-  rw [ha] at hx hy
-  simp only [Finset.mem_singleton] at hx hy
-  exact Subtype.ext (hx.trans hy.symm)
-
-/-- **Zero-count pile**: the embedding through a pile with zero elements is the
-identity deck (the pile is empty, so no position lives in it). -/
-theorem embedOneDeck_zero (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
-    (i : Fin p) (σ : Equiv.Perm (Fin (n i))) (hi : n i = 0) :
-    embedOneDeck N p n hsum i σ = Equiv.refl (Fin N) := by
-  apply Equiv.ext
-  intro x
-  have hx : x ∉ blockCap N p n i := by
-    intro hxmem
-    rw [memBlockCap_iff] at hxmem
-    rw [hi] at hxmem
-    omega
-  obtain ⟨j, hxj⟩ := (blockIsPartition N p n hsum).1 x
-  have happly := glueBlocks_apply_member (blockCap N p n) (blockCap N p n)
-    (blockIsPartition N p n hsum) (blockIsPartition N p n hsum)
-    (fun j => embedOneFamily N p n hsum i σ j) j x hxj
-  unfold embedOneDeck
-  rw [happly]
-  by_cases hj : j = i
-  · subst hj
-    exact absurd hxj hx
-  · unfold embedOneFamily
-    simp [hj]
-
-/-- **One-count pile**: the embedding through a pile with exactly one element
-is the identity deck — the transported equiv on the single-element block is the
-identity on that block. -/
-theorem embedOneDeck_one (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
-    (i : Fin p) (σ : Equiv.Perm (Fin (n i))) (hi : n i = 1) :
-    embedOneDeck N p n hsum i σ = Equiv.refl (Fin N) := by
-  apply Equiv.ext
-  intro x
-  obtain ⟨j, hxj⟩ := (blockIsPartition N p n hsum).1 x
-  have happly := glueBlocks_apply_member (blockCap N p n) (blockCap N p n)
-    (blockIsPartition N p n hsum) (blockIsPartition N p n hsum)
-    (fun j => embedOneFamily N p n hsum i σ j) j x hxj
-  unfold embedOneDeck
-  rw [happly]
-  by_cases hj : j = i
-  · subst hj
-    have hcard : (blockCap N p n j).card = 1 := by
-      rw [blockCap_card N p n hsum j]
-      rw [hi]
-    have hsub : Subsingleton ↥(blockCap N p n j) := subsingleton_card_one hcard
-    have hr : embedOneFamily N p n hsum j σ j = Equiv.refl (↥(blockCap N p n j)) := by
-      unfold embedOneFamily
-      have _ : Subsingleton ↥(blockCap N p n j) := hsub
-      exact equiv_singleton_is_refl (embedOneFamily N p n hsum j σ j)
-    rw [hr]
-    simp
-  · unfold embedOneFamily
-    simp [hj]
-
-/-- **Eval on membership**: the embedding evaluates through the gluing on every
-position — the deck is the local family's value on the owning block. -/
-theorem embedOneDeck_mem (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
-    (i : Fin p) (σ : Equiv.Perm (Fin (n i))) (x : Fin N) (j : Fin p)
-    (hx : x ∈ blockCap N p n j) :
-    embedOneDeck N p n hsum i σ x = (embedOneFamily N p n hsum i σ j ⟨x, hx⟩).val :=
-  glueBlocks_apply_member (blockCap N p n) (blockCap N p n)
-    (blockIsPartition N p n hsum) (blockIsPartition N p n hsum)
-    (fun j => embedOneFamily N p n hsum i σ j) j x hx
-
 /-- **Pointwise evaluation on pile `i`**: for `x ∈ blockCap i`, the embedded deck
 sends `x` to the enumerated position of `σ (symm ⟨x, hx⟩)`. -/
 theorem embedOneDeck_eval (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
@@ -240,42 +125,6 @@ theorem embedOneDeck_eval (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) =
   cases h
   unfold embedOneFamily
   simp
-
-/-- **Injectivity of the embedding in σ**: two per-pile permutations that
-produce the same embedded deck must be equal. -/
-theorem embedOneDeck_injective_perm (N p : Nat) (n : Fin p → Nat) (hsum : (∑ k, n k) = N)
-    (i : Fin p) (σ1 σ2 : Equiv.Perm (Fin (n i)))
-    (h : embedOneDeck N p n hsum i σ1 = embedOneDeck N p n hsum i σ2) :
-    σ1 = σ2 := by
-  apply Equiv.ext
-  intro y
-  have hx : (blockEnumeration N p n hsum i y).val ∈ blockCap N p n i :=
-    (blockEnumeration N p n hsum i y).property
-  have h1 : embedOneDeck N p n hsum i σ1 (blockEnumeration N p n hsum i y).val =
-      (blockEnumeration N p n hsum i (σ1 y)).val := by
-    have heval := embedOneDeck_eval N p n hsum i σ1 (blockEnumeration N p n hsum i y).val i hx (rfl)
-    have hsymm : (blockEnumeration N p n hsum i).symm
-        ⟨(blockEnumeration N p n hsum i y).val, hx⟩ = y :=
-      Equiv.symm_apply_apply (blockEnumeration N p n hsum i) y
-    rw [hsymm] at heval
-    exact heval
-  have h2 : embedOneDeck N p n hsum i σ2 (blockEnumeration N p n hsum i y).val =
-      (blockEnumeration N p n hsum i (σ2 y)).val := by
-    have heval := embedOneDeck_eval N p n hsum i σ2 (blockEnumeration N p n hsum i y).val i hx (rfl)
-    have hsymm : (blockEnumeration N p n hsum i).symm
-        ⟨(blockEnumeration N p n hsum i y).val, hx⟩ = y :=
-      Equiv.symm_apply_apply (blockEnumeration N p n hsum i) y
-    rw [hsymm] at heval
-    exact heval
-  have heq : embedOneDeck N p n hsum i σ1 (blockEnumeration N p n hsum i y).val =
-             embedOneDeck N p n hsum i σ2 (blockEnumeration N p n hsum i y).val := by
-    rw [h]
-  rw [h1, h2] at heq
-  have heq_sub : (blockEnumeration N p n hsum i (σ1 y)) = (blockEnumeration N p n hsum i (σ2 y)) :=
-    Subtype.ext heq
-  have hinj : Function.Injective (blockEnumeration N p n hsum i) :=
-    Equiv.injective _
-  exact hinj heq_sub
 
 end FiniteDeck
 end Shufflemath

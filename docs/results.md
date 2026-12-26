@@ -1,0 +1,82 @@
+# What is proved, what was known, what goes further
+
+Every theorem named here is checked by Lean. The file is given with each name; `HumanTime/` means `Shufflemath/HumanTime/`.
+`tests/test_results_page.py` checks that each name still exists.
+
+**About the word "new".** Section 1 is known mathematics that we formalized. For section 2 we found no earlier statement in the sources listed in
+[literature.md](literature.md) or in a few web searches, but that is not proof that there is none, and no expert has reviewed the comparison.
+We also found no earlier formalization of riffle shuffles in Lean, Isabelle or Coq; same warning.
+
+## 1. Known mathematics, formalized here
+
+| Result | Lean | Source |
+|---|---|---|
+| Exact distance from uniform after `t` riffles of `n` cards, computed from descents instead of `n!` orders | `rifflePassTV_eq_tv` (`Shufflemath/FiniteDeck/RifflePassOptimality.lean`) | Bayer and Diaconis 1992 |
+| `t` riffles are one `2^t`-shuffle | `powConv_singleRiffleLaw_eq_gsrPermutationLaw` (`Shufflemath/FiniteDeck/WordRiffleEuler.lean`) | Bayer and Diaconis 1992; Aldous and Diaconis 1986 for the inverse shuffle |
+| About `(3/2) log₂ n` riffles are enough for one pile, here with an explicit bound for every `n` | `rifflePassTV_le_cube` (`HumanTime/Descents.lean`) | the rate: Aldous 1983, Bayer and Diaconis 1992 |
+| Exchanging cards between two piles is an urn chain; its law and its symmetry | `Earlier/BernoulliLaplaceGeneral.lean`, `Earlier/BernoulliLaplaceFiber.lean` | Diaconis and Shahshahani 1987; Nestoridi and White 2019 |
+| Several piles and colours: the stationary law of the table of counts | `histogram_stationary_mass` (`Earlier/FiniteDeck/HistogramCounts.lean`) | Diaconis and Simper 2022; Simper 2024 |
+
+The full table for the earlier work is in the
+[attribution crosswalk](related_work/2026-11-28-attribution-and-formalization-crosswalk.md).
+
+## 2. What goes further
+
+The closest work we know is Nestoridi and White, *Shuffling large decks of cards and the Bernoulli-Laplace urn model*: split a deck that is too large to hold into piles, shuffle
+each, recombine, repeat. That is also our strategy. They take each pile as perfectly shuffled and study how many rounds are needed, mostly for large decks. We add three things:
+
+- **the riffles inside each pile are counted too**, with their errors, for decks of a given size;
+- **time**, with a price for every riffle, cut, stack and carry;
+- **a minimum over every allowed procedure**, not only over procedures of one kind.
+
+### Minimums: no allowed shuffle is faster
+
+| Result | Lean |
+|---|---|
+| A minimum time for every deck, hand and threshold and all constant prices at which a cut is not very cheap compared with a riffle | `Script.Plays.time_ge_any` (`HumanTime/AnySize.lean`) |
+| Two full hands need four cuts, for every threshold up to 1/3 | `Script.Plays.four_cuts` (`HumanTime/FourCuts.lean`) |
+| Clumpy riffles: a minimum that grows with the clumps | `Script.Plays.clumpy_time_ge` (`HumanTime/Keeping.lean`) |
+
+The ideas behind them: a riffle of `s` cards uses at most `s` random bits and there are `n!` orders to reach; and to spread cards evenly, a deck must be cut often enough
+(an entropy argument).
+
+### Shuffles that work, and how far they can be from the best
+
+| Result | Lean |
+|---|---|
+| A fastest shuffle exists | `exists_fastest` (`HumanTime/Exists.lean`) |
+| Every deck, hand and threshold: one shuffle, and a factor to the fastest at all constant prices | `every_deck` (`HumanTime/EveryDeckFactor.lean`) |
+| The same for riffles that fail, and for clumpy ones | `every_faulty`, `every_clumpy` (`HumanTime/EveryRiffle.lean`) |
+| 51 to 1000 cards, hand of 50, thresholds 1/1024 to 1/128: factor at most 94, 53, 92, 150, 218 or 420 depending on the size | `hand_of_fifty` (`HumanTime/HandOfFifty.lean`) |
+| Any two hands, 16 cards or more | `two_hands_factor` (`HumanTime/TwoHandsFactor.lean`) |
+| Any fixed number `p` of hands, large decks: every factor above about `4.5 p / (p - 1)` | `many_hands_factor` (`HumanTime/Factor.lean`) |
+
+### The decks people ask about
+
+`catalogue_good` (`HumanTime/Catalogue.lean`) proves the plans the planner prints for 52, 99, 100, 200, 500, 503 and 1000 cards; the minimums are in `HumanTime/Headline.lean`. The times
+are in the [README](../README.md) and, for all thresholds, in the [ledger](planning/human-time-planner-ledger.md).
+
+With your own constant prices, as long as a carry costs no more than a cut and a stack (it may be free), the plan takes at most this many times as long as the fastest one
+(`HumanTime/HeadlineFactors.lean`):
+
+| Deck | within 1/3 | | within 1/10 | |
+|---|---|---|---|---|
+| 52 | 3.2 | `fifty_two_third` | 4 | `fifty_two_tenth` |
+| 99 | 4.64 | `ninety_nine_third` | 5.28 | `ninety_nine_tenth` |
+| 100 | 4.64 | `hundred_third` | 5.28 | `hundred_tenth` |
+| 200 | 12.25 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
+| 500 | 20.4 | `five_hundred_third` | 14.8 | `five_hundred_tenth` |
+| 1000 | 16.94 | `thousand_third` | 9.24 | `thousand_tenth` |
+
+These are worst cases over all prices. For prices like the reference ones the planner proves smaller factors.
+
+## 3. What is not proved
+
+- **That any of these shuffles is the fastest.** Only for a few very small decks do we know the exact optimum, and that comes from a computer search, not from Lean.
+- **The faster plans under `--unproved`.** They rest on proofs on paper and Python.
+- **That people riffle like the model.** See [measurement.md](measurement.md) for how one could test it.
+
+## Sources
+
+Full entries are in [references.bib](../references.bib): `bayer1992dovetail`, `aldous1983rapid`, `aldous1986stopping`, `diaconis1987bernoulli`, `nestoridi2019large`,
+`diaconis2022doubleEnumeration`, `simper2024contingency`. On clumpy riffles see also `jonasson2015clumpy` and the unrefereed manuscript `jiang2026adhesive`.

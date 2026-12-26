@@ -2,9 +2,8 @@ module
 
 public import Shufflemath.FiniteDeck.TwoPileExchange
 public import Shufflemath.FiniteDeck.BLDisintegration
-public import Shufflemath.BernoulliLaplaceGeneral
-public import Shufflemath.Finite
-public import Mathlib.Tactic
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/TwoPileExchangeBridge.lean`.
 
 @[expose] public section
 
@@ -87,10 +86,6 @@ theorem exchangeAdm_m (n m k : Nat) (hm : 0 < m) (hmn : m < n) (hk0 : 0 < k)
     (hk : k ≤ min m (n - m)) : (exchangeAdm n m k hm hmn hk0 hk).m = m := rfl
 
 @[simp]
-theorem exchangeAdm_r (n m k : Nat) (hm : 0 < m) (hmn : m < n) (hk0 : 0 < k)
-    (hk : k ≤ min m (n - m)) : (exchangeAdm n m k hm hmn hk0 hk).r = m := rfl
-
-@[simp]
 theorem exchangeAdm_k (n m k : Nat) (hm : 0 < m) (hmn : m < n) (hk0 : 0 < k)
     (hk : k ≤ min m (n - m)) : (exchangeAdm n m k hm hmn hk0 hk).k = k := rfl
 
@@ -111,26 +106,6 @@ def blStateOf (n m : Nat) (x : ExchangeState m) (hfx : m - x.val ≤ n - m) :
     simp only [blLo, blHi]
     have := x.isLt
     omega⟩
-
-theorem blStateOf_val (n m : Nat) (x : ExchangeState m) (hfx : m - x.val ≤ n - m) :
-    (blStateOf n m x hfx).val = x.val := rfl
-
-/-! ## Pointwise identities between the two chain representations -/
-
-/-- The general transition weight at `r = m` is definitionally the
-three-argument `BernoulliLaplace.transitionWeight` used by the array engine. -/
-theorem transitionWeight_gen_eq_3arg (n m k x y : Nat) :
-    BernoulliLaplaceGeneral.transitionWeight n m m k x y =
-      BernoulliLaplace.transitionWeight n m k x y :=
-  rfl
-
-/-- The general stationary mass at `r = m` is the array engine's
-hypergeometric target. -/
-theorem blStationary_eq_exchangeTarget (n m : Nat)
-    (x : BernoulliLaplaceGeneral.BLState n m m) :
-    BernoulliLaplaceGeneral.blStationary n m m x =
-      exchangeTarget n m ⟨x.val, Nat.lt_succ_of_le (Nat.le_trans x.2.2 (Nat.min_le_left m m))⟩ :=
-  rfl
 
 /-! ## Feasible-window closure -/
 
@@ -467,45 +442,6 @@ theorem exchangeChainTV_eq_tv_run (n m k X : Nat) (hm : 0 < m) (hmn : m < n)
   simp only [exchangeChainTV, exchangeArrayAsVector, Dist.tv, vectorTV]
   rw [hL, hR]
   rfl
-
-/-! ## Deferred increment-1 item: the target is a distribution -/
-
-/-- **The hypergeometric target sums to `1`** (Vandermonde): the deferred
-`exchangeTarget_sum` from increment 1. -/
-theorem exchangeTarget_sum (n m : Nat) (hmn : m ≤ n) :
-    ∑ x : ExchangeState m, exchangeTarget n m x = 1 := by
-  have hv : ∑ x : ExchangeState m,
-      (Nat.choose m x.val * Nat.choose (n - m) (m - x.val) : Nat)
-      = Nat.choose n m := by
-    have hv' := nat_vandermonde m (n - m) m
-    have hsum : m + (n - m) = n := by omega
-    rw [hsum] at hv'
-    have hbij : ∑ x : ExchangeState m,
-        (Nat.choose m x.val * Nat.choose (n - m) (m - x.val) : Nat)
-        = ∑ i ∈ Finset.range (m + 1),
-            Nat.choose m i * Nat.choose (n - m) (m - i) :=
-      Finset.sum_bij (fun (x : ExchangeState m) _ => x.val)
-        (fun x _ => Finset.mem_range.mpr x.isLt)
-        (fun _ _ _ _ h => Fin.ext h)
-        (fun b hb => ⟨⟨b, Finset.mem_range.mp hb⟩, Finset.mem_univ _, rfl⟩)
-        (fun _ _ => rfl)
-    exact hbij.trans hv'
-  simp only [exchangeTarget]
-  rw [← Finset.sum_div, ← Nat.cast_sum, hv]
-  exact div_self (by exact_mod_cast (Nat.choose_ne_zero_iff.mpr hmn))
-
-/-! ## Instance export -/
-
-/-- The bridge at the N = 99 headline: the `Dist`-level three-exchange TV from
-the segregated start equals the pinned literal `q3`. -/
-theorem tv_run_blExchangeKernel_99_50_25_3_eq_q3 :
-    Dist.tv (FiniteKernel.run
-        (blExchangeKernel (exchangeAdm 99 50 25 (by omega) (by omega) (by omega) (by omega))) 3
-        (Dist.pointMass (segState 99 50 (by omega))))
-        (blStationaryDist (exchangeAdm 99 50 25 (by omega) (by omega) (by omega) (by omega)))
-      = q3 := by
-  rw [← exchangeChainTV_eq_tv_run 99 50 25 3 (by omega) (by omega) (by omega) (by omega)]
-  exact exchangeChainTV_99_50_25_3_eq_q3
 
 /-! ## The deck-level face: the general `(n, m, k, X)` exchange-chain theorem -/
 

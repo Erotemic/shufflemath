@@ -9,7 +9,7 @@ with the first-mode (first centered linear mode) eigenvalue
     lambda_1(N, m, k) = 1 - N*k / (m*(N - m))
 
 (the exact factorization is proved in
-`Shufflemath/BernoulliLaplaceFirstMode.lean`; the Python pin here matches the
+`Earlier/BernoulliLaplaceFirstMode.lean`; the Python pin here matches the
 Lean closed form). This module:
 
   1. recomputes lambda_1 exactly for arbitrary (N, m, k) — not just the
@@ -193,7 +193,7 @@ def main():
     print("=" * 78)
     print("First-mode lower bounds — arbitrary pile configs (exact rational)")
     print("NOT a Lean theorem — a companion pin to")
-    print("Shufflemath/BernoulliLaplaceFirstMode.lean")
+    print("Earlier/BernoulliLaplaceFirstMode.lean")
     print("=" * 78)
     print()
 

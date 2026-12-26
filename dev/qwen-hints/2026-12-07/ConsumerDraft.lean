@@ -8,7 +8,7 @@
   the operator compare its types with this template. Never import this file
   into the production library or use it as an axiom.
 -/
-import Shufflemath
+import Earlier
 
 open scoped BigOperators
 open Shufflemath Shufflemath.FiniteDeck Shufflemath.BernoulliLaplaceGeneral

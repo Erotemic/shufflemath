@@ -161,7 +161,7 @@ G4 has a green build, in this order (P2 first, then P3):
 - **P2 (build-performance):**
   - Split `BernoulliLaplaceFirstMode` out of `BernoulliLaplaceGeneral.lean`
     (the first-mode / eigenfunction block, `section firstMode`, into a new
-    `Shufflemath/BernoulliLaplaceFirstMode.lean`). This is the clearest
+    `Earlier/BernoulliLaplaceFirstMode.lean`). This is the clearest
     build-granularity win: 12 downstream modules import the general module,
     and editing `blConditionalMean` (385 lines) currently forces a recompile of
     the whole general module.

@@ -1,7 +1,7 @@
-import Shufflemath.FiniteDeck.CorrelatedCutFirst
-import Shufflemath.FiniteDeck.TwoPile
-import Shufflemath.GSR
-import Shufflemath.TotalVariation
+import Earlier.FiniteDeck.CorrelatedCutFirst
+import Earlier.FiniteDeck.TwoPile
+import Earlier.GSR
+import Earlier.TotalVariation
 
 open Shufflemath
 open Shufflemath.FiniteDeck

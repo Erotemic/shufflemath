@@ -7,7 +7,7 @@ cost scenarios, and the scenario-preference flip — the properties the
 acceptance matrix requires (enumeration coverage, feasibility, min cost,
 Pareto comparison that changes across scenarios).  These are integration
 tests of the exact-computation evaluator (NOT Lean theorems); the certified
-semantics live in Shufflemath/FiniteDeck/MixedOptimizer.lean and MixedChain.lean.
+semantics live in Earlier/FiniteDeck/MixedOptimizer.lean and MixedChain.lean.
 """
 from __future__ import annotations
 

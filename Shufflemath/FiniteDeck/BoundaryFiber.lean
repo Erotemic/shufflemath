@@ -1,12 +1,14 @@
 module
 
-public import Shufflemath.FiniteDeck.TieRankCoupling
+public import Shufflemath.FiniteDeck.Gate6TieRank
+public import Shufflemath.TotalVariation
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/BoundaryFiber.lean`.
 
 @[expose] public section
 
 namespace Shufflemath
 
-open Shufflemath.FiniteDeck
 
 /-!
 ## Boundary fiber uniformity — the joint `(R, J)` law on a boundary block
@@ -34,19 +36,6 @@ Standard axioms only.
 -/
 
 variable {n a : Nat}
-
-/-- The boundary block for label `j`: positions with label `j`. -/
-def boundarySet (ell : Fin n → Fin a) (j : Fin a) : Finset (Fin n) :=
-  (Finset.univ : Finset (Fin n)).filter fun x => ell x = j
-
-/-- The tie-broken selected set restricted to the boundary block. -/
-noncomputable def boundarySel (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n → Fin a)
-    (j : Fin a) (σ : Equiv.Perm (Fin n)) : Finset (Fin n) :=
-  (tieRankSelected n a hn k ell σ).filter fun x => ell x = j
-
-theorem boundarySet_mem_iff {ell : Fin n → Fin a} {j : Fin a} {x : Fin n} :
-    x ∈ boundarySet ell j ↔ ell x = j := by
-  simp [boundarySet]
 
 /-- The X' → X same-card equivalence. -/
 noncomputable def equivXX (X' X : Finset (Fin n)) (hcard : Finset.card X' = Finset.card X) :
@@ -79,18 +68,6 @@ theorem blockPermFn_apply_of_mem_BX' (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) 
   unfold blockPermFn
   rw [dite_eq_right (fun h => (Finset.mem_sdiff.mp hx).2 h)]
   rw [dite_eq_left hx]
-
-theorem blockPermFn_mem_X_of_mem_X' (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B)
-    (hcard : Finset.card X' = Finset.card X) {x : Fin n} (hx : x ∈ X') :
-    blockPermFn B X' X hX' hX hcard x ∈ X := by
-  rw [blockPermFn_apply_of_mem_X' B X' X hX' hX hcard hx]
-  exact (equivXX X' X hcard ⟨x, hx⟩).2
-
-theorem blockPermFn_mem_BX_of_mem_BX' (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B)
-    (hcard : Finset.card X' = Finset.card X) {x : Fin n} (hx : x ∈ B \ X') :
-    blockPermFn B X' X hX' hX hcard x ∈ B \ X := by
-  rw [blockPermFn_apply_of_mem_BX' B X' X hX' hX hcard hx]
-  exact (equivBX B X' X hX' hX hcard ⟨x, hx⟩).2
 
 theorem blockPermFn_fix_outside (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B)
     (hcard : Finset.card X' = Finset.card X) {w : Fin n} (hw : w ∉ B) :
@@ -210,160 +187,6 @@ theorem blockPerm_preservesB (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X 
 
 variable {n a : Nat}
 
-/-- The embedding applied to `x` is the raw function applied to `x`. -/
-theorem embedding_apply_blockPerm (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B)
-    (hcard : Finset.card X' = Finset.card X) (x : Fin n) :
-    (((blockPerm B X' X hX' hX hcard).toEmbedding)) x = blockPermFn B X' X hX' hX hcard x := by
-  rw [Equiv.toEmbedding_apply, blockPerm_apply B X' X hX' hX hcard x]
-
-/-- The image of `B \ X'` under the block permutation is exactly `B \ X`. -/
-theorem blockPerm_image_BX (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B)
-    (hcard : Finset.card X' = Finset.card X) :
-    (B \ X').map (blockPerm B X' X hX' hX hcard).toEmbedding = B \ X := by
-  have hsub : (B \ X').map (blockPerm B X' X hX' hX hcard).toEmbedding ⊆ B \ X := by
-    intro y hy
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hy
-    rw [embedding_apply_blockPerm B X' X hX' hX hcard x]
-    exact blockPermFn_mem_BX_of_mem_BX' B X' X hX' hX hcard hx
-  apply Finset.eq_of_subset_of_card_le hsub
-  have hcard_BX : Finset.card (B \ X') = Finset.card (B \ X) := by
-    rw [Finset.card_sdiff_of_subset hX', Finset.card_sdiff_of_subset hX, hcard]
-  rw [Finset.card_map, hcard_BX]
-
-theorem blockPerm_image_X (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B)
-    (hcard : Finset.card X' = Finset.card X) :
-    X'.map (blockPerm B X' X hX' hX hcard).toEmbedding = X := by
-  have hsub : X'.map (blockPerm B X' X hX' hX hcard).toEmbedding ⊆ X := by
-    intro y hy
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hy
-    rw [embedding_apply_blockPerm B X' X hX' hX hcard x]
-    exact blockPermFn_mem_X_of_mem_X' B X' X hX' hX hcard hx
-  apply Finset.eq_of_subset_of_card_le hsub
-  rw [Finset.card_map, hcard]
-
 variable {n a : Nat}
-
-/-- Injectivity of the fiber-transport map. -/
-theorem blockPerm_trans_injective (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B)
-    (hcard : Finset.card X' = Finset.card X) :
-    Function.Injective (fun (σ : Equiv.Perm (Fin n)) => (blockPerm B X' X hX' hX hcard).trans σ) := by
-  intro σ σ' h
-  ext y
-  have h' := congrArg (fun f => f ((blockPerm B X' X hX' hX hcard).symm y)) h
-  simp only [Equiv.trans_apply, Equiv.apply_symm_apply] at h'
-  exact congrArg Fin.val h'
-
-/-- `blockPermFnInv ... y ∈ X'` when `y ∈ X`. -/
-theorem blockPermFnInv_mem_X'_of_mem_X (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B) (hcard : Finset.card X' = Finset.card X) {y : Fin n} (hy : y ∈ X) :
-    blockPermFnInv B X' X hX' hX hcard y ∈ X' := by
-  rw [blockPermFnInv_mem_X_of_mem_X B X' X hX' hX hcard hy]
-  exact ((equivXX X' X hcard).symm ⟨y, hy⟩).2
-
-/-- `(blockPerm ...).symm y = blockPermFnInv ... y`. -/
-theorem blockPermFnInv_apply_symm (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B) (hcard : Finset.card X' = Finset.card X) (y : Fin n) :
-    blockPermFnInv B X' X hX' hX hcard y = (blockPerm B X' X hX' hX hcard).symm y := by
-  have h1 : blockPerm B X' X hX' hX hcard (blockPermFnInv B X' X hX' hX hcard y) = y :=
-    blockPermFn_of_blockPermFnInv B X' X hX' hX hcard y
-  have h2 : blockPerm B X' X hX' hX hcard ((blockPerm B X' X hX' hX hcard).symm y) = y :=
-    Equiv.apply_symm_apply _ _
-  exact (Equiv.injective (blockPerm B X' X hX' hX hcard)) (h1.trans h2.symm)
-
-/-- `(τ).symm y ∈ X' ↔ y ∈ X`. -/
-theorem blockPerm_symm_preimage_X'_iff (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B) (hcard : Finset.card X' = Finset.card X) (y : Fin n) :
-    (blockPerm B X' X hX' hX hcard).symm y ∈ X' ↔ y ∈ X := by
-  rw [← blockPermFnInv_apply_symm B X' X hX' hX hcard y]
-  constructor
-  · intro hy
-    have hmem := blockPermFn_mem_X_of_mem_X' B X' X hX' hX hcard hy
-    rw [blockPermFn_of_blockPermFnInv B X' X hX' hX hcard y] at hmem
-    exact hmem
-  · intro hy
-    exact blockPermFnInv_mem_X'_of_mem_X B X' X hX' hX hcard hy
-
-/-- `τ y ∈ X ↔ y ∈ X'`. -/
-theorem blockPerm_preimage_X_iff (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (hX : X ⊆ B) (hcard : Finset.card X' = Finset.card X) (y : Fin n) :
-    blockPerm B X' X hX' hX hcard y ∈ X ↔ y ∈ X' := by
-  constructor
-  · intro hy
-    by_cases hy' : y ∈ X'
-    · exact hy'
-    · have hyB : y ∈ B := (blockPerm_preservesB B X' X hX' hX hcard y).mpr (hX hy)
-      have hyBX : y ∈ B \ X' := Finset.mem_sdiff.mpr ⟨hyB, hy'⟩
-      have hy_notX : blockPerm B X' X hX' hX hcard y ∉ X := by
-        have hy_BX := blockPermFn_mem_BX_of_mem_BX' B X' X hX' hX hcard hyBX
-        rw [blockPerm_apply B X' X hX' hX hcard y]
-        exact (Finset.mem_sdiff.mp hy_BX).2
-      exact absurd hy hy_notX
-  · intro hyX'
-    rw [blockPerm_apply B X' X hX' hX hcard y]
-    exact blockPermFn_mem_X_of_mem_X' B X' X hX' hX hcard hyX'
-
-/-- The key membership-level equivariance of the boundary-restricted selected set. -/
-theorem boundarySel_trans_mem (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n → Fin a)
-    {j : Fin a} (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j)
-    (τ : Equiv.Perm (Fin n)) (hB : ∀ w, ell w = j ↔ ell (τ w) = j) (ρ : Equiv.Perm (Fin n)) (x : Fin n) :
-    (x ∈ boundarySel n a hn k ell j (τ.trans ρ)) ↔ (τ x ∈ boundarySel n a hn k ell j ρ) := by
-  unfold boundarySel
-  simp only [Finset.mem_filter]
-  constructor
-  · intro h
-    have hx : ell x = j := h.2
-    have hxτ : ell (τ x) = j := (hB x).mp hx
-    exact ⟨(tieRankSelected_trans_boundary n a hn k ell hj hB (ρ := ρ) hx).mp h.1, hxτ⟩
-  · rintro ⟨hQ, heq⟩
-    have hx' : ell x = j := (hB x).mpr heq
-    exact ⟨(tieRankSelected_trans_boundary n a hn k ell hj hB (ρ := ρ) hx').mpr hQ, hx'⟩
-
-/-- The image of the fiber of `X` under `σ ↦ τ.trans σ` is the fiber of `X'`. -/
-theorem fiber_map_blockPerm (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n → Fin a)
-    {j : Fin a} (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j)
-    (X' X : Finset (Fin n)) (hX' : X' ⊆ boundarySet ell j) (hX : X ⊆ boundarySet ell j) (hcard : Finset.card X' = Finset.card X) :
-    ((Finset.univ : Finset (Equiv.Perm (Fin n))).filter fun σ => boundarySel n a hn k ell j σ = X).image
-      (fun σ => (blockPerm (boundarySet ell j) X' X hX' hX hcard).trans σ) =
-    (Finset.univ : Finset (Equiv.Perm (Fin n))).filter fun ρ => boundarySel n a hn k ell j ρ = X' := by
-  have hB : ∀ w, ell w = j ↔ ell (blockPerm (boundarySet ell j) X' X hX' hX hcard w) = j := fun w => by
-    have h := blockPerm_preservesB (boundarySet ell j) X' X hX' hX hcard w
-    rw [boundarySet_mem_iff (x := w), boundarySet_mem_iff (x := blockPerm (boundarySet ell j) X' X hX' hX hcard w)] at h
-    exact h
-  have hBsymm : ∀ w, ell w = j ↔ ell ((blockPerm (boundarySet ell j) X' X hX' hX hcard).symm w) = j := fun w => by
-    have h := blockPerm_preservesB (boundarySet ell j) X' X hX' hX hcard ((blockPerm (boundarySet ell j) X' X hX' hX hcard).symm w)
-    rw [boundarySet_mem_iff (x := (blockPerm (boundarySet ell j) X' X hX' hX hcard).symm w),
-        boundarySet_mem_iff (x := (blockPerm (boundarySet ell j) X' X hX' hX hcard) ((blockPerm (boundarySet ell j) X' X hX' hX hcard).symm w))] at h
-    rw [Equiv.apply_symm_apply] at h
-    exact h.symm
-  ext ρ
-  constructor
-  · intro hρ
-    obtain ⟨σ, hσ, hτσ⟩ := Finset.mem_image.mp hρ
-    have hσ' : boundarySel n a hn k ell j σ = X := (Finset.mem_filter.mp hσ).2
-    rw [← hτσ]
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-    apply Finset.ext
-    intro y
-    rw [boundarySel_trans_mem n a hn k ell hj (blockPerm (boundarySet ell j) X' X hX' hX hcard) hB σ y]
-    rw [hσ']
-    exact blockPerm_preimage_X_iff (boundarySet ell j) X' X hX' hX hcard y
-  · intro hρ
-    have hρ' : boundarySel n a hn k ell j ρ = X' := (Finset.mem_filter.mp hρ).2
-    apply Finset.mem_image.mpr
-    refine ⟨(blockPerm (boundarySet ell j) X' X hX' hX hcard).symm.trans ρ, ?_, by
-      rw [← Equiv.trans_assoc, Equiv.self_trans_symm, Equiv.refl_trans]⟩
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_univ _, ?_⟩
-    apply Finset.ext
-    intro y
-    rw [boundarySel_trans_mem n a hn k ell hj (blockPerm (boundarySet ell j) X' X hX' hX hcard).symm hBsymm ρ y]
-    rw [hρ']
-    exact blockPerm_symm_preimage_X'_iff (boundarySet ell j) X' X hX' hX hcard y
-
-/-- **Uniformity**: the fiber card is constant over `t`-subsets of the boundary block. -/
-theorem boundarySel_fiber_card_const (n a : Nat) (hn : 0 < n) (k : Nat) (ell : Fin n → Fin a)
-    {j : Fin a} (hj : labelBelowCount ell j < k ∧ k < labelBelowCount ell j + labelEqCount ell j)
-    (X' X : Finset (Fin n)) (hX' : X' ⊆ boundarySet ell j) (hX : X ⊆ boundarySet ell j) (hcard : Finset.card X' = Finset.card X) :
-    ((Finset.univ : Finset (Equiv.Perm (Fin n))).filter fun σ => boundarySel n a hn k ell j σ = X).card =
-    ((Finset.univ : Finset (Equiv.Perm (Fin n))).filter fun σ => boundarySel n a hn k ell j σ = X').card := by
-  have himg := fiber_map_blockPerm n a hn k ell hj X' X hX' hX hcard
-  have hinj := blockPerm_trans_injective (boundarySet ell j) X' X hX' hX hcard
-  rw [← himg, Finset.card_image_of_injective _ hinj]
 
 end Shufflemath

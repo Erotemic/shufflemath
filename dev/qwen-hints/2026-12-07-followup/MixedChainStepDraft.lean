@@ -6,7 +6,7 @@ and keep the existing Represents definition and actual chainStep/chainLaw.
 Names and tactics may need repair against the pinned Mathlib; the statements
 are intentional. The list induction avoids constructing dependent list maps.
 -/
-import Shufflemath.FiniteDeck.MixedChainBridge
+import Earlier.FiniteDeck.MixedChainBridge
 
 open scoped BigOperators
 open Shufflemath Shufflemath.FiniteDeck

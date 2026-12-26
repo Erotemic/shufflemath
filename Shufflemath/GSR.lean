@@ -1,13 +1,13 @@
 module
 
 public import Shufflemath.Finite
-public import Mathlib.Tactic
+
+-- Only what the results use; the full file is `Earlier/GSR.lean`.
 
 @[expose] public section
 
 namespace Shufflemath
 namespace GSR
-
 
 /-!
 # Inverse GSR shuffles via finite labels
@@ -51,13 +51,6 @@ theorem filter_flatMap {β : Type*} (p : α → Bool)
   | nil => rfl
   | cons x xs ih => simp [List.flatMap, Function.comp_def]
 
-theorem filter_filter (p q : α → Bool) (xs : List α) :
-    (xs.filter p).filter q = xs.filter (fun x => p x && q x) := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-      cases hp : p x <;> cases hq : q x <;> simp [hp, hq, ih]
-
 /-- Deterministic product-label composition. The later label is the major
 key, and the earlier label is the minor key. Swapping these is wrong for
 inverse riffles; this theorem fixes the convention in Lean. -/
@@ -90,12 +83,6 @@ theorem stableBuckets_set (a : Nat) (labels : α → Fin a) (deck : List α) (x 
       constructor
       · exact hx
       · rw [beq_iff_eq]
-
-/-- The lexicographically ordered pair alphabet has `b*a` labels.
-The explicit numeric encoding and its sorting compatibility are future work. -/
-theorem productAlphabet_card (a b : Nat) :
-    Fintype.card (Fin b × Fin a) = b * a := by
-  simp
 
 /-!
 ## Bayer--Diaconis product-alphabet encoding (F4.1, single-label core)
@@ -554,18 +541,6 @@ theorem mass_uniformDist {β : Type*} [Fintype β] [Nonempty β] (x : β) :
     Dist.mass (uniformDist β) x = (Fintype.card β : Rat)⁻¹ := by
   simp only [uniformDist, Dist.ofFun, Dist.mass, Finsupp.coe_equivFunOnFinite_symm]
 
-/-- The uniform law's raw `.weights` field assigns each point mass `1 / card`.
-  Whnf-safe by construction: proven once here over a *generic* `β` (a light
-  context), so the batch-5b headline `rhoRoundIdeal = localLift segMembership`
-  can `rw [uniformDist_weights]` in O(1) instead of re-unfolding
-  `uniformDist`/`Dist.ofFun` inside the 99!-laden 99-card context, where that
-  reduction blows the heartbeat budget (the root cause of both remaining
-  headline errors). Definitionally `Dist.mass μ x = μ.weights x`, so this is
-  `mass_uniformDist` restated on the field. -/
-theorem uniformDist_weights {β : Type*} [Fintype β] [Nonempty β] (x : β) :
-    (uniformDist β).weights x = (Fintype.card β : Rat)⁻¹ := by
-  simp only [uniformDist, Dist.ofFun, Finsupp.coe_equivFunOnFinite_symm]
-
 /-- Pushing the uniform law through a function `f` gives mass at `z` equal to
 the average (over the uniform domain) of the indicator that `f w = z`.  This
 is the single-source half of the joint-distribution bridge for F4.1. -/
@@ -708,7 +683,6 @@ theorem apply_uniform_uniform_eq_product (gx : X → Y → α) :
     _ = Dist.mass ((uniformDist (X × Y)).map (fun p => gx p.1 p.2)) z := by
         rw [map_uniform_mass]
 
-
 /-- **Product-alphabet composition law for inverse riffles.** Running an
 `a`-label stable shuffle and then a `b`-label stable shuffle has *exactly*
 the same probability law as independently sampling both labels and sorting
@@ -754,7 +728,6 @@ theorem idealShuffle_comp (n a b : Nat) (ha : 0 < a) (hb : 0 < b) :
     FiniteKernel.comp (idealShuffle n a ha) (idealShuffle n b hb) =
       productLabelShuffle a b (uniformLabels n a ha) (uniformLabels n b hb) :=
   labelShuffle_comp a b (uniformLabels n a ha) (uniformLabels n b hb)
-
 
 /-- **F4.1 capstone.** Running an independent uniform `a`-label shuffle followed by an
 independent uniform `b`-label shuffle (the product-label shuffle, alphabet `a*b`) has

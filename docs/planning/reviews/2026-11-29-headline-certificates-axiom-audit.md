@@ -110,7 +110,7 @@ headline layer after the closure audit above.
 
 ### New declarations and recorded axiom sets
 
-The new per-pile biased rank law (`Shufflemath/FiniteDeck/BiasedRankLaw.lean`):
+The new per-pile biased rank law (`Earlier/FiniteDeck/BiasedRankLaw.lean`):
 | Theorem | Axioms |
 |---|---|
 | `biasedLabels` / `biasedRankLaw` (definitions) | trio only |
@@ -120,7 +120,7 @@ The new per-pile biased rank law (`Shufflemath/FiniteDeck/BiasedRankLaw.lean`):
 | `biasedRankLaw_total` | trio only |
 | `biasedRankLaw_uniform` | trio only |
 
-The F.4 fold-based certificate for the bounded family (`Shufflemath/FiniteDeck/Optimizer.lean`):
+The F.4 fold-based certificate for the bounded family (`Earlier/FiniteDeck/Optimizer.lean`):
 | Theorem | Axioms |
 |---|---|
 | `foldBest_spec` | trio only |
@@ -158,7 +158,7 @@ The sorted-sequence structural layer (`Shufflemath/GSRF42.lean`):
 | `prod_eq_prod_sorted` | trio only |
 | `sortedSeq_injective` | trio only |
 
-The biased-law identity-argmax layer (`Shufflemath/FiniteDeck/BiasedRankLaw.lean`):
+The biased-law identity-argmax layer (`Earlier/FiniteDeck/BiasedRankLaw.lean`):
 | Theorem | Axioms |
 |---|---|
 | `biasedRankLaw_mass_refl_eq_sum_nondecreasing` | trio only |
@@ -193,7 +193,7 @@ Method: same one-shot `lake env lean` probe (`#print axioms`, not committed), ru
 
 **Trio + one documented closed-scalar `native_decide` axiom:**
 
-- RandomCutSchedule (`Shufflemath/FiniteDeck/RandomCutSchedule.lean` + `CommanderBridge.lean`): `randomCutSchedule_tv_lt_one_thousandth`, `randomCutSchedule_tv_lt_one_thousandth_unconditional`, `randomCutSchedule_cost_and_tv` — trio + `Shufflemath.FiniteDeck.Optimizer.projectedPreError_simple_scalar_99_50_49._native.native_decide.ax_1_1✝` (the documented §4.4 simple-scalar `99/(4·2^16) + productTVNum 50 49 (2^17) (2^17)/productTVDen 50 49 (2^17) (2^17) < 1/1000` check, the same documented closed-scalar family as the L4/L5 feasibility scalars — never over `Deck 99`).
+- RandomCutSchedule (`Earlier/FiniteDeck/RandomCutSchedule.lean` + `CommanderBridge.lean`): `randomCutSchedule_tv_lt_one_thousandth`, `randomCutSchedule_tv_lt_one_thousandth_unconditional`, `randomCutSchedule_cost_and_tv` — trio + `Shufflemath.FiniteDeck.Optimizer.projectedPreError_simple_scalar_99_50_49._native.native_decide.ax_1_1✝` (the documented §4.4 simple-scalar `99/(4·2^16) + productTVNum 50 49 (2^17) (2^17)/productTVDen 50 49 (2^17) (2^17) < 1/1000` check, the same documented closed-scalar family as the L4/L5 feasibility scalars — never over `Deck 99`).
 
 ### Differences vs baseline
 
@@ -310,7 +310,7 @@ Signature checks (sampling spaces, cost units, initial-law assumptions, quantifi
 
 ## Addendum — 2026-12-03 (task 3.2: exact ideal reset-before-cut law)
 
-**Scope.** The task-3.2 module `Shufflemath/FiniteDeck/IdealResetCut.lean` (new,
+**Scope.** The task-3.2 module `Earlier/FiniteDeck/IdealResetCut.lean` (new,
 aggregator-wired in `Shufflemath.lean` and `dev/verify_next_phase.sh`) — the exact
 ideal reset-before-cut law — verified at HEAD `4d267ac`/`7d58816` with
 `#print axioms` (`lake env lean` probes, /tmp, not committed).
@@ -329,7 +329,7 @@ zero `sorryAx`, zero `native_decide`.
 
 ## Addendum — 2026-12-03 (task 4: mixed-family production domain)
 
-**Scope.** `Shufflemath/FiniteDeck/MixedOptimizer.lean` (`card_mixedDomain_7744`,
+**Scope.** `Earlier/FiniteDeck/MixedOptimizer.lean` (`card_mixedDomain_7744`,
 the production-domain cardinality of the mixed-k family), verified at HEAD
 `cc51326` (addendum) and re-probed at the final SHA `fe3196e` with `lake env lean`
 (`#print axioms`) — identical transitive axiom set both times.

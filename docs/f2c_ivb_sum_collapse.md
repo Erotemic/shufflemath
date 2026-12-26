@@ -196,13 +196,13 @@ candidate proofs that fail only on this plumbing (a `show`-pattern mismatch /
 
 ## 6. Files involved
 
-- `Shufflemath/CommanderMembershipKernels.lean` — `Membership`, `membership`,
+- `Earlier/CommanderMembershipKernels.lean` — `Membership`, `membership`,
   `membershipLift`, `localLift`, `apply_mass_eq_sum`, the `*_mass` lemmas,
   `fiberSet_membership_card`, `membershipFiberCount`.
 - `Shufflemath/FiberDisintegration.lean` — `fiberSet`, `fiberLaw`,
   `fiberLaw_mass`, `sum_if_constant`.
-- `Shufflemath/CommanderFiberWitness.lean` — `project_surjective`.
-- `Shufflemath/CommanderPermutation.lean` — `project`, `leftCards`,
+- `Earlier/CommanderFiberWitness.lean` — `project_surjective`.
+- `Earlier/CommanderPermutation.lean` — `project`, `leftCards`,
   `leftOriginalCount`.
 - `Shufflemath/BernoulliLaplace.lean` — `CommanderState = Fin 50`,
   `commanderLeftCount x = x.val + 1`.

@@ -1,11 +1,10 @@
 module
 
-public import Shufflemath.FiniteDeck.ActionConvolution
 public import Shufflemath.FiniteDeck.SingleRiffleMarginal
 public import Shufflemath.FiniteDeck.WordRiffleEuler
-public import Mathlib.Tactic
 public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Data.Matrix.Mul
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/PositionKernel.lean`.
 
 @[expose] public section
 
@@ -204,51 +203,6 @@ theorem posMatrix_pointMass_one [DecidableEq α] :
   · have h' : ¬(y = x) := fun hh => h hh.symm
     simp [h, h']
 
-theorem posMatrix_convOfPow [Fintype α] [DecidableEq α]
-    (W : Dist (Equiv.Perm α)) (t : Nat) :
-    posMatrix (convOfPow W t) = posMatrix W ^ t := by
-  induction t with
-  | zero =>
-    have h0 : convOfPow W 0 = Dist.pointMass (1 : Equiv.Perm α) := rfl
-    rw [h0, posMatrix_pointMass_one, pow_zero]
-  | succ t ih =>
-    have h1 : convOfPow W (t + 1) = convOf (convOfPow W t) W := rfl
-    rw [h1, posMatrix_convOf, ih, pow_succ']
-
-theorem posMatrix_pointMass [DecidableEq α] (σ : Equiv.Perm α) (x y : α) :
-    posMatrix (Dist.pointMass σ) x y = if σ x = y then 1 else 0 := by
-  simp only [posMatrix, pointMassMap, Dist.mass_pointMass]
-  by_cases h : σ x = y
-  · simp [h]
-  · have h' : ¬(y = σ x) := fun hh => h hh.symm
-    simp [h, h']
-
-theorem posMatrix_of_forall_mass_fixes [Fintype α] [DecidableEq α]
-    {μ : Dist (Equiv.Perm α)} {S : Finset α}
-    (hfix : ∀ σ : Equiv.Perm α, Dist.mass μ σ ≠ 0 → ∀ a : α, a ∉ S → σ a = a)
-    {x : α} (hx : x ∉ S) (y : α) :
-    posMatrix μ x y = if y = x then 1 else 0 := by
-  have hzero : ∀ z : α, z ≠ x → posMatrix μ x z = 0 := by
-    intro z hz
-    simp only [posMatrix, Dist.map_mass_eq_univ_fiber]
-    refine Finset.sum_eq_zero (fun σ _ => ?_)
-    by_cases h : σ x = z
-    · by_cases hm : Dist.mass μ σ = 0
-      · simp [h, hm]
-      · exfalso
-        exact hz ((hfix σ hm x hx).symm.trans h).symm
-    · simp [h]
-  by_cases hy : y = x
-  · rw [hy]
-    have hrow : ∑ z : α, posMatrix μ x z = 1 := posMatrix_row_sum μ x
-    rw [Finset.sum_eq_single x (fun z _ hz => hzero z hz)
-      (fun hneg => absurd (Finset.mem_univ x) hneg)] at hrow
-    have hite : (if x = x then (1 : Rat) else 0) = 1 := by simp
-    rw [hite]
-    exact hrow
-  · simp [hy]
-    exact hzero y hy
-
 theorem posMatrix_singleRiffleLaw (s : Nat) (x y : Fin s) :
     posMatrix (singleRiffleLaw s) x y
       = (Nat.choose x.val y.val : Rat) / 2 ^ (x.val + 1)
@@ -267,14 +221,5 @@ theorem posMatrix_powConv_singleRiffleLaw (s t : Nat) :
     have h1 : powConv (singleRiffleLaw s) (t + 1)
         = conv (powConv (singleRiffleLaw s) t) (singleRiffleLaw s) := rfl
     rw [h1, posMatrix_conv, ih, pow_succ']
-
-theorem posMatrix_gsrPermutationLaw_pow (s t : Nat) (hn : 0 < s) :
-    posMatrix (PermutationLaw.gsrPermutationLaw s (2 ^ t) (by positivity) hn)
-      = posMatrix (singleRiffleLaw s) ^ t := by
-  have hc : powConv (singleRiffleLaw s) t
-      = PermutationLaw.gsrPermutationLaw s (2 ^ t) (by positivity) hn :=
-    powConv_singleRiffleLaw_eq_gsrPermutationLaw s hn t
-  rw [← hc]
-  exact posMatrix_powConv_singleRiffleLaw s t
 
 end Shufflemath.FiniteDeck

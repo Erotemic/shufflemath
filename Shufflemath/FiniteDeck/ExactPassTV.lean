@@ -4,6 +4,8 @@ public import Mathlib.Tactic
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Finset.Card
 
+-- Only what the results use; the full file is `Earlier/FiniteDeck/ExactPassTV.lean`.
+
 @[expose] public section
 
 /-!
@@ -141,73 +143,5 @@ def wordDestFn (s : Nat) : (Fin s → Bool) → Fin s → Fin s :=
           rw [Finset.card_univ, Fintype.card_fin] at hc
           exact hc
         omega⟩
-
-/-! ### The four-card pipeline -/
-
-/-- The `16` cut/mash words for `s = 4`, enumerated by bit-pattern. -/
-def words4 : List (Fin 4 → Bool) :=
-  (List.range 16).map (fun n => fun i => n.testBit (i : Nat))
-
-/-- The `16` word-destination permutations for `s = 4`. -/
-def sigmas4 : List (Fin 4 → Fin 4) := words4.map (wordDestFn 4)
-
-/-- A fixed enumeration of the `24` permutations of `Fin 4`, as bare
-functions (via the computable `permsOfList`; Mathlib's `Fintype (Perm α)`
-instance routes through `Classical.choice` and does not reduce). -/
-def enum4 : List (Fin 4 → Fin 4) :=
-  (permsOfList (List.finRange 4) : List (Perm (Fin 4))).map (fun p => (p : Fin 4 → Fin 4))
-
-/-- Pointwise equality of two `Fin 4 → Fin 4` functions, as a `Bool`. -/
-def feq4 (f g : Fin 4 → Fin 4) : Bool :=
-  (List.finRange 4).all fun i => f i == g i
-
-/-- Sum of `f` over `List.range n` (a fold; `List.sum` takes no function). -/
-def sumN (n : Nat) (f : Nat → Nat) : Nat :=
-  (List.range n).foldl (fun acc x => acc + f x) 0
-
-/-- One whole-deck pass in gather form: `newmass[j]` is the total mass of
-the `(deck, word)` pairs whose composition lands on `enum4[j]`. -/
-def pass4 (mass : List Nat) : List Nat :=
-  (List.range 24).map fun j =>
-    sumN 24 (fun i =>
-      sumN 16 (fun w =>
-        if feq4 (enum4[i]! ∘ sigmas4[w]!) (enum4[j]!) then mass[i]! else 0))
-
-/-- The initial law: unit mass on the identity permutation. -/
-def mass0 : List Nat :=
-  (List.range 24).map fun i => if feq4 (enum4[i]!) id then 1 else 0
-
-/-- The law of the `11`-pass forward word model, as integer masses over
-denominator `D = 2^44`. -/
-def law11 : List Nat :=
-  (List.range 11).foldl (fun m _ => pass4 m) mass0
-
-/-- The integer deviation `∑_p |M·k_p − D|` of a mass vector, for `s = 4`,
-`t = 11` (`D = 2^44`, `M = 24`).  The sum runs over *all* `s!` deck
-permutations; a zero-mass permutation contributes `|0 − D| = D`, which is
-exactly the missing-mass term `(M − |supp|)·D`, so no separate support
-term is needed (and adding one would double-count).  This equals
-`2·D·M·TV` for every mass vector, at every support size. -/
-def dev4 (mass : List Nat) : Nat :=
-  let D := 2^44
-  sumN 24 (fun i =>
-    let x := 24 * mass[i]!
-    if D ≤ x then x - D else D - x)
-
-/-! ### The kernel-checked identities -/
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-/-- **Kernel-checked exact deviation.**  The `11`-pass forward word model on
-a four-card deck has integer deviation `481036271616`, proved by kernel
-`decide +kernel` (no `native_decide`, no `sorry`; 2026-12-23 speedup, guide 3
-§1.1: file build 38-41 s -> 17 s). -/
-theorem dev4_law11 : dev4 law11 = 481036271616 := by decide +kernel
-
-/-- The exact total-variation distance from the uniform law implied by
-`dev4_law11` via `TV = dev / (2·D·M)`: `2446677 / 2^32`. -/
-theorem tv4_law11 :
-    (dev4 law11 : ℚ) / (2 * (2^44 : ℚ) * 24) = 2446677 / 2^32 := by
-  norm_num [dev4_law11]
 
 end Shufflemath.FiniteDeck

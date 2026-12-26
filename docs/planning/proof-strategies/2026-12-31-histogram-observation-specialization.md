@@ -78,7 +78,7 @@ walled; Route B (list-based) is the candidate, and step 1 is the honest first la
 
 ## Landed (2026-12-31, this session) — the allocation-level fiber count
 
-**`Shufflemath/FiniteDeck/HistogramFiber.lean`** (new module, wired into the
+**`Earlier/FiniteDeck/HistogramFiber.lean`** (new module, wired into the
 aggregator + verify gate; gate green, 37 tests):
 
 - `histFiber N color X` — the pile-0 sets consistent with per-category pile-0
@@ -106,7 +106,7 @@ Sigma-lumping/stationary-law work, not tactics.
 
 ## Landed (2026-12-31, this session) — marginal-law specialization
 
-`Shufflemath/FiniteDeck/HistogramFiber.lean` now also carries the **histogram
+`Earlier/FiniteDeck/HistogramFiber.lean` now also carries the **histogram
 specialization of the landed `FiberDisintegration` machinery** (the T2 marginal
 law at the allocation level, over the full allocation space):
 
@@ -134,7 +134,7 @@ stationary law (T2/G5capstone) remains unlanded, as before.
 
 ## Landed (2026-12-31, this session) — the T2 size-`n` marginal law
 
-`Shufflemath/FiniteDeck/HistogramFiber.lean` now also carries the **size-`n`**
+`Earlier/FiniteDeck/HistogramFiber.lean` now also carries the **size-`n`**
 marginal law — the T2-true law — as a **plain Finset-card / Rat identity**,
 with no dependent subtypes (the documented Sigma-lumping wall stays untouched):
 
@@ -167,7 +167,7 @@ still the documented Sigma-lumping wall.
 
 ## Landed (2026-11-26, this session) — the T2 histogram-level `πK = π` stationary law
 
-`Shufflemath/FiniteDeck/HistogramFiber.lean` now also carries the honest
+`Earlier/FiniteDeck/HistogramFiber.lean` now also carries the honest
 two-pile/two-color stationary-law identity (roadmap T5 line 176):
 
 - `validHistSet N m r0 r1` — the valid two-pile histogram state space as a

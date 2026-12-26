@@ -253,7 +253,7 @@ new modules are added here when created).
   Private helpers: `mem_of_mem_drop`, `list_prod_le_pow_of_le`,
   `list_prod_nonneg`, `compList_contraction_prod`. (The session-9 private
   `compList_contraction` was deleted when the flagship subsumed it.)
-- **`Shufflemath/Dobrushin.lean`** (Priority D, commit afff9d9; **sharpened
+- **`Earlier/Dobrushin.lean`** (Priority D, commit afff9d9; **sharpened
   in session 8, GPT review finding #1**):
   `rowTV K i j`; `pairDistances K` / `pairDistances_nonempty` (public);
   `dobrushinCoeff K` (= `(pairDistances K).max' …`, max-TV convention, ≤ 1);
@@ -283,7 +283,7 @@ new modules are added here when created).
 - **Missing (E–G):** Markov theory, general BL symbolic theory, first
   eigenfunction.
 
-**`Shufflemath/Matrix.lean`** — `namespace FiniteKernel` (imports `Shufflemath.Finite`,
+**`Earlier/Matrix.lean`** — `namespace FiniteKernel` (imports `Shufflemath.Finite`,
 Stochastic, `Data.Matrix.Mul`, `Data.Matrix.Diagonal`, Finsupp basic/big-ops/smul,
 `Algebra.Group.Monoid`):
 - `toMatrix K := fun x y => Dist.mass (K x) y`.
@@ -313,7 +313,7 @@ Stochastic, `Data.Matrix.Mul`, `Data.Matrix.Diagonal`, Finsupp basic/big-ops/smu
     (the `toMatrix` equation theorem refuses to rewrite the dot-notation form
     `(K.compPow n).toMatrix`; kernel defeq unfolds it directly).
 
-**`Shufflemath/Cost.lean`**:
+**`Earlier/Cost.lean`**:
 - `structure CostedKernel α : step : FiniteKernel α α; cost : Rat; cost_nonneg`.
 - `protocolCost ops := (ops.map CostedKernel.cost).sum`; simp lemmas
   `protocolCost_nil/cons/append`. (No pending work; use as needed.)
@@ -387,7 +387,7 @@ done-criteria. Work strictly in this order; later items use earlier ones.
 - `comp_id_right`, `comp_id_left` (`comp K identity = K`, `comp identity K = K`).
 - `run_succ (n) : run K (n+1) μ = apply (run K n μ) K` (simp) and
   `run_comp (n) : apply (run K n) μ` vs iterates if useful.
-- In `Shufflemath/Matrix.lean`: `toMatrix_comp :
+- In `Earlier/Matrix.lean`: `toMatrix_comp :
   toMatrix (comp K L) = toMatrix K * toMatrix L` (use `Matrix.mul_apply`,
   located at `Mathlib/Data/Matrix/Mul.lean`); optionally
   `toMatrix_run : toMatrix (run K n) = (toMatrix K) ^ n` (matrix power).
@@ -467,7 +467,7 @@ add to `Shufflemath.lean` imports after D.)
 **Done:** build green; the `n=1` instance of the telescope must reduce to
 `apply_discrepancy_bound` (add that as a lemma or test).
 
-### D. Dobrushin contraction — NEW `Shufflemath/Dobrushin.lean` — **DONE
+### D. Dobrushin contraction — NEW `Earlier/Dobrushin.lean` — **DONE
 (sharpened in session 8, GPT review finding #1)**
 
 - `dobrushinCoeff (K : FiniteKernel α α) : Rat` — max over `i, j` of
@@ -500,7 +500,7 @@ v4.34.0 is the `(∑ f) * a = a * ∑ f` direction; `mul_sum` is
 `Finset.univ_nonempty {α} [Fintype α] [Nonempty α]` exists (parameter name is
 `α`, not `alpha`); `Finset.nonempty_univ` does not.
 
-### E. Stationarity & reversibility — NEW `Shufflemath/Markov.lean`
+### E. Stationarity & reversibility — NEW `Earlier/Markov.lean`
 
 - `Stationary (μ : Dist α) (K : FiniteKernel α α) : apply μ K = μ` (def/
   abbrev over the equation; pick the direction `apply μ K = μ` to match `apply`).
@@ -540,7 +540,7 @@ state type); the upper bound is `m`, **not** `min m (N − m)` (the
 pre-redesign bound excluded the segregated state whenever `m > N − m`);
 this module does **not** import the Commander file — the
 Commander-link theorems move to a new small bridge module
-`Shufflemath/BernoulliLaplaceCommanderBridge.lean` importing both (see
+`Earlier/BernoulliLaplaceCommanderBridge.lean` importing both (see
 §4a for the decision and why).
 
 - `BLState (N m : Nat) := { x : ℕ // max (2*m − N) 0 ≤ x ≤ m }` (lower
@@ -976,7 +976,7 @@ symbolically; Commander corollaries committed.
   `blStationaryDist_is_stationary` (via
   `Markov.detailedBalance_implies_stationary`) and `blStationaryRun`.
   The Commander link lives in the separate bridge module
-  `Shufflemath/BernoulliLaplaceCommanderBridge.lean` (imports both,
+  `Earlier/BernoulliLaplaceCommanderBridge.lean` (imports both,
   GPT review #3): state-space equivalences `commanderToBL` / `blToCommander`
   (+round-trips), `transitionWeight_general_eq_commander`,
   `commanderExchange25_matches_blExchange`,

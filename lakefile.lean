@@ -23,3 +23,6 @@ require TauCeti from git
 
 @[default_target]
 lean_lib Shufflemath
+
+/-- Earlier work that the results do not use, frozen; see `Earlier.lean`. -/
+lean_lib Earlier

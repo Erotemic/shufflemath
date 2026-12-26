@@ -1,10 +1,10 @@
 module
 
-public import Shufflemath.Gate6K1Bridges
-public import Shufflemath.FiniteDeck.Gate6ThreeRound
-public import Shufflemath.FiberDisintegration
-public import Shufflemath.CommanderA3ExchangeCard
-public import Shufflemath.FiniteDeck.SubsetExchange
+public import Earlier.Gate6K1Bridges
+public import Earlier.FiniteDeck.Gate6ThreeRound
+public import Earlier.FiberDisintegration
+public import Earlier.CommanderA3ExchangeCard
+public import Earlier.FiniteDeck.SubsetExchange
 
 @[expose] public section
 

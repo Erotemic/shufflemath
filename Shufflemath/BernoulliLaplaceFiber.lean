@@ -23,15 +23,8 @@ so no import cycle can form.
 module
 
 public import Shufflemath.BernoulliLaplaceGeneral
-public import Shufflemath.Markov
-public import Mathlib.Data.Finset.Powerset
-public import Mathlib.Data.Finset.Prod
-public import Mathlib.Data.Finset.Order
-public import Mathlib.Data.Fintype.Defs
-public import Mathlib.Data.Nat.Choose.Basic
-public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Algebra.BigOperators.Field
-public import Mathlib.Tactic
+
+-- Only what the results use; the full file is `Earlier/BernoulliLaplaceFiber.lean`.
 
 @[expose] public section
 
@@ -86,87 +79,6 @@ def fiberSum (p : ExchangeAdmissible) (x y : Nat) : Nat :=
 theorem sumOnes {α : Type*} (s : Finset α) : (∑ _x ∈ s, 1 : Nat) = s.card := by
   rw [Finset.sum_const_nat (fun _ _ => rfl)]
   simp
-
-/-- The `(A, B)` part of the fiber, given the pile `(S1, S2)` and the
-special-exchange index `a`: the four nested sums of `1`s collapse to the
-product of the four `powersetCard` cardinalities. -/
-theorem fiberABcount (p : ExchangeAdmissible) (x y a : Nat)
-    (S1 : Finset (Fin p.r)) (_hS1 : S1 ∈ (starsUniv p).powersetCard x)
-    (S2 : Finset (Fin (p.N - p.r))) (_hS2 : S2 ∈ (plainUniv p).powersetCard (p.m - x))
-    (_ha : a ∈ Finset.range (p.k + 1)) :
-    (∑ _A1 ∈ S1.powersetCard a,
-    ∑ _A2 ∈ S2.powersetCard (p.k - a),
-    ∑ _B1 ∈ (starsUniv p \ S1).powersetCard (y - (x - a)),
-    ∑ _B2 ∈ (plainUniv p \ S2).powersetCard (p.k - (y - (x - a))), 1) =
-    (S1.powersetCard a).card * (S2.powersetCard (p.k - a)).card *
-      ((starsUniv p \ S1).powersetCard (y - (x - a))).card *
-      ((plainUniv p \ S2).powersetCard (p.k - (y - (x - a)))).card := by
-  have h4 :
-      (∑ B2 ∈ (plainUniv p \ S2).powersetCard (p.k - (y - (x - a))), 1) =
-        ((plainUniv p \ S2).powersetCard (p.k - (y - (x - a)))).card := by
-    rw [sumOnes]
-  have h3 :
-      (∑ _B1 ∈ (starsUniv p \ S1).powersetCard (y - (x - a)),
-        (∑ _B2 ∈ (plainUniv p \ S2).powersetCard (p.k - (y - (x - a))), 1)) =
-        ((starsUniv p \ S1).powersetCard (y - (x - a))).card *
-          ((plainUniv p \ S2).powersetCard (p.k - (y - (x - a)))).card := by
-    rw [h4, Finset.sum_const_nat (fun _ _ => rfl)]
-  have h2 :
-      (∑ _A2 ∈ S2.powersetCard (p.k - a),
-        (∑ _B1 ∈ (starsUniv p \ S1).powersetCard (y - (x - a)),
-          (∑ _B2 ∈ (plainUniv p \ S2).powersetCard (p.k - (y - (x - a))), 1))) =
-        (S2.powersetCard (p.k - a)).card *
-          ((starsUniv p \ S1).powersetCard (y - (x - a))).card *
-          ((plainUniv p \ S2).powersetCard (p.k - (y - (x - a)))).card := by
-    rw [h3, Finset.sum_const_nat (fun _ _ => rfl)]
-    ring_nf
-  rw [h2, Finset.sum_const_nat (fun _ _ => rfl)]
-  ring_nf
-
-
-/-- Given the pile and the index `a`, the `(A, B)` part of the fiber is
-the product of the four `powersetCard` cardinalities, i.e. the
-`a`-summand factors with the plain-card count written as
-`(N - r) - (m - x)`. -/
-theorem fiberABchoose (p : ExchangeAdmissible) (x y a : Nat)
-    (S1 : Finset (Fin p.r)) (hS1 : S1 ∈ (starsUniv p).powersetCard x)
-    (S2 : Finset (Fin (p.N - p.r))) (hS2 : S2 ∈ (plainUniv p).powersetCard (p.m - x))
-    (ha : a ∈ Finset.range (p.k + 1))
-    (_hg : x - a ≤ y ∧ y - (x - a) ≤ p.k) :
-    (∑ _A1 ∈ S1.powersetCard a,
-    ∑ _A2 ∈ S2.powersetCard (p.k - a),
-    ∑ _B1 ∈ (starsUniv p \ S1).powersetCard (y - (x - a)),
-    ∑ _B2 ∈ (plainUniv p \ S2).powersetCard (p.k - (y - (x - a))), 1) =
-    Nat.choose x a * Nat.choose (p.m - x) (p.k - a) *
-      Nat.choose (p.r - x) (y - (x - a)) *
-      Nat.choose ((p.N - p.r) - (p.m - x)) (p.k - (y - (x - a))) := by
-  have hS1c : S1.card = x := (Finset.mem_powersetCard.1 hS1).2
-  have hS2c : S2.card = p.m - x := (Finset.mem_powersetCard.1 hS2).2
-  have hS1s : S1 ⊆ starsUniv p := (Finset.mem_powersetCard.1 hS1).1
-  have hS2s : S2 ⊆ plainUniv p := (Finset.mem_powersetCard.1 hS2).1
-  rw [fiberABcount p x y a S1 hS1 S2 hS2 ha]
-  rw [Finset.card_powersetCard, Finset.card_powersetCard, hS1c, hS2c]
-  have h3c : ((starsUniv p \ S1).powersetCard (y - (x - a))).card =
-      (p.r - x).choose (y - (x - a)) := by
-    rw [Finset.card_powersetCard, Finset.card_sdiff]
-    have hi : S1 ∩ starsUniv p = S1 := Finset.inter_eq_left.mpr hS1s
-    rw [hi]
-    have hcard : (starsUniv p).card - S1.card = p.r - x := by
-      show (Finset.univ : Finset (Fin p.r)).card - S1.card = p.r - x
-      rw [Finset.card_fin p.r, hS1c]
-    rw [hcard]
-  rw [h3c]
-  have h4c : ((plainUniv p \ S2).powersetCard (p.k - (y - (x - a)))).card =
-      ((p.N - p.r) - (p.m - x)).choose (p.k - (y - (x - a))) := by
-    rw [Finset.card_powersetCard, Finset.card_sdiff]
-    have hi : S2 ∩ plainUniv p = S2 := Finset.inter_eq_left.mpr hS2s
-    rw [hi]
-    have hcard : (plainUniv p).card - S2.card = (p.N - p.r) - (p.m - x) := by
-      show (Finset.univ : Finset (Fin (p.N - p.r))).card - S2.card =
-        (p.N - p.r) - (p.m - x)
-      rw [Finset.card_fin (p.N - p.r), hS2c]
-    rw [hcard]
-  rw [h4c]
 
 /-! The main counting lemma: the exchange fiber of `(x, y)` factors into
 the stationary-weight factors and the transition numerator. -/
@@ -314,7 +226,6 @@ theorem fiberSum_eq (p : ExchangeAdmissible) (x y : Nat)
   rw [hcard1, hcard2]
   ring_nf
 
-
 /-! ### Flat 7-tuple formulation for the involution argument
 
 The exchange fiber is counted by a finset of 7-tuples `(S1, S2, a, A1, A2,
@@ -388,20 +299,6 @@ theorem re7 {p : ExchangeAdmissible} (t : fiber7Tuple p) :
     mk7 (t3Of t) (t4Of t) = t := by
   rfl
 
-theorem re7' {p : ExchangeAdmissible}
-    (t3 : Finset (Fin p.r) × (Finset (Fin (p.N - p.r)) × ℕ))
-    (t4 : (Finset (Fin p.r) × Finset (Fin (p.N - p.r))) ×
-      (Finset (Fin p.r) × Finset (Fin (p.N - p.r)))) :
-    t3Of (mk7 t3 t4) = t3 := by
-  rfl
-
-theorem re7'' {p : ExchangeAdmissible}
-    (t3 : Finset (Fin p.r) × (Finset (Fin (p.N - p.r)) × ℕ))
-    (t4 : (Finset (Fin p.r) × Finset (Fin (p.N - p.r))) ×
-      (Finset (Fin p.r) × Finset (Fin (p.N - p.r)))) :
-    t4Of (mk7 t3 t4) = t4 := by
-  rfl
-
 /-- The 3-tuple part of the fiber: the two piles and the index, with the
 cardinality and guard restrictions. -/
 def fiber3Set (p : ExchangeAdmissible) (x y : Nat) :
@@ -435,7 +332,6 @@ def fiber4Set (p : ExchangeAdmissible) (x y : Nat)
   ((t3.1.powersetCard t3.2.2 ×ˢ t3.2.1.powersetCard (p.k - t3.2.2)) ×ˢ
     ((starsUniv p \ t3.1).powersetCard (y - (x - t3.2.2)) ×ˢ
       (plainUniv p \ t3.2.1).powersetCard (p.k - (y - (x - t3.2.2)))))
-
 
 /-! The fiber sum equals the cardinality of the 7-tuple fiber: the bridge
 that lets the involution count the fiber. The 7-tuple repackages as a
@@ -575,7 +471,6 @@ theorem fiberFlat (p : ExchangeAdmissible) (x y : Nat) :
           (fun a => x - a ≤ y ∧ y - (x - a) ≤ p.k)) (by simp [Finset.mem_product])]
       )]
   simpa using hRHS.symm
-
 
 /-! ### The exchange involution and the fiber-sum swap
 
@@ -895,90 +790,6 @@ theorem fiberSum_swap (p : ExchangeAdmissible) (x y : Nat)
       exact fiber7Inv_inv p y x z hz
     · -- the witness lies in the (x, y) fiber
       exact fiber7Inv_mem p y x hylo z hz
-
-/-! ### Detailed balance
-
-Microscopic reversibility for the exchange kernel: the hypergeometric
-stationary distribution and the transition kernel satisfy
-`π(x) W(x, y) = π(y) W(y, x)`. Both sides reduce to the same fiber count
-over the same denominator, `C(N, m)·C(m, k)·C(N - m, k)`: the stationary
-mass carries the Vandermonde factor `C(r, z)·C(N-r, m-z)` and the
-transition numerator is the rest of the fiber count (`fiberSum_eq`), so
-the identity is exactly `fiberSum_swap`. -/
-
-theorem detailedBalance (p : ExchangeAdmissible) (x y : BLState p.N p.m p.r) :
-    blStationary p.N p.m p.r x * transitionWeight p.N p.m p.r p.k x.val y.val =
-      blStationary p.N p.m p.r y * transitionWeight p.N p.m p.r p.k y.val x.val := by
-  -- The common denominator: the deck choice times the exchange-pair
-  -- choice, as a product of two casts.
-  let D := (Nat.choose p.N p.m : Rat) * (transitionDenominator p.N p.m p.k : Rat)
-  -- Each side is the corresponding fiber count over that denominator:
-  -- `π(z) = C(r, z)·C(N-r, m-z) / C(N, m)` and
-  -- `W(z, w) = num(z, w) / (C(m, k)·C(N-m, k))`, while
-  -- `fiberSum(z, w) = C(r, z)·C(N-r, m-z)·num(z, w)` (fiberSum_eq).
-  have hside (z : BLState p.N p.m p.r) (w : Nat) :
-      blStationary p.N p.m p.r z * transitionWeight p.N p.m p.r p.k z.val w =
-        (fiberSum p z.val w : Rat) / D := by
-    have hC : (Nat.choose p.N p.m : Rat) ≠ 0 := by
-      rw [Nat.cast_ne_zero]
-      exact Nat.pos_iff_ne_zero.mp (Nat.choose_pos (Nat.le_of_lt p.hmn))
-    have hD2 : (transitionDenominator p.N p.m p.k : Rat) ≠ 0 := by
-      rw [Nat.cast_ne_zero]
-      exact Nat.pos_iff_ne_zero.mp (transitionDenominator_pos p)
-    have hzmem : z.val ∈ stateFinset p.N p.m p.r := by
-      simp only [stateFinset, Finset.mem_Icc]
-      exact ⟨z.2.1, z.2.2⟩
-    simp only [blStationary, transitionWeight, transitionDenominator]
-    field_simp [hC, hD2]
-    -- Gather the numerator's two casts into one (whose inner product is
-    -- the fiber count), split the gathered denominator cast back into
-    -- the two-cast shape of `D`, and unfold the let.
-    rw [← Nat.cast_mul, ← fiberSum_eq p z.val w hzmem, Nat.cast_mul]
-    dsimp only [D, transitionDenominator]
-    -- The deck factor was moved to the right side's numerator by
-    -- field_simp; cancel it (hC says it is nonzero). The final rw splits
-    -- the right side's cast-of-product denominator (field_simp regathers
-    -- it, so the split must come last) to match the left side.
-    field_simp [hC]
-    rw [Nat.cast_mul]
-  -- Both macrostates are physical: they lie in the left pile's window.
-  have hxm : x.val ≤ p.m := x.2.2.trans (Nat.min_le_left p.m p.r)
-  have hym : y.val ≤ p.m := y.2.2.trans (Nat.min_le_left p.m p.r)
-  calc
-    blStationary p.N p.m p.r x * transitionWeight p.N p.m p.r p.k x.val y.val =
-      (fiberSum p x.val y.val : Rat) / D := hside x (y.val)
-    _ = (fiberSum p y.val x.val : Rat) / D := by
-      rw [fiberSum_swap p x.val y.val hxm hym]
-    _ = blStationary p.N p.m p.r y * transitionWeight p.N p.m p.r p.k y.val x.val :=
-      (hside y (x.val)).symm
-
-/-! ### Stationarity of the exchange kernel
-
-`blStationaryDist` is stationary for `blExchangeKernel`: at the
-`Dist`/`FiniteKernel` level it satisfies `DetailedBalance` (the
-`detailedBalance` theorem unpacked through `mass_ofFun`), and detailed
-balance implies stationarity. -/
-
-theorem blDetailedBalance (p : ExchangeAdmissible) :
-    DetailedBalance (blStationaryDist p) (blExchangeKernel p) := by
-  intro x y
-  -- Both masses reduce to their defining functions via the mass-evaluation
-  -- simp lemmas (no `ofFun` unfolding).
-  simp only [mass_blStationaryDist, mass_blExchangeKernel]
-  exact detailedBalance p x y
-
-/-- The stationary distribution is fixed by the exchange kernel: one
-application of `blExchangeKernel` leaves `blStationaryDist` unchanged.
-This is the generic `stationary_of_detailedBalance` applied to
-`blDetailedBalance`. -/
-theorem blStationaryDist_is_stationary (p : ExchangeAdmissible) :
-    Stationary (blStationaryDist p) (blExchangeKernel p) :=
-  stationary_of_detailedBalance _ _ (blDetailedBalance p)
-
-/-- The stationary distribution is fixed by any number of exchange steps. -/
-theorem blStationaryRun (p : ExchangeAdmissible) (n : Nat) :
-    FiniteKernel.run (blExchangeKernel p) n (blStationaryDist p) = blStationaryDist p := by
-  exact stationary_run n _ _ (blStationaryDist_is_stationary p)
 
 end detailedBalance
 end BernoulliLaplaceGeneral

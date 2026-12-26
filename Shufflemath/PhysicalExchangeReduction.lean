@@ -1,6 +1,10 @@
 module
 
-public import Shufflemath.PhysicalRefinement
+public import Shufflemath.FiberLifting
+public import Shufflemath.BernoulliLaplace
+public import Shufflemath.Perturbation
+
+-- Only what the results use; the full file is `Earlier/PhysicalExchangeReduction.lean`.
 
 @[expose] public section
 
@@ -38,30 +42,6 @@ separate from the kernel-composition identity. -/
 noncomputable def localReset (membership : β → γ) (localLift : FiniteKernel γ β) :
     FiniteKernel β β :=
   FiniteKernel.comp (FiniteKernel.deterministic membership) localLift
-
-/-- A local-resampling kernel really preserves exact pile membership
-when its conditional law is supported on that membership fiber. This
-hypothesis is separate from the macro exchange distribution. -/
-theorem localReset_preserves_membership
-    (membership : β → γ) (localLift : FiniteKernel γ β)
-    (hlocal : FiniteKernel.comp localLift
-      (FiniteKernel.deterministic membership) = FiniteKernel.identity) :
-    FiniteKernel.comp (localReset membership localLift)
-      (FiniteKernel.deterministic membership) =
-    FiniteKernel.deterministic membership := by
-  unfold localReset
-  calc
-    FiniteKernel.comp
-        (FiniteKernel.comp (FiniteKernel.deterministic membership) localLift)
-        (FiniteKernel.deterministic membership) =
-      FiniteKernel.comp (FiniteKernel.deterministic membership)
-        (FiniteKernel.comp localLift
-          (FiniteKernel.deterministic membership)) :=
-            FiniteKernel.comp_assoc _ _ _
-    _ = FiniteKernel.comp (FiniteKernel.deterministic membership)
-          FiniteKernel.identity := by rw [hlocal]
-    _ = FiniteKernel.deterministic membership :=
-          FiniteKernel.comp_id_right _
 
 /-- Exchange physical positions, then perfectly randomize the order of
 each pile without altering its post-exchange membership. -/

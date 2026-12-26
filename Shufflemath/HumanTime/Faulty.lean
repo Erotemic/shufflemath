@@ -1,7 +1,5 @@
 module
 
-public import Shufflemath.HumanTime.FourCuts
-public import Shufflemath.HumanTime.Mixing
 public import Shufflemath.HumanTime.Keeping
 
 @[expose] public section

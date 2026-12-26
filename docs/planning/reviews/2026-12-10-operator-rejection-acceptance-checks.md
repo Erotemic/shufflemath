@@ -21,7 +21,7 @@ ordering directive. Repairs (Phases 2–3) follow.
 
 ## 1. The defect (confirmed by execution, not only by reading)
 
-`Shufflemath/FiniteDeck/WitnessSelection.lean:296`:
+`Earlier/FiniteDeck/WitnessSelection.lean:296`:
 
 ```lean
 def wFeasible (maxLen maxK maxR : Nat) (B : Rat) (c : WPairCandidate) : Prop :=

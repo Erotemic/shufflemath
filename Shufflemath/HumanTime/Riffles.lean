@@ -1,6 +1,5 @@
 module
 
-public import Shufflemath.HumanTime.LowerBound
 public import Shufflemath.HumanTime.Slices
 
 @[expose] public section

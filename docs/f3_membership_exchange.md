@@ -162,7 +162,7 @@ The count-level part (i) reduces to the standard hypergeometric fact: the
 `(i`-subsets of `a`) × (`(k - i)`-subsets of `b`), via the disjoint-union
 decomposition `L = (L ∩ a) ∪ (L \ a)` and `L \ a ⊆ b`.
 
-**Committed foundation (Nov 12, `Shufflemath/FinsetCombinatorics.lean`):**
+**Committed foundation (Nov 12, `Earlier/FinsetCombinatorics.lean`):**
 `union_inter_parts` — for `A ⊆ a`, `B ⊆ b`, `a ∩ b = ∅`:
 `(A ∪ B) ∩ a = A` and `(A ∪ B) ∩ b = B`. The disjoint-union decomposition is
 unique, so the `(A, B)` pair is recoverable from its union.
@@ -208,7 +208,7 @@ detailed-balance theorem. The key identities:
   Within-count uniformity follows from the same computation (no `Sym(50)×Sym(49)`
   action argument).
 
-**Committed foundation (Nov 12, `Shufflemath/FinsetCombinatorics.lean`, commit
+**Committed foundation (Nov 12, `Earlier/FinsetCombinatorics.lean`, commit
 `a1e5345`):** `isExchangePair` + `exchangePair_unique_B`/`_A` (the pair is
 exactly `(S\T, T\S)`) + `cardSdiffInter`/`_2` (the `|S\T| = |S|-|S∩T|` card
 computations). This is GPT sub-lemma 1.
@@ -228,6 +228,6 @@ only closed in isolation, not in the full 5-conjunct assembly. Next agent: get
 `(S∩T) ∪ (T\S) = T` and the two card facts as separate top-level lemmas, then
 `exact ⟨...⟩`), then build the membership-level mass identity using
 `Shufflemath/BernoulliLaplaceFiber.lean`'s `detailedBalance` +
-`Shufflemath/BernoulliLaplaceCommanderBridge.lean` (check import direction
+`Earlier/BernoulliLaplaceCommanderBridge.lean` (check import direction
 first). The `transitionWeight 99 50 25` / `commanderExchange25` /
 `commanderToBL` symbols are in `Shufflemath/BernoulliLaplace.lean`.

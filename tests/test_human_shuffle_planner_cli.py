@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import unittest
+from dataclasses import replace
 from fractions import Fraction as F
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -73,6 +74,15 @@ class TestPlanner(unittest.TestCase):
         ex = interpret(prof, res.actions, 8, model="randomized_counts")
         self.assertEqual(sorted(flat_deck(ex.final_layout)), list(range(8)))
         self.assertGreater(res.incumbent_seconds, 0)
+
+    def test_carrying_may_be_free(self):
+        free = replace(self.prof, costs_constant={**self.prof.costs_constant, "move_chunk": F(0)})
+        with self.assertRaises(ProfileError):
+            replace(self.prof, costs_constant={**self.prof.costs_constant, "cut": F(0)})
+        for n in (4, 6):
+            r, paid = (plan(p, n, F(1, 10), proved=False) for p in (free, self.prof))
+            self.assertLessEqual(r.incumbent_seconds, paid.incumbent_seconds)
+            self.assertLessEqual(r.lower_bound_seconds, r.incumbent_seconds)
 
     def test_trivial_eps_one(self):
         res = plan(self.prof, 6, F(1), r_max=4)

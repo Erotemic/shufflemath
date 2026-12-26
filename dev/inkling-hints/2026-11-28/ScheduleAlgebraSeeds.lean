@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.Perturbation
+public import Earlier.Perturbation
 
 @[expose] public section
 

@@ -1,7 +1,6 @@
 module
 
 public import Shufflemath.HumanTime.EveryDeck
-public import Shufflemath.HumanTime.Headline
 
 @[expose] public section
 

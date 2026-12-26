@@ -1,7 +1,7 @@
-import Shufflemath.FiniteDeck.PositiveMinorization
-import Shufflemath.FiniteDeck.BinaryStableSort
-import Shufflemath.GSR
-import Shufflemath.TotalVariation
+import Earlier.FiniteDeck.PositiveMinorization
+import Earlier.FiniteDeck.BinaryStableSort
+import Earlier.GSR
+import Earlier.TotalVariation
 
 open Shufflemath
 open Shufflemath.FiniteDeck

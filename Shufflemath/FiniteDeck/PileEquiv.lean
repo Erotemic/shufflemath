@@ -1,10 +1,6 @@
 module
 
 public import Shufflemath.FiniteDeck.Piles
-public import Mathlib.Data.Fintype.Basic
-public import Mathlib.Data.Fintype.Perm
-public import Mathlib.Data.Finset.Basic
-public import Mathlib.Tactic
 
 @[expose]
 public section

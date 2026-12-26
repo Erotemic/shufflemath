@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.FiniteDeck.Histograms
+public import Earlier.FiniteDeck.Histograms
 public import Mathlib.Data.Finset.Pi
 
 @[expose] public section

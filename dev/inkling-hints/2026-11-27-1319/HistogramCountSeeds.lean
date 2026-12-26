@@ -1,5 +1,5 @@
-import Shufflemath.FiniteDeck.FixedPairExchange
-import Shufflemath.FiniteDeck.MultiPileFiber
+import Earlier.FiniteDeck.FixedPairExchange
+import Earlier.FiniteDeck.MultiPileFiber
 
 /-! Uncompiled abstract seeds for section B. The same elementary image
 criterion handles positions, colors and pile-category cells. No group action

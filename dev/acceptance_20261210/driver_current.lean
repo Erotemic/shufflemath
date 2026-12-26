@@ -1,4 +1,4 @@
-import Shufflemath.FiniteDeck.WitnessSelection
+import Earlier.FiniteDeck.WitnessSelection
 
 open Shufflemath.FiniteDeck
 open Shufflemath.FiniteDeck.MixedOptimizer
@@ -7,7 +7,7 @@ open Shufflemath.FiniteDeck.MixedOptimizer
 # Fail-first driver: the CURRENT production optimizer (HEAD f5a96e8)
 
 One-shot demonstration of the HIGH-severity semantic defect the operator
-identified in `Shufflemath/FiniteDeck/WitnessSelection.lean`:
+identified in `Earlier/FiniteDeck/WitnessSelection.lean`:
 
 * `wFeasible maxLen maxK maxR B c` takes an **externally supplied** histogram
   budget `B`, identical for every candidate.  With `B = wHistTVBudget` (the

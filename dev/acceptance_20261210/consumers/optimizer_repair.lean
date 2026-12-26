@@ -1,5 +1,5 @@
-import Shufflemath.FiniteDeck.GeneralOptimizer
-import Shufflemath.FiniteDeck.WitnessSixCard
+import Earlier.FiniteDeck.GeneralOptimizer
+import Earlier.FiniteDeck.WitnessSixCard
 
 open Shufflemath
 open Shufflemath.FiniteDeck
@@ -9,7 +9,7 @@ open Shufflemath.FiniteDeck.GeneralOptimizer
 # Typed acceptance consumer — arbitrary-pile optimizer repair
 
 Operator rejection 2026-12-10 (HIGH-severity semantic defect in
-`Shufflemath/FiniteDeck/WitnessSelection.lean`): `wFeasible` used the same
+`Earlier/FiniteDeck/WitnessSelection.lean`): `wFeasible` used the same
 externally supplied histogram budget `B` for every exchange schedule, so the
 zero-exchange candidate `{seq := [], r := (13,13,14)}` was accepted at cost 40
 although its actual histogram TV is `89/90`, and the minimum-cost selection

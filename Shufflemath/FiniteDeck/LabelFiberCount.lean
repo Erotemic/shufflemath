@@ -1,7 +1,8 @@
 module
 
 public import Shufflemath.FiniteDeck.FixedPairExchange
-public import Mathlib.Tactic
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/LabelFiberCount.lean`.
 
 @[expose] public section
 
@@ -29,8 +30,6 @@ reads `b(i).val = z(i).val - i.val + c(i)`.
 
 /-- The cumulative required-increase count up to position `i`. -/
 def prefixIncreases (e : Nat → Nat) (i : Nat) : Nat := ∑ j ∈ Finset.range i, e j
-
-theorem prefixIncreases_zero (e : Nat → Nat) : prefixIncreases e 0 = 0 := by simp [prefixIncreases]
 
 theorem prefixIncreases_succ (e : Nat → Nat) (i : Nat) : prefixIncreases e (i + 1) = prefixIncreases e i + e i := by
   simp [prefixIncreases, Finset.sum_range_succ]
@@ -63,12 +62,6 @@ instance (n a : Nat) (e : Nat → Nat) : Fintype (AdmissibleSeq n a e) := by
 /-- The total required increases (the `d` in the Bayer-Diaconis formula). -/
 def totalIncreases (n : Nat) (e : Nat → Nat) : Nat := prefixIncreases e (n - 1)
 
-theorem totalIncreases_le (n : Nat) (e : Nat → Nat) (he : ∀ j, e j ≤ 1) :
-    totalIncreases n e ≤ n - 1 := by
-  rw [totalIncreases]
-  have h : prefixIncreases e (n - 1) ≤ n - 1 := prefixIncreases_le e he (n - 1)
-  omega
-
 /-- Admissible label sequences are bounded below by the prefix mask. -/
 theorem admissible_ge_maskCum_aux (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e) (k : Nat) :
     ∀ hk : k < n, (b.val ⟨k, hk⟩).val ≥ prefixIncreases e k := by
@@ -97,14 +90,6 @@ theorem admissible_last_bound (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n
 noncomputable def zValueNat (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e) (i : Nat) (hi : i < n) :
     Nat :=
   (b.val ⟨i, hi⟩).val + (i - prefixIncreases e i)
-
-/-- `z(i) >= i`. -/
-theorem zValueNat_ge_self (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e)
-    (i : Nat) (hi : i < n) :
-    i ≤ zValueNat n a e b i hi := by
-  have hge := admissible_ge_maskCum_aux n a e b i hi
-  show i ≤ (b.val ⟨i, hi⟩).val + (i - prefixIncreases e i)
-  omega
 
 /-- `z(i+1) >= z(i) + 1` for `i + 1 < n`. -/
 theorem zValueNat_succ_ge (n a : Nat) (e : Nat → Nat) (b : AdmissibleSeq n a e)

@@ -1,8 +1,8 @@
 module
 
-public import Shufflemath.GSR
-public import Shufflemath.FiniteDeck.UniformExchange
-public import Shufflemath.FiniteDeck.Histograms
+public import Earlier.GSR
+public import Earlier.FiniteDeck.UniformExchange
+public import Earlier.FiniteDeck.Histograms
 public import Mathlib.Tactic
 
 @[expose] public section

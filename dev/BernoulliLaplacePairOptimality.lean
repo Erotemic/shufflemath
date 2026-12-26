@@ -1,7 +1,7 @@
 module
 
-public import Shufflemath.BernoulliLaplace
-public meta import Shufflemath.BernoulliLaplace
+public import Earlier.BernoulliLaplace
+public meta import Earlier.BernoulliLaplace
 
 @[expose] public section
 

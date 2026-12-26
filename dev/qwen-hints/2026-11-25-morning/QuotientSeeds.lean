@@ -1,7 +1,7 @@
 module
 
-public import Shufflemath.FiberDisintegration
-public import Shufflemath.GSR
+public import Earlier.FiberDisintegration
+public import Earlier.GSR
 public import Mathlib.Tactic
 
 @[expose] public section

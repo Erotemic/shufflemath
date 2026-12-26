@@ -1,7 +1,7 @@
 module
 
-public import Shufflemath.FiniteDeck.AllocationProjection
-public import Shufflemath.FiniteDeck.HistogramCounts
+public import Earlier.FiniteDeck.AllocationProjection
+public import Earlier.FiniteDeck.HistogramCounts
 
 @[expose] public section
 

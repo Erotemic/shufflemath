@@ -1,4 +1,4 @@
-import Shufflemath.FiniteDeck.TerminalReset
+import Earlier.FiniteDeck.TerminalReset
 
 /-! Uncompiled arithmetic-only certificate. This is optimum of a sufficient
 bound, not a lower bound on the actual finite-shuffle TV. -/

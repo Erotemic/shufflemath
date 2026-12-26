@@ -107,7 +107,7 @@ rho99Finite`, prove their ideal kernel equality directly via the already-proved
 
 1. ✅ **Promotion (DONE, 2026-12-30).**  Two new real modules, both in the
    `Shufflemath.lean` aggregator + `dev/verify_next_phase.sh` (verify passes, 37 tests
-   OK): **`Shufflemath/K1Wall.lean`** (the per-deck orbit-fiber uniformity
+   OK): **`Earlier/K1Wall.lean`** (the per-deck orbit-fiber uniformity
    `k1wall_riffle_push_mass_factorial` + `rho99Ideal_pairs` + the `P99` pair-space
    lemmas — promoted verbatim from `_ProbeK1wall`; all-real-module deps) and
    **`Shufflemath/Gate6K1Capstone.lean`** (`convPush_eq_pointMassComp`,

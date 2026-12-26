@@ -15,7 +15,7 @@ The flagged Lean target for certifying the 18 s cover term of the candidate
 the minimum number of cuts to *cover* an `m`-pile (every card has been in a
 pile of size `<= cap` at some point) is `g(m) = ceil(m/cap) - 1`, achieved by
 pure cutting.  The arithmetic core (the DP and its closed form) is already
-Lean-certified in `Shufflemath/HumanTimeCutTree.lean`; this note works out the
+Lean-certified in `Earlier/HumanTimeCutTree.lean`; this note works out the
 grammar step on paper so the Lean module states exactly what is proved.  The
 outcome: a clean **conditional** cut-tree lower bound plus a precise statement
 of the single remaining open piece.

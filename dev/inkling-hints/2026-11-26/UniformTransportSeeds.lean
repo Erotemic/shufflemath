@@ -1,7 +1,7 @@
 module
 
-public import Shufflemath.GSR
-public import Shufflemath.Finite
+public import Earlier.GSR
+public import Earlier.Finite
 public import Mathlib.Tactic
 
 @[expose] public section

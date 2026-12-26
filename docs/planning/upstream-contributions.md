@@ -26,7 +26,7 @@ dependency is fetched from the official repository
 
 ## 2. Upstream declarations used by production code (reuse record)
 
-Production consumer: `Shufflemath/TauCetiBridge.lean` (380 lines) — the
+Production consumer: `Earlier/TauCetiBridge.lean` (380 lines) — the
 interoperability layer between Shufflemath's exact finite probability
 representations (`Dist`, `FiniteKernel`) and Tau Ceti measure-theoretic
 kernels. Targeted imports only:
@@ -43,7 +43,7 @@ kernels. Targeted imports only:
   `dist_tv_eq_tvDist_div_two` accounts explicitly for the 1/2 normalization
   difference).
 
-Bridge theorems (all proved, `Shufflemath/TauCetiBridge.lean`; 16 theorems +
+Bridge theorems (all proved, `Earlier/TauCetiBridge.lean`; 16 theorems +
 3 measurable-space instances):
 `toMeasure_univ`, `toMeasure_real_singleton`, `toKernel_apply`,
 `toKernel_real_singleton`, `toPMF_pointMass`, `toKernel_deterministic`,
@@ -64,7 +64,7 @@ pin): `Matrix.Transition` (`transitionMatrix_comp`,
 `YuWangSamworth.SinTheta`
 (`LinearMap.IsSymmetric.sinThetaFrobenius_orderedEigenframe_le`).
 
-Note: the G9 spectral development (`Shufflemath/BernoulliLaplaceSpectrum.lean`,
+Note: the G9 spectral development (`Earlier/BernoulliLaplaceSpectrum.lean`,
 `FiniteDeck/SignedPairEigenfunction.lean`, `SignedPairSpectrum.lean`) is
 deliberately local (exact rational arithmetic, executable oracle
 `experiments/spectral_first_mode.py`, independent checker
@@ -78,9 +78,9 @@ The analytical representation complements, not replaces, the executable one
 |---|---|---|
 | General η-lazy mixture of a kernel | `dev/upstream-contrib/lazy-kernel-mix.lean` (draft) | **DRAFTED** — see §4 #1. Generalizes upstream `lazyKernel` (weight 1/2) to arbitrary `η ∈ [0,1]`; all statements proved. |
 | Uniform-fiber disintegration left-inverse | `Shufflemath/FiberDisintegration.lean` (`fiberLaw_recovers`) | **IDENTIFIED** — candidate "uniform conditional distributions and fiber disintegration" (contract §7); needs an upstream-convention formulation pass before drafting. |
-| Ideal cut-list identity | `Shufflemath/FiniteDeck/IdealListIdentity.lean` | **ASSESSED, not a candidate** — deck-specific (Commander/finite-deck constants); contract §7 requires keeping such mathematics out of upstream libraries. |
-| BL two-pile exchange spectrum (Krawtchouk/association-scheme route) | `Shufflemath/BernoulliLaplaceSpectrum.lean` et al. | **IDENTIFIED (research-level)** — no compiled Johnson/Hahn/association-scheme theorem exists upstream at the pin; contribution would be a new development, not a gap-fill. Deferred; does not block completion (contract §8: completion must not depend on hypothetical future library improvements). |
-| Imperfect-mixture eigenvalue relation | `Shufflemath/FiniteDeck/ImperfectMixture.lean` (`applyFn_signedMode_lazyMixtureKernel`) | **COMPATIBILITY LAYER** — documents the local implementation that contribution #1 would replace with a general upstream theorem once available (contract §7: retain a documented local implementation until then). |
+| Ideal cut-list identity | `Earlier/FiniteDeck/IdealListIdentity.lean` | **ASSESSED, not a candidate** — deck-specific (Commander/finite-deck constants); contract §7 requires keeping such mathematics out of upstream libraries. |
+| BL two-pile exchange spectrum (Krawtchouk/association-scheme route) | `Earlier/BernoulliLaplaceSpectrum.lean` et al. | **IDENTIFIED (research-level)** — no compiled Johnson/Hahn/association-scheme theorem exists upstream at the pin; contribution would be a new development, not a gap-fill. Deferred; does not block completion (contract §8: completion must not depend on hypothetical future library improvements). |
+| Imperfect-mixture eigenvalue relation | `Earlier/FiniteDeck/ImperfectMixture.lean` (`applyFn_signedMode_lazyMixtureKernel`) | **COMPATIBILITY LAYER** — documents the local implementation that contribution #1 would replace with a general upstream theorem once available (contract §7: retain a documented local implementation until then). |
 
 ## 4. Proposed upstream contributions
 
@@ -158,10 +158,10 @@ depends on unmerged upstream work.
 
 | Adapter | Location | What it bridges | Replacement condition |
 |---|---|---|---|
-| Interoperability bridge | `Shufflemath/TauCetiBridge.lean` | Exact `Dist`/`FiniteKernel` ↔ Tau Ceti `Kernel`/Mathlib `PMF` (masses, normalization, composition orientation, pushforward, stationarity, detailed balance, TV convention) | None planned — this is the production interop layer required by contract §3, not a temporary shim |
-| Deck σ-algebra instances | `Shufflemath/TauCetiBridge.lean` (`instMeasurableSpaceDeckPerm`, `instMeasurableSingletonClassDeckPerm`, …) | Canonical discrete σ-algebra + measurable singletons for deck types, which upstream does not provide | Upstream adds measurable-space instances for permutation/deck types |
-| Lazy-mixture eigenvalue relation | `Shufflemath/FiniteDeck/ImperfectMixture.lean` (`applyFn_signedMode_lazyMixtureKernel`) | Exact eigenvalue relation for the η-lazy mixture used by the imperfect-shuffle models | Upstream merges contribution #1 (`lazyKernelMix`); then switch to the upstream theorem and shrink the local module |
-| Exact-rational spectral development | `Shufflemath/BernoulliLaplaceSpectrum.lean`, `FiniteDeck/SignedPairEigenfunction.lean`, `SignedPairSpectrum.lean` | BL two-pile spectrum via Krawtchouk/association-scheme route in executable exact arithmetic | Upstream develops compiled association-scheme/orthogonal-polynomial theory (gap G2); does not block completion |
+| Interoperability bridge | `Earlier/TauCetiBridge.lean` | Exact `Dist`/`FiniteKernel` ↔ Tau Ceti `Kernel`/Mathlib `PMF` (masses, normalization, composition orientation, pushforward, stationarity, detailed balance, TV convention) | None planned — this is the production interop layer required by contract §3, not a temporary shim |
+| Deck σ-algebra instances | `Earlier/TauCetiBridge.lean` (`instMeasurableSpaceDeckPerm`, `instMeasurableSingletonClassDeckPerm`, …) | Canonical discrete σ-algebra + measurable singletons for deck types, which upstream does not provide | Upstream adds measurable-space instances for permutation/deck types |
+| Lazy-mixture eigenvalue relation | `Earlier/FiniteDeck/ImperfectMixture.lean` (`applyFn_signedMode_lazyMixtureKernel`) | Exact eigenvalue relation for the η-lazy mixture used by the imperfect-shuffle models | Upstream merges contribution #1 (`lazyKernelMix`); then switch to the upstream theorem and shrink the local module |
+| Exact-rational spectral development | `Earlier/BernoulliLaplaceSpectrum.lean`, `FiniteDeck/SignedPairEigenfunction.lean`, `SignedPairSpectrum.lean` | BL two-pile spectrum via Krawtchouk/association-scheme route in executable exact arithmetic | Upstream develops compiled association-scheme/orthogonal-polynomial theory (gap G2); does not block completion |
 | Declaration-existence screen | `dev/tauceti-integration/prepare_probe.py` (`MODULES`) | Confirms each upstream declaration Shufflemath relies on is present at a candidate pin | Keep current; extend whenever production code adds an upstream dependency |
 
 ### 6.2 Known upstream gaps at the pin (register)

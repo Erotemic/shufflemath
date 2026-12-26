@@ -1,11 +1,8 @@
 module
 
 public import Shufflemath.FiniteDeck.MultiExchange
-public import Shufflemath.FiniteDeck.Partition
-public import Mathlib.Data.Fintype.Basic
-public import Mathlib.Data.Fintype.Card
-public import Mathlib.Data.Finset.Basic
-public import Mathlib.Tactic
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/BlockPartition.lean`.
 
 @[expose]
 public section
@@ -115,28 +112,6 @@ theorem memBlockCap_iff (N p : Nat) (n : Fin p → Nat) (i : Fin p) (x : Fin N) 
   -- blockCap i = univ.filter (fun x => P x), so x ∈ blockCap i ↔ P x directly.
   dsimp only [blockCap]
   simp only [Finset.mem_filter, Finset.mem_univ, and_self, true_and]
-
-/-- Monotonicity of `prefixCap`: if `i.val ≤ j.val` then `prefixCap i ≤ prefixCap j`.
-    (The prefix sum up to `i` is a sub-sum of the prefix sum up to `j`,
-    and every `n k` is nonnegative.)
-    -/
--- NEXT (A1.1 closeout): prove by sum-subset. The obstacle: after `dsimp [prefixCap]`
--- the two sides are `∑ k ∈ range (i.val+1), n (Fin.mk k hk_i)` and the same over
--- `range (j.val+1)` with a DIFFERENT `Fin.mk` proof `hk_j`, so
--- `Finset.sum_le_sum_of_subset` needs a common-function step first. Fix: prove
--- `n (Fin.mk k hk_i) = n (Fin.mk k hk_j)` via `Fin.ext` (both have val `k`), then
--- `conv` / `congr` to merge the two sums into one `f`. Then `sum_le_sum_of_subset`.
-theorem prefixCap_mono (p : Nat) (n : Fin p → Nat) (i j : Fin p) (h : i.val ≤ j.val) :
-    prefixCap p n i ≤ prefixCap p n j := by
-  -- prefixCap i = ∑_{k, k.val < i.val} n k and prefixCap j = ∑_{k, k.val < j.val} n k.
-  -- Since i.val ≤ j.val, {k | k.val < i.val} ⊆ {k | k.val < j.val}, so the summand is
-  -- pointwise ≤ (the smaller ite is 0 wherever the larger one might add, and n k ≥ 0).
-  dsimp only [prefixCap]
-  refine Finset.sum_le_sum fun k _ => ?_
-  by_cases hklt : k.val < i.val
-  · have hkj : k.val < j.val := Nat.lt_of_lt_of_le hklt h
-    simp [hklt, hkj]
-  · simp [hklt]
 
 /- The end of block `i` lies at or before the start of block `j` when `i` is
     strictly before `j` in pile order: `prefixCap i + n i ≤ prefixCap j`.  This is
@@ -285,15 +260,6 @@ theorem blockIsPartition (N p : Nat) (n : Fin p → Nat) (hsum : (∑ i, n i) = 
   constructor
   · intro x; exact blockCover N p n hsum x
   · intro i j x h1 h2; exact blockUnique N p n hsum i j x h1 h2
-
-/-- Feasible capacities (they fill the deck) admit a valid allocation: split the
-    deck into consecutive blocks of the given pile sizes. -/
-theorem nonemptyOfSumCapacities (N p : Nat) (n : Fin p → Nat) (hsum : (∑ i, n i) = N) :
-    Nonempty (Allocation N p n) := by
-  let P := blockCap N p n
-  let hP : IsPartition P := blockIsPartition N p n hsum
-  have heq : (fun i : Fin p => (P i).card) = n := funext fun i => blockCap_card N p n hsum i
-  exact heq ▸ Allocation.nonemptyOfPartition P hP
 
 -- The A1 capstone `swapKernel_uniformStationary` (the uniform law over feasible
 -- allocations is stationary under the swap transition) lives in

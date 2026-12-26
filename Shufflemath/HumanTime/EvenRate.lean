@@ -1,8 +1,6 @@
 module
 
 public import Shufflemath.HumanTime.FewCards
-public import Shufflemath.HumanTime.Blocks
-public import Shufflemath.HumanTime.Tables
 
 @[expose] public section
 

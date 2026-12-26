@@ -4,7 +4,7 @@
   intended production lemmas, not a substitute for building/importing them.
   Repair elaboration/API details if necessary; preserve the statements.
 -/
-import Shufflemath
+import Earlier
 
 open scoped BigOperators
 

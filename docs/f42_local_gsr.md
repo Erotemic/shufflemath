@@ -6,7 +6,7 @@ membership state. This is the GSR-side counterpart of F3 (the exchange side):
 a physical riffle never changes `leftCards`, so both local models must respect
 the `k`-invariant.
 
-## Done (committed in `Shufflemath/CommanderLocalGSR.lean`)
+## Done (committed in `Earlier/CommanderLocalGSR.lean`)
 
 - **`pileRelabelFn pl pr`** — the position map: left positions `p.val < 50` go
   to `leftPosition (pl ⟨p.val⟩)`; right positions `p.val ≥ 50` go to

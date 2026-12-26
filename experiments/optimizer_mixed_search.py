@@ -22,9 +22,9 @@ plus the exact two-phase product-TV terminal certificate.  No reset between
 exchanges: the chain state is carried through the ordered sizes.
 
 EXACT-COMPUTATION (stdlib-only, exact rationals) — NOT a Lean theorem.  The
-Lean modules `Shufflemath/FiniteDeck/MixedOptimizer.lean` (selection logic),
-`Shufflemath/FiniteDeck/MixedChain.lean` (reduced-chain kernel),
-`Shufflemath/FiniteDeck/Optimizer.lean` and `Shufflemath/FiniteDeck/TerminalReset.lean`
+Lean modules `Earlier/FiniteDeck/MixedOptimizer.lean` (selection logic),
+`Earlier/FiniteDeck/MixedChain.lean` (reduced-chain kernel),
+`Earlier/FiniteDeck/Optimizer.lean` and `Earlier/FiniteDeck/TerminalReset.lean`
 are the authoritative theorem layer; this script is the auditable enumeration.
 
 Cost scenarios (at least two, chosen so they change the preferred candidate):

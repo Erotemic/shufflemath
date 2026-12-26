@@ -2,9 +2,10 @@ module
 
 public import Shufflemath.FiniteDeck.PhysicalFixedPair
 public import Shufflemath.FiniteDeck.BoundaryFiber
-public import Shufflemath.FiniteDeck.IdealResetCut
-public import Shufflemath.FiberDisintegration
-public import Shufflemath.GSR
+public import Shufflemath.FiniteDeck.DeterministicFixedCut
+public import Shufflemath.FiniteDeck.FiberResetKernel
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/FiberTransposition.lean`.
 
 @[expose] public section
 
@@ -56,61 +57,6 @@ theorem blockPerm_fix_outside_perm (B X' X : Finset (Fin n)) (hX' : X' ⊆ B) (h
   rw [blockPerm_apply]
   exact blockPermFn_fix_outside B X' X hX' hX hcard hw
 
-/-- The total identity: the sum over all card-set pairs of the preimage card
-    equals the total fiber card. -/
-theorem pick_fiber_total (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
-    (A : Allocation N p (fun i => (P i).card))
-    (i j : Fin p) (k : Nat)
-    (z : physicalPick P i k × physicalPick P j k) :
-    ∑ W : Finset (Fin N) × Finset (Fin N),
-      (Finset.univ.filter
-        (fun d' => obsAlloc P hP d' = A ∧ z.1.1.image d' = W.1 ∧ z.2.1.image d' = W.2)).card
-    = (Finset.univ.filter (fun d' => obsAlloc P hP d' = A)).card := by
-  classical
-  have hLHS : ∀ W : Finset (Fin N) × Finset (Fin N),
-    (Finset.univ.filter
-      (fun d' => obsAlloc P hP d' = A ∧ z.1.1.image d' = W.1 ∧ z.2.1.image d' = W.2)).card
-    = ∑ d' ∈ Finset.univ, if (obsAlloc P hP d' = A ∧ z.1.1.image d' = W.1 ∧ z.2.1.image d' = W.2) then 1 else 0 := by
-    intro W
-    rw [Finset.card_filter]
-  have hRHS : (Finset.univ.filter (fun d' => obsAlloc P hP d' = A)).card
-    = ∑ d' ∈ Finset.univ, if obsAlloc P hP d' = A then 1 else 0 := by
-    rw [Finset.card_filter]
-  have h_LHS : ∑ W : Finset (Fin N) × Finset (Fin N),
-      (Finset.univ.filter
-        (fun d' => obsAlloc P hP d' = A ∧ z.1.1.image d' = W.1 ∧ z.2.1.image d' = W.2)).card
-    = ∑ W : Finset (Fin N) × Finset (Fin N),
-        ∑ d' ∈ Finset.univ, if (obsAlloc P hP d' = A ∧ z.1.1.image d' = W.1 ∧ z.2.1.image d' = W.2) then 1 else 0 :=
-    Finset.sum_congr rfl (fun W _ => hLHS W)
-  rw [h_LHS, Finset.sum_comm, hRHS]
-  apply Finset.sum_congr rfl
-  intro d' _
-  by_cases hA : obsAlloc P hP d' = A
-  · have hpair : ∀ W : Finset (Fin N) × Finset (Fin N),
-        (if (obsAlloc P hP d' = A ∧ z.1.1.image d' = W.1 ∧ z.2.1.image d' = W.2) then 1 else 0) =
-        (if (z.1.1.image d', z.2.1.image d') = W then 1 else 0) := by
-      intro W
-      have hcond_equiv : (obsAlloc P hP d' = A ∧ z.1.1.image d' = W.1 ∧ z.2.1.image d' = W.2) ↔
-          (z.1.1.image d', z.2.1.image d') = W := by
-        constructor
-        · intro ⟨h1, h2, h3⟩
-          apply Prod.ext
-          · exact h2
-          · exact h3
-        · intro h
-          have h2 := congrArg Prod.fst h
-          have h3 := congrArg Prod.snd h
-          simp only [Prod.fst, Prod.snd] at h2 h3
-          exact ⟨hA, h2, h3⟩
-      simp only [hcond_equiv]
-    simp only [hpair]
-    rw [Finset.sum_ite_eq Finset.univ]
-    · simp [hA]
-    
-
-
-  · simp [hA]
-
 theorem fiberTransposition_apply (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (A : Allocation N p (fun i => (P i).card))
     (i j : Fin p) (hij : i ≠ j)
@@ -122,23 +68,6 @@ theorem fiberTransposition_apply (P : Fin p → Finset (Fin N)) (hP : IsPartitio
     fiberTransposition P hP A i j hij W_i W_i' W_j W_j' hWi hWi' hWj hWj' hri hrj x =
       (blockPerm (pileCard A j) W_j W_j' hWj hWj' hrj)
         ((blockPerm (pileCard A i) W_i W_i' hWi hWi' hri) x) := rfl
-
-
-/-- τ fixes everything outside the picked piles. -/
-theorem fiberTransposition_fixes_outside (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
-    (A : Allocation N p (fun i => (P i).card))
-    (i j : Fin p) (hij : i ≠ j)
-    (W_i W_i' : Finset (Fin N)) (W_j W_j' : Finset (Fin N))
-    (hWi : W_i ⊆ pileCard A i) (hWi' : W_i' ⊆ pileCard A i)
-    (hWj : W_j ⊆ pileCard A j) (hWj' : W_j' ⊆ pileCard A j)
-    (hri : Finset.card W_i = Finset.card W_i')
-    (hrj : Finset.card W_j = Finset.card W_j') (x : Fin N)
-    (hxout : x ∉ pileCard A i ∧ x ∉ pileCard A j) :
-    fiberTransposition P hP A i j hij W_i W_i' W_j W_j' hWi hWi' hWj hWj' hri hrj x = x := by
-  show fiberTranspositionRaw P hP A i j hij W_i W_i' W_j W_j' hWi hWi' hWj hWj' hri hrj x = x
-  simp only [fiberTranspositionRaw, blockPerm_apply]
-  rw [blockPermFn_fix_outside (pileCard A i) W_i W_i' hWi hWi' hri hxout.1]
-  rw [blockPermFn_fix_outside (pileCard A j) W_j W_j' hWj hWj' hrj hxout.2]
 
 theorem fiberTransposition_image_Wi (P : Fin p → Finset (Fin N)) (hP : IsPartition P)
     (A : Allocation N p (fun i => (P i).card))
@@ -291,20 +220,6 @@ noncomputable def cardPreimage (P : Fin p → Finset (Fin N)) (hP : IsPartition 
     (W_i : Finset (Fin N)) (W_j : Finset (Fin N)) : Type :=
   {d' : Deck N // obsAlloc P hP d' = A ∧ z.1.1.image d' = W_i ∧ z.2.1.image d' = W_j}
 
-theorem image_trans_picks (τ : Equiv.Perm (Fin N))
-    (z : physicalPick P i k × physicalPick P j k)
-    (d' : Deck N) (W_i : Finset (Fin N)) (W_i' : Finset (Fin N))
-    (h1 : z.1.1.image d' = W_i) (hWi : W_i.image τ = W_i') :
-    z.1.1.image (d'.trans τ) = W_i' := by
-  rw [image_trans_image, h1, hWi]
-
-theorem image_trans_picks_symm (τ : Equiv.Perm (Fin N))
-    (z : physicalPick P i k × physicalPick P j k)
-    (d' : Deck N) (W_i' : Finset (Fin N)) (W_i : Finset (Fin N))
-    (h1 : z.1.1.image d' = W_i') (hWi : W_i'.image τ.symm = W_i) :
-    z.1.1.image (d'.trans τ.symm) = W_i := by
-  rw [image_trans_image, h1, hWi]
-
 theorem image_symm_of_image (τ : Equiv.Perm (Fin N)) (W W' : Finset (Fin N))
     (h : W.image τ = W') : W'.image τ.symm = W := by
   ext y
@@ -322,7 +237,6 @@ theorem image_symm_of_image (τ : Equiv.Perm (Fin N)) (W W' : Finset (Fin N))
   · intro hy
     exact Finset.mem_image.mpr ⟨τ y, by rw [← h]; exact Finset.mem_image.mpr ⟨y, hy, rfl⟩, τ.symm_apply_apply y⟩
 
-
 theorem image_trans_pick (τ : Equiv.Perm (Fin N))
     (U : Finset (Fin N)) (d' : Deck N) (W : Finset (Fin N)) (W' : Finset (Fin N))
     (h1 : U.image d' = W) (hW : W.image τ = W') :
@@ -334,7 +248,6 @@ theorem image_trans_pick_symm (τ : Equiv.Perm (Fin N))
     (h1 : U.image d' = W') (hW : W'.image τ.symm = W) :
     U.image (d'.trans τ.symm) = W := by
   rw [image_trans_image, h1, hW]
-
 
 /-- The constancy bijection: card-picks `W_i, W_j` → `W_i', W_j'` map decks bijectively. -/
 

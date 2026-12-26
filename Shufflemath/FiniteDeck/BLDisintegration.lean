@@ -1,10 +1,6 @@
 module
 
 public import Shufflemath.FiniteDeck.A3KernelLaw
-public import Shufflemath.FiniteDeck.TwoPileFiber
-public import Shufflemath.FiniteDeck.Fiber
-public import Shufflemath.GSR
-public import Shufflemath.FiberDisintegration
 
 @[expose] public section
 

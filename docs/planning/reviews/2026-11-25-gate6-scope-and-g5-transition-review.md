@@ -8,7 +8,7 @@ checked-in historical review. Use the companion **2026-11-25-gate6-and-multipile
 ## What changed since 682228f
 
 - `3dd1ae5` promoted the three-round theorem and K1 algebra into
-  `Shufflemath/FiniteDeck/Gate6ThreeRound.lean`, imported by `Shufflemath.lean`
+  `Earlier/FiniteDeck/Gate6ThreeRound.lean`, imported by `Shufflemath.lean`
   and `dev/verify_next_phase.sh`. Six obsolete probes were deleted. The handoff
   reports a successful 9010-job build. Do not reimplement that theorem.
 - `3dc079a` created `FiniteDeck/Piles.lean` and added a targeted verification

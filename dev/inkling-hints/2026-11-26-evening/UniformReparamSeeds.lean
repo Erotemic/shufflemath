@@ -1,7 +1,7 @@
 module
 
-public import Shufflemath.FiniteDeck.HistogramKernel
-public import Shufflemath.GSR
+public import Earlier.FiniteDeck.HistogramKernel
+public import Earlier.GSR
 
 @[expose] public section
 

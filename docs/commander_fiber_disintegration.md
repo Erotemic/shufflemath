@@ -7,7 +7,7 @@ implemented Lean interfaces and the hypotheses still required. For the
 
 ## 1. Every macro fiber has a concrete deck witness
 
-`Shufflemath/CommanderFiberWitness.lean` constructs a real permutation of
+`Earlier/CommanderFiberWitness.lean` constructs a real permutation of
 all 99 card identities for each `x : Fin 50`: rotate the identity deck by
 `49 - x.val`. The first 50 positions then contain exactly `x.val + 1`
 original-left identities. `deckForCount_projects_all` checks 50 concrete
@@ -39,7 +39,7 @@ than complete-permutation enumeration.
 
 ## 3. Unproved Commander counting premise
 
-`Shufflemath/CommanderFullDeckDisintegration.lean` defines
+`Earlier/CommanderFullDeckDisintegration.lean` defines
 `HasCommanderFiberCounts` with the precise required condition:
 
 ```

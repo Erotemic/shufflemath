@@ -1,7 +1,6 @@
 module
 
 public import Shufflemath.FiniteDeck.SingleRiffleLaw
-public import Mathlib.Tactic
 
 @[expose] public section
 

@@ -33,7 +33,7 @@
   compares these types with the template and the axiom audit is recorded at
   the final candidate revision.
 -/
-import Shufflemath
+import Earlier
 
 open scoped BigOperators
 open Shufflemath Shufflemath.FiniteDeck Shufflemath.BernoulliLaplaceGeneral

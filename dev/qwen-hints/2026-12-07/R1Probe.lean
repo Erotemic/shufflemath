@@ -7,7 +7,7 @@
   are real production exports, not drafts.  Not imported into the library and
   never used as an axiom source.
 -/
-import Shufflemath
+import Earlier
 
 open Shufflemath Shufflemath.FiniteDeck
 

@@ -1,8 +1,8 @@
 module
 
-public import Shufflemath.FiniteDeck.Gate6Corrected
-public import Shufflemath.FiniteDeck.Gate6Row
-public import Shufflemath.Gate6K1Bridges
+public import Earlier.FiniteDeck.Gate6Corrected
+public import Earlier.FiniteDeck.Gate6Row
+public import Earlier.Gate6K1Bridges
 
 @[expose] public section
 

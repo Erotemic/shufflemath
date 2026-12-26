@@ -2,6 +2,8 @@ module
 
 public import Shufflemath.TotalVariation
 
+-- Only what the results use; the full file is `Earlier/FiberLifting.lean`.
+
 @[expose] public section
 
 namespace Shufflemath
@@ -42,39 +44,6 @@ theorem tv_apply_eq_of_leftInverse
     rw [FiniteKernel.apply_comp, FiniteKernel.apply_comp, hrecover,
       FiniteKernel.apply_id_left, FiniteKernel.apply_id_left] at h
     exact h
-
-/-- A projection from microscopic to macroscopic states supplies the left
-inverse. The premise says the conditional law `lift x` is supported in the
-fiber over `x`, expressed using existing `FiniteKernel` semantics. -/
-theorem tv_apply_eq_of_projection
-    [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
-    (lift : FiniteKernel α β) (project : β → α)
-    (hproject : ∀ x : α,
-      FiniteKernel.apply (lift x) (FiniteKernel.deterministic project) =
-        Dist.pointMass x)
-    (p q : Dist α) :
-    Dist.tv (FiniteKernel.apply p lift) (FiniteKernel.apply q lift) =
-      Dist.tv p q := by
-  have hrecover : FiniteKernel.comp lift
-      (FiniteKernel.deterministic project) = FiniteKernel.identity := by
-    funext x
-    change FiniteKernel.apply (lift x) (FiniteKernel.deterministic project) =
-      Dist.pointMass x
-    exact hproject x
-  exact tv_apply_eq_of_leftInverse lift
-    (FiniteKernel.deterministic project) hrecover p q
-
-/-- The useful form for a mixing certificate: if the same recoverable
-conditional refinement is applied to both the current macroscopic law and the
-stationary macroscopic law, their distances are identical. -/
-theorem tv_to_lifted_stationary
-    [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
-    (lift : FiniteKernel α β) (recover : FiniteKernel β α)
-    (hrecover : FiniteKernel.comp lift recover = FiniteKernel.identity)
-    (current stationary : Dist α) :
-    Dist.tv (FiniteKernel.apply current lift)
-      (FiniteKernel.apply stationary lift) = Dist.tv current stationary :=
-  tv_apply_eq_of_leftInverse lift recover hrecover current stationary
 
 /-- Intertwining condition for an exact microscopic/macroscopic model:
 refine a macroscopic state and then take a microscopic step, or take the

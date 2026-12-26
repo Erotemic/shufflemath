@@ -1,7 +1,7 @@
 module
 
-public import Shufflemath.FiniteDeck.CostCertificate
-public import Shufflemath.FiniteDeck.Histograms
+public import Earlier.FiniteDeck.CostCertificate
+public import Earlier.FiniteDeck.Histograms
 
 @[expose] public section
 

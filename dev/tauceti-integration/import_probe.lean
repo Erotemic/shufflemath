@@ -9,7 +9,7 @@ This checks, against the pinned dependency graph (TauCeti
 6a08df592dbe16c29dca320a9e3ee2425e573d66, official repository only), that the
 Tau Ceti declarations production code actually depends on resolve with the
 expected shapes.  Every declaration checked below is referenced by
-`Shufflemath/TauCetiBridge.lean`; a failure here means a dependency upgrade
+`Earlier/TauCetiBridge.lean`; a failure here means a dependency upgrade
 broke the interoperability layer before any build does.
 
 The `#check` lines print the resolved types (diagnostic); any unresolved or

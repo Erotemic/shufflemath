@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.Finite
+public import Earlier.Finite
 
 @[expose] public section
 

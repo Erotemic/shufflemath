@@ -21,7 +21,7 @@ the table.
   COMPLETE with current [L, U]. Nothing claims completion.
 - **A1 — N = 99 upper bound 3892 s → 482 s, certified.**
   `deterministic99Family148_cost_and_tv`
-  (`Shufflemath/FiniteDeck/DeterministicFamily99.lean:313`) is unconditional:
+  (`Earlier/FiniteDeck/DeterministicFamily99.lean:313`) is unconditional:
   cost 76·c₀ + 72·c₁ + 3·cCut, TV < 1/1000 from every start deck. The "opaque"
   in its notes is a proof technique (abstract arguments in an `rfl` lemma),
   not a Lean `opaque` or axiom. `lake build Shufflemath.FiniteDeck.DeterministicFamily99`

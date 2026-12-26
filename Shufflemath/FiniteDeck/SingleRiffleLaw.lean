@@ -1,8 +1,9 @@
 module
 
 public import Shufflemath.FiniteDeck.WordSinglePassGSR
-public import Shufflemath.GSRPermutationLaw
 public import Shufflemath.FiniteDeck.EulerianBridge
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/SingleRiffleLaw.lean`.
 
 @[expose] public section
 
@@ -82,36 +83,5 @@ theorem singleRiffleLaw_eq_gsrPermutationLaw (hn : 0 < s) :
         funext w
         rw [word_single_pass_eq_rankEquiv s hn w]
     _ = singleRiffleLaw s := rfl
-
-/-! ### Exact TV of the single-riffle law -/
-
-/-- Exact semantic TV of the single-riffle law against uniform. -/
-theorem tv_singleRiffleLaw_uniform (hn : 0 < s) :
-    Dist.tv (singleRiffleLaw s) (GSR.uniformDist (Equiv.Perm (Fin s))) =
-      (∑ j : Fin s, (semanticDescentCount s j.val : Rat) *
-        |(s.factorial : Rat) * (Nat.choose (2 + s - 1 - j.val) s : Rat) - (2 ^ s : Rat)|) /
-        (2 * (s.factorial : Rat) * (2 ^ s : Rat)) := by
-  rw [singleRiffleLaw_eq_gsrPermutationLaw s hn]
-  exact tv_gsrPermutationLaw_uniform s 2 (by decide) hn
-
-/-- The single-riffle TV equals the executable scalar bridge, in `localTVNum`
-form: `Dist.tv = localTVNum s 2 / localTVDen s 2`. -/
-theorem tv_singleRiffleLaw_eq_localTV (hn : 0 < s) :
-    Dist.tv (singleRiffleLaw s) (GSR.uniformDist (Equiv.Perm (Fin s)))
-      = (localTVNum s 2 : Rat) / localTVDen s 2 := by
-  rw [tv_singleRiffleLaw_uniform s hn, localTV_eq_tv_pullLaw s 2 (by decide) hn,
-    tv_pullLaw_uniform s 2 (by decide) hn]
-  norm_cast
-
-theorem localTVNum_4_two : localTVNum 4 2 = 384 := by decide
-
-theorem localTVDen_4_two : localTVDen 4 2 = 768 := by decide
-
-/-- Numeric instance: the exact TV of one riffle on a 4-card deck against
-uniform is `1/2`. -/
-theorem tv_singleRiffleLaw_four :
-    Dist.tv (singleRiffleLaw 4) (GSR.uniformDist (Equiv.Perm (Fin 4))) = 1 / 2 := by
-  rw [tv_singleRiffleLaw_eq_localTV 4 (by norm_num), localTVNum_4_two, localTVDen_4_two]
-  norm_num
 
 end Shufflemath.FiniteDeck

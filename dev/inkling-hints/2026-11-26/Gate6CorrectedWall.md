@@ -1,7 +1,7 @@
 # Gate 6 orientation correction (M5c/M5d) — session 89 follow-up: what's left
 
 ## Orientation correction (DONE, committed 6bc5cbb)
-`Shufflemath/FiniteDeck/Gate6Corrected.lean`: `embed_m_symm`/`roundEmbedMap_symm`
+`Earlier/FiniteDeck/Gate6Corrected.lean`: `embed_m_symm`/`roundEmbedMap_symm`
 (deck-level inverse = product of per-pile inverses); `rhoRoundFiniteCorrected` /
 `rhoRoundIdealCorrected`; `rhoRoundIdealCorrected_eq_rhoRoundIdeal` (ideal law
 invariant under the inversion — `distProduct_uniform_is_uniformProd` +

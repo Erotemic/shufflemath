@@ -1,7 +1,8 @@
 module
 
 public import Shufflemath.FiniteDeck.SingleRiffleLaw
-public import Shufflemath.FiniteDeck.BinaryStableSort
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/WordRiffleEuler.lean`.
 
 @[expose] public section
 
@@ -211,16 +212,5 @@ theorem tv_powConv_singleRiffleLaw_eq_localTV (hn : 0 < s) (t : Nat) :
     localTV_eq_tv_pullLaw s (2 ^ t) (by positivity) hn,
     tv_pullLaw_uniform s (2 ^ t) (by positivity) hn]
   norm_cast
-
-/-- **Numeric pin at the production scale**: eleven riffles on the 4-card deck
-have exact TV `2446677 / 2^32` against uniform — matching the kernel-checked
-`dev4_law11 = 481036271616` deviation of `ExactPassTV` (`localTVNum 4 2048`),
-now at the level of the convolution law itself. -/
-theorem tv_powConv_singleRiffleLaw_four_eleven :
-    Dist.tv (powConv (singleRiffleLaw 4) 11) (GSR.uniformDist (Equiv.Perm (Fin 4)))
-      = 2446677 / 2 ^ 32 := by
-  have h2048 : (2 : ℕ) ^ 11 = 2048 := by norm_num
-  rw [tv_powConv_singleRiffleLaw_eq_localTV 4 (by norm_num) 11, h2048, localTVNum_4_2048]
-  norm_num [localTVDen]
 
 end Shufflemath.FiniteDeck

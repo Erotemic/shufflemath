@@ -2,14 +2,17 @@ module
 
 public import Shufflemath.FiniteDeck.LabelFiberCount
 public import Shufflemath.FiniteDeck.ExactTV
-public import Shufflemath.GSRF42
-public import Shufflemath.FiniteDeck.HistogramCounts
-public import Shufflemath.FiniteDeck.BinaryStableSort
-public import Shufflemath.FiniteDeck.RelabelInvariance
-public import Shufflemath.FiniteDeck.BiasedRankLaw
 public meta import Shufflemath.FiniteDeck.ExactTV
-public import Shufflemath.GSRSegHeadline
+public import Shufflemath.FiniteDeck.BinaryStableSort
+public import Shufflemath.FiniteDeck.Redistribution
+public import Shufflemath.BernoulliLaplace
+public import Mathlib.Data.Finset.SDiff
+public import Mathlib.Data.Finset.Lattice.Basic
+public import Mathlib.Data.Fintype.Powerset
+public import Shufflemath.BernoulliLaplaceFiber
 public import Mathlib.Data.List.GetD
+
+-- Only what the results use; the full file is `Earlier/FiniteDeck/EulerianBridge.lean`.
 
 @[expose] public section
 
@@ -85,12 +88,6 @@ theorem descentMask_eq_one_of (n : Nat) (p : Equiv.Perm (Fin n)) (h : i + 1 < n)
 
 theorem descentMask_eq_zero_of (n : Nat) (p : Equiv.Perm (Fin n)) (h : i + 1 < n)
     (hnc : ¬(p ⟨i, by omega⟩).val > (p ⟨i + 1, by omega⟩).val) :
-    descentMask n p i = 0 := by
-  unfold descentMask
-  split_ifs <;> simp
-
-theorem descentMask_eq_zero_of_not_succ (n : Nat) (p : Equiv.Perm (Fin n))
-    (h : ¬ i + 1 < n) :
     descentMask n p i = 0 := by
   unfold descentMask
   split_ifs <;> simp
@@ -241,7 +238,6 @@ theorem total_labels_eq_sum_fiber {n a : Nat} (ha : 0 < a) (hn : 0 < n) :
     rfl
   rw [← h4, ← h3, ← h2, ← h1]
 
-
 /-! ## E.3 bridge — the executable Eulerian count agrees with the semantic count
 
 The triangular system inverted by `total_labels_eq_sum_fiber` is exactly the
@@ -338,8 +334,6 @@ theorem countDesc_eq_semanticDescentCount (n : Nat) (hn : 0 < n) (d : Nat) :
       omega
     rw [h1, h2]
 
-
-
 /-! ## E.4 bridge — the exact Bayer–Diaconis mass of the permutation law and the exact TV
 
 The E.4 layer: the exact-TV / exact-mass identity with `Dist.tv` over the
@@ -392,8 +386,6 @@ theorem gsrPermutationLaw_mass_eq_fiber (n a : Nat) (ha : 0 < a) (hn : 0 < n) (�
   simp [Fintype.card_subtype]
   field_simp
 
-
-
 /-- The exact choose-form mass of the rank law. -/
 theorem gsrPermutationLaw_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (σ : Equiv.Perm (Fin n)) :
     Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) σ =
@@ -410,105 +402,6 @@ theorem gsrPermutationLaw_mass (n a : Nat) (ha : 0 < a) (hn : 0 < n) (σ : Equiv
       left_inv := fun ℓ => Subtype.ext rfl
       right_inv := fun ℓ => Subtype.ext rfl }
   rw [h2, fiber_count_eq_choose n a hn ha σ.symm]
-
-/-- The descent count of the identity permutation is zero (no adjacent descent). -/
-theorem descentCount_refl (n : Nat) (_hn : 0 < n) :
-    descentCount n (Equiv.refl (Fin n)) = 0 := by
-  simp [descentCount, totalIncreases, prefixIncreases, descentMask]
-
-/-- The exact mass of the uniform rank law at the identity permutation: the number
-    of non-decreasing label sequences over `Fin a` equals `C(a + n - 1, n)`, so the
-    mass is `C(a + n - 1, n) / a^n`. -/
-theorem gsrPermutationLaw_mass_refl (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
-    Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) =
-      (Nat.choose (a + n - 1) n : Rat) / (a ^ n) := by
-  rw [gsrPermutationLaw_mass n a ha hn (Equiv.refl (Fin n))]
-  rw [show (Equiv.refl (Fin n)).symm = Equiv.refl (Fin n) from by simp]
-  rw [descentCount_refl n hn]
-  simp
-
-/-- **Identity-argmax (uniform-mass) bound:** the uniform rank law places its
-    greatest mass at the identity permutation.  The identity has descent count 0
-    (the minimum), so `choose (a + n - 1) n` is the maximal numerator of the
-    exact mass formula `choose (a + n - 1 - descentCount n σ.symm) n / a^n` —
-    the structural reason the degenerate (point-mass) biased rank law is the
-    worst case (it concentrates all mass exactly where the uniform mass is
-    highest). -/
-theorem gsrPermutationLaw_mass_refl_max (n a : Nat) (ha : 0 < a) (hn : 0 < n)
-    (σ : Equiv.Perm (Fin n)) :
-    Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥
-      Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) σ := by
-  rw [gsrPermutationLaw_mass_refl n a ha hn]
-  rw [gsrPermutationLaw_mass n a ha hn σ]
-  have hnum : Nat.choose (a + n - 1) n ≥ Nat.choose (a + n - 1 - descentCount n σ.symm) n := by
-    apply Nat.choose_le_choose n
-    omega
-  have hrat : (Nat.choose (a + n - 1) n : Rat) ≥ (Nat.choose (a + n - 1 - descentCount n σ.symm) n : Rat) := by
-    exact_mod_cast hnum
-  have hpos : (0 : Rat) < (a ^ n : Rat) := by positivity
-  apply div_le_div_of_nonneg_right hrat
-  exact le_of_lt hpos
-
-/-- **Mass lower bound at identity:** the uniform rank law places at least
-    `1 / n!` mass at the identity permutation.  Since the identity atom is the
-    maximum (`gsrPermutationLaw_mass_refl_max`) and the total mass is `1`, the
-    identity atom is at least the average over all `n!` atoms.  Supporting fact
-    for the point-mass-maximization claim: the worst case (point-mass biased law)
-    concentrates at the identity, and `TV(point-mass) = 1 - uniMass(identity) ≤
-    1 - 1/n!`. -/
-theorem gsrPermutationLaw_mass_refl_ge_one_div_fact (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
-    Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥
-      (1 : Rat) / (Nat.factorial n : Rat) := by
-  have hmax : ∀ π : Equiv.Perm (Fin n),
-      Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥
-        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) π :=
-    fun π => gsrPermutationLaw_mass_refl_max n a ha hn π
-  have hsum : Finset.univ.sum
-      (fun π : Equiv.Perm (Fin n) => Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) π) = 1 :=
-    Dist.sum_mass _
-  have hsum_id : Finset.univ.sum (fun _π : Equiv.Perm (Fin n) =>
-      Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n))) ≥ 1 := by
-    calc Finset.univ.sum (fun _π : Equiv.Perm (Fin n) =>
-            Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)))
-        ≥ Finset.univ.sum (fun π : Equiv.Perm (Fin n) =>
-            Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) π) := by
-          apply Finset.sum_le_sum
-          intro π _
-          exact hmax π
-      _ = 1 := hsum
-  have hcard : Fintype.card (Equiv.Perm (Fin n)) = Nat.factorial n := by
-    rw [Fintype.card_perm, Fintype.card_fin]
-  have hsum_id' : (Fintype.card (Equiv.Perm (Fin n)) : Rat) *
-        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥ 1 := by
-    have hsum_const : Finset.univ.sum (fun _π : Equiv.Perm (Fin n) =>
-        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)))
-        = (Fintype.card (Equiv.Perm (Fin n)) : Rat) *
-          Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) := by
-      simp [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    rw [hsum_const] at hsum_id
-    exact hsum_id
-  have hfact_pos : (0 : Rat) < (Nat.factorial n : Rat) := by exact_mod_cast Nat.factorial_pos n
-  have hsum_id'' : (Nat.factorial n : Rat) *
-        Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) ≥ 1 := by
-    rw [hcard] at hsum_id'
-    exact hsum_id'
-  rw [ge_iff_le, div_le_iff₀ hfact_pos, mul_comm]
-  exact hsum_id''
-
-/-- **Degenerate-case TV upper bound by 1 − 1/n!:** the degenerate (point-mass) biased
-rank law is at most `1 - 1/n!` from the uniform rank law.  Since the identity atom
-carries at least `1/n!` uniform mass (`gsrPermutationLaw_mass_refl_ge_one_div_fact`),
-the degenerate TV `1 - uniMass(identity)` is at most `1 - 1/n!`.  The point-mass case
-is the structural worst case of the biased-rank-law TV; the bound `TV ≤ 1 - 1/n!` is
-the universal anchor. -/
-theorem biasedRankLaw_degenerate_tv_le_one_sub_one_div_fact (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
-    Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
-      (PermutationLaw.gsrPermutationLaw n a ha hn) ≤
-    1 - (1 : Rat) / (Nat.factorial n : Rat) := by
-  rw [biasedRankLaw_degenerate_tv n a ha hn j0]
-  have h : (1 : Rat) / (Nat.factorial n : Rat) ≤ Dist.mass (PermutationLaw.gsrPermutationLaw n a ha hn) (Equiv.refl (Fin n)) :=
-    gsrPermutationLaw_mass_refl_ge_one_div_fact n a ha hn
-  linarith
 
 /-- The exact choose-form mass of the pullback (stable-sort) law — the E.0 / E.4
 main target. -/
@@ -586,8 +479,6 @@ theorem tv_pullLaw_uniform (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
   rw [hgroup]
   -- step 4: assemble
   field_simp
-
-
 
 /-- Abs diff as a Rat. -/
 theorem absDiff_eq_abs_cast (x y : Nat) : (absDiff x y : Rat) = |(x : Rat) - y| := by
@@ -709,432 +600,6 @@ theorem localTV_eq_tv_pullLaw (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
     norm_cast
   rw [hden]
   rfl
-
-/-! ## E.5 product two-pile bridge — the exact TV of the independent product law
-
-The E.5 layer: the product (tensor) exact-TV / exact-mass identity with
-`Dist.tv` over the independent product law `distProduct` of two pullback
-(stable-sort) laws, `twoPilePullLaw`.
-
-* `twoPilePullLaw` — the independent product law of the two one-pile `pullLaw`s.
-* `twoPilePullLaw_mass` — the mass at a pair, the product of the marginal
-  fiber masses.
-* `uniformDist_prod_mass` — the product uniform mass.
-* `tv_product_pullLaw_uniform` / `tv_product_pullLaw_uniform_range` — the
-  semantic exact-TV identity, in `Fin` and `Finset.range` forms.
-* `productTVNum_range` / `productTVDen_range` — the executable scalar range
-  forms (`productTVNum`/`productTVDen` in `ExactTV.lean`).
-* `productTV_eq_tv_product_pullLaw` — the E.5 bridge: the executable scalar
-  TV equals the law-level TV.
-
-No `native_decide` over the permutation space: only scalar exact arithmetic.
--/
-
-/-- The product pullback law: the independent (tensor) product of two
-single-pile pullback (stable-sort) laws, one per pile. -/
-noncomputable def twoPilePullLaw (m n a b : Nat) (ha : 0 < a) (hb : 0 < b)
-    (hm : 0 < m) (hn : 0 < n) : Dist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n)) :=
-  distProduct (BinaryStableSort.pullLaw m a ha hm) (BinaryStableSort.pullLaw n b hb hn)
-
-/-- The mass of the product pullback law at a pair: the product of the marginal
-fiber masses. -/
-theorem twoPilePullLaw_mass (m n a b : Nat) (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hn : 0 < n)
-    (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) :
-    Dist.mass (twoPilePullLaw m n a b ha hb hm hn) (σ, τ) =
-      (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) / (a ^ m) *
-        (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) / (b ^ n) := by
-  unfold twoPilePullLaw
-  rw [distProduct_mass]
-  rw [pullLaw_mass m a ha hm σ, pullLaw_mass n b hb hn τ]
-  ring
-
-/-- The uniform mass of the product law is the product of the marginal uniform
-masses. -/
-theorem uniformDist_prod_mass (m n : Nat) (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) :
-    Dist.mass (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) (σ, τ) =
-      (m.factorial : Rat)⁻¹ * (n.factorial : Rat)⁻¹ := by
-  rw [GSR.mass_uniformDist]
-  have hcard : Fintype.card (Equiv.Perm (Fin m) × Equiv.Perm (Fin n)) = m.factorial * n.factorial := by
-    simp [Fintype.card_prod, Fintype.card_perm, Fintype.card_fin]
-  rw [hcard]
-  norm_num
-  ring
-
-/-- The semantic product exact-TV identity. -/
-theorem tv_product_pullLaw_uniform (m n a b : Nat) (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hn : 0 < n) :
-    Dist.tv (twoPilePullLaw m n a b ha hb hm hn) (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) =
-      (∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) /
-        (2 * ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat))) := by
-  have hmtp : ∀ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n), Dist.mass (twoPilePullLaw m n a b ha hb hm hn) z =
-      (Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) / ((a ^ m * b ^ n : Nat) : Rat) := by
-    intro z
-    rw [twoPilePullLaw_mass m n a b ha hb hm hn z.1 z.2]
-    simp only [Nat.cast_mul, Nat.cast_pow]
-    field_simp
-  have hmup : ∀ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n), Dist.mass (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) z = 1 / ((m.factorial * n.factorial : Rat)) := by
-    intro z
-    have h := uniformDist_prod_mass m n z.1 z.2
-    rw [h]
-    field_simp
-  have hfiab : ∀ j : Nat, ∀ i : Nat, |(Nat.choose (a + m - 1 - j) m : Rat) * (Nat.choose (b + n - 1 - i) n : Rat) / ((a ^ m * b ^ n : Nat) : Rat) - 1 / ((m.factorial * n.factorial : Rat))| =
-      |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j) m : Rat) * (Nat.choose (b + n - 1 - i) n : Rat) - (a^m * b^n : Rat)| / ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat)) := by
-    intro j i
-    have hnum : (Nat.choose (a + m - 1 - j) m : Rat) * (Nat.choose (b + n - 1 - i) n : Rat) / ((a ^ m * b ^ n : Nat) : Rat) - 1 / ((m.factorial * n.factorial : Rat)) =
-        ((m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j) m : Rat) * (Nat.choose (b + n - 1 - i) n : Rat) - (a^m * b^n : Rat)) / ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat)) := by
-      simp only [Nat.cast_mul, Nat.cast_pow]
-      field_simp
-    rw [hnum, abs_div]
-    rw [abs_of_pos (by positivity : (0 : Rat) < ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat)))]
-  have hgroup : ∑ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n),
-      |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) - (a^m * b^n : Rat)| =
-      ∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| := by
-    classical
-    have hexpand : ∑ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n),
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) - (a^m * b^n : Rat)| =
-      ∑ σ : Equiv.Perm (Fin m), ∑ τ : Equiv.Perm (Fin n),
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) - (a^m * b^n : Rat)| := by
-      rw [show (Finset.univ : Finset (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) =
-          (Finset.univ : Finset (Equiv.Perm (Fin m))) ×ˢ (Finset.univ : Finset (Equiv.Perm (Fin n))) from by
-        ext z
-        simp [Finset.mem_univ]]
-      rw [Finset.sum_product]
-    rw [hexpand]
-    have hτ : ∀ σ : Equiv.Perm (Fin m), ∑ τ : Equiv.Perm (Fin n),
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) - (a^m * b^n : Rat)| =
-      ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| := by
-      intro σ
-      classical
-      have key := sum_fiber_constant_rat (descentCountF n hn)
-        (fun i : Fin n => |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|)
-      rw [show (fun x : Equiv.Perm (Fin n) => |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - ↑(descentCountF n hn x)) n : Rat) - (a^m * b^n : Rat)|) =
-          (fun τ : Equiv.Perm (Fin n) => |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) - (a^m * b^n : Rat)|) from rfl] at key
-      rw [key]
-      apply Finset.sum_congr rfl
-      intro i _
-      symm
-      have hsub : {τ : Equiv.Perm (Fin n) // descentCountF n hn τ = i} ≃
-          {τ : Equiv.Perm (Fin n) // descentCount n τ = i.val} :=
-        { toFun := fun x => ⟨x.val, Fin.ext_iff.mp x.2⟩
-          invFun := fun x => ⟨x.val, Fin.ext_iff.mpr x.2⟩
-          left_inv := fun x => Subtype.ext rfl
-          right_inv := fun x => Subtype.ext rfl }
-      rw [Fintype.card_congr hsub]
-      simp [semanticDescentCount]
-    have step1 : ∑ σ : Equiv.Perm (Fin m), ∑ τ : Equiv.Perm (Fin n),
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - descentCount n τ) n : Rat) - (a^m * b^n : Rat)| =
-        ∑ σ : Equiv.Perm (Fin m), ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
-          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| := by
-      apply Finset.sum_congr rfl
-      intro σ _
-      rw [hτ σ]
-    rw [step1]
-    have step2 : ∑ σ : Equiv.Perm (Fin m), ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| =
-        ∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
-          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| := by
-      have key := sum_fiber_constant_rat (descentCountF m hm)
-        (fun j => ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
-          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|)
-      rw [show (fun x : Equiv.Perm (Fin m) => ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
-          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - ↑(descentCountF m hm x)) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) =
-          (fun σ : Equiv.Perm (Fin m) => ∑ i : Fin n, (semanticDescentCount n i.val : Rat) *
-          |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m σ) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) from rfl] at key
-      rw [key]
-      apply Finset.sum_congr rfl
-      intro j _
-      have hsub2 : {σ : Equiv.Perm (Fin m) // descentCountF m hm σ = j} ≃
-          {σ : Equiv.Perm (Fin m) // descentCount m σ = j.val} :=
-        { toFun := fun x => ⟨x.val, Fin.ext_iff.mp x.2⟩
-          invFun := fun x => ⟨x.val, Fin.ext_iff.mpr x.2⟩
-          left_inv := fun x => Subtype.ext rfl
-          right_inv := fun x => Subtype.ext rfl }
-      rw [Fintype.card_congr hsub2, Finset.mul_sum]
-      simp [semanticDescentCount]
-      apply Finset.sum_congr rfl
-      intro i _
-      ring
-    rw [step2]
-  unfold Dist.tv vectorTV
-  simp only [hmtp, hmup]
-  -- step 1: rewrite each abs
-  have hsimp : ∑ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n),
-      |(Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) / ((a ^ m * b ^ n : Nat) : Rat) - 1 / ((m.factorial * n.factorial : Rat))| =
-      ∑ z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n),
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - descentCount m z.1) m : Rat) * (Nat.choose (b + n - 1 - descentCount n z.2) n : Rat) - (a^m * b^n : Rat)| / ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat)) := by
-    apply Finset.sum_congr rfl
-    intro z _
-    exact hfiab (descentCount m z.1) (descentCount n z.2)
-  rw [hsimp]
-  -- step 2: pull the constant 1/(F*A) out of the sum
-  rw [← Finset.sum_div]
-  -- step 3: group the inner sum
-  rw [hgroup]
-  -- step 4: assemble
-  field_simp
-
-/-- Along a fixed pile, `productTVNum` runs over `Finset.range`. -/
-theorem productTVNum_range (m n a b : Nat) (hm : 0 < m) (hn : 0 < n) :
-    productTVNum m n a b = ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
-      (eulerianCounts m).getD d 0 * (eulerianCounts n).getD e 0 *
-        absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) := by
-  unfold productTVNum
-  rw [show (max 1 m : Nat) = m from Nat.max_eq_right hm]
-  rw [show (max 1 n : Nat) = n from Nat.max_eq_right hn]
-
-/-- The denominator of the executable product TV scalar is closed. -/
-theorem productTVDen_range (m n a b : Nat) :
-    productTVDen m n a b = 2 * m.factorial * n.factorial * a^m * b^n := by
-  unfold productTVDen
-  rfl
-
-/-- The nested range-form semantic exact-TV identity. -/
-theorem tv_product_pullLaw_uniform_range (m n a b : Nat) (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hn : 0 < n) :
-    Dist.tv (twoPilePullLaw m n a b ha hb hm hn) (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) =
-      (∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
-        (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - e) n : Rat) - (a^m * b^n : Rat)|) /
-        (2 * ((m.factorial * n.factorial : Rat) * (a^m * b^n : Rat))) := by
-  have h := tv_product_pullLaw_uniform m n a b ha hb hm hn
-  have hA : (∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) =
-      ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n, (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - e) n : Rat) - (a^m * b^n : Rat)| := by
-    rw [show (∑ j : Fin m, ∑ i : Fin n, (semanticDescentCount m j.val : Rat) * (semanticDescentCount n i.val : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - j.val) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) =
-        ∑ d ∈ Finset.range m, ∑ i : Fin n, (semanticDescentCount m d : Rat) * (semanticDescentCount n i.val : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)| from
-        (Finset.sum_range (fun d => ∑ i : Fin n, (semanticDescentCount m d : Rat) * (semanticDescentCount n i.val : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|)).symm]
-    apply Finset.sum_congr rfl
-    intro d _
-    rw [show (∑ i : Fin n, (semanticDescentCount m d : Rat) * (semanticDescentCount n i.val : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - i.val) n : Rat) - (a^m * b^n : Rat)|) =
-        ∑ e ∈ Finset.range n, (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - e) n : Rat) - (a^m * b^n : Rat)| from
-        (Finset.sum_range (fun e => (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) *
-        |(m.factorial * n.factorial : Rat) * (Nat.choose (a + m - 1 - d) m : Rat) * (Nat.choose (b + n - 1 - e) n : Rat) - (a^m * b^n : Rat)|)).symm]
-  rw [hA] at h
-  exact h
-
-/-- The E.5 bridge: the executable product TV scalar equals the law-level TV. -/
-theorem productTV_eq_tv_product_pullLaw (m n a b : Nat) (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hn : 0 < n) :
-    (productTVNum m n a b : Rat) / productTVDen m n a b =
-      Dist.tv (twoPilePullLaw m n a b ha hb hm hn) (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) := by
-  rw [tv_product_pullLaw_uniform_range m n a b ha hb hm hn, productTVNum_range m n a b hm hn]
-  -- recast the numerator
-  have hcastSum : (↑(∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
-        (eulerianCounts m).getD d 0 * (eulerianCounts n).getD e 0 *
-        absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n)) : Rat) =
-      ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
-        ((eulerianCounts m).getD d 0 : Rat) * ((eulerianCounts n).getD e 0 : Rat) * (absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) : Rat) := by
-    rw [Nat.cast_sum]
-    apply Finset.sum_congr rfl
-    intro d hd
-    rw [Nat.cast_sum]
-    apply Finset.sum_congr rfl
-    intro e he
-    rw [Nat.cast_mul, Nat.cast_mul]
-  rw [hcastSum]
-  -- rewrite the counts
-  have hcounts : (∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
-        ((eulerianCounts m).getD d 0 : Rat) * ((eulerianCounts n).getD e 0 : Rat) * (absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) : Rat)) =
-      ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
-        (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) * (absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) : Rat) := by
-    apply Finset.sum_congr rfl
-    intro d hd
-    apply Finset.sum_congr rfl
-    intro e he
-    rw [show (eulerianCounts m).getD d 0 = countDesc m d from rfl, show (eulerianCounts n).getD e 0 = countDesc n e from rfl]
-    rw [countDesc_eq_semanticDescentCount m hm d, countDesc_eq_semanticDescentCount n hn e]
-  rw [hcounts]
-  -- recast the absDiff and rewrite labelFiberNum to choose
-  have hchoose : (∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
-        (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) * (absDiff (m.factorial * n.factorial * labelFiberNum m a d * labelFiberNum n b e) (a^m * b^n) : Rat)) =
-      ∑ d ∈ Finset.range m, ∑ e ∈ Finset.range n,
-        (semanticDescentCount m d : Rat) * (semanticDescentCount n e : Rat) * |((m.factorial * n.factorial * (a + m - 1 - d).choose m * (b + n - 1 - e).choose n : Rat)) - (a^m * b^n : Rat)| := by
-    apply Finset.sum_congr rfl
-    intro d hd
-    apply Finset.sum_congr rfl
-    intro e he
-    simp only [absDiff_eq_abs_cast, Nat.cast_mul, Nat.cast_pow]
-    rfl
-  rw [hchoose]
-  -- denominator cast
-  have hden : (↑(productTVDen m n a b) : Rat) = 2 * (↑m.factorial * ↑n.factorial * ↑(a^m * b^n)) := by
-    have h1 : productTVDen m n a b = 2 * m.factorial * n.factorial * a^m * b^n := productTVDen_range m n a b
-    rw [h1]
-    norm_cast
-    ring
-  rw [hden]
-  norm_cast
-
-/-! ## The rank-law product exact-TV bridge (the E.5 rank-oriented form)
-
-The E.5 bridge `productTV_eq_tv_product_pullLaw` identifies the executable
-product TV scalar with the law-level `Dist.tv` of the **pullback** (stable-sort)
-product law.  The deck-level round laws (`rhoRoundFinite` /
-`rhoRoundIdeal`, and the corrected/unequal-alphabet variants) are built from the
-**rank** permutations (`PermutationLaw.gsrPermutationLaw`), not the pullback
-laws.  This section lands the rank-law version of the same identity: the rank
-product TV equals the executable scalar, via the per-pile inversion bijection
-`z ↦ (z.1.symm, z.2.symm)` that pushes the rank law to the pullback law (and
-preserves the product uniform law). -/
-
-/-- **The rank-law product exact-TV bridge.**  The independent product of the
-two within-pile rank-law (`gsrPermutationLaw`) laws is at the executable scalar
-`productTVNum m n a b / productTVDen m n a b` total variation from the product
-uniform law.
-
-Proof: the rank product is the pushforward of the pullback product through the
-product-inversion bijection `z ↦ (z.1.symm, z.2.symm)` (per-pile `pullLaw` is the
-inversion of the rank law); the product uniform law is fixed by that bijection
-(`GSR.map_bijective_uniformDist` + `distProduct_uniform_is_uniformProd`); TV is
-invariant under the common bijective pushforward (`tv_bijective_invariance`);
-compose with the E.5 bridge `productTV_eq_tv_product_pullLaw`. -/
-theorem tv_gsrPermutationLawProduct_eq_scalar (m n a b : Nat) (ha : 0 < a) (hb : 0 < b)
-    (hm : 0 < m) (hn : 0 < n) :
-    Dist.tv (distProduct (PermutationLaw.gsrPermutationLaw m a ha hm)
-                        (PermutationLaw.gsrPermutationLaw n b hb hn))
-            (distProduct (GSR.uniformDist (Equiv.Perm (Fin m)))
-                        (GSR.uniformDist (Equiv.Perm (Fin n)))) =
-      (productTVNum m n a b : Rat) / productTVDen m n a b := by
-  classical
-  have : Nonempty (Equiv.Perm (Fin m)) := ⟨Equiv.refl _⟩
-  have : Nonempty (Equiv.Perm (Fin n)) := ⟨Equiv.refl _⟩
-  -- the product-inversion bijection on the two-pile permutation space
-  have hfun : (fun z : Equiv.Perm (Fin m) × Equiv.Perm (Fin n) => (z.1.symm, z.2.symm)) =
-      ⇑(Equiv.prodCongr
-        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩
-        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩) := by
-    funext z
-    rfl
-  -- the rank product is the pushforward of the pullback product (the two laws
-  -- are related by per-pile inversion, and distProduct pushes componentwise)
-  have hpull : twoPilePullLaw m n a b ha hb hm hn =
-      (distProduct (PermutationLaw.gsrPermutationLaw m a ha hm)
-                   (PermutationLaw.gsrPermutationLaw n b hb hn)).map ⇑(Equiv.prodCongr
-        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩
-        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩) := by
-    show distProduct (BinaryStableSort.pullLaw m a ha hm) (BinaryStableSort.pullLaw n b hb hn) = _
-    unfold BinaryStableSort.pullLaw
-    rw [← distProduct_map_comp]
-    rw [hfun]
-  -- the product uniform law is fixed by the product-inversion bijection
-  have huniform : (distProduct (GSR.uniformDist (Equiv.Perm (Fin m)))
-        (GSR.uniformDist (Equiv.Perm (Fin n)))).map ⇑(Equiv.prodCongr
-        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩
-        ⟨fun p => p.symm, fun p => p.symm, fun p => Equiv.symm_symm p, fun p => Equiv.symm_symm p⟩) =
-      GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n)) := by
-    rw [distProduct_uniform_is_uniformProd]
-    exact GSR.map_bijective_uniformDist _
-  -- TV is invariant under the common bijective pushforward
-  have hinv : Dist.tv (twoPilePullLaw m n a b ha hb hm hn)
-        (GSR.uniformDist (Equiv.Perm (Fin m) × Equiv.Perm (Fin n))) =
-      Dist.tv (distProduct (PermutationLaw.gsrPermutationLaw m a ha hm)
-                          (PermutationLaw.gsrPermutationLaw n b hb hn))
-            (distProduct (GSR.uniformDist (Equiv.Perm (Fin m)))
-                        (GSR.uniformDist (Equiv.Perm (Fin n)))) := by
-    rw [hpull, ← huniform]
-    exact tv_bijective_invariance _ _ _
-  rw [← hinv, productTV_eq_tv_product_pullLaw]
-
-/-! ## The biased model is the uniform specialization of the E.5 bridge
-
-The semantic connection between the rank-orientation biased model and the
-stable-sort (inverse-rank) orientation of the E.5 product-TV bridge: at the uniform
-probability, the rank law is `gsrPermutationLaw`, and the two-pile product pullback
-law is the per-pile-inversion pushforward of the uniformly-biased two-pile rank law.
-The exact-TV certificate of the E.5 bridge is the uniform specialization of the
-biased model — the toy-model law of the biased sensitivity analysis sits on the
-same machinery. -/
-
-/-- The uniform biased rank law, pushed through `p ↦ p.symm`, is the inverse-rank
-pullback law — the one-pile orientation connection. -/
-theorem pullLaw_eq_map_symm_uniform_biasedRankLaw (n a : Nat) (ha : 0 < a) (hn : 0 < n) :
-    BinaryStableSort.pullLaw n a ha hn =
-      (biasedRankLaw (fun _ => (a : Rat)⁻¹) ha hn
-        (fun _ => inv_nonneg.mpr (Nat.cast_nonneg a))
-        (by
-          have hcard : (a : Rat) ≠ 0 := by exact_mod_cast ha.ne'
-          simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hcard])).map
-        (fun p => p.symm) := by
-  rw [biasedRankLaw_uniform]
-  rfl
-
-/-- The two-pile product pullback law is the per-pile-inversion pushforward of the
-uniform two-pile biased rank law — the exact E.5 product-TV certificate is the
-uniform specialization of the biased model. -/
-theorem twoPilePullLaw_eq_map_symm_uniform_biasedTwoPileRankLaw (m n a : Nat) (ha : 0 < a)
-    (hm : 0 < m) (hn : 0 < n) :
-    twoPilePullLaw m n a a ha ha hm hn =
-      (biasedTwoPileRankLaw (fun _ => (a : Rat)⁻¹) (fun _ => (a : Rat)⁻¹) ha m n hm hn
-        (fun _ => inv_nonneg.mpr (Nat.cast_nonneg a))
-        (by
-          have hcard : (a : Rat) ≠ 0 := by exact_mod_cast ha.ne'
-          simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hcard])
-        (fun _ => inv_nonneg.mpr (Nat.cast_nonneg a))
-        (by
-          have hcard : (a : Rat) ≠ 0 := by exact_mod_cast ha.ne'
-          simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hcard])).map
-        (fun z => (z.1.symm, z.2.symm)) := by
-  unfold twoPilePullLaw
-  show distProduct
-      ((PermutationLaw.gsrPermutationLaw m a ha hm).map fun p => p.symm)
-      ((PermutationLaw.gsrPermutationLaw n a ha hn).map fun p => p.symm) = _
-  rw [← distProduct_map_comp]
-  unfold biasedTwoPileRankLaw
-  rw [biasedRankLaw_uniform, biasedRankLaw_uniform]
-
-/-! ## The toy-model certificate
-
-The exact toy certificate of the L5 sensitivity layer: at the toy sensitivity model
-(`N = 6`, `m = 3`, `a = 2` both piles — the 36-deck fiber of `projected_precut_check.py`),
-the E.5 two-pile product-TV scalar evaluates to exactly `1/2`, matching the exact Python
-toy-model full pre-cut error (`product_tv(3, 3, 1, 1) = 1/2`). -/
-
-/-- **The toy two-pile full-error certificate**: at the toy sensitivity model
-(`N = 6`, both piles `3`, `a = 2`), the E.5 product-TV law is exactly `1/2` from uniform —
-the compiled witness for the Python toy-model full pre-cut error. -/
-theorem toy_twoPilePullLaw_tv_eq_half :
-    Dist.tv (twoPilePullLaw 3 3 2 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num))
-      (GSR.uniformDist (Equiv.Perm (Fin 3) × Equiv.Perm (Fin 3))) = 1 / 2 := by
-  rw [← productTV_eq_tv_product_pullLaw]
-  native_decide
-
-/-- **The one-pile toy certificate**: at the toy sensitivity model (`n = 3`, `a = 2`), the
-exact E.4 single-pile TV evaluates to exactly `1/3` — the compiled witness for the
-exact-computation checks of the toy model. -/
-theorem toy_pullLaw_tv_eq_third :
-    Dist.tv (BinaryStableSort.pullLaw 3 2 (by norm_num) (by norm_num))
-      (GSR.uniformDist (Equiv.Perm (Fin 3))) = 1 / 3 := by
-  rw [← localTV_eq_tv_pullLaw]
-  native_decide
-
-/-! ## Degenerate-case TV formula in the exact choose form
-
-The point-mass biased rank law concentrates fully on the identity permutation
-(`biasedRankLaw_degenerate_tv`), so its total variation against the uniform GSR
-rank law is one minus the uniform mass at the identity — which is exactly
-`C(a + n - 1, n) / a^n` (`gsrPermutationLaw_mass_refl`). -/
-
-/-- The degenerate-case TV formula in the exact choose form: the point-mass biased
-rank law is at total variation `1 - C(a + n - 1, n) / a^n` from the uniform GSR
-rank law.  This is the exact worst-case (degenerate) anchor, confirming that the
-largest per-card bias drives the rank law to farthest from uniform.  Honest
-caveat (genuine §4.4 finding): the general bound `TV ≤ n·pmax/4` is NOT TRUE in
-general — it is violated for this degenerate anchor at `a ≥ 7, n = 3` (e.g.
-a = 7, n = 3: TV = 0.755102 > 0.750000). The formula is correct as a formula;
-the bound's validity must not be claimed beyond its verified region. -/
-theorem biasedRankLaw_degenerate_tv_choose (n a : Nat) (ha : 0 < a) (hn : 0 < n) (j0 : Fin a) :
-    Dist.tv (biasedRankLaw (pointLabels a j0) ha hn (pointLabels_nonneg a j0) (pointLabels_total a ha j0))
-      (PermutationLaw.gsrPermutationLaw n a ha hn) =
-    1 - (Nat.choose (a + n - 1) n : Rat) / (a ^ n) := by
-  rw [biasedRankLaw_degenerate_tv]
-  rw [gsrPermutationLaw_mass_refl]
-
 
 end FiniteDeck
 

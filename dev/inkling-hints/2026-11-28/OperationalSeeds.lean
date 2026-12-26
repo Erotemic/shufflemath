@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.ProtocolCertificate
+public import Earlier.ProtocolCertificate
 
 @[expose] public section
 

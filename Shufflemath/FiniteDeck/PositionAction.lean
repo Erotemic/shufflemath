@@ -10,6 +10,8 @@ public import Shufflemath.FiniteDeck.TwoPile
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.Algebra.Group.End
 
+-- Only what the results use; the full file is `Earlier/FiniteDeck/PositionAction.lean`.
+
 @[expose] public section
 
 namespace Shufflemath
@@ -97,35 +99,7 @@ noncomputable def permutationActionKernel (noise : Dist (Deck N)) :
     FiniteKernel (Deck N) (Deck N) :=
   fun (d : Deck N) => noise.map (fun (p : Deck N) => Equiv.trans p d)
 
-/-- **One-round action kernel.**  The within-pile local GSR `g` (sampled from
-    `localNoise`) followed by the cross-pile swap `s` (sampled from `swapNoise`) act on
-    the *current* deck `d`: the new deck is `Equiv.trans g (Equiv.trans s d)`, the
-    combined position permutation `g.trans s` applied to `d`.  The product noise
-    `(s, g) ∼ swapNoise × localNoise` is the shared `distProductFinsupp` (the swap is
-    common to the finite and ideal constructions).  The pointwise orientation
-    `g.trans (s.trans d)` = `d ∘ s ∘ g` (card at `i` is `d (s (g i))`) matches the
-    review's combined permutation `h.trans s` in the 2026‑11‑23 doc §A (local first,
-    then the cross-pile swap).  Written with the codebase `*` the same combined
-    permutation is `s * g` (right factor `g` first, then `s`), **not** `g * s` — see
-    `perm_mul_eq_trans_flip` and `swap_then_local_matches_star`.  This uses the *action*
-    composition (`Equiv.trans`, left-argument-first), not the absolute deck law `g * s`
-    (= `s ∘ g`) that the old constant-row `fullRoundFinite` used as the *entire* output. -/
-noncomputable def swapThenLocalKernel (swapNoise localNoise : Dist (Deck N)) :
-    FiniteKernel (Deck N) (Deck N) :=
-  fun (d : Deck N) =>
-    (distProductFinsupp swapNoise localNoise).map
-      (fun (p : Deck N × Deck N) => Equiv.trans p.2 (Equiv.trans p.1 d))
-
 /-! ### Checkpoint A theorems -/
-
-/-- **Pointwise orientation.**  One sample of the one-round action kernel is
-    `g.trans (s.trans d)`: the card at position `i` is the current deck's card at
-    position `s (g i)` (apply the local GSR `g` to the position, then the swap `s`, then
-    read the card).  This matches the `swapPerm_membership_eq` convention
-    (`(Equiv.trans s d) i = d (s i)`).  Proof is `Equiv.trans_apply` twice. -/
-theorem swap_then_local_apply (s g d : Deck N) (i : Fin N) :
-    (Equiv.trans g (Equiv.trans s d)) i = d (s (g i)) := by
-  simp only [Equiv.trans_apply]
 
 /-- **Pushforward clause.**  `permutationActionKernel noise d` is *definitionally*
     `noise.map (p ↦ p.trans d)`: the pushforward of the *same* state-independent noise
@@ -134,20 +108,6 @@ theorem swap_then_local_apply (s g d : Deck N) (i : Fin N) :
     checkpoint A, so it closes by `rfl`. -/
 theorem permutationActionKernel_eq_map (noise : Dist (Deck N)) (d : Deck N) :
     permutationActionKernel noise d = noise.map (fun (p : Deck N) => Equiv.trans p d) := rfl
-
-/-- **Identity-deck sanity (sample-level, no pushforward needed).**  From the identity
-    deck, the action kernel's *action* on a single sample `p` is the identity:
-    `p.trans (Equiv.refl (Fin N)) = p`.  The full distributional statement (the pushforward
-    of the noise through the identity function is the noise) needs a `map id = id` lemma
-    for `Convexity.StdSimplex`, whose `map` is deprecated in this Mathlib pin and whose
-    `mass` / `weights` names clash with the `Shufflemath.Dist` ones; we therefore state the
-    sample-level identity, which is the content that distinguishes the action kernel from a
-    constant-row kernel: a constant-row kernel `fun _ => noise` applied to the identity
-    deck returns the *noise law* (a distribution of decks), not the single deck `p`.
-    `p.trans (Equiv.refl (Fin N)) = p` by `Equiv.trans_refl`. -/
-theorem permutationActionKernel_identityDeck_sample (p : Deck N) :
-    Equiv.trans p (Equiv.refl (Fin N)) = p := by
-  simp only [Equiv.trans_refl]
 
 /-- **`*`-vs-`trans` orientation (the check the review asks for).**  The codebase group
     composition `*` on `Equiv.Perm` (inherited from `Perm α`,
@@ -161,25 +121,6 @@ theorem permutationActionKernel_identityDeck_sample (p : Deck N) :
 theorem perm_mul_eq_trans_flip (f g : Deck N) : f * g = g.trans f := by
   change (Equiv.trans g f) = g.trans f
   rfl
-
-/-- **The `*`-form of the one-round action.**  The review's combined permutation
-    `g.trans s` (the within-pile local `g` applied first, then the cross-pile swap `s`,
-    acting on the current deck `d`) equals the codebase `*`-composition `(s * g)` applied
-    to `d` by `perm_mul_eq_trans_flip`: the right factor `g` of `*` is applied first,
-    then the left factor `s`, exactly the `g.trans s` order.  This is the "check `*` vs
-    `.trans`" item the review asks for, proved once and for all: the two notations
-    describe the *same* physical round.  In particular the naive `g * s` is **not** this
-    action (`g * s = s.trans g` reverses the order), which is why the review flagged a
-    bare `g * s` as not an adequate specification. -/
-theorem swap_then_local_matches_star (g s d : Deck N) :
-    Equiv.trans g (Equiv.trans s d) = (s * g).trans d := by
-  apply Equiv.ext
-  intro i
-  -- LHS:  (g.trans (s.trans d)) i  =  d (s (g i))                     [trans_apply twice]
-  -- RHS:  ((s * g).trans d) i  =  d ((s * g) i)  =  d ((g.trans s) i)  [trans_apply, flip]
-  --                       =  d (s (g i))                              [trans_apply]
-  --  So both sides are definitionally `d (s (g i))`;  `simp` auto-closes by `rfl`.
-  simp [Equiv.trans_apply, perm_mul_eq_trans_flip]
 
 end FiniteDeck
 end Shufflemath

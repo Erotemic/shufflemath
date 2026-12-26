@@ -1,8 +1,8 @@
 /- Uncompiled source-targeted hints against 9181298. Adapt elaboration only;
    compile small lemmas in isolation, then port to canonical modules. No new
    imports upstream, axioms, or changes to operator fixtures are intended. -/
-import Shufflemath.FiniteDeck.BLRadius
-import Shufflemath.TotalVariation
+import Earlier.FiniteDeck.BLRadius
+import Earlier.TotalVariation
 import Mathlib.Tactic
 
 open Shufflemath Shufflemath.FiniteDeck Shufflemath.BernoulliLaplaceGeneral

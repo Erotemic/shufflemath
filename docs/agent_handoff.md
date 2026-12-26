@@ -74,7 +74,7 @@ Landed this tranche:
 - **Task 3.2 companion:** deterministic fixed-size cut laws (involution TV=0, uniform-law
   preservation TV=0, pre/post membership TV=1, different-k TV=1) —
   `experiments/deterministic_cut_laws.py` + `tests/test_deterministic_cut_laws.py` (7 tests).
-  **Task 3.2 LANDED (2026-12-03):** `Shufflemath/FiniteDeck/IdealResetCut.lean` — the exact
+  **Task 3.2 LANDED (2026-12-03):** `Earlier/FiniteDeck/IdealResetCut.lean` — the exact
   ideal reset-before-cut law `U D_i H = U` (composition: cut preserves the uniform law, then
   the reset leaves it uniform) plus the exact allocation-preservation identity, the fiber-card
   mass identity, kernel idempotency, uniform-stationarity, and the repeated-composition law.
@@ -155,7 +155,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 ## Checkpoint — 2026-12-02 (§5.4 feasible-table allocation construction)
 
 - **Landed: the §5.4 feasible-table allocation construction** in new canonical module
-  `Shufflemath/FiniteDeck/FeasibleTable.lean` (wired into `Shufflemath.lean` and
+  `Earlier/FiniteDeck/FeasibleTable.lean` (wired into `Shufflemath.lean` and
   `dev/verify_next_phase.sh` after `HistogramCounts`; standard axioms only —
   `propext` / `Classical.choice` / `Quot.sound`; no `sorry`, no `native_decide`, no
   `Fin p × Fin c`-dependent-sigma owner construction).
@@ -222,7 +222,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   column sums are the color counts and the row sums are the pile capacities — the
   reachable-marginal content of G5.
 - **Landed (this session): compiled 3-pile example** in new canonical module
-  `Shufflemath/FiniteDeck/ThreePileExample.lean` (wired into `dev/verify_next_phase.sh`
+  `Earlier/FiniteDeck/ThreePileExample.lean` (wired into `dev/verify_next_phase.sh`
   after `HistogramCounts`). Concrete `N = 6`, `p = 3`, `c = 2` deck: capacities
   `(2, 2, 2)`, card `i` colored `i % 2`, owner `i // 2`. Verified by `decide`: valid
   allocation (`A3_pAlloc`), column marginals (`A3_col_card_0/1`), row marginals
@@ -231,7 +231,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   1 card per `(i, j)` cell). No dependent-sigma machinery, no `native_decide`.
 - **Landed (2026-12-02, see checkpoint below): feasible-table allocation construction**
   — the §5.4 positive construction, in new canonical module
-  `Shufflemath/FiniteDeck/FeasibleTable.lean`. See the 2026-12-02 checkpoint below for
+  `Earlier/FiniteDeck/FeasibleTable.lean`. See the 2026-12-02 checkpoint below for
   the full recipe and the per-step theorems.
 - **Matrix update:** `2026-11-29-closure-acceptance-matrix.md` G5 row records the
   marginal identities + the compiled 3-pile example + the feasible-table allocation
@@ -241,7 +241,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 ## Checkpoint — 2026-12-30 (G7 transfer bridge; law side)
 
 - **G7 conditional transfer bridge — law side landed** in new canonical module
-  `Shufflemath/FiniteDeck/TransferUniformLaw.lean` (added to the aggregator and the
+  `Earlier/FiniteDeck/TransferUniformLaw.lean` (added to the aggregator and the
   targeted verify gate; standard axioms only — `propext`, `Classical.choice`,
   `Quot.sound`; no sorries, no `native_decide`).  This is the fiber-uniform-law
   identification of the B3.1 conditional transfer bridge: under a fiber-uniform
@@ -304,7 +304,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 ## Checkpoint — 2026-12-01 (G7 transfer bridge; observation-side conditional transfer)
 
 - **G7 conditional transfer bridge — observation side landed** in new canonical
-  module `Shufflemath/FiniteDeck/TransferBridge.lean` (added to the aggregator and
+  module `Earlier/FiniteDeck/TransferBridge.lean` (added to the aggregator and
   the targeted verify gate; standard axioms only, no sorries).  This is the honest
   per-deck observation law that the deck-level transfer action induces on the
   destination-allocation carrier — the observation-side content of the G7 B3.1
@@ -355,7 +355,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 ## Checkpoint — 2026-12-01 (G7 transfer slot permutation; position-level transfer bijection)
 
 - **G7 transfer slot permutation landed** in new canonical module
-  `Shufflemath/FiniteDeck/TransferSlot.lean` (added to the aggregator and the
+  `Earlier/FiniteDeck/TransferSlot.lean` (added to the aggregator and the
   targeted verify gate; standard axioms only): `transferSlotNat` (new position ↦
   old position — the explicit position-level transfer bijection between the
   block-partition layout at capacities `n` and at `transferCap n i j t`: the new
@@ -390,7 +390,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-12-01 (G8 capacity-vector + histogram-chain; G7 heterogeneous telescope)
 
-- **G8 follow-on landed** in `Shufflemath/FiniteDeck/PositionSwapCommute.lean`
+- **G8 follow-on landed** in `Earlier/FiniteDeck/PositionSwapCommute.lean`
   (standard axioms only): the owner-preserving equivalence
   `allocationEquiv` between `Allocation N p n` (arbitrary capacity vector `n`,
   realized as the block-partition `blockCap N p n`) and the block-partition card
@@ -405,7 +405,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   reachable histogram macrostate, via the fiber-uniform lift over the histogram
   observation). Both G8 follow-ons are now in canonical source. HEAD 19ecba4.
 - **G7 perturbation landed** in new canonical module
-  `Shufflemath/IndexedRunPerturbation.lean` (standard axioms only):
+  `Earlier/IndexedRunPerturbation.lean` (standard axioms only):
   `indexedTelescope` (the weighted telescope bound for a varying-carrier schedule —
   recursive, since the carrier changes each step), `indexedRun_tv_succ_le`
   (one-step: TV ≤ Dobrushin-damped previous TV + row discrepancy, via
@@ -432,7 +432,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
 
 ## Checkpoint — 2026-12-01 (G8 commuting square; goal 20261128183707-6129jh)
 
-- HEAD: `ca93d71`. Landed in new canonical module `Shufflemath/FiniteDeck/PositionSwapCommute.lean`
+- HEAD: `ca93d71`. Landed in new canonical module `Earlier/FiniteDeck/PositionSwapCommute.lean`
   (added to the aggregator and the verify gate; standard axioms only):
   - the exact allocation-level commuting square for the uniform position-swap kernel
     (guide §6.1, `2026-11-30-capstone-after-431c46b.md`):
@@ -543,7 +543,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   `bestCandidateCost_feas_le` / `bestCandidateCost_16_16`) and the **compiled Pareto
   frontier** (`paretoDominates` / `paretoFrontierCond` / `paretoFrontier` with
   `paretoFrontier_mem` / `mem_paretoFrontier` / `paretoFrontier_sublist` /
-  `paretoFrontier_iff`) in `Shufflemath/FiniteDeck/Optimizer.lean`. The equal-cost
+  `paretoFrontier_iff`) in `Earlier/FiniteDeck/Optimizer.lean`. The equal-cost
   fold is the specialization; budgets are upper bounds, not exact TV. Full evaluation
   of the frontier at production sizes is impractical in Lean; the executable frontier
   stays with `experiments/optimizer_report.py` (exact Python, 70 tests OK, 66-riffle
@@ -583,7 +583,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   same cut+fiber-law structure, which is the ideal-reset path — landed there as
   `protocol_tv_le_telescopeBound`. The coarse full-order bound is the honest guide-fallback.
 - Acceptance this checkpoint: not complete. L2d/L5/L6-audit remain open (see matrix).
-- Landed (new module `Shufflemath/FiniteDeck/TieRankCoupling.lean`, HEAD 1832d5a + 7ff6c0e):
+- Landed (new module `Earlier/FiniteDeck/TieRankCoupling.lean`, HEAD 1832d5a + 7ff6c0e):
   **§4.3 tie-rank coupling — deterministic boundary-localized disagreement and
   the uniform-source expectation layer**. Both `selectedPrefix` and
   `tieRankSelected σ` are `k`-subsets (the landed §4.3b facts), so their symmetric
@@ -613,7 +613,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   (`b = labelEqCount ℓ j`, `t = k − L(j)`) is now **formalized** (landed below).
 - Landed (this session): **§4.3 exact uniform-source expectation** — the exact value
   `E_σ[D] = 2t(b−t)/b` (`b = labelEqCount ℓ j`, `t = k − L(j)`), formalized in
-  `Shufflemath/FiniteDeck/TieRankCoupling.lean`. The proof chain: reindexing invariance
+  `Earlier/FiniteDeck/TieRankCoupling.lean`. The proof chain: reindexing invariance
   (`labelBelowCount_reindex` / `sameLabelBelowCount_reindex`), the tie-broken rank
   characterization on the boundary block (`tieRank_boundary_rank_eq` — rank = `L(j)`
   plus the relative-rank-within-`B` count, so `tieRankSelected_mem_boundary_iff` and
@@ -630,7 +630,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   previous "verified by brute-force enumeration" note.
 - Landed (this session): **§4.3 joint `(R, J)` law** — `Shufflemath/FiniteDeck/BoundaryFiber.lean` (new module, not in the aggregator): the boundary-block machinery (`boundarySet` / `boundarySel` — the boundary block for label `j` and the tie-broken selected set restricted to it), the block permutation `blockPerm` (`equivXX`/`equivBX` same-card equivalences; `blockPermFn`/`blockPermFnInv` raw functions + `blockPermFn_mem_*` membership lemmas; `blockPermFn_of_blockPermFnInv` / `blockPermFnInv_of_blockPermFn` involution), its image/preimage equivariance (`boundarySel_trans_mem` — boundary-restricted membership is equivariant under boundary-block-preserving `τ`), the fiber image equivariance (`fiber_map_blockPerm` — the image of the fiber of `X` under `σ ↦ τ.trans σ` is the fiber of `X'`), and the **joint `(R, J)` law** (`boundarySel_fiber_card_const` — the fiber card is constant over `t`-subsets of the boundary block: `σ ↦ τ.trans σ` is a bijection between the fibers). Standard axioms only. This closes the optional strengthening of the §4.3 layer.
 - Landed (this session, first §4.4 step): the **zero-size cut endpoint facts** in `Redistribution.lean` — `twoPileSwap_zero` (at `k = 0`, no position is moved: the `[m−0, m)` and `[m, m+0)` blocks are empty), `twoPileSwap_zero_eq_refl` (the `k = 0` cut is the identity `Equiv.Perm (Fin N)`) and `twoPileCut_zero` (the same fact at the literal k-carrier cut `twoPileCut`), the base of the "zero for endpoints" claim of the §4.4 metric coupling. Standard axioms only. The full coupling (`projected pre-error ≤ m/(4·2^r) + n/(4·2^s)`) is not landed and is not claimed.
-- Landed (this session, §4.3 conditional TV): the **exact conditional disagreement layer** — `Shufflemath/FiniteDeck/ConditionalTV.lean` (new canonical module, in the aggregator and the verify script): the plain-prefix boundary-restricted subset (`plainBoundarySel` — the `t` boundary-label positions selected by the deterministic plain prefix), the constant-fiber-probability identity (`boundarySel_fiber_prob` — every `t`-subset `X` of the boundary block is the boundary-restricted selected set for exactly `|Perm (Fin n)| / choose b t` tie-breakers, so its conditional probability is `1 / choose b t`), the plain-prefix corollary (`plainBoundary_fiber_prob` — the plain prefix's boundary-restricted subset occurs with probability `1 / choose b t`), the disagreement bridges (`prefix_ne_iff_boundary_ne` / `prefix_eq_iff_boundary_eq` — the two prefixes differ iff their boundary-restricted subsets differ, since they agree outside the boundary block), the **exact disagreement probability** (`disagreementProbability_eq_one_sub` — `= 1 − 1 / choose b t`, where `b = labelEqCount ℓ j` and `t = k − L(j)`), the **sharp conditional TV bound** (`tv_le_conditionalDisagreement` — `TV(plain, tie-broken) ≤ 1 − 1 / choose b t`, chaining the same-source coupling bound with the exact identity) and the **small-case bound** (`conditionalDisagreement_le_quarter_b` — `disagreementProbability ≤ b/4`, exact for `b = 2, 3` by `choose` evaluation, trivial for `b ≥ 4` since `1 − 1/choose ≤ 1 ≤ b/4`). Standard axioms only. This closes the "conditional disagreement expectation/TV bound" remainder of the §4.3 layer.
+- Landed (this session, §4.3 conditional TV): the **exact conditional disagreement layer** — `Earlier/FiniteDeck/ConditionalTV.lean` (new canonical module, in the aggregator and the verify script): the plain-prefix boundary-restricted subset (`plainBoundarySel` — the `t` boundary-label positions selected by the deterministic plain prefix), the constant-fiber-probability identity (`boundarySel_fiber_prob` — every `t`-subset `X` of the boundary block is the boundary-restricted selected set for exactly `|Perm (Fin n)| / choose b t` tie-breakers, so its conditional probability is `1 / choose b t`), the plain-prefix corollary (`plainBoundary_fiber_prob` — the plain prefix's boundary-restricted subset occurs with probability `1 / choose b t`), the disagreement bridges (`prefix_ne_iff_boundary_ne` / `prefix_eq_iff_boundary_eq` — the two prefixes differ iff their boundary-restricted subsets differ, since they agree outside the boundary block), the **exact disagreement probability** (`disagreementProbability_eq_one_sub` — `= 1 − 1 / choose b t`, where `b = labelEqCount ℓ j` and `t = k − L(j)`), the **sharp conditional TV bound** (`tv_le_conditionalDisagreement` — `TV(plain, tie-broken) ≤ 1 − 1 / choose b t`, chaining the same-source coupling bound with the exact identity) and the **small-case bound** (`conditionalDisagreement_le_quarter_b` — `disagreementProbability ≤ b/4`, exact for `b = 2, 3` by `choose` evaluation, trivial for `b ≥ 4` since `1 − 1/choose ≤ 1 ≤ b/4`). Standard axioms only. This closes the "conditional disagreement expectation/TV bound" remainder of the §4.3 layer.
 - Landed (this session, §4.4 embedding): the **per-pile embedding evaluations** in `Redistribution.lean` — `twoPile_obsAlloc_zero_card` / `twoPile_obsAlloc_one_card` (image form: the pile-0/1 card set of the "cut " deck `(twoPileSwap …).trans e` is the image of the left/right position block under that deck) and their card-level membership forms `twoPile_obsAlloc_zero_mem` / `twoPile_obsAlloc_one_mem` (card `x` lands in pile 0 iff the cut position `D (e.symm x)` is below `m`; in pile 1 iff it is at least `m`). These are the per-pile embedding the coupling relation needs (positions → card identities via `e`, then destination membership via the cut). Standard axioms only.
 - Landed (this session, §4.4 card-level selected-pair map): the **selection-pair →
   destination-membership relation** in `Redistribution.lean` — the four block defs
@@ -658,7 +658,7 @@ Current review baseline: `ba7ae4a2f2f5`. Goal `20261128183707-6129jh` is the ope
   witness** in `Optimizer.lean` — `projectedPreError_simple_scalar_99_50_49` — the guide's
   operative simple bound at the 16+16 per-pile split: `99/(4·2^16) + productTVNum 50 49 (2^17) (2^17) / productTVDen 50 49 (2^17) (2^17) < 1/1000`, exact-numeric fact certified by `native_decide` (value ≈ 0.000817193563441, matching the guide's exact-computation). Standard axioms only.
 - Landed (this session, §4.4 prefix union bound): the **two-pile prefix union bound** in `PrefixExpectation.lean` — `twoPilePrefixSource` (the independent product source of the two per-pile joint biased-label/uniform-priority laws, the §4.4 product source, generalized to unequal alphabets `aL ≠ aR`), `twoPile_prefixTV_le_union` (the joint plain-vs-tie-broken prefix TV ≤ `m·pmaxL/4 + n·pmaxR/4` — the §2.1 union bound lifted to two different marginal target types, so the per-pile bound composes across the product source), `twoPile_prefixTV_le_union_fair` (the fair uniform-label corollary — TV ≤ `m/(4·aL) + n/(4·aR)`, the guide's operative `m/(4·2^r) + n/(4·2^s)` form), `twoPile_prefixTV_eq_zero_at_endpoints` (when each pile's cut is at one of its endpoints — `kL = 0` or `kL = m`; `kR = 0` or `kR = n` — the tie-broken and plain prefixes agree pointwise, so the joint TV vanishes) and `twoPile_prefixTV_eq_zero_at_zero` (the `k = 0` endpoint, delegated through the full disjunction), and `twoPile_prefixTV_le_union_wK` (the **random-size** fair form: for `k ~ wK`, the wK-averaged fair prefix bound ≤ `m/(4·aL) + n/(4·aR)` — the per-k bound is k-independent, so the average collapses; via `Dist.pairedMixtureTV` + the per-k fair corollary + `Dist.sum_mass`; external probe verified) — plus the general **biased** sibling `twoPile_prefixTV_le_union_wK_biased` (the same wK-averaged bound for arbitrary per-pile label laws `pL, pR ≤ pmaxL, pmaxR`: TV ≤ `m·pmaxL/4 + n·pmaxR/4`; the exact form the deck-level §4.4 composition consumes; external probe verified), and the **two-pile cut-selection bound** `twoPile_cutPairTV_le_union` (the LEFT pile's suffix block `[m−k, m)` + the RIGHT pile's prefix block `[0, k)` — the actual left-suffix/right-prefix selection the two-pile cut makes; routed through the prefix law via the complement reduction `selectedSuffix = univ \ (m−k)-prefix`, exact by complement injectivity, then the joint bound via the marginal-mismatch-sum union bound on the shared product source; TV ≤ `m·pmaxL/4 + n·pmaxR/4`; external probe verified) — with the wK-averaged form `twoPile_cutPairTV_le_union_wK_biased` (the same cut-selection bound averaged with the random-size cut law; external probe verified), and the suffix-selection machinery in `StablePrefix.lean` (`selectedSuffix` / `tieRankSuffix`, complement-identity lemmas). §2.1's `mismatchMass_product_le` and `tv_maps_le_marginal_mismatch_sum` were generalized to two different marginal target types (`X ≠ Y`) to let the two-pile case instantiate cleanly; proofs unchanged. Standard axioms only; verified by external consumer probes.
-- Landed (this session, §4.4 destination-allocation composition): the **allocation-level composition map + contraction bridge** in the new module `Shufflemath/FiniteDeck/DestAllocComposition.lean` (added to the aggregator and the verify gate) — `destAllocMap` (the shared deterministic observation: the physical `twoPileSwap` cut followed by `obsAlloc` over the two-pile partition), `uniformTwoPileDeckLaw` (the uniform specialization `fun _ => (a:Rat)⁻¹` of the deck-level biased law), the actual `twoPileDestAllocLaw` (pushforward of the biased deck law through `destAllocMap`) and the ideal `twoPileIdealDestAllocLaw` (pushforward of the uniform deck law through the same map), and the contraction theorem `twoPile_destAlloc_tv_le_deck` (TV of the destination allocations ≤ TV of the deck laws, via `Dist.tv_map_contraction` — the "map through the physical destination-allocation observation + contraction" step of §4.4, standard axioms only). Landed at the same time: a `DecidableEq` instance for the `Allocation` carrier (`MultiExchange.lean`, needed for `tv_map_contraction` on the allocation target). Extended this continue: the §4.4 composition chain lands the first three steps in `DestAllocComposition.lean` — the named uniform two-pile rank law `uniformTwoPileRankLaw` (uniform specialization of `biasedTwoPileRankLaw`) with the factorization `uniformTwoPileRankLaw_eq_distProduct` (= `distProduct (gsrPermutationLaw m) (gsrPermutationLaw (N-m))`, via `biasedRankLaw_uniform`); the deck-map contraction `twoPile_deck_tv_le_twoPileRankLaw` (both deck laws are pushforwards of the two-pile rank laws through the same deck map: deck-law TV ≤ two-pile rank-law TV, via `Dist.tv_map_contraction`); the product triangle `twoPile_rankLaw_tv_le_perPile` (the two-pile rank-law TV ≤ the sum of the per-pile rank-law TVs, via `distProduct_tv_subadditive` on the uniform factorization); and their composition `twoPile_destAlloc_tv_le_perPile_rankLaw` (destination-allocation TV ≤ sum of per-pile rank-law TVs — the contraction bridge composed with the deck-map contraction and the product triangle). `uniformTwoPileDeckLaw` is refactored to be the pushforward of `uniformTwoPileRankLaw` through the deck map (same content). Also landed: `twoPileDeck_pair_injective` — the deck map `z ↦ twoPileDeck N m hm z.1 z.2` is injective in the pair of within-pile permutations (the deck determines both within-pile permutations; the cancellation mirrors `embed_m_pairInjective`), establishing the deck-map contraction is lossless in information. AND landed the companion lossless equality `twoPile_deck_tv_eq_twoPileRankLaw` — the TV of the deck laws equals the TV of the two-pile rank laws, via the new general lemma `Dist.tv_map_eq_injective` in `TotalVariation.lean` (TV-invariance under an injective map: the contraction proof's only inequality, `abs_sum_le_sum_abs`, becomes an equality when the inner fiber sum is at most one element; standard axioms only). The composition `twoPile_destAlloc_tv_le_perPile_rankLaw` now routes through the exact middle step `twoPile_destAlloc_tv_le_twoPileRankLaw` (destination-allocation TV ≤ two-pile rank-law TV, via the lossless deck map), so the contraction bridge → lossless deck map → product triangle chain is exact at the middle. The remaining §4.4 work is the per-pile rank-law bound `TV(biasedRankLaw p, gsrPermutationLaw n) ≤ n·pmax/4` — **this bound is FALSE in general, do not attempt to prove it as stated** (exact-computation pin: it fails for the degenerate point-mass case at n=3, a≥7 — TV = 1 − C(a+n−1,n)/a^n exceeds n·pmax/4, e.g. a=7: 0.755102 > 0.750000; a=10: 0.780000 > 0.750000; the violation region is isolated to the degenerate case at n=3, a≥7). The composition chain (`DestAllocComposition.lean`) is landed, but its consumer (the per-pile rank-law bound) is refuted, so the §4.4 deck-level bound is honestly **blocked** — see the acceptance matrix L5 row and the pin in `experiments/rank_law_bound_check.py`. What IS landed and binding: `twoPile_destAlloc_tv_le_perPile_rankLaw` (destination-allocation TV ≤ sum of per-pile rank-law TVs), `biasedRankLaw_tv_le_labelLawTV` (loose but true), `biasedRankLaw_mass_refl_max` / `biasedRankLaw_degenerate_tv_choose` (identity-atom / degenerate anchors), the point-mass-is-max structural anchor (`gsrPermutationLaw_mass_refl_max`), and the unconditional 66-riffle certificate `randomCutSchedule_tv_lt_one_thousandth_unconditional` / `randomCutSchedule_cost_and_tv` (the certificate closes via the §3.1/§3.3 allocation-valued path, NOT the §4.4 per-pile rank-law bound).
+- Landed (this session, §4.4 destination-allocation composition): the **allocation-level composition map + contraction bridge** in the new module `Earlier/FiniteDeck/DestAllocComposition.lean` (added to the aggregator and the verify gate) — `destAllocMap` (the shared deterministic observation: the physical `twoPileSwap` cut followed by `obsAlloc` over the two-pile partition), `uniformTwoPileDeckLaw` (the uniform specialization `fun _ => (a:Rat)⁻¹` of the deck-level biased law), the actual `twoPileDestAllocLaw` (pushforward of the biased deck law through `destAllocMap`) and the ideal `twoPileIdealDestAllocLaw` (pushforward of the uniform deck law through the same map), and the contraction theorem `twoPile_destAlloc_tv_le_deck` (TV of the destination allocations ≤ TV of the deck laws, via `Dist.tv_map_contraction` — the "map through the physical destination-allocation observation + contraction" step of §4.4, standard axioms only). Landed at the same time: a `DecidableEq` instance for the `Allocation` carrier (`MultiExchange.lean`, needed for `tv_map_contraction` on the allocation target). Extended this continue: the §4.4 composition chain lands the first three steps in `DestAllocComposition.lean` — the named uniform two-pile rank law `uniformTwoPileRankLaw` (uniform specialization of `biasedTwoPileRankLaw`) with the factorization `uniformTwoPileRankLaw_eq_distProduct` (= `distProduct (gsrPermutationLaw m) (gsrPermutationLaw (N-m))`, via `biasedRankLaw_uniform`); the deck-map contraction `twoPile_deck_tv_le_twoPileRankLaw` (both deck laws are pushforwards of the two-pile rank laws through the same deck map: deck-law TV ≤ two-pile rank-law TV, via `Dist.tv_map_contraction`); the product triangle `twoPile_rankLaw_tv_le_perPile` (the two-pile rank-law TV ≤ the sum of the per-pile rank-law TVs, via `distProduct_tv_subadditive` on the uniform factorization); and their composition `twoPile_destAlloc_tv_le_perPile_rankLaw` (destination-allocation TV ≤ sum of per-pile rank-law TVs — the contraction bridge composed with the deck-map contraction and the product triangle). `uniformTwoPileDeckLaw` is refactored to be the pushforward of `uniformTwoPileRankLaw` through the deck map (same content). Also landed: `twoPileDeck_pair_injective` — the deck map `z ↦ twoPileDeck N m hm z.1 z.2` is injective in the pair of within-pile permutations (the deck determines both within-pile permutations; the cancellation mirrors `embed_m_pairInjective`), establishing the deck-map contraction is lossless in information. AND landed the companion lossless equality `twoPile_deck_tv_eq_twoPileRankLaw` — the TV of the deck laws equals the TV of the two-pile rank laws, via the new general lemma `Dist.tv_map_eq_injective` in `TotalVariation.lean` (TV-invariance under an injective map: the contraction proof's only inequality, `abs_sum_le_sum_abs`, becomes an equality when the inner fiber sum is at most one element; standard axioms only). The composition `twoPile_destAlloc_tv_le_perPile_rankLaw` now routes through the exact middle step `twoPile_destAlloc_tv_le_twoPileRankLaw` (destination-allocation TV ≤ two-pile rank-law TV, via the lossless deck map), so the contraction bridge → lossless deck map → product triangle chain is exact at the middle. The remaining §4.4 work is the per-pile rank-law bound `TV(biasedRankLaw p, gsrPermutationLaw n) ≤ n·pmax/4` — **this bound is FALSE in general, do not attempt to prove it as stated** (exact-computation pin: it fails for the degenerate point-mass case at n=3, a≥7 — TV = 1 − C(a+n−1,n)/a^n exceeds n·pmax/4, e.g. a=7: 0.755102 > 0.750000; a=10: 0.780000 > 0.750000; the violation region is isolated to the degenerate case at n=3, a≥7). The composition chain (`DestAllocComposition.lean`) is landed, but its consumer (the per-pile rank-law bound) is refuted, so the §4.4 deck-level bound is honestly **blocked** — see the acceptance matrix L5 row and the pin in `experiments/rank_law_bound_check.py`. What IS landed and binding: `twoPile_destAlloc_tv_le_perPile_rankLaw` (destination-allocation TV ≤ sum of per-pile rank-law TVs), `biasedRankLaw_tv_le_labelLawTV` (loose but true), `biasedRankLaw_mass_refl_max` / `biasedRankLaw_degenerate_tv_choose` (identity-atom / degenerate anchors), the point-mass-is-max structural anchor (`gsrPermutationLaw_mass_refl_max`), and the unconditional 66-riffle certificate `randomCutSchedule_tv_lt_one_thousandth_unconditional` / `randomCutSchedule_cost_and_tv` (the certificate closes via the §3.1/§3.3 allocation-valued path, NOT the §4.4 per-pile rank-law bound).
 - Next pick (current, not the stale §4.4 bound): **L6 closure** — the final clean-HEAD re-run of the headline-certificate axiom audit at fba2a79 is landed (byte-identical to the recorded table; zero `sorryAx`; 28 declarations) and the docs/exports/tests refresh is recorded (README/matrix/handoff refreshed this session). The final completion gate requires all non-excluded rows complete with actual semantic evidence, not merely listed — the matrix's L6-core/C8 rows remain the governing acceptance items; §4.4 blocked and ProfileCount/A1.2 operator-excluded are the recorded exclusions, not gaps.
 
   **§4.4 design note (operative form):** the closure guide (§4.4) sets the operative bound
@@ -797,8 +797,8 @@ scalar budget (3*pileTelescopeBound(24,23) + pileTelescopeBound(23,23) + q3
 ## Checkpoint — 2026-12-03 (G5/C1/C3: ProfileCount + ProductOfBinomial integrated; R1 DeterministicFixedCut; 2.3 landing)
 
 **Task 2.1 (ProfileCount/ProductOfBinomial integration) — landed and committed.**
-`Shufflemath/FiniteDeck/ProfileCount.lean` (C1a: arbitrary-subset profile-count
-theorem + pick-profile lift) and `Shufflemath/FiniteDeck/ProductOfBinomial.lean`
+`Earlier/FiniteDeck/ProfileCount.lean` (C1a: arbitrary-subset profile-count
+theorem + pick-profile lift) and `Earlier/FiniteDeck/ProductOfBinomial.lean`
 (C1b: product-of-binomial quotient mass for the fixed-pair kernel) were
 previously untracked WIP orphans. Both now imported by `Shufflemath.lean` and
 listed in `dev/verify_next_phase.sh`; both verified trio-only
@@ -852,7 +852,7 @@ Use the pinned toolchain. Targeted `lake build Shufflemath.<Module>` and reverse
 
 ## Checkpoint — 2026-12-03 (C1b profile-update identity)
 
-- **Landed `Shufflemath/FiniteDeck/ProductOfBinomial.lean` (C1b profile-update identity)**:
+- **Landed `Earlier/FiniteDeck/ProductOfBinomial.lean` (C1b profile-update identity)**:
   - `ownerHist_eq` — ownerHist is the pile-card color filter (defeq-exact).
   - `pileCard_fixedPairAlloc_i/j/other` — pile-i/j card sets of the exchanged allocation (i.e. the pile-card factorization `(old pile \ pick) ∪ incoming pick`), incl. the unchanged `l ≠ i, j` case.
   - `pileCard_fixedPairAlloc_filter_card_i` + `fixedPairAlloc_histCard_i_eq` — the pile-`i` filter-card identity: `card(filter (pileCard i \ pick i) h) + card(filter (pick j) h) = H_i,h - a_h + b_h` (color-`h`).
@@ -865,7 +865,7 @@ Use the pinned toolchain. Targeted `lake build Shufflemath.<Module>` and reverse
 
 ## Checkpoint — 2026-12-03 (task 3.2: exact ideal reset-before-cut law)
 
-**Landed `Shufflemath/FiniteDeck/IdealResetCut.lean`** (aggregator-wired in `Shufflemath.lean`;
+**Landed `Earlier/FiniteDeck/IdealResetCut.lean`** (aggregator-wired in `Shufflemath.lean`;
 full build green, 9103 jobs; sorry-free; standard axioms only — `propext, Classical.choice,
 Quot.sound`). Six exact theorems:
 
@@ -897,7 +897,7 @@ remains genuinely open, recorded in the R1/L2d rows, not narrowed away.
 **Landed:**
 - Task 12.1 — aggregator build + `dev/verify_next_phase.sh` green at final SHA `399e0e8`
   (235 Python tests OK, 2573 subtests, ~75s; full aggregator 9103 jobs green). The
-  verification gate now includes `Shufflemath/FiniteDeck/IdealResetCut.lean`.
+  verification gate now includes `Earlier/FiniteDeck/IdealResetCut.lean`.
 - Task 12.2 — headline axiom audit re-recorded at final SHA: all six task-3.2
   (`IdealResetCut`) theorems verified trio-only (`propext`/`Classical.choice`/`Quot.sound`),
   zero `sorryAx`, zero `native_decide`; recorded as an addendum in

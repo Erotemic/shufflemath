@@ -1,4 +1,4 @@
-import Shufflemath.FiniteDeck.GeneralOptimizer
+import Earlier.FiniteDeck.GeneralOptimizer
 
 open Shufflemath Shufflemath.FiniteDeck Shufflemath.FiniteDeck.GeneralOptimizer
 

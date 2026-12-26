@@ -228,7 +228,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M3. Lean confirms what is printed | **met 2026-12-26** for all these decks: the planner prints only plans and bounds of Lean's catalogue, and Lean checks the very steps, prices and numbers of each answer (`Steps.lean`, `Answer.lean`; tests with tampered answers in `test_lean_check.py`). Trusted: Lean, the definitions in `Script.lean` and `Steps.lean`, and the wording of the steps. Faster plans without this need `--unproved` and say so |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U for every deck since 2026-12-26 by a coupling (`clumpy_plans.py`), 15x to 57x L at stay 0.55 for 50 to 1000 cards. Open as an improvement: a tighter clumpy U (C2), and its proof in Lean |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
-| M6. Readable | open, tasks H1 to H4 below |
+| M6. Readable | **met as worded 2026-12-26**: [README](../../README.md), [results](../results.md) (known mathematics with sources, and what goes further; no expert has reviewed the comparison), `Earlier/` for Lean that no result uses, [index](../README.md) of documents and scripts |
 
 ## Next steps
 
@@ -263,10 +263,11 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Not needed for N=1000 any more (F6): statistics of many cards have room to spare there. Little gain elsewhere | M3 | a Lean U falls |
 | F7. **Done 2026-12-26** at N=503: three routes, 5658.20 s at 1/100 (planner 4953.32). At N=500 (2949 against 2643) neither this nor cheap routes in turn helps: there the trace is already as good for one and two cards, and a pair of cheap routes saves about 200 s of cuts but needs a phase more, about 390 s | M3 | |
 | B1. **Done 2026-12-26**, and more: with two full hands four cuts are needed for every eps up to 1/3 (`Script.Plays.four_cuts`), by two colours instead of single cards | M1 | |
-| H1. README: what is proved, in plain words, before anything else | M6 | a newcomer finds the results in the first screen |
-| H2. One page that says which results formalize known mathematics, with the source, and which go beyond it | M6 | `docs/results.md` |
-| H3. Lean modules that no result uses are set apart from those that carry the results | M6 | the default library lists only the latter |
-| H4. The same for Python scripts and documents | M6 | an index says what is current and what is history |
+| H1. **Done 2026-12-26**: README: what is proved, in plain words, before anything else | M6 | a newcomer finds the results in the first screen |
+| H2. **Done 2026-12-26**: one page that says which results formalize known mathematics, with the source, and which go beyond it | M6 | `docs/results.md` |
+| H3. **Done 2026-12-26** (`Earlier/`): Lean modules that no result uses are set apart from those that carry the results | M6 | the default library lists only the latter |
+| H4. **Done 2026-12-26** (`docs/README.md`): the same for Python scripts and documents | M6 | an index says what is current and what is history |
+| H5. Simplify what is left in `Shufflemath/FiniteDeck/`: `BLRefinement.lean` and `TwoPileIdealLeg.lean` have about 1600 lines each, and several files carry one lemma that others need | M6 | fewer lines, same theorems |
 | Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). | M3 | |
 
 Background on each front:
@@ -312,6 +313,12 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, the library split in two, and pages for readers** (M6, H1 to H4). `lake build` now builds only what the results use: 71 earlier modules, trimmed
+  to the declarations that `HumanTime` needs, and `HumanTime`. The whole earlier library is in `Earlier/`, unchanged but for its imports; `lake build Earlier` and the gate
+  build it. Both libraries use the same names, so a file can import one or the other, not both. New: `Reaches.within_counts` and the factors at all prices for
+  1/3 and 1/10 (`HeadlineFactors.lean`; 4 at N=52 and 58/11 at N=100, 1/10), and the planner accepts a free carry, which it wrongly refused.
+  Evidence: Lean, full gate. Next: H5, or G1 (51 to 98 cards).
 
 - **2026-12-26, thresholds 1/3 and 1/10** (operator; M1 done, B1 and A7 closed). All seven headline decks have Lean plans and minimums there; `catalogue_good` now
   covers 28 answers. (1) *Four cuts*: colour the deck with two colours. As long as two full hands have had at most three cuts, some run of `cap` cards still shows
