@@ -123,7 +123,7 @@ lemma traces_ok : ∀ J ∈ traces.map (·.1), (total univ (weight (sizes 4 fun 
   revert J
   decide +kernel
 
-lemma rates : Rates 200 4 1 (traces.map (·.1)) (trOf traces) (evOf eigens)
+lemma rates : Rates 200 4 1 (traces.map (·.1)) (trOf traces) (evOf eigens) (evOf eigens)
     (viaOf 39 viaLow viaHigh) (wantOf traces) evHigh 39 70 far where
   piles := by norm_num
   room := by norm_num
@@ -134,6 +134,7 @@ lemma rates : Rates 200 4 1 (traces.map (·.1)) (trOf traces) (evOf eigens)
   mid := by decide +kernel
   want_ok := by decide +kernel
   cols := by decide +kernel
+  top0 := by decide +kernel
   far_ok
     | 2 => .inr (by decide +kernel)
     | 3 => .inr (by decide +kernel)
@@ -163,7 +164,7 @@ def hundredth_plan : Script (Slot 4) :=
     [fun _ => 12, fun _ => 12, fun _ => 10]
 
 theorem hundredth_reached : hundredth_plan.Reaches 50 200 (1 / 100) (184, 39, 39, 33) :=
-  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok) (c := 2) (by norm_num) pass_ok
+  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok fun _ _ => .inl le_rfl) (c := 2) (by norm_num) pass_ok
     (r := fun _ => 12) (rs := [fun _ => 12, fun _ => 12, fun _ => 10])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
@@ -176,7 +177,7 @@ def thousandth_plan : Script (Slot 4) :=
     [fun _ => 17, fun _ => 17, fun _ => 14]
 
 theorem thousandth_reached : thousandth_plan.Reaches 50 200 (1 / 1000) (261, 39, 39, 33) :=
-  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok) (c := 2) (by norm_num) pass_ok
+  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok fun _ _ => .inl le_rfl) (c := 2) (by norm_num) pass_ok
     (r := fun u => if u < 1 then 18 else 17) (rs := [fun _ => 17, fun _ => 17, fun _ => 14])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 

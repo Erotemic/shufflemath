@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.HumanTime.Tables
 public import Shufflemath.HumanTime.BlockSum
+public import Shufflemath.HumanTime.FewCards
 public import Shufflemath.HumanTime.Squares
 public import Shufflemath.HumanTime.BlockTable
 public import Shufflemath.HumanTime.UpperBound
@@ -191,12 +192,25 @@ structure Numbers (N p : ℕ) (Js : List ℕ) (tr ev : ℕ → ℚ) (via want : 
     Nat.ble (want (via (N - c))) (BlockTable.look A (via (N - c)))) cap 0 (BlockTable.none N) = true
 
 /-- Numbers from which the mixing rate follows, if the traces are those of `s` routes in turn:
-`far k` bounds the distance after `k` routes. -/
-structure Rates (N p s : ℕ) (Js : List ℕ) (tr ev : ℕ → ℚ) (via want : ℕ → ℕ)
+`far k` bounds the distance after `k` routes.  `top j` bounds squared eigenvalues of clean statistics of `j` cards; `ev`
+will do, and there may be something better for few cards (`Shrinks`). -/
+structure Rates (N p s : ℕ) (Js : List ℕ) (tr ev top : ℕ → ℚ) (via want : ℕ → ℕ)
     (evHigh : ℚ) (low cap : ℕ) (far : ℕ → ℚ) : Prop extends Numbers N p Js tr ev via want evHigh low cap where
+  top0 : ∀ j ∈ Icc 1 low, 0 ≤ top j
   far_ok : ∀ k, 1 ≤ far k ∨ s ≤ k ∧ 0 ≤ far k ∧
-    ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * ev j ^ (k / s) +
+    ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * (top j ^ (k / s - 1) * ev j) +
       evHigh ^ (k / s - 1) * tr N ≤ (2 * far k) ^ 2
+
+/-- A clean statistic of `k` cards keeps at most `β k` of itself in a route by the table `T` (`clean_shrinks`). -/
+structure Shrinks (p : ℕ) (n : ℕ → ℕ) (T : ℕ → ℕ → ℕ) (k : ℕ) (α β : ℕ → ℚ) (g m : ℚ) : Prop where
+  α_ok : ∀ j : Fin p, 0 ≤ α j ∧ α j ≤ 1
+  m0 : 0 < m
+  table : ∀ j : Fin p, ∑ i : Fin p, |(T i j : ℚ) - α j * n i| ≤ g
+  big : ∀ j : Fin p, m + (k - 1 : ℕ) ≤ n j
+  β1 : 1 ≤ β 0
+  last : 0 ≤ β k
+  mono : ∀ b < k, β (b + 1) ≤ β b
+  step : ∀ b ∈ Icc 1 k, g * β (b - 1) + (k - 1 : ℕ) * β (b - 2) ≤ m * β b
 
 /-! The numbers come as lists. -/
 
@@ -306,23 +320,23 @@ lemma Numbers.high_le {pl : Fin N → Fin p} (eigen : ∀ a ≠ 0, ∀ f ∈ Mod
 
 omit M fair trace in
 /-- From sums over eigenvalues to distances. -/
-lemma Rates.distance {s k : ℕ} {far : ℕ → ℚ} (R : Rates N p s Js tr ev via want evHigh low cap far) (s0 : 0 < s) (sk : s ≤ k)
-    (f0 : 0 ≤ far k) (num : ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * ev j ^ (k / s) +
+lemma Rates.distance {s k : ℕ} {far top : ℕ → ℚ} (R : Rates N p s Js tr ev top via want evHigh low cap far) 
+    (f0 : 0 ≤ far k) (num : ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℚ) * (top j ^ (k / s - 1) * ev j) +
       evHigh ^ (k / s - 1) * tr N ≤ (2 * far k) ^ 2) {x : ℝ}
-    (b : (∀ k, 0 ≤ ((if k ∈ Icc 1 low then ev k else 0 : ℚ) : ℝ)) → x ≤ ∑ j ∈ Icc 1 low, (N.choose j : ℝ) *
-      (((if j ∈ Icc 1 low then ev j else 0 : ℚ) : ℝ) ^ (k / s - 1) * (ev j : ℚ)) + (evHigh : ℝ) ^ (k / s - 1) * (tr N : ℚ)) :
+    (b : (∀ k, 0 ≤ ((if k ∈ Icc 1 low then top k else 0 : ℚ) : ℝ)) → x ≤ ∑ j ∈ Icc 1 low, (N.choose j : ℝ) *
+      (((if j ∈ Icc 1 low then top j else 0 : ℚ) : ℝ) ^ (k / s - 1) * (ev j : ℚ)) + (evHigh : ℝ) ^ (k / s - 1) * (tr N : ℚ)) :
     Real.sqrt x / 2 ≤ far k := by
   have b := b fun k => by
     split_ifs with h
-    · exact_mod_cast (R.few k h).1
+    · exact_mod_cast R.top0 k h
     · simp
   have num := (Rat.cast_le (K := ℝ)).mpr num
   push_cast at num
   have eq : ∑ j ∈ Icc 1 low, (N.choose j : ℝ) *
-      (((if j ∈ Icc 1 low then ev j else 0 : ℚ) : ℝ) ^ (k / s - 1) * (ev j : ℚ)) =
-      ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℝ) * (ev j : ℝ) ^ (k / s) := by
+      (((if j ∈ Icc 1 low then top j else 0 : ℚ) : ℝ) ^ (k / s - 1) * (ev j : ℚ)) =
+      ∑ j ∈ Icc 1 low, (N.descFactorial j / j.factorial : ℝ) * ((top j : ℝ) ^ (k / s - 1) * ev j) := by
     refine sum_congr rfl fun j hj => ?_
-    rw [ite_eq_left hj, Nat.descFactorial_eq_factorial_mul_choose, ← pow_succ, Nat.sub_add_cancel (Nat.div_pos sk s0)]
+    rw [ite_eq_left hj, Nat.descFactorial_eq_factorial_mul_choose]
     have : (j.factorial : ℝ) ≠ 0 := by positivity
     push_cast
     rw [mul_div_cancel_left₀ _ this]
@@ -333,11 +347,38 @@ lemma Rates.distance {s k : ℕ} {far : ℕ → ℚ} (R : Rates N p s Js tr ev v
 
 end Numbers
 
+lemma Fits.shrinks {N : ℕ} {pl source : ℕ → ℕ} {v : ℚ} (F : Fits N p n pl T source v) {K : Deck N}
+    (hK : ∀ x : Fin N, (K x : ℕ) = source x) {S : Finset (Fin N)} {α β : ℕ → ℚ} {g m : ℚ} (h : Shrinks p n T #S α β g m)
+    (S0 : 0 < #S) {a : ℝ} (a0 : a ≠ 0) (ne : Module.End.eigenspace (round F.pile K) a ⊓ cleans S ≠ ⊥) : |a| ≤ (β #S : ℚ) := by
+  have cast : ∀ {x y : ℚ}, x ≤ y → (x : ℝ) ≤ y := fun h => Rat.cast_le.mpr h
+  have anti : Antitone fun b => β (min b #S) := antitone_nat_of_succ_le fun b => by
+    by_cases hb : b < #S
+    · rw [min_eq_left hb, min_eq_left hb.le]; exact h.mono b hb
+    · rw [min_eq_right (by omega), min_eq_right (by omega)]
+  have low : ∀ b, β #S ≤ β (min b #S) := fun b => by
+    have := anti (le_max_left b #S)
+    dsimp only at this
+    rwa [min_eq_right (le_max_right b #S)] at this
+  have := clean_shrinks (K := #S - 1) (α := fun j : Fin p => (α j : ℝ)) (g := g) (m := m)
+    (β := fun b => (β (min b #S) : ℚ)) (by omega) S0
+    (fun j => by exact_mod_cast (h.α_ok j).1) (fun j => by exact_mod_cast (h.α_ok j).2) (by exact_mod_cast h.m0)
+    (fun j => ?_) (fun j => ?_) (by simpa using cast h.β1)
+    (fun b => by exact_mod_cast h.last.trans (low b))
+    (fun b b' hb => cast (anti hb)) (fun b b0 hb => ?_) a0 ne
+  · simpa using this
+  · simp only [F.room_pairs hK, F.room_pile hK]
+    exact_mod_cast h.table j
+  · rw [F.room_pile hK]; exact_mod_cast h.big j
+  · have := cast (h.step b (mem_Icc.mpr ⟨b0, by omega⟩))
+    rw [min_eq_left (by omega : b - 1 ≤ #S), min_eq_left (by omega : b - 2 ≤ #S), min_eq_left (by omega : b ≤ #S)]
+    exact_mod_cast this
+
 /-- **The mixing rate of one route.** -/
 theorem Rates.mixes {N : ℕ} {pl source : ℕ → ℕ} {v : ℚ} (F : Fits N p n pl T source v)
-    {Js : List ℕ} {tr ev : ℕ → ℚ} {via want : ℕ → ℕ} {evHigh : ℚ} {low cap : ℕ} {far : ℕ → ℚ}
-    (R : Rates N p 1 Js tr ev via want evHigh low cap far)
+    {Js : List ℕ} {tr ev top : ℕ → ℚ} {via want : ℕ → ℕ} {evHigh : ℚ} {low cap : ℕ} {far : ℕ → ℚ}
+    (R : Rates N p 1 Js tr ev top via want evHigh low cap far)
     (traces : ∀ J ∈ Js, (total univ (weight (sizes p n) fun i j : Fin p => T i j) J : ℚ) / orders (sizes p n) - 1 ≤ tr J)
+    (sharp : ∀ k ∈ Icc 1 low, ev k ≤ top k ∨ ∃ α β g m, Shrinks p n T k α β g m ∧ β k ^ 2 ≤ top k)
     (K : Deck N) (hK : ∀ x : Fin N, (K x : ℕ) = source x) : Mixes F.size K far := by
   have fair := round_fair (u := F.pile) (F.involution hK)
   have trace : ∀ S : Finset (Fin N), #S ∈ Js → TraceLe (round F.pile K) S (tr #S : ℚ) := by
@@ -347,10 +388,18 @@ theorem Rates.mixes {N : ℕ} {pl source : ℕ → ℕ} {v : ℚ} (F : Fits N p 
     push_cast at this ⊢
     exact this
   refine mixes_of_round (u := F.pile) _ F.pile_posn (F.involution hK) fun k => ?_
-  refine (R.far_ok k).imp id fun ⟨k0, f0, num⟩ => ⟨k0, R.distance one_pos k0 f0 num fun ev0 => ?_⟩
+  refine (R.far_ok k).imp id fun ⟨k0, f0, num⟩ => ⟨k0, R.distance f0 num fun ev0 => ?_⟩
   have b := fair.modes_le (t := fun j => (ev j : ℚ)) low (k - 1) ev0
     (by exact_mod_cast R.high0) (fun S hS => R.low_trace fair trace S hS) (R.all_cards trace)
-    (fun a S hS ne => by rw [ite_eq_left hS]; exact R.low_le fair trace a S hS ne)
+    (fun a S hS ne => by
+      rw [ite_eq_left hS]
+      rcases sharp _ hS with le | ⟨α, β, g, m, sh, le⟩
+      · exact (R.low_le fair trace a S hS ne).trans (Rat.cast_le.mpr le)
+      · by_cases a0 : a = 0
+        · rw [a0]; simpa using (Rat.cast_nonneg (K := ℝ)).mpr (R.top0 _ hS)
+        refine le_trans ?_ (Rat.cast_le.mpr le)
+        rw [← sq_abs a]; push_cast
+        exact pow_le_pow_left₀ (abs_nonneg a) (F.shrinks hK sh (mem_Icc.mp hS).1 a0 ne) 2)
     (R.high_le fair trace fun a a0 f hf π hπ σ => by
       have ev := Module.End.mem_eigenspace_iff.mp hf
       have : f = a⁻¹ • round F.pile K f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
@@ -362,8 +411,9 @@ theorem Rates.mixes {N : ℕ} {pl source : ℕ → ℕ} {v : ℚ} (F : Fits N p 
 theorem Rates.mixes_pair {N : ℕ} {pl : ℕ → ℕ} {T : ℕ → ℕ → ℕ → ℕ} {source : ℕ → ℕ → ℕ} {v : ℚ}
     (F : ∀ m, Fits N p n pl (T m) (source m) v) (turn : ∀ m, source (m + 2) = source m)
     {mid : Fin p → Fin p → Fin p} (grid : ∀ i j m : Fin p, T 0 i m ≠ 0 → T 1 j m ≠ 0 → m = mid i j)
-    {Js : List ℕ} {tr ev : ℕ → ℚ} {via want : ℕ → ℕ} {evHigh : ℚ} {low cap : ℕ} {far : ℕ → ℚ}
-    (R : Rates N p 2 Js tr ev via want evHigh low cap far)
+    {Js : List ℕ} {tr ev top : ℕ → ℚ} {via want : ℕ → ℕ} {evHigh : ℚ} {low cap : ℕ} {far : ℕ → ℚ}
+    (R : Rates N p 2 Js tr ev top via want evHigh low cap far)
+    (tops : ∀ k ∈ Icc 1 low, ev k ≤ top k)
     (half : ∀ S : Finset (Fin N), #S ∈ Js →
       (halfTrace S (sizes p n) (fun i j : Fin p => T 0 i j) (fun i j : Fin p => T 1 i j) +
         halfTrace S (sizes p n) (fun i j : Fin p => T 1 i j) (fun i j : Fin p => T 0 i j)) / 2 - 1 ≤ (tr #S : ℚ))
@@ -371,7 +421,7 @@ theorem Rates.mixes_pair {N : ℕ} {pl : ℕ → ℕ} {T : ℕ → ℕ → ℕ �
   have inv : ∀ m, K m * K m = 1 := fun m => (F m).involution (hK m)
   refine mixesBy_of_pair (u := (F 0).pile) _ (F 0).pile_posn inv
     (fun m => Equiv.ext fun x => Fin.ext (by rw [hK, hK, turn])) fun k => ?_
-  refine (R.far_ok k).imp id fun ⟨k2, f0, num⟩ => ⟨k2, R.distance two_pos k2 f0 num fun ev0 => ?_⟩
+  refine (R.far_ok k).imp id fun ⟨k2, f0, num⟩ => ⟨k2, R.distance f0 num fun ev0 => ?_⟩
   obtain ⟨B, fair, same, root⟩ := exists_root (T := pair (F 0).pile (K 0) (K 1)) (T' := pair (F 0).pile (K 1) (K 0))
     pair_alike pair_alike (pair_adj (inv 0) (inv 1)) pair_const
   have trace : ∀ S : Finset (Fin N), #S ∈ Js → TraceLe B S (tr #S : ℚ) := fun S hS s =>
@@ -379,7 +429,7 @@ theorem Rates.mixes_pair {N : ℕ} {pl : ℕ → ℕ} {T : ℕ → ℕ → ℕ �
       grid ⟨0, two_pos.trans_le R.piles⟩ S s).trans (half S hS)
   have b := squares_pow_le (T := pair (F 0).pile (K 0) (K 1)) (t := fun j => (ev j : ℚ)) pair_alike fair same low (k / 2 - 1) ev0
     (by exact_mod_cast R.high0) (fun S hS => R.low_trace fair trace S hS) (R.all_cards trace)
-    (fun a S hS ne => by rw [ite_eq_left hS]; exact R.low_le fair trace a S hS ne)
+    (fun a S hS ne => by rw [ite_eq_left hS]; exact (R.low_le fair trace a S hS ne).trans (Rat.cast_le.mpr (tops _ hS)))
     (R.high_le fair trace (root_coloured root))
   rwa [Nat.sub_add_cancel (Nat.div_pos k2 two_pos)] at b
 

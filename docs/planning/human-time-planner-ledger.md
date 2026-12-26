@@ -79,8 +79,8 @@ Translation to planner actions and pricing are Python.
 | N=500, 1/1000 | 421 | 3908 | 9.3x | BOUNDED | Lean-proved plan for 500 cards within 1/1000 | Lean: 83 passes, 43 cuts and stacks |
 | N=1000, 1/100 | 933 | 8212 | 8.8x | BOUNDED | Lean-proved plan for 1000 cards within 1/100 | Lean: 171 passes, 105 cuts and stacks |
 | N=1000, 1/1000 | 961 | 10987 | 11.4x | BOUNDED | Lean-proved plan for 1000 cards within 1/1000 | Lean: 179 passes, 106 cuts and stacks |
-| N=503, 1/100 (size-dep., cap 47) | 624.9 | 6497.34 | 10.4x | BOUNDED | Lean-proved plan for 503 cards within 1/100 | Lean: prices by size |
-| N=503, 1/1000 (size-dep., cap 47) | 649.5 | 7773.44 | 12.0x | BOUNDED | Lean-proved plan for 503 cards within 1/1000 | Lean: prices by size |
+| N=503, 1/100 (size-dep., cap 47) | 624.9 | 5658.20 | 9.1x | BOUNDED | Lean-proved plan for 503 cards within 1/100 | Lean: prices by size |
+| N=503, 1/1000 (size-dep., cap 47) | 649.5 | 7321.94 | 11.3x | BOUNDED | Lean-proved plan for 503 cards within 1/1000 | Lean: prices by size |
 <!-- /proved-table -->
 
 Clumpy riffles: the next card comes from the same packet as the last one with probability `stay` (1/2 is GSR; clumps have mean
@@ -140,8 +140,8 @@ The 503-card row has prices that depend on pile size, so its plans are timed act
 
 | Deck, TV | L | routes | passes R | U |
 |---|---|---|---|---|
-| N=503, 1/100 | 624.9 | 4 | 699 | 6497.34 |
-| N=503, 1/1000 | 649.5 | 4 | 928 | 7773.44 |
+| N=503, 1/100 | 624.9 | 3 | 657 | 5658.20 |
+| N=503, 1/1000 | 649.5 | 4 | 847 | 7321.94 |
 
 L does not count carries, so it holds for every c. `counts_500` and its like are the
 price-free lower bounds: passes and cuts that every legal script needs.
@@ -178,7 +178,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
 | F4. `riffle_fifty` in the plans of N=99 to 1000: a term of `plan_near` with two or more errors may take the norm of an error instead of its L1 size | M3 | a Lean U falls |
 | F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Not needed for N=1000 any more (F6): statistics of many cards have room to spare there. Little gain elsewhere | M3 | a Lean U falls |
-| F7. The Lean plans at N=500 and 503 (2949 and 6497.34 s at 1/100) against the planner's (2643 and 4953.32 s). At 503 the planner uses three routes; Lean has 1.002e-2 after three, nearly all of it from statistics of one and two cards, where the sum of all squared eigenvalues stands in for the largest one. Cheap routes in turn do not pay here: a pair saves about 200 s of cuts and needs a phase more, about 390 s | M3 | a Lean U at N=500 or 503 falls |
+| F7. **Done 2026-12-26** at N=503: three routes, 5658.20 s at 1/100 (planner 4953.32). At N=500 (2949 against 2643) neither this nor cheap routes in turn helps: there the trace is already as good for one and two cards, and a pair of cheap routes saves about 200 s of cuts but needs a phase more, about 390 s | M3 | |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
 | Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: a usable clumpy U for a full hand (existence is `every_clumpy`). | M3, M4 | |
 
@@ -210,9 +210,9 @@ Background on each front:
    equal slices, so of these decks it applies to N=100 only; by a rough estimate it saves
    one pass per pile in late phases, 6 s at 1/100. **N=200, 500, 503 and 1000 have direct plans**
    (`FourPiles.lean`, `FiveHundred.lean`, `FiveHundredThree.lean`, `Thousand.lean`), with three routes at 200, three and four at 500,
-   four at 503, and at 1000 cheap routes that take turns, six at 1/100 and eight at 1/1000. The argument for turns is general
+   three and four at 503, and at 1000 cheap routes that take turns, six at 1/100 and eight at 1/1000. The argument for turns is general
    (`Rates.mixes_pair` in `PilePlans.lean`): any two symmetric tables such that the first and the last pile of a card
-   determine the one in between. What is left there: fewer riffles, and three routes at 503 (F7).
+   determine the one in between. What is left there: fewer riffles, at every deck.
 4. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
    statements for all prices, and for all N and eps where possible. **L is done**: `Script.Plays.time_ge_any`
    (`AnySize.lean`) is one formula in N, cap, eps and constant prices. U is done for decks that fit in one hand
@@ -225,6 +225,13 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, three routes for 503 cards** (M3, F7). Lean U 6497.34 -> **5658.20** s at 1/100 (three routes instead of four) and 7773.44 -> **7321.94** s at 1/1000.
+  A statistic of one or two cards shrinks by its largest eigenvalue, but the bound used the sum of all of them. `draw_le` (`FewCards.lean`) now adds up the
+  uneven part of a pile's row instead of taking p times its worst entry, and gives one recursion step for each card (`clean_shrinks`). Squared eigenvalues:
+  one card 7.534e-3 -> 2.525e-3, two cards 1.124e-3 -> 7.042e-4. The distance after three routes falls from 1.002e-2 to 5.036e-3; the true value is about
+  2.2e-3 by floating point (statistics of one and two cards in full, the rest as bounded), which would save about 150 s more. The old power form `clean_eigen`
+  is now a corollary. Any deck can use this through `Shrinks` (`PilePlans.lean`); at N=200 and 500 the trace is already better. Evidence: Lean. Next: F4, E2.
 
 - **2026-12-26, a sharper sum over statistics: Lean U falls at N=200, 500 and 503** (M3). With carries at price 1, at 1/100 ; 1/1000: N=200 813 -> **741** ;
   1073 -> **972** (three routes instead of four). N=500 3117 -> **2949** ; 4094 -> **3908**. N=503 6614.34 -> **6497.34** ; 8451.08 -> **7773.44** (four routes

@@ -193,11 +193,30 @@ def viaHigh : List ℕ := [
 
 def evHigh : ℚ := 184 / 10 ^ 53
 
+/-- Better bounds for one and two cards. -/
+def top : ℕ → ℚ
+  | 1 => 2525 / 10 ^ 6
+  | 2 => 7042 / 10 ^ 7
+  | k => evOf eigens k
+
+/-- A pile keeps to four cards for each pile of 46, up to `52 / 23` cards in all. -/
+lemma sharp : ∀ k ∈ Icc 1 69, evOf eigens k ≤ top k ∨
+    ∃ α β g m, Shrinks 11 sz table k α β g m ∧ β k ^ 2 ≤ top k := by
+  intro k _
+  match k with
+  | 1 => exact .inr ⟨fun _ => 2 / 23, fun b => if b = 0 then 1 else 52 / 1035, 52 / 23, 45,
+      ⟨by decide +kernel, by norm_num, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+        by decide +kernel, by decide +kernel⟩, by decide +kernel⟩
+  | 2 => exact .inr ⟨fun _ => 2 / 23, fun b => if b = 0 then 1 else if b = 1 then 75 / 1012 else 13588 / 512072, 52 / 23, 44,
+      ⟨by decide +kernel, by norm_num, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+        by decide +kernel, by decide +kernel⟩, by decide +kernel⟩
+  | 0 | _ + 3 => exact .inl le_rfl
+
 /-- The mixing rate; the numbers are from `dev/human_shuffle_planner/pile_numbers.py`. -/
 def far : ℕ → ℚ
-  | 3 => 1002 / 10 ^ 5
-  | 4 => 6751 / 10 ^ 7
-  | 5 => 5576 / 10 ^ 8
+  | 3 => 5036 / 10 ^ 6
+  | 4 => 1667 / 10 ^ 7
+  | 5 => 6875 / 10 ^ 9
   | _ => 1
 
 lemma traces_ok : ∀ J ∈ traces.map (·.1), (total univ (weight (sizes 11 sz) fun i j : Fin 11 => table i j) J : ℚ) /
@@ -207,7 +226,7 @@ lemma traces_ok : ∀ J ∈ traces.map (·.1), (total univ (weight (sizes 11 sz)
   revert J
   decide +kernel
 
-lemma rates : Rates 503 11 1 (traces.map (·.1)) (trOf traces) (evOf eigens)
+lemma rates : Rates 503 11 1 (traces.map (·.1)) (trOf traces) (evOf eigens) top
     (viaOf 69 viaLow viaHigh) (wantOf traces) evHigh 69 163 far where
   piles := by norm_num
   room := by norm_num
@@ -218,6 +237,7 @@ lemma rates : Rates 503 11 1 (traces.map (·.1)) (trOf traces) (evOf eigens)
   mid := by decide +kernel
   want_ok := by decide +kernel
   cols := by decide +kernel
+  top0 := by decide +kernel
   far_ok
     | 3 => .inr (by decide +kernel)
     | 4 => .inr (by decide +kernel)
@@ -228,21 +248,16 @@ lemma rates : Rates 503 11 1 (traces.map (·.1)) (trOf traces) (evOf eigens)
 
 /-- Root mean square errors of `r` passes over `s` cards, rounded up: in full, and behind a route. -/
 def pass : ℕ × ℕ → ℚ × ℚ
-  | (45, 10) => (86187940 / 10 ^ 9, 18273712 / 10 ^ 9)
-  | (45, 13) => (10755300 / 10 ^ 9, 1727401 / 10 ^ 9)
+  | (45, 12) => (21512330 / 10 ^ 9, 3613721 / 10 ^ 9)
   | (45, 14) => (5377542 / 10 ^ 9, 843838 / 10 ^ 9)
-  | (45, 16) => (1344377 / 10 ^ 9, 207236 / 10 ^ 9)
-  | (45, 18) => (336095 / 10 ^ 9, 51577 / 10 ^ 9)
-  | (45, 19) => (168048 / 10 ^ 9, 25769 / 10 ^ 9)
-  | (46, 10) => (89066341 / 10 ^ 9, 18914904 / 10 ^ 9)
-  | (46, 13) => (11113188 / 10 ^ 9, 1769452 / 10 ^ 9)
+  | (45, 17) => (672189 / 10 ^ 9, 103308 / 10 ^ 9)
+  | (46, 12) => (22228288 / 10 ^ 9, 3708682 / 10 ^ 9)
   | (46, 14) => (5556475 / 10 ^ 9, 863506 / 10 ^ 9)
-  | (46, 16) => (1389110 / 10 ^ 9, 211898 / 10 ^ 9)
-  | (46, 18) => (347278 / 10 ^ 9, 52726 / 10 ^ 9)
-  | (46, 19) => (173639 / 10 ^ 9, 26343 / 10 ^ 9)
+  | (46, 15) => (2778223 / 10 ^ 9, 426448 / 10 ^ 9)
+  | (46, 17) => (694555 / 10 ^ 9, 105618 / 10 ^ 9)
   | _ => (1, 1)
 
-lemma pass_ok : ∀ x ∈ [(45, 10), (45, 13), (45, 14), (45, 16), (45, 18), (45, 19), (46, 10), (46, 13), (46, 14), (46, 16), (46, 18), (46, 19)],
+lemma pass_ok : ∀ x ∈ [(45, 12), (45, 14), (45, 17), (46, 12), (46, 14), (46, 15), (46, 17)],
     Deviates x.1 (3 / 5) (pass x) x.2 := by
   simp only [Deviates, meanSq, allOrders, secondOrder, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
@@ -255,36 +270,36 @@ def Between (ε L U : ℚ) : Prop :=
   ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (as : Script ι) (r r' : ι),
     as.Plays 47 503 r r' → as.tv 503 r r' ≤ ε → L ≤ as.time sizeDependent 503 r
 
-/-- Four routes. -/
+/-- Three routes. -/
 def hundredth_plan : Script (Slot 11) :=
-  script 11 sz table (fun _ => 13)
-    [fun _ => 14, fun _ => 13, fun u => if u < 6 then 14 else 13, fun _ => 10]
+  script 11 sz table (fun _ => 17)
+    [fun _ => 14, fun _ => 14, fun u => if u < 8 then 15 else 14]
 
 theorem hundredth_reached : hundredth_plan.Plays 47 503 0 0 ∧ hundredth_plan.tv 503 0 0 ≤ ((1 / 100) : ℚ) ∧
-    hundredth_plan.time sizeDependent 503 0 = 6497.34 := by
+    hundredth_plan.time sizeDependent 503 0 = 5658.20 := by
   obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent)
-    (rates.mixes fits traces_ok) (c := 10 / 3) (by norm_num) pass_ok
-    (r := fun _ => 13) (rs := [fun _ => 14, fun _ => 13, fun u => if u < 6 then 14 else 13, fun _ => 10])
+    (rates.mixes fits traces_ok sharp) (c := 10 / 3) (by norm_num) pass_ok
+    (r := fun _ => 17) (rs := [fun _ => 14, fun _ => 14, fun u => if u < 8 then 15 else 14])
     (by decide +kernel) (ε := 1 / 100) (by decide +kernel)
   exact ⟨h, tv, time.trans (by decide +kernel)⟩
 
-theorem hundredth : Between (1 / 100) 624.9 6497.34 :=
+theorem hundredth : Between (1 / 100) 624.9 5658.20 :=
   ⟨⟨_, _, hundredth_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_503' h hε⟩
 
 /-- Four routes. -/
 def thousandth_plan : Script (Slot 11) :=
-  script 11 sz table (fun _ => 16)
-    [fun _ => 19, fun _ => 18, fun u => if u < 4 then 19 else 18, fun _ => 13]
+  script 11 sz table (fun _ => 14)
+    [fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 12]
 
 theorem thousandth_reached : thousandth_plan.Plays 47 503 0 0 ∧ thousandth_plan.tv 503 0 0 ≤ ((1 / 1000) : ℚ) ∧
-    thousandth_plan.time sizeDependent 503 0 = 7773.44 := by
+    thousandth_plan.time sizeDependent 503 0 = 7321.94 := by
   obtain ⟨h, tv, time⟩ := fits.plan goes (Script.price_lens sizeDependent)
-    (rates.mixes fits traces_ok) (c := 10 / 3) (by norm_num) pass_ok
-    (r := fun _ => 16) (rs := [fun _ => 19, fun _ => 18, fun u => if u < 4 then 19 else 18, fun _ => 13])
+    (rates.mixes fits traces_ok sharp) (c := 10 / 3) (by norm_num) pass_ok
+    (r := fun _ => 14) (rs := [fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 12])
     (by decide +kernel) (ε := 1 / 1000) (by decide +kernel)
   exact ⟨h, tv, time.trans (by decide +kernel)⟩
 
-theorem thousandth : Between (1 / 1000) 649.5 7773.44 :=
+theorem thousandth : Between (1 / 1000) 649.5 7321.94 :=
   ⟨⟨_, _, thousandth_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_503 h hε⟩
 
 end Shufflemath.HumanTime.FiveHundredThree

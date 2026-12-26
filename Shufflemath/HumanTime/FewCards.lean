@@ -10,7 +10,7 @@ public import Shufflemath.HumanTime.AnyHands
 If every pile sends each pile nearly the share it holds of the deck, a clean statistic of `k` cards keeps at most
 `ρ ^ ⌈k / 2⌉` of itself in a round (`clean_eigen`), with `ρ` about one over the size of a pile.  Proof: take out one card.
 Its share of the places is even but for a fixed error and for the places the other cards hold.  Being clean cancels the even
-part, so each step gains a factor `ρ`, and uses up at most two cards: the one taken out, and the one that held a place
+part, so each step gains a factor about `ρ`, and uses up at most two cards: the one taken out, and the one that held a place
 (`draw_le`).
 -/
 
@@ -66,66 +66,70 @@ lemma sends_insert {A : Finset (Fin N)} {c : Fin N} (hc : c ∈ A) (y : Fin N �
     rw [z, zero_mul] at h
     rw [z, Nat.cast_zero, zero_mul]; exact_mod_cast h
 
-/-- What is left of a statistic that is clean for the cards `B`. -/
-theorem draw_le (hS : #S ≤ K) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) (g0 : 0 ≤ g) (m0 : 0 < m)
-    (table : ∀ i j, |(room v (i, j) : ℝ) - α j * n i| ≤ g) (cols : ∀ j, ∑ i, room v (i, j) = n j) (big : ∀ j, m + K ≤ n j)
-    (ρ1 : Fintype.card C * (g + K) / m ≤ 1) :
-    ∀ (b : ℕ) (A B : Finset (Fin N)), #B = b → B ⊆ A → A ⊆ S → ∀ (M : ℝ) (φ : (Fin N → C) → ℝ), (∀ y, |φ y| ≤ M) →
+/-- What is left of a statistic that is clean for the cards `B`: at most `β #B` of a bound `q` that does not see where these
+cards go. -/
+theorem draw_le (hS : #S ≤ K + 1) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) (m0 : 0 < m)
+    (table : ∀ j, ∑ i, |(room v (i, j) : ℝ) - α j * n i| ≤ g) (cols : ∀ j, ∑ i, room v (i, j) = n j) (big : ∀ j, m + K ≤ n j)
+    {β : ℕ → ℝ} (β1 : 1 ≤ β 0) (β0 : ∀ b, 0 ≤ β b) (βa : Antitone β)
+    (step : ∀ b, 0 < b → b ≤ K + 1 → g * β (b - 1) + K * β (b - 2) ≤ m * β b) :
+    ∀ (b : ℕ) (A B : Finset (Fin N)), #B = b → B ⊆ A → A ⊆ S → ∀ φ q : (Fin N → C) → ℝ, (∀ y, |φ y| ≤ q y) →
+      (∀ c ∈ B, ∀ y i, q (update y c i) = q y) →
       (∀ c ∈ B, ∀ y, ∑ i, (n i - want (S.erase c) y i : ℝ) * φ (update y c i) = 0) →
-      |∑ y, sends v x A y * φ y| ≤ M * (Fintype.card C * (g + K) / m) ^ ((b + 1) / 2) * ∑ y, sends v x A y := by
-  set ρ := Fintype.card C * (g + K) / m with hρ
-  have ρ0 : 0 ≤ ρ := by positivity
+      |∑ y, sends v x A y * φ y| ≤ β b * ∑ y, sends v x A y * q y := by
   have w0 : ∀ A y, 0 ≤ sends v x A y := fun _ _ => Nat.cast_nonneg _
   intro b
   induction b using Nat.strong_induction_on with
   | _ b ih =>
-  intro A B hB BA AS M φ hφ rel
-  have M0 : ∀ {M : ℝ} {φ : (Fin N → C) → ℝ}, (∀ y, |φ y| ≤ M) → ∑ y, |sends v x A y * φ y| ≤ M * ∑ y, sends v x A y := fun h => by
-    rw [mul_sum]
-    refine sum_le_sum fun y _ => ?_
-    rw [abs_mul, abs_of_nonneg (w0 A y), mul_comm]
-    exact mul_le_mul_of_nonneg_right (h y) (w0 A y)
+  intro A B hB BA AS φ q hφ free rel
+  have q0 : ∀ y, 0 ≤ q y := fun y => (abs_nonneg _).trans (hφ y)
   rcases b.eq_zero_or_pos with rfl | b0
-  · simpa using (abs_sum_le_sum_abs _ _).trans (M0 hφ)
+  · refine (abs_sum_le_sum_abs _ _).trans (le_trans ?_ (le_mul_of_one_le_left
+      (sum_nonneg fun y _ => mul_nonneg (w0 A y) (q0 y)) β1))
+    exact sum_le_sum fun y _ => by
+      rw [abs_mul, abs_of_nonneg (w0 A y)]; exact mul_le_mul_of_nonneg_left (hφ y) (w0 A y)
   obtain ⟨c, hc⟩ : B.Nonempty := card_pos.mp (by omega)
   have cA := BA hc
   set A' := A.erase c with hA'
   have cA' : c ∉ A' := notMem_erase c A
   have A'S : A' ⊆ S.erase c := erase_subset_erase c AS
+  have others : #(S.erase c) ≤ K := by rw [card_erase_of_mem (AS cA)]; omega
   have left : 0 < N - #A' := by
     have a : #A' < #A := card_lt_card (erase_ssubset cA)
     have := card_le_univ A
     rw [Fintype.card_fin] at this; omega
   have left : (0 : ℝ) < (N - #A' : ℕ) := by exact_mod_cast left
   have C0 : (0 : ℝ) < Fintype.card C := by exact_mod_cast Fintype.card_pos_iff.mpr ⟨x c⟩
-  have My : 0 ≤ M := (abs_nonneg _).trans (hφ x)
+  set Z := ∑ y, sends v x A' y * q y with hZ
+  have Z0 : 0 ≤ Z := sum_nonneg fun y _ => mul_nonneg (w0 A' y) (q0 y)
   -- the total
-  have total : m * ∑ y, sends v x A' y ≤ Fintype.card C * ((∑ y, sends v x A y) * (N - #A' : ℕ)) := by
-    rw [sum_mul, sum_congr rfl fun y _ => sends_insert cA y, ← sum_redraw c, mul_sum]
+  have total : m * Z ≤ Fintype.card C * ((∑ y, sends v x A y * q y) * (N - #A' : ℕ)) := by
+    rw [sum_mul, sum_congr rfl fun y _ => by rw [mul_right_comm, sends_insert cA y], ← sum_redraw c, mul_sum]
     refine sum_le_sum fun y _ => ?_
-    simp only [← hA', sends_update cA', update_self]
-    rw [← mul_sum, mul_comm]
-    refine mul_le_mul_of_nonneg_left ?_ (w0 _ _)
+    simp only [← hA', sends_update cA', update_self, free c hc]
     have e : ∀ i, want A' (fun d => (update y c i d, x d)) (i, x c) = want A' (fun d => (y d, x d)) (i, x c) := fun i => by
       unfold want; congr 1
       exact filter_congr fun d hd => by beta_reduce; rw [update_of_ne (ne_of_mem_of_not_mem hd cA')]
     have s : ∑ i, want A' (fun d => (y d, x d)) (i, x c) ≤ K := by
-      refine le_trans ?_ ((card_le_card (A'S.trans (erase_subset c S))).trans hS)
+      refine le_trans ?_ ((card_le_card A'S).trans others)
       rw [card_eq_sum_card_fiberwise (s := A') (f := y) (t := univ) fun _ _ => mem_univ _]
       exact sum_le_sum fun i _ => card_le_card fun d hd => by
         simp only [mem_filter, Prod.mk.injEq] at hd ⊢; exact ⟨hd.1, hd.2.1⟩
     have s : (∑ i, (want A' (fun d => (y d, x d)) (i, x c) : ℝ)) ≤ K := by exact_mod_cast s
     have t : (∑ i, (room v (i, x c) : ℝ)) = n (x c) := by exact_mod_cast cols (x c)
-    simp only [e, sum_sub_distrib]
-    rw [t]; linarith [big (x c)]
+    simp only [e]
+    rw [← sum_mul, ← mul_sum, sum_sub_distrib, t, mul_right_comm, mul_comm m]
+    exact mul_le_mul_of_nonneg_left (by linarith [big (x c)]) (mul_nonneg (w0 _ _) (q0 y))
   -- the coefficient of the statistic
   let γ : (Fin N → C) → ℝ := fun y => room v (y c, x c) - α (x c) * n (y c)
   let h : Fin N → (Fin N → C) → ℝ := fun d y =>
     (if y d = y c then α (x c) else 0) - if d ∈ A' ∧ y d = y c ∧ x d = x c then 1 else 0
-  have h1 : ∀ d y, |h d y| ≤ 1 := fun d y => by
+  let near : Fin N → (Fin N → C) → ℝ := fun d y => if y d = y c then 1 else 0
+  have h1 : ∀ d y, |h d y| ≤ near d y := fun d y => by
     have := α0 (x c); have := α1 (x c)
-    simp only [h, abs_le]
-    split_ifs <;> constructor <;> linarith
+    simp only [h, near, abs_le]
+    by_cases e : y d = y c
+    · simp only [e, true_and, ite_true]; split_ifs <;> constructor <;> linarith
+    · simp [e]
   have parts : ∀ y, (room v (y c, x c) - want A' (fun d => (y d, x d)) (y c, x c) : ℝ) = γ y + ∑ d ∈ S.erase c, h d y +
       α (x c) * (n (y c) - want (S.erase c) y (y c)) := fun y => by
     have a : (want (S.erase c) y (y c) : ℝ) * α (x c) = ∑ d ∈ S.erase c, if y d = y c then α (x c) else 0 := by
@@ -142,41 +146,58 @@ theorem draw_le (hS : #S ≤ K) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤
     refine (mul_eq_zero.mp (r.symm.trans (sum_eq_zero fun y _ => ?_))).resolve_left C0.ne'
     simp only [sends_update cA', update_self, want_update (notMem_erase c S), mul_assoc]
     rw [← mul_sum, ← mul_sum, rel c hc y, mul_zero, mul_zero]
-  set e := (b + 1) / 2 with he
-  have e1 : 1 ≤ e := by omega
-  set Z := ∑ y, sends v x A' y with hZ
-  have Z0 : 0 ≤ Z := sum_nonneg fun y _ => w0 A' y
+  have b1 : b ≤ K + 1 := by rw [← hB]; exact (card_le_card (BA.trans AS)).trans hS
   -- one card fewer
-  have first : |∑ y, sends v x A' y * (γ y * φ y)| ≤ g * M * ρ ^ (e - 1) * Z := by
-    refine (ih (#(B.erase c)) (by rw [card_erase_of_mem hc]; omega) A' (B.erase c) rfl (erase_subset_erase c BA)
-      (A'S.trans (erase_subset c S)) (g * M) (fun y => γ y * φ y) (fun y => ?_) fun d hd y => ?_).trans ?_
-    · rw [abs_mul]; exact mul_le_mul (table _ _) (hφ y) (abs_nonneg _) g0
+  have first : Fintype.card C * |∑ y, sends v x A' y * (γ y * φ y)| ≤ g * β (b - 1) * Z := by
+    have := ih (b - 1) (by omega) A' (B.erase c) (by rw [card_erase_of_mem hc, hB]) (erase_subset_erase c BA)
+      (A'S.trans (erase_subset c S)) (fun y => γ y * φ y) (fun y => |γ y| * q y) (fun y => ?_) (fun d hd y i => ?_) fun d hd y => ?_
+    · refine (mul_le_mul_of_nonneg_left this C0.le).trans ?_
+      rw [mul_left_comm, ← sum_redraw c, mul_comm g, mul_assoc]
+      refine mul_le_mul_of_nonneg_left ?_ (β0 _)
+      rw [hZ, mul_sum]
+      refine sum_le_sum fun y _ => ?_
+      simp only [sends_update cA', free c hc, γ, update_self]
+      rw [← mul_sum, ← sum_mul, mul_left_comm]
+      exact mul_le_mul_of_nonneg_right (table (x c)) (mul_nonneg (w0 _ _) (q0 y)) |>.trans' (le_of_eq (by ring))
+    · rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hφ y) (abs_nonneg _)
+    · have dc := (mem_erase.mp hd).1.symm
+      simp only [γ, update_of_ne dc, free d (mem_of_mem_erase hd)]
     · have dc := (mem_erase.mp hd).1.symm
       have : ∀ i, γ (update y d i) = γ y := fun i => by simp only [γ, update_of_ne dc]
       simp only [this]
       rw [sum_congr rfl fun i _ => mul_left_comm _ (γ y) _, ← mul_sum, rel d (mem_of_mem_erase hd) y, mul_zero]
-    · refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one ρ0 ρ1 ?_) (by positivity)) Z0
-      rw [card_erase_of_mem hc]; omega
   -- two cards fewer
-  have second : ∀ d ∈ S.erase c, |∑ y, sends v x A' y * (h d y * φ y)| ≤ M * ρ ^ (e - 1) * Z := fun d hd => by
+  have second : ∀ d ∈ S.erase c, Fintype.card C * |∑ y, sends v x A' y * (h d y * φ y)| ≤ β (b - 2) * Z := fun d hd => by
+    have dc : d ≠ c := (mem_erase.mp hd).1
     have few : b - 2 ≤ #((B.erase c).erase d) := by
       have := pred_card_le_card_erase (s := B.erase c) (a := d)
       rw [card_erase_of_mem hc] at this; omega
     have few' : #((B.erase c).erase d) < b := by
       have := card_erase_le (s := B.erase c) (a := d)
       rw [card_erase_of_mem hc] at this; omega
-    refine (ih _ few' A' ((B.erase c).erase d) rfl ((erase_subset _ _).trans (erase_subset_erase c BA))
-      (A'S.trans (erase_subset c S)) M (fun y => h d y * φ y) (fun y => ?_) fun d' hd' y => ?_).trans ?_
+    have := ih _ few' A' ((B.erase c).erase d) rfl ((erase_subset _ _).trans (erase_subset_erase c BA))
+      (A'S.trans (erase_subset c S)) (fun y => h d y * φ y) (fun y => near d y * q y) (fun y => ?_) (fun d' hd' y i => ?_) fun d' hd' y => ?_
+    · refine (mul_le_mul_of_nonneg_left this C0.le).trans ?_
+      rw [mul_left_comm, ← sum_redraw c]
+      have e : ∑ y, ∑ i, sends v x A' (update y c i) * (near d (update y c i) * q (update y c i)) = Z := by
+        rw [hZ]
+        refine sum_congr rfl fun y _ => ?_
+        simp only [sends_update cA', free c hc, near, update_self, update_of_ne dc]
+        simp
+      rw [e]
+      exact mul_le_mul_of_nonneg_right (βa few) Z0
     · rw [abs_mul]
-      exact (mul_le_mul (h1 d y) (hφ y) (abs_nonneg _) zero_le_one).trans (one_mul M).le
+      exact mul_le_mul (h1 d y) (hφ y) (abs_nonneg _) ((abs_nonneg _).trans (h1 d y))
+    · have dd := (mem_erase.mp hd').1.symm
+      have dc := (mem_erase.mp (mem_erase.mp hd').2).1.symm
+      simp only [near, update_of_ne dc, update_of_ne dd, free d' (mem_of_mem_erase (mem_of_mem_erase hd'))]
     · have dd := (mem_erase.mp hd').1.symm
       have dc := (mem_erase.mp (mem_erase.mp hd').2).1.symm
       have : ∀ i, h d (update y d' i) = h d y := fun i => by simp only [h, update_of_ne dc, update_of_ne dd]
       simp only [this]
       rw [sum_congr rfl fun i _ => mul_left_comm _ (h d y) _, ← mul_sum,
         rel d' (mem_of_mem_erase (mem_of_mem_erase hd')) y, mul_zero]
-    · exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one ρ0 ρ1 (by omega)) My) Z0
-  have sum : |∑ y, sends v x A y * φ y| * (N - #A' : ℕ) ≤ (g + K) * M * ρ ^ (e - 1) * Z := by
+  have sum : Fintype.card C * (|∑ y, sends v x A y * φ y| * (N - #A' : ℕ)) ≤ m * β b * Z := by
     rw [← abs_of_pos left, ← abs_mul, sum_mul]
     have : ∑ y, sends v x A y * φ y * ((N - #A' : ℕ) : ℝ) = ∑ y, sends v x A' y * (γ y * φ y) +
         ∑ d ∈ S.erase c, ∑ y, sends v x A' y * (h d y * φ y) := by
@@ -184,19 +205,17 @@ theorem draw_le (hS : #S ≤ K) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤
       refine sum_congr rfl fun y _ => ?_
       rw [mul_right_comm, sends_insert cA y, parts y, ← mul_sum, ← sum_mul]; ring
     rw [this]
-    refine (abs_add_le _ _).trans ((add_le_add first ((abs_sum_le_sum_abs _ _).trans (sum_le_card_nsmul _ _ _ second))).trans ?_)
-    have : (#(S.erase c) : ℝ) ≤ K := by exact_mod_cast (card_erase_le.trans hS)
-    have := mul_le_mul_of_nonneg_right this (by positivity : 0 ≤ M * ρ ^ (e - 1) * Z)
+    refine (mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add le_rfl (abs_sum_le_sum_abs _ _))) C0.le).trans ?_
+    rw [mul_add, mul_sum]
+    refine (add_le_add first (sum_le_card_nsmul _ _ _ second)).trans ?_
+    have : (#(S.erase c) : ℝ) ≤ K := by exact_mod_cast others
+    have := mul_le_mul_of_nonneg_right this (mul_nonneg (β0 (b - 2)) Z0)
+    have := mul_le_mul_of_nonneg_right (step b b0 b1) Z0
     rw [nsmul_eq_mul]; nlinarith
-  refine le_of_mul_le_mul_right (sum.trans ?_) left
-  have gain : (g + K) * Z ≤ ρ * ((∑ y, sends v x A y) * (N - #A' : ℕ)) := by
-    rw [hρ, div_mul_eq_mul_div, le_div_iff₀ m0]
-    have := mul_le_mul_of_nonneg_left total (by positivity : 0 ≤ g + K)
-    linarith
-  calc _ = M * ρ ^ (e - 1) * ((g + K) * Z) := by ring
-    _ ≤ M * ρ ^ (e - 1) * (ρ * ((∑ y, sends v x A y) * (N - #A' : ℕ))) := mul_le_mul_of_nonneg_left gain (by positivity)
-    _ = M * ρ ^ (e - 1 + 1) * (∑ y, sends v x A y) * (N - #A' : ℕ) := by ring
-    _ = _ := by rw [Nat.sub_add_cancel e1]
+  refine le_of_mul_le_mul_right (le_of_mul_le_mul_left (sum.trans ?_) C0) left
+  calc m * β b * Z = β b * (m * Z) := by ring
+    _ ≤ β b * _ := mul_le_mul_of_nonneg_left total (β0 b)
+    _ = _ := by ring
 
 end Draw
 
@@ -204,16 +223,15 @@ end Draw
 
 variable {u : Fin N → C} {κ : Perm (Fin N)}
 
-/-- **A clean statistic of `k` cards keeps at most `ρ ^ ⌈k / 2⌉` of itself**, if pile `j` sends pile `i` its share of the deck up
-to `g` cards. -/
-theorem clean_eigen {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K) (S0 : 0 < #S) {α : C → ℝ} {g m : ℝ}
-    (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) (g0 : 0 ≤ g) (m0 : 0 < m)
-    (table : ∀ i j, |(room (fun x => (u (κ x), u x)) (i, j) : ℝ) - α j * room u i| ≤ g) (big : ∀ j, m + K ≤ room u j)
-    (ρ1 : Fintype.card C * (g + K) / m ≤ 1) {a : ℝ} (a0 : a ≠ 0)
-    (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) :
-    |a| ≤ (Fintype.card C * (g + K) / m) ^ ((#S + 1) / 2) := by
+/-- **A clean statistic of `k` cards keeps at most `β k` of itself**, if pile `j` sends all piles their share of the deck up
+to `g` cards together, and `β` allows for one card at a time. -/
+theorem clean_shrinks {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) (S0 : 0 < #S) {α : C → ℝ} {g m : ℝ}
+    (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) (m0 : 0 < m)
+    (table : ∀ j, ∑ i, |(room (fun x => (u (κ x), u x)) (i, j) : ℝ) - α j * room u i| ≤ g) (big : ∀ j, m + K ≤ room u j)
+    {β : ℕ → ℝ} (β1 : 1 ≤ β 0) (β0 : ∀ b, 0 ≤ β b) (βa : Antitone β)
+    (step : ∀ b, 0 < b → b ≤ K + 1 → g * β (b - 1) + K * β (b - 2) ≤ m * β b) {a : ℝ} (a0 : a ≠ 0)
+    (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) : |a| ≤ β #S := by
   classical
-  set ρ := Fintype.card C * (g + K) / m
   obtain ⟨f, ⟨hf, cl⟩, f0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ne
   have ev := Module.End.mem_eigenspace_iff.mp hf
   have col : Coloured u f := by
@@ -227,9 +245,9 @@ theorem clean_eigen {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K) (S0 : 0 < #S)
       rw [count_colours]
       refine Nat.mul_pos (Nat.factorial_pos _) (prod_pos fun i _ => Nat.pos_of_ne_zero fun z => ?_)
       have := Nat.descFactorial_eq_zero_iff_lt.mp z
-      have w : want S y i ≤ K := (card_filter_le _ _).trans hS
+      have w : want S y i ≤ K + 1 := (card_filter_le _ _).trans hS
       have b := big i
-      have : (room u i : ℝ) < K := by exact_mod_cast this.trans_le w
+      have : (room u i : ℝ) ≤ K := by exact_mod_cast Nat.lt_succ_iff.mp (this.trans_le w)
       linarith
     obtain ⟨σ, h⟩ := card_pos.mp this
     exact ⟨σ, (mem_filter.mp h).2⟩
@@ -305,14 +323,15 @@ theorem clean_eigen {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K) (S0 : 0 < #S)
     · simp only [h, true_and, ite_true, one_mul]
       rw [← sum_filter, sum_const, nsmul_eq_mul, same]
     · simp [h]
-  have bound := draw_le (v := v) (x := x) (n := room u) hS α0 α1 g0 m0 table (fun j => ?_) big ρ1 #S S S rfl subset_rfl subset_rfl
-    |f σ₀| φ (fun y => top _) rel
+  have bound := draw_le (v := v) (x := x) (n := room u) hS α0 α1 m0 table (fun j => ?_) big β1 β0 βa step #S S S rfl subset_rfl subset_rfl
+    φ (fun _ => |f σ₀|) (fun y => top _) (fun _ _ _ _ => rfl) rel
   swap
   · have : room u j = #(univ.filter fun x => u x = j) := rfl
     rw [this, card_eq_sum_card_fiberwise (f := fun x => u (κ x)) (t := univ) fun _ _ => mem_univ _]
     refine sum_congr rfl fun i _ => ?_
     unfold room; congr 1
     ext x; simp [v, and_comm]
+  rw [← sum_mul] at bound
   have one := move (fun _ => 1) fun _ _ _ => rfl
   simp only [mul_one] at one
   rw [move φ fun y σ h => (val y σ h).trans (val _ σ fun _ _ => rfl).symm, one, abs_mul, abs_of_pos D0] at bound
@@ -340,6 +359,24 @@ theorem clean_eigen {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K) (S0 : 0 < #S)
   rw [← rhs, ← form, lhs, abs_mul, abs_mul, abs_of_pos W0] at bound
   refine le_of_mul_le_mul_right ?_ (mul_pos D0 (mul_pos pos W0))
   linarith
+
+/-- The same as a power. -/
+theorem clean_eigen {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K) (S0 : 0 < #S) {α : C → ℝ} {g m : ℝ}
+    (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) (g0 : 0 ≤ g) (m0 : 0 < m)
+    (table : ∀ i j, |(room (fun x => (u (κ x), u x)) (i, j) : ℝ) - α j * room u i| ≤ g) (big : ∀ j, m + K ≤ room u j)
+    (ρ1 : (Fintype.card C * g + K) / m ≤ 1) {a : ℝ} (a0 : a ≠ 0)
+    (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) :
+    |a| ≤ ((Fintype.card C * g + K) / m) ^ ((#S + 1) / 2) := by
+  set ρ := (Fintype.card C * g + K) / m with hρ
+  have ρ0 : 0 ≤ ρ := by positivity
+  have mρ : m * ρ = Fintype.card C * g + K := mul_div_cancel₀ _ m0.ne'
+  refine clean_shrinks (β := fun b => ρ ^ ((b + 1) / 2)) (hS.trans K.le_succ) S0 α0 α1 m0 (g := Fintype.card C * g) (fun j => ?_) big
+    (by simp) (fun _ => by positivity) (fun b b' h => pow_le_pow_of_le_one ρ0 ρ1 (by omega)) (fun b b0 _ => ?_) a0 ne
+  · refine (sum_le_card_nsmul _ _ _ fun i _ => table i j).trans ?_
+    rw [nsmul_eq_mul, card_univ]
+  · rw [show b - 1 + 1 = b by omega, show (b + 1) / 2 = (b - 1) / 2 + 1 by omega, pow_succ', ← mul_assoc, mρ, add_mul]
+    exact add_le_add (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one ρ0 ρ1 (by omega)) (by positivity))
+      (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one ρ0 ρ1 (by omega)) (by positivity))
 
 /-! ### Two routes of an even table -/
 
@@ -411,11 +448,11 @@ theorem even_fourth {r : Fin p → ℕ} (p2 : 2 ≤ p) (hq : 8 * manyCards p ^ 2
     by_cases a0 : a = 0
     · rw [a0]; simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]; positivity
     have pp : (1 : ℝ) ≤ p := by exact_mod_cast (by omega : 1 ≤ p)
-    have pK' : (2 * p : ℝ) ≤ K := by exact_mod_cast pK
+    have pK' : (2 * (p * p) : ℝ) ≤ K := by exact_mod_cast (by omega : 2 * (p * p) ≤ K)
     have Kq' : (4 * K : ℝ) ≤ q := by exact_mod_cast Kq
-    have ρ : (Fintype.card (Fin p) * (2 * p + K) / (p * q / 2) : ℝ) ≤ 4 * K / q := by
+    have ρ : ((Fintype.card (Fin p) * (2 * p) + K) / (p * q / 2) : ℝ) ≤ 4 * K / q := by
       rw [Fintype.card_fin, div_le_div_iff₀ (by positivity) q0]
-      nlinarith [mul_nonneg (mul_nonneg p0.le q0.le) (sub_nonneg.mpr pK')]
+      nlinarith [mul_nonneg q0.le (sub_nonneg.mpr pK'), mul_nonneg (mul_nonneg q0.le k0.le) (sub_nonneg.mpr pp)]
     have eig := clean_eigen (u := u) (κ := κ) (K := K) (g := 2 * p) (m := p * q / 2) (α := fun _ => 1 / p) h2 h1 (fun _ => by positivity)
       (fun _ => by rw [div_le_one p0]; exact pp) (by positivity) (by positivity) (fun i j => ?_) (fun j => ?_) (ρ.trans x1) a0 ne
     · have := pow_le_pow_left₀ (abs_nonneg a) eig 2

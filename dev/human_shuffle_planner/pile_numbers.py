@@ -3,7 +3,7 @@
 Shufflemath/HumanTime/PilePlans.lean), printed as Lean definitions.
 
     python3 dev/human_shuffle_planner/pile_numbers.py 20:10x2+10x3 --routes 6 7
-    python3 dev/human_shuffle_planner/pile_numbers.py 8:9x4+2x5 3:10x4+1x5 --routes 3 4
+    python3 dev/human_shuffle_planner/pile_numbers.py 8:9x4+2x5 3:10x4+1x5 --routes 3 4 5 --top 1=2525/1000000 2=7042/10000000
 
 8:9x4+2x5 stands for 8 piles that send 4 cards to 9 piles and 5 to 2 piles, 46 cards each.
 Nothing here is trusted: Lean checks every number.
@@ -96,25 +96,27 @@ def sizes(n):
     return sorted(set(range(1, 101)) | set(range(10, n + 1, 10)) | {n})
 
 
-def distance(n, low, ev, rounded, ev_high, k):
+def distance(n, low, ev, rounded, ev_high, k, top={}):
     """Bound for the squared distance after `k` symmetric operators (`Rates`), times 4."""
-    return sum(comb(n, j) * val(ev[j]) ** k for j in range(1, low + 1)) + val(ev_high) ** (k - 1) * val(rounded[n])
+    return sum(comb(n, j) * top.get(j, val(ev[j])) ** (k - 1) * val(ev[j]) for j in range(1, low + 1)) + val(ev_high) ** (k - 1) * val(rounded[n])
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("rows", nargs="+")
     ap.add_argument("--routes", type=int, nargs="+", default=[3, 4])
+    ap.add_argument("--top", nargs="+", default=[], help="K=X: squared eigenvalues for K cards are at most X (`Shrinks`)")
     a = ap.parse_args()
     rows = []
     for x in a.rows:
         m, row = x.split(":")
         rows.append((int(m), [int(t) for y in row.split("+") for t in [y.split("x")[1]] * int(y.split("x")[0])]))
     n, p = sum(m * sum(row) for m, row in rows), sum(m for m, _ in rows)
-    numbers(n, p, traces(rows, sizes(n)), a.routes)
+    top = {int(k): F(x) for k, x in (t.split("=") for t in a.top)}
+    numbers(n, p, traces(rows, sizes(n)), a.routes, top=top)
 
 
-def numbers(n, p, tr, routes, turn=1, source="pile_numbers.py"):
+def numbers(n, p, tr, routes, turn=1, source="pile_numbers.py", top={}):
     """Print the lists for the traces `tr` of `turn` routes in turn."""
     big = [J for J in tr if J % 10 == 0 or J == n]
     L = {J: lg(t) for J, t in tr.items()}
@@ -125,12 +127,12 @@ def numbers(n, p, tr, routes, turn=1, source="pile_numbers.py"):
         ks = [k for k in range(10 * d, min(10 * d + 9, n) + 1) if k]
         return min((max(L[J] + lg_overlap(n, J, k) - log10(comb(J, k)) for k in ks), J) for J in big if J >= ks[-1])
 
-    def top(d):
+    def rare(d):
         ks = range(10 * d, min(10 * d + 9, n) + 1)
         return min((max(L[J] - D[n - k][J] / 4 * log10(2) for k in ks), J) for J in big if J >= ks[-1])
 
     mids = {d: mid(d) for d in range(n // 10 + 1)}
-    tops = {d: top(d) for d in range((n - cap0) // 10, n // 10 + 1)}
+    tops = {d: rare(d) for d in range((n - cap0) // 10, n // 10 + 1)}
     high, cap = min((max([mids[d][0] for d in range(8, (n - c) // 10)] +
                          [tops[d][0] for d in range((n - c) // 10, n // 10 + 1)]), c)
                     for c in range(10 + n % 10, cap0 + 1, 10))
@@ -158,7 +160,7 @@ def numbers(n, p, tr, routes, turn=1, source="pile_numbers.py"):
     print(f'/-- The mixing rate; the numbers are from `dev/human_shuffle_planner/{source}`. -/')
     print("def far : ℕ → ℚ")
     for R in routes:
-        total = distance(n, low, ev, rounded, ev_high, R // turn)
+        total = distance(n, low, ev, rounded, ev_high, R // turn, top)
         x = total * 10 ** 24 / 4
         far = F(isqrt(-(-x.numerator // x.denominator)) + 1, 10 ** 12)
         if far < 1:
