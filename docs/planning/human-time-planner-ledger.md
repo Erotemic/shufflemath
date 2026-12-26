@@ -190,7 +190,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | D2. **Done 2026-12-26 for two hands**: `two_hands_factor` (`TwoHandsFactor.lean`), every deck of 16 or more cards in two hands; at 1/128 and 1/1024 the factor is 71 and 92 for N=52, 28 and 37 for N=100, 13 and 19 for 1000 cards in hands of 500 | M2 | |
 | D5. **Done 2026-12-26**: three and more hands (`EvenRate.lean`, `ManyHandsFactor.lean`, `HandOfFifty.lean`), factor 34 at N=200 from a general theorem | M2 | |
 | D6. A useful factor for more hands than about the root of the hand | M2 | **done 2026-12-26**: every deck up to 500 cards, 91 at N=500 (`hand_of_fifty`, `full_hands`) |
-| D7. More than 750 cards with a hand of 50. Statistics of nearly all cards fail: with blocks of 2 the trace of a round exceeds the dimension bound (N=1000, 22 piles: log trace 528, dimension 454, or 523 with at most 30% of the cards free). It needs a sharper dimension bound than `BlockTable`, or tables that mix blocks of 2 and 3 as the headline plan does | M2 | a factor below 200 at N=1000 from `hands_factor` |
+| D7. More than 750 cards with a hand of 50. Statistics of nearly all cards fail: with blocks of 2 the log trace of a round (N=1000, 22 piles: 528) exceeds the log dimension of `BlockTable` (454; 523 with at most 30% of the cards free). True dimensions are far larger (683 at the least), but the table counts equal parts in pairs and loses the last of 3 or 5. **Tried 2026-12-26, not enough:** traces over fewer cards. `eigen_top` needs #S <= #J, so J must grow with the statistic; done in ranges, about 751 to 890 cards still have no plan and 900 to 1000 get factors of 1050 to 1560 (floating point). Left: a dimension bound that uses three equal parts, or an even table that mixes blocks of 2 and 3 (20 piles, as in the headline plan), which needs `Transpose.lean` for unequal blocks | M2 | a factor below 200 at N=1000 from `hands_factor` |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
 | F3. **Done 2026-12-25** the second way: `--proved` prints the plans and lower bounds of Lean's catalogue at any profile. The planner's own 23 and 28 passes at N=52 stay out of reach of the present theorem: the best splits have TV bound 0.0119 and 0.00145 | M3 | |
@@ -247,6 +247,9 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, traces over fewer cards do not carry D7** (M2, no factor moves). See the row of D7 for the numbers. Below 750 cards they would give 301 for 313 and 190 for 204, not worth new Lean. Evidence: floating-point
+  search on every ninth deck from 101 to 1000. Next: C2 with later phases damping the first, or D7 with mixed blocks.
 
 - **2026-12-26, plans for clumpy riffles of any deck** (M4). The planner had them up to 7 cards only. Two decks that differ by one exchange are riffled backwards together; the distance is then a recursion on pairs of
   places. First bounds for a full hand: 91 passes at stay 0.55 and 192 at 0.6 for 1/100 (16 for perfect riffles). Loose: 22 passes where 11 do for 5 cards at 0.6. Evidence: paper proof + Python in doubles with a margin
