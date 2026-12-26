@@ -201,6 +201,14 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-25, the distance by degree for a pile and two resting cards, in Lean** (F2). `runs_near` (`ByDegree.lean`), for any pile size, any
+  phase densities and any move between phases: half of sqrt(S + X^2) bounds the TV, S from the law of the place that one place draws from, X from
+  a recursion over phases (`flatBound`). It needs no irreducibles: a statistic is split into functions of one card and a flat rest
+  (`split_one`), a perfect phase turns the flat rest into a function of the two resting cards (`rest_pair`), and errors shrink it (`push_sq_le`).
+  Simpler than the paper certificate and nearly as good: in floating point it allows 24 passes (6, 10, 8) at 1/100 and 30 (6, 9, 8, 7) at 1/1000
+  for N=52, against 34 and 47 in Lean now and 23 and 28 in the planner. Evidence: Lean for the theorem; the plans are floating point only.
+  No headline number moves. Next: the law of one place and of the two resting places in kernel arithmetic, then the plans.
+
 - **2026-12-25, the operator norm of a shuffle, in Lean without representation theory** (towards F2). `push_sq_le` (`ShuffleNorm.lean`): a
   shuffle leaves at most a share nu of the mean square of a statistic, with nu the largest of the one-card kernel's squares, the same with
   signs, and chi^2 / D. `dim_big` (`BigSpaces.lean`) gives D: a space closed under renaming has, or its product with the sign has, a
