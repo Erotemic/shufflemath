@@ -323,6 +323,12 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-26, 7, 11, 7 is probably not the shortest either** (M8, paper proof + Python, not reviewed). The certificate by degree puts 7, 10, 7 (48 riffles instead of 50) within 0.0210 at
+  100 cards. So M8's "shortest of its kind" is false for this routine too, if that certificate is right. For 7, 9, 7 and shorter the certificate says nothing (its part for high degrees
+  explodes).
+- **2026-12-26, the latest TauCeti has riffle shuffles** (M6; commit `3ce8edf4`, 2026-12-26, not the one pinned here). `TauCeti/Probability/RiffleShuffle`: `riffleShuffle q n` as the law
+  of the standardization of a uniform word, "an a-shuffle and a b-shuffle are an ab-shuffle", the Bayer-Diaconis formula; also Eulerian numbers, Worpitzky and Johnson schemes. `HumanTime/`
+  uses about 100 names of the 20,600 lines below it, and about half of those lines prove these known facts. The upgrade also needs Lean 4.38.0-rc2 and a newer Mathlib. Being tried in a copy.
 - **2026-12-26, the shorter routine for halves, in Lean** (P2b; M1, M7). 99 and 100 cards: U 175 to 154 s at 1/3 and 196 to 172 s at 1/10 with L = 49, so X 3.1 and 3.5; at 51 to
   98 cards 4 to 8 riffles fewer than the planner had. The first and last phase are bounded in mean square, only the middle one by its distance
   ([proof](proof-strategies/2026-12-26-ends-in-mean-square.md)). `HalfDeck.lean`, with `ThreePhases`, `SwapNumbers`, `SlicesAhead`, `OneSwap`, `PileNorms`, `SmallerPile`; the planner finds
