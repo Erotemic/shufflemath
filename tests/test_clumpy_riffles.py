@@ -7,6 +7,7 @@ from math import factorial
 
 import pytest
 
+from experiments.literature_model_checks import chain
 from experiments.human_shuffle import clumpy
 from experiments.human_shuffle.bounds import charged_cuts_time_lower_bound, pass_gaps_needed
 from experiments.human_shuffle.faulty import pile_tv
@@ -89,6 +90,45 @@ def test_exact_law_against_all_words(n, stay):
         now = new
 
 
+@pytest.mark.parametrize("n", [2, 3, 4, 5, 6])
+@pytest.mark.parametrize("stay", [F(3, 10), F(1, 2), F(11, 20), F(7, 10), F(9, 10)])
+def test_coupling_is_above_the_exact_law(n, stay):
+    bounds = clumpy.coupled(n, stay, F(1, 100), r_max=25)
+    exact = list(zip(bounds, list(zip(range(len(bounds) + 1), clumpy.distances(n, stay)))[1:]))
+    assert len(exact) == len(bounds) > 5 and all(b >= tv for b, (_, tv) in exact)
+
+
+def test_coupling_for_perfect_riffles_is_the_birthday_bound():
+    for r, b in enumerate(clumpy.coupled(50, F(1, 2), F(1, 1000)), 1):
+        assert b <= clumpy.MARGIN * F(50 * 49, 2 ** (r + 1)) and (r < 12 or b > F(50 * 49, 2 ** (r + 2)))
+
+
+def test_piles_against_the_exact_law():
+    """Six cards in two piles of three, dealt twice: the bound of the plan is above its exact distance."""
+    n, stay, table = 6, F(3, 5), ((2, 1), (1, 2))
+    ideal, one = chain(n, 3, 1, 2)[2], [F(1), *clumpy.coupled(3, stay, F(1, 100))]
+    pile = list(words(3, stay))
+
+    def add(law, moves):
+        new = {}
+        for deck, p in law.items():
+            for move, q in moves:
+                e = move(deck)
+                new[e] = new.get(e, 0) + p * q
+        return new
+    for r in (2, 5):
+        law = {tuple(range(n)): 1.0}
+        for phase in range(3):
+            if phase:       # pile 0 keeps two cards and sends one, pile 1 the other way round
+                (a, b), (c, d) = table
+                law = add(law, [(lambda x: x[:a] + x[3:3 + c] + x[a:3] + x[3 + c:], 1.0)])
+            for _ in range(r):
+                law = add(law, [(lambda x, w=w: riffle(w, x[:3]) + x[3:], float(q)) for w, q in pile])
+                law = add(law, [(lambda x, w=w: x[:3] + riffle(w, x[3:]), float(q)) for w, q in pile])
+        exact = sum(abs(p - 1 / factorial(n)) for p in law.values()) / 2 + (1 - len(law) / factorial(n)) / 2
+        assert exact <= ideal + 6 * one[r]
+
+
 def test_a_perfect_riffle_is_not_clumpy():
     for r, tv in zip(range(9), clumpy.distances(6, F(1, 2))):
         assert tv == pile_tv(6, r)
@@ -99,8 +139,10 @@ def test_planner_for_clumpy_riffles():
     r = plan(profile, 5, F(1, 100), stay=F(7, 10))
     assert len(r.actions) == 18 and r.incumbent_seconds == 54 and r.tv_upper <= F(1, 100)
     assert 0 < r.lower_bound_seconds <= r.incumbent_seconds
-    r = plan(profile, 52, F(1, 100), stay=F(7, 10))
-    assert r.status == "NO_PLAN_WITHIN_BUDGET" and r.lower_bound_seconds == 42 and r.notes
+    r = plan(profile, 52, F(1, 100), stay=F(11, 20))
+    assert (r.incumbent_seconds, r.lower_bound_seconds) == (968, 30) and r.tv_upper <= F(1, 100)
+    assert "not in Lean" in r.backing["plan"]
+    assert plan(profile, 52, F(1, 100), stay=F(1, 2)).incumbent_seconds == plan(profile, 52, F(1, 100)).incumbent_seconds
     with pytest.raises(ValueError):
         plan(profile, 5, F(1, 100), stay=F(7, 10), fault=F(1, 20))
 

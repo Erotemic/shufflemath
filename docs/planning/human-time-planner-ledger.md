@@ -84,7 +84,7 @@ Translation to planner actions and pricing are Python.
 <!-- /proved-table -->
 
 Clumpy riffles: the next card comes from the same packet as the last one with probability `stay` (1/2 is GSR; clumps have mean
-length 1 / (1 - stay)). Only L so far (`charged_cuts_time_lower_bound(..., stay=...)`), in seconds at 1/100 ; 1/1000:
+length 1 / (1 - stay)). L (`charged_cuts_time_lower_bound(..., stay=...)`), in seconds at 1/100 ; 1/1000:
 
 | Deck | perfect | stay 0.6 | stay 0.7 | stay 0.8 |
 |---|---|---|---|---|
@@ -95,6 +95,19 @@ length 1 / (1 - stay)). Only L so far (`charged_cuts_time_lower_bound(..., stay=
 | N=500 | 408 ; 421 | 408 ; 487 | 510 ; 622 | 714 ; 889 |
 | N=1000 | 933 ; 961 | 933 ; 1078 | 1098 ; 1363 | 1503 ; 1921 |
 | N=503, cap 47 | 627.7 ; 651.0 | 631.8 ; 786.4 | 836.2 ; 1056.4 | 1247.0 ; 1522.1 |
+
+Plans for clumpy riffles (`--riffle-stay`, reference profile, 2026-12-26), L to U in seconds and X = U / L. U is a paper proof + Python in doubles with a
+margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26-clumpy-coupling.md)). It is loose, so X says little about the plans:
+
+| Deck | stay 0.55, 1/100 | stay 0.55, 1/1000 | stay 0.6, 1/100 | stay 0.6, 1/1000 |
+|---|---|---|---|---|
+| N=50 | 18 to 273, 15x | 21 to 345, 16x | 21 to 576, 27x | 24 to 732, 31x |
+| N=52 | 30 to 968, 32x | 33 to 1585, 48x | 33 to 2036, 62x | 36 to 3355, 93x |
+| N=99 | 55 to 2023, 37x | 61 to 3277, 54x | 61 to 4270, 70x | 67 to 6946, 104x |
+| N=100 | 51 to 2041, 40x | 61 to 3310, 54x | 60 to 4315, 72x | 70 to 7021, 100x |
+| N=200 | 125 to 5931, 47x | 143 to 7206, 50x | 140 to 12411, 89x | 161 to 15162, 94x |
+| N=500 | 396 to 16992, 43x | 442 to 25161, 57x | 408 to 34662, 85x | 487 to 51669, 106x |
+| N=1000 | 933 to 39118, 42x | 985 to 56563, 57x | 933 to 76930, 82x | 1078 to 112183, 104x |
 
 ## What backs the numbers
 
@@ -156,7 +169,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open. **Met at N=99 and 100, 1/100** (X 2.9, paper proof + Python with proved rounding, 2026-12-26). Not met: N=99 and 100 at 1/1000 (4.0), N=52 (2.8 and 3.4) |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, every N >= 16: 71 and 92 at N=52, 28 and 37 at N=100, below 100 for all of 52 to 1000 cards. **Real sizes, more hands (2026-12-26)**: `hands_factor` for any number of hands, by checks on numbers; `hand_of_fifty`: **every deck of 51 to 750 cards** with a hand of 50, every eps from 1/1024 to 1/128, factor 94 up to 100 cards, 57 up to 250, 117 up to 400, 204 up to 500, 313 up to 750 (full hands: 27 at N=200, 31 at 250, 44 at 300, 66 at 400, 91 at 500). **One plan at all prices (2026-12-26)**: `HeadlineFactors.lean`, table in the log. Open as an improvement: more than 750 cards (D7) |
 | M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.4 to 1.5 times at N=99 and 100, 1.05 to 1.35 times at N=200 to 503, 1.2 to 1.5 times at N=1000 |
-| M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U only up to 7 cards (`clumpy.py`). Open as an improvement: a usable clumpy U for a full hand (C2) |
+| M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U for every deck since 2026-12-26 by a coupling (`clumpy_plans.py`), 15x to 57x L at stay 0.55 for 50 to 1000 cards. Open as an improvement: a tighter clumpy U (C2), and its proof in Lean |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 
 ## Next steps
@@ -170,6 +183,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | E1. **Done 2026-12-25**, see the log: on decks of 4 to 6 cards the true optimum is 1.7 to 2.5 times L. L is about right on cuts; passes are what is missing | M1 | |
 | E2. A larger L at N=52 to 100. By E1 it must come from **passes**: at N=52 L has 6 and our plan 23, while both have 3 cuts. But passes alone cannot do it: rearrangements between them must be charged (log, 2026-12-25) | M1 | the L column rises |
 | C1. **Done 2026-12-25**: `--riffle-stay`, exact law for one pile of at most 7 cards (`clumpy.py`) | M4 | |
+| C2. A tighter clumpy U. A first one exists for every deck (2026-12-26, `clumpy_plans.py`). It loses most when two neighbours with different letters stick to their other neighbours (last section of `2026-12-26-clumpy-coupling.md`): find a coupling for that case. The first phases could also be damped by the later ones, as in `two_sided.py` | M4 | fewer than 91 passes for 50 cards at stay 0.55, 1/100 |
 | F1. **Done 2026-12-25**: a statistic that shuffles of the pile leave alone sees only the b resting cards, and a perfect shuffle of the pile sends every clean statistic of more than b cards to 0 (`Settled.lean`) | M3 | |
 | D. **Done 2026-12-25**: two routes and a fixed-eps lower bound, [note](proof-strategies/2026-12-25-two-routes-and-shares.md) | M2 | |
 | D4. **Done 2026-12-25**: a plan and a factor for every deck without exception (`EveryDeckFactor.lean`) | M2 | |
@@ -233,6 +247,12 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, plans for clumpy riffles of any deck** (M4). The planner had them up to 7 cards only. Two decks that differ by one exchange are riffled backwards together; the distance is then a recursion on pairs of
+  places. First bounds for a full hand: 91 passes at stay 0.55 and 192 at 0.6 for 1/100 (16 for perfect riffles). Loose: 22 passes where 11 do for 5 cards at 0.6. Evidence: paper proof + Python in doubles with a margin
+  for rounding, checked against exact laws up to 6 cards and one plan with two piles (`tests/test_clumpy_riffles.py`); no review. Next: C2, D7.
+- **2026-12-26, signed neighbours do not raise L at N=52** (E2, step (b); lead dropped). Set two neighbours aside as single cards, riffle the rest, put them back exchanged, with one pass of all cards before and one after. This
+  one exchange costs the count 1/4, so at 6 passes 0.516 is left, and the argument needs 0.561 at 1/100: not even a seventh pass is forced. At 1/1000 it stops at 8 passes at best. A finer count would have to leave out cards and places by script.
 
 - **2026-12-26, a hand of 50 up to 750 cards, in Lean** (M2, part of D7). A plan may use more piles than hands: a deck just short of full hands is dealt more evenly in one or two piles more. `hand_of_fifty`
   now covers 51 to **750** cards: 57 up to 250, 117 up to 400, **204** up to 500 (was 271), **313** up to 750 (was nothing). Evidence: Lean; numbers from `hands_numbers.py`. Headline L, U and X do not move. Next: D7, E2.

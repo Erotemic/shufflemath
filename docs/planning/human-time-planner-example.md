@@ -153,8 +153,8 @@ run the ideal plan; a riffle then costs `1 / (1 - fault)` times as much on avera
 ## Clumpy riffles
 
 `--riffle-stay 7/10` plans for riffles in which the next card comes from the same packet as the last one with probability 7/10
-(1/2 is a perfect riffle). A plan is given for one pile of at most 7 cards, by the exact law (`experiments/human_shuffle/clumpy.py`); for
-larger decks only the lower bound is known.
+(1/2 is a perfect riffle). Up to 7 cards the plan uses the exact law, above that a bound by coupling that is far from tight and takes up to
+a few minutes (`experiments/human_shuffle/clumpy_plans.py`).
 
 ## Provenance discipline
 

@@ -1,0 +1,33 @@
+# Clumpy riffles of a full hand: a bound by coupling
+
+**Status: paper proof + Python in doubles with a margin for rounding; no person has reviewed it; not in Lean.**
+Code: `experiments/human_shuffle/pair_coupling.c`, `clumpy.py` (`coupled`), `clumpy_plans.py`. Tests: `tests/test_clumpy_riffles.py`.
+
+A pass over n cards is a word w of n letters, P(w) = 1/2 s^(agreements) (1 - s)^(disagreements), s = `stay`. A riffle and its inverse are equally
+far from uniform after r passes, so follow the inverse: cards with letter 0 go on top, those with letter 1 below, orders kept.
+
+**Claim.** Let V_r(p, q) bound the distance between the laws after r inverse passes from two decks that differ by exchanging the cards in places
+p < q. V_0 = 1 will do. Given V_r, both of these bound the distance for r + 1, so their minimum does:
+1. *Same word.* Places p, q go to p', q', and the decks again differ by an exchange: E V_r(p', q').
+2. *Exchange.* If the letters at p and q are equal, use the same word. If they differ, let w* be w with these two letters exchanged. The map is
+   an involution, so with probability min(P(w), P(w*)) the second deck may use w* for w; on the rest it uses w. With w*, each of the two cards has
+   the same letter in both decks. One moves past the B cards of its packet between p and q, the other past the q - p - 1 - B others. So the decks
+   differ by q - p - 1 exchanges of neighbours, none if q = p + 1, at the places the code sums over.
+
+The choice may depend on anything that w and w* share.
+
+*Triangle.* The exchange of p, q is that of p, k, then k, q, then p, k. So V_r(p, q) <= V_r(p, k) + V_r(k, q) + min of the two.
+
+*Uniform order.* It is a product of exchanges (i, J_i), J_i uniform on 0..i, so TV_r <= sum over i of the mean of V_r(J_i, i). The card may also
+pass its neighbours one by one. The code takes the smaller for each i. For s = 1/2 only neighbours matter, V_r(i, i+1) = 2^-r, and the
+bound is at most n (n - 1) / 2^(r+1), the known one.
+
+*Piles.* A plan with imperfect pile shuffles is within the sum of their distances of the plan with perfect ones, replaced one at a time.
+
+*Rounding.* All terms are products and sums of numbers >= 0. The one difference, |P(w) - P(w*)|, is raised by 1e-15 of its terms. A pass adds a
+relative error below 1e-12, and at most 1000 passes are followed; `MARGIN` is 1e-8.
+
+**How loose.** Passes for 50 cards at 1/100 ; 1/1000: stay 1/2: 16 ; 20. 0.55: 91 ; 115. 0.6: 192 ; 244. 0.7: 549 ; 699. On 5 cards at 0.6 it
+says 22 where 11 are enough. The reason: a neighbour pair whose letters differ is thrown about half a deck apart when both cards stick to their
+other neighbours, and a distant pair needs several lucky passes to meet again. For 0.55 that turns a rate of 0.55 per pass into 0.91.
+A better coupling for this one case is the way to improve every number. Choosing between 1 and 2 word by word instead of pair by pair gains nothing.

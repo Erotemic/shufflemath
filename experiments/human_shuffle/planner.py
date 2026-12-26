@@ -28,6 +28,7 @@ from . import bounds as B
 from . import routing as RT
 from .actions import Action, PlanExecution, PlanError, interpret
 from . import clumpy
+from .clumpy_plans import plan_clumpy
 from . import small_decks
 from .faulty import fewest_passes
 from .oracle import (
@@ -198,7 +199,7 @@ def plan_imperfect(profile: HumanProfile, n: int, eps: Fraction, *, fault: Fract
 
     Either each pass fails with probability ``fault``: it moves nothing, costs full time and is not
     noticed.  Or riffles are clumpy: the next card comes from the same packet as the last one with
-    probability ``stay``.  Clumpy plans are known for one pile of at most 7 cards only.
+    probability ``stay``.  Clumpy plans use the exact law up to 7 cards and a coupling above (``clumpy.py``).
     """
     if not 0 <= fault < 1:
         raise ValueError("the probability of failure must be in [0, 1)")
@@ -208,17 +209,18 @@ def plan_imperfect(profile: HumanProfile, n: int, eps: Fraction, *, fault: Fract
         raise ValueError("riffles that are clumpy and fail are not supported")
     options, notes = [], ()
     one_hand = n <= profile.max_riffle_cards
-    if stay is None:
+    if stay is None or stay == Fraction(1, 2):
         found = fewest_passes(n, eps, fault) if one_hand else None
         two = plan_two_sided(profile, n, eps, fault=fault)
         few = plan_resting(profile, n, eps, fault=fault, below=two and two[0])
         options += [x for x in (two, few) if x is not None]
-        model = f"faulty riffles ({fault})"
+        model = f"faulty riffles ({fault})" if stay is None else f"clumpy riffles ({stay})"
     else:
         found = clumpy.fewest_passes(n, eps, stay) if one_hand and n <= clumpy.MAX_N else None
         model = f"clumpy riffles ({stay})"
         if found is None:
-            notes = (f"plans for clumpy riffles are only known for one pile of at most {clumpy.MAX_N} cards",)
+            options += filter(None, [plan_clumpy(profile, n, eps, stay)])
+            notes = ("no plan found: riffles this clumpy need more passes than the coupling was followed for",)
     if found is not None:
         acts = tuple(Action("riffle", (0, 1)) for _ in range(found[0]))
         options.append((interpret(profile, acts, n, model="ideal").total_seconds, found[1], acts,

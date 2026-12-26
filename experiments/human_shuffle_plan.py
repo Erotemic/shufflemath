@@ -59,7 +59,7 @@ def main(argv=None) -> int:
                          "takes its time and is not noticed")
     ap.add_argument("--riffle-stay", type=Fraction, default=None,
                     help="clumpy riffles: probability that the next card comes from the same "
-                         "packet as the last one (1/2 is a perfect riffle); plans for at most 7 cards")
+                         "packet as the last one (1/2 is a perfect riffle)")
     ap.add_argument("--proved", action="store_true",
                     help="print only a plan and a lower bound that are proved in Lean "
                          "(52, 99, 100, 200, 500, 503 and 1000 cards)")

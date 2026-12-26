@@ -1,6 +1,7 @@
 # Signed neighbours: a lead for a larger minimum (task E2)
 
-**Status: open. No bound has moved.** Tool: `dev/human_shuffle_planner/signed_neighbours.py`.
+**Status: dropped 2026-12-26, no bound has moved.** One pair set aside and put back exchanged, with one pass before and one after, leaves 49/64 - 1/4 = 0.516 at 6 passes
+and N=52, below the 0.561 that the argument needs at 1/100. So it does not force a seventh pass. Tool: `dev/human_shuffle_planner/signed_neighbours.py`.
 
 Statistic: Z = #(gaps with c directly above c+1) - #(gaps with c+1 directly above c). Uniform has E Z = 0. The bound in use counts surviving
 neighbours without signs, so it must beat the natural spread of that count; a signed count need not, which is why more passes might be forced.
