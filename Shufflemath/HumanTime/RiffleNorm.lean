@@ -259,10 +259,12 @@ lemma riffle_sign (h3 : 4 ≤ s) (y x : Fin s) :
 theorem riffle_norm (h3 : 4 ≤ s) {a : ℕ} {D : ℝ} {ν : ℚ} (room : Roomy s a D) (many : a * a < s) (hD : 0 < D)
     (one : ∑ y : Fin s, ∑ x, (posMatrix (singleRiffleLaw s) ^ r) y x ^ 2 - 1 ≤ ν)
     (sign : (s ^ 2 / ((2 ^ r) ^ ((s - 2) / 2)) ^ 2 : ℚ) ≤ ν)
-    (all : ((meanSq s (2 ^ r) (allOrders s (2 ^ r)) : ℚ) : ℝ) ≤ ν * D) (f : Perm (Fin s) → ℝ) :
+    (all : ((meanSq s (2 ^ r) (allOrders s (2 ^ r)) - (s - 1) * (∑ y : Fin s, ∑ x, (posMatrix (singleRiffleLaw s) ^ r) y x ^ 2 - 1) : ℚ) : ℝ) ≤ ν * D)
+    (f : Perm (Fin s) → ℝ) :
     ∑ σ, push (fun q => dens s r q - 1) f σ ^ 2 ≤ ν * ∑ σ, f σ ^ 2 := by
   have hs : 0 < s := by omega
-  refine push_sq_le (by rw [avg_sub, dens_one, avg_same, sub_self]) room many hD ?_ ?_ (by rw [dens_sq hs]; exact all) f
+  refine push_sq_le (by omega) (by rw [avg_sub, dens_one, avg_same, sub_self]) room many hD ?_ ?_ (by
+    rw [dens_sq hs, riffle_card r hs]; push_cast at all ⊢; exact all) f
   · rw [riffle_card r hs]; exact_mod_cast one
   · refine (sum_le_sum fun y _ => sum_le_sum fun x _ => riffle_sign r h3 y x).trans ?_
     simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]

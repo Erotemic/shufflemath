@@ -7,7 +7,7 @@ public import Shufflemath.HumanTime.PlaceLaw
 /-!
 # The law of places for a pile of `s` cards and two resting ones
 
-Between phases the two resting cards change places with the last two of the pile (`trade`).  `cardRun` follows one place, `pairRun` two.
+Between phases the deck is read from the other end (`mirror`), so that the pile is always its first `s` places.  `cardRun` follows one place, `pairRun` two.
 Both are programs on large numbers that the kernel runs in seconds, and `card_good` and `pair_good` say that they find the law.
 -/
 
@@ -21,10 +21,10 @@ variable {s K : ℕ}
 def First (ι : Perm (Fin s) →* Perm (Fin (s + 2))) : Prop :=
   ∀ q (x : Fin (s + 2)), (ι q x : ℕ) = if h : (x : ℕ) < s then (q ⟨x, h⟩ : ℕ) else x
 
-/-- The last two places of the pile and the two behind it. -/
-def trade (s x : ℕ) : ℕ := if x < s - 2 then x else if x < s then x + 2 else x - 2
+/-- The same place, counted from the other end of the deck. -/
+def mirror (s x : ℕ) : ℕ := s + 1 - x
 
-/-- Which passes come right behind an exchange (seen from the end): the first one of each phase. -/
+/-- Which passes come right behind a turn (seen from the end): the first one of each phase. -/
 def beats : List ℕ → List Bool
   | [] => []
   | 0 :: l => beats l
@@ -34,7 +34,7 @@ def beats : List ℕ → List Bool
 
 /-- One pass on packed weights. -/
 def cardStep (s W : ℕ) (b : Bool) (G : ℕ) : ℕ :=
-  ∑ x ∈ range (s + 2), floorDigit s W G (if b then trade s x else x) * if x < s then numRow s W x else 2 ^ s * W ^ x
+  ∑ x ∈ range (s + 2), floorDigit s W G (if b then mirror s x else x) * if x < s then numRow s W x else 2 ^ s * W ^ x
 
 /-! ### Two places -/
 
@@ -58,7 +58,7 @@ def pairDigit (s W G x y : ℕ) : ℕ := G / (W ^ (s + 2)) ^ x % W ^ (s + 2) / W
 
 /-- One pass on packed weights. -/
 def pairStep (s W : ℕ) (b : Bool) (G : ℕ) : ℕ :=
-  pairSum s (W ^ (s + 2)) W fun x y => if b then pairDigit s W G (trade s x) (trade s y) else pairDigit s W G x y
+  pairSum s (W ^ (s + 2)) W fun x y => if b then pairDigit s W G (mirror s x) (mirror s y) else pairDigit s W G x y
 
 /-- All passes. -/
 def runBeats (step : Bool → ℕ → ℕ) (G : ℕ) : List Bool → ℕ
@@ -196,15 +196,15 @@ lemma good_run {dig : ℕ → X → ℕ} {step : Bool → ℕ → ℕ} {δ : ℝ
     rw [← Function.iterate_succ_apply] at this
     convert this using 1; simp only [List.sum_cons]; push_cast; ring
 
-/-- The exchange between phases. -/
-def Exchanges (t : Perm (Fin (s + 2))) : Prop := ∀ x, (t⁻¹ x : ℕ) = trade s x
+/-- The move between phases. -/
+def Mirrors (t : Perm (Fin (s + 2))) : Prop := ∀ x, (t⁻¹ x : ℕ) = mirror s x
 
 variable {W : ℕ}
 
 /-- Weights of one place. -/
 def cardDigits (s W G : ℕ) (x : Fin (s + 2)) : ℕ := floorDigit s W G x
 
-theorem card_good (h2 : 2 ≤ s) (hι : First ι) (ht : Exchanges t) (hW : 2 ^ (s + K) < W) {l : List ℕ} (h0 : 0 ∉ l) (x : Fin (s + 2)) :
+theorem card_good (h2 : 2 ≤ s) (hι : First ι) (ht : Mirrors t) (hW : 2 ^ (s + K) < W) {l : List ℕ} (h0 : 0 ∉ l) (x : Fin (s + 2)) :
     Good K (cardDigits s W (runBeats (cardStep s W) (2 ^ (s + K) * W ^ (x : ℕ)) (beats l))) (law ι t (dens s) l (Pi.single x 1))
       (l.sum * ((s + 2 : ℕ) / 2 ^ K)) := by
   have hs : 0 < s := by omega
@@ -221,7 +221,7 @@ theorem card_good (h2 : 2 ≤ s) (hι : First ι) (ht : Exchanges t) (hW : 2 ^ (
   funext z
   rw [← digit_pass (Equiv.refl (Fin (s + 2))) hs hW h'.2 (fun z => card_row h2 hs hι W z) z]
   refine congrArg (floorDigit s W · z) ?_
-  rw [cardStep, ← Fin.sum_univ_eq_sum_range (fun x => floorDigit s W G (if b then trade s x else x) * if x < s then numRow s W x else 2 ^ s * W ^ x)]
+  rw [cardStep, ← Fin.sum_univ_eq_sum_range (fun x => floorDigit s W G (if b then mirror s x else x) * if x < s then numRow s W x else 2 ^ s * W ^ x)]
   refine sum_congr rfl fun z _ => ?_
   cases b
   · rfl
@@ -239,7 +239,7 @@ lemma pairDigit_eq (G : ℕ) (z : Fin (s + 2) × Fin (s + 2)) : pairDigit s W G 
   rw [show W ^ (s + 2) = W ^ (z.2 : ℕ) * W ^ (s + 2 - z.2) by rw [← pow_add]; congr 1; omega, Nat.mod_mul_right_div_self,
     Nat.mod_mod_of_dvd _ (dvd_pow_self W (by omega))]
 
-theorem pair_good (h2 : 2 ≤ s) (hι : First ι) (ht : Exchanges t) (hW : 2 ^ (s + K) < W) {l : List ℕ} (h0 : 0 ∉ l) (x y : Fin (s + 2)) :
+theorem pair_good (h2 : 2 ≤ s) (hι : First ι) (ht : Mirrors t) (hW : 2 ^ (s + K) < W) {l : List ℕ} (h0 : 0 ∉ l) (x y : Fin (s + 2)) :
     Good K (pairDigits s W (runBeats (pairStep s W) (2 ^ (s + K) * W ^ ((y : ℕ) + (s + 2) * x)) (beats l)))
       (law ι t (dens s) l (Pi.single (x, y) 1)) (l.sum * (((s + 2) * (s + 2) : ℕ) / 2 ^ K)) := by
   have hs : 0 < s := by omega
@@ -264,10 +264,10 @@ theorem pair_good (h2 : 2 ≤ s) (hι : First ι) (ht : Exchanges t) (hW : 2 ^ (
     rw [← pow_mul, ← pow_add, add_comm]; rfl
   rw [← digit_pass finProdFinEquiv hs hW h'.2 hrow z, pairDigits, pairDigit_eq]
   refine congrArg (floorDigit s W · _) ?_
-  rw [pairStep, pairSum_eq, Fintype.sum_prod_type, ← Fin.sum_univ_eq_sum_range (fun x => ∑ y ∈ range (s + 2), (if b then pairDigit s W G (trade s x) (trade s y)
+  rw [pairStep, pairSum_eq, Fintype.sum_prod_type, ← Fin.sum_univ_eq_sum_range (fun x => ∑ y ∈ range (s + 2), (if b then pairDigit s W G (mirror s x) (mirror s y)
     else pairDigit s W G x y) * pairRow s (W ^ (s + 2)) W x y)]
   refine sum_congr rfl fun x _ => ?_
-  rw [← Fin.sum_univ_eq_sum_range (fun y => (if b then pairDigit s W G (trade s x) (trade s y) else pairDigit s W G x y) * pairRow s (W ^ (s + 2)) W x y)]
+  rw [← Fin.sum_univ_eq_sum_range (fun y => (if b then pairDigit s W G (mirror s x) (mirror s y) else pairDigit s W G x y) * pairRow s (W ^ (s + 2)) W x y)]
   refine sum_congr rfl fun y _ => ?_
   cases b
   · rfl

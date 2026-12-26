@@ -1,14 +1,14 @@
 module
 
 public import Shufflemath.HumanTime.RestLaw
-public import Shufflemath.HumanTime.RestingPile
+public import Shufflemath.HumanTime.TurningPile
 
 @[expose] public section
 
 /-!
 # Plans for a pile of `s` cards and two resting ones, by degree
 
-`resting_degree` turns `runs_near` into conditions on whole numbers: `CardOk` for the law of one place, `PairOk` for that of the two at rest after
+`turning_degree` turns `runs_near` into conditions on whole numbers: `CardOk` for the law of one place, `PairOk` for that of the two at rest after
 every end of the plan, and bounds `χ` and `ν` for the phases.
 -/
 
@@ -68,7 +68,7 @@ lemma First.rests (hι : First ι) : Rests ι ⟨s, by omega⟩ ⟨s + 1, by ome
       · rw [show x = ⟨s, by omega⟩ from Fin.ext e, h]
       · rw [show x = ⟨s + 1, by omega⟩ from Fin.ext e, h']
 
-lemma CardOk.near (h2 : 2 ≤ s) (hι : First ι) (ht : Exchanges t) {l : List ℕ} (h0 : 0 ∉ l) {c : ℕ} (ok : CardOk s K l c) :
+lemma CardOk.near (h2 : 2 ≤ s) (hι : First ι) (ht : Mirrors t) {l : List ℕ} (h0 : 0 ∉ l) {c : ℕ} (ok : CardOk s K l c) :
     ∑ x : Fin (s + 2), ∑ z, (law ι t (dens s) l (Pi.single x 1) z - 1 / (s + 2 : ℕ)) ^ 2 ≤
       (((c / (s + 2) + (s + 2) ^ 2 * (l.sum : ℕ)) / 2 ^ K : ℚ) : ℝ) ^ 2 := by
   let G : Fin (s + 2) → ℕ := fun x => runBeats (cardStep s (base s K)) (2 ^ (s + K) * base s K ^ (x : ℕ)) (beats l)
@@ -98,7 +98,7 @@ lemma CardOk.near (h2 : 2 ≤ s) (hι : First ι) (ht : Exchanges t) {l : List �
   generalize l.sum = m
   push_cast; congr 1; field_simp
 
-lemma PairOk.near (h2 : 2 ≤ s) (hι : First ι) (ht : Exchanges t) {l : List ℕ} (h0 : 0 ∉ l) {α β : List ℤ} {c : ℕ} (ok : PairOk s K l α β c) :
+lemma PairOk.near (h2 : 2 ≤ s) (hι : First ι) (ht : Mirrors t) {l : List ℕ} (h0 : 0 ∉ l) {α β : List ℤ} {c : ℕ} (ok : PairOk s K l α β c) :
     HeadOk ι t (dens s) ⟨s, by omega⟩ ⟨s + 1, by omega⟩ l (((c + (s + 2) ^ 2 * (l.sum : ℕ)) / 2 ^ K : ℚ) : ℝ) := by
   have good := (pair_good h2 hι ht (base_gt (K := K)) h0 ⟨s, by omega⟩ ⟨s + 1, by omega⟩).1
   have k0 : (0 : ℝ) < 2 ^ K := by positivity
@@ -178,7 +178,7 @@ lemma flatBound_cast (C : ℚ) (H : List ℕ → ℚ) (χ ν : ℕ → ℚ) : �
   | r :: r' :: l => by rw [flatBound, flatBound, ← flatBound_cast C H χ ν (r' :: l)]; push_cast; rfl
 
 /-- **Any event of the plan is within `δ` of uniform.** -/
-theorem ByDegree.near (h2 : 2 ≤ s) (hι : First ι) (ht : Exchanges t) {l : List ℕ} {C S δ : ℚ} {H : List ℕ → ℚ} {χ ν : ℕ → ℚ} {c : ℕ}
+theorem ByDegree.near (h2 : 2 ≤ s) (hι : First ι) (ht : Mirrors t) {l : List ℕ} {C S δ : ℚ} {H : List ℕ → ℚ} {χ ν : ℕ → ℚ} {c : ℕ}
     (B : ByDegree s K l C S δ H χ ν c) {h : Perm (Fin (s + 2)) → ℝ} (h01 : ∀ σ, h σ = 0 ∨ h σ = 1) (σ : Perm (Fin (s + 2))) :
     |runs ι t (dens s) l h σ - avg h| ≤ δ := by
   obtain ⟨p0, p1, p2, p3, p4, p5⟩ := B.pos
@@ -252,29 +252,28 @@ lemma pileHom_first (s : ℕ) : First (pileHom s) := fun q x => by
     rw [← hj] at this
     exact congrArg Fin.val this
 
-/-- **The script `resting` is as good as its certificate.** -/
-theorem resting_degree {cap r : ℕ} {rs : List ℕ} (h2 : 2 ≤ s) {C S δ : ℚ} {H : List ℕ → ℚ} {χ ν : ℕ → ℚ} {c : ℕ}
-    (B : ByDegree s K (r :: rs).reverse C S δ H χ ν c) (h : (resting (s + 2) s r rs).Plays cap (s + 2) 0 0) :
-    (resting (s + 2) s r rs).tv (s + 2) 0 0 ≤ δ := by
+/-- **The script `turning` is as good as its certificate.** -/
+theorem turning_degree {cap r : ℕ} {rs : List ℕ} (h2 : 2 ≤ s) {C S δ : ℚ} {H : List ℕ → ℚ} {χ ν : ℕ → ℚ} {c : ℕ}
+    (B : ByDegree s K (r :: rs).reverse C S δ H χ ν c) (h : (turning s r rs).Plays cap (s + 2) 0 0) :
+    (turning s r rs).tv (s + 2) 0 0 ≤ δ := by
   refine h.tv_le fun E _ => ?_
   have hm : s ≤ s + 2 := by omega
-  have hk : s + 2 - s ≤ s := by omega
   have hs := twoPilePartition_sum (s + 2) s hm
-  have ht : Exchanges (twoPileSwap (s + 2) s (s + 2 - s) hm hk le_rfl) := fun x => by
-    have inv : (twoPileSwap (s + 2) s (s + 2 - s) hm hk le_rfl)⁻¹ = twoPileSwap (s + 2) s (s + 2 - s) hm hk le_rfl :=
-      inv_eq_of_mul_eq_one_left (swap_mul_self _ _ _)
-    rw [inv, swap_val, trade]
-    have := x.isLt
-    split_ifs <;> omega
+  have ht : Mirrors (Fin.revPerm : Perm (Fin (s + 2))) := fun x => by
+    change ((Fin.revPerm.symm x : Fin (s + 2)) : ℕ) = _
+    rw [Fin.revPerm_symm, Fin.revPerm_apply, Fin.val_rev, mirror]; omega
+  obtain ⟨π, eq⟩ := turning_eq h2 hs (fun S => if E (S 0) then (1 : ℝ) else 0) rs false
   have near := B.near (ι := pileHom s) h2 (pileHom_first s) ht
-    (h := fun τ => if E (deck (fixedCutDeck hm hk le_rfl τ)) then (1 : ℝ) else 0) (fun σ => by split_ifs <;> simp) 1
+    (h := fun τ => if E (deck (τ * π)) then (1 : ℝ) else 0) (fun σ => by split_ifs <;> simp) 1
   rw [← plan_runs (A := passes hs 0) fun r σ G => by rw [passes, ex_map, ex_dens]; rfl] at near
-  rw [avg_cut hm hk le_rfl fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event] at near
+  rw [avg_mul_right π fun σ => if E (deck σ) then (1 : ℝ) else 0, avg_event] at near
   change _ ≤ Script.expect _ _ (doCut 0 2 s (newDeck (s + 2) 0))
-  rw [do_split (by decide) hm, resting_eq hs hm hk r rs (by decide) (by decide) (by decide)]
-  simp only [onePile_same]
+  rw [do_split (by decide) hm]
+  have := eq r 1
+  simp only [onePile_same] at this
+  rw [← this] at near
   have low := (abs_le.mp near).1
-  change -(δ : ℝ) ≤ plan (fixedCutDeck hm hk le_rfl) (passes hs 0) _ _ _ - _ at low
+  change -(δ : ℝ) ≤ Script.expect _ _ (halves hm 0 2 1) - _ at low
   linarith
 
 end Shufflemath.HumanTime

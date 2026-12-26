@@ -1,7 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.Headline
-public import Shufflemath.HumanTime.RestingPile
+public import Shufflemath.HumanTime.TwoPiles
 public import Shufflemath.HumanTime.PackedChain
 
 @[expose] public section

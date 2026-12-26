@@ -64,7 +64,7 @@ class TestLeanCheck(unittest.TestCase):
                                   "--lean-file", str(kept)], capture_output=True, text=True, timeout=600)
             self.assertEqual(run.returncode, 1, run.stderr)
             self.assertIn("Checked by Lean", run.stdout)
-            self.assertIn("cost: 86 s", run.stdout)
+            self.assertIn("cost: 84 s", run.stdout)
             self.assertEqual(kept.read_text(), statement(REFERENCE, plan(REFERENCE, 52, F(1, 100), proved=True)))
 
 

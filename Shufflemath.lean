@@ -197,12 +197,14 @@ public import Shufflemath.HumanTime.AnySize
 public import Shufflemath.HumanTime.Descents
 public import Shufflemath.HumanTime.Settled
 public import Shufflemath.HumanTime.BigSpaces
+public import Shufflemath.HumanTime.OneCard
 public import Shufflemath.HumanTime.ShuffleNorm
 public import Shufflemath.HumanTime.RiffleNorm
 public import Shufflemath.HumanTime.FiftyNorm
 public import Shufflemath.HumanTime.ByDegree
 public import Shufflemath.HumanTime.PairRow
 public import Shufflemath.HumanTime.PlaceLaw
+public import Shufflemath.HumanTime.TurningPile
 public import Shufflemath.HumanTime.RestLaw
 public import Shufflemath.HumanTime.RestDegree
 public import Shufflemath.HumanTime.FiftyTwo

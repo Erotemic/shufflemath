@@ -8,7 +8,7 @@ public import Shufflemath.HumanTime.UpperBound
 /-!
 # 52 cards in 24 and 29 passes
 
-Riffle 50 cards, exchange the last two with the two at rest, and repeat: 6, 11 and 7 passes come within 1/100 of uniform (`by_degree_hundredth`), 6, 8, 8
+Riffle the first 50 cards, then the last 50, then the first 50 again: 6, 11 and 7 passes come within 1/100 of uniform (`by_degree_hundredth`), 6, 8, 8
 and 7 within 1/1000 (`by_degree_thousandth`).
 -/
 
@@ -26,10 +26,10 @@ def chi52 : ℕ → ℚ
 
 /-- Norms of the errors, rounded up. -/
 def nu52 : ℕ → ℚ
-  | 6 => 9244060 / 10 ^ 8
-  | 7 => 2749468 / 10 ^ 8
-  | 8 => 1221011 / 10 ^ 8
-  | 11 => 146994 / 10 ^ 8
+  | 6 => 9191435 / 10 ^ 8
+  | 7 => 2707657 / 10 ^ 8
+  | 8 => 1197574 / 10 ^ 8
+  | 11 => 143956 / 10 ^ 8
   | _ => 0
 
 /-- The laws of the two places at rest. -/
@@ -53,7 +53,7 @@ lemma nu52_ok {r : ℕ} (h : r ∈ [6, 7, 8, 11]) (f : Equiv.Perm (Fin 50) → �
   refine (riffle_fifty a f).trans (mul_le_mul_of_nonneg_right ?_ (sum_nonneg fun _ _ => sq_nonneg _))
   exact_mod_cast b
 
-theorem cert_hundredth : ByDegree 50 50 [7, 11, 6] (51498 / 1000) (2106 / 10 ^ 7) (1 / 100) head52 chi52 nu52 118962261291678 where
+theorem cert_hundredth : ByDegree 50 50 [7, 11, 6] (51498 / 1000) (2113 / 10 ^ 7) (1 / 100) head52 chi52 nu52 119166905628227 where
   pos := ⟨by decide, by decide, by norm_num, by norm_num, nu52_nonneg, by norm_num⟩
   card := card_hundredth
   one := by norm_num
@@ -64,7 +64,7 @@ theorem cert_hundredth : ByDegree 50 50 [7, 11, 6] (51498 / 1000) (2106 / 10 ^ 7
   norm r hr := nu52_ok (by revert hr; revert r; decide)
   small := by decide +kernel
 
-theorem cert_thousandth : ByDegree 50 50 [7, 8, 8, 6] (51498 / 1000) (306 / 10 ^ 8) (1 / 1000) head52 chi52 nu52 14338556344471 where
+theorem cert_thousandth : ByDegree 50 50 [7, 8, 8, 6] (51498 / 1000) (3312 / 10 ^ 9) (1 / 1000) head52 chi52 nu52 14918936422865 where
   pos := ⟨by decide, by decide, by norm_num, by norm_num, nu52_nonneg, by norm_num⟩
   card := card_thousandth
   one := by norm_num
@@ -76,24 +76,24 @@ theorem cert_thousandth : ByDegree 50 50 [7, 8, 8, 6] (51498 / 1000) (306 / 10 ^
   norm r hr := nu52_ok (by revert hr; revert r; decide)
   small := by decide +kernel
 
-def by_degree_hundredth_plan : Script (Fin 3) := resting 52 50 6 [11, 7]
+def by_degree_hundredth_plan : Script (Fin 3) := turning 50 6 [11, 7]
 
-theorem by_degree_hundredth_reached : by_degree_hundredth_plan.Reaches 50 52 (1 / 100) (24, 3, 3, 2) :=
-  have h : (resting 52 50 6 [11, 7]).Plays 50 52 0 0 := ⟨by decide +kernel, by decide +kernel⟩
-  ⟨h, by have := resting_degree (s := 50) (by norm_num) cert_hundredth h; exact_mod_cast this, by decide +kernel⟩
+theorem by_degree_hundredth_reached : by_degree_hundredth_plan.Reaches 50 52 (1 / 100) (24, 3, 3, 0) :=
+  have h : (turning 50 6 [11, 7]).Plays 50 52 0 0 := ⟨by decide +kernel, by decide +kernel⟩
+  ⟨h, by have := turning_degree (s := 50) (by norm_num) cert_hundredth h; exact_mod_cast this, by decide +kernel⟩
 
-def by_degree_thousandth_plan : Script (Fin 3) := resting 52 50 6 [8, 8, 7]
+def by_degree_thousandth_plan : Script (Fin 3) := turning 50 6 [8, 8, 7]
 
-theorem by_degree_thousandth_reached : by_degree_thousandth_plan.Reaches 50 52 (1 / 1000) (29, 4, 4, 3) :=
-  have h : (resting 52 50 6 [8, 8, 7]).Plays 50 52 0 0 := ⟨by decide +kernel, by decide +kernel⟩
-  ⟨h, by have := resting_degree (s := 50) (by norm_num) cert_thousandth h; exact_mod_cast this, by decide +kernel⟩
+theorem by_degree_thousandth_reached : by_degree_thousandth_plan.Reaches 50 52 (1 / 1000) (29, 4, 4, 0) :=
+  have h : (turning 50 6 [8, 8, 7]).Plays 50 52 0 0 := ⟨by decide +kernel, by decide +kernel⟩
+  ⟨h, by have := turning_degree (s := 50) (by norm_num) cert_thousandth h; exact_mod_cast this, by decide +kernel⟩
 
 /-- **52 cards within 1/100.** -/
-theorem by_degree_hundredth : Between 52 (1 / 100) 30 84 2 :=
+theorem by_degree_hundredth : Between 52 (1 / 100) 30 84 0 :=
   Reaches.between ⟨_, _, by_degree_hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_52 hc h hε
 
 /-- **52 cards within 1/1000.** -/
-theorem by_degree_thousandth : Between 52 (1 / 1000) 30 103 3 :=
+theorem by_degree_thousandth : Between 52 (1 / 1000) 30 103 0 :=
   Reaches.between ⟨_, _, by_degree_thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε =>
     time_ge_52 hc h (hε.trans (Rat.cast_le.mpr (by norm_num)))
 

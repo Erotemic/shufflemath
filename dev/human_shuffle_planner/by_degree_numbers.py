@@ -19,8 +19,8 @@ from experiments.human_shuffle.resting import one_pass
 from experiments.human_shuffle.two_sided import pile_moments
 
 S, N, K = 50, 52, 50
-NORM = {6: 85452641, 7: 7559569, 8: 1490867, 9: 351907, 10: 86733, 11: 21607, 12: 5397}      # `normFifty`
-TRADE = np.array([*range(S - 2), S, S + 1, S - 2, S - 1])
+NORM = {6: 84482460, 7: 7331400, 8: 1434180, 9: 337760, 10: 83197, 11: 20723, 12: 5176}      # `normFifty`
+TURN = np.arange(N)[::-1]                # `mirror`: between phases the deck is read from the other end
 
 
 def kernels():
@@ -42,10 +42,10 @@ def kernels():
 CARD, PAIR = kernels()
 
 
-def law(phases, u, kernel, trade):
+def law(phases, u, kernel, turn):
     """Weights ``u`` moved through the phases, the last one first."""
     for r in phases:
-        u = u[..., trade]
+        u = u[..., turn]
         for _ in range(r):
             u = u @ kernel
     return u
@@ -53,14 +53,14 @@ def law(phases, u, kernel, trade):
 
 def certificate(passes):
     last_first = list(passes)[::-1]
-    card = ceil(np.linalg.norm(N * law(last_first, np.eye(N), CARD, TRADE) - 1) * 2 ** K * (1 + 1e-6)) + 1
-    pairs, trade = {}, (TRADE[:, None] * N + TRADE).ravel()
+    card = ceil(np.linalg.norm(N * law(last_first, np.eye(N), CARD, TURN) - 1) * 2 ** K * (1 + 1e-6)) + 1
+    pairs, turn = {}, (TURN[:, None] * N + TURN).ravel()
     off = ~np.eye(N, dtype=bool)
     for k in range(1, len(last_first)):
         tail = tuple(last_first[k:])
         u = np.zeros(N * N)
         u[S * N + S + 1] = 1
-        w = law(tail, u, PAIR, trade).reshape(N, N)
+        w = law(tail, u, PAIR, turn).reshape(N, N)
         rows, cols, total = w.sum(1), w.sum(0), w.sum()
         shift = total / ((N - 1) * (N - 2)) / 2
         alpha = ((N - 1) * rows + cols) / (N * (N - 2)) - shift

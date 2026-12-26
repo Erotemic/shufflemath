@@ -158,13 +158,13 @@ lemma roomy_fifty : Roomy 50 7 1175 := by
 
 /-- Bounds for the share that is left, in units of `10 ^ -10`. -/
 def normFifty : ℕ → ℕ
-  | 6 => 85452641
-  | 7 => 7559569
-  | 8 => 1490867
-  | 9 => 351907
-  | 10 => 86733
-  | 11 => 21607
-  | 12 => 5397
+  | 6 => 84482460
+  | 7 => 7331400
+  | 8 => 1434180
+  | 9 => 337760
+  | 10 => 83197
+  | 11 => 20723
+  | 12 => 5176
   | _ => 10 ^ 10
 
 /-- What has to be checked. -/
@@ -172,8 +172,8 @@ def NormOk (r : ℕ) : Prop :=
   cardSquares 50 r * 10 ^ 10 ≤ (10 ^ 10 + normFifty r) * ((2 ^ 50) ^ r) ^ 2 ∧
   50 ^ 2 * 10 ^ 10 ≤ normFifty r * ((2 ^ r) ^ 24) ^ 2 ∧
   (let es := eulerianCounts 50
-   ∑ d ∈ range 50, es.getD d 0 * (allOrders 50 (2 ^ r) d).natAbs ^ 2) * 10 ^ 10 ≤
-    normFifty r * 1175 * (4 * ((2 ^ r) ^ 50) ^ 2 * Nat.factorial 50)
+   ∑ d ∈ range 50, es.getD d 0 * (allOrders 50 (2 ^ r) d).natAbs ^ 2) * 10 ^ 10 + 49 * 10 ^ 10 * (4 * ((2 ^ r) ^ 50) ^ 2 * Nat.factorial 50) ≤
+    normFifty r * 1175 * (4 * ((2 ^ r) ^ 50) ^ 2 * Nat.factorial 50) + 49 * 10 ^ 10 * cardSquares 50 r * (4 * Nat.factorial 50)
 
 instance (r : ℕ) : Decidable (NormOk r) := by unfold NormOk; infer_instance
 
@@ -190,9 +190,23 @@ theorem riffle_fifty {r : ℕ} (hr : r ∈ Icc 6 12) (f : Perm (Fin 50) → ℝ)
     generalize (((2 : ℚ) ^ 50) ^ r) ^ 2 = T at this ⊢
     linarith
   · rw [div_le_div_iff₀ (by positivity) (by positivity)]; exact_mod_cast h2
-  · have : (meanSq 50 (2 ^ r) (allOrders 50 (2 ^ r)) : ℚ) ≤ normFifty r / 10 ^ 10 * 1175 := by
-      rw [meanSq, div_le_iff₀ (by positivity), div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-      exact_mod_cast h3
+  · have : (meanSq 50 (2 ^ r) (allOrders 50 (2 ^ r)) - ((50 : ℕ) - 1) * (cardSquares 50 r / ((2 ^ 50) ^ r) ^ 2 - 1) : ℚ) ≤ normFifty r / 10 ^ 10 * 1175 := by
+      have e : (((2 : ℚ) ^ 50) ^ r) = (2 ^ r) ^ 50 := pow_right_comm _ _ _
+      have h3' := (Nat.cast_le (α := ℚ)).mpr h3
+      rw [e, meanSq]
+      push_cast at h3' ⊢
+      have T0 : (0 : ℚ) < ((2 ^ r) ^ 50) ^ 2 := by positivity
+      have F0 : (0 : ℚ) < Nat.factorial 50 := by positivity
+      generalize (((2 : ℚ) ^ r) ^ 50) ^ 2 = T at *
+      generalize ((Nat.factorial 50 : ℕ) : ℚ) = F at *
+      generalize (∑ d ∈ range 50, _ : ℚ) = A at *
+      generalize ((cardSquares 50 r : ℕ) : ℚ) = B at *
+      rw [← sub_nonneg] at h3' ⊢
+      have : normFifty r / 10 ^ 10 * 1175 - (A / (4 * T * F) - (50 - 1) * (B / T - 1)) =
+          (normFifty r * 1175 * (4 * T * F) + 49 * 10 ^ 10 * B * (4 * F) - (A * 10 ^ 10 + 49 * 10 ^ 10 * (4 * T * F))) / (10 ^ 10 * (4 * T * F)) := by
+        field_simp; ring
+      rw [this]; exact div_nonneg (by linarith) (by positivity)
+    rw [cardSquares_eq]
     exact_mod_cast this
 
 end Shufflemath.HumanTime

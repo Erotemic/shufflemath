@@ -13,8 +13,8 @@ and numbers, and prints nothing unless Lean accepts it (`Answer.lean`, `lean_che
 <!-- proved-table -->
 | Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
 |---|---|---|---|---|---|---|
-| N=52, 1/100 | 30 | 86 | 2.9x | BOUNDED | Lean-proved plan for 52 cards within 1/100 | Lean: 6 passes, 3 cuts and stacks |
-| N=52, 1/1000 | 30 | 106 | 3.5x | BOUNDED | Lean-proved plan for 52 cards within 1/1000 | Lean: 6 passes, 3 cuts and stacks |
+| N=52, 1/100 | 30 | 84 | 2.8x | BOUNDED | Lean-proved plan for 52 cards within 1/100 | Lean: 6 passes, 3 cuts and stacks |
+| N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | Lean-proved plan for 52 cards within 1/1000 | Lean: 6 passes, 3 cuts and stacks |
 | N=99, 1/100 | 55 | 251 | 4.6x | BOUNDED | Lean-proved plan for 99 cards within 1/100 | Lean: 13 passes, 4 cuts and stacks |
 | N=99, 1/1000 | 55 | 338 | 6.1x | BOUNDED | Lean-proved plan for 99 cards within 1/1000 | Lean: 13 passes, 4 cuts and stacks |
 | N=100, 1/100 | 51 | 251 | 4.9x | BOUNDED | Lean-proved plan for 100 cards within 1/100 | Lean: 13 passes, 3 cuts and stacks |
@@ -64,7 +64,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | U, N=52 | by degree, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | paper + Python with proved rounding | no |
 | U, N=99 and 100 | by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md) | paper + Python with proved rounding | no |
-| Both sides: N=52 [30, 84] / [30, 103] at 1/100 / 1/1000 | `by_degree_hundredth`, `by_degree_thousandth` in `Shufflemath/HumanTime/FiftyTwo.lean`, from `resting_degree` | Lean | **yes, one model, kernel-evaluated** |
+| Both sides: N=52 [30, 84] / [30, 103] at 1/100 / 1/1000 | `by_degree_hundredth`, `by_degree_thousandth` in `Shufflemath/HumanTime/FiftyTwo.lean`, from `turning_degree` | Lean | **yes, one model, kernel-evaluated** |
 | Both sides: N=99 [55, 248] / [55, 334], N=100 [51, 248] / [55, 334] at 1/100 / 1/1000 | `ninety_nine_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except the fifth cut and rounding, see below |
@@ -84,8 +84,8 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 
 | Deck, TV | L | passes R | cuts = stacks C | carries M | U at c = 0 | U at c = 1 |
 |---|---|---|---|---|---|---|
-| N=52, 1/100 | 30 | 24 | 3 | 2 | 84 | 86 |
-| N=52, 1/1000 | 30 | 29 | 4 | 3 | 103 | 106 |
+| N=52, 1/100 | 30 | 24 | 3 | 0 | 84 | 84 |
+| N=52, 1/1000 | 30 | 29 | 4 | 0 | 103 | 103 |
 | N=99 and 100, 1/100 | 55 and 51 | 76 | 5 | 3 | 248 | 251 |
 | N=99 and 100, 1/1000 | 55 | 102 | 7 | 4 | 334 | 338 |
 | N=200, 1/100 | 128 | 184 | 39 | 33 | 708 | 741 |
@@ -166,7 +166,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 
 | Milestone | State |
 |---|---|
-| M1. X <= 3.5 at N=52, X <= 4 at N=99 and 100 | **met** (targets set by the operator 2026-12-26) by plans that rest on **paper proof + Python**, not reviewed by a person: 2.8 and 3.4 at N=52, 2.9 and 3.98 at N=99 and 100. **Not met by plans that Lean confirms**: 2.9 and 3.53 at N=52, 4.6 to 6.1 at N=99 and 100 (A7) |
+| M1. X <= 3.5 at N=52, X <= 4 at N=99 and 100 | **met** (targets set by the operator 2026-12-26) by plans that rest on **paper proof + Python**, not reviewed by a person: 2.8 and 3.4 at N=52, 2.9 and 3.98 at N=99 and 100. **Plans that Lean confirms meet it at N=52 (2.8 and 3.43, 2026-12-26), not at N=99 and 100** (4.6 to 6.1, A7) |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, every N >= 16: 71 and 92 at N=52, 28 and 37 at N=100, below 100 for all of 52 to 1000 cards. **Real sizes, more hands (2026-12-26)**: `hands_factor` for any number of hands, by checks on numbers; `hand_of_fifty`: **every deck of 51 to 1000 cards** with a hand of 50, every eps from 1/1024 to 1/128, factor 94 up to 100 cards, 53 up to 250, 92 up to 400, 150 up to 600, 218 up to 800, 420 up to 1000 (full hands: 27 at N=200, 44 at 300, 66 at 400, 91 at 500, 118 at 600, 202 at 800, 392 at 1000). **One plan at all prices (2026-12-26)**: `HeadlineFactors.lean`, table in the log. Open as an improvement: smaller factors above 800 cards (D8) |
 | M3. Lean confirms what is printed | **met 2026-12-26** for all these decks: the planner prints only plans and bounds of Lean's catalogue, and Lean checks the very steps, prices and numbers of each answer (`Steps.lean`, `Answer.lean`; tests with tampered answers in `test_lean_check.py`). Trusted: Lean, the definitions in `Script.lean` and `Steps.lean`, and the wording of the steps. Faster plans without this need `--unproved` and say so |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U for every deck since 2026-12-26 by a coupling (`clumpy_plans.py`), 15x to 57x L at stay 0.55 for 50 to 1000 cards. Open as an improvement: a tighter clumpy U (C2), and its proof in Lean |
@@ -191,7 +191,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | D5. **Done 2026-12-26**: three and more hands (`EvenRate.lean`, `ManyHandsFactor.lean`, `HandOfFifty.lean`), factor 34 at N=200 from a general theorem | M2 | |
 | D6. A useful factor for more hands than about the root of the hand | M2 | **done 2026-12-26**: every deck up to 500 cards, 91 at N=500 (`hand_of_fifty`, `full_hands`) |
 | D7. More than 750 cards with a hand of 50 | M2 | **done 2026-12-26**: every deck up to 1000 cards, at most 420, 392 at N=1000 (`hand_of_fifty`) |
-| A7. The targets of M1 with plans in Lean: one riffle less at N=52, 1/1000 (X 3.53 to 3.43), and the certificate by degree for two full piles (N=99 and 100) | M1, M3 | X <= 3.5 and 4 in the first table |
+| A7. The targets of M1 with plans in Lean. **N=52 done 2026-12-26** (3.43 at 1/1000, by riffling the two ends of a deck that lies still). Left: the certificate by degree for two full piles (N=99 and 100) | M1, M3 | X <= 4 at N=99 and 100 in the first table |
 | G1. More decks with an answer in Lean. **Every deck that fits in one hand is done 2026-12-26** (`AnswerOnePile.lean`: exact law, any threshold and prices). Left: 51 to 98 cards, where `twoPiles_tv_le` and the resting piles need numbers for each size | M3, M5 | the planner answers for every deck of up to 100 cards |
 | D8. Smaller factors above 800 cards. Statistics of nearly all cards ask for many routes there (R + 2 = 19 phases at N=1000), because `BlockTable` gives them far fewer dimensions than they have (454 against at least 683 in log units, N=1000, 22 piles): it counts equal parts in pairs and loses the last of 3 or 5. A bound for three equal parts would help, and would also carry decks above about 1050 cards | M2 | a factor below 200 at N=1000 from `hands_factor` |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
@@ -251,6 +251,12 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-26, 52 cards without carrying, in Lean** (M1, A7 first half). The deck lies still: riffle its first 50 cards, then its last 50, then its first 50.
+  Between phases one cut and one stack move the border by two cards, so no packet passes another. A riffle read from the other end is a riffle
+  (`riffle_turn`), so the plan is one phase repeated with the whole deck turned round in between (`turning_eq`, `TurningPile.lean`), and the certificate by
+  degree applies (`turning_degree`). U: 86 -> **84** s at 1/100 and 106 -> **103** s at 1/1000, X = 2.8 and **3.43**, at every price of carrying. The old norms
+  gave 0.0010009 at 1/1000, just too much. `push_sq_le` now takes the part that one card at a time explains out of the mean square before it divides by
+  the dimension (`push_flat`, `OneCard.lean`): 0.000993. Evidence: Lean. The pile with a resting packet (`RestingPile.lean`) had no use left and is gone.
 - **2026-12-26, Lean checks what is printed** (M3 done, operator's rule). A script names slots, the planner counts piles along a row; `Steps` (`Steps.lean`) is
   the printed language, and `say_expect` proves that the steps have the law of the script they came from. For each answer `lean_check.py` writes the steps, prices, time,
   threshold and lower bound into a Lean file; `Entry.Good.works` and `Entry.Good.fastest` (`Answer.lean`) prove it by evaluation, 7 s to a minute. Python bugs in

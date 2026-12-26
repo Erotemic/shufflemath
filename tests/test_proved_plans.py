@@ -15,7 +15,7 @@ REFERENCE = load_profile(str(ROOT / "examples/profiles/reference_constant_time.j
 SIZED = load_profile(str(ROOT / "examples/profiles/size_dependent_example.json"))
 
 # (cards, 1/eps): lower bound, plan without carries, carries, as in the Lean theorems `Between ...`
-LEAN = {(52, 100): (30, 84, 2), (52, 1000): (30, 103, 3), (99, 100): (55, 248, 3), (99, 1000): (55, 334, 4),
+LEAN = {(52, 100): (30, 84, 0), (52, 1000): (30, 103, 0), (99, 100): (55, 248, 3), (99, 1000): (55, 334, 4),
         (100, 100): (51, 248, 3), (100, 1000): (55, 334, 4), (200, 100): (128, 708, 33), (200, 1000): (134, 939, 33),
         (500, 100): (405, 2682, 267), (500, 1000): (421, 3552, 356),
         (1000, 100): (933, 7804, 408), (1000, 1000): (961, 10443, 544)}
@@ -52,7 +52,7 @@ class TestProved(unittest.TestCase):
                              slots_replay(e.script, e.cards))
 
     def test_thresholds(self):
-        self.assertEqual(plan(REFERENCE, 52, F(1, 200), proved=True).incumbent_seconds, 106)
+        self.assertEqual(plan(REFERENCE, 52, F(1, 200), proved=True).incumbent_seconds, 103)
         self.assertEqual(plan(REFERENCE, 52, F(1, 2000), proved=True).status, "NO_PLAN_WITHIN_BUDGET")
         self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2000))[0], 30)
         self.assertIsNone(proved_lower(REFERENCE, 52, F(1, 50))[0])

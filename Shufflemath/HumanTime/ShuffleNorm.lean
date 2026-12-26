@@ -1,9 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.BigSpaces
-public import Shufflemath.HumanTime.Modes
-public import Shufflemath.HumanTime.Squares
-public import Shufflemath.HumanTime.Tables
+public import Shufflemath.HumanTime.OneCard
 
 @[expose] public section
 
@@ -15,7 +12,7 @@ A shuffle with density `1 + d` takes a statistic of mean 0 to `push d f`.  Its m
 
 * the squares of the kernel of one card, less uniform, added up;
 * the same with every order counted with its sign;
-* the mean square of `d`, divided by a dimension `D` as in `dim_big`.
+* the mean square of `d` that one card at a time does not explain, divided by a dimension `D` as in `dim_big`.
 
 For the riffle of a pile the last of these is about `s ^ 2 / 2` times smaller than the mean square itself.
 -/
@@ -120,11 +117,27 @@ lemma push_basis_le (d : Perm (Fin N) → ℝ) {n : ℕ} {h : Fin n → Perm (Fi
   change ∑ q, M * (d q / M) ^ 2 = ∑ q, d q ^ 2 / M
   exact sum_congr rfl fun q _ => by field_simp
 
+/-- Flat statistics see only the part of `d` that one card at a time does not explain. -/
+lemma push_flat (hN : 2 ≤ N) {d : Perm (Fin N) → ℝ} (h0 : avg d = 0) : ∃ g : Perm (Fin N) → ℝ,
+    (∀ f, Flat f → push d f = push g f) ∧ (avg fun q => g q ^ 2) = (avg fun q => d q ^ 2) - (N - 1) * ∑ y, ∑ x, cardKernel d y x ^ 2 := by
+  obtain ⟨h, g, split, -, -, share, parts⟩ := split_one hN h0
+  have n1 : (N : ℝ) - 1 ≠ 0 := by have : (2 : ℝ) ≤ N := by exact_mod_cast hN
+                                  linarith
+  refine ⟨g, fun f hf => funext fun σ => ?_, ?_⟩
+  · have := (hf.turn σ).orth h
+    simp only [push_apply, split, add_mul, avg_add]
+    rw [this, zero_add]
+  · rw [size_sq, size_sq] at parts
+    simp only [share, mul_pow, ← mul_sum] at parts
+    refine mul_left_cancel₀ n1 ?_
+    simp only [cardKernel]
+    linear_combination parts
+
 /-- **How much of a statistic a shuffle can leave.** -/
-theorem push_sq_le {d : Perm (Fin N) → ℝ} (h0 : avg d = 0) {a : ℕ} {D ν : ℝ} (room : Roomy N a D) (many : a * a < N) (hD : 0 < D)
+theorem push_sq_le (hN : 2 ≤ N) {d : Perm (Fin N) → ℝ} (h0 : avg d = 0) {a : ℕ} {D ν : ℝ} (room : Roomy N a D) (many : a * a < N) (hD : 0 < D)
     (one : ∑ y, ∑ x, cardKernel d y x ^ 2 ≤ ν)
     (sign : ∑ y, ∑ x, cardKernel (fun q => (Perm.sign q : ℤ) * d q) y x ^ 2 ≤ ν)
-    (all : (avg fun q => d q ^ 2) ≤ ν * D) (f : Perm (Fin N) → ℝ) : ∑ σ, push d f σ ^ 2 ≤ ν * ∑ σ, f σ ^ 2 := by
+    (all : (avg fun q => d q ^ 2) - (N - 1) * ∑ y, ∑ x, cardKernel d y x ^ 2 ≤ ν * D) (f : Perm (Fin N) → ℝ) : ∑ σ, push d f σ ^ 2 ≤ ν * ∑ σ, f σ ^ 2 := by
   have fair := twice_fair h0
   have ν0 : 0 ≤ ν := (sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _).trans one
   have energy : ∀ {a g}, g ∈ Module.End.eigenspace (twice d) a → ∑ σ, push d g σ ^ 2 = a * ∑ σ, g σ ^ 2 := fun {a g} hg => by
@@ -175,7 +188,9 @@ theorem push_sq_le {d : Perm (Fin N) → ℝ} (h0 : avg d = 0) {a : ℕ} {D ν :
     push Not at c1 c2
     have dim := dim_big room many (fair.renames e) ne c1 c2
     obtain ⟨h, mem, orth⟩ := exists_basis V
-    have total := push_basis_le d orth
+    obtain ⟨g, same, rest⟩ := push_flat hN h0
+    have total := push_basis_le g orth
+    simp only [← same _ (flat_of_no_card (fair.renames e) c1 (mem _)), rest] at total
     have unit : ∀ a, ∑ σ, push d (h a) σ ^ 2 = e := fun a => by
       rw [energy (mem a)]
       have := orth a a
