@@ -72,7 +72,8 @@ def test_counts():
         [0, 0, 3, 5, 5, 11, 43, 106]
     assert min_cuts(500, 50, F(1, 100)) == 42
     assert min_cuts(100, 50, F(1, 100)) == 5        # by computer, for eps < 2/n
-    assert min_cuts(100, 50, F(1, 40)) == 3
+    assert [min_cuts(100, 50, F(1, i)) for i in (2, 3, 40)] == [1, 4, 4]
+    assert [min_cuts(52, 50, F(1, i)) for i in (2, 3, 10, 52, 53)] == [1, 2, 2, 2, 3]
     assert min_cuts(93, 47, small) == 4             # in Lean, for any cap >= 4
     assert min_cuts(93, 47, small, F(1, 20)) == 4   # however the piles are mixed
     assert min_cuts(503, 47, small) == 47

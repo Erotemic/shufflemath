@@ -222,6 +222,7 @@ public import Shufflemath.HumanTime.Factor
 public import Shufflemath.HumanTime.Blocks
 public import Shufflemath.HumanTime.Clean
 public import Shufflemath.HumanTime.Colours
+public import Shufflemath.HumanTime.ColourEvents
 public import Shufflemath.HumanTime.Copies
 public import Shufflemath.HumanTime.OneHand
 public import Shufflemath.HumanTime.TwoHands

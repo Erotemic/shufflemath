@@ -15,7 +15,7 @@ def two_factor(n, cap, k):
     extra = (4 * k + clog(9 * n) - 1) // log(n ** 3 // 256)
     riffles = (3 * log(n - 1) + 4) // 2 + k + 3 + clog(extra + 3)
     orders = log(factorial(n)) - log(n - 1) - 1
-    return max(2 * extra + 5 + extra + 2 + (extra + 2) // 2, 2 * (extra + 3) * riffles * cap // orders + 1)
+    return max(3 * extra + 7, 2 * (extra + 3) * riffles * cap // orders + 1)
 
 
 class TestTwoHandsFactor(unittest.TestCase):

@@ -15,8 +15,10 @@ REFERENCE = load_profile(str(ROOT / "examples/profiles/reference_constant_time.j
 SIZED = load_profile(str(ROOT / "examples/profiles/size_dependent_example.json"))
 
 # (cards, 1/eps): lower bound, plan without carries, carries, as in the Lean theorems `Between ...`
-LEAN = {(52, 100): (30, 84, 0), (52, 1000): (30, 103, 0), (99, 100): (55, 248, 3), (99, 1000): (55, 334, 4),
-        (100, 100): (51, 248, 3), (100, 1000): (55, 334, 4), (200, 100): (128, 708, 33), (200, 1000): (134, 939, 33),
+LEAN = {(52, 3): (23, 56, 0), (52, 10): (23, 72, 0), (52, 100): (30, 84, 0), (52, 1000): (30, 103, 0),
+        (99, 3): (49, 173, 2), (99, 10): (49, 194, 2), (99, 100): (55, 248, 2), (99, 1000): (55, 334, 3),
+        (100, 3): (49, 173, 2), (100, 10): (49, 194, 2), (100, 100): (55, 248, 2), (100, 1000): (55, 334, 3),
+        (200, 100): (128, 708, 33), (200, 1000): (134, 939, 33),
         (500, 100): (405, 2682, 267), (500, 1000): (421, 3552, 356),
         (1000, 100): (933, 7804, 408), (1000, 1000): (961, 10443, 544)}
 LEAN_SIZED = {100: ("624.9", "5658.20"), 1000: ("649.5", "7321.94")}
@@ -55,7 +57,8 @@ class TestProved(unittest.TestCase):
         self.assertEqual(plan(REFERENCE, 52, F(1, 200), proved=True).incumbent_seconds, 103)
         self.assertEqual(plan(REFERENCE, 52, F(1, 2000), proved=True).status, "NO_PLAN_WITHIN_BUDGET")
         self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2000))[0], 30)
-        self.assertIsNone(proved_lower(REFERENCE, 52, F(1, 50))[0])
+        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 50))[0], 23)
+        self.assertIsNone(proved_lower(REFERENCE, 52, F(1, 2))[0])
         self.assertIsNone(proved_lower(SIZED, 52, F(1, 100))[0])    # riffles of 47 only, prices without a theorem
         self.assertIsNone(plan(REFERENCE, 60, F(1, 100), proved=True).incumbent_seconds)
 

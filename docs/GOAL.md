@@ -7,7 +7,10 @@ goal, contract, ledger or handoff disagrees with it, this one wins.
 provably fastest shuffle (gap 0) at up to 1000 cards. No method for that is known
 here, so it gave no reachable next step. The question is the same; what counts as an
 answer is now a proven factor. *2026-12-26, operator:* the targets of M1 are 3.5 and 4
-(were 2 and 3), and M3 says what Lean has to confirm.
+(were 2 and 3), and M3 says what Lean has to confirm. *Later that day, operator:* 1/3 and 1/10 are
+better thresholds than 1/100 and 1/1000. Seven riffles of 52 cards, the well-known advice, leave
+0.334, so 1/3 is about that standard and 1/10 is stricter. The simplification and the presentation of
+the repository are now part of the work (M6).
 
 ## The question
 
@@ -32,20 +35,21 @@ Current numbers are only in the [ledger](planning/human-time-planner-ledger.md).
 
 | # | Milestone | Done when |
 |---|---|---|
-| M1 | **Good answers for real decks** | X <= 3.5 at N=52 and X <= 4 at N=99 and 100, at epsilon 1/100 and 1/1000, reference profile |
+| M1 | **Good answers for real decks** | X <= 3.5 at N=52 and X <= 4 at N=99 and 100, at epsilon 1/3 and 1/10, reference profile, with plans and minimums proved in Lean |
 | M2 | **General theorem** | Lean: for every N, hand size, epsilon and constant prices, a lower bound, a plan that reaches epsilon, and an explicit bound on their ratio, for any number of piles |
 | M3 | **Trusted planner** | Python may search for a plan and print it, but Lean confirms **that very plan**: its steps, its time at the given prices and its distance from uniform, and the same for L. An answer without this is not given unless it is asked for by name, and then says so. For N = 52, 99, 100, 200, 500, 1000 and 503 (cap 47) |
 | M4 | **Imperfect riffles** | L and U for riffles that fail and for clumpy riffles, reducing to the perfect case |
 | M5 | **Usable** | the CLI takes (N, profile, epsilon) and prints the steps, a time breakdown, the TV bound, L, U, X and what backs each; one command regenerates the report |
+| M6 | **Readable** | a newcomer can see from the README what is proved, and from one page which results formalize known mathematics (with the source) and which go beyond it; code that no result uses is gone or set apart |
 
 - N = 200, 500, 1000 and 503 must have a proven L and U and a reported X. No size of X is required there.
 - Exact optima (X = 1) are wanted only for tiny decks. N <= 6 is done; 7 and 8 are optional.
-- X <= 2 at N=52 and X <= 3 at N=99 and 100 stay open as research, and so does X <= 3.5 and 4 with
-  plans that are proved in Lean.
+- The stricter thresholds 1/100 and 1/1000 stay in the tables, with X reported and no size required.
+- X <= 2 at N=52 and X <= 3 at N=99 and 100 stay open as research.
 - Out of scope unless the operator asks: gap 0 at N >= 52, and biased cuts or miscounts.
 
 A paper proof with exact Python is a **result**, and may enter the headline table with
-that label. It closes M1, but not M3: we do not assume that the Python has no bugs.
+that label. It closes neither M1 nor M3: we do not assume that the Python has no bugs.
 
 ## Working rules
 
@@ -60,7 +64,7 @@ that label. It closes M1, but not M3: we do not assume that the Python has no bu
    Python, or floating point only. Floating point is a lead, never a bound. Lean theorems may not
    take the hard step as a hypothesis.
 5. **Prefer structure to search**, and reuse what is proved before building something new.
-6. **Report honestly.** Until M1 to M5 are all done, a handoff says **NOT COMPLETE**, gives
+6. **Report honestly.** Until M1 to M6 are all done, a handoff says **NOT COMPLETE**, gives
    L, U and X for the headline decks, and names the next task. Finishing a milestone is a good
    place to report, then go on to the next.
 7. **Only the operator changes this goal.**

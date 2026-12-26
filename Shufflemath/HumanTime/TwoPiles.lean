@@ -24,7 +24,7 @@ variable {ι : Type*} [DecidableEq ι] {N m k : ℕ} {a b c d : ι} {f : (ι →
 
 /-- Bottom `k` of pile `a` for top `k` of pile `b`; the piles end in slots `a` and `c`. -/
 def exchange (a b c d : ι) (m k : ℕ) : Script ι :=
-  [.cut a c (m - k), .cut b d k, .stack a b, .stack c d]
+  [.cut b d k, .cut a c (m - k), .stack a b, .stack c d]
 
 /-- Top `m` cards after the exchange. -/
 lemma left_of_cut (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (σ : Deck N) :
@@ -73,7 +73,7 @@ lemma do_exchange (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c
   by_cases xb : x = b
   · subst xb; simp [xa, hbd, hbc]
   by_cases xc : x = c
-  · subst xc; simp [xa, xb, hab, hab.symm, hcd, had.symm, hbd.symm, hbc]
+  · subst xc; simp [xa, xb, hab, hab.symm, had, had.symm, hcd, hcd.symm, hac.symm, hbd.symm, hbc]
   by_cases xd : x = d
   · subst xd; simp [xa, xc]
   · simp [xa, xb, xc, xd]
@@ -199,7 +199,7 @@ lemma avg_event (E : List ℕ → Prop) [DecidablePred E] :
       (Finset.univ.filter fun σ : Deck N => E (deck σ)).card / N.factorial := by
   rw [avg, Finset.sum_boole, Fintype.card_perm, Fintype.card_fin]
 
-/-- Four slots: two piles, each with a place to its right for the cards cut off it. -/
+/-- Four slots in a row.  Every cut lays the lower cards to the right, and one packet is carried in each exchange. -/
 def twoPiles (m k : ℕ) (r : ℕ × ℕ) (rs : List (ℕ × ℕ)) : Script (Fin 4) :=
   .cut 0 2 m :: rounds m k r rs 0 2 1 3
 

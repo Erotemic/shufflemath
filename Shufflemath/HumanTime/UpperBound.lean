@@ -67,6 +67,8 @@ instance (s : ℕ) (v : ℚ) (x : ℚ × ℚ) (r : ℕ) : Decidable (Covers s v 
 
 /-- Rounded-up errors of `r` passes over 50 cards: in full, and in two slices of uniform order. -/
 def pile50 : ℕ → ℚ × ℚ
+  | 8 => (1582416 / 10000000, 462735 / 10000000)
+  | 9 => (806696 / 10000000, 137884 / 10000000)
   | 10 => (405324 / 10000000, 44761 / 10000000)
   | 11 => (202910 / 10000000, 16284 / 10000000)
   | 12 => (101486 / 10000000, 6615 / 10000000)
@@ -75,13 +77,15 @@ def pile50 : ℕ → ℚ × ℚ
   | 15 => (12688 / 10000000, 660 / 10000000)
   | _ => (1, 1)
 
-lemma pile50_ok : ∀ r ∈ [10, 11, 12, 13, 14, 15], Covers 50 (1 / 6) (pile50 r) r := by
+lemma pile50_ok : ∀ r ∈ [8, 9, 10, 11, 12, 13, 14, 15], Covers 50 (1 / 6) (pile50 r) r := by
   simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
 /-- Rounded-up errors of `r` passes over 49 cards: in full, and in two slices of uniform order. -/
 def pile49 : ℕ → ℚ × ℚ
+  | 8 => (1564519 / 10000000, 439971 / 10000000)
+  | 9 => (778060 / 10000000, 128686 / 10000000)
   | 10 => (386192 / 10000000, 41885 / 10000000)
   | 11 => (192169 / 10000000, 15431 / 10000000)
   | 12 => (95826 / 10000000, 6351 / 10000000)
@@ -90,7 +94,7 @@ def pile49 : ℕ → ℚ × ℚ
   | 15 => (11949 / 10000000, 645 / 10000000)
   | _ => (1, 1)
 
-lemma pile49_ok : ∀ r ∈ [10, 11, 12, 13, 14, 15], Covers 49 (1 / 6) (pile49 r) r := by
+lemma pile49_ok : ∀ r ∈ [8, 9, 10, 11, 12, 13, 14, 15], Covers 49 (1 / 6) (pile49 r) r := by
   simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
@@ -209,42 +213,88 @@ lemma two_piles_reach {N : ℕ} {r : ℕ × ℕ} {rs : List (ℕ × ℕ)}
 
 def ninety_nine_hundredth_plan : Script (Fin 4) := twoPiles 50 25 (15, 15) [(12, 11), (12, 11)]
 
-theorem ninety_nine_hundredth_reached : ninety_nine_hundredth_plan.Reaches 50 99 (1 / 100) (76, 5, 5, 3) :=
+theorem ninety_nine_hundredth_reached : ninety_nine_hundredth_plan.Reaches 50 99 (1 / 100) (76, 5, 5, 2) :=
   two_piles_reach (r := (15, 15)) (rs := [(12, 11), (12, 11)]) (by norm_num)
     (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.1
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem ninety_nine_hundredth : Between 99 (1 / 100) 55 248 3 :=
+theorem ninety_nine_hundredth : Between 99 (1 / 100) 55 248 2 :=
   Reaches.between ⟨_, _, ninety_nine_hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_99' hc h hε
 
 def ninety_nine_thousandth_plan : Script (Fin 4) := twoPiles 50 25 (13, 13) [(14, 14), (14, 14), (10, 10)]
 
-theorem ninety_nine_thousandth_reached : ninety_nine_thousandth_plan.Reaches 50 99 (1 / 1000) (102, 7, 7, 4) :=
+theorem ninety_nine_thousandth_reached : ninety_nine_thousandth_plan.Reaches 50 99 (1 / 1000) (102, 7, 7, 3) :=
   two_piles_reach (r := (13, 13)) (rs := [(14, 14), (14, 14), (10, 10)]) (by norm_num)
     (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.2
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem ninety_nine_thousandth : Between 99 (1 / 1000) 55 334 4 :=
+theorem ninety_nine_thousandth : Between 99 (1 / 1000) 55 334 3 :=
   Reaches.between ⟨_, _, ninety_nine_thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_99 hc h hε
 
 def hundred_hundredth_plan : Script (Fin 4) := twoPiles 50 25 (15, 15) [(11, 11), (12, 12)]
 
-theorem hundred_hundredth_reached : hundred_hundredth_plan.Reaches 50 100 (1 / 100) (76, 5, 5, 3) :=
+theorem hundred_hundredth_reached : hundred_hundredth_plan.Reaches 50 100 (1 / 100) (76, 5, 5, 2) :=
   two_piles_reach (r := (15, 15)) (rs := [(11, 11), (12, 12)]) (by norm_num)
     (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.1
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem hundred_hundredth : Between 100 (1 / 100) 51 248 3 :=
+theorem hundred_hundredth : Between 100 (1 / 100) 55 248 2 :=
   Reaches.between ⟨_, _, hundred_hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_100' hc h hε
 
 def hundred_thousandth_plan : Script (Fin 4) := twoPiles 50 25 (13, 13) [(14, 14), (14, 14), (10, 10)]
 
-theorem hundred_thousandth_reached : hundred_thousandth_plan.Reaches 50 100 (1 / 1000) (102, 7, 7, 4) :=
+theorem hundred_thousandth_reached : hundred_thousandth_plan.Reaches 50 100 (1 / 1000) (102, 7, 7, 3) :=
   two_piles_reach (r := (13, 13)) (rs := [(14, 14), (14, 14), (10, 10)]) (by norm_num)
     (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.2
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem hundred_thousandth : Between 100 (1 / 1000) 55 334 4 :=
+theorem hundred_thousandth : Between 100 (1 / 1000) 55 334 3 :=
   Reaches.between ⟨_, _, hundred_thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_100 hc h hε
+
+def ninety_nine_third_plan : Script (Fin 4) := twoPiles 50 25 (10, 9) [(8, 8), (8, 8)]
+
+theorem ninety_nine_third_reached : ninety_nine_third_plan.Reaches 50 99 (1 / 3) (51, 5, 5, 2) :=
+  two_piles_reach (r := (10, 9)) (rs := [(8, 8), (8, 8)]) (by norm_num)
+    (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.1
+    ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
+
+def ninety_nine_tenth_plan : Script (Fin 4) := twoPiles 50 25 (11, 11) [(9, 9), (9, 9)]
+
+theorem ninety_nine_tenth_reached : ninety_nine_tenth_plan.Reaches 50 99 (1 / 10) (58, 5, 5, 2) :=
+  two_piles_reach (r := (11, 11)) (rs := [(9, 9), (9, 9)]) (by norm_num)
+    (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.1
+    ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
+
+def hundred_third_plan : Script (Fin 4) := twoPiles 50 25 (10, 9) [(8, 8), (8, 8)]
+
+theorem hundred_third_reached : hundred_third_plan.Reaches 50 100 (1 / 3) (51, 5, 5, 2) :=
+  two_piles_reach (r := (10, 9)) (rs := [(8, 8), (8, 8)]) (by norm_num)
+    (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.1
+    ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
+
+def hundred_tenth_plan : Script (Fin 4) := twoPiles 50 25 (11, 11) [(9, 9), (9, 9)]
+
+theorem hundred_tenth_reached : hundred_tenth_plan.Reaches 50 100 (1 / 10) (58, 5, 5, 2) :=
+  two_piles_reach (r := (11, 11)) (rs := [(9, 9), (9, 9)]) (by norm_num)
+    (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.1
+    ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
+
+/-- **99 cards within 1/3**, the standard of seven riffles for 52. -/
+theorem ninety_nine_third : Between 99 (1 / 3) 49 173 2 :=
+  Reaches.between ⟨_, _, ninety_nine_third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_99 hc h hε
+
+/-- **99 cards within 1/10.** -/
+theorem ninety_nine_tenth : Between 99 (1 / 10) 49 194 2 :=
+  Reaches.between ⟨_, _, ninety_nine_tenth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε =>
+    time_ge_third_99 hc h (hε.trans (Rat.cast_le.mpr (by norm_num)))
+
+/-- **100 cards within 1/3**, the standard of seven riffles for 52. -/
+theorem hundred_third : Between 100 (1 / 3) 49 173 2 :=
+  Reaches.between ⟨_, _, hundred_third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_100 hc h hε
+
+/-- **100 cards within 1/10.** -/
+theorem hundred_tenth : Between 100 (1 / 10) 49 194 2 :=
+  Reaches.between ⟨_, _, hundred_tenth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε =>
+    time_ge_third_100 hc h (hε.trans (Rat.cast_le.mpr (by norm_num)))
 
 end Shufflemath.HumanTime

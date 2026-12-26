@@ -27,7 +27,7 @@ def pileRiffles (N k : ℕ) : ℕ := riffles (Nat.log 2 (N - 1)) (k + 3 + Nat.cl
 /-- **A plan for every deck of 16 or more cards that fits in two hands.** -/
 theorem two_hands_any (hN : 16 ≤ N) (hcap : N ≤ 2 * cap) (k : ℕ) :
     Reaches cap N (1 / 2 ^ k) (2 * (extra N k + 3) * pileRiffles N k, 2 * extra N k + 5, 2 * extra N k + 5,
-      extra N k + 2 + (extra N k + 2) / 2) := by
+      extra N k + 2) := by
   set R := extra N k with hR
   have k0 : (0 : ℚ) < 2 ^ k := by positivity
   have c0 : (0 : ℚ) < 2 ^ Nat.clog 2 (R + 3) := by positivity
@@ -66,7 +66,7 @@ theorem two_hands_any (hN : 16 ≤ N) (hcap : N ≤ 2 * cap) (k : ℕ) :
 /-- **How far the plan can be from the fastest script**: by cuts, or by riffles, of which the number of orders asks for
 `log₂ N! / cap` or so. -/
 def twoFactor (N cap k : ℕ) : ℕ :=
-  max (2 * extra N k + 5 + (extra N k + 2 + (extra N k + 2) / 2)) (2 * (extra N k + 3) * pileRiffles N k * cap / orderBits N + 1)
+  max (3 * extra N k + 7) (2 * (extra N k + 3) * pileRiffles N k * cap / orderBits N + 1)
 
 /-- **Every deck of 16 or more cards in two hands, every threshold, and all constant prices at which a carried packet costs at
 most a cut and a stack**: one script gets within `2 ^ -k` and takes at most `twoFactor N cap k` times as long as any that gets within `δ`. -/
@@ -80,7 +80,8 @@ theorem two_hands_factor (hN : 16 ≤ N) (two : cap < N) (hcap : N ≤ 2 * cap) 
     omega
   · have := (Nat.lt_div_mul_add (a := 2 * (extra N k + 3) * pileRiffles N k * cap) (orderBits_pos (N := N) (by omega))).le
     exact_mod_cast this.trans ((le_of_eq (by ring)).trans (Nat.mul_le_mul_right (orderBits N) (le_max_right _ _)))
-  · exact_mod_cast (le_max_left _ _).trans (Nat.mul_one _).ge
+  · have : 3 * extra N k + 7 ≤ twoFactor N cap k := le_max_left _ _
+    exact_mod_cast (show 2 * extra N k + 5 + (extra N k + 2) ≤ twoFactor N cap k * 1 by omega)
 
 /-- A bridge deck and a hundred cards in hands of fifty, within `1 / 128` and `1 / 1024`. -/
 example : twoFactor 52 50 7 = 71 ∧ twoFactor 52 50 10 = 92 ∧ twoFactor 100 50 7 = 28 ∧ twoFactor 100 50 10 = 37 := by decide +kernel

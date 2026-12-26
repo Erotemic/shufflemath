@@ -149,10 +149,10 @@ lemma apart_four {i j : Fin 4} {s : Fin 4 → ℕ} : Apart i j s ↔
 /-- Two piles, in slots 0 and `b`. -/
 def two (b : Fin 4) (x y : ℕ) : Fin 4 → ℕ := update (onlySize 0 x) b y
 
-/-- What the plan costs: in every second exchange both packets pass another pile, in the others one. -/
+/-- What the plan costs: one packet passes another pile in each exchange. -/
 lemma rounds_runs {l q : ℕ} (hq : 0 < q) (hm : q < m) (hl : q < l) (hm' : m ≤ cap) (hl' : l ≤ cap) (r n : ℕ) (b c : Fin 4) (hbc : b = 2 ∧ c = 1 ∨ b = 1 ∧ c = 2) :
     Script.Runs cap Action.tallyOf (rounds m q (r, r) (List.replicate n (r, r)) 0 b c 3) (two b m l)
-      (onlySize 0 (m + l)) (2 * (n + 1) * r, 2 * n, 2 * n + 1, if b = 2 then n + n / 2 else n + (n + 1) / 2) := by
+      (onlySize 0 (m + l)) (2 * (n + 1) * r, 2 * n, 2 * n + 1, n) := by
   have ph : ∀ b : Fin 4, b ≠ 0 → Script.Runs cap Action.tallyOf (phase 0 b (r, r)) (two b m l)
       (two b m l) (r + r, 0, 0, 0) := fun b hb => by
     have p : ∀ i : Fin 4, i = 0 ∨ i = b → Script.Runs cap Action.tallyOf (List.replicate r (.riffle i)) (two b m l)
@@ -181,7 +181,7 @@ lemma rounds_runs {l q : ℕ} (hq : 0 < q) (hm : q < m) (hl : q < l) (hm' : m �
   | succ n ih =>
     have b0 : b ≠ 0 := by rcases hbc with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide
     have ex : Script.Runs cap Action.tallyOf (exchange 0 b c 3 m q) (two b m l) (two c m l)
-        (0, 2, 2, if b = 2 then 1 else 2) := by
+        (0, 2, 2, 1) := by
       have e : m - (m - q) = q := by omega
       have e' : l - q ≠ 0 := by omega
       have e'' : l ≠ 0 := by omega
@@ -196,14 +196,13 @@ lemma rounds_runs {l q : ℕ} (hq : 0 < q) (hm : q < m) (hl : q < l) (hm' : m �
     rw [List.replicate_succ]
     refine ⟨this.ok, this.after, this.sum.trans ?_⟩
     simp only [Prod.mk_add_mk, Prod.mk.injEq]
-    refine ⟨by ring, by ring, by ring, ?_⟩
-    rcases hbc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp <;> omega
+    refine ⟨by ring, by ring, by ring, by ring⟩
 
 /-- **Two hands.**  `R + 2` exchanges, with `r` riffles of both piles before, between and after them. -/
 theorem two_hands_reaches (hN : 16 ≤ N) (hcap : N ≤ 2 * cap) {R r : ℕ} {d e ε : ℚ} (d0 : 0 ≤ d)
     (hd : (256 : ℚ) ^ (R + 1) * (9 * N) ≤ (2 * d) ^ 4 * (N ^ 3) ^ (R + 1))
     (near : ∀ n : ℕ, 0 < n → 2 * n ≤ N + 1 → rifflePassTV n r ≤ e / 2) (hε : d + (R + 3) * e ≤ ε) :
-    Reaches cap N ε (2 * (R + 3) * r, 2 * R + 5, 2 * R + 5, R + 2 + (R + 2) / 2) := by
+    Reaches cap N ε (2 * (R + 3) * r, 2 * R + 5, 2 * R + 5, R + 2) := by
   have start : Script.Runs cap Action.tallyOf [.cut 0 2 (N / 2)] (onlySize (0 : Fin 4) N) (two 2 (N / 2) (N - N / 2))
       (0, 1, 0, 0) := by
     refine ⟨⟨⟨by decide, by simp [onlySize], by omega, by simp [onlySize]; omega⟩, trivial⟩, ?_, ?_⟩
@@ -229,9 +228,9 @@ theorem two_hands_reaches (hN : 16 ≤ N) (hcap : N ≤ 2 * cap) {R r : ℕ} {d 
     refine ⟨by ring, by ring, by ring, by simp⟩
 
 /-- **Two exchanges are enough**, for `ε = 2 ^ -k` and every deck of `N ≥ 4 ^ (k + 3)` cards that fits in two
-hands: with `L = ⌊log₂ (N - 1)⌋`, `6 ((3 L + 4) / 2 + k + 4)` riffles, five cuts, five stacks and three carried packets. -/
+hands: with `L = ⌊log₂ (N - 1)⌋`, `6 ((3 L + 4) / 2 + k + 4)` riffles, five cuts, five stacks and two carried packets. -/
 theorem two_hands {L : ℕ} (hcap : N ≤ 2 * cap) (k : ℕ) (hN : 4 ^ (k + 3) ≤ N) (hL : L = Nat.log 2 (N - 1)) :
-    Reaches cap N (1 / 2 ^ k) (6 * riffles L (k + 4), 5, 5, 3) := by
+    Reaches cap N (1 / 2 ^ k) (6 * riffles L (k + 4), 5, 5, 2) := by
   have p4 : 0 < 4 ^ k := by positivity
   have h64 : 64 ≤ N := by rw [pow_add] at hN; omega
   have n0 : (0 : ℚ) < N := by exact_mod_cast (by omega : 0 < N)
@@ -265,12 +264,12 @@ theorem two_hands {L : ℕ} (hcap : N ≤ 2 * cap) (k : ℕ) (hN : 4 ^ (k + 3) �
 
 /-- **Two hands, both directions**, for every deck of `4 ^ (k + 3) ≤ N ≤ 2 cap` cards, `ε = 2 ^ -k` and constant prices at
 which a cut and a stack cost at least `L / (cap - 1)` riffles: the plan takes `6 ((3 L + 4) / 2 + k + 4)` riffles, five cuts, five
-stacks and three carries, and nothing takes less time than `(N - 1) / (cap - 1)` times `(1 - 3 ε / 2) L - 2`
+stacks and two carries, and nothing takes less time than `(N - 1) / (cap - 1)` times `(1 - 3 ε / 2) L - 2`
 riffles. -/
 theorem two_hands_between {L : ℕ} (hcap : N ≤ 2 * cap) (k : ℕ) (hN : 4 ^ (k + 3) ≤ N)
     (hL : L = Nat.log 2 (N - 1)) {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c) (dear : ρ * L ≤ (x + y) * (cap - 1)) :
     (∃ (p : ℕ) (as : Script (Fin (p + 1))), as.Plays cap N 0 0 ∧ as.tv N 0 0 ≤ ((1 / 2 ^ k : ℚ) : ℝ) ∧
-      as.time (constant ρ x y c) N 0 = ρ * (6 * riffles L (k + 4)) + 5 * (x + y) + 3 * c) ∧
+      as.time (constant ρ x y c) N 0 = ρ * (6 * riffles L (k + 4)) + 5 * (x + y) + 2 * c) ∧
     ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (as : Script ι) (r r' : ι), as.Plays cap N r r' →
       as.tv N r r' ≤ 1 / 2 ^ k →
         (ρ : ℝ) * ((N - 1) * (L - 2 - 3 / 2 * (1 / 2 ^ k) * L)) ≤

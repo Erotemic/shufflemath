@@ -1,19 +1,22 @@
 module
 
-public import Shufflemath.HumanTime.FewCuts
-public import Shufflemath.HumanTime.Colours
+public import Shufflemath.HumanTime.ColourEvents
 
 @[expose] public section
 
 /-!
 # Two full hands need four cuts
 
-If `n ≥ 2 cap - 1`, a script with three cuts is at least `1 / n` from uniform, however its piles are mixed
-(`Script.Plays.four_cuts_by`).  Colour the cards with two colours.  Then for some colouring one of these stays true to the end:
+If `n ≥ 2 cap - 1`, a script with three cuts is more than `1 / 3` from uniform, however its piles are mixed (`Script.Plays.four_cuts_by`).  A deck that
+does not fit in one hand is as far with one cut (`Script.Plays.two_cuts_by`).
 
-* a pile holds a fixed number of cards of each colour, or
-* some place never gets a card of one colour, or
-* a stretch of about half the deck has at most one card of a colour that about half the cards have.
+Colour the cards with two colours.  For some colouring one of these stays true to the end, and `ColourEvents.lean` shows that each is rare in a uniform
+deck:
+
+* the number of cards of each colour is known in the first `p` places of a pile, for a `p` in every stretch of `cap` places (`Dense`): a riffle mixes
+  the colours of one hand at most,
+* some place never gets a card of a colour that about half the cards have, or
+* about half the deck has at most one card of such a colour.
 
 What can break the first is a cut through a pile that was riffled after a stack.  Such a pile fits in one hand, so the rest
 is a pile `y` of at least `n - cap` cards, and that one has a single colour.  `Stage₄` lists the cases.
@@ -154,36 +157,11 @@ lemma Fits.nodup {S : ι → List ℕ} (h : Fits n S D) (x : ι) : (S x).Nodup :
 lemma Fits.ne_nil {S : ι → List ℕ} (h : Fits n S D) {x : ι} (hx : D x ≠ []) : S x ≠ [] := by
   rw [← List.length_pos_iff, h.length, List.length_pos_iff]; exact hx
 
-/-! ### Uniform decks do none of this -/
-
-/-- Cards of one colour. -/
-def hue (n : ℕ) (b : ℕ → Bool) (v : Bool) : ℕ := #((range n).filter fun c => b c = v)
-
-/-- Both colours occur. -/
-def Both (n : ℕ) (b : ℕ → Bool) : Prop := ∀ v, ∃ c < n, b c = v
-
-lemma Both.hue_pos {b : ℕ → Bool} (h : Both n b) (v : Bool) : 0 < hue n b v := by
-  obtain ⟨c, hc, e⟩ := h v; exact card_pos.mpr ⟨c, by simp [hc, e]⟩
-
-lemma hue_add_hue (n : ℕ) (b : ℕ → Bool) (v : Bool) : hue n b v + hue n b (!v) = n := by
-  have := card_filter_add_card_filter_not (s := range n) fun c => b c = v
-  rw [card_range] at this
-  rw [hue, hue]
-  refine Eq.trans (congrArg _ (congrArg card (filter_congr fun c _ => ?_))) this
-  cases b c <;> cases v <;> simp
-
-lemma hue_eq_room (b : ℕ → Bool) (v : Bool) : hue n b v = room (fun c : Fin n => b c) v := by
-  rw [hue, room]
-  refine (card_bij (fun (c : Fin n) _ => (c : ℕ)) (fun c hc => ?_) (fun _ _ _ _ e => Fin.ext e) fun c hc => ?_).symm
-  · simpa using hc
-  · obtain ⟨h, e⟩ := mem_filter.mp hc
-    exact ⟨⟨c, mem_range.mp h⟩, by simpa using e, rfl⟩
-
 open Classical in
-/-- An event that a proportion `1 / n` of all decks avoids costs `1 / n`. -/
-lemma tv_ge_of_sure (h : IsLaw n T D) {r : ι} (hw : Whole n D r) {P : List ℕ → Prop} (hP : Sure T fun S => P (S r))
-    (hn : 0 < n) [DecidablePred fun σ : Equiv.Perm (Fin n) => ¬P (deck σ)]
-    (many : (n - 1).factorial ≤ #{σ : Equiv.Perm (Fin n) | ¬P (deck σ)}) : (1 : ℝ) / n ≤ lawTV n T r := by
+/-- An event that more than a third of all decks avoid. -/
+lemma tv_gt_of_sure (h : IsLaw n T D) {r : ι} (hw : Whole n D r) {P : List ℕ → Prop} (hP : Sure T fun S => P (S r))
+    [DecidablePred fun σ : Equiv.Perm (Fin n) => ¬P (deck σ)] (many : n.factorial < 3 * #{σ : Equiv.Perm (Fin n) | ¬P (deck σ)}) :
+    1 / 3 < lawTV n T r := by
   classical
   have sure : T (fun S => if P (S r) then 1 else 0) = 1 := by
     have e := h.add (fun S => if P (S r) then (1 : ℝ) else 0) fun S => if ¬P (S r) then 1 else 0
@@ -198,146 +176,12 @@ lemma tv_ge_of_sure (h : IsLaw n T D) {r : ι} (hw : Whole n D r) {P : List ℕ 
   rw [card_univ, Fintype.card_perm, Fintype.card_fin] at split
   have split : (#{σ : Equiv.Perm (Fin n) | P (deck σ)} : ℝ) + #{σ : Equiv.Perm (Fin n) | ¬P (deck σ)} = n.factorial := by
     exact_mod_cast split
-  have many : ((n - 1).factorial : ℝ) ≤ #{σ : Equiv.Perm (Fin n) | ¬P (deck σ)} := by
-    exact Nat.cast_le.mpr (many.trans (le_of_eq (by congr!)))
-  have f : (n.factorial : ℝ) = n * (n - 1).factorial := by exact_mod_cast (Nat.mul_factorial_pred hn.ne').symm
-  have n0 : (0 : ℝ) < n := by exact_mod_cast hn
-  have f0 : (0 : ℝ) < (n - 1).factorial := by positivity
-  have : (#{σ : Equiv.Perm (Fin n) | P (deck σ)} : ℝ) / n.factorial ≤ 1 - 1 / n := by
-    rw [div_le_iff₀ (by positivity), f]; field_simp; rw [f] at split; nlinarith
+  have many : (n.factorial : ℝ) < 3 * #{σ : Equiv.Perm (Fin n) | ¬P (deck σ)} := by
+    exact_mod_cast many.trans_le (Nat.mul_le_mul_left 3 (le_of_eq (by congr!)))
+  have f0 : (0 : ℝ) < n.factorial := by positivity
+  have : (#{σ : Equiv.Perm (Fin n) | P (deck σ)} : ℝ) / n.factorial < 2 / 3 := by
+    rw [div_lt_iff₀ f0]; linarith
   linarith
-
-/-- Decks with given colours at two places. -/
-lemma card_colours_two (b : ℕ → Bool) {x y : Fin n} (xy : x ≠ y) (v w : Bool) :
-    #{σ : Equiv.Perm (Fin n) | b (σ x) = v ∧ b (σ y) = w} = (n - 2).factorial * (hue n b v * (hue n b w - if v = w then 1 else 0)) := by
-  classical
-  have e : #{σ : Equiv.Perm (Fin n) | b (σ x) = v ∧ b (σ y) = w} =
-      wears (fun c : Fin n => b c) {x, y} fun c => if c = x then v else w := by
-    refine congrArg card (filter_congr fun σ _ => ?_)
-    simp [Wears, xy.symm]
-  rw [e, count_colours, card_pair xy]
-  have wa : ∀ a, want {x, y} (fun c => if c = x then v else w) a = (if v = a then 1 else 0) + if w = a then 1 else 0 := by
-    intro a
-    rw [want, filter_insert, filter_singleton]
-    simp only [ite_true, xy.symm, ite_false]
-    by_cases h1 : v = a <;> by_cases h2 : w = a <;> simp [h1, h2, xy]
-  congr 1
-  rw [Fintype.prod_bool, wa, wa, ← hue_eq_room, ← hue_eq_room]
-  cases v <;> cases w <;> simp [Nat.descFactorial, mul_comm]
-
-/-- A fixed number of cards of a colour in the first `a` places is too much to ask. -/
-lemma many_counts {b : ℕ → Bool} (hb : Both n b) {a : ℕ} (a0 : 0 < a) (an : a < n) (k : ℕ) :
-    (n - 1).factorial ≤ #{σ : Equiv.Perm (Fin n) | ¬((deck σ).take a).countP b = k} := by
-  classical
-  let x : Fin n := ⟨0, by omega⟩
-  let y : Fin n := ⟨a, an⟩
-  have xy : x ≠ y := fun h => by have := congrArg Fin.val h; simp [x, y] at this; omega
-  have cnt : ∀ σ : Equiv.Perm (Fin n), ((deck σ).take a).countP b = ∑ i : Fin n, if (i : ℕ) < a ∧ b (σ i) = true then 1 else 0 := by
-    intro σ
-    have e : (deck σ).take a = ((List.finRange n).take a).map fun i => (σ i : ℕ) := by
-      rw [deck, List.ofFn_eq_map, List.map_take]
-    have e' : (List.finRange n).take a = (List.finRange n).filter fun i : Fin n => decide ((i : ℕ) < a) := by
-      conv_rhs => rw [← List.take_append_drop a (List.finRange n)]
-      rw [List.filter_append, List.filter_eq_self.mpr, List.filter_eq_nil_iff.mpr, List.append_nil]
-      · intro i hi
-        obtain ⟨j, hj, e⟩ := List.mem_drop_iff_getElem.mp hi
-        rw [← e]; simp
-      · intro i hi
-        obtain ⟨j, hj, e⟩ := List.mem_take_iff_getElem.mp hi
-        rw [← e]; simp at hj ⊢; omega
-    rw [e, e', List.countP_map, List.countP_filter, ← card_filter, card_def, filter_val]
-    rw [← Multiset.countP_eq_card_filter]
-    change _ = Multiset.countP _ (List.finRange n : Multiset (Fin n))
-    rw [Multiset.coe_countP]
-    refine List.countP_congr fun i _ => ?_
-    simp [and_comm]
-  -- exchanging the two places changes the number if their colours differ
-  have move : ∀ σ : Equiv.Perm (Fin n), b (σ x) ≠ b (σ y) → ((deck σ).take a).countP b = k →
-      ¬((deck (σ * Equiv.swap x y)).take a).countP b = k := by
-    intro σ ne h h'
-    rw [cnt, ← add_sum_erase _ _ (mem_univ x)] at h h'
-    have same : ∑ i ∈ univ.erase x, (if (i : ℕ) < a ∧ b ((σ * Equiv.swap x y) i) = true then 1 else 0) =
-        ∑ i ∈ univ.erase x, if (i : ℕ) < a ∧ b (σ i) = true then 1 else 0 := by
-      refine sum_congr rfl fun i hi => ?_
-      by_cases iy : i = y
-      · subst iy; simp [y]
-      · rw [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne (ne_of_mem_erase hi) iy]
-    rw [same] at h'
-    have x0 : (x : ℕ) < a := a0
-    simp only [x0, true_and, Equiv.Perm.mul_apply, Equiv.swap_apply_left] at h h'
-    cases bx : b (σ x) <;> cases by' : b (σ y) <;> simp_all
-  let A : Finset (Equiv.Perm (Fin n)) := {σ | ¬((deck σ).take a).countP b = k}
-  let X : Finset (Equiv.Perm (Fin n)) := {σ | b (σ x) ≠ b (σ y)}
-  have half : #X ≤ 2 * #A := by
-    have : #(X \ A) ≤ #A := by
-      refine card_le_card_of_injOn (fun σ => σ * Equiv.swap x y) (fun σ hσ => ?_) fun σ _ τ _ e => mul_right_cancel e
-      have h := mem_sdiff.mp hσ
-      simp only [X, A, mem_filter, mem_univ, true_and, not_not] at h
-      simpa [A] using move σ h.1 h.2
-    have := card_le_card_sdiff_add_card (s := X) (t := A)
-    omega
-  have sizes : #X = 2 * ((n - 2).factorial * (hue n b true * hue n b false)) := by
-    have e : X = ({σ | b (σ x) = true ∧ b (σ y) = false} : Finset (Equiv.Perm (Fin n))) ∪
-        ({σ | b (σ x) = false ∧ b (σ y) = true} : Finset (Equiv.Perm (Fin n))) := by
-      ext σ; simp only [X, mem_filter, mem_univ, true_and, mem_union]
-      cases b (σ x) <;> cases b (σ y) <;> simp
-    rw [e, card_union_of_disjoint (disjoint_filter.mpr fun σ _ h h' => by simp [h.1] at h'), card_colours_two b xy, card_colours_two b xy]
-    simp; ring
-  have s := hue_add_hue n b true
-  have s1 := hb.hue_pos true
-  have s2 := hb.hue_pos false
-  have : n - 1 ≤ hue n b true * hue n b false := by
-    simp only [Bool.not_true] at s
-    obtain ⟨u, hu⟩ := Nat.exists_eq_succ_of_ne_zero s1.ne'
-    obtain ⟨w, hw⟩ := Nat.exists_eq_succ_of_ne_zero s2.ne'
-    rw [hu, hw] at s ⊢
-    have : u.succ * w.succ = u * w + u + w + 1 := by simp only [Nat.succ_eq_add_one]; ring
-    omega
-  have f : (n - 1).factorial = (n - 1) * (n - 2).factorial := by
-    rw [show n - 2 = n - 1 - 1 by omega, Nat.mul_factorial_pred (by omega)]
-  have := Nat.mul_le_mul_left (n - 2).factorial this
-  change _ ≤ #A
-  rw [f]; nlinarith
-
-/-- At most one card of a common colour in a long stretch is too much to ask. -/
-lemma many_few {b : ℕ → Bool} {v : Bool} {h p f : ℕ} (h3 : 3 ≤ h) (hn : n ≤ 2 * h + 1) (hs : h ≤ hue n b v) (hf : h ≤ f) (hp : p + f ≤ n) :
-    (n - 1).factorial ≤ #{σ : Equiv.Perm (Fin n) | ¬(((deck σ).drop p).take f).countP (fun c => b c == v) ≤ 1} := by
-  classical
-  let x : Fin n := ⟨p, by omega⟩
-  let y : Fin n := ⟨p + 1, by omega⟩
-  have xy : x ≠ y := fun h => by have := congrArg Fin.val h; simp [x, y] at this
-  have sub : ({σ | b (σ x) = v ∧ b (σ y) = v} : Finset (Equiv.Perm (Fin n))) ⊆
-      ({σ | ¬(((deck σ).drop p).take f).countP (fun c => b c == v) ≤ 1} : Finset (Equiv.Perm (Fin n))) := by
-    intro σ hσ
-    obtain ⟨h1, h2⟩ := (mem_filter.mp hσ).2
-    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-    have l : (deck σ).length = n := by simp [deck]
-    obtain ⟨f, rfl⟩ := Nat.exists_eq_add_of_le (by omega : 2 ≤ f)
-    rw [List.drop_eq_getElem_cons (by omega), List.drop_eq_getElem_cons (by omega), show 2 + f = f + 1 + 1 by ring,
-      List.take_succ_cons, List.take_succ_cons, List.countP_cons, List.countP_cons]
-    have e1 : (deck σ)[p]'(by omega) = σ x := by simp [deck, x]
-    have e2 : (deck σ)[p + 1]'(by omega) = σ y := by simp [deck, y]
-    rw [e1, e2, h1, h2]; simp
-  refine le_trans ?_ (card_le_card sub)
-  rw [card_colours_two b xy]
-  have f : (n - 1).factorial = (n - 1) * (n - 2).factorial := by
-    rw [show n - 2 = n - 1 - 1 by omega, Nat.mul_factorial_pred (by omega)]
-  simp only [ite_true]
-  have : n - 1 ≤ hue n b v * (hue n b v - 1) :=
-    calc n - 1 ≤ h * 2 := by omega
-      _ ≤ _ := Nat.mul_le_mul hs (by omega)
-  rw [f, mul_comm]; exact Nat.mul_le_mul_left _ this
-
-/-- A card at a place. -/
-lemma many_place {g c : ℕ} (hg : g < n) (hc : c < n) :
-    (n - 1).factorial ≤ #{σ : Equiv.Perm (Fin n) | ¬¬(deck σ)[g]? = some c} := by
-  classical
-  have e : ∀ σ : Equiv.Perm (Fin n), ¬¬(deck σ)[g]? = some c ↔ σ ⟨g, hg⟩ = ⟨c, hc⟩ := by
-    intro σ; simp [deck, hg, Fin.ext_iff]
-  simp only [e]
-  have := card_value (n := n) ⟨g, hg⟩ ⟨c, hc⟩
-  rw [← Nat.mul_factorial_pred (by omega : n ≠ 0)] at this
-  exact (Nat.eq_of_mul_eq_mul_left (by omega) this).ge
 
 /-! ### What is sure of one pile, after one action -/
 
@@ -407,7 +251,15 @@ def Stretch (b : ℕ → Bool) (v : Bool) (p s : ℕ) (l : List ℕ) : Prop := �
 
 def Mono (T : ((ι → List ℕ) → ℝ) → ℝ) (b : ℕ → Bool) : Prop := ∀ x, ∃ v, Sure T fun S => Plain b v (S x)
 def Laid (T : ((ι → List ℕ) → ℝ) → ℝ) (b : ℕ → Bool) : Prop := ∀ x, ∃ w, Sure T fun S => (S x).map b = w
-def Counted (T : ((ι → List ℕ) → ℝ) → ℝ) (b : ℕ → Bool) : Prop := ∀ x, ∃ k, Sure T fun S => (S x).countP b = k
+
+/-- The first `p` places of a pile have a known number of `true` cards. -/
+def Known (T : ((ι → List ℕ) → ℝ) → ℝ) (b : ℕ → Bool) (x : ι) (p : ℕ) : Prop := ∃ k, Sure T fun S => ((S x).take p).countP b = k
+
+/-- This is so around every place, within `cap` places. -/
+def DenseAt (cap : ℕ) (T : ((ι → List ℕ) → ℝ) → ℝ) (D : ι → List (Option ℕ)) (b : ℕ → Bool) (x : ι) : Prop :=
+  ∀ g ≤ (D x).length, ∃ p q, p ≤ g ∧ g ≤ q ∧ q ≤ (D x).length ∧ q ≤ p + cap ∧ Known T b x p ∧ Known T b x q
+
+def Dense (cap : ℕ) (T : ((ι → List ℕ) → ℝ) → ℝ) (D : ι → List (Option ℕ)) (b : ℕ → Bool) : Prop := ∀ x, DenseAt cap T D b x
 
 variable {b : ℕ → Bool} {v : Bool}
 
@@ -423,8 +275,30 @@ lemma countP_map (l : List ℕ) : l.countP b = (l.map b).countP id := by rw [Lis
 
 lemma Mono.laid (hb : Mono T b) (h : IsLaw n T D) : Laid T b := fun x => (hb x).elim fun _ e => ⟨_, e.laid h⟩
 
-lemma Laid.counted (hb : Laid T b) (h : IsLaw n T D) : Counted T b := fun x => (hb x).elim fun w e =>
-  ⟨w.countP id, e.imp h fun S _ e => by rw [countP_map, e]⟩
+lemma Known.zero (h : IsLaw n T D) (x : ι) : Known T b x 0 := ⟨0, Sure.of h fun S _ => by simp⟩
+
+lemma dense_of_map {x : ι} {w : List Bool} (e : Sure T fun S => (S x).map b = w) (h : IsLaw n T D) : DenseAt cap T D b x := fun g hg =>
+  have k : Known T b x g := ⟨(w.take g).countP id, e.imp h fun S _ e => by rw [countP_map, List.map_take, e]⟩
+  ⟨g, g, le_rfl, le_rfl, hg, by omega, k, k⟩
+
+lemma Laid.dense (hb : Laid T b) (h : IsLaw n T D) : Dense cap T D b := fun x => (hb x).elim fun _ e => dense_of_map e h
+
+lemma DenseAt.all {x : ι} (hb : DenseAt cap T D b x) : Known T b x (D x).length := by
+  obtain ⟨p, q, _, h1, h2, _, _, h⟩ := hb _ le_rfl
+  rwa [show q = (D x).length by omega] at h
+
+/-- **Known numbers around the middle** of the deck keep it far from uniform. -/
+lemma tv_gt_of_dense (h : IsLaw n T D) {r : ι} (hw : Whole n D r) (hb : Both n b) (h5 : 5 ≤ n) (big : 2 * cap ≤ n + 1) (hd : Dense cap T D b) :
+    1 / 3 < lawTV n T r := by
+  classical
+  obtain ⟨p, q, h1, h2, h3, h4, ⟨u, hu⟩, w, hw'⟩ := hd r (n / 2) (by rw [hw.1]; omega)
+  rw [hw.1] at h3
+  refine tv_gt_of_sure h hw (P := fun l => (l.take p).countP b = u ∧ (l.take q).countP b = w) (hu.and hw' h) (many_not ?_)
+  simp only [countP_take]
+  exact few_counts hb h5 (h1.trans h2) h3 (by omega) (by omega) (by omega) u w
+
+lemma tv_gt_of_laid (h : IsLaw n T D) {r : ι} (hw : Whole n D r) (hb : Both n b) (h5 : 5 ≤ n) (hd : Laid T b) : 1 / 3 < lawTV n T r :=
+  tv_gt_of_dense (cap := 0) h hw hb h5 (by omega) (hd.dense h)
 
 section
 variable {i j : ι} {m : ℕ} (X : Mixer)
@@ -432,8 +306,25 @@ variable {i j : ι} {m : ℕ} (X : Mixer)
 lemma Mono.riffle (hb : Mono T b) (h : IsLaw n T D) : Mono (fun f => T ((Action.riffle i).by X f)) b := fun x =>
   (hb x).imp fun _ e => e.riffle h fun _ _ => Plain.perm
 
-lemma Counted.riffle (hb : Counted T b) (h : IsLaw n T D) : Counted (fun f => T ((Action.riffle i).by X f)) b := fun x =>
-  (hb x).imp fun _ e => Sure.riffle (p := fun l => l.countP b = _) e h fun _ _ hl e => (hl.countP_eq _).trans e
+lemma Dense.riffle (hb : Dense cap T D b) (h : IsLaw n T D) (ha : (Action.riffle i).Legal cap D) :
+    Dense cap (fun f => T ((Action.riffle i).by X f)) ((Action.riffle i).view D) b := by
+  have h' := h.stepBy X ha
+  have len : ∀ x, ((Action.riffle i).view D x).length = (D x).length := fun x => by
+    by_cases c : x = i
+    · subst c; simp [Action.view]
+    · simp [Action.view, c]
+  intro x g hg
+  rw [len] at hg
+  by_cases c : x = i
+  · subst c
+    refine ⟨0, _, Nat.zero_le _, hg, (len x).ge, by have := ha.2; omega, .zero h' x, ?_⟩
+    obtain ⟨k, e⟩ := (hb x).all
+    have e₁ : Sure T fun S => (S x).countP b = k := e.imp h fun S hS e => by rwa [List.take_of_length_le (hS.length x).le] at e
+    have e₂ := Sure.riffle (X := X) (i := x) (x := x) (p := fun l => l.countP b = k) e₁ h fun _ _ hl e => (hl.countP_eq _).trans e
+    exact ⟨k, e₂.imp h' fun S hS e => by rwa [List.take_of_length_le (by rw [hS.length, len])]⟩
+  · obtain ⟨p, q, h1, h2, h3, h4, ⟨u, hu⟩, w, hw⟩ := hb x g hg
+    exact ⟨p, q, h1, h2, by rwa [len], h4, ⟨u, Sure.riffle_other (p := fun l => (l.take p).countP b = u) hu h c⟩,
+      w, Sure.riffle_other (p := fun l => (l.take q).countP b = w) hw h c⟩
 
 lemma Laid.cut (hb : Laid T b) (h : IsLaw n T D) (hij : i ≠ j) : Laid (fun f => T ((Action.cut i j m).by X f)) b := by
   intro x
@@ -459,22 +350,43 @@ lemma Laid.stack (hb : Laid T b) (h : IsLaw n T D) (hij : i ≠ j) : Laid (fun f
   · subst hj; exact ⟨[], Sure.stack_right (p := fun l => l.map b = []) h rfl⟩
   · exact (hb x).imp fun w e => Sure.stack_other (p := fun l => l.map b = w) e h hi hj
 
-lemma Counted.stack (hb : Counted T b) (h : IsLaw n T D) (hij : i ≠ j) :
-    Counted (fun f => T ((Action.stack i j).by X f)) b := by
-  intro x
+lemma Dense.stack (hb : Dense cap T D b) (h : IsLaw n T D) (ha : (Action.stack i j).Legal cap D) :
+    Dense cap (fun f => T ((Action.stack i j).by X f)) ((Action.stack i j).view D) b := by
+  have h' := h.stepBy X ha
+  have hij := ha.1
+  intro x g hg
   by_cases hi : x = i
   · subst hi
-    obtain ⟨w, e⟩ := hb x
-    obtain ⟨w', e'⟩ := hb j
-    exact ⟨w + w', Sure.stack_left (p := fun l => l.countP b = w) (q := fun l => l.countP b = w')
-      (o := fun l => l.countP b = w + w') e e' h hij fun l l' _ _ e e' => by rw [List.countP_append, e, e']⟩
+    have len : ((Action.stack x j).view D x).length = (D x).length + (D j).length := by
+      rw [Action.view, doStack_left hij, List.length_append]
+    rw [len] at hg ⊢
+    obtain c | c := le_total g (D x).length
+    · obtain ⟨p, q, h1, h2, h3, h4, ⟨u, hu⟩, w, hw⟩ := hb x g c
+      exact ⟨p, q, h1, h2, by omega, h4, ⟨u, Sure.stack_top (p := fun l => (l.take p).countP b = u) (o := fun l => (l.take p).countP b = u) hu h hij
+          fun l l' e k => by rwa [List.take_append_of_le_length (by omega)]⟩,
+        w, Sure.stack_top (p := fun l => (l.take q).countP b = w) (o := fun l => (l.take q).countP b = w) hw h hij
+          fun l l' e k => by rwa [List.take_append_of_le_length (by omega)]⟩
+    · obtain ⟨p, q, h1, h2, h3, h4, ⟨u, hu⟩, w, hw⟩ := hb j (g - (D x).length) (by omega)
+      obtain ⟨t, ht⟩ := (hb x).all
+      have next : ∀ {p u}, (Sure T fun S => ((S j).take p).countP b = u) →
+          Known (fun f => T ((Action.stack x j).by X f)) b x ((D x).length + p) := fun {p u} hu =>
+        ⟨t + u, Sure.stack_left (p := fun l => (l.take (D x).length).countP b = t) (q := fun l => (l.take p).countP b = u)
+          (o := fun l => (l.take ((D x).length + p)).countP b = t + u) ht hu h hij fun l l' e _ k k' => by
+            rw [List.take_append, List.countP_append, e, Nat.add_sub_cancel_left, k', List.take_of_length_le (by omega)]
+            rw [List.take_of_length_le e.le] at k; rw [k]⟩
+      exact ⟨_, _, by omega, by omega, by omega, by omega, next hu, next hw⟩
   by_cases hj : x = j
-  · subst hj; exact ⟨0, Sure.stack_right (p := fun l => l.countP b = 0) h rfl⟩
-  · exact (hb x).imp fun w e => Sure.stack_other (p := fun l => l.countP b = w) e h hi hj
+  · subst hj
+    have : (Action.stack i x).view D x = [] := doStack_right
+    rw [this] at hg
+    exact ⟨0, 0, Nat.zero_le _, by simpa using hg, Nat.zero_le _, Nat.zero_le _, .zero h' x, .zero h' x⟩
+  · have e : (Action.stack i j).view D x = D x := doStack_other hi hj
+    rw [e] at hg
+    obtain ⟨p, q, h1, h2, h3, h4, ⟨u, hu⟩, w, hw⟩ := hb x g hg
+    exact ⟨p, q, h1, h2, by rwa [e], h4, ⟨u, Sure.stack_other (p := fun l => (l.take p).countP b = u) hu h hi hj⟩,
+      w, Sure.stack_other (p := fun l => (l.take q).countP b = w) hw h hi hj⟩
 
 end
-
-/-! ### Sizes -/
 
 lemma Fits.mem {S : ι → List ℕ} (h : Fits n S D) {c : ℕ} (hc : c < n) : ∃ x, c ∈ S x := by
   have : c ∈ ∑ i, (S i : Multiset ℕ) := by rw [h.cards]; exact Multiset.mem_range.mpr hc
@@ -541,37 +453,34 @@ inductive Stage₄ (n cap : ℕ) (T : ((ι → List ℕ) → ℝ) → ℝ) (D : 
       Laid T b → n ≤ hue n b (!v) + cap → Stage₄ n cap T D 2
   /-- The other was riffled, so `y` is long. -/
   | loose (b : ℕ → Bool) (v : Bool) (y : ι) : live D = 2 → D y ≠ [] → Both n b → (Sure T fun S => Plain b v (S y)) →
-      Counted T b → n ≤ hue n b (!v) + cap → n ≤ (D y).length + cap → Stage₄ n cap T D 2
+      Dense cap T D b → n ≤ hue n b (!v) + cap → n ≤ (D y).length + cap → Stage₄ n cap T D 2
   /-- One pile, of known colours. -/
   | laid (r : ι) (b : ℕ → Bool) : Whole n D r → Both n b → Laid T b → Stage₄ n cap T D 2
   /-- One pile, with a long stretch of one colour at an end. -/
   | whole (r : ι) (b : ℕ → Bool) (v : Bool) (p s : ℕ) : Whole n D r → Both n b → (Sure T fun S => Stretch b v p s (S r)) →
       n ≤ hue n b (!v) + cap → n ≤ s + cap → p + s ≤ n → (p = 0 ∨ p + s = n) → Stage₄ n cap T D 2
-  /-- Each pile has a known number of cards of each colour. -/
-  | counts (b : ℕ → Bool) : 2 ≤ live D → Both n b → Counted T b → Stage₄ n cap T D 3
+  /-- The numbers of cards of each colour are known here and there in each pile. -/
+  | counts (b : ℕ → Bool) : 2 ≤ live D → Both n b → Dense cap T D b → Stage₄ n cap T D 3
   /-- Three piles, of which `y` is long and has one colour. -/
   | rest (b : ℕ → Bool) (v : Bool) (y : ι) : live D = 3 → D y ≠ [] → Both n b → (Sure T fun S => Plain b v (S y)) →
       n ≤ hue n b (!v) + cap → n ≤ (D y).length + cap → Stage₄ n cap T D 3
-  /-- One of two piles lacks a card. -/
-  | lacks (z : ι) (c : ℕ) : live D = 2 → D z ≠ [] → c < n → (Sure T fun S => c ∉ S z) → Stage₄ n cap T D 3
-  /-- A place in a pile that is too big to riffle lacks a card. -/
-  | hole (z : ι) (g c : ℕ) : live D = 2 → cap < (D z).length → g < (D z).length → c < n →
-      (Sure T fun S => ¬(S z)[g]? = some c) → Stage₄ n cap T D 3
+  /-- One of two piles lacks a colour. -/
+  | lacks (z : ι) (b : ℕ → Bool) (v : Bool) : live D = 2 → D z ≠ [] → n < 3 * hue n b (!v) → (Sure T fun S => Plain b v (S z)) → Stage₄ n cap T D 3
+  /-- A place in a pile that is too big to riffle lacks a colour. -/
+  | hole (z : ι) (g : ℕ) (b : ℕ → Bool) (v : Bool) : live D = 2 → cap < (D z).length → g < (D z).length → n < 3 * hue n b (!v) →
+      (Sure T fun S => ∀ c, (S z)[g]? = some c → b c = v) → Stage₄ n cap T D 3
   /-- A pile of half the deck has at most one card of a common colour. -/
   | few (z : ι) (b : ℕ → Bool) (v : Bool) : live D = 2 → (Sure T fun S => (S z).countP (fun c => b c == v) ≤ 1) →
       cap ≤ (D z).length → n ≤ 2 * (cap - 1) + 1 → cap - 1 ≤ hue n b v → Stage₄ n cap T D 3
   /-- One pile, far from uniform. -/
-  | done (r : ι) : Whole n D r → 1 / n ≤ lawTV n T r → Stage₄ n cap T D 3
+  | done (r : ι) : Whole n D r → 1 / 3 < lawTV n T r → Stage₄ n cap T D 3
 
 /-- Two piles, one with a long stretch of one colour. -/
-lemma Stage₄.of_stretch (h : IsLaw n T D) (big : 2 * cap ≤ n + 1) (c4 : 4 ≤ cap) {z : ι} {p s : ℕ} (hL : live D = 2) (hb : Both n b)
+lemma Stage₄.of_stretch (h : IsLaw n T D) (big : 2 * cap ≤ n + 1) (c4 : 4 ≤ cap) {z : ι} {p s : ℕ} (hL : live D = 2)
     (hz : Sure T fun S => Stretch b v p s (S z)) (hv : n ≤ hue n b (!v) + cap) (hs : n ≤ s + cap)
     (lt : s < (D z).length) (le : p + s ≤ (D z).length) : Stage₄ n cap T D 3 := by
-  obtain ⟨c, hc, e⟩ := hb (!v)
   by_cases hcap : cap < (D z).length
-  · refine .hole z p c hL hcap (by omega) hc (hz.imp h fun S hS st e' => ?_)
-    have := st p c le_rfl (by omega) e'
-    rw [e] at this; cases v <;> simp at this
+  · exact .hole z p b v hL hcap (by omega) (by omega) (hz.imp h fun S hS st c e' => st p c le_rfl (by omega) e')
   · refine .few z b (!v) hL (hz.imp h fun S hS st => ?_) (by omega) (by omega) (by omega)
     have := st.few (by rw [hS.length]; exact le)
     rw [hS.length] at this; omega
@@ -660,23 +569,22 @@ lemma Stage₄.riffle (hcap : cap < n) (h : IsLaw n T D) (st : Stage₄ n cap T 
       · exact (hd x).imp fun w e => Sure.riffle_other (p := fun l => l.map b = w) e h (hyi ▸ hx)
     · obtain ⟨S, hS⟩ := h.exists
       have := len_two hS hL hy hi hyi
-      exact .loose b v y (hl.trans hL) (view_riffle_ne.mpr hy) hb sy' ((hd.counted h).riffle X h) hv
+      exact .loose b v y (hl.trans hL) (view_riffle_ne.mpr hy) hb sy' ((hd.dense h).riffle X h ha) hv
         (by rw [view_riffle_len]; omega)
   | loose b v y hL hy hb sy hd hv hs =>
-    exact .loose b v y (hl.trans hL) (view_riffle_ne.mpr hy) hb (sy.riffle h fun _ _ => Plain.perm) (hd.riffle X h) hv
+    exact .loose b v y (hl.trans hL) (view_riffle_ne.mpr hy) hb (sy.riffle h fun _ _ => Plain.perm) (hd.riffle X h ha) hv
       (by rwa [view_riffle_len])
   | laid r _ hw => exact (hw.no_riffle hcap ha).elim
   | whole r _ _ _ _ hw => exact (hw.no_riffle hcap ha).elim
-  | counts b hL hb hd => exact .counts b (hl ▸ hL) hb (hd.riffle X h)
+  | counts b hL hb hd => exact .counts b (hl ▸ hL) hb (hd.riffle X h ha)
   | rest b v y hL hy hb sy hv hs =>
     exact .rest b v y (hl.trans hL) (view_riffle_ne.mpr hy) hb (sy.riffle h fun _ _ => Plain.perm) hv
       (by rwa [view_riffle_len])
-  | lacks z c hL hz hc hN =>
-    exact .lacks z c (hl.trans hL) (view_riffle_ne.mpr hz) hc (Sure.riffle (p := fun l => c ∉ l) hN h fun _ _ e hc => mt e.mem_iff.mp hc)
-  | hole z g c hL hz hg hc hN =>
+  | lacks z b v hL hz hc hN => exact .lacks z b v (hl.trans hL) (view_riffle_ne.mpr hz) hc (hN.riffle h fun _ _ => Plain.perm)
+  | hole z g b v hL hz hg hc hN =>
     have hzi : z ≠ i := fun e => by subst e; omega
-    exact .hole z g c (hl.trans hL) (by rwa [view_riffle_len]) (by rwa [view_riffle_len]) hc
-      (Sure.riffle_other (p := fun l => ¬l[g]? = some c) hN h hzi)
+    exact .hole z g b v (hl.trans hL) (by rwa [view_riffle_len]) (by rwa [view_riffle_len]) hc
+      (Sure.riffle_other (p := fun l => ∀ c, l[g]? = some c → b c = v) hN h hzi)
   | few z b v hL hN hz hn hs =>
     exact .few z b v (hl.trans hL) (Sure.riffle (p := fun l => l.countP (fun c => b c == v) ≤ 1) hN h fun _ _ e hc => (e.countP_eq _).trans_le hc)
       (by rwa [view_riffle_len]) hn hs
@@ -715,7 +623,7 @@ lemma laid_whole {r : ι} (hw : Whole n D r) (h : IsLaw n T D) {w : List Bool} (
 
 /-- A cut.  Before the third one something is known of the colours of each pile, except for a pile that was riffled after a
 stack; that one is short. -/
-lemma Stage₄.cut (hcap : cap < n) (big : 2 * cap ≤ n + 1) (c4 : 4 ≤ cap) (h : IsLaw n T D) (st : Stage₄ n cap T D k) {i j : ι} {m : ℕ}
+lemma Stage₄.cut (hcap : cap < n) (full : 2 ≤ k + 1 → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) (h : IsLaw n T D) (st : Stage₄ n cap T D k) {i j : ι} {m : ℕ}
     (ha : (Action.cut i j m).Legal cap D) (hk : k + 1 ≤ 3) :
     Stage₄ n cap (fun f => T ((Action.cut i j m).by X f)) ((Action.cut i j m).view D) (k + 1) := by
   classical
@@ -731,7 +639,7 @@ lemma Stage₄.cut (hcap : cap < n) (big : 2 * cap ≤ n + 1) (c4 : 4 ≤ cap) (
   -- all is well if the colours are known place by place
   have good : ∀ b, 1 ≤ live D → Both n b → Laid T b →
       Stage₄ n cap (fun f => T ((Action.cut i j m).by X f)) ((Action.cut i j m).view D) 3 := fun b hL hb hd =>
-    .counts b (by omega) hb ((hd.cut X h hij).counted h')
+    .counts b (by omega) hb ((hd.cut X h hij).dense h')
   have single : ∀ {r}, Whole n D r → live D = 1 := fun {r} hw => by
     rw [live, sum_eq_single r (fun x _ hx => by simp [hw.2 x hx, alive]) (by simp), alive, hw.1]; omega
   cases st with
@@ -881,32 +789,32 @@ lemma Stage₄.cut (hcap : cap < n) (big : 2 * cap ≤ n + 1) (c4 : 4 ≤ cap) (
     by_cases hyi : y = i
     · subst hyi
       refine .counts b (by omega) hb fun x => ?_
-      have hs := sy.laid h
       by_cases hxi : x = y
       · subst hxi
-        exact ⟨_, Sure.cut_left (p := fun l => l.map b = _) (q := fun l => l.countP b = _) hs h fun l e => by
-          rw [countP_map, List.map_take, e]⟩
+        exact dense_of_map ((sy.cut_left (X := X) (j := j) (m := m) (q := Plain b v) h fun l e c hc => e c (List.mem_of_mem_take hc)).laid h') h'
       by_cases hxj : x = j
       · subst hxj
-        exact ⟨_, Sure.cut_right (p := fun l => l.map b = _) (q := fun l => l.countP b = _) hs h hij fun l e => by
-          rw [countP_map, List.map_drop, e]⟩
-      · exact (hd x).imp fun w e => Sure.cut_other (p := fun l => l.countP b = w) e h hxi hxj
+        exact dense_of_map ((sy.cut_right (X := X) (m := m) (q := Plain b v) h hij fun l e c hc => e c (List.mem_of_mem_drop hc)).laid h') h'
+      · intro g hg
+        rw [other x hxi hxj] at hg ⊢
+        obtain ⟨p, q, h1, h2, h3, h4, ⟨u, hu⟩, w, hw⟩ := hd x g hg
+        exact ⟨p, q, h1, h2, h3, h4, ⟨u, Sure.cut_other (p := fun l => (l.take p).countP b = u) hu h hxi hxj⟩,
+          w, Sure.cut_other (p := fun l => (l.take q).countP b = w) hw h hxi hxj⟩
     · exact .rest b v y (by omega) (by rwa [other y hyi hyj]) hb (sy.cut_other h hyi hyj) hv (by rwa [other y hyi hyj])
   | whole r b v p s hw hb hs hv hsn hps he =>
+    obtain ⟨big, c4⟩ := full (by omega)
     obtain rfl := hw.eq hi
     have hL := single hw
     have hn := hw.1
-    obtain ⟨c, hc, e⟩ := hb (!v)
-    have not : ∀ {l}, Plain b v l → c ∉ l := fun q hc => by have := q c hc; rw [e] at this; cases v <;> simp at this
     have hs' : Sure T fun S => (S i).length = n ∧ Stretch b v p s (S i) := hs.imp h fun S hS e => ⟨(hS.length i).trans hn, e⟩
     rcases he with rfl | he
     · by_cases hm : m ≤ s
-      · exact .lacks i c (by omega) ni hc (hs.cut_left (q := fun l => c ∉ l) h fun l e => not (e.plain_take hm))
-      · exact .of_stretch h' big c4 (z := i) (p := 0) (s := s) (by omega) hb (hs.cut_left h fun l e => e.take) hv hsn (by omega) (by omega)
+      · exact .lacks i b v (by omega) ni (by omega) (hs.cut_left h fun l e => e.plain_take hm)
+      · exact .of_stretch h' big c4 (z := i) (p := 0) (s := s) (by omega) (hs.cut_left h fun l e => e.take) hv hsn (by omega) (by omega)
     · by_cases hm : p ≤ m
-      · exact .lacks j c (by omega) nj hc (hs'.cut_right (p := fun l => l.length = n ∧ Stretch b v p s l) (q := fun l => c ∉ l) h hij
-          fun l e => not (e.2.plain_drop (by omega) hm))
-      · exact .of_stretch h' big c4 (z := j) (p := p - m) (s := s) (by omega) hb (hs.cut_right h hij fun l e => e.drop (by omega)) hv hsn
+      · exact .lacks j b v (by omega) nj (by omega) (hs'.cut_right (p := fun l => l.length = n ∧ Stretch b v p s l) (q := Plain b v) h hij
+          fun l e => e.2.plain_drop (by omega) hm)
+      · exact .of_stretch h' big c4 (z := j) (p := p - m) (s := s) (by omega) (hs.cut_right h hij fun l e => e.drop (by omega)) hv hsn
           (by omega) (by omega)
   | counts => omega
   | rest => omega
@@ -921,8 +829,9 @@ lemma Plain.stretch_left {l l' : List ℕ} {a : ℕ} (h : Plain b v l) (ha : l.l
 lemma Plain.stretch_right {l l' : List ℕ} {a s : ℕ} (h : Plain b v l') (ha : l.length = a) : Stretch b v a s (l ++ l') := fun g c h1 _ e =>
   h c (List.mem_of_getElem? (by rwa [List.getElem?_append_right (by omega)] at e))
 
+set_option maxHeartbeats 400000 in -- many cases
 /-- A stack.  The one that leaves a single pile after three cuts shows that the deck is far from uniform. -/
-lemma Stage₄.stack (big : 2 * cap ≤ n + 1) (c4 : 4 ≤ cap) (h : IsLaw n T D) (st : Stage₄ n cap T D k) {i j : ι}
+lemma Stage₄.stack (full : 2 ≤ k → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) (h : IsLaw n T D) (st : Stage₄ n cap T D k) {i j : ι}
     (ha : (Action.stack i j).Legal cap D) :
     Stage₄ n cap (fun f => T ((Action.stack i j).by X f)) ((Action.stack i j).view D) k := by
   classical
@@ -943,9 +852,9 @@ lemma Stage₄.stack (big : 2 * cap ≤ n + 1) (c4 : 4 ≤ cap) (h : IsLaw n T D
     exact ⟨hr, len ▸ hr.1⟩
   -- the last stack
   have last : ∀ {P : List ℕ → Prop} [DecidablePred fun σ : Equiv.Perm (Fin n) => ¬P (deck σ)], live D = 2 → (Sure (fun f => T ((Action.stack i j).by X f)) fun S => P (S i)) →
-      (n - 1).factorial ≤ #{σ : Equiv.Perm (Fin n) | ¬P (deck σ)} →
+      n.factorial < 3 * #{σ : Equiv.Perm (Fin n) | ¬P (deck σ)} →
       Stage₄ n cap (fun f => T ((Action.stack i j).by X f)) ((Action.stack i j).view D) 3 := fun {P} _ hL hP many =>
-    .done i (one hL).1 (tv_ge_of_sure h' (one hL).1 hP (by have := (one hL).2; omega) many)
+    .done i (one hL).1 (tv_gt_of_sure h' (one hL).1 hP many)
   cases st with
   | zero r e => subst e; exact ((whole_newView n r).no_stack ha').elim
   | joined r _ _ hw => exact (hw.no_stack ha').elim
@@ -1000,92 +909,126 @@ lemma Stage₄.stack (big : 2 * cap ≤ n + 1) (c4 : 4 ≤ cap) (h : IsLaw n T D
     · exact .whole i b v (D i).length (D y).length hw hb (Sure.stack_bot (q := Plain b v) (o := Stretch _ _ _ _) sy h hij
         fun l l' e _ p => p.stretch_right e) hv hs (by omega) (.inr hn)
   | counts b hL hb hd =>
+    obtain ⟨big, c4⟩ := full (by omega)
     by_cases h2 : live D = 2
-    · obtain ⟨u, hu⟩ := hd i
-      have hn := (one h2).2
-      exact last (P := fun l => (l.take (D i).length).countP b = u) h2 (Sure.stack_top (p := fun l => l.countP b = u)
-        (o := fun l => (l.take (D i).length).countP b = u) hu h hij fun l l' e p => by
-          rw [List.take_left' e]; exact p) (many_counts hb li (by omega) u)
-    · exact .counts b (by omega) hb (hd.stack X h hij)
+    · obtain ⟨S, hS⟩ := h.exists
+      exact .done i (one h2).1 (tv_gt_of_dense h' (one h2).1 hb (by have := (one h2).2; omega) big (hd.stack X h ha'))
+    · exact .counts b (by omega) hb (hd.stack X h ha')
   | rest b v y hL hy hb sy hv hs =>
+    obtain ⟨big, c4⟩ := full (by omega)
     by_cases hyi : y = i
     · subst hyi
-      exact .of_stretch h' big c4 (z := y) (p := 0) (s := (D y).length) (by omega) hb (Sure.stack_top (p := Plain b v) (o := Stretch b v _ _) sy h hij
+      exact .of_stretch h' big c4 (z := y) (p := 0) (s := (D y).length) (by omega) (Sure.stack_top (p := Plain b v) (o := Stretch b v _ _) sy h hij
         fun l l' e p => p.stretch_left e) hv hs (by omega) (by omega)
     by_cases hyj : y = j
     · subst hyj
-      exact .of_stretch h' big c4 (z := i) (p := (D i).length) (s := (D y).length) (by omega) hb
+      exact .of_stretch h' big c4 (z := i) (p := (D i).length) (s := (D y).length) (by omega)
         (Sure.stack_bot (q := Plain b v) (o := Stretch b v _ _) sy h hij fun l l' e _ p => p.stretch_right e) hv hs (by omega) (by omega)
-    · obtain ⟨c, hc, e⟩ := hb (!v)
-      refine .lacks y c (by omega) (by rwa [other y hyi hyj]) hc ((sy.stack_other h hyi hyj).imp h' fun S _ p hm => ?_)
-      have := p c hm
-      rw [e] at this; cases v <;> simp at this
-  | lacks z c hL hz hc hN =>
+    · exact .lacks y b v (by omega) (by rwa [other y hyi hyj]) (by omega) (sy.stack_other h hyi hyj)
+  | lacks z b v hL hz hc hN =>
     have hn := (one hL).2
     rcases of_two hL hi hj hz hij with rfl | rfl
-    · exact last (P := fun l => ¬l[0]? = some c) hL (Sure.stack_top (p := fun l => c ∉ l) (o := fun l => ¬l[0]? = some c) hN h hij
-        fun l l' e p q => p (List.mem_of_getElem? (by rwa [List.getElem?_append_left (by omega)] at q))) (many_place (n := n) (by omega) hc)
-    · exact last (P := fun l => ¬l[(D i).length]? = some c) hL (Sure.stack_bot (q := fun l => c ∉ l)
-        (o := fun l => ¬l[(D i).length]? = some c) hN h hij
-        fun l l' e _ p q => p (List.mem_of_getElem? (by rwa [List.getElem?_append_right (by omega)] at q))) (many_place (n := n) (by omega) hc)
-  | hole z g c hL hz hg hc hN =>
+    · exact last (P := fun l => ∀ c, l[0]? = some c → b c = v) hL (Sure.stack_top (p := Plain b v) (o := fun l => ∀ c, l[0]? = some c → b c = v) hN h hij
+        fun l l' e p c q => p c (List.mem_of_getElem? (by rwa [List.getElem?_append_left (by omega)] at q))) (many_place (by omega) hc (by omega))
+    · exact last (P := fun l => ∀ c, l[(D i).length]? = some c → b c = v) hL (Sure.stack_bot (q := Plain b v)
+        (o := fun l => ∀ c, l[(D i).length]? = some c → b c = v) hN h hij
+        fun l l' e _ p c q => p c (List.mem_of_getElem? (by rwa [List.getElem?_append_right (by omega)] at q))) (many_place (by omega) hc (by omega))
+  | hole z g b v hL hz hg hc hN =>
     have hn := (one hL).2
     rcases of_two hL hi hj (List.ne_nil_of_length_pos (by omega) : D z ≠ []) hij with rfl | rfl
-    · exact last (P := fun l => ¬l[g]? = some c) hL (Sure.stack_top (p := fun l => ¬l[g]? = some c) (o := fun l => ¬l[g]? = some c)
-        hN h hij fun l l' e p => by rwa [List.getElem?_append_left (by omega)]) (many_place (n := n) (by omega) hc)
-    · exact last (P := fun l => ¬l[(D i).length + g]? = some c) hL (Sure.stack_bot (q := fun l => ¬l[g]? = some c)
-        (o := fun l => ¬l[(D i).length + g]? = some c) hN h hij fun l l' e _ p => by
-          rwa [List.getElem?_append_right (by omega), e, Nat.add_sub_cancel_left]) (many_place (n := n) (by omega) hc)
+    · exact last (P := fun l => ∀ c, l[g]? = some c → b c = v) hL (Sure.stack_top (p := fun l => ∀ c, l[g]? = some c → b c = v)
+        (o := fun l => ∀ c, l[g]? = some c → b c = v) hN h hij fun l l' e p => by rwa [List.getElem?_append_left (by omega)])
+        (many_place (by omega) hc (by omega))
+    · exact last (P := fun l => ∀ c, l[(D i).length + g]? = some c → b c = v) hL (Sure.stack_bot (q := fun l => ∀ c, l[g]? = some c → b c = v)
+        (o := fun l => ∀ c, l[(D i).length + g]? = some c → b c = v) hN h hij fun l l' e _ p => by
+          rwa [List.getElem?_append_right (by omega), e, Nat.add_sub_cancel_left]) (many_place (by omega) hc (by omega))
   | few z b v hL hN hz hn hs =>
+    obtain ⟨big, c4⟩ := full (by omega)
     have hn' := (one hL).2
     rcases of_two hL hi hj (List.ne_nil_of_length_pos (by omega) : D z ≠ []) hij with rfl | rfl
     · exact last (P := fun l => ((l.drop 0).take (D z).length).countP (fun c => b c == v) ≤ 1) hL
         (Sure.stack_top (p := fun l => l.countP (fun c => b c == v) ≤ 1)
           (o := fun l => ((l.drop 0).take (D z).length).countP (fun c => b c == v) ≤ 1) hN h hij fun l l' e p => by
             rw [List.drop_zero, List.take_left' e]; exact p)
-        (many_few (h := cap - 1) (f := (D z).length) (p := 0) (by omega) hn hs (by omega) (by omega))
+        (many_few (h := cap - 1) (f := (D z).length) (p := 0) (by omega) (by omega) hs (by omega) (by omega))
     · exact last (P := fun l => ((l.drop (D i).length).take (D z).length).countP (fun c => b c == v) ≤ 1) hL
         (Sure.stack_bot (q := fun l => l.countP (fun c => b c == v) ≤ 1)
           (o := fun l => ((l.drop (D i).length).take (D z).length).countP (fun c => b c == v) ≤ 1) hN h hij fun l l' e e' p => by
             rw [List.drop_left' e, List.take_of_length_le e'.le]; exact p)
-        (many_few (h := cap - 1) (f := (D z).length) (by omega) hn hs (by omega) (by omega))
+        (many_few (h := cap - 1) (f := (D z).length) (by omega) (by omega) hs (by omega) (by omega))
 
 end step
 
-lemma stage₄ {as : Script ι} {r : ι} (H : Handled n r as T) (hcap : cap < n) (big : 2 * cap ≤ n + 1) (c4 : 4 ≤ cap)
-    (h : as.Legal cap (newView n r)) (hk : as.total Action.cutCount (newView n r) ≤ 3) :
+lemma stage₄ {as : Script ι} {r : ι} (H : Handled n r as T) (hcap : cap < n) (h : as.Legal cap (newView n r))
+    (hk : as.total Action.cutCount (newView n r) ≤ 3)
+    (full : 2 ≤ as.total Action.cutCount (newView n r) → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) :
     Stage₄ n cap T (as.view (newView n r)) (as.total Action.cutCount (newView n r)) := by
   induction H with
   | new => exact .zero r rfl
   | step H a X ih =>
     rw [Script.legal_snoc] at h
-    rw [Script.total_snoc] at hk ⊢
+    rw [Script.total_snoc] at hk full ⊢
     rw [Script.view_snoc]
-    have st := ih h.1 (by omega)
+    have st := ih h.1 (by omega) fun c => full (by omega)
     cases a with
     | riffle i => exact st.riffle hcap (H.isLaw h.1) h.2
-    | cut i j m => exact st.cut hcap big c4 (H.isLaw h.1) h.2 hk
-    | stack i j => exact st.stack big c4 (H.isLaw h.1) h.2
+    | cut i j m => exact st.cut hcap full (H.isLaw h.1) h.2 hk
+    | stack i j => exact st.stack full (H.isLaw h.1) h.2
+
+/-- **At most three cuts**, one if a hand holds more than half the deck, leave it more than `1 / 3` from uniform. -/
+theorem Script.Plays.tv_gt {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (H : Handled n r as T) (hcap : cap < n) (h5 : 5 ≤ n)
+    (hk : as.total Action.cutCount (newView n r) ≤ 3)
+    (full : 2 ≤ as.total Action.cutCount (newView n r) → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) : 1 / 3 < lawTV n T r' := by
+  classical
+  have hw : Whole n (as.view (newView n r)) r' := ⟨h.length, h.ends⟩
+  have L := H.isLaw h.legal
+  have hL : live (as.view (newView n r)) = 1 := by
+    rw [live, sum_eq_single r' (fun x _ hx => by simp [h.ends x hx, alive]) (by simp), alive, h.length]; omega
+  have st := stage₄ H hcap h.legal hk full
+  have here : as.view (newView n r) r' ≠ [] := List.ne_nil_of_length_pos (by rw [h.length]; omega)
+  generalize as.view (newView n r) = D at *
+  generalize as.total Action.cutCount (newView n r) = k at *
+  cases st with
+  | zero r e =>
+    subst e
+    obtain rfl := (whole_newView n r).eq here
+    refine tv_gt_of_laid (b := fun c => decide (c = 0)) L hw ?_ h5 (laid_whole hw L (w := (List.range n).map fun c => decide (c = 0))
+      (Sure.of L fun S hS => by rw [fits_newView hS]))
+    intro v; cases v
+    · exact ⟨1, by omega, by simp⟩
+    · exact ⟨0, by omega, by simp⟩
+  | joined r a b hr ha0 han hb hs =>
+    obtain rfl := hr.eq here
+    exact tv_gt_of_laid L hw hb h5 (laid_whole hw L (hs.imp L fun S hS e => map_blocks e ((hS.length _).trans hw.1) han.le))
+  | laid r b hr hb hd => exact tv_gt_of_laid L hw hb h5 hd
+  | whole r b v p s hr hb hs hv hsn hps =>
+    obtain ⟨big, c4⟩ := full (by omega)
+    obtain rfl := hr.eq here
+    exact tv_gt_of_sure L hw (P := fun l => ∀ c, l[p]? = some c → b c = v) (hs.imp L fun S hS e c q => e p c le_rfl (by omega) q)
+      (many_place (by omega) (by omega) (by omega))
+  | done r hr far =>
+    obtain rfl := hr.eq here
+    exact far
+  | _ => omega
 
 /-- **Two full hands need four cuts**, whatever is done to the piles in hand. -/
 theorem Script.Plays.four_cuts_by {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (H : Handled n r as T) (c4 : 4 ≤ cap)
-    (big : 2 * cap ≤ n + 1) {ε : ℝ} (hε : lawTV n T r' ≤ ε) (small : ε < 1 / n) :
-    4 ≤ as.total Action.cutCount (newView n r) := by
-  have three := h.three_cuts_by H (by omega) (by omega) hε small
-  by_contra hk
-  have hw : Whole n (as.view (newView n r)) r' := ⟨h.length, h.ends⟩
-  have hL : live (as.view (newView n r)) = 1 := by
-    rw [live, sum_eq_single r' (fun x _ hx => by simp [h.ends x hx, alive]) (by simp), alive, h.length]; omega
-  have st := stage₄ H (by omega) big c4 h.legal (by omega)
-  rw [show as.total Action.cutCount (newView n r) = 3 by omega] at st
-  cases st with
-  | done r hr far =>
-    obtain rfl := hr.eq (List.ne_nil_of_length_pos (by rw [h.length]; omega) : _ ≠ [])
-    linarith
-  | _ => omega
+    (big : 2 * cap ≤ n + 1) {ε : ℝ} (hε : lawTV n T r' ≤ ε) (small : ε ≤ 1 / 3) : 4 ≤ as.total Action.cutCount (newView n r) := by
+  by_contra c
+  linarith [h.tv_gt H (by omega) (by omega) (by omega) fun _ => ⟨big, c4⟩]
+
+/-- **A deck that does not fit in one hand needs two cuts.** -/
+theorem Script.Plays.two_cuts_by {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (H : Handled n r as T) (hcap : cap < n) (h5 : 5 ≤ n)
+    {ε : ℝ} (hε : lawTV n T r' ≤ ε) (small : ε ≤ 1 / 3) : 2 ≤ as.total Action.cutCount (newView n r) := by
+  by_contra c
+  linarith [h.tv_gt H hcap h5 (by omega) fun c' => absurd c' c]
 
 theorem Script.Plays.four_cuts {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (c4 : 4 ≤ cap)
-    (big : 2 * cap ≤ n + 1) {ε : ℝ} (hε : as.tv n r r' ≤ ε) (small : ε < 1 / n) :
+    (big : 2 * cap ≤ n + 1) {ε : ℝ} (hε : as.tv n r r' ≤ ε) (small : ε ≤ 1 / 3) :
     4 ≤ as.total Action.cutCount (newView n r) := h.four_cuts_by (handled_expect r as) c4 big hε small
+
+theorem Script.Plays.two_cuts {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (hcap : cap < n) (h5 : 5 ≤ n) {ε : ℝ}
+    (hε : as.tv n r r' ≤ ε) (small : ε ≤ 1 / 3) : 2 ≤ as.total Action.cutCount (newView n r) :=
+  h.two_cuts_by (handled_expect r as) hcap h5 hε small
 
 end Shufflemath.HumanTime

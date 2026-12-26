@@ -190,7 +190,7 @@ theorem Script.Plays.faulty_three_cuts {as : Script ι} {r r' : ι} (h : as.Play
 
 /-- **Four cuts** for two full hands, with failures. -/
 theorem Script.Plays.faulty_four_cuts {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (h0 : 0 ≤ δ)
-    (h1 : δ ≤ 1) (c4 : 4 ≤ cap) (big : 2 * cap ≤ n + 1) {ε : ℝ} (hε : as.faultyTV δ n r r' ≤ ε) (small : ε < 1 / n) :
+    (h1 : δ ≤ 1) (c4 : 4 ≤ cap) (big : 2 * cap ≤ n + 1) {ε : ℝ} (hε : as.faultyTV δ n r r' ≤ ε) (small : ε ≤ 1 / 3) :
     4 ≤ as.total Action.cutCount (newView n r) :=
   h.four_cuts_by (handled_faulty h0 h1 r as) c4 big hε small
 

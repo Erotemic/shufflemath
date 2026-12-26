@@ -308,9 +308,9 @@ def min_cuts(n: int, cap: int, eps: Fraction, fault: Optional[Fraction] = None) 
 
         cap * S >= n log2(n/cap) + n - cap - (1+n eps) log2(1+n eps).
 
-    For eps < 1/n, at least three if n > cap, since with two some card cannot reach some
-    place, and four if n >= 2 cap - 1.  ``FEW_CUTS`` has what a computer has ruled out, e.g.
-    four cuts for two hands of 50.  Lean: ``Script.Plays.three_cuts``, ``Script.Plays.four_cuts``;
+    For eps <= 1/3, at least four if n >= 2 cap - 1, and two if n > cap; for eps < 1/n at least three
+    if n > cap, since with two some card cannot reach some place.  ``FEW_CUTS`` has what a computer has
+    ruled out, e.g. four cuts for two hands of 50.  Lean: ``Script.Plays.four_cuts``, ``.two_cuts``, ``.three_cuts``;
     docs/planning/proof-strategies/2026-12-24-few-cuts.md.
 
     The mixing potential and these two rules hold however the piles in hand are mixed (Lean:
@@ -320,8 +320,10 @@ def min_cuts(n: int, cap: int, eps: Fraction, fault: Optional[Fraction] = None) 
     least = -(-n // cap) - 1        # every card must be riffled
     if least <= 0:
         return 0
+    if eps <= Fraction(1, 3) and n >= 5:
+        least = max(least, 4 if n >= 2 * cap - 1 and cap >= 4 else 2)
     if eps < Fraction(1, n):
-        least = max(least, 4 if n >= 2 * cap - 1 and cap >= 4 else 3)
+        least = max(least, 3)
     if n * eps < 2 and not fault:
         least = max([least] + [c + 1 for c, sizes in FEW_CUTS.get(cap, {}).items() if n in sizes])
     spread = 1 + n * eps

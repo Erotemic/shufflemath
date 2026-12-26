@@ -8,7 +8,7 @@ full-deck TV <= epsilon, and prove that no legal shuffle is more than X times
 faster, with X as small as we can make it.**
 
 [`docs/GOAL.md`](docs/GOAL.md) is the canonical statement and the **definition
-of done** (milestones M1 to M5). The operator had it rewritten on 2026-12-25: gap 0 at
+of done** (milestones M1 to M6). The operator had it rewritten on 2026-12-25: gap 0 at
 large N is no longer required. It overrides any other goal, contract, ledger or
 handoff in the repo, including older text that demands `OPTIMAL`. In short:
 
@@ -20,7 +20,7 @@ handoff in the repo, including older text that demands `OPTIMAL`. In short:
 - **Stuck means switch:** after three commits or half a day without progress, write
   down what blocks the task and take the next one.
 - **Label evidence:** Lean, paper proof + exact Python, or floating point only.
-- Until M1 to M5 are all done, a handoff says `NOT COMPLETE`, gives L, U and X at the
+- Until M1 to M6 are all done, a handoff says `NOT COMPLETE`, gives L, U and X at the
   headline decks, and names the next task. Keep going without asking for routine decisions.
 - **Only the operator may change the goal.**
 

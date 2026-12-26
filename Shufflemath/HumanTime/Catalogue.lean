@@ -61,11 +61,17 @@ theorem counts_503' (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 10
 end
 
 def catalogue : List Entry := [
+  ⟨52, 50, 1 / 3, _, by_degree_third_plan, [(1, 0, 5), (0, 1, 2)], none⟩,
+  ⟨52, 50, 1 / 10, _, by_degree_tenth_plan, [(1, 0, 5), (0, 1, 2)], none⟩,
   ⟨52, 50, 1 / 100, _, by_degree_hundredth_plan, [(0, 1, 3), (49, 7, 279)], none⟩,
   ⟨52, 50, 1 / 1000, _, by_degree_thousandth_plan, [(0, 1, 3), (49, 7, 279)], none⟩,
+  ⟨99, 50, 1 / 3, _, ninety_nine_third_plan, [(1, 0, 11), (0, 1, 4)], none⟩,
+  ⟨99, 50, 1 / 10, _, ninety_nine_tenth_plan, [(1, 0, 11), (0, 1, 4)], none⟩,
   ⟨99, 50, 1 / 100, _, ninety_nine_hundredth_plan, [(0, 1, 4), (49, 8, 625)], none⟩,
   ⟨99, 50, 1 / 1000, _, ninety_nine_thousandth_plan, [(0, 1, 4), (49, 8, 650)], none⟩,
-  ⟨100, 50, 1 / 100, _, hundred_hundredth_plan, [(0, 1, 3), (49, 8, 632)], none⟩,
+  ⟨100, 50, 1 / 3, _, hundred_third_plan, [(1, 0, 11), (0, 1, 4)], none⟩,
+  ⟨100, 50, 1 / 10, _, hundred_tenth_plan, [(1, 0, 11), (0, 1, 4)], none⟩,
+  ⟨100, 50, 1 / 100, _, hundred_hundredth_plan, [(0, 1, 4), (49, 8, 632)], none⟩,
   ⟨100, 50, 1 / 1000, _, hundred_thousandth_plan, [(0, 1, 4), (49, 8, 658)], none⟩,
   ⟨200, 50, 1 / 100, _, FourPiles.hundredth_plan, [(0, 1, 11), (49, 9, 1461)], none⟩,
   ⟨200, 50, 1 / 1000, _, FourPiles.thousandth_plan, [(0, 1, 11), (49, 9, 1524)], none⟩,
@@ -83,14 +89,27 @@ theorem catalogue_good : ∀ e ∈ catalogue, e.Good := by
     rintro P C a b c d w ⟨h, h'⟩ rfl x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl <;> dsimp only <;> omega
+  have both : ∀ {P C p c : ℕ}, p ≤ P ∧ c ≤ C → ∀ x ∈ [(1, 0, p), (0, 1, c)], x.2.2 ≤ x.1 * P + x.2.1 * C := by
+    rintro P C p c ⟨h, h'⟩ x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl <;> dsimp only <;> omega
   have no : ∀ {q : ℚ}, ∀ t ∈ (none : Option ℚ), t ≤ q := by simp
   have one : ∀ {q s : ℚ}, s ≤ q → ∀ t ∈ some s, t ≤ q := by rintro q s h t ⟨⟩; exact h
   simp only [catalogue, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-  refine ⟨⟨by_degree_hundredth_reached.1, by_degree_hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_52 h hε) rfl, no⟩⟩,
+  exact ⟨⟨by_degree_third_reached.1, by_degree_third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_52 h hε), no⟩⟩,
+    ⟨by_degree_tenth_reached.1, by_degree_tenth_reached.2.1, fun _ _ _ _ _ _ h hε =>
+      ⟨both (needs_52 h (hε.trans (Rat.cast_le.mpr (by norm_num)))), no⟩⟩,
+    ⟨by_degree_hundredth_reached.1, by_degree_hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_52 h hε) rfl, no⟩⟩,
     ⟨by_degree_thousandth_reached.1, by_degree_thousandth_reached.2.1, fun _ _ _ _ _ _ h hε =>
       ⟨two (counts_52 h (hε.trans (Rat.cast_le.mpr (by norm_num)))) rfl, no⟩⟩,
+    ⟨ninety_nine_third_reached.1, ninety_nine_third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_99 h hε), no⟩⟩,
+    ⟨ninety_nine_tenth_reached.1, ninety_nine_tenth_reached.2.1, fun _ _ _ _ _ _ h hε =>
+      ⟨both (needs_99 h (hε.trans (Rat.cast_le.mpr (by norm_num)))), no⟩⟩,
     ⟨ninety_nine_hundredth_reached.1, ninety_nine_hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_99' h hε) rfl, no⟩⟩,
     ⟨ninety_nine_thousandth_reached.1, ninety_nine_thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_99 h hε) rfl, no⟩⟩,
+    ⟨hundred_third_reached.1, hundred_third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_100 h hε), no⟩⟩,
+    ⟨hundred_tenth_reached.1, hundred_tenth_reached.2.1, fun _ _ _ _ _ _ h hε =>
+      ⟨both (needs_100 h (hε.trans (Rat.cast_le.mpr (by norm_num)))), no⟩⟩,
     ⟨hundred_hundredth_reached.1, hundred_hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_100' h hε) rfl, no⟩⟩,
     ⟨hundred_thousandth_reached.1, hundred_thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_100 h hε) rfl, no⟩⟩,
     ⟨FourPiles.hundredth_reached.1, FourPiles.hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_200' h hε) rfl, no⟩⟩,
@@ -101,10 +120,7 @@ theorem catalogue_good : ∀ e ∈ catalogue, e.Good := by
       ⟨two (counts_503' h hε) rfl, one (time_ge_503' h hε)⟩⟩,
     ⟨FiveHundredThree.thousandth_reached.1, FiveHundredThree.thousandth_reached.2.1, fun _ _ _ _ _ _ h hε =>
       ⟨two (counts_503 h hε) rfl, one (time_ge_503 h hε)⟩⟩,
-    ⟨Thousand.hundredth_reached.1, Thousand.hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨fun x hx => ?_, no⟩⟩,
+    ⟨Thousand.hundredth_reached.1, Thousand.hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_1000' h hε), no⟩⟩,
     ⟨Thousand.thousandth_reached.1, Thousand.thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_1000 h hε) rfl, no⟩⟩⟩
-  have := needs_1000' h hε
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl <;> dsimp only <;> omega
 
 end Shufflemath.HumanTime

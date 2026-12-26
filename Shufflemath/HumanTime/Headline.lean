@@ -193,7 +193,34 @@ end prices
 
 /-! ### Headline instances
 
-`counts_N` is for 1/1000 and `counts_N'` for 1/100. -/
+`counts_N` is for 1/1000, `counts_N'` for 1/100 and `needs_N` for 1/3 and less. -/
+
+theorem needs_52 (h : as.Plays 50 52 r r') (hε : as.tv 52 r r' ≤ (1 / 3 : ℚ)) :
+    5 ≤ as.total Action.passCount (newView 52 r) ∧ 2 ≤ as.total Action.cutCount (newView 52 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸ h.two_cuts (by norm_num) (by norm_num) hε (by norm_num)) 4
+    (by decide +kernel)
+
+theorem time_ge_third_52 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 52 r r')
+    (hε : as.tv 52 r r' ≤ (1 / 3 : ℚ)) : 23 ≤ as.time (reference c) 52 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 23) (by have := needs_52 h hε; omega)
+
+theorem needs_99 (h : as.Plays 50 99 r r') (hε : as.tv 99 r r' ≤ (1 / 3 : ℚ)) :
+    11 ≤ as.total Action.passCount (newView 99 r) ∧ 4 ≤ as.total Action.cutCount (newView 99 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸ h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 10
+    (by decide +kernel)
+
+theorem time_ge_third_99 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 99 r r')
+    (hε : as.tv 99 r r' ≤ (1 / 3 : ℚ)) : 49 ≤ as.time (reference c) 99 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 49) (by have := needs_99 h hε; omega)
+
+theorem needs_100 (h : as.Plays 50 100 r r') (hε : as.tv 100 r r' ≤ (1 / 3 : ℚ)) :
+    11 ≤ as.total Action.passCount (newView 100 r) ∧ 4 ≤ as.total Action.cutCount (newView 100 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸ h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 10
+    (by decide +kernel)
+
+theorem time_ge_third_100 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 100 r r')
+    (hε : as.tv 100 r r' ≤ (1 / 3 : ℚ)) : 49 ≤ as.time (reference c) 100 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 49) (by have := needs_100 h hε; omega)
 
 theorem counts_52 (h : as.Plays 50 52 r r') (hε : as.tv 52 r r' ≤ (1 / 100 : ℚ)) :
     3 ≤ as.total Action.cutCount (newView 52 r) ∧ 278 < 49 *
@@ -236,14 +263,14 @@ theorem time_ge_100 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 100 r r')
   mod_cast h.time_ge (by norm_num) c0 (t := 55) (by have := counts_100 h hε; omega)
 
 theorem counts_100' (h : as.Plays 50 100 r r') (hε : as.tv 100 r r' ≤ (1 / 100 : ℚ)) :
-    3 ≤ as.total Action.cutCount (newView 100 r) ∧ 631 < 49 *
+    4 ≤ as.total Action.cutCount (newView 100 r) ∧ 631 < 49 *
       as.total Action.passCount (newView 100 r) + 8 * as.total Action.cutCount (newView 100 r) :=
-  h.counts hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 2 2
-    (by norm_num) (by decide +kernel)) 6 631 [99, 63, 37, 22, 14, 10, 7] (by decide +kernel)
+  h.counts hε (by norm_num) (h.stacks_eq (by norm_num) ▸
+    h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 6 631 [99, 63, 37, 22, 14, 10, 7] (by decide +kernel)
 
 theorem time_ge_100' {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 100 r r')
-    (hε : as.tv 100 r r' ≤ (1 / 100 : ℚ)) : 51 ≤ as.time (reference c) 100 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 51) (by have := counts_100' h hε; omega)
+    (hε : as.tv 100 r r' ≤ (1 / 100 : ℚ)) : 55 ≤ as.time (reference c) 100 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 55) (by have := counts_100' h hε; omega)
 
 theorem counts_200 (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 1000 : ℚ)) :
     11 ≤ as.total Action.cutCount (newView 200 r) ∧ 1523 < 49 *
