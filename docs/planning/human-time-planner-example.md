@@ -136,6 +136,12 @@ law averaged over the passes that work (`experiments/human_shuffle/faulty.py`); 
 ideal plan. Lean: `Shufflemath/HumanTime/Faulty.lean`. If failures are noticed and repeated,
 run the ideal plan; a riffle then costs `1 / (1 - fault)` times as much on average.
 
+## Clumpy riffles
+
+`--riffle-stay 7/10` plans for riffles in which the next card comes from the same packet as the last one with probability 7/10
+(1/2 is a perfect riffle). A plan is given for one pile of at most 7 cards, by the exact law (`experiments/human_shuffle/clumpy.py`); for
+larger decks only the lower bound is known.
+
 ## Provenance discipline
 
 Everything above is synthetic: the timing rows say so in their notes, and

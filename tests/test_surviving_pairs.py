@@ -1,4 +1,5 @@
 """`bounds.pass_gaps_needed`: its three facts, and the bound against plans with exact laws."""
+import pytest
 import random
 from collections import Counter
 from fractions import Fraction as F
@@ -83,3 +84,7 @@ def test_random_plans_obey_it():
             assert need <= gaps
             tight += need > 0
     assert tight > 20
+
+
+if __name__ == "__main__":        # the gate runs every file as a script
+    raise SystemExit(pytest.main([__file__, "-q"]))

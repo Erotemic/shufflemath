@@ -39,6 +39,7 @@ from functools import lru_cache
 from math import factorial, lcm
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from . import clumpy
 from .faulty import fewest_passes
 from .profile import HumanProfile, ProfileError
 from .tv import Law
@@ -401,9 +402,10 @@ def charged_cuts_time_lower_bound(
         # nothing); the support knapsack still certifies such profiles.
         return Fraction(0), "charged bound needs cut and stack prices"
     plain = None
-    if n <= cap and stay is None:
+    if n <= cap and (stay is None or n <= clumpy.MAX_N):
         from .oracle import exact_single_pile_min_passes    # it imports this module
-        found = fewest_passes(n, eps, fault) if fault else exact_single_pile_min_passes(n, eps)
+        found = (clumpy.fewest_passes(n, eps, stay) if stay is not None else
+                 fewest_passes(n, eps, fault) if fault else exact_single_pile_min_passes(n, eps))
         plain = found and found[0] * profile.cost("riffle", s=n)
     c0 = max(min_cuts(n, cap, eps, fault or stay), 1 if plain else 0)
     kappa = _charged_handling_price(profile, n)

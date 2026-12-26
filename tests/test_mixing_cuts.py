@@ -152,3 +152,7 @@ def test_fixed_counts_are_far_from_uniform():
                 # a block of at least n - cap cards leaves at most one of them there
                 b = n - cap
                 assert 10 * (comb(n - b, e) + b * comb(n - b, e - 1)) < comb(n, e)
+
+
+if __name__ == "__main__":        # the gate runs every file as a script
+    raise SystemExit(pytest.main([__file__, "-q"]))

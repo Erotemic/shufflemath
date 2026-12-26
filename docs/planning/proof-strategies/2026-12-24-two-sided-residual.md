@@ -157,6 +157,9 @@ a density is at most its L2 norm, so for a term with errors in S
   letters in every couple count, and each entry is at most a^(-(s-3)/2). All other irreducibles have
   dimension >= s(s-3)/2 (Rasala 1977; also checked here for 9 to 50 cards by the hook lengths of every
   partition, `test_smallest_dimensions`; a profile with a larger cap relies on the citation), and d_mu ||.||_HS^2 adds up to chi^2.
+  For 50 cards and 5 to 8 passes the two irreducibles of degree 2 have their own norms (2026-12-25, `PAIR_NORMS`): each occurs once in the
+  functions of a pair of cards, and a law acts on every copy by the same matrix. The rest then has dimension >= s(s-1)(s-5)/6, except the conjugates of
+  degree 2: follow two cards instead of one, entries at most a^(-(s-5)/2). At 6 passes this halves the norm, 0.092 to 0.046.
 
 The L1 bound of a phase grows like sqrt(p) s^(3/2) / a, this one is about 3/a for s = 50 whatever p is. Each
 term takes the smaller one. Tests: the operator on all of S_3, S_4, S_5, the two-card chain of 10 cards, and

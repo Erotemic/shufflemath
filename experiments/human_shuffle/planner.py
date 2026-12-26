@@ -27,6 +27,7 @@ from typing import List, Optional, Tuple
 from . import bounds as B
 from . import routing as RT
 from .actions import Action, PlanExecution, PlanError, interpret
+from . import clumpy
 from . import small_decks
 from .faulty import fewest_passes
 from .oracle import (
@@ -161,31 +162,43 @@ def _single_pile_pass_candidate(
     return ex.total_seconds, tv_value, actions, t
 
 
-def plan_faulty(profile: HumanProfile, n: int, eps: Fraction, fault: Fraction) -> PlannerResult:
-    """As :func:`plan` in the ideal model, when each pass fails with probability ``fault``.
+def plan_imperfect(profile: HumanProfile, n: int, eps: Fraction, *, fault: Fraction = Fraction(0),
+                   stay: Optional[Fraction] = None) -> PlannerResult:
+    """As :func:`plan` in the ideal model, for riffles that are not perfect.
 
-    A failed pass moves nothing, costs full time and is not noticed.
+    Either each pass fails with probability ``fault``: it moves nothing, costs full time and is not
+    noticed.  Or riffles are clumpy: the next card comes from the same packet as the last one with
+    probability ``stay``.  Clumpy plans are known for one pile of at most 7 cards only.
     """
     if not 0 <= fault < 1:
         raise ValueError("the probability of failure must be in [0, 1)")
-    options = []
-    found = fewest_passes(n, eps, fault) if n <= profile.max_riffle_cards else None
+    if stay is not None and not 0 < stay < 1:
+        raise ValueError("the probability to stay in a packet must be in (0, 1)")
+    if fault and stay is not None:
+        raise ValueError("riffles that are clumpy and fail are not supported")
+    options, notes = [], ()
+    one_hand = n <= profile.max_riffle_cards
+    if stay is None:
+        found = fewest_passes(n, eps, fault) if one_hand else None
+        two = plan_two_sided(profile, n, eps, fault=fault)
+        few = plan_resting(profile, n, eps, fault=fault, below=two and two[0])
+        options += [x for x in (two, few) if x is not None]
+        model = f"faulty riffles ({fault})"
+    else:
+        found = clumpy.fewest_passes(n, eps, stay) if one_hand and n <= clumpy.MAX_N else None
+        model = f"clumpy riffles ({stay})"
+        if found is None:
+            notes = (f"plans for clumpy riffles are only known for one pile of at most {clumpy.MAX_N} cards",)
     if found is not None:
         acts = tuple(Action("riffle", (0, 1)) for _ in range(found[0]))
         options.append((interpret(profile, acts, n, model="ideal").total_seconds, found[1], acts,
                         (f"{found[0]} riffles of the whole deck, exact TV",)))
-    two = plan_two_sided(profile, n, eps, fault=fault)
-    if two is not None:
-        options.append(two)
-    few = plan_resting(profile, n, eps, fault=fault, below=two and two[0])
-    if few is not None:
-        options.append(few)
-    low, source = B.charged_cuts_time_lower_bound(profile, n, eps, fault)
-    seconds, tv, acts, notes = min(options, key=lambda o: o[0], default=(None, None, (), ()))
+    low, source = B.charged_cuts_time_lower_bound(profile, n, eps, fault, stay)
+    seconds, tv, acts, notes = min(options, key=lambda o: o[0], default=(None, None, (), notes))
     status = ("NO_PLAN_WITHIN_BUDGET" if seconds is None else
               "OPTIMAL" if low >= seconds else "BOUNDED")
     return PlannerResult(
-        status=status, model=f"faulty riffles ({fault})", n=n, eps=eps,
+        status=status, model=model, n=n, eps=eps,
         profile_name=profile.name, provenance=profile.provenance,
         incumbent_seconds=seconds, incumbent_seconds_float=None if seconds is None else float(seconds),
         tv_upper=tv, actions=acts, lower_bound_seconds=low, lower_bound_source=source, notes=notes)
@@ -197,10 +210,11 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
          r_max: int = 24,
          p_max: Optional[int] = None,
          all_pairs: bool = False,
-         fault: Fraction = Fraction(0)) -> PlannerResult:
+         fault: Fraction = Fraction(0),
+         stay: Optional[Fraction] = None) -> PlannerResult:
     """Produce the best available answer for (profile, n, eps, model).
 
-    ``fault`` (ideal model only) is the probability that a pass does nothing: :func:`plan_faulty`.
+    ``fault`` and ``stay`` (ideal model only) describe imperfect riffles: :func:`plan_imperfect`.
 
     ``all_pairs`` (ideal model only) certifies the routing family with the
     chain-free bound ``(1-q)^t`` instead of the proven chained
@@ -224,10 +238,10 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
             excluded=True, exact_oracle=True,
             notes=("single card is already uniform",))
 
-    if fault:
+    if fault or stay is not None:
         if model != "ideal":
-            raise ValueError("faulty riffles need the ideal model")
-        return plan_faulty(profile, n, eps, fault)
+            raise ValueError("imperfect riffles need the ideal model")
+        return plan_imperfect(profile, n, eps, fault=fault, stay=stay)
 
     # --- exact small-deck oracle (ideal model only; never mixed) -----------
     if model == "ideal" and n <= exact_max_n:

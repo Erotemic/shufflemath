@@ -7,7 +7,10 @@ from math import factorial
 
 import pytest
 
+from experiments.human_shuffle import clumpy
 from experiments.human_shuffle.bounds import charged_cuts_time_lower_bound, pass_gaps_needed
+from experiments.human_shuffle.faulty import pile_tv
+from experiments.human_shuffle.planner import plan
 from experiments.human_shuffle.profile import load_profile
 
 
@@ -71,3 +74,36 @@ def test_clumps_only_cost_time():
         low = [charged_cuts_time_lower_bound(prof, n, F(1, 1000), stay=F(k, 20))[0] for k in (10, 12, 14, 16)]
         assert low == sorted(low) and low[0] < low[-1]
         assert low[0] <= charged_cuts_time_lower_bound(prof, n, F(1, 1000))[0]
+
+
+@pytest.mark.parametrize("n, stay", [(4, F(7, 10)), (5, F(1, 3)), (5, F(3, 5))])
+def test_exact_law_against_all_words(n, stay):
+    decks, now = list(permutations(range(n))), {tuple(range(n)): F(1)}
+    for _, tv in zip(range(4), clumpy.distances(n, stay)):
+        assert tv == sum(abs(now.get(d, 0) - F(1, factorial(n))) for d in decks) / 2
+        new = {}
+        for d, p in now.items():
+            for w, q in words(n, stay):
+                e = riffle(w, d)
+                new[e] = new.get(e, 0) + p * q
+        now = new
+
+
+def test_a_perfect_riffle_is_not_clumpy():
+    for r, tv in zip(range(9), clumpy.distances(6, F(1, 2))):
+        assert tv == pile_tv(6, r)
+
+
+def test_planner_for_clumpy_riffles():
+    profile = load_profile("examples/profiles/reference_constant_time.json")
+    r = plan(profile, 5, F(1, 100), stay=F(7, 10))
+    assert len(r.actions) == 18 and r.incumbent_seconds == 54 and r.tv_upper <= F(1, 100)
+    assert 0 < r.lower_bound_seconds <= r.incumbent_seconds
+    r = plan(profile, 52, F(1, 100), stay=F(7, 10))
+    assert r.status == "NO_PLAN_WITHIN_BUDGET" and r.lower_bound_seconds == 42 and r.notes
+    with pytest.raises(ValueError):
+        plan(profile, 5, F(1, 100), stay=F(7, 10), fault=F(1, 20))
+
+
+if __name__ == "__main__":        # the gate runs every file as a script
+    raise SystemExit(pytest.main([__file__, "-q"]))

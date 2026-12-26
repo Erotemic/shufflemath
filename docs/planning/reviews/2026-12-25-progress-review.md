@@ -37,9 +37,9 @@ them and a test that recomputes them for small s. Other s keep `operator_error`.
 
 ## 2. The clumpy note: right numbers, wrong conclusions
 
-I recomputed n = 5 and 6 in floating point. The decay rates and the fact that TV / stay^m grows are right. Corrections:
+I recomputed n = 5 and 6. The pass counts are one too high (the unshuffled deck was counted as a pass). The decay rates and the fact that TV / stay^m grows are right. Corrections:
 
-- "At stay = 9/10 TV stays above 0.5 for 40 passes" is false: at n = 5 it is 0.42 after 20 and 0.23 after 40. It falls by a factor 0.971 a pass, so it does reach 1/100, after about 150.
+- "At stay = 9/10 TV stays above 0.5 for 40 passes" is false: at n = 5 it is 0.42 after 20 and 0.23 after 40. It falls by a factor 0.971 a pass, so it does reach 1/100, after 132 passes.
 - "The slowdown is a property of stay, not of deck size": three sizes cannot show that. The rates at 3/5 and 7/10 rise with n (1.56, 1.58, 1.60).
 - The union bound is not refuted at stay = 1/3. There `stay` is not the survival of the worst pair: two places apart it is
   stay^2 + (1-stay)^2 = 5/9. At 3/5 the growth of TV / stay^m does refute it.

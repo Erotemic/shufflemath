@@ -77,3 +77,7 @@ def test_two_full_hands():
     for n in (80, 100):
         assert n in FEW_CUTS[50][3]
         assert tv_lower(n, 50, 3) >= F(2, n)
+
+
+if __name__ == "__main__":        # the gate runs every file as a script
+    raise SystemExit(pytest.main([__file__, "-q"]))

@@ -1,7 +1,7 @@
 # One big pile and one or two resting cards: a certificate by degree
 
 Status: **paper proof + Python in doubles (padded)**, `experiments/human_shuffle/resting.py`; not in Lean, not reviewed by a person.
-52 cards: 86 s instead of 104 s at 1/100, 106 s instead of 139 s at 1/1000 (reference prices).
+52 cards: 83 s instead of 104 s at 1/100, 103 s instead of 139 s at 1/1000 (reference prices).
 
 A pile of s cards, b <= 2 cards resting, n = s + b. A plan is A_0 T A_1 T ... T A_R: A_j riffles the pile r_j times, T swaps the
 resting cards with the bottom b of the pile. Write A_j = e + E_j with e the uniform average over S_s. All act on L2(S_n), and
@@ -40,10 +40,10 @@ Riffles that fail change only the law of a phase, so everything holds with the k
 
 | | passes per phase | S1 | B^2 | H | TV at most | time |
 |---|---|---|---|---|---|---|
-| N=52, 1/100 | 6, 12, 6 | 2.3e-4 | 5.8e-7 | 1.2e-4 | 9.5e-3 | 86 s |
-| N=52, 1/1000 | 6, 9, 8, 6 | 2.1e-6 | 4.9e-10 | 1.1e-6 | 9.1e-4 | 106 s |
+| N=52, 1/100 | 6, 11, 6 | 2.5e-4 | 9.5e-7 | 2.9e-5 | 8.5e-3 | 83 s |
+| N=52, 1/1000 | 6, 8, 8, 6 | 3.4e-6 | 1.4e-9 | 2.9e-7 | 9.7e-4 | 103 s |
 
-(The planner prints 6, 11, 7 at 1/100, the same time.) `tests/test_resting_cards.py` enumerates the full law on seven small plans of 5 to 7 cards, with and without failures:
+27 passes as 6, 8, 7, 6 leave 1.3e-3, and S1 alone is most of it, so a better nu does not help further. `tests/test_resting_cards.py` enumerates the full law on seven small plans of 5 to 7 cards, with and without failures:
 TV and L2 are below the bound and degree 1 is equal. It caught phases taken in the wrong order once; that matters for plans that are not
 symmetric. `dev/human_shuffle_planner/resting_cards_l2.py` finds degrees 1 and 2 from dense two-card matrices with numpy: S1 agrees.
 
@@ -52,9 +52,6 @@ Doubles: every number is a sum of products of a few passes' worth of dot product
 
 ## What is left
 
-- **One more pass.** With nu from the two-card kernels 23 and 28 passes suffice: 83 s and 103 s. The link from those kernels to the regular representation is
-  that V_(s-2,2) and V_(s-2,1,1) each occur once in the pair functions; proof, values and a check are in section 1 of the
-  [review](../reviews/2026-12-25-progress-review.md) (an earlier version of this note called the link missing). Not in the planner yet: task A2.
 - **Lean.** Item 4 needs nu, which rests on dimensions of irreducibles. `Squares.lean` and the vectors of item 3 are elementary.
 - **Only n = cap + 1 and cap + 2.** With three resting cards e no longer vanishes in degree 3, and v becomes a function of three cards.
 

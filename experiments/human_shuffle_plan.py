@@ -55,6 +55,9 @@ def main(argv=None) -> int:
     ap.add_argument("--riffle-fault", type=Fraction, default=Fraction(0),
                     help="probability that a riffle does nothing, like 1/20; it still "
                          "takes its time and is not noticed")
+    ap.add_argument("--riffle-stay", type=Fraction, default=None,
+                    help="clumpy riffles: probability that the next card comes from the same "
+                         "packet as the last one (1/2 is a perfect riffle); plans for at most 7 cards")
     args = ap.parse_args(argv)
 
     eps = Fraction(args.epsilon)
@@ -64,7 +67,7 @@ def main(argv=None) -> int:
     result = plan(profile, args.n, eps, model=args.model,
                   r_max=args.r_max, p_max=args.p_max,
                   exact_max_n=args.exact_max_n, all_pairs=args.all_pairs,
-                  fault=args.riffle_fault)
+                  fault=args.riffle_fault, stay=args.riffle_stay)
 
     if args.output == "json":
         doc = result.to_json()
@@ -76,6 +79,8 @@ def main(argv=None) -> int:
         print(f"profile: {result.profile_name} [{result.provenance}]")
         if result.incumbent_seconds is None:
             print("no feasible plan found in the searched domain")
+            if result.lower_bound_seconds is not None:
+                print(f"lower bound: {result.lower_bound_seconds} s ({result.lower_bound_source})")
         else:
             print(f"cost: {result.incumbent_seconds} s "
                   f"(~{result.incumbent_seconds_float:.3f}s)")

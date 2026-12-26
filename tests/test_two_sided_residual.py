@@ -1,5 +1,6 @@
 """Checks of the two-sided residual certificate against brute force."""
 import re
+import subprocess
 import sys
 import unittest
 from dataclasses import replace
@@ -13,11 +14,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT)]
 
 from experiments.human_shuffle.actions import interpret  # noqa: E402
+from experiments.human_shuffle.native import compiled  # noqa: E402
 from experiments.human_shuffle.plancherel import RoutingBound, cross_table, d, swap_table  # noqa: E402
 from experiments.literature_model_checks import chain as exchange_chain  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 from experiments.human_shuffle.two_sided import (  # noqa: E402
-    _one_card, cancellations, dealt_square_variance, descent_square_variance, error_terms, junction_variance, operator_error, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
+    PAIR_NORMS, PAIR_ROUNDING, _one_card, cancellations, dealt_square_variance, descent_square_variance, error_terms, junction_variance, operator_error, phase_errors, pile_moments, plan_two_sided, two_sided_bound)
 
 TABLE = ((2, 2), (2, 2))
 
@@ -402,9 +404,58 @@ class TwoSided(unittest.TestCase):
                             m[at[h]][at[tuple(h[y] for y in q)]] += float(w)
                     self.assertLessEqual(operator_norm(m), float(operator_error(s, r)))
 
+    def test_pair_norms(self):
+        program = compiled(ROOT / "experiments/human_shuffle/pair_norms.c")
+        if program is None:
+            self.skipTest("no C compiler")
+
+        def norms(s, r):
+            out = subprocess.run([program, str(s), str(r)], capture_output=True, text=True, check=True)
+            return {int(k): (float(e), float(o)) for k, e, o in map(str.split, out.stdout.splitlines())}
+
+        known = norms(50, 8)
+        for (s, r), values in PAIR_NORMS.items():
+            self.assertEqual(s, 50)
+            for x, y in zip(values, known[r]):
+                self.assertLess(abs(float(x) - y), float(PAIR_ROUNDING) / 5)
+        # the norms on V(3,2) and V(3,1,1) in the functions of the whole deck, by characters
+        s = 5
+        decks = list(permutations(range(s)))
+        found = norms(s, 3)
+        for r in (1, 2, 3):
+            a = 2 ** r
+            law = [comb(a + s - 1 - sum(q.index(i) > q.index(i + 1) for i in range(s - 1)), s) / a ** s
+                   for q in decks]
+            one = sum((x / 2 ** (s * r)) ** 2 for row in _one_card(s, r) for x in row) - 1
+            sums = [0.0, 0.0]
+            for q, x in zip(decks, law):
+                back = sorted(range(s), key=lambda i: q[i])
+                for h, y in zip(decks, law):
+                    g = [h[i] for i in back]
+                    fixed = sum(g[i] == i for i in range(s))
+                    swaps = sum(g[g[i]] == i != g[i] for i in range(s)) // 2
+                    sums[0] += x * y * (fixed * (fixed - 3) / 2 + swaps)
+                    sums[1] += x * y * ((fixed - 1) * (fixed - 2) / 2 - swaps)
+            self.assertAlmostEqual(sums[0], found[r][0] - 1 - one)
+            self.assertAlmostEqual(sums[1], found[r][1] - one)
+
+    def test_signed_pairs(self):
+        """The conjugates of degree 2 live in the signed counts of two fixed cards."""
+        s = 6
+        for r in (1, 2):
+            a, entry = 2 ** r, {}
+            for q in permutations(range(s)):
+                w = F(comb(a + s - 1 - sum(q.index(i) > q.index(i + 1) for i in range(s - 1)), s), a ** s)
+                w *= (-1) ** sum(x > y for i, y in enumerate(q) for x in q[:i])
+                for i, j in combinations(range(s), 2):
+                    key = i, j, q[i], q[j]
+                    entry[key] = entry.get(key, 0) + w
+            self.assertLessEqual(max(x * x for x in entry.values()), F(1, a ** (s - 5)))
+
     def test_smallest_dimensions(self):
         """For 9 to 50 cards only the trivial and the one-card representation, and their
-        conjugates, have dimension below s (s-3) / 2: hook lengths of every partition."""
+        conjugates, have dimension below s (s-3) / 2: hook lengths of every partition.
+        For 50 cards only those and degree 2 are below s (s-1) (s-5) / 6."""
         logs = [lgamma(k + 1) for k in range(101)]
         gaps = [0.0] + [log(k) for k in range(1, 101)]
 
@@ -426,6 +477,8 @@ class TwoSided(unittest.TestCase):
                         + sum(gaps[a - b] for a, b in combinations(hooks, 2)))
                 if size < log(s * (s - 3) / 2) - 1e-6:
                     small.append(shape)
+                elif s == 50 and size < log(s * (s - 1) * (s - 5) / 6) - 1e-6:
+                    self.assertIn(shape, [(s - 2, 2), (s - 2, 1, 1)])
             self.assertEqual(small, [(s,), (s - 1, 1)])
 
     def test_operator_error_on_two_cards(self):

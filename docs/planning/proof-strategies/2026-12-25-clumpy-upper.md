@@ -1,5 +1,7 @@
 # Clumpy riffles: the exact law on small decks, and why a U bound is still missing
 
+> The planner has the exact law for at most 7 cards since then (`clumpy.py`). The pass counts in the table below are one too high: the script counted the
+> unshuffled deck as the first pass. For n = 5, 6, 7 they are 7, 8, 8 at 1/2, 11 at 3/5 and 18 at 7/10; at 9/10 and n = 5 it takes 132 passes.
 > **Corrected 2026-12-25**, see section 2 of the [review](../reviews/2026-12-25-progress-review.md): at stay = 9/10 and n = 5 TV is 0.23 after 40 passes, not above 0.5;
 > independence of n is not shown; the union bound is refuted at stay = 3/5, not by the example at 1/3.
 

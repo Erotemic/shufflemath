@@ -15,8 +15,8 @@ repeat these numbers elsewhere.
 |---|---|---|---|---|---|---|
 | N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
 | N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
-| N=52, 1/100 | 30 | 86 | 2.9x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 7]; TV<=8.0648e-03 <= eps | surviving pairs: 3 cuts, 263 pass gaps |
-| N=52, 1/1000 | 30 | 106 | 3.5x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 9, 8, 6]; TV<=9.0553e-04 <= eps | surviving pairs: 3 cuts, 273 pass gaps |
+| N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6]; TV<=8.5467e-03 <= eps | surviving pairs: 3 cuts, 263 pass gaps |
+| N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6]; TV<=9.6859e-04 <= eps | surviving pairs: 3 cuts, 273 pass gaps |
 | N=99, 1/100 | 59 | 214 | 3.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[22, 22, 20] | surviving pairs: 5 cuts, 591 pass gaps |
 | N=99, 1/1000 | 59 | 289 | 4.9x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 26, 26, 16] | surviving pairs: 5 cuts, 615 pass gaps |
 | N=100, 1/100 | 59 | 202 | 3.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[20, 22, 18] | surviving pairs: 5 cuts, 599 pass gaps |
@@ -139,13 +139,13 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | Task | Milestone | Finished when |
 |---|---|---|
 | A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | M1 | |
-| A2. One pass fewer: nu from the two-card kernel. Proof, numbers and how to keep it fast are in section 1 of the [review](reviews/2026-12-25-progress-review.md) | M1 | the planner prints 83 s and 103 s at N=52, with tests |
-| E1. How far is L from the truth? Least time over all scripts for small decks with cap = n - 2 (`small_decks.c`), next to our L and U there | M1 | a table for n = 5, 6, 7 saying whether L or U is the loose side, and which scripts are best |
-| E2. A larger L at N=52 to 100, led by what E1 shows; see "L, mixing" below | M1 | the L column rises |
-| C1. U for clumpy riffles on small decks: the exact law for n <= 7, one hand | M4 | the planner accepts `stay` for U there, with the script and a test in the repo |
-| B1. Four cuts at N=100 for eps = 1/100: TV >= 2/n for three cuts (section 3 of the review) | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
+| A2. **Done 2026-12-25**: norms of degree 2 (`PAIR_NORMS`), 83 s and 103 s at N=52 | M1 | |
+| E1. **Done 2026-12-25**, see the log: on decks of 4 to 6 cards the true optimum is 1.7 to 2.5 times L. L is about right on cuts; passes are what is missing | M1 | |
+| E2. A larger L at N=52 to 100. By E1 it must come from **passes**: at N=52 L has 6 and our plan 23, while both have 3 cuts. But passes alone cannot do it: rearrangements between them must be charged (log, 2026-12-25) | M1 | the L column rises |
+| C1. **Done 2026-12-25**: `--riffle-stay`, exact law for one pile of at most 7 cards (`clumpy.py`) | M4 | |
 | F1. First half of the certificate by degree in Lean, without representation theory: a function on decks that does not change under shuffles of the pile depends only on where the b resting cards are | M3 | that lemma, and that such functions are orthogonal to everything of degree above b |
 | D. `many_hands_between` with a better factor than 2 (p^2 + 3), or for all N and eps | M2 | a stronger Lean theorem |
+| B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
 | Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: clumpy U for a full hand. F2: a whole planner plan in Lean | M3, M4 | |
 
 Background on each front:
@@ -199,6 +199,26 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-25, tasks A2, E1 and C1.** *A2:* the two irreducibles of degree 2 of a 50-card pile get their own norms, computed by `pair_norms.c` and checked against
+  characters on five cards. U at N=52, 1/100 ; 1/1000: 86 -> 83 ; 106 -> 103 (X = 2.8 and 3.4). No other row moves. *C1:* plans for clumpy riffles by the exact law, for one
+  pile of at most 7 cards; the L of such decks now also knows the exact time of plain riffling. *E1:* `small_deck_gaps.py`, all scripts at the reference prices, prices of carrying included:
+
+  | N | cap | TV | L | true optimum | best script |
+  |---|---|---|---|---|---|
+  | 4 | 3 | 1/10 | 18 | 31 | 3 cuts, 6 passes, 1 carry |
+  | 4 | 3 | 1/100 | 18 | 45 | 4 cuts, 9 passes, 2 carries |
+  | 5 | 4 | 1/10 | 18 | 31 | 3 cuts, 6 passes, 1 carry |
+  | 5 | 4 | 1/20 | 18 | 35 | 4 cuts, 6 passes, 1 carry |
+  | 6 | 4 | 1/4 | 13 | 31 | 3 cuts, 6 passes, 1 carry |
+  | 6 | 5 | 1/10 | 18 | 31 | 3 cuts, 6 passes, 1 carry |
+
+  L has 3 cuts and 2 passes at 18 s. So it is loose by about a factor of two there, mostly in the passes. Next: E2.
+- **2026-12-25, a limit for task E2: passes alone cannot carry a much larger L.** `free_rearrangements.py`: one hand, any fixed rearrangement free between passes. The least TV found
+  (beam search, floating point) falls by a factor of about 7 a pass, where plain riffling gives 2. For 6 cards 1/1000 takes 5 passes instead of 11, for 5 cards also 5. In first
+  order the reason is simple: one card's error after r passes is 2^-r times (place - middle), and moving a fraction t of the deck from one end to the other
+  multiplies its overlap with the next error by 1 - 6 t (1 - t), which is 0 at t = 0.21. So a bound that lets every riffle remove its best, with
+  rearrangements free, stays near what we have. A larger L has to charge the cuts between the passes. The same effect could shorten plans, but a cut, a stack and a carry
+  cost as much as 1.7 passes of one pile, and the certificates we have do not see the gain in degree 3 and up. Next: F1, D.
 - **2026-12-25, [review](reviews/2026-12-25-progress-review.md) of the four entries below.** No interval moves. The degree-2 link called missing is Young's rule, checked on
   five cards; with it 23 and 28 passes certify at N=52 (numpy, not in the planner yet). Two statements about clumpy riffles corrected. Tasks B, C, E, F split. Next: task A2.
 - **2026-12-25, task C: the exact law of clumpy riffles is computed; the U bound is blocked.** Exact

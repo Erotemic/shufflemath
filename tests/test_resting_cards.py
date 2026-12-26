@@ -106,7 +106,7 @@ class RestingCards(unittest.TestCase):
     def test_headline_52(self):
         profile = load_profile(str(ROOT / "examples/profiles/reference_constant_time.json"))
         seconds, tv, acts, _ = plan_resting(profile, 52, F(1, 100), below=90)
-        self.assertEqual(seconds, 86)
+        self.assertEqual(seconds, 83)
         self.assertLessEqual(tv, F(1, 100))
         self.assertEqual(interpret(profile, acts, 52, model="ideal").total_seconds, seconds)
         self.assertIsNone(plan_resting(profile, 53, F(1, 100)))

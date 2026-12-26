@@ -91,6 +91,15 @@ def _one_card(s: int, r: int):
     return tuple(map(tuple, out))
 
 
+#: (s, r) -> squared Frobenius norms of r riffles of s cards on unordered pairs of cards, for even
+#: and for odd functions: ``pair_norms.c``, in doubles.  From 9 passes on they gain under 1%.
+PAIR_NORMS = {(50, 5): (F("1.00917102734068"), F("0.01652001695153")),
+              (50, 6): (F("1.00216700845468"), F("0.00420361280811")),
+              (50, 7): (F("1.00053258408292"), F("0.00105670769040")),
+              (50, 8): (F("1.00013254822676"), F("0.00026456258176"))}
+PAIR_ROUNDING = F(1, 10 ** 11)
+
+
 @lru_cache(maxsize=None)
 def operator_error(s: int, r: int, fault: F = F(0)) -> F:
     """Bound on the L2 operator norm of r riffles of s cards, minus uniform.
@@ -98,6 +107,10 @@ def operator_error(s: int, r: int, fault: F = F(0)) -> F:
     By irreducible representations.  Degree 1 is the one-card matrix.  The sign and its
     product with degree 1 have entries below a^-(s-3)/2, by exchanging neighbours.  All
     others have dimension >= s (s-3) / 2 for s >= 9 (Rasala) and share the rest of chi^2.
+
+    Where ``PAIR_NORMS`` knows the two of degree 2, each has its own norm: both occur once in the
+    functions of a pair of cards.  Then the rest has dimension >= s (s-1) (s-5) / 6, except the
+    conjugates of degree 2, with entries below a^-(s-5)/2.
     """
     if r == 0:
         return F(0)
@@ -111,8 +124,15 @@ def operator_error(s: int, r: int, fault: F = F(0)) -> F:
     parts = [(w, 2 ** (s * (r - k)), _one_card(s, k)) for k, w in law]
     one = sum(sum(w * scale * m[i][j] for w, scale, m in parts) ** 2
               for i in range(s) for j in range(s)) / top ** 2 - 1
-    rest = (chi2 - (s - 1) * one) / F(s * (s - 3), 2)
-    return sqrt_up(max(one, rest, s * s * _power(s, r, fault, s - 3)))
+    signs = s * s * _power(s, r, fault, s - 3)
+    if fault or (s, r) not in PAIR_NORMS:
+        return sqrt_up(max(one, (chi2 - (s - 1) * one) / F(s * (s - 3), 2), signs))
+    even, odd = PAIR_NORMS[s, r]
+    even, odd = even - 1 - one, odd - one
+    rest = (chi2 - (s - 1) * one - F(s * (s - 3), 2) * (even - PAIR_ROUNDING)
+            - F((s - 1) * (s - 2), 2) * (odd - PAIR_ROUNDING)) / F(s * (s - 1) * (s - 5), 6)
+    return sqrt_up(max(one, even + PAIR_ROUNDING, odd + PAIR_ROUNDING, rest, signs,
+                       F((s * (s - 1)) ** 2, 2 ** (r * (s - 5)))))
 
 
 def junction_variance(before: Sequence[int], after: Sequence[int] = ()) -> F:
