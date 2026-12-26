@@ -464,7 +464,7 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
         extra = ("lower bound matches the incumbent; optimal within the "
                  "declared grammar",)
     if lean is not None and lean[0] > cost:
-        extra += (f"the fastest plan that Lean has proved takes {float(lean[0]):g} s (--proved)",)
+        extra += (f"the fastest plan that Lean has proved takes {float(lean[0]):g} s (leave out --unproved)",)
     return PlannerResult(
         status=status, model=model, n=n, eps=eps,
         profile_name=profile.name, provenance=profile.provenance,

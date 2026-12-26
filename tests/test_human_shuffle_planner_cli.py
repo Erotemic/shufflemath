@@ -90,7 +90,7 @@ class TestCli(unittest.TestCase):
     def test_cli_optimal_exit_zero(self):
         proc = subprocess.run(
             [sys.executable, CLI, "--n", "5", "--epsilon", "2/3",
-             "--profile", PROFILE],
+             "--unproved", "--profile", PROFILE],
             capture_output=True, text=True, timeout=300)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         doc = json.loads(proc.stdout)
@@ -100,7 +100,7 @@ class TestCli(unittest.TestCase):
     def test_cli_instructions_output(self):
         proc = subprocess.run(
             [sys.executable, CLI, "--n", "5", "--epsilon", "2/3",
-             "--profile", PROFILE, "--output", "instructions"],
+             "--unproved", "--profile", PROFILE, "--output", "instructions"],
             capture_output=True, text=True, timeout=300)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("status: OPTIMAL", proc.stdout)
@@ -111,7 +111,7 @@ class TestCli(unittest.TestCase):
 
     def test_cli_json_has_everything(self):
         proc = subprocess.run(
-            [sys.executable, CLI, "--n", "52", "--epsilon", "1/100", "--profile", PROFILE],
+            [sys.executable, CLI, "--n", "52", "--epsilon", "1/100", "--unproved", "--profile", PROFILE],
             capture_output=True, text=True, timeout=300)
         self.assertEqual(proc.returncode, 1, proc.stderr)
         doc = json.loads(proc.stdout)
@@ -124,7 +124,7 @@ class TestCli(unittest.TestCase):
     def test_cli_rejects_bad_epsilon(self):
         proc = subprocess.run(
             [sys.executable, CLI, "--n", "5", "--epsilon", "0",
-             "--profile", PROFILE],
+             "--unproved", "--profile", PROFILE],
             capture_output=True, text=True, timeout=60)
         self.assertNotEqual(proc.returncode, 0)
 

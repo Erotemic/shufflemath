@@ -3,20 +3,23 @@
 
 Usage examples::
 
-    python3 experiments/human_shuffle_plan.py --n 6 --epsilon 1/2 \
-        --profile examples/profiles/reference_constant_time.json
+    python3 experiments/human_shuffle_plan.py --n 52 --epsilon 1/100 \
+        --profile examples/profiles/reference_constant_time.json --output instructions
     python3 experiments/human_shuffle_plan.py --n 500 --epsilon 1/1000 \
-        --profile examples/profiles/reference_constant_time.json \
-        --model ideal --output json > plan-500.json
-    python3 experiments/human_shuffle_plan.py --n 500 --epsilon 1/1000 \
-        --profile examples/profiles/reference_constant_time.json \
-        --model randomized_counts --output instructions
+        --profile examples/profiles/reference_constant_time.json --lean-file plan500.lean
+
+**Lean checks every answer.**  The steps, prices and numbers about to be printed are written to a
+Lean file that proves them (``experiments/human_shuffle/lean_check.py``), and Lean is run on it; if
+it does not accept the file, no plan is printed.  It takes 7 seconds to a minute.
+
+``--unproved`` searches for faster plans, for any deck and for imperfect riffles, with bounds that
+rest on Python and on paper proofs.  Do not rely on those.
 
 The JSON output carries the status vocabulary (OPTIMAL / BOUNDED /
 NO_PLAN_WITHIN_BUDGET), the exact rational costs and TV bounds, the
 lower bound with its source, X = U/L, what backs each, the time by kind of
 handling, and the steps, both replayable and in words.
-Exit code is 0 for OPTIMAL, 1 for BOUNDED, 2 for no plan found.
+Exit code is 0 for OPTIMAL, 1 for BOUNDED, 2 for no plan found, 3 if Lean did not accept the answer.
 """
 from __future__ import annotations
 
@@ -28,6 +31,7 @@ from fractions import Fraction
 sys.path.insert(0, __file__.rsplit("/", 2)[0])
 
 from experiments.human_shuffle.actions import interpret  # noqa: E402
+from experiments.human_shuffle.lean_check import check  # noqa: E402
 from experiments.human_shuffle.planner import plan  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 
@@ -60,29 +64,48 @@ def main(argv=None) -> int:
     ap.add_argument("--riffle-stay", type=Fraction, default=None,
                     help="clumpy riffles: probability that the next card comes from the same "
                          "packet as the last one (1/2 is a perfect riffle)")
-    ap.add_argument("--proved", action="store_true",
-                    help="print only a plan and a lower bound that are proved in Lean "
-                         "(52, 99, 100, 200, 500, 503 and 1000 cards)")
+    ap.add_argument("--unproved", action="store_true",
+                    help="search for faster plans, whose bounds rest on Python and paper proofs instead "
+                         "of Lean; needed for the options about the search and imperfect riffles")
+    ap.add_argument("--lean-file", type=str, default=None,
+                    help="also save the Lean file that proves the answer")
     args = ap.parse_args(argv)
 
     eps = Fraction(args.epsilon)
     if not (0 < eps <= 1):
         ap.error("--epsilon must be in (0, 1]")
+    if args.unproved and args.lean_file:
+        ap.error("--lean-file: there is no Lean proof with --unproved")
+    if not args.unproved and (args.model != "ideal" or args.riffle_fault or args.riffle_stay is not None or args.all_pairs):
+        ap.error("Lean has plans for perfect riffles without chance in the packets only; add --unproved for the rest")
     profile = load_profile(args.profile)
     result = plan(profile, args.n, eps, model=args.model,
                   r_max=args.r_max, p_max=args.p_max,
                   exact_max_n=args.exact_max_n, all_pairs=args.all_pairs,
-                  fault=args.riffle_fault, stay=args.riffle_stay, proved=args.proved)
+                  fault=args.riffle_fault, stay=args.riffle_stay, proved=not args.unproved)
+    known = result.incumbent_seconds is not None or result.lower_bound_seconds is not None
+    if known and not args.unproved:
+        accepted, said = check(profile, result, keep=args.lean_file)
+        if not accepted:
+            print(f"Lean did not accept this answer, so it is not printed.\n{said}", file=sys.stderr)
+            return 3
 
     execution = None
     if result.incumbent_seconds is not None:
         execution = interpret(profile, result.actions, args.n, model=args.model)
     if args.output == "json":
         doc = result.to_json()
+        doc["checked_by_lean"] = known and not args.unproved
         doc["instructions"] = execution and execution.plain_lines()
         doc["breakdown"] = execution and {k: str(v) for k, v in execution.breakdown(profile).items()}
         print(json.dumps(doc, indent=2))
     else:
+        if args.unproved:
+            print("NOT PROVED IN LEAN: this answer rests on Python and paper proofs. Leave out --unproved for one that is.")
+        elif known:
+            print("Checked by Lean: the steps, the time, the distance from uniform and the lower bound below.")
+        else:
+            print("Lean has neither a plan nor a lower bound for this. --unproved searches for a plan without proof.")
         print(f"status: {result.status}  (model={result.model}, "
               f"n={result.n}, eps={result.eps})")
         print(f"profile: {result.profile_name} [{result.provenance}]")

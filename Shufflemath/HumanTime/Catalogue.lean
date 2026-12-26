@@ -12,7 +12,8 @@ public import Shufflemath.HumanTime.Thousand
 # The catalogue of proved plans
 
 `catalogue` lists the headline decks with a plan and with what every plan needs; `catalogue_good` is about every entry.
-`dev/human_shuffle_planner/export_catalogue.lean` writes out this very list, and the planner with `--proved` prints nothing else.
+`dev/human_shuffle_planner/export_catalogue.lean` writes out this very list, and unless asked for unproved plans the planner prints nothing else.
+`Answer.lean` checks each printed answer against it.
 
 No prices occur, except in `sized`.  A plan is a list of actions, so any prices of actions give its time (`Script.time`); a lower bound
 is a list of `(a, b, w)`: `a` times the passes and `b` times the cuts are at least `w`.  There are as many stacks as cuts

@@ -1,0 +1,91 @@
+"""Lean accepts the planner's answers and rejects tampered ones."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from fractions import Fraction as F
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from experiments.human_shuffle.actions import Action
+from experiments.human_shuffle.lean_check import _formula, check, statement
+from experiments.human_shuffle.planner import plan
+from experiments.human_shuffle.profile import load_profile
+
+PROFILE = str(ROOT / "examples/profiles/reference_constant_time.json")
+CLI = str(ROOT / "experiments/human_shuffle_plan.py")
+REFERENCE = load_profile(PROFILE)
+SIZED = load_profile(str(ROOT / "examples/profiles/size_dependent_example.json"))
+
+
+def swap(actions, at, new):
+    return actions[:at] + (new,) + actions[at + 1:]
+
+
+@unittest.skipUnless(shutil.which("lake"), "needs Lean")
+class TestLeanCheck(unittest.TestCase):
+    def test_accepts_right_answers_and_no_others(self):
+        r = plan(REFERENCE, 52, F(1, 100), proved=True)
+        acts = r.actions
+        self.assertEqual((acts[0], acts[1]), (Action("cut", (0, 50)), Action("riffle", (0, 6))))
+        free = replace(REFERENCE, costs_constant={**REFERENCE.costs_constant, "move_chunk": F(1, 2), "riffle": F(5, 2)})
+        cases = {
+            "as printed": (REFERENCE, r, True),
+            "other prices": (free, plan(free, 52, F(1, 100), proved=True), True),
+            "200 cards": (REFERENCE, plan(REFERENCE, 200, F(1, 1000), proved=True), True),
+            "prices by size": (SIZED, plan(SIZED, 503, F(1, 100), proved=True), True),
+            "a riffle less, time adjusted": (REFERENCE, replace(r, actions=swap(acts, 1, Action("riffle", (0, 5))), incumbent_seconds=F(83)), False),
+            "another cut": (REFERENCE, replace(r, actions=swap(acts, 0, Action("cut", (0, 49)))), False),
+            "a second less": (REFERENCE, replace(r, incumbent_seconds=F(85)), False),
+            "too large a lower bound": (REFERENCE, replace(r, lower_bound_seconds=F(31)), False),
+        }
+        with ThreadPoolExecutor(4) as pool:
+            got = dict(zip(cases, pool.map(lambda c: check(*c[:2]), cases.values())))
+        for name, (_, _, want) in cases.items():
+            self.assertEqual(got[name][0], want, (name, got[name][1][:2000]))
+            if not want:
+                self.assertIn("error", got[name][1], name)
+
+    def test_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            kept = Path(tmp) / "plan.lean"
+            run = subprocess.run([sys.executable, CLI, "--n", "52", "--epsilon", "1/100", "--profile", PROFILE, "--output", "instructions",
+                                  "--lean-file", str(kept)], capture_output=True, text=True, timeout=600)
+            self.assertEqual(run.returncode, 1, run.stderr)
+            self.assertIn("Checked by Lean", run.stdout)
+            self.assertIn("cost: 86 s", run.stdout)
+            self.assertEqual(kept.read_text(), statement(REFERENCE, plan(REFERENCE, 52, F(1, 100), proved=True)))
+
+
+class TestWithoutLean(unittest.TestCase):
+    def run_cli(self, *args, path=None):
+        env = dict(os.environ, **({} if path is None else {"PATH": path}))
+        return subprocess.run([sys.executable, CLI, "--profile", PROFILE, *args], capture_output=True, text=True, timeout=300, env=env)
+
+    def test_no_lean_no_plan(self):
+        run = self.run_cli("--n", "52", "--epsilon", "1/100", path="/nonexistent")
+        self.assertEqual((run.returncode, run.stdout), (3, ""))
+        self.assertIn("Lean is not installed", run.stderr)
+
+    def test_nothing_in_lean(self):
+        run = self.run_cli("--n", "60", "--epsilon", "1/100", "--output", "instructions")
+        self.assertEqual(run.returncode, 2)
+        self.assertNotIn("Checked by Lean", run.stdout)
+
+    def test_unproved_only_on_request(self):
+        self.assertNotEqual(self.run_cli("--n", "5", "--epsilon", "2/3", "--riffle-fault", "1/20").returncode, 0)
+        run = self.run_cli("--n", "5", "--epsilon", "2/3", "--unproved", "--output", "instructions")
+        self.assertTrue(run.stdout.startswith("NOT PROVED IN LEAN"))
+
+    def test_formulas(self):
+        self.assertEqual(_formula("2 + min(k,s-k)/5"), "2 + (min ((k : ℚ)) ((s : ℚ)-(k : ℚ)))/5")
+        self.assertEqual(_formula("0.5*s"), "(1 / 2)*(s : ℚ)")
+
+
+if __name__ == "__main__":
+    unittest.main()

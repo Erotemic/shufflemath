@@ -80,20 +80,34 @@ def _actions(entry: Entry) -> Tuple[Action, ...]:
     return on_row(entry.script, entry.cards)
 
 
-def proved_plan(profile, n: int, eps: F):
-    """Cheapest plan ``(cost, eps proved, actions, notes)`` in Lean, or None."""
+def _best_plan(profile, n: int, eps: F):
+    """Cheapest plan in Lean as ``(cost, place in the catalogue)``, or None."""
     best = None
-    for e in catalogue():
+    for at, e in enumerate(catalogue()):
         if e.cards != n or e.cap > profile.max_riffle_cards or e.eps > eps:
             continue
-        acts = _actions(e)
         try:
-            cost = interpret(profile, acts, n, model="ideal").total_seconds
+            cost = interpret(profile, _actions(e), n, model="ideal").total_seconds
         except (PlanError, ValueError):     # not enough room, or an action without a price
             continue
         if best is None or cost < best[0]:
-            best = cost, e.eps, acts, (f"Lean-proved plan for {n} cards within {e.eps} (catalogue_good, Shufflemath/HumanTime/Catalogue.lean)",)
+            best = cost, at
     return best
+
+
+def plan_entry(profile, n: int, eps: F) -> int:
+    """Place in the catalogue of the plan of :func:`proved_plan`."""
+    return _best_plan(profile, n, eps)[1]
+
+
+def proved_plan(profile, n: int, eps: F):
+    """Cheapest plan ``(cost, eps proved, actions, notes)`` in Lean, or None."""
+    best = _best_plan(profile, n, eps)
+    if best is None:
+        return None
+    e = catalogue()[best[1]]
+    return best[0], e.eps, _actions(e), (
+        f"Lean-proved plan for {n} cards within {e.eps} (catalogue_good, Shufflemath/HumanTime/Catalogue.lean)",)
 
 
 def _least(entry: Entry, riffle: F, handling: F) -> Tuple[F, int, int]:
@@ -109,21 +123,31 @@ def _least(entry: Entry, riffle: F, handling: F) -> Tuple[F, int, int]:
     return best
 
 
-def proved_lower(profile, n: int, eps: F) -> Tuple[Optional[F], str]:
-    """Largest lower bound in Lean: at constant prices, or at :data:`SIZE_DEPENDENT`."""
-    best = None, "Lean has no lower bound for this deck at these prices"
+def _best_lower(profile, n: int, eps: F):
+    """Largest lower bound in Lean as ``(seconds, source, place in the catalogue)``."""
+    best = None, "Lean has no lower bound for this deck at these prices", None
     names = ("riffle", "cut", "stack")
-    for e in catalogue():
+    for at, e in enumerate(catalogue()):
         if e.cards != n or e.cap < profile.max_riffle_cards or e.eps < eps:
             continue
-        if all(name in profile.costs_constant for name in names):
+        if all(name in profile.costs_constant for name in (*names, "move_chunk")):
             r, c, s = (profile.costs_constant[name] for name in names)
             seconds, passes, cuts = _least(e, r, c + s)
-            found = seconds, f"Lean: {passes} passes, {cuts} cuts and stacks"
+            found = seconds, f"Lean: {passes} passes, {cuts} cuts and stacks", at
         elif e.sized is not None and all(profile.costs_formula.get(k) == v for k, v in SIZE_DEPENDENT.items()):
-            found = e.sized, "Lean: prices by size"
+            found = e.sized, "Lean: prices by size", at
         else:
             continue
         if best[0] is None or found[0] > best[0]:
             best = found
     return best
+
+
+def bound_entry(profile, n: int, eps: F) -> int:
+    """Place in the catalogue of the bound of :func:`proved_lower`."""
+    return _best_lower(profile, n, eps)[2]
+
+
+def proved_lower(profile, n: int, eps: F) -> Tuple[Optional[F], str]:
+    """Largest lower bound in Lean: at constant prices, or at :data:`SIZE_DEPENDENT`."""
+    return _best_lower(profile, n, eps)[:2]

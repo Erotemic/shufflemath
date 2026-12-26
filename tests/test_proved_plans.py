@@ -1,4 +1,4 @@
-"""`--proved`: the scripts that Lean wrote out, translated and priced by the planner."""
+"""`proved=True`: the scripts that Lean wrote out, translated and priced by the planner."""
 import sys
 import unittest
 from fractions import Fraction as F

@@ -4,65 +4,11 @@
 > `OPTIMAL` so far: N <= 6 at 1/100 and 1/1000, and N=7 at 1/100. Every row below from N=52 on is `BOUNDED`.
 > Older entries: [`human-time-planner-ledger-history.md`](human-time-planner-ledger-history.md).
 
-## Headline intervals (ideal model, seconds)
-
-Written by `python3 dev/human_shuffle_planner/headline_table.py` (about six
-minutes). Regenerate after any change to a bound; do not edit by hand, and do not
-repeat these numbers elsewhere.
-
-<!-- headline-table -->
-| Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
-|---|---|---|---|---|---|---|
-| N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
-| N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
-| N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
-| N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 591 pass gaps |
-| N=99, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 599 pass gaps |
-| N=100, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 623 pass gaps |
-| N=200, 1/100 | 131 | 702 | 5.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 47, 45, 37] | surviving pairs: 11 cuts, 1373 pass gaps |
-| N=200, 1/1000 | 134 | 813 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 61, 56, 45] | surviving pairs: 11 cuts, 1431 pass gaps |
-| N=500, 1/100 | 408 | 2643 | 6.5x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 118, 110, 90] | surviving pairs: 42 cuts, 3874 pass gaps |
-| N=500, 1/1000 | 421 | 2977 | 7.1x | BOUNDED | two-sided: piles=10x50, routes=5e5eF, passes/phase=[120, 102, 120, 110, 120, 100] | surviving pairs: 43 cuts, 4030 pass gaps |
-| N=1000, 1/100 | 933 | 6760 | 7.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 220, 220, 220, 260, 200, 184] | surviving pairs: 105 cuts, 8379 pass gaps |
-| N=1000, 1/1000 | 961 | 7441 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[260, 220, 329, 240, 260, 241, 220] | surviving pairs: 106 cuts, 8754 pass gaps |
-| N=503, 1/100 (size-dep., cap 47) | 627.74 | 4953.32 | 7.9x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[132, 150, 143, 111] | surviving pairs: 46 cuts, 3863 pass gaps |
-| N=503, 1/1000 (size-dep., cap 47) | 650.98 | 6345.17 | 9.7x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[140, 143, 143, 143, 110] | surviving pairs: 47 cuts, 4019 pass gaps |
-<!-- /headline-table -->
-
-The profile is `reference_constant_time` unless the row says otherwise.
-
-## Riffles that fail 1 time in 20
-
-A failed riffle moves nothing, takes its time and is not noticed (`--riffle-fault 1/20`). Same script, same rules.
-
-<!-- faulty-table -->
-| Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
-|---|---|---|---|---|---|---|
-| N=6, 1/100 | 10 | 27 | 2.7x | BOUNDED | 9 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
-| N=6, 1/1000 | 10 | 36 | 3.6x | BOUNDED | 12 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
-| N=52, 1/100 | 30 | 89 | 3.0x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[7, 11, 7] | surviving pairs: 3 cuts, 263 pass gaps |
-| N=52, 1/1000 | 30 | 112 | 3.7x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 10, 9, 6] | surviving pairs: 3 cuts, 287 pass gaps |
-| N=99, 1/100 | 55 | 232 | 4.2x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[24, 24, 22] | surviving pairs: 4 cuts, 599 pass gaps |
-| N=99, 1/1000 | 58 | 310 | 5.3x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 29, 28, 18] | surviving pairs: 4 cuts, 653 pass gaps |
-| N=100, 1/100 | 51 | 223 | 4.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 23, 22] | surviving pairs: 3 cuts, 615 pass gaps |
-| N=100, 1/1000 | 58 | 292 | 5.0x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 25, 24, 18] | surviving pairs: 4 cuts, 661 pass gaps |
-| N=200, 1/100 | 131 | 744 | 5.7x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 50, 41] | surviving pairs: 11 cuts, 1373 pass gaps |
-| N=200, 1/1000 | 137 | 858 | 6.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[53, 64, 64, 44] | surviving pairs: 11 cuts, 1483 pass gaps |
-| N=500, 1/100 | 408 | 2754 | 6.8x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[120, 124, 120, 101] | surviving pairs: 42 cuts, 3874 pass gaps |
-| N=500, 1/1000 | 421 | 3170 | 7.5x | BOUNDED | two-sided: piles=10x50, routes=F5eF, passes/phase=[150, 140, 120, 130, 130] | surviving pairs: 43 cuts, 4062 pass gaps |
-| N=1000, 1/100 | 933 | 7177 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 240, 260, 240, 262, 221, 220] | surviving pairs: 105 cuts, 8379 pass gaps |
-| N=1000, 1/1000 | 961 | 7924 | 8.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[260, 260, 280, 292, 340, 240, 260] | surviving pairs: 106 cuts, 8754 pass gaps |
-| N=503, 1/100 (size-dep., cap 47) | 627.74 | 5181.72 | 8.3x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[143, 159, 154, 121] | surviving pairs: 46 cuts, 3863 pass gaps |
-| N=503, 1/1000 (size-dep., cap 47) | 655.18 | 6634.87 | 10.1x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 154, 159, 154, 121] | surviving pairs: 47 cuts, 4050 pass gaps |
-<!-- /faulty-table -->
-
 ## Proved in Lean, both columns
 
-What `--proved` prints: one Lean theorem, `catalogue_good` (`Catalogue.lean`), covers every row. Same operations and prices as above.
-The scripts are written out by Lean itself (`dev/human_shuffle_planner/export_catalogue.lean`), and the gate checks that the file is current.
-Translation to planner actions and pricing are Python.
+What the planner prints. Perfect riffles, seconds, prices of `reference_constant_time` unless the row says otherwise. One Lean theorem,
+`catalogue_good` (`Catalogue.lean`), covers every row. For every answer the planner also writes a Lean file with the printed steps, prices
+and numbers, and prints nothing unless Lean accepts it (`Answer.lean`, `lean_check.py`). `headline_table.py` writes all tables.
 
 <!-- proved-table -->
 | Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
@@ -157,6 +103,60 @@ The 503-card row has prices that depend on pile size, so its plans are timed act
 | N=503, 1/100 | 624.9 | 3 | 657 | 5658.20 |
 | N=503, 1/1000 | 649.5 | 4 | 847 | 7321.94 |
 
+## Faster plans that Lean has not confirmed (`--unproved`)
+
+Paper proofs and Python; do not rely on them. Perfect riffles, seconds. Written by `python3 dev/human_shuffle_planner/headline_table.py` (about six
+minutes). Regenerate after any change to a bound; do not edit by hand, and do not
+repeat these numbers elsewhere.
+
+<!-- headline-table -->
+| Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
+|---|---|---|---|---|---|---|
+| N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
+| N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
+| N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
+| N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
+| N=99, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 591 pass gaps |
+| N=99, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 615 pass gaps |
+| N=100, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 599 pass gaps |
+| N=100, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 623 pass gaps |
+| N=200, 1/100 | 131 | 702 | 5.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 47, 45, 37] | surviving pairs: 11 cuts, 1373 pass gaps |
+| N=200, 1/1000 | 134 | 813 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 61, 56, 45] | surviving pairs: 11 cuts, 1431 pass gaps |
+| N=500, 1/100 | 408 | 2643 | 6.5x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 118, 110, 90] | surviving pairs: 42 cuts, 3874 pass gaps |
+| N=500, 1/1000 | 421 | 2977 | 7.1x | BOUNDED | two-sided: piles=10x50, routes=5e5eF, passes/phase=[120, 102, 120, 110, 120, 100] | surviving pairs: 43 cuts, 4030 pass gaps |
+| N=1000, 1/100 | 933 | 6760 | 7.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 220, 220, 220, 260, 200, 184] | surviving pairs: 105 cuts, 8379 pass gaps |
+| N=1000, 1/1000 | 961 | 7441 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[260, 220, 329, 240, 260, 241, 220] | surviving pairs: 106 cuts, 8754 pass gaps |
+| N=503, 1/100 (size-dep., cap 47) | 627.74 | 4953.32 | 7.9x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[132, 150, 143, 111] | surviving pairs: 46 cuts, 3863 pass gaps |
+| N=503, 1/1000 (size-dep., cap 47) | 650.98 | 6345.17 | 9.7x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[140, 143, 143, 143, 110] | surviving pairs: 47 cuts, 4019 pass gaps |
+<!-- /headline-table -->
+
+The profile is `reference_constant_time` unless the row says otherwise.
+
+## Riffles that fail 1 time in 20
+
+A failed riffle moves nothing, takes its time and is not noticed (`--riffle-fault 1/20`). Same script, same rules.
+
+<!-- faulty-table -->
+| Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
+|---|---|---|---|---|---|---|
+| N=6, 1/100 | 10 | 27 | 2.7x | BOUNDED | 9 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
+| N=6, 1/1000 | 10 | 36 | 3.6x | BOUNDED | 12 riffles of the whole deck, exact TV | surviving pairs: 1 cuts, 10 pass gaps |
+| N=52, 1/100 | 30 | 89 | 3.0x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[7, 11, 7] | surviving pairs: 3 cuts, 263 pass gaps |
+| N=52, 1/1000 | 30 | 112 | 3.7x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 10, 9, 6] | surviving pairs: 3 cuts, 287 pass gaps |
+| N=99, 1/100 | 55 | 232 | 4.2x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[24, 24, 22] | surviving pairs: 4 cuts, 599 pass gaps |
+| N=99, 1/1000 | 58 | 310 | 5.3x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 29, 28, 18] | surviving pairs: 4 cuts, 653 pass gaps |
+| N=100, 1/100 | 51 | 223 | 4.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 23, 22] | surviving pairs: 3 cuts, 615 pass gaps |
+| N=100, 1/1000 | 58 | 292 | 5.0x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 25, 24, 18] | surviving pairs: 4 cuts, 661 pass gaps |
+| N=200, 1/100 | 131 | 744 | 5.7x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 50, 41] | surviving pairs: 11 cuts, 1373 pass gaps |
+| N=200, 1/1000 | 137 | 858 | 6.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[53, 64, 64, 44] | surviving pairs: 11 cuts, 1483 pass gaps |
+| N=500, 1/100 | 408 | 2754 | 6.8x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[120, 124, 120, 101] | surviving pairs: 42 cuts, 3874 pass gaps |
+| N=500, 1/1000 | 421 | 3170 | 7.5x | BOUNDED | two-sided: piles=10x50, routes=F5eF, passes/phase=[150, 140, 120, 130, 130] | surviving pairs: 43 cuts, 4062 pass gaps |
+| N=1000, 1/100 | 933 | 7177 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 240, 260, 240, 262, 221, 220] | surviving pairs: 105 cuts, 8379 pass gaps |
+| N=1000, 1/1000 | 961 | 7924 | 8.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[260, 260, 280, 292, 340, 240, 260] | surviving pairs: 106 cuts, 8754 pass gaps |
+| N=503, 1/100 (size-dep., cap 47) | 627.74 | 5181.72 | 8.3x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[143, 159, 154, 121] | surviving pairs: 46 cuts, 3863 pass gaps |
+| N=503, 1/1000 (size-dep., cap 47) | 655.18 | 6634.87 | 10.1x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 154, 159, 154, 121] | surviving pairs: 47 cuts, 4050 pass gaps |
+<!-- /faulty-table -->
+
 L does not count carries, so it holds for every c. `counts_500` and its like are the
 price-free lower bounds: passes and cuts that every legal script needs.
 
@@ -166,9 +166,9 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 
 | Milestone | State |
 |---|---|
-| M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open. **Met at N=99 and 100, 1/100** (X 2.9, paper proof + Python with proved rounding, 2026-12-26). Not met: N=99 and 100 at 1/1000 (4.0), N=52 (2.8 and 3.4) |
+| M1. X <= 3.5 at N=52, X <= 4 at N=99 and 100 | **met** (targets set by the operator 2026-12-26) by plans that rest on **paper proof + Python**, not reviewed by a person: 2.8 and 3.4 at N=52, 2.9 and 3.98 at N=99 and 100. **Not met by plans that Lean confirms**: 2.9 and 3.53 at N=52, 4.6 to 6.1 at N=99 and 100 (A7) |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, every N >= 16: 71 and 92 at N=52, 28 and 37 at N=100, below 100 for all of 52 to 1000 cards. **Real sizes, more hands (2026-12-26)**: `hands_factor` for any number of hands, by checks on numbers; `hand_of_fifty`: **every deck of 51 to 1000 cards** with a hand of 50, every eps from 1/1024 to 1/128, factor 94 up to 100 cards, 53 up to 250, 92 up to 400, 150 up to 600, 218 up to 800, 420 up to 1000 (full hands: 27 at N=200, 44 at 300, 66 at 400, 91 at 500, 118 at 600, 202 at 800, 392 at 1000). **One plan at all prices (2026-12-26)**: `HeadlineFactors.lean`, table in the log. Open as an improvement: smaller factors above 800 cards (D8) |
-| M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.4 to 1.5 times at N=99 and 100, 1.05 to 1.35 times at N=200 to 503, 1.2 to 1.5 times at N=1000 |
+| M3. Lean confirms what is printed | **met 2026-12-26** for all these decks: the planner prints only plans and bounds of Lean's catalogue, and Lean checks the very steps, prices and numbers of each answer (`Steps.lean`, `Answer.lean`; tests with tampered answers in `test_lean_check.py`). Trusted: Lean, the definitions in `Script.lean` and `Steps.lean`, and the wording of the steps. Faster plans without this need `--unproved` and say so |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U for every deck since 2026-12-26 by a coupling (`clumpy_plans.py`), 15x to 57x L at stay 0.55 for 50 to 1000 cards. Open as an improvement: a tighter clumpy U (C2), and its proof in Lean |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 
@@ -191,6 +191,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | D5. **Done 2026-12-26**: three and more hands (`EvenRate.lean`, `ManyHandsFactor.lean`, `HandOfFifty.lean`), factor 34 at N=200 from a general theorem | M2 | |
 | D6. A useful factor for more hands than about the root of the hand | M2 | **done 2026-12-26**: every deck up to 500 cards, 91 at N=500 (`hand_of_fifty`, `full_hands`) |
 | D7. More than 750 cards with a hand of 50 | M2 | **done 2026-12-26**: every deck up to 1000 cards, at most 420, 392 at N=1000 (`hand_of_fifty`) |
+| A7. The targets of M1 with plans in Lean: one riffle less at N=52, 1/1000 (X 3.53 to 3.43), and the certificate by degree for two full piles (N=99 and 100) | M1, M3 | X <= 3.5 and 4 in the first table |
+| G1. More decks with an answer in Lean. General theorems for one pile and two piles exist; the catalogue has seven sizes | M3, M5 | the planner answers for every deck of up to 100 cards |
 | D8. Smaller factors above 800 cards. Statistics of nearly all cards ask for many routes there (R + 2 = 19 phases at N=1000), because `BlockTable` gives them far fewer dimensions than they have (454 against at least 683 in log units, N=1000, 22 piles): it counts equal parts in pairs and loses the last of 3 or 5. A bound for three equal parts would help, and would also carry decks above about 1050 cards | M2 | a factor below 200 at N=1000 from `hands_factor` |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
 | F2. **Done 2026-12-25**, but for one pass: N=52 by degree in Lean, 24 and 29 passes (`FiftyTwo.lean`) | M3 | |
@@ -249,6 +251,10 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-26, Lean checks what is printed** (M3 done, operator's rule). A script names slots, the planner counts piles along a row; `Steps` (`Steps.lean`) is
+  the printed language, and `say_expect` proves that the steps have the law of the script they came from. For each answer `lean_check.py` writes the steps, prices, time,
+  threshold and lower bound into a Lean file; `Entry.Good.works` and `Entry.Good.fastest` (`Answer.lean`) prove it by evaluation, 7 s to a minute. Python bugs in
+  translation or pricing now make the check fail and nothing is printed. Unproved plans need `--unproved`. M1 has new targets, met only by unproved plans. Next: A7 or G1.
 - **2026-12-26, a hand of 50 up to 1000 cards, in Lean** (M2, D7 done). Statistics of nearly all cards are now bounded in ranges, by the trace on J cards, J at least as many as they use, and the dimensions they need among those J (`Topped` in
   `EvenRate.lean`, from `Fair.eigen_top`). Two ranges are enough. `hand_of_fifty` covers 51 to **1000** cards (was 850): at most **420** above 800 cards (287 up to 850, was 352), **392** at N=1000. The dimensions are one table for 1000 cards in
   21 piles, in a file of its own (`HandTable.lean`, about 6 minutes, 15 GB). Evidence: Lean; numbers from `hands_numbers.py`. Headline L, U and X do not move; the plans for the headline decks stay far tighter. Next: D8, C2.

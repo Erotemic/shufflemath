@@ -6,7 +6,8 @@ goal, contract, ledger or handoff disagrees with it, this one wins.
 *Rewritten 2026-12-25 at the operator's direction.* The earlier version asked for a
 provably fastest shuffle (gap 0) at up to 1000 cards. No method for that is known
 here, so it gave no reachable next step. The question is the same; what counts as an
-answer is now a proven factor.
+answer is now a proven factor. *2026-12-26, operator:* the targets of M1 are 3.5 and 4
+(were 2 and 3), and M3 says what Lean has to confirm.
 
 ## The question
 
@@ -31,20 +32,20 @@ Current numbers are only in the [ledger](planning/human-time-planner-ledger.md).
 
 | # | Milestone | Done when |
 |---|---|---|
-| M1 | **Good answers for real decks** | X <= 2 at N=52 and X <= 3 at N=99 and 100, at epsilon 1/100 and 1/1000, reference profile |
+| M1 | **Good answers for real decks** | X <= 3.5 at N=52 and X <= 4 at N=99 and 100, at epsilon 1/100 and 1/1000, reference profile |
 | M2 | **General theorem** | Lean: for every N, hand size, epsilon and constant prices, a lower bound, a plan that reaches epsilon, and an explicit bound on their ratio, for any number of piles |
-| M3 | **Trusted planner** | every plan the planner prints for N = 52, 99, 100, 200, 500, 1000 and 503 (cap 47) is backed by a Lean theorem, or by a checker proved sound in Lean, over the same operations and costs; the same for L |
+| M3 | **Trusted planner** | Python may search for a plan and print it, but Lean confirms **that very plan**: its steps, its time at the given prices and its distance from uniform, and the same for L. An answer without this is not given unless it is asked for by name, and then says so. For N = 52, 99, 100, 200, 500, 1000 and 503 (cap 47) |
 | M4 | **Imperfect riffles** | L and U for riffles that fail and for clumpy riffles, reducing to the perfect case |
 | M5 | **Usable** | the CLI takes (N, profile, epsilon) and prints the steps, a time breakdown, the TV bound, L, U, X and what backs each; one command regenerates the report |
 
 - N = 200, 500, 1000 and 503 must have a proven L and U and a reported X. No size of X is required there.
 - Exact optima (X = 1) are wanted only for tiny decks. N <= 6 is done; 7 and 8 are optional.
-- The targets in M1 are aims, not known to be reachable. If one looks out of reach, write
-  down the mathematical reason, work on another milestone and tell the operator.
+- X <= 2 at N=52 and X <= 3 at N=99 and 100 stay open as research, and so does X <= 3.5 and 4 with
+  plans that are proved in Lean.
 - Out of scope unless the operator asks: gap 0 at N >= 52, and biased cuts or miscounts.
 
 A paper proof with exact Python is a **result**, and may enter the headline table with
-that label. It closes M1, but not M3.
+that label. It closes M1, but not M3: we do not assume that the Python has no bugs.
 
 ## Working rules
 
