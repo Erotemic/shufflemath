@@ -1,7 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.EvenRate
-public import Shufflemath.HumanTime.EveryDeckFactor
+public import Shufflemath.HumanTime.AllPrices
 public import Shufflemath.HumanTime.ManyHands
 public import Shufflemath.HumanTime.Mixing
 
@@ -63,9 +63,9 @@ def FewerCuts (N cap k s : ℕ) : Prop :=
 
 instance : Decidable (FewerCuts N cap k s) := inferInstanceAs (Decidable (_ < _))
 
-lemma FewerCuts.cuts {ι : Type} [LinearOrder ι] [Fintype ι] {bs : Script ι} {r r' : ι} (few : FewerCuts N cap k s) (hN : 0 < N)
-    (hM : 0 < cap) (h : bs.Plays cap N r r') (hε : bs.tv N r r' ≤ 1 / 2 ^ k) (small : 1 / (N : ℚ) + 1 / 2 ^ k < 1) :
-    s ≤ bs.total Action.cutCount (newView N r) := by
+lemma FewerCuts.needs (few : FewerCuts N cap k s) (hN : 0 < N) (hM : 0 < cap) (small : 1 / (N : ℚ) + 1 / 2 ^ k < 1) :
+    NeedsCuts cap N (1 / 2 ^ k) s := by
+  intro ι _ _ bs r r' h hε
   rcases s.eq_zero_or_pos with rfl | s0
   · exact Nat.zero_le _
   obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero s0.ne'
@@ -86,8 +86,7 @@ lemma FewerCuts.cuts {ι : Type} [LinearOrder ι] [Fintype ι] {bs : Script ι} 
 /-- **How far the plan can be from the fastest script**: by riffles, of which the number of orders asks for `log₂ N! / cap` or so,
 or by cuts, stacks and carries, if every script needs `s` cuts. -/
 def handsFactor (N cap p k R s : ℕ) : ℕ :=
-  let orders := Nat.log 2 N.factorial - Nat.log 2 (N - 1) - 1
-  max (((R + 2) * p * phaseRiffles N p k R * cap + orders - 1) / orders) ((3 * routeCuts p (R + 1) + s - 1) / s)
+  max (((R + 2) * p * phaseRiffles N p k R * cap + orderBits N - 1) / orderBits N) ((3 * routeCuts p (R + 1) + s - 1) / s)
 
 lemma le_ceil_mul {a b : ℕ} (hb : 0 < b) : a ≤ (a + b - 1) / b * b := by
   have := Nat.lt_div_mul_add (a := a + b - 1) hb
@@ -97,43 +96,18 @@ lemma le_ceil_mul {a b : ℕ} (hb : 0 < b) : a ≤ (a + b - 1) / b * b := by
 most a cut and a stack, for all thresholds from `2 ^ -k` to `2 ^ -l`. -/
 theorem hands_factor (p2 : 2 ≤ p) (hN : 4 ≤ N) (hcap : N ≤ p * cap) (q0 : 0 < q) (two : p * q + 2 ≤ N / p) (l0 : 0 < l) {g c : ℚ}
     (h : Rated N p q (beyond N p q) (N / p) K R g c (1 / 2 ^ (k + 1))) (s0 : 0 < s) (few : FewerCuts N cap l s) :
-    ∃ (t : ℕ) (as : Script (Fin (t + 1))), as.Plays cap N 0 0 ∧ as.tv N 0 0 ≤ 1 / 2 ^ k ∧
-      ∀ ρ x y c : ℚ, 0 ≤ ρ → 0 ≤ c → c ≤ x + y →
-        ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (bs : Script ι) (r r' : ι), bs.Plays cap N r r' → bs.tv N r r' ≤ 1 / 2 ^ l →
-          as.time (constant ρ x y c) N 0 ≤ handsFactor N cap p k R s * bs.time (constant ρ x y c) N r := by
+    WithinFactor cap N (1 / 2 ^ k) (1 / 2 ^ l) (handsFactor N cap p k R s) := by
   obtain ⟨M, hM, plan⟩ := hands_reach p2 hcap q0 two h
-  obtain ⟨t, as, h1, h2, h3⟩ := plan.time
-  refine ⟨t, as, h1, h2.trans (by push_cast; exact le_rfl), fun ρ x y c hρ hc hcx ι _ _ bs r r' play hε => ?_⟩
   have M0 : 0 < cap := Nat.pos_of_ne_zero fun z => by rw [z] at hcap; omega
   have small : 1 / (N : ℚ) + 1 / 2 ^ l < 1 := by
     have a : 1 / (N : ℚ) ≤ 1 / 4 := one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast hN)
     have b : 1 / (2 : ℚ) ^ l ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) (by simpa using pow_le_pow_right₀ (one_le_two : (1 : ℚ) ≤ 2) l0)
     linarith
-  have small' : 1 / (N : ℝ) + 1 / 2 ^ l < 1 := by
-    have := (Rat.cast_lt (K := ℝ)).mpr small
-    push_cast at this; exact this
-  obtain ⟨-, PD⟩ := passes_general play (by omega) hε small'
-  have C := few.cuts (by omega) M0 play hε small
-  have large := orders_large hN
-  set F := handsFactor N cap p k R s with hF
-  set P := bs.total Action.passCount (newView N r)
-  set D := bs.total Action.cutCount (newView N r)
-  set A := (R + 2) * p * phaseRiffles N p k R with hA
-  set E := Nat.log 2 N.factorial - Nat.log 2 (N - 1) - 1 with hE
-  have forCuts : 3 * routeCuts p (R + 1) ≤ F * D :=
-    (le_ceil_mul s0).trans (Nat.mul_le_mul (le_max_right _ _) C)
-  have forPasses : A ≤ F * P := by
-    have a : A * cap ≤ F * E := (le_ceil_mul (by omega)).trans (Nat.mul_le_mul_right E (le_max_left _ _))
-    have b : F * E ≤ F * (cap * P) := Nat.mul_le_mul_left _ (by omega)
-    exact Nat.le_of_mul_le_mul_right ((a.trans b).trans (le_of_eq (by ring))) M0
-  have hxy : 0 ≤ x + y := hc.trans hcx
-  have low := play.time_constant_ge (ρ := ρ) (x := x) (y := y) (c := c) (by omega) hc le_rfl
-  have f := mul_le_mul_of_nonneg_left low (Nat.cast_nonneg (α := ℚ) F)
-  have p' := mul_le_mul_of_nonneg_left (Nat.cast_le (α := ℚ).mpr forPasses) hρ
-  have q' := mul_le_mul_of_nonneg_left (Nat.cast_le (α := ℚ).mpr forCuts) hxy
-  have m := mul_le_mul hcx (Nat.cast_le (α := ℚ).mpr hM) (Nat.cast_nonneg _) hxy
-  rw [h3]
-  push_cast at p' q' f m ⊢
-  linarith
+  have three : routeCuts p (R + 1) + M ≤ 3 * routeCuts p (R + 1) := by omega
+  have := plan.within (F := handsFactor N cap p k R s) (δ := 1 / 2 ^ l) (by omega) M0
+    (by have := (Rat.cast_lt (K := ℝ)).mpr small; push_cast at this; exact this) (few.needs (by omega) M0 small) (Nat.cast_nonneg _)
+    (by exact_mod_cast (le_ceil_mul (orderBits_pos hN)).trans (Nat.mul_le_mul_right _ (le_max_left _ _)))
+    (by exact_mod_cast three.trans ((le_ceil_mul s0).trans (Nat.mul_le_mul_right _ (le_max_right _ _))))
+  exact this.mono (by omega) (by push_cast; exact le_rfl) le_rfl le_rfl
 
 end Shufflemath.HumanTime

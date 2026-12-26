@@ -68,24 +68,15 @@ def Good (F N : ℕ) : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → Prop
 instance (F N : ℕ) : ∀ x, Decidable (Good F N x)
   | (_, _, _, _, _, _, _) => inferInstanceAs (Decidable (_ ∧ _))
 
-/-- One script within a factor `F` of the fastest. -/
-def Within (F N : ℕ) : Prop :=
-  ∃ (t : ℕ) (as : Script (Fin (t + 1))), as.Plays 50 N 0 0 ∧ as.tv N 0 0 ≤ 1 / 2 ^ 10 ∧
-    ∀ ρ x y c : ℚ, 0 ≤ ρ → 0 ≤ c → c ≤ x + y →
-      ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (bs : Script ι) (r r' : ι), bs.Plays 50 N r r' → bs.tv N r r' ≤ 1 / 2 ^ 7 →
-        as.time (constant ρ x y c) N 0 ≤ F * bs.time (constant ρ x y c) N r
+/-- For all thresholds from 1/1024 to 1/128. -/
+abbrev Fast (F N : ℕ) : Prop := WithinFactor 50 N (1 / 2 ^ 10) (1 / 2 ^ 7) F
 
 variable {F N : ℕ}
 
-lemma time_nonneg {ι : Type} [LinearOrder ι] [Fintype ι] {bs : Script ι} {r r' : ι} (play : bs.Plays 50 N r r') (hN : 0 < N)
-    {ρ x y c : ℚ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c) (hcx : c ≤ x + y) : 0 ≤ bs.time (constant ρ x y c) N r :=
-  play.time_constant_ge hN hc (add_nonneg (mul_nonneg hρ (Nat.cast_nonneg _)) (mul_nonneg (hc.trans hcx) (Nat.cast_nonneg _)))
-
-lemma Good.within : ∀ {x}, Good F N x → 51 ≤ N → Within F N
-  | (q, K, R, g, a, e, s), ⟨q0, two, cap, s0, few, le, rated⟩, hN => by
-    obtain ⟨t, as, h1, h2, h3⟩ := hands_factor (l := 7) (by unfold hands; omega) (by omega) cap q0 two (by norm_num) rated s0 few
-    refine ⟨t, as, h1, h2, fun ρ x y c hρ hc hcx ι _ _ bs r r' play hε => (h3 ρ x y c hρ hc hcx ι bs r r' play hε).trans ?_⟩
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast le) (time_nonneg play (by omega) hρ hc hcx)
+lemma Good.within : ∀ {x}, Good F N x → 51 ≤ N → Fast F N
+  | (_, _, _, _, _, _, _), ⟨q0, two, cap, s0, few, le, rated⟩, hN =>
+    (hands_factor (by unfold hands; omega) (by omega) cap q0 two (by norm_num) rated s0 few).mono (by omega) le_rfl le_rfl
+      (by exact_mod_cast le)
 
 /-! ### The checks -/
 
@@ -95,23 +86,21 @@ lemma five : ∀ i < 25, Good 141 (201 + i) (numbers.getD (100 + i) default) := 
 lemma five' : ∀ i < 25, Good 141 (226 + i) (numbers.getD (125 + i) default) := by decide +kernel
 lemma two : ∀ i < 50, twoFactor (51 + i) 50 10 ≤ 94 := by decide +kernel
 
-lemma within_two (h : 51 ≤ N) (h' : N ≤ 100) : Within 94 N := by
+lemma within_two (h : 51 ≤ N) (h' : N ≤ 100) : Fast 94 N := by
   have small : 1 / (N : ℝ) + 1 / 2 ^ 7 < 1 := by
     have : 1 / (N : ℝ) ≤ 1 / 51 := one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast h)
     norm_num at this ⊢; linarith
   obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le h
-  obtain ⟨t, as, h1, h2, h3⟩ := two_hands_factor (k := 10) (N := 51 + i) (cap := 50) (by omega) (by omega) (by omega) small
-  refine ⟨t, as, h1, h2, fun ρ x y c hρ hc hcx ι _ _ bs r r' play hε => (h3 ρ x y c hρ hc hcx ι bs r r' play hε).trans ?_⟩
-  exact mul_le_mul_of_nonneg_right (by exact_mod_cast two i (by omega)) (time_nonneg play (by omega) hρ hc hcx)
+  exact (two_hands_factor (by omega) (by omega) (by omega) small).mono (by omega) le_rfl le_rfl (by exact_mod_cast two i (by omega))
 
-lemma within_200 (h : 51 ≤ N) (h' : N ≤ 200) : Within 94 N := by
+lemma within_200 (h : 51 ≤ N) (h' : N ≤ 200) : Fast 94 N := by
   rcases Nat.lt_or_ge 100 N with a | a
   · rcases Nat.lt_or_ge 150 N with b | b
     · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le b; exact (four i (by omega)).within h
     · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le a; exact (three i (by omega)).within h
   · exact within_two h a
 
-lemma within_250 (h : 200 < N) (h' : N ≤ 250) : Within 141 N := by
+lemma within_250 (h : 200 < N) (h' : N ≤ 250) : Fast 141 N := by
   rcases Nat.lt_or_ge 225 N with b | b
   · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le b; exact (five' i (by omega)).within (by omega)
   · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le h; exact (five i (by omega)).within (by omega)
@@ -120,23 +109,18 @@ lemma within_250 (h : 200 < N) (h' : N ≤ 250) : Within 141 N := by
 prices at which carrying a packet costs no more than a cut and a stack, within a factor 141 of the fastest legal script, and within
 94 up to 200 cards. -/
 theorem hand_of_fifty (h : 51 ≤ N) (h' : N ≤ 250) {ε : ℝ} (lo : 1 / 1024 ≤ ε) (hi : ε ≤ 1 / 128) :
-    ∃ (t : ℕ) (as : Script (Fin (t + 1))), as.Plays 50 N 0 0 ∧ as.tv N 0 0 ≤ ε ∧
-      ∀ ρ x y c : ℚ, 0 ≤ ρ → 0 ≤ c → c ≤ x + y →
-        ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (bs : Script ι) (r r' : ι), bs.Plays 50 N r r' → bs.tv N r r' ≤ ε →
-          as.time (constant ρ x y c) N 0 ≤ (if N ≤ 200 then 94 else 141 : ℕ) * bs.time (constant ρ x y c) N r := by
-  have all : Within (if N ≤ 200 then 94 else 141) N := by
+    WithinFactor 50 N ε ε (if N ≤ 200 then 94 else 141 : ℕ) := by
+  have all : Fast (if N ≤ 200 then 94 else 141) N := by
     split_ifs with a
     · exact within_200 h a
     · exact within_250 (by omega) h'
-  obtain ⟨t, as, h1, h2, h3⟩ := all
-  exact ⟨t, as, h1, h2.trans (by norm_num at lo ⊢; exact lo), fun ρ x y c hρ hc hcx ι _ _ bs r r' play hε =>
-    h3 ρ x y c hρ hc hcx ι bs r r' play (hε.trans (by norm_num at hi ⊢; exact hi))⟩
+  exact all.mono (by omega) (by norm_num at lo ⊢; exact lo) (by norm_num at hi ⊢; exact hi) le_rfl
 
 /-- Six hands: 300 cards within 70. -/
-theorem three_hundred : Within 70 300 := Good.within (x := (8, 14, 7, 200, 608, 7, 21)) (by decide +kernel) (by norm_num)
+theorem three_hundred : Fast 70 300 := Good.within (x := (8, 14, 7, 200, 608, 7, 21)) (by decide +kernel) (by norm_num)
 
 /-- Four and five full hands: 200 cards within 34, 250 cards within 54. -/
-theorem full_hands : Within 34 200 ∧ Within 54 250 :=
+theorem full_hands : Fast 34 200 ∧ Fast 54 250 :=
   ⟨Good.within (x := (12, 6, 4, 200, 139, 6, 11)) (by decide +kernel) (by norm_num), Good.within (x := (9, 11, 6, 500, 947, 7, 16)) (by decide +kernel) (by norm_num)⟩
 
 end Shufflemath.HumanTime.HandOfFifty

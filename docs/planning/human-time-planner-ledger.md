@@ -154,7 +154,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | Milestone | State |
 |---|---|
 | M1. X <= 2 at N=52, X <= 3 at N=99 and 100 | open. **Met at N=99 and 100, 1/100** (X 2.9, paper proof + Python with proved rounding, 2026-12-26). Not met: N=99 and 100 at 1/1000 (4.0), N=52 (2.8 and 3.4) |
-| M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, every N >= 16: 71 and 92 at N=52, 28 and 37 at N=100, below 100 for all of 52 to 1000 cards. **Real sizes, more hands (2026-12-26)**: `hands_factor` for any number of hands, by checks on numbers; `hand_of_fifty`: every deck of 51 to 250 cards with a hand of 50, every eps from 1/1024 to 1/128, factor 94 up to 200 cards and 141 above (34 at N=200, 54 at 250, 70 at 300). Open as an improvement: more than six hands, and N=251 to 299 (D6) |
+| M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, every N >= 16: 71 and 92 at N=52, 28 and 37 at N=100, below 100 for all of 52 to 1000 cards. **Real sizes, more hands (2026-12-26)**: `hands_factor` for any number of hands, by checks on numbers; `hand_of_fifty`: every deck of 51 to 250 cards with a hand of 50, every eps from 1/1024 to 1/128, factor 94 up to 200 cards and 141 above (34 at N=200, 54 at 250, 70 at 300). **One plan at all prices (2026-12-26)**: `HeadlineFactors.lean`, table in the log. Open as an improvement: more than six hands, and N=251 to 299 (D6) |
 | M3. Planner's plans backed by Lean | **met with `--proved`** (2026-12-25): every plan and lower bound it prints for these decks is a Lean theorem, same operations and prices (table below). **Not met by the default output**, which prints faster plans that rest on paper proofs and Python: 3 s faster at N=52, 1.4 to 1.5 times at N=99 and 100, 1.05 to 1.35 times at N=200 to 503, 1.2 to 1.5 times at N=1000 |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U only up to 7 cards (`clumpy.py`). Open as an improvement: a usable clumpy U for a full hand (C2) |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
@@ -232,6 +232,19 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-26, the headline plans at all prices, in Lean** (M2). `Reaches.within` (`AllPrices.lean`) turns the counts of any plan and a least number of cuts into a factor that holds at every constant price at which a carried
+  packet costs at most a cut and a stack, zero prices included. `two_hands_factor` and `hands_factor` now go through it. `HeadlineFactors.lean` applies it to the plans of the catalogue:
+
+  | N (hand 50) | 1/100 | 1/1000 |
+  |---|---|---|
+  | 52 | 5.5 | 6.7 |
+  | 99, 100 | 7.5 | 10 |
+  | 200 | 7.5 | 10.6 |
+  | 500 | 13 | 17 |
+  | 1000 | 12 | 16 |
+
+  Riffles are compared by the number of orders only, so at given prices X is smaller (table of M1). N=503 has a time at its own prices but no counts in Lean, so it is missing. Evidence: Lean. Next: D6, E2.
 
 - **2026-12-26, three and more hands at real sizes, in Lean** (M2, D5). `Rated.powers_le` gives the rate of p piles with an even table, all constants kept: few cards by `clean_shrinks` (each statistic of k cards keeps
   at most ((g + k - 1) / (m - k + 1))^ceil(k/2)) and at most p^k of them (`few_rank`), many cards by sharing the trace of all eigenvalues among copies. Its hypotheses are a check on numbers that takes the kernel

@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.EveryDeckFactor
+public import Shufflemath.HumanTime.AllPrices
 public import Shufflemath.HumanTime.TwoHands
 
 @[expose] public section
@@ -66,45 +66,21 @@ theorem two_hands_any (hN : 16 ≤ N) (hcap : N ≤ 2 * cap) (k : ℕ) :
 /-- **How far the plan can be from the fastest script**: by cuts, or by riffles, of which the number of orders asks for
 `log₂ N! / cap` or so. -/
 def twoFactor (N cap k : ℕ) : ℕ :=
-  max (2 * extra N k + 5 + (extra N k + 2 + (extra N k + 2) / 2))
-    (2 * (extra N k + 3) * pileRiffles N k * cap / (Nat.log 2 N.factorial - Nat.log 2 (N - 1) - 1) + 1)
+  max (2 * extra N k + 5 + (extra N k + 2 + (extra N k + 2) / 2)) (2 * (extra N k + 3) * pileRiffles N k * cap / orderBits N + 1)
 
 /-- **Every deck of 16 or more cards in two hands, every threshold, and all constant prices at which a carried packet costs at
-most a cut and a stack**: one script gets within `2 ^ -k` and takes at most `twoFactor N cap k` times as long as any that gets within `ε`. -/
-theorem two_hands_factor (hN : 16 ≤ N) (two : cap < N) (hcap : N ≤ 2 * cap) {ε : ℝ} (small : 1 / N + ε < 1) :
-    ∃ (t : ℕ) (as : Script (Fin (t + 1))), as.Plays cap N 0 0 ∧ as.tv N 0 0 ≤ 1 / 2 ^ k ∧
-      ∀ ρ x y c : ℚ, 0 ≤ ρ → 0 ≤ c → c ≤ x + y →
-        ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (bs : Script ι) (r r' : ι), bs.Plays cap N r r' → bs.tv N r r' ≤ ε →
-          as.time (constant ρ x y c) N 0 ≤ twoFactor N cap k * bs.time (constant ρ x y c) N r := by
-  obtain ⟨t, as, h1, h2, h3⟩ := (two_hands_any hN hcap k).time
-  refine ⟨t, as, h1, h2.trans (by push_cast; exact le_rfl), fun ρ x y c hρ hc hcx ι _ _ bs r r' h hε => ?_⟩
-  obtain ⟨-, PD⟩ := passes_general h (by omega) hε small
-  have C1 := h.cuts_ge (by omega) (by linarith)
-  have Q1 : 1 ≤ (N - 1) / cap := (Nat.one_le_div_iff (by omega)).mpr (by omega)
-  have large := orders_large (N := N) (by omega)
-  set P := bs.total Action.passCount (newView N r)
-  set C := bs.total Action.cutCount (newView N r)
-  set R := extra N k
-  set A := 2 * (R + 3) * pileRiffles N k with hA
-  set E := Nat.log 2 N.factorial - Nat.log 2 (N - 1) - 1 with hE
-  have F1 : 2 * R + 5 + (R + 2 + (R + 2) / 2) ≤ twoFactor N cap k := le_max_left _ _
-  have F2 : A * cap / E + 1 ≤ twoFactor N cap k := le_max_right _ _
-  have forCuts : 2 * R + 5 + (R + 2 + (R + 2) / 2) ≤ twoFactor N cap k * C :=
-    F1.trans (Nat.le_mul_of_pos_right _ (by omega))
-  have forPasses : A ≤ twoFactor N cap k * P := by
-    have a : A * cap ≤ twoFactor N cap k * E :=
-      ((Nat.lt_div_mul_add (a := A * cap) (b := E) (by omega)).le.trans (le_of_eq (by ring))).trans (Nat.mul_le_mul_right E F2)
-    have b : twoFactor N cap k * E ≤ twoFactor N cap k * (cap * P) := Nat.mul_le_mul_left _ (by omega)
-    exact Nat.le_of_mul_le_mul_right ((a.trans b).trans (le_of_eq (by ring))) (show 0 < cap by omega)
-  have hxy : 0 ≤ x + y := hc.trans hcx
-  have low := h.time_constant_ge (ρ := ρ) (x := x) (y := y) (c := c) (by omega) hc le_rfl
-  have f := mul_le_mul_of_nonneg_left low (Nat.cast_nonneg (α := ℚ) (twoFactor N cap k))
-  have p := mul_le_mul_of_nonneg_left (Nat.cast_le (α := ℚ).mpr forPasses) hρ
-  have q := mul_le_mul_of_nonneg_left (Nat.cast_le (α := ℚ).mpr forCuts) hxy
-  have m := mul_le_mul_of_nonneg_right hcx (Nat.cast_nonneg (α := ℚ) (R + 2 + (R + 2) / 2))
-  rw [h3]
-  push_cast at p q f m ⊢
-  linarith
+most a cut and a stack**: one script gets within `2 ^ -k` and takes at most `twoFactor N cap k` times as long as any that gets within `δ`. -/
+theorem two_hands_factor (hN : 16 ≤ N) (two : cap < N) (hcap : N ≤ 2 * cap) {δ : ℝ} (small : 1 / N + δ < 1) :
+    WithinFactor cap N (1 / 2 ^ k) δ (twoFactor N cap k) := by
+  have := (two_hands_any hN hcap k).within (s := 1) (F := twoFactor N cap k) (by omega) (by omega) small (fun ι _ _ bs r r' h hδ => ?_)
+    (Nat.cast_nonneg _) ?_ ?_
+  · exact this.mono (by omega) (by push_cast; exact le_rfl) le_rfl le_rfl
+  · have := h.cuts_ge (by omega) (by linarith)
+    have : 1 ≤ (N - 1) / cap := (Nat.one_le_div_iff (by omega)).mpr (by omega)
+    omega
+  · have := (Nat.lt_div_mul_add (a := 2 * (extra N k + 3) * pileRiffles N k * cap) (orderBits_pos (N := N) (by omega))).le
+    exact_mod_cast this.trans ((le_of_eq (by ring)).trans (Nat.mul_le_mul_right (orderBits N) (le_max_right _ _)))
+  · exact_mod_cast (le_max_left _ _).trans (Nat.mul_one _).ge
 
 /-- A bridge deck and a hundred cards in hands of fifty, within `1 / 128` and `1 / 1024`. -/
 example : twoFactor 52 50 7 = 71 ∧ twoFactor 52 50 10 = 92 ∧ twoFactor 100 50 7 = 28 ∧ twoFactor 100 50 10 = 37 := by decide +kernel
