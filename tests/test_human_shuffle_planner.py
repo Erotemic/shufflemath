@@ -187,6 +187,19 @@ class TestInterpreter(unittest.TestCase):
         self.assertIn("Total:", lines[-1])
         self.assertTrue(any("GSR" in ln for ln in lines))
 
+    def test_breakdown_adds_up(self):
+        for name in ("reference_constant_time", "size_dependent_example"):
+            prof = load_profile(os.path.join(REPO, "examples", "profiles", f"{name}.json"))
+            table = ((5, 4, 4), (4, 5, 4), (4, 4, 5))
+            ex = interpret(prof, [Action("cut", (0, 13)), Action("cut", (1, 13)), Action("riffle", (2, 3)),
+                                  Action("route_fixed", (table,)), Action("move", (2, 0)),
+                                  Action("stack", (0, 2)), Action("stack", (1, 0))], 39)
+            parts = ex.breakdown(prof)
+            self.assertEqual(sum(parts.values()), ex.total_seconds)
+            self.assertEqual(parts["sample"], 0)
+            self.assertTrue(all(parts[k] > 0 for k in ("riffle", "cut", "stack", "carry")))
+            self.assertEqual(sum(ln[:3].strip().isdigit() for ln in ex.plain_lines()), 7)
+
 
 class TestRoutePrice(unittest.TestCase):
     """A route costs what its cuts and stacks cost one by one."""

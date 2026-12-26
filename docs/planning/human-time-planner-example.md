@@ -115,6 +115,20 @@ Exit code 1 (BOUNDED). The gap is reported honestly: the support-knapsack
 lower bound only proves 32.5 s; nothing cheaper than 149.5 s has been
 excluded.
 
+The outputs above are from 2026-12-15. Since 2026-12-25 `--output instructions` also prints the time by kind of handling, X = U/L, what the
+plan and the lower bound rest on (Lean, a paper proof with a computation, or a computation), and the steps in words. For 52 cards at 1/100
+with `examples/profiles/reference_constant_time.json`:
+
+```text
+cost: 83 s (~83.000s)
+time by kind: riffle 69 s (83%), cut 6 s (7%), stack 6 s (7%), carry 2 s (2%)
+X = 2.77: no legal shuffle is more than X times faster
+the plan rests on: paper proof + Python in doubles, padded; not in Lean
+    2. Riffle pile 1 (50 cards) 6 times. (+18 s, 20 s so far)
+    3. Redeal the piles in packets, without shuffling. (+5 s, 25 s so far)
+         Pile 1, from the top: 48 to new pile 1, 2 to new pile 2.
+```
+
 ## Reading the status vocabulary
 
 - `OPTIMAL` (exit 0): feasible incumbent **and** an exclusion certificate

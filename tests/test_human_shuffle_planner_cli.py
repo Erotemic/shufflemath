@@ -105,6 +105,21 @@ class TestCli(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("status: OPTIMAL", proc.stdout)
         self.assertIn("instructions:", proc.stdout)
+        for part in ("time by kind: riffle 6 s", "X = 1.00", "the plan rests on: the exact law",
+                     "the lower bound rests on: search of every legal script", "Riffle pile 1 (5 cards)"):
+            self.assertIn(part, proc.stdout)
+
+    def test_cli_json_has_everything(self):
+        proc = subprocess.run(
+            [sys.executable, CLI, "--n", "52", "--epsilon", "1/100", "--profile", PROFILE],
+            capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        doc = json.loads(proc.stdout)
+        self.assertEqual(F(doc["ratio"]), F(doc["incumbent_seconds"]) / F(doc["lower_bound_seconds"]))
+        self.assertEqual(sum(map(F, doc["breakdown"].values())), F(doc["incumbent_seconds"]))
+        self.assertIn("not in Lean", doc["backing"]["plan"])
+        self.assertIn("Lean theorem", doc["backing"]["lower_bound"])
+        self.assertIn("48 to new pile 1, 2 to new pile 2", " ".join(doc["instructions"]))
 
     def test_cli_rejects_bad_epsilon(self):
         proc = subprocess.run(

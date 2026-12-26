@@ -130,7 +130,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M2. General theorem | L done for constant prices (`time_ge_any`). U for one and two hands and any fixed number of hands (`one_hand`, `two_hands_between`, `many_hands_between`). **An explicit X that does not grow with the number of hands** (`one_hand_factor`, `many_hands_factor`), for large enough decks. Open: all N, and hands that grow with the deck |
 | M3. Planner's plans backed by Lean | open. Lean has its own, slower plans for every headline deck from N=52 on; L in Lean falls short of the planner's at N=99, 100 and in a few other rows |
 | M4. Imperfect riffles | failing riffles: L and U in the planner, Lean for L and for U with one hand. Clumpy riffles: L only |
-| M5. CLI and report | CLI done (`human_shuffle_planner_cli`); check the report against M5 |
+| M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 
 ## Next steps
 
@@ -200,6 +200,10 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-25, the planner prints all that M5 asks for.** New: steps in plain words, the time by kind of handling, X, and what backs each
+  bound. This table named a CLI that did not exist, and plans with split routes (N=500 at 1/1000, N=1000) called themselves exact Python
+  although their two-step trace is in padded doubles; both are corrected. Evidence: tests. No number moves. Next: F2, E2.
 
 - **2026-12-25, the first half of the certificate by degree, in Lean** (task F1). `settled_eq`, `settled_orth`, `settle_clean` in
   `Settled.lean`: item 2 of the [resting cards note](proof-strategies/2026-12-25-resting-cards.md) without representation theory. Such a

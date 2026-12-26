@@ -131,24 +131,29 @@ def carries(table) -> Tuple[Tuple[int, ...], ...]:
     return tuple(ways)
 
 
-def route_seconds(profile, sizes, table) -> Fraction:
-    """Handling price of a route: cut the nonzero chunks off every pile one by one,
+def route_parts(profile, sizes, table) -> Tuple[Fraction, Fraction, Fraction]:
+    """Seconds of cutting, stacking and carrying in a route: cut the nonzero chunks off every pile one by one,
     stack the chunks of every destination in source order (at the actual sizes), and
     carry chunks in the cheapest of the ways of `carries`."""
-    cost = Fraction(0)
+    cuts = stacks = Fraction(0)
     for size, row in zip(sizes, table):
         for c in [c for c in row if c][:-1]:
-            cost += profile.cost("cut", s=size, k=c)
+            cuts += profile.cost("cut", s=size, k=c)
             size -= c
     for column in zip(*table):
         chunks = [c for c in column if c]
         total = 0
         for c in chunks:
             if total:
-                cost += profile.cost("stack", s=total, t=c)
+                stacks += profile.cost("stack", s=total, t=c)
             total += c
-    return cost + min(sum((profile.cost("move_chunk", s=c) for c in way), Fraction(0))
-                      for way in carries(tuple(map(tuple, table))))
+    return cuts, stacks, min(sum((profile.cost("move_chunk", s=c) for c in way), Fraction(0))
+                             for way in carries(tuple(map(tuple, table))))
+
+
+def route_seconds(profile, sizes, table) -> Fraction:
+    """Handling price of a route."""
+    return sum(route_parts(profile, sizes, table))
 
 
 def apply_action(
@@ -303,8 +308,56 @@ class PlanExecution:
     stochastic_indices: Tuple[int, ...]
     model: str  # "ideal" or "randomized_counts"
 
+    def breakdown(self, profile: HumanProfile) -> dict:
+        """Seconds spent on each kind of handling; they add up to the total."""
+        out = dict.fromkeys(("riffle", "cut", "stack", "carry", "sample"), Fraction(0))
+        for step in self.steps:
+            kind, args, sizes = step.action.kind, step.action.args, [len(x) for x in step.layout_before]
+            if kind in ("route", "route_fixed"):
+                parts = route_parts(profile, sizes, args[0])
+                for name, seconds in zip(("cut", "stack", "carry"), parts):
+                    out[name] += seconds
+                out["sample"] += step.seconds - sum(parts)
+            elif kind == "stack":
+                alone = profile.cost("stack", s=sizes[args[0]], t=sizes[args[1]])
+                out["stack"] += alone
+                out["carry"] += step.seconds - alone
+            else:
+                out["carry" if kind == "move" else kind] += step.seconds
+        return out
+
+    def plain_lines(self) -> List[str]:
+        """The steps in words.  Piles are numbered from 1 in a row; the top of a pile comes first."""
+        lines = []
+        for step in self.steps:
+            kind, args, sizes = step.action.kind, step.action.args, [len(x) for x in step.layout_before]
+            if kind == "cut":
+                p, k = args
+                text = [f"Cut pile {p + 1} ({sizes[p]} cards): the top {k} stay pile {p + 1}, "
+                        f"the other {sizes[p] - k} go next to them as pile {p + 2}."]
+            elif kind == "riffle":
+                p, r = args
+                text = [f"Riffle pile {p + 1} ({sizes[p]} cards) {r} time{'s' * (r > 1)}."]
+            elif kind == "stack":
+                i, j = args
+                text = [f"Put pile {i + 1} on top of pile {j + 1}; the result is pile {min(i, j) + 1} of {len(sizes) - 1}."]
+            elif kind == "move":
+                text = [f"Move pile {args[0] + 1} to place {args[1] + 1} in the row."]
+            else:
+                text = ["Redeal the piles in packets, without shuffling."]
+                rows = {}
+                for i, row in enumerate(args[0], 1):
+                    rows.setdefault(tuple(row), []).append(i)
+                for row, who in rows.items():
+                    text.append(f"Pile {', '.join(map(str, who))}, from the top: "
+                                + ", ".join(f"{c} to new pile {j}" for j, c in enumerate(row, 1) if c) + ".")
+                text.append("In every new pile the packet from the lowest old pile is on top, and so on down.")
+            lines.append(f"{step.index + 1:>3}. {text[0]} (+{float(step.seconds):g} s, {float(step.cumulative_seconds):g} s so far)")
+            lines += ["       " + x for x in text[1:]]
+        return lines
+
     def instruction_lines(self) -> List[str]:
-        """Human-readable ordered instructions with a seconds breakdown."""
+        """The actions as the planner writes them, with a seconds breakdown."""
         lines: List[str] = []
         total = Fraction(0)
         for step in self.steps:

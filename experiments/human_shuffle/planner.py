@@ -80,6 +80,31 @@ class PlannerResult:
             return self.incumbent_seconds / self.lower_bound_seconds
         return None
 
+    @property
+    def backing(self) -> dict:
+        """What the two bounds rest on: Lean, a paper proof with a computation, or a computation alone."""
+        text = " ".join(self.notes)
+        if self.incumbent_seconds is None:
+            plan = "no plan"
+        elif "paper proof" in text:
+            plan = "paper proof" + text.split("paper proof", 1)[1].split(" (experiments")[0].split(", Lean")[0].split(";")[0] + "; not in Lean"
+        elif self.exact_oracle or "exact TV" in text or "EXACT TV" in text or "exact single-pile" in text:
+            plan = "the exact law, computed"
+        elif text.startswith("Lean-proved"):
+            plan = "Lean"
+        else:
+            plan = "paper proof + exact Python; not in Lean"
+        source = self.lower_bound_source
+        if self.exact_oracle or source.startswith("exhaustive"):
+            bound = "search of every legal script, computed"
+        elif self.lower_bound_seconds is None:
+            bound = "no bound"
+        elif source.startswith("surviving pairs"):
+            bound = "Lean theorem for every deck; this number from exact Python, which can be a cut or a pass above the one in Lean"
+        else:
+            bound = "paper proof + exact Python"
+        return {"plan": plan, "lower_bound": bound}
+
     def to_json(self) -> dict:
         def frac(x):
             return None if x is None else str(x)
@@ -97,6 +122,7 @@ class PlannerResult:
             "lower_bound_source": self.lower_bound_source,
             "gap": frac(self.gap),
             "ratio": frac(self.ratio),
+            "backing": self.backing,
             "excluded": self.excluded,
             "exact_oracle": self.exact_oracle,
             "notes": list(self.notes),

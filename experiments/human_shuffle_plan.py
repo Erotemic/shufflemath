@@ -14,7 +14,8 @@ Usage examples::
 
 The JSON output carries the status vocabulary (OPTIMAL / BOUNDED /
 NO_PLAN_WITHIN_BUDGET), the exact rational costs and TV bounds, the
-lower bound with its source, the gap, and the replayable action list.
+lower bound with its source, X = U/L, what backs each, the time by kind of
+handling, and the steps, both replayable and in words.
 Exit code is 0 for OPTIMAL, 1 for BOUNDED, 2 for no plan found.
 """
 from __future__ import annotations
@@ -26,6 +27,7 @@ from fractions import Fraction
 
 sys.path.insert(0, __file__.rsplit("/", 2)[0])
 
+from experiments.human_shuffle.actions import interpret  # noqa: E402
 from experiments.human_shuffle.planner import plan  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
 
@@ -69,9 +71,13 @@ def main(argv=None) -> int:
                   exact_max_n=args.exact_max_n, all_pairs=args.all_pairs,
                   fault=args.riffle_fault, stay=args.riffle_stay)
 
+    execution = None
+    if result.incumbent_seconds is not None:
+        execution = interpret(profile, result.actions, args.n, model=args.model)
     if args.output == "json":
         doc = result.to_json()
-        doc["instructions"] = None
+        doc["instructions"] = execution and execution.plain_lines()
+        doc["breakdown"] = execution and {k: str(v) for k, v in execution.breakdown(profile).items()}
         print(json.dumps(doc, indent=2))
     else:
         print(f"status: {result.status}  (model={result.model}, "
@@ -84,23 +90,23 @@ def main(argv=None) -> int:
         else:
             print(f"cost: {result.incumbent_seconds} s "
                   f"(~{result.incumbent_seconds_float:.3f}s)")
+            print("time by kind: " + ", ".join(f"{k} {float(v):g} s ({float(v / (execution.total_seconds or 1)):.0%})"
+                                               for k, v in execution.breakdown(profile).items() if v))
             print(f"TV upper bound: {float(result.tv_upper):.9g} "
                   f"(exact rational, {len(str(result.tv_upper.denominator))}-digit "
                   f"denominator); threshold {eps}")
             if result.lower_bound_seconds is not None:
                 print(f"lower bound: {result.lower_bound_seconds} s "
                       f"({result.lower_bound_source}); gap {result.gap}")
-            ex = None
-            from experiments.human_shuffle.actions import interpret
-            model_for_exec = args.model
+            if result.ratio is not None:
+                print(f"X = {float(result.ratio):.2f}: no legal shuffle is more than X times faster")
+            print(f"the plan rests on: {result.backing['plan']}")
+            print(f"the lower bound rests on: {result.backing['lower_bound']}")
             if result.model == "randomized_counts" and \
                     not profile.randomized_counts_enabled:
                 print("WARNING: profile disables the randomized-count model")
             print("instructions:")
-            # Re-execute for the human-readable trace.
-            execution = interpret(profile, result.actions, args.n,
-                                  model=model_for_exec)
-            for line in execution.instruction_lines():
+            for line in execution.plain_lines():
                 print("  " + line)
         for note in result.notes:
             if note:

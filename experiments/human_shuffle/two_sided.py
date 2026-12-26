@@ -642,8 +642,9 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                         f"chain<={_up(ideal_tv(word), 3)}, "
                         f"TV<={_up(tv, 4)} <= eps; "
                         + (f"riffles fail with probability {fault}; " if fault else "")
-                        + f"paper proof + exact Python "
-                        f"(experiments/human_shuffle/two_sided.py), "
+                        + ("paper proof + exact Python " if set(word) == {"F"} else
+                           "paper proof + Python with split routes in doubles, padded ")
+                        + f"(experiments/human_shuffle/two_sided.py), "
                         f"Lean pending — NOT machine-checked")
                 best = (sec, tv, tuple(acts), (note,))
             if best is not None and ideal_tv("F" * R) < eps / 1000:
