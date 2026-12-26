@@ -148,7 +148,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | D2. A useful threshold on N in `many_hands`, or a plan for a number of hands that grows with the deck | M2 | a Lean theorem that covers a deck a person could hold with p >= 3, or p growing with N |
 | D3. **Done 2026-12-25**: (3/2) log2 n riffles for one pile (`Descents.lean`) | M2 | |
 | B1. Four cuts at N=100 for eps = 1/100, low priority (4 s on one Lean row). `lacks` and `hole` in `Stage₄` can carry a colour instead of a card, which gives (n - cap)/n. `counts` cannot: if the first cut takes one card, a colour class has one card and `many_counts` is sharp at 1/n. That needs a new case, in which the rest of the deck is too long to riffle and stays laid out | M3 | Lean L at N=100, 1/100 rises from 51 to 55 |
-| Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: clumpy U for a full hand. F2: a whole planner plan in Lean | M3, M4 | |
+| Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). C2: clumpy U for a full hand. F2: a whole planner plan in Lean (the norm of a phase of 50 cards is done, `riffle_fifty`; see the log) | M3, M4 | |
 
 Background on each front:
 
@@ -207,8 +207,13 @@ One entry per landed change: what changed, evidence, next step.
   statistic that does not tell 8 of 50 cards apart (50 > 7 * 7), and those cards give many copies. In exact Python D = 1175 for 50 cards,
   the value the planner takes from Rasala, and nu^2 is 1.5e-4 at 8 passes against the planner's 1.3e-4, equal within 5% from 9 passes on; at
   45 to 49 cards D is 429, about 2.4 times too small. This was the step that both the N=52 certificate and the two-sided one lacked in
-  Lean. Evidence: Lean for the two theorems, exact Python for these numbers. No headline number moves. Next: the three inputs for riffles
-  in Lean, then the certificate itself.
+  Lean. Evidence: Lean for the two theorems, exact Python for these numbers. No headline number moves.
+- **2026-12-25, the same for riffles, with numbers** (towards F2). `riffle_norm` (`RiffleNorm.lean`): its conditions are only numbers, since
+  signs of riffled orders cancel up to 2^(-r (s-2)/2) (`sign_sum_le`) and the one-card kernel is a matrix power. `riffle_fifty`
+  (`FiftyNorm.lean`, 64 s to build): 6 to 12 riffles of 50 cards leave at most 8.5e-3, 7.6e-4, 1.5e-4, 3.5e-5, 8.7e-6, 2.2e-6, 5.4e-7 of the
+  mean square. Only r = 6 is far from the planner (2.1e-3, which needs the norms of degree 2). Evidence: Lean. No headline number moves.
+  Next, for N=52: split the distance into statistics of one card, of two, and more (`settle_clean` removes the perfect phases from the last), and
+  check the one-card product and the two-card vectors in the kernel. That gives a plan of about 23 to 25 passes in Lean, where it has 34.
 
 - **2026-12-25, the planner prints all that M5 asks for.** New: steps in plain words, the time by kind of handling, X, and what backs each
   bound. This table named a CLI that did not exist, and plans with split routes (N=500 at 1/1000, N=1000) called themselves exact Python

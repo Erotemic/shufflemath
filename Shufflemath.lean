@@ -198,6 +198,8 @@ public import Shufflemath.HumanTime.Descents
 public import Shufflemath.HumanTime.Settled
 public import Shufflemath.HumanTime.BigSpaces
 public import Shufflemath.HumanTime.ShuffleNorm
+public import Shufflemath.HumanTime.RiffleNorm
+public import Shufflemath.HumanTime.FiftyNorm
 public import Shufflemath.HumanTime.ShareBound
 public import Shufflemath.HumanTime.FewCards
 public import Shufflemath.HumanTime.Factor
