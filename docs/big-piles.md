@@ -80,7 +80,7 @@ python3 -m experiments.human_shuffle.draws --unproved --profile examples/profile
 ```
 
 If you have a trusted dealer and fresh private random counts, you can also use
-[the next method](#if-you-need-100-cards-from-500) with `--draws 7`. This takes
+[the private table](#if-you-need-100-cards-from-500) with `--sample-counts --draws 7`. This takes
 121 riffles, at most 463 s including the table lookup. The TV bound is 0.080096.
 
 ## Where it is proved
@@ -101,10 +101,50 @@ python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_
 
 ## If you need 100 cards from 500
 
-These routines cover **the first 100 cards together, in order**, under independent
-GSR riffles with exact cuts. Stop at card 100. Both bounds are from
-[a paper proof and Python](planning/proof-strategies/2026-12-27-pooled-draws.md#several-output-piles-with-a-private-count-table),
-outside Lean. The example times use synthetic prices.
+**Use 8, 9 and 11 riffles.** You need to be able to riffle 50 cards at a time,
+count in fives and make room for up to 20 piles. Everyone can know the counts.
+The guarantee covers **the first 100 cards together, in order** from any starting
+deck. Stop there. The 400 cards underneath can still be predictable.
+
+1. **Start with ten piles of 50.** Number their places 1 to 10. Riffle each 8 times.
+2. **Make a new row of ten piles.** Take the first pile. Put its top five cards in
+   the first new place, its next five in the second, and so on to the tenth.
+   Repeat with the other nine piles, sliding each packet **under** the packets
+   already there. Keep every packet in order. Check that the new piles each have 50.
+3. **Riffle each new pile 9 times.** From each, take the top five for A, the next
+   five for B and put the remaining 40 in reserve. Again, add each packet
+   underneath the ones already there. A and B should each have 50.
+4. **Riffle A and B separately 11 times each.** Put A on B and both on the reserve.
+   Draw through A, then B.
+
+| Target | Riffles per pile in the three stages | Total riffles | Joint TV at most | Alone | Five players |
+|---|---|---:|---:|---:|---:|
+| 1/10 | 8, 9, 11 | 192 | 0.091326 | 19 min 11 s | 12 min 24 s |
+| 1/3 | 7, 8, 9 | 168 | 0.291106 | 17 min 59 s | 12 min 6 s |
+
+These are **synthetic times** with independent GSR riffles and exact packet sizes.
+Handling alone costs 575 seconds for 119 cuts, 119 stacks and 99 carries. At
+three seconds per riffle, the stricter plan adds just 72 seconds for one player.
+Both targets require at least 90 seconds for any single-player fixed script
+at these prices. The resulting factors are at most 12.79 and 11.99 respectively.
+
+[Paper proof and exact Python, outside Lean](planning/proof-strategies/2026-12-27-colored-draws.md).
+The calculation treats A, B and the reserve as three destinations. It keeps
+the dependence between A and B while ignoring the order within the reserve.
+
+```bash
+python3 -m experiments.human_shuffle.output_piles --unproved --n 500 --draws 100 \
+    --epsilon 1/10 --profile examples/profiles/reference_constant_time.json --steps
+```
+
+**For smaller decks**, use the same rule with five places in each row.
+The packet size in the table applies both when making the new row and when
+taking cards for A and B. These examples also reach 1/10.
+
+| Cards | Draws | Piles per row | Packet | Riffles per pile | Total riffles | Alone |
+|---|---|---|---|---|---:|---:|
+| 250 | 100 | 5 of 50 | 10 | 7, 9, 12 | 104 | 7 min 52 s |
+| 200 | 80 | 5 of 40 | 8 | 7, 8, 12 | 99 | 7 min 37 s |
 
 **With a trusted dealer and a fresh private random table**, allow up to 546 seconds.
 
@@ -124,14 +164,7 @@ python3 -m experiments.human_shuffle.output_piles --unproved --n 500 --draws 100
     --epsilon 1/10 --profile examples/profiles/private_count_table.json --sample-counts --steps
 ```
 
-**For fixed counts**, the following routine needs no private random source.
-It uses 240 riffles and costs 1295 seconds at the same prices. Everyone
-can know the instructions. You can leave all eight unused final piles in a single reserve. Getting below 200 riffles with fixed counts is open.
-
-```bash
-python3 -m experiments.human_shuffle.output_piles --unproved --n 500 --draws 100 \
-    --epsilon 1/10 --profile examples/profiles/reference_constant_time.json --steps
-```
+[Private table proof and exact Python, outside Lean](planning/proof-strategies/2026-12-27-pooled-draws.md#several-output-piles-with-a-private-count-table).
 
 ## Share the riffles
 
@@ -142,6 +175,11 @@ same capacity and timing profile. Give each person the assigned piles.
 Keep the batches on a pile in order and return it to the same place.
 Wait for all piles before doing any further cutting, moving or stacking.
 Only the trusted dealer should see the private counts or packet transfers.
+
+For the fixed counts, each person takes two piles in each of the first
+two rounds. The dealer and one helper take A and B. At 1/10 the riffles
+take 135 seconds in parallel. Add 34 seconds for 17 round trips and the
+same 575 seconds of handling for **744 seconds** in all.
 
 For the private-table routine, assign **two sources each**, then have
 the dealer and one helper shuffle the two outputs. With the example

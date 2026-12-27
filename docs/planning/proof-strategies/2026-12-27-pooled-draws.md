@@ -164,9 +164,10 @@ the final table is the convolution of those independent tables, with
 any direct reserves added to column 0. Conditional on the source packets
 the count laws depend only on the fixed margins, which justifies independence.
 
-The remaining challenge is to bound this convolution without listing
-every table, then charge the actual finite riffles. In particular a
-variance estimate for one column cannot certify the two-column distance.
+A variance estimate for one column cannot certify the two-column distance.
+For two equal routes the [three-color calculation](2026-12-27-colored-draws.md)
+bounds this convolution and the actual finite riffles without listing
+every table. Unequal routes remain open.
 
 ## Several output piles with a private count table
 
@@ -233,5 +234,6 @@ with the same sequence of local permutations proves this check sufficient.
 For 100 from 500 the [two-sided bound](2026-12-24-two-sided-residual.md)
 uses two full routes and exact rational verification. At 1/10, omit
 80 of 320 passes and combine eight unused columns. This costs 1295 s
-instead of 1878. At 1/3 it costs 1211 s with 212 passes. Getting below
-200 with fixed counts remains open.
+instead of 1878. At 1/3 it costs 1211 s with 212 passes. The [direct bound on the
+draws](2026-12-27-colored-draws.md) improves these to 192 and 168 passes
+respectively with the same fixed packet sizes.

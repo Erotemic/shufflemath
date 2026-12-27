@@ -19,11 +19,15 @@ They have paper proofs and Python checks outside Lean. The reserve may remain pr
 | Draws from 500 | Fixed counts | Fresh private random counts |
 |---|---|---|
 | [7](docs/big-piles.md#if-you-only-need-a-few-cards) | 156 riffles, 561 s | 121 riffles, at most 463 s |
-| [100](docs/big-piles.md#if-you-need-100-cards-from-500) | 240 riffles, 1295 s | 132 riffles, at most 546 s |
+| [100](docs/big-piles.md#if-you-need-100-cards-from-500) | 192 riffles, 1151 s | 132 riffles, at most 546 s |
 
-The second option needs a trusted dealer and a new random table each game. With
-[five people](docs/big-piles.md#share-the-riffles) and two seconds per handoff, the 100-draw
-private-table plan takes at most 267 seconds at the synthetic prices.
+For 100 draws with fixed counts, riffle ten piles of 50 **8 times each**,
+redistribute in packets of five, riffle each new pile **9 times**, then take
+five from each for A and five for B. Riffle A and B **11 times each**.
+The second option needs a trusted dealer and a new random table each game.
+With [five people](docs/big-piles.md#share-the-riffles) and two seconds per
+round trip, the 100-draw plans take 744 seconds with fixed counts or at most
+267 seconds with private counts at the synthetic prices.
 
 ## What is proved in Lean
 

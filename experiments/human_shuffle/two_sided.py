@@ -38,13 +38,13 @@ from fractions import Fraction as F
 from functools import lru_cache
 from itertools import combinations, islice, permutations, product
 from math import comb, factorial
-from operator import mul
 from typing import Optional, Sequence, Tuple
 
 from ..literature_model_checks import chain as exchange_chain
 from .actions import Action, PlanError, interpret, join_actions, split_actions
 from .faulty import average_likelihoods, cutoff, pile_tv, working
 from .plancherel import RoutingBound, full_table, split_pairs, sqrt_up
+from .probability import position_counts as _one_card
 from .routing import balanced_overlap, balanced_sizes_p
 
 
@@ -73,21 +73,6 @@ def pile_moments(s: int, r: int, fault: F = F(0)) -> Tuple[F, F, F]:
         lx += count * like * x
         xx += count * x * x
     return chi2 / f, lx / f, xx / f
-
-
-@lru_cache(maxsize=None)
-def _one_card(s: int, r: int):
-    """2^(s r) P(place i receives card j) for r riffles, as integers."""
-    if r > 1:
-        half, one = _one_card(s, r - 1), tuple(zip(*_one_card(s, 1)))
-        return tuple(tuple(sum(map(mul, row, col)) for col in one) for row in half)
-    out = [[0] * s for _ in range(s)]
-    for i in range(s):      # by the last coin word: z equal letters above i, or z below
-        for z in range(i + 1):
-            out[i][z] += comb(i, z) << (s - 1 - i)
-        for z in range(s - i):
-            out[i][i + z] += comb(s - 1 - i, z) << i
-    return tuple(map(tuple, out))
 
 
 #: (s, r) -> squared Frobenius norms of r riffles of s cards on unordered pairs of cards, for even
@@ -292,7 +277,7 @@ def _coupled(t, t2, slices) -> F:
 
 
 @lru_cache(maxsize=None)
-def _expansion(s: int, r: int, fault: F = F(0)) -> Tuple[F, F]:
+def descent_expansion(s: int, r: int, fault: F = F(0)) -> Tuple[F, F]:
     """L = 1 + x + K (c^2 - E c^2) / 4^r + z for r riffles of s cards: (K / 4^r, E[z^2])."""
     unit, f = s * _power(s, r, fault), factorial(s)
     second, mean, zz = comb(s, 2) * _power(s, r, fault, 2), F(s + 1, 12), F(0)
@@ -300,6 +285,10 @@ def _expansion(s: int, r: int, fault: F = F(0)) -> Tuple[F, F]:
         c = F(s - 1 - 2 * desc, 2)
         zz += count * (like - 1 - unit * c - second * (c * c - mean)) ** 2
     return second, zz / f
+
+
+# Older callers used the internal name before the draw certificates shared this expansion.
+_expansion = descent_expansion
 
 
 @lru_cache(maxsize=None)
@@ -343,7 +332,7 @@ def phase_errors(sizes: Tuple[int, ...], passes: Tuple[int, ...],
             slices, dealt = split(col), split(row)
             unit = (F(s, 2) * _power(s, r, fault)) ** 2
             first = unit * junction_variance(slices)
-            second, zz = _expansion(s, r, fault)
+            second, zz = descent_expansion(s, r, fault)
             even = second ** 2 * descent_square_variance(slices)
             z = sqrt_up(zz)
             left += first

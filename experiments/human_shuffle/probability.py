@@ -4,6 +4,7 @@ from __future__ import annotations
 from fractions import Fraction
 from functools import lru_cache
 from math import ceil, comb, factorial, isqrt, prod
+from operator import mul
 from typing import Sequence, Tuple
 
 
@@ -75,3 +76,22 @@ def sqrt_upper(x: Fraction, scale: int = 1 << 60) -> Fraction:
     # Round up *before* the integer root. Flooring here can make a value
     # just above a perfect square look exactly square.
     return Fraction(1 + isqrt(ceil(x * scale**2) - 1), scale)
+
+
+@lru_cache(maxsize=None)
+def position_counts(s: int, r: int) -> Tuple[Tuple[int, ...], ...]:
+    """2^(s r) P(place i receives card j) for r riffles, as integers."""
+    if s < 1 or r < 0:
+        raise ValueError("need a positive pile and nonnegative pass count")
+    if r == 0:
+        return tuple(tuple(int(i == j) for j in range(s)) for i in range(s))
+    if r > 1:
+        previous, one = position_counts(s, r - 1), tuple(zip(*position_counts(s, 1)))
+        return tuple(tuple(sum(map(mul, row, col)) for col in one) for row in previous)
+    out = [[0] * s for _ in range(s)]
+    for i in range(s):      # by the last coin word: z equal letters above i, or z below
+        for z in range(i + 1):
+            out[i][z] += comb(i, z) << (s - 1 - i)
+        for z in range(s - i):
+            out[i][i + z] += comb(s - 1 - i, z) << i
+    return tuple(map(tuple, out))
