@@ -33,6 +33,16 @@ REF = load_reference()
 
 
 class TestFormulasAgainstReference(unittest.TestCase):
+    def test_upward_root_at_grid_boundary(self):
+        for scale in (10, 1 << 60, 10**30):
+            for square in (0, 1, 9):
+                x = F(square) + F(1, 2 * scale**2)
+                upper = R.sqrt_upper(x, scale)
+                self.assertLess((upper - F(1, scale))**2, x)
+                self.assertGreaterEqual(upper**2, x)
+                self.assertEqual(R.sqrt_upper(F(square), scale)**2, square)
+        self.assertGreater(R._sqrt_upper(F(1, 2**121)), 0)
+
     def test_balanced_sizes_match(self):
         for n, cap in ((1, 1), (4, 3), (50, 50), (100, 50), (503, 47),
                        (1000, 50), (99, 50), (52, 50)):

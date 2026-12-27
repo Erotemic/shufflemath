@@ -14,6 +14,7 @@ from operator import add
 from typing import Iterator, NamedTuple, Sequence, Tuple
 
 from .faulty import pile_tv
+from .routing import eulerian
 
 Pair = Tuple[int, int]
 
@@ -37,14 +38,6 @@ def up(x: F, scale: int = 10**6) -> F:
     while x and x * scale < 1000:
         scale *= 10
     return F(ceil(x * scale), scale)
-
-
-@lru_cache(maxsize=None)
-def eulerian(n: int) -> Tuple[int, ...]:
-    row = [1]
-    for s in range(2, n + 1):
-        row = [(k + 1) * (row[k] if k < len(row) else 0) + (s - k) * (row[k - 1] if k else 0) for k in range(s)]
-    return tuple(row)
 
 
 @lru_cache(maxsize=None)

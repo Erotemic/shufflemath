@@ -29,7 +29,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
-from math import comb, floor, log, log1p
+from math import ceil, comb, floor, isqrt, log, log1p, prod
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .actions import Action, PlanError, PlanExecution, interpret, route_seconds
@@ -88,12 +88,12 @@ def nonzero_cells(table: Sequence[Sequence[int]]) -> int:
 @lru_cache(maxsize=None)
 def eulerian(n: int) -> Tuple[int, ...]:
     """Eulerian numbers ``A(n, d)``, d = 0..n-1 (``A(0) = (1,)``)."""
-    if n == 0:
-        return (1,)
-    old = eulerian(n - 1)
-    return tuple((d + 1) * (old[d] if d < len(old) else 0)
-                 + (n - d) * (old[d - 1] if d else 0)
-                 for d in range(n))
+    if n < 0:
+        raise ValueError("negative deck size")
+    row = [1]
+    for s in range(2, n + 1):
+        row = [(k + 1) * (row[k] if k < len(row) else 0) + (s - k) * (row[k - 1] if k else 0) for k in range(s)]
+    return tuple(row)
 
 
 def choose(n: int, k: int) -> int:
@@ -114,12 +114,14 @@ def local_chi2(s: int, r: int) -> Fraction:
     return Fraction(factorial(s) * total, a ** (2 * s)) - 1
 
 
+def independent_chi2(sizes: Sequence[int], r: int) -> Fraction:
+    """Divergence of independent local GSR permutations from independent uniform ones."""
+    return prod((1 + local_chi2(s, r) for s in sizes), start=Fraction(1)) - 1
+
+
 def routing_chi2(sizes: Sequence[int], r: int) -> Fraction:
     """Source AND destination batches, independent noise coordinates."""
-    prod = Fraction(1)
-    for s in sizes:
-        prod *= (1 + local_chi2(s, r)) ** 2
-    return prod - 1
+    return (1 + independent_chi2(sizes, r))**2 - 1
 
 
 def chi2_feasible(chi2: Fraction, eps: Fraction) -> bool:
@@ -737,7 +739,7 @@ def _build_randomized_plan(profile: HumanProfile, n: int,
         cert=RoutingCertificate(
             model="randomized_counts", n=n, sizes=sizes, table=table, r=r,
             macros=1, riffles=2 * r * len(riffle_piles),
-            tv_upper=min(Fraction(1), Fraction(1, 2) * _sqrt_upper(chi2)),
+            tv_upper=min(Fraction(1), Fraction(1, 2) * sqrt_upper(chi2)),
             chi2=chi2, q=None, q_used=None,
             expected_chunks=k_expected, worst_chunks=w_chunks,
             canonical_seconds=ex.total_seconds,
@@ -754,35 +756,18 @@ def _per_chunk_marginal(profile: HumanProfile,
     return route_seconds(profile, sizes, table) / nonzero_cells(table)
 
 
-def _sqrt_upper(chi2: Fraction) -> Fraction:
-    """Smallest dyadic rational >= sqrt(chi2) via integer Newton iteration.
-
-    Exact rational certificate helper: keeps ``tv_upper`` a Fraction without
-    ever needing irrational arithmetic.  Overshoots by < 2^-bits, so the
-    feasibility claim ``chi2 <= 4 eps^2`` remains the authoritative test;
-    this only formats the bound for reporting.
-    """
-    if chi2 <= 0:
+def sqrt_upper(x: Fraction, scale: int = 1 << 60) -> Fraction:
+    """Least multiple of 1/scale whose square is at least x, rounded upwards."""
+    if x < 0 or scale < 1:
+        raise ValueError("need nonnegative radicand and positive scale")
+    if not x:
         return Fraction(0)
-    # Integer square root scaled by 2^60, rounded up.
-    scale = 1 << 60
-    val = chi2.numerator * scale * scale // chi2.denominator
-    root = _isqrt_ceil(val)
-    return Fraction(root, scale)
+    # Round up *before* the integer root. Flooring here can make a value
+    # just above a perfect square look exactly square.
+    return Fraction(1 + isqrt(ceil(x * scale**2) - 1), scale)
 
 
-def _isqrt_ceil(m: int) -> int:
-    if m <= 0:
-        return 0
-    r, shift = 0, 1 << (m.bit_length() // 2 + 1)
-    while shift:
-        r |= shift
-        if r * r > m:
-            r ^= shift
-        shift >>= 1
-    if r * r < m:
-        r += 1
-    return r
+_sqrt_upper = sqrt_upper  # compatibility with earlier certificates
 
 
 # ---------------------------------------------------------------------------

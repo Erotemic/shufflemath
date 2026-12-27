@@ -39,7 +39,7 @@ from itertools import combinations_with_replacement, product
 from math import comb, exp, expm1, factorial, inf, isqrt, lcm, lgamma, log, log1p, perm, prod
 from operator import add, mul
 
-from .routing import balanced_overlap, balanced_sizes_p
+from .routing import balanced_overlap, balanced_sizes_p, sqrt_upper
 from ..literature_model_checks import single_tv
 
 BITS = 400
@@ -753,10 +753,7 @@ class RoutingBound:
 
 
 def sqrt_up(x: F) -> F:
-    if x == 0:
-        return F(0)
-    s = 10 ** 30
-    return F(isqrt(x.numerator * s * s // x.denominator) + 1, s)
+    return sqrt_upper(x, 10**30)
 
 
 @lru_cache(maxsize=None)
