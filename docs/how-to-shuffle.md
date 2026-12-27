@@ -21,6 +21,8 @@ For 99 or 100 cards ten are not enough for 1/10.
 
 In a hurry: 7, 9 and 6 instead of 7, 11 and 7. That gets within 1/3 instead of 1/10.
 
+**Smaller decks, such as 60 cards, need a little less** if you count exactly: 6, 11 and 7 for up to 66 cards (within 1/10), 6, 9 and 6 for up to 72 (within 1/3).
+
 **You need not count exactly.** Cutting "in half" means half of the pile in your hand. For 7, 11 and 7 riffles:
 
 | Every cut is off by at most | Distance from random, for any deck of 51 to 100 cards |
@@ -84,6 +86,7 @@ All of it is stated in plain terms in [`Shufflemath/MainResults.lean`](../Shuffl
 |---|---|
 | 9 and 11 riffles, up to 100 cards | `whole_deck` (`Commander.lean`) |
 | the routine for halves, 51 to 100 cards | `half_deck_tenth`, `half_deck_third` (`HalfDeck.lean`) |
+| 6 riffles at first, for smaller decks | `short_tenth`, `short_third` (`ShorterHalves.lean`) |
 | the same with cuts that are off by 1 or 2 cards | `miscounted_sixth`, `miscounted_third` (`Miscounted.lean`) |
 | 11 is the fewest at 99 and 100 cards; seven riffles | `hundred_riffles`, `seven_riffles` (`Habits.lean`) |
 | no riffles, no randomness | `Script.Plays.no_riffles` (`Habits.lean`) |

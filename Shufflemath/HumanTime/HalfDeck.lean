@@ -36,21 +36,21 @@ lemma fine_third : ∀ N ≤ 100, 51 ≤ N → Fine 7 9 6 (44, 5, 5, 2) N := by
     decide +kernel
   exact fun N h1 h2 => ⟨⟨(h N h1 h2).1, (h N h1 h2).2.1⟩, (h N h1 h2).2.2⟩
 
-/-- `z` bounds the second-order part of 7 riffles of `lo` to `hi` cards. -/
-def SecondBelow (lo hi : ℕ) (z : ℚ) : Prop := ∀ s ≤ hi, lo ≤ s → meanSq s (2 ^ 7) (secondOrder s (2 ^ 7)) ≤ z ^ 2
+/-- `z` bounds the second-order part of `a` riffles of `lo` to `hi` cards. -/
+def SecondBelow (a lo hi : ℕ) (z : ℚ) : Prop := ∀ s ≤ hi, lo ≤ s → meanSq s (2 ^ a) (secondOrder s (2 ^ a)) ≤ z ^ 2
 
-instance (lo hi : ℕ) (z : ℚ) : Decidable (SecondBelow lo hi z) := inferInstanceAs (Decidable (∀ _ ≤ _, _))
+instance (a lo hi : ℕ) (z : ℚ) : Decidable (SecondBelow a lo hi z) := inferInstanceAs (Decidable (∀ _ ≤ _, _))
 
-/-- What decks of `lo` to `hi` cards need if they end with `c` riffles: `z` for the first 7, `l` for the exchange, `y` for both ends. -/
-def Range (lo hi c : ℕ) (z l y : ℚ) : Prop := 4 ≤ lo ∧ ∀ N ≤ hi, lo ≤ N →
-  EndNumbers N ((N + 1) / 2) ((N + 1) / 2 / 2) 7 c (7212 / 10000) z l y ∧
+/-- What decks of `lo` to `hi` cards need if they begin with `a` riffles and end with `c`: `z` for the first ones, `l` for the exchange, `y` for both ends. -/
+def Range (a lo hi c : ℕ) (z l y : ℚ) : Prop := 4 ≤ lo ∧ ∀ N ≤ hi, lo ≤ N →
+  EndNumbers N ((N + 1) / 2) ((N + 1) / 2 / 2) a c (7212 / 10000) z l y ∧
   (∀ t ∈ [((N + 1) / 2, (N + 1) / 2 - (N + 1) / 2 / 2), (N - (N + 1) / 2, (N + 1) / 2 / 2)],
     2 ≤ t.1 ∧ t.2 ≤ t.1 ∧ (2 * t.2 * (t.1 - t.2) / (t.1 * (t.1 - 1)) : ℚ) ≤ (7212 / 10000) ^ 2)
 
-instance (lo hi c : ℕ) (z l y : ℚ) : Decidable (Range lo hi c z l y) := inferInstanceAs (Decidable (_ ∧ ∀ _ ≤ _, _))
+instance (a lo hi c : ℕ) (z l y : ℚ) : Decidable (Range a lo hi c z l y) := inferInstanceAs (Decidable (_ ∧ ∀ _ ≤ _, _))
 
-theorem halfDeck_near {lo hi N b c : ℕ} {z l y t ε : ℚ} (hN : lo ≤ N ∧ N ≤ hi) (second : SecondBelow (lo / 2) ((hi + 1) / 2) z) (range : Range lo hi c z l y)
-    (mid : rifflePassTV ((hi + 1) / 2) b ≤ t) (sum : 2 * t + y ≤ ε) (h : (halfDeck N 7 b c).Plays 50 N 0 0) : (halfDeck N 7 b c).tv N 0 0 ≤ ε := by
+theorem halfDeck_near {a lo hi N b c : ℕ} {z l y t ε : ℚ} (hN : lo ≤ N ∧ N ≤ hi) (second : SecondBelow a (lo / 2) ((hi + 1) / 2) z) (range : Range a lo hi c z l y)
+    (mid : rifflePassTV ((hi + 1) / 2) b ≤ t) (sum : 2 * t + y ≤ ε) (h : (halfDeck N a b c).Plays 50 N 0 0) : (halfDeck N a b c).tv N 0 0 ≤ ε := by
   obtain ⟨h4, range⟩ := range
   obtain ⟨ends, cuts⟩ := range N hN.2 hN.1
   have p₀ := cuts _ (.head _)
@@ -65,20 +65,20 @@ macro "riffle_numbers" : tactic => `(tactic| (
   simp only [SecondBelow, meanSq, secondOrder, rifflePassTV, localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel))
 
-lemma second_32 : SecondBelow 25 32 (1194 / 10000) := by riffle_numbers
-lemma second_40 : SecondBelow 32 40 (2393 / 10000) := by riffle_numbers
-lemma second_46 : SecondBelow 40 46 (3742 / 10000) := by riffle_numbers
-lemma second_48 : SecondBelow 46 48 (4299 / 10000) := by riffle_numbers
-lemma second_50 : SecondBelow 48 50 (4919 / 10000) := by riffle_numbers
+lemma second_32 : SecondBelow 7 25 32 (1194 / 10000) := by riffle_numbers
+lemma second_40 : SecondBelow 7 32 40 (2393 / 10000) := by riffle_numbers
+lemma second_46 : SecondBelow 7 40 46 (3742 / 10000) := by riffle_numbers
+lemma second_48 : SecondBelow 7 46 48 (4299 / 10000) := by riffle_numbers
+lemma second_50 : SecondBelow 7 48 50 (4919 / 10000) := by riffle_numbers
 
-lemma range_64 : Range 51 64 7 (1194 / 10000) (20376 / 10 ^ 7) (565 / 10000) := by decide +kernel
-lemma range_80 : Range 65 80 7 (2393 / 10000) (11792 / 10 ^ 7) (5452 / 100000) := by decide +kernel
-lemma range_92 : Range 81 92 7 (3742 / 10000) (72663 / 10 ^ 8) (5602 / 100000) := by decide +kernel
-lemma range_96 : Range 93 96 7 (4299 / 10000) (5387 / 10 ^ 7) (5595 / 100000) := by decide +kernel
-lemma range_100 : Range 97 100 7 (4919 / 10000) (49205 / 10 ^ 8) (5924 / 100000) := by decide +kernel
+lemma range_64 : Range 7 51 64 7 (1194 / 10000) (20376 / 10 ^ 7) (565 / 10000) := by decide +kernel
+lemma range_80 : Range 7 65 80 7 (2393 / 10000) (11792 / 10 ^ 7) (5452 / 100000) := by decide +kernel
+lemma range_92 : Range 7 81 92 7 (3742 / 10000) (72663 / 10 ^ 8) (5602 / 100000) := by decide +kernel
+lemma range_96 : Range 7 93 96 7 (4299 / 10000) (5387 / 10 ^ 7) (5595 / 100000) := by decide +kernel
+lemma range_100 : Range 7 97 100 7 (4919 / 10000) (49205 / 10 ^ 8) (5924 / 100000) := by decide +kernel
 
 /-- The loose threshold needs less care. -/
-lemma second_loose : SecondBelow 25 50 (4919 / 10000) := fun s h1 h2 => by
+lemma second_loose : SecondBelow 7 25 50 (4919 / 10000) := fun s h1 h2 => by
   have grow : ∀ {z : ℚ}, 0 ≤ z → z ≤ 4919 / 10000 → z ^ 2 ≤ (4919 / 10000) ^ 2 := fun a b => pow_le_pow_left₀ a b 2
   rcases (by omega : s ≤ 32 ∨ 32 ≤ s ∧ s ≤ 40 ∨ 40 ≤ s ∧ s ≤ 46 ∨ 46 ≤ s ∧ s ≤ 48 ∨ 48 ≤ s) with c | c | c | c | c
   · exact (second_32 s c h2).trans (grow (by norm_num) (by norm_num))
@@ -87,8 +87,8 @@ lemma second_loose : SecondBelow 25 50 (4919 / 10000) := fun s h1 h2 => by
   · exact (second_48 s c.2 c.1).trans (grow (by norm_num) (by norm_num))
   · exact second_50 s h1 c
 
-lemma loose_80 : Range 51 80 6 (2393 / 10000) (20376 / 10 ^ 7) (1277 / 10000) := by decide +kernel
-lemma loose_100 : Range 81 100 6 (4919 / 10000) (72663 / 10 ^ 8) (1621 / 10000) := by decide +kernel
+lemma loose_80 : Range 7 51 80 6 (2393 / 10000) (20376 / 10 ^ 7) (1277 / 10000) := by decide +kernel
+lemma loose_100 : Range 7 81 100 6 (4919 / 10000) (72663 / 10 ^ 8) (1621 / 10000) := by decide +kernel
 
 lemma middle_11 : rifflePassTV 46 11 ≤ 17940 / 10 ^ 6 ∧ rifflePassTV 48 11 ≤ 19104 / 10 ^ 6 ∧ rifflePassTV 50 11 ≤ 20292 / 10 ^ 6 := by riffle_numbers
 lemma middle_9 : rifflePassTV 50 9 ≤ 8068 / 10 ^ 5 := by riffle_numbers

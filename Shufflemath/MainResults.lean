@@ -3,6 +3,7 @@ module
 public import Shufflemath.HumanTime.StepsAsScript
 public import Shufflemath.HumanTime.BigPile
 public import Shufflemath.HumanTime.Miscounted
+public import Shufflemath.HumanTime.ShorterHalves
 
 @[expose] public section
 
@@ -140,6 +141,27 @@ theorem loose_third {n m a c a' c' : ℕ} (hn : 51 ≤ n ∧ n ≤ 100) (h : Cut
 /-- If each cut is off by at most 1 card, it is within 1/6. -/
 theorem loose_sixth {n m a c a' c' : ℕ} (hn : 51 ≤ n ∧ n ≤ 100) (h : CutsOff 1 n m a c a' c') : Shuffles 54 n (1 / 6) (looseHalves m a c a' c') := by
   exact loose_shuffles one_le_two hn h ((miscounted_sixth hn h.miscount).2.trans (by norm_num))
+
+/-- **For smaller decks 6 riffles are enough at first**: 6, 11 and 7 come within 1/10 for 51 to 66 cards. -/
+theorem half_deck_tenth_small {n : ℕ} (hn : 51 ≤ n ∧ n ≤ 66) : Shuffles 50 n (1 / 10) (halves n 6 11 7) := by
+  have same : ∀ n ≤ 66, 51 ≤ n → (halfDeck n 6 11 7).say [0] = (halves n 6 11 7).expand ∧ (halfDeck n 6 11 7).seats [0] = [0] ∧
+      (halves n 6 11 7).Ok 50 [n] [n] := by decide +kernel
+  obtain ⟨said, ends, ok⟩ := same n hn.2 hn.1
+  obtain ⟨play, tv, -⟩ := HumanTime.short_tenth hn
+  exact (shuffles_iff (by omega)).mpr ⟨ok, by rw [play.steps_tv (by omega) said ends]; exact tv.trans (by norm_num)⟩
+
+/-- 6, 9 and 6 come within 1/3 for 51 to 72 cards. -/
+theorem half_deck_third_small {n : ℕ} (hn : 51 ≤ n ∧ n ≤ 72) : Shuffles 50 n (1 / 3) (halves n 6 9 6) := by
+  have same : ∀ n ≤ 72, 51 ≤ n → (halfDeck n 6 9 6).say [0] = (halves n 6 9 6).expand ∧ (halfDeck n 6 9 6).seats [0] = [0] ∧
+      (halves n 6 9 6).Ok 50 [n] [n] := by decide +kernel
+  obtain ⟨said, ends, ok⟩ := same n hn.2 hn.1
+  obtain ⟨play, tv, -⟩ := HumanTime.short_third hn
+  exact (shuffles_iff (by omega)).mpr ⟨ok, by rw [play.steps_tv (by omega) said ends]; exact tv.trans (by norm_num)⟩
+
+/-- So `halves n 7 11 7` is not the shortest of its kind for these decks: the same cuts with fewer riffles do. -/
+theorem half_deck_not_shortest {n : ℕ} (hn : 51 ≤ n ∧ n ≤ 66) :
+    ∃ a b c, Shuffles 50 n (1 / 10) (halves n a b c) ∧ (halves n a b c).riffles < (halves n 7 11 7).riffles :=
+  ⟨6, 11, 7, half_deck_tenth_small hn, by simp [halves, Steps.riffles]⟩
 
 /-- What the routine costs at constant prices. -/
 theorem halves_cost (n a b c : ℕ) (ρ x y m : ℚ) :

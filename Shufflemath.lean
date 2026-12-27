@@ -35,6 +35,7 @@ public import Shufflemath.HumanTime.ColourEvents
 public import Shufflemath.HumanTime.Colours
 public import Shufflemath.HumanTime.Commander
 public import Shufflemath.HumanTime.HalfDeck
+public import Shufflemath.HumanTime.ShorterHalves
 public import Shufflemath.HumanTime.OneSwap
 public import Shufflemath.HumanTime.PileNorms
 public import Shufflemath.HumanTime.SlicesAhead
