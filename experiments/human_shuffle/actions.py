@@ -42,6 +42,17 @@ def flat_deck(layout: Layout) -> Tuple[int, ...]:
     return tuple(card for pile in layout for card in pile)
 
 
+def route_layout(layout: Layout, table: Sequence[Sequence[int]]) -> Layout:
+    """Deal a validated table, taking packets from the top and stacking in source order."""
+    destinations = [[] for _ in table[0]]
+    for pile, row in zip(layout, table):
+        start = 0
+        for dest, count in zip(destinations, row):
+            dest.extend(pile[start:start + count])
+            start += count
+    return tuple(map(tuple, destinations))
+
+
 def validate_layout(layout: Layout, n: Optional[int] = None) -> None:
     cards = flat_deck(layout)
     if sorted(cards) != list(range(len(cards))):
@@ -82,10 +93,8 @@ class Action:
                              model and is charged the consultation.
       ``route_fixed(table)`` the same deterministic repartition with a
                              protocol-constant table (no sampling, no
-                             consultation charge).  This is the ideal model's
-                             overlap routing; its TV certificates come from
-                             the deterministic pair-coupling bound, never
-                             from the chi-square machinery.
+                             consultation charge).  Each planning method
+                             supplies its own TV certificate for this deal.
     """
 
     kind: str
@@ -279,25 +288,9 @@ def apply_action(
                     "randomized_counts model requires a priced sample_counts "
                     "consultation cost")
             cost += profile.cost("sample_counts")
-        # Realized destination layouts: chunks of each destination in source order.
-        new: List[Tuple[int, ...]] = []
-        flat = flat_deck(layout)
-        # Physical chunk extraction: source pile i occupies a contiguous span
-        # of the flat deck (piles are never interleaved).
-        start = 0
-        spans = []
-        for s in sizes:
-            spans.append((start, start + s))
-            start += s
-        for j in range(len(layout)):
-            pile: List[int] = []
-            for i in range(len(table)):
-                lo, hi = spans[i]
-                off = sum(table[i][jj] for jj in range(j))
-                pile.extend(flat[lo + off: lo + off + table[i][j]])
-            new.append(tuple(pile))
-        validate_layout(tuple(new), n)
-        return tuple(new), cost
+        new = route_layout(layout, table)
+        validate_layout(new, n)
+        return new, cost
 
     raise PlanError(f"unknown action kind {action.kind!r}")
 

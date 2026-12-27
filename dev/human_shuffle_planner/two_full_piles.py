@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Certificate by degree for two full piles that exchange half their cards on every route.
 
-    python3 two_full_piles.py                        # the plans in experiments/human_shuffle/full_piles.py (5 minutes)
-    python3 two_full_piles.py 100 7,11/10,7 7,10,10,7   # passes per pile (first/second), by phase
+    python3 two_full_piles.py                        # verify the stored bounds (several minutes)
+    python3 two_full_piles.py 100 7,10,7 7,8,8,7/6   # passes per pile (first/second), by phase
     python3 two_full_piles.py --check                # against the full law of decks of 6 to 8 cards
 
 Proof: docs/planning/proof-strategies/2026-12-26-two-full-piles.md.  Every number is an upper bound: fractions,
@@ -12,9 +12,9 @@ Needs numpy, gmpy2 and g++.
 import subprocess
 import sys
 import tempfile
-from decimal import Decimal, getcontext
+from decimal import Decimal, ROUND_CEILING, ROUND_HALF_EVEN, localcontext
 from functools import lru_cache
-from itertools import permutations
+from itertools import combinations, permutations, product
 from math import comb, exp, factorial, inf, isqrt, prod
 from pathlib import Path
 
@@ -23,15 +23,16 @@ from gmpy2 import mpq
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "dev/human_shuffle_planner")]
-from degree_norms import chi, dims  # noqa: E402
+from degree_norms import chi, dims, two_row_square  # noqa: E402
+from experiments.human_shuffle.actions import flat_deck, route_layout  # noqa: E402
+from experiments.human_shuffle.full_piles import PLANS, full_pile_deal  # noqa: E402
 from experiments.human_shuffle.plancherel import log_min_dims  # noqa: E402
+from experiments.human_shuffle.probability import position_counts  # noqa: E402
 from few_card_distance import pairs, powers  # noqa: E402
 
-getcontext().prec = 45
-CARDS = 8               # degrees up to here one by one, the rest together
+CARDS = 9               # degrees up to here one by one, the rest together
+PACKETS = 7             # also separate the 16 patterns of active packets through this degree
 SOLVED = 14
-HUNDRED = (50, 50), ((25, 25), (25, 25))
-NINETY_NINE = (50, 49), ((25, 25), (25, 24))
 
 
 @lru_cache(None)
@@ -163,14 +164,38 @@ def least(t):
 
 
 @lru_cache(None)
-def weights(s, bound, top):
-    """Weights w of the frozen averages whose sum is at least bound[k] on every degree k up to top, as decimals."""
+def weights(s, bound, top, *, subsets=False):
+    """Majorize the given degrees by frozen averages. On subsets only the first shape (s-k,k) occurs."""
     nu, w = [mpq(x) * (1 + mpq(1, 10 ** 15)) for x in bound], [mpq(0)] * (top + 1)
-    for k in range(min(top, s - 1), -1, -1):
-        w[k] = max((nu[k] - sum(w[j] * v[j] for j in range(k + 1, top + 1))) / v[k] for v in frozen(s, k, top))
+    for k in range(min(top, len(bound) - 1), -1, -1):
+        rows = frozen(s, k, top)
+        if subsets:
+            assert 2 * k <= s
+            rows = rows[:1]
+        w[k] = max((nu[k] - sum(w[j] * v[j] for j in range(k + 1, top + 1))) / v[k] for v in rows)
         w[k] = mpq(text(w[k]))
-        assert all(sum(x * y for x, y in zip(w, v)) >= bound[k] for v in frozen(s, k, top))
+        assert all(sum(x * y for x, y in zip(w, v)) >= bound[k] for v in rows)
     return w
+
+
+def packet_square(s, r, c, last):
+    """Squared norm on the unit contrast of the top c places, for A (first end) or A* (last)."""
+    counts = position_counts(s, r)  # output by input, i.e. A* in our convention
+    rows = counts if last else zip(*counts)
+    total = 2 ** (r * s)
+    return mpq(sum((s * sum(row[:c]) - c * total) ** 2 for row in rows), s * c * (s - c) * total ** 2)
+
+
+@lru_cache(None)
+def packet_weights(s, r, c, top, end=False, last=False):
+    """Pile majorant on vectors invariant under permutations within each of its two packets."""
+    bound = list((squares(s, r) if end else norms(s, r))[:min(c, s - c, top) + 1])
+    if end and len(bound) > 1:
+        bound[1] = packet_square(s, r, c, last)
+    for k in range(2, len(bound)):
+        square = mpq(two_row_square(s, r, k))
+        bound[k] = min(bound[k], square if end else root(square))
+    return weights(s, tuple(bound), top, subsets=True)
 
 
 @lru_cache(None)
@@ -184,13 +209,15 @@ def all_weights(s, bound):
 
 
 # --- one route --------------------------------------------------------------------------------
-def text(x):
-    """45 digits."""
-    return str(Decimal(int(x.numerator)) / Decimal(int(x.denominator)))
+def text(x, digits=45, rounding=ROUND_HALF_EVEN):
+    """Convert a rational for the trace program or report, without changing the caller's precision."""
+    with localcontext() as ctx:
+        ctx.prec, ctx.rounding = digits, rounding
+        return str(Decimal(int(x.numerator)) / Decimal(int(x.denominator)))
 
 
 def few_card_traces(sizes, cells, first, second, slices, top):
-    """Upper bounds for the clean traces of M_0 D T M_1 T on 0..top cards, from the weights of M_0 and M_1 (by pile) and of D (by cell, or none)."""
+    """Upper bounds for clean traces of M_0 D T M_1 T on 0..top cards."""
     args = [program(), *map(str, (top, top, *sizes, *cells[0], *cells[1]))]
     for w in (*first, *second, *slices):
         args += map(text, w)
@@ -199,11 +226,41 @@ def few_card_traces(sizes, cells, first, second, slices, top):
 
 
 @lru_cache(None)
-def clean(sizes, cells, p, q, end, top):
-    """Clean traces of the route between phases p and q on 0..top cards; `end`: p is the first or the last phase."""
+def packet_traces(sizes, cells, p, q, end, top, *, last, separate):
+    """Bound the squared HS norm at either end, or the squared operator norm in the middle."""
     first = [weights(s, squares(s, r) if end else norms(s, r), top) for s, r in zip(sizes, p)]
-    slices = [weights(t, tuple(mpq(1, x) for x in least(t)), top) for row in cells for t in row] if end else []
-    return few_card_traces(sizes, cells, first, [weights(s, norms(s, r), top) for s, r in zip(sizes, q)], slices, top)
+    second = [weights(s, norms(s, r), top) for s, r in zip(sizes, q)]
+    slices = [weights(t, tuple(mpq(1, x) for x in least(t)), top) for row in cells for t in row]
+    if not separate:
+        return few_card_traces(sizes, cells, first, second, slices, top)
+
+    left = [packet_weights(s, r, row[0], top, end, last) for s, r, row in zip(sizes, p, cells)]
+    right = [packet_weights(s, r, col[0], top) for s, r, col in zip(sizes, q, zip(*cells))]
+    # On a nontrivial packet type use D - F_0, on the trivial type F_0.
+    # D - F_0 is still positive since D majorizes 1 on constants.
+    uniform = [mpq(1)] + [mpq(0)] * top
+    active = [[w[0] - 1, *w[1:]] for w in slices]
+    assert all(mpq(text(w[0])) == w[0] for w in active)
+    blocks = []
+    for mask in product((False, True), repeat=4):
+        rows = [first[i] if any(mask[2 * i:2 * i + 2]) else left[i] for i in range(2)]
+        cols = [second[j] if any(mask[j::2]) else right[j] for j in range(2)]
+        packets = [w if on else uniform for on, w in zip(mask, active)]
+        blocks.append(few_card_traces(sizes, cells, rows, cols, packets, top))
+    # HS squares add. A middle route intertwines Y with its conjugate,
+    # so different packet types have orthogonal images.
+    aggregate = sum if end else max
+    return [aggregate(values) for values in zip(*blocks)]
+
+
+def clean(sizes, cells, p, q, end, top, last=False):
+    """Separate packet types in the first few degrees, using one trace for all types higher up."""
+    small = min(top, PACKETS)
+    split = packet_traces(sizes, cells, p, q, end, small, last=last, separate=True)
+    if small == top:
+        return split
+    full = packet_traces(sizes, cells, p, q, end, top, last=False, separate=False)
+    return [min(x, y) for x, y in zip(split, full)] + full[small + 1:]
 
 
 @lru_cache(None)
@@ -263,8 +320,8 @@ def rest(sizes, cells, plan, top):
 def few(sizes, cells, plan):
     """Share of degrees 1 and 2, from the kernels of one and two cards."""
     (s1, s2), n = sizes, sum(sizes)
-    top, keep, ix = cells[0][0], cells[1][1], pairs(n)
-    source = np.r_[0:top, s1 + keep:n, s1:s1 + keep, top:s1]
+    ix = pairs(n)
+    source = np.array(flat_deck(route_layout((tuple(range(s1)), tuple(range(s1, n))), cells)))
 
     def phase(passes):
         one, two = np.zeros((n, n)), np.zeros((n * (n - 1),) * 2)
@@ -293,17 +350,25 @@ def few(sizes, cells, plan):
 
 def certify(sizes, cells, plan, top=CARDS):
     """Upper bounds for the shares of degrees 1 and 2 together (sharp), 3..top one by one, and the rest.  TV <= half the root of the sum."""
+    if (len(sizes) != 2 or min(sizes) < 3 or max(sizes) > 50 or
+            not 3 <= top <= min(CARDS, sum(sizes) // 2)):
+        raise ValueError("need two piles of 3..50 cards and a degree cutoff of 3..min(9, N//2)")
+    if (tuple(map(sum, cells)) != sizes or tuple(zip(*cells)) != cells or
+            any(x <= 0 for row in cells for x in row)):
+        raise ValueError("need a positive symmetric table with the given pile sizes")
+    if len(plan) < 3 or any(len(p) != 2 or not 0 <= min(p) <= max(p) <= 13 for p in plan):
+        raise ValueError("need at least three phases of 0..13 passes per pile")
     last = len(plan) - 1
     routes = [clean(sizes, cells, plan[0], plan[1], True, top)]
     routes += [clean(sizes, cells, plan[i], plan[i + 1], False, top) for i in range(1, last - 1)]
-    routes += [clean(sizes, cells, plan[last], plan[last - 1], True, top)]
+    routes += [clean(sizes, cells, plan[last], plan[last - 1], True, top, last=True)]
     n = sum(sizes)
     return few(sizes, cells, plan), [comb(n, j) * prod(q[j] for q in routes) for j in range(3, top + 1)], rest(
         sizes, cells, plan, top)
 
 
-def true_square(sizes, cells, plan):
-    """Mean square of the likelihood ratio less 1, from the law of all orders."""
+def exact_shares(sizes, cells, plan):
+    """Small-deck oracle. Return degrees 1+2, degree 3 and total mean square from integer counts of all orders."""
     (s1, s2), n = sizes, sum(sizes)
     decks = np.array(list(permutations(range(n))))
     code = n ** np.arange(n)
@@ -312,9 +377,11 @@ def true_square(sizes, cells, plan):
 
     def index(d):
         return order[np.searchsorted(keys, d @ code)]
-    top, keep = cells[0][0], cells[1][1]
-    goes = np.argsort(np.r_[0:top, s1 + keep:n, s1:s1 + keep, top:s1])
-    law = np.zeros(len(decks))
+    # Independent of route_layout: swap the middle two packets, of equal size.
+    top, cross = cells[0]
+    goes = np.r_[0:top, s1:s1 + cross, top:s1, s1 + cross:n]
+    law = np.zeros(len(decks), dtype=object)
+    total = 1
     law[index(np.arange(n)[None])] = 1
     for step, passes in enumerate(plan):
         if step:
@@ -325,14 +392,46 @@ def true_square(sizes, cells, plan):
                 down = sum(p[i] > p[i + 1] for i in range(s - 1))
                 place = np.arange(n)
                 place[o:o + s] = np.array(p) + o
-                new[index(place[decks])] += law * (comb(2 ** r + s - 1 - down, s) / 2 ** (r * s))
+                new[index(place[decks])] += law * comb(2 ** r + s - 1 - down, s)
             law = new
-    return ((law * len(law) - 1) ** 2).mean()
+            total *= 2 ** (r * s)
+    assert sum(law) == total
+
+    def kernels_squared(k):
+        # An ordered tuple, a subset and an oriented subset. For each input
+        # subset the k! input orders have rows of the same squared length.
+        ordered = subsets = alternating = 0
+        for cards in combinations(range(n), k):
+            out = decks[:, cards]
+            inversions = sum((out[:, i] > out[:, j]).astype(int) for i, j in combinations(range(k), 2))
+            ordered_row, subset_row, signed_row = np.zeros((3, n ** k), dtype=object)
+            np.add.at(ordered_row, out @ code[:k], law)
+            ids = np.sort(out, axis=1) @ code[:k]
+            np.add.at(subset_row, ids, law)
+            np.add.at(signed_row, ids, law * (-1) ** inversions)
+            ordered += factorial(k) * (ordered_row @ ordered_row)
+            subsets += subset_row @ subset_row
+            alternating += signed_row @ signed_row
+        return ordered, subsets, alternating
+
+    den = total ** 2
+    one = kernels_squared(1)[0] - den
+    _, pairs_free, pairs_signed = kernels_squared(2)
+    free, signed = pairs_free - den - one, pairs_signed - one
+    low = (n - 1) * one + dimension((n - 2, 2)) * free + dimension((n - 2, 1, 1)) * signed
+    ordered, triples_free, triples_signed = kernels_squared(3)
+    # The three degree-3 shapes occur 1, 2, 1 times on ordered triples.
+    clean3 = ordered - den - 3 * (one + free + signed)
+    row, column = triples_free - pairs_free, triples_signed - signed
+    mixed, rem = divmod(clean3 - row - column, 2)
+    assert not rem and min(row, column, mixed) >= 0
+    triples = sum(dimension((n - 3, *mu)) * hs for mu, hs in (
+        ((3,), row), ((2, 1), mixed), ((1, 1, 1), column)))
+    return mpq(low, den), mpq(triples, den), mpq(len(law) * (law @ law), den) - 1
 
 
 def check_traces():
     """Traces on a few cards and on all orders of six cards, from explicit matrices."""
-    from itertools import combinations
     sizes, cells, goes, n = (3, 3), ((2, 1), (1, 2)), [0, 1, 3, 2, 4, 5], 6
     blocks = [[0, 1], [2], [3], [4, 5]]
     piles = [[0, 1, 2], [3, 4, 5]]
@@ -381,6 +480,13 @@ def check_traces():
 
 def check():
     check_traces()
+    # On an uneven split the two orientations of the one-card kernel matter.
+    one = kernels(7)[2][0]
+    contrast = 7 * (np.arange(7) < 3) - 3
+    for last, matrix in ((False, one), (True, one.T)):
+        v = matrix @ contrast
+        assert np.isclose(float(packet_square(7, 2, 3, last)), (v @ v) / (contrast @ contrast))
+    assert packet_square(7, 2, 3, False) != packet_square(7, 2, 3, True)
     for sizes, cells, top, plans in (
             ((3, 3), ((2, 1), (1, 2)), 3, (((2, 2), (3, 3), (2, 2)), ((3, 2), (4, 3), (2, 3)), ((3, 3),) * 4)),
             ((4, 3), ((2, 2), (2, 1)), 3, (((3, 3), (4, 4), (3, 3)), ((3, 2), (4, 3), (2, 3)), ((3, 3),) * 4)),
@@ -388,24 +494,38 @@ def check():
                                            ((3, 3), (4, 4), (4, 4), (3, 3))))):
         for plan in plans:
             low, middle, high = certify(sizes, cells, plan, top)
-            true = true_square(sizes, cells, plan)
-            assert low <= true * (1 + 1e-6) and true <= low + sum(middle) + high
-            print(sizes, plan, "degrees 1, 2 %.3e <= true %.3e <= bound %.3e" % (low, true, low + sum(middle) + high))
+            first, triples, true = exact_shares(sizes, cells, plan)
+            assert first <= low <= first * (1 + 1e-6)
+            assert triples <= middle[0] and true - first - triples <= sum(middle[1:]) + high
+            print(sizes, plan, "degree 3 %.3e <= %.3e | total %.3e <= %.3e" % (
+                triples, middle[0], true, low + sum(middle) + high))
+
+
+def upper_decimal(x, digits=5):
+    """Report an upper endpoint even when rounding it for display."""
+    return text(x, digits, ROUND_CEILING)
 
 
 def main(argv):
     if argv == ["--check"]:
         return check()
     if argv:
-        jobs = [(int(argv[0]), tuple(tuple(int(x) for x in (r.split("/") * 2)[:2]) for r in a.split(","))) for a in argv[1:]]
+        def phase(r):
+            passes = tuple(map(int, r.split("/")))
+            return passes * 2 if len(passes) == 1 else passes
+        if len(argv) == 1:
+            raise SystemExit("give a deck size and one or more plans, e.g. 100 7,8,8,7/6")
+        jobs = [(int(argv[0]), tuple(map(phase, a.split(","))), None) for a in argv[1:]]
     else:
-        from experiments.human_shuffle.full_piles import PLANS
-        jobs = [(n, passes) for n in PLANS for passes, _ in PLANS[n]]
-    for n, plan in jobs:
-        low, middle, high = certify(*{99: NINETY_NINE, 100: HUNDRED}[n], plan)
-        print(n, plan, "passes", sum(map(sum, plan)), "| degrees 1, 2: %.1e | 3, 4, ...:" % low,
-              *("%.1e" % x for x in middle), "| above %d: %.1e | TV <= %.4e" % (
-                  CARDS, high, float(root(low + sum(middle) + high) / 2) * (1 + 1e-12)), flush=True)
+        jobs = [(n, passes, limit) for n in PLANS for passes, limit in PLANS[n]]
+    for n, plan, limit in jobs:
+        low, middle, high = certify(*full_pile_deal(n), plan)
+        tv = root(low + sum(middle) + high) / 2
+        print(n, plan, "passes", sum(map(sum, plan)), "| degrees 1, 2:", upper_decimal(low, 3),
+              "| 3, 4, ...:", *(upper_decimal(x, 3) for x in middle), "| above", CARDS, upper_decimal(high, 3),
+              "| TV <=", upper_decimal(tv), flush=True)
+        if limit is not None and tv > mpq(limit):
+            raise ArithmeticError(f"stored bound {limit} failed for N={n}, {plan}")
 
 
 if __name__ == "__main__":

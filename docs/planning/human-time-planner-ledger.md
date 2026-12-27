@@ -152,13 +152,13 @@ repeat these numbers elsewhere.
 | N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
 | N=99, 1/3 | 53 | 154 | 2.9x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
-| N=99, 1/10 | 53 | 169 | 3.2x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | support knapsack + 5 cuts/stacks |
-| N=99, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 591 pass gaps |
-| N=99, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 615 pass gaps |
+| N=99, 1/10 | 53 | 166 | 3.1x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 20, 14] | support knapsack + 5 cuts/stacks |
+| N=99, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 591 pass gaps |
+| N=99, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 615 pass gaps |
 | N=100, 1/3 | 53 | 154 | 2.9x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
-| N=100, 1/10 | 53 | 169 | 3.2x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | support knapsack + 5 cuts/stacks |
-| N=100, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 599 pass gaps |
-| N=100, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 623 pass gaps |
+| N=100, 1/10 | 53 | 166 | 3.1x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 20, 14] | support knapsack + 5 cuts/stacks |
+| N=100, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 599 pass gaps |
+| N=100, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 623 pass gaps |
 | N=200, 1/3 | 123 | 447 | 3.6x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[38, 36, 33] | support knapsack + 12 cuts/stacks |
 | N=200, 1/10 | 123 | 480 | 3.9x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[46, 36, 36] | support knapsack + 12 cuts/stacks |
 | N=200, 1/100 | 132 | 702 | 5.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 47, 45, 37] | surviving pairs: 12 cuts, 1364 pass gaps |
@@ -272,7 +272,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | F4. **Closed 2026-12-26, not worth it**: with all terms of two or more errors set to 0, plans of the present number of routes need at most 5% fewer passes (N=200, 500 and 503), and none fewer at N=503, 1/100. The single errors decide | M3 | |
 | A3. **Done 2026-12-26**: N=99 and 100 by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md): 56 passes at 1/100 and 74 at 1/1000 | M1 | |
 | A4. **Done 2026-12-26**: end phases averaged over the half piles, [two full piles](proof-strategies/2026-12-26-two-full-piles.md): 49 passes at 1/100 (X 2.9, inside M1) and 68 at 1/1000 (X 4.0) | M1 | |
-| A5. N=99 and 100 at 1/1000: the exact share of three-card patterns, and a better norm for four cards, which weigh more (about 1 or 2 passes in all). Degrees 1 and 2 alone would allow about 52 passes, so X <= 3 needs a larger L too (E2). Then the same certificate for failing riffles, for more piles, and the lemma on degrees in Lean | M1, M3 | U at 1/1000 falls |
+| A5. **Met by a sharper bound, 2026-12-27**. [Packet symmetry](proof-strategies/2026-12-26-two-full-piles.md#packet-symmetry) gives 59 passes at 1/1000 and 48 at 1/100 for both 99 and 100. Exact triple shares at full size, failed riffles, more piles and the degree lemma in Lean remain open. | M1, M3 | U at 1/1000 falls |
 | A6. **Done 2026-12-26**: proved rounding for N=52, the pair norms and split routes, see the log | M1 | |
 | F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Not needed for N=1000 any more (F6): statistics of many cards have room to spare there. Little gain elsewhere | M3 | a Lean U falls |
 | F7. **Done 2026-12-26** at N=503: three routes, 5658.20 s at 1/100 (planner 4953.32). At N=500 (2949 against 2643) neither this nor cheap routes in turn helps: there the trace is already as good for one and two cards, and a pair of cheap routes saves about 200 s of cuts but needs a phase more, about 390 s | M3 | |
@@ -328,6 +328,16 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, [packet symmetry for Commander](proof-strategies/2026-12-26-two-full-piles.md) (M1, M3, A5).**
+  The two-card calculation now uses the same top-to-top deal as the printed steps.
+  Conditioning comparisons on subset membership gives a sharper bound on two-row shapes.
+  Split the four packets into 16 patterns according to which internal orders matter.
+  A middle swap uses the largest weighted trace over those patterns. At both 99 and
+  100, 7/7, 8/8, 8/8, 7/6 saves nine riffles at 1/1000. At 1/100 the simpler
+  7, 10, 7 on both piles saves one. The same 68 passes as before reach 1/10,000.
+  Paper proof and Python with bounded rounding error. Exact checks of the triple
+  share on 6 to 8 cards. These changes apply to `--unproved` only. Next is F5,
+  using true dimensions in Lean.
 - **2026-12-27, [dealing into a grid](../big-piles.md#a-grid-for-1000-cards) (M2, D8).**
   Lean. `Fits.reaches_of_powers` separates the rate of a table from the physical script.
   At 1000 cards the same `Rated` row that gave 392 now gives 131. One full deal takes 380

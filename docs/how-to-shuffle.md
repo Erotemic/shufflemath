@@ -1,7 +1,8 @@
 # How to shuffle a deck of 51 to 100 cards
 
 For Commander, 60-card decks and anything else up to 100 cards. The guarantees assume independent Gilbert–Shannon–Reeds (GSR) riffles.
-The whole-deck and half-deck routines are proved in Lean. The separate 60-card shortcut has a paper proof and exact Python checks.
+Lean checks the main whole-deck and half-deck routines and the 40-pass shortcut for 60 cards.
+The stricter Commander targets and the shorter 60-card variant have paper proofs and Python checks.
 
 ## If you can riffle or mash the whole deck at once
 
@@ -44,8 +45,28 @@ We have proved nothing about cuts that are off by more, or about the 7, 9 and 6 
 | 60 | 30 and 30 | 15 / 15 |
 | any other | the odd card goes to A | B gives half of A's number, rounded down; A keeps the rest of its number on top |
 
-**It is probably even better than that.** For 100 cards a proof on paper, checked by a program but not by Lean and not reviewed by anyone, says that the same 7, 11 and 7
-riffles are already within 1/100. We do not know whether a still shorter routine would do; for smaller decks a few riffles can be saved (the planner says which).
+### Stricter targets for 99 or 100 cards
+
+These results have a [paper proof and Python calculations with bounded rounding error](planning/proof-strategies/2026-12-26-two-full-piles.md).
+They await Lean and independent review. **Count exactly.** Start with 50 in A and 49 or 50 in B.
+Swap between batches by taking the top 25 of each pile and putting them together as the new A.
+The rest form B. Keep A's packet on top in both piles. After the last batch put A on B.
+
+| Full-deck target | First | After swap 1 | After swap 2 | After swap 3 | Total |
+|---|---|---|---|---|---|
+| 1/100 | 7 each | 10 each | 7 each | — | 48 |
+| 1/1000 | 7 each | 8 each | 8 each | 7 on A, 6 on B | 59 |
+| 1/10,000 | 7 each | 10 each | 10 each | 7 each | 68 |
+
+**With two players, use 7, 8, 8, 7 on both piles for 1/1000.** Each player
+riffles one pile. Meet for each swap. If you riffle at the same speed, B's extra
+pass fits while A finishes. With 3 seconds per pass, 31 seconds for handling
+and 2 seconds per handoff round trip, both the 59- and 60-pass routines take
+90 + 31 + 8 = **129 seconds**. The matching counts are easier to remember
+and give the tighter bound. Shuffling alone, stopping B one pass early
+saves 3 seconds. These are example timings from the Python scheduler.
+
+### How much handling matters
 
 **Can I save a cut?** With 99 or 100 cards and a hard limit of 50, keep
 all five. Even perfect mixing in each hand leaves too many cards from a

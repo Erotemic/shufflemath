@@ -1,6 +1,6 @@
 # Degree by degree: the plans may need a quarter to a third fewer riffles
 
-The lead worked: [two full piles](2026-12-26-two-full-piles.md) has the proof and the plans (49 and 68 passes). This note keeps the numbers that led there.
+The lead worked: [two full piles](2026-12-26-two-full-piles.md) now gives 48 and 59 passes. This note keeps the earlier exploratory numbers. The following two-card table exchanged bottom packets. The current script follows the planner and exchanges the two middle packets.
 
 ## What the numbers say
 

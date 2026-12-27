@@ -1,12 +1,12 @@
 """The term of order a^-j of the riffle likelihood sees only statistics of at most 2j cards (degree_norms.py)."""
 import sys
 import unittest
-from itertools import permutations
+from itertools import permutations, product
 from math import comb, factorial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dev/human_shuffle_planner"))
-from degree_norms import coef, dims, eul, norm  # noqa: E402
+from degree_norms import chi, coef, dims, eul, norm, two_row_square  # noqa: E402
 
 
 def descents(d):
@@ -23,6 +23,32 @@ def reduce(v, basis, p):
 
 
 class TestDegreeNorms(unittest.TestCase):
+    def test_subset_degree_of_comparisons(self):
+        """On four-subsets the quadratic term has zero third differences, even for interleaved target labels."""
+        s = 8
+        for target in ({0, 1, 2, 3}, {0, 2, 4, 6}, {0, 1, 4, 7}):
+            values = [[0, 0] for _ in range(1 << s)]
+            for g in permutations(range(s)):
+                mask = sum(1 << i for i in range(s) if g[i] in target)
+                p = coef(s)[descents(g)]
+                values[mask][0] += p[2]
+                values[mask][1] += p[3]
+            found_cubic = False
+            for a, b, c, d, e, f, fixed, _ in permutations(range(s)):
+                if not (a < b and c < d and e < f and a < c < e):
+                    continue
+                diff = [0, 0]
+                for x, y, z in product((a, b), (c, d), (e, f)):
+                    sign = (-1) ** ((x == b) + (y == d) + (z == f))
+                    row = values[(1 << x) + (1 << y) + (1 << z) + (1 << fixed)]
+                    for j in range(2):
+                        diff[j] += sign * row[j]
+                self.assertEqual(diff[0], 0)
+                found_cubic |= diff[1] != 0
+            if target == {0, 1, 2, 3}:
+                self.assertTrue(found_cubic)
+        self.assertEqual(two_row_square(s, 3, 3), chi(s, 3, 3) / 28)
+
     def test_order_one_is_a_sum_over_pairs(self):
         """With 5 cards the term of order 1 is a combination of functions of two cards, but not of one."""
         decks, p = list(permutations(range(5))), 1_000_003

@@ -10,20 +10,35 @@ from fractions import Fraction as F
 from .actions import Action, PlanError, interpret, join_actions, split_actions
 
 CAP = 50
-# deck: (passes of the first and the second pile, phase by phase; bound for the TV, rounded up)
+# Phase counts for A and B, then full-deck TV in millionths rounded up.
+_BOUNDS = (
+    # phases                               99    100
+    (((7, 7), (10, 10), (7, 7)),          6650, 7560),
+    (((7, 7), (11, 10), (7, 7)),          4990, 4750),
+    (((7, 7), (8, 8), (8, 8), (7, 6)),     890,  928),
+    (((7, 7), (8, 8), (8, 8), (7, 7)),     589,  573),
+    (((7, 7), (10, 10), (10, 10), (7, 7)),  91,   65),
+)
 PLANS = {
-    99: ((((7, 7), (11, 10), (7, 7)), F(958, 10 ** 5)), (((7, 7), (10, 10), (10, 10), (7, 7)), F(729, 10 ** 6))),
-    100: ((((7, 7), (11, 10), (7, 7)), F(975, 10 ** 5)), (((7, 7), (10, 10), (10, 10), (7, 7)), F(761, 10 ** 6))),
+    n: tuple((passes, F(bounds[i], 10 ** 6)) for passes, *bounds in _BOUNDS)
+    for i, n in enumerate((99, 100))
 }
+
+
+def full_pile_deal(n: int):
+    """Pile sizes and source-by-destination counts used in every certified phase change."""
+    if n not in PLANS:
+        raise ValueError("no full-piles certificate for this size")
+    half = CAP // 2
+    return (CAP, n - CAP), ((half, half), (half, n - CAP - half))
 
 
 def plan_full_piles(profile, n: int, eps: F, *, below=None):
     """Cheapest of the plans above (cost, tv_upper, actions, notes) that costs less than ``below``, or None."""
-    if profile.max_riffle_cards != CAP or n not in PLANS:
+    if profile.max_riffle_cards < CAP or n not in PLANS:
         return None
-    sizes, best = (CAP, n - CAP), None
-    half = CAP // 2
-    table = ((half, half), (half, n - CAP - half))
+    sizes, table = full_pile_deal(n)
+    best = None
     for passes, tv in PLANS[n]:
         if tv > eps:
             continue

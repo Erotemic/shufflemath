@@ -1,21 +1,42 @@
-# Two full piles: a certificate by degree
+# Two full piles and a certificate by degree
 
-Status: **paper proof + Python in which every number is an upper bound** (fractions, or floating point with a proved error bound, see Rounding); not in Lean, not reviewed by a person.
-Code: `dev/human_shuffle_planner/two_full_piles.py` (3 minutes), plans in `experiments/human_shuffle/full_piles.py`.
+**Evidence as of 2026-12-27** — paper proof and Python with bounded
+rounding error, pending Lean and independent review. The model assumes
+exact cuts and independent forward GSR riffles. Times use the reference
+profile with a hard limit of 50 cards.
 
-| Deck | passes of pile 1 / pile 2 by phase | passes | TV at most | time |
-|---|---|---|---|---|
-| N=100, 1/100 | 7/7, 11/10, 7/7 | 49 | 9.75e-3 | 169 s |
-| N=100, 1/1000 | 7/7, 10/10, 10/10, 7/7 | 68 | 7.61e-4 | 235 s |
-| N=99, 1/100 | 7/7, 11/10, 7/7 | 49 | 9.58e-3 | 169 s |
-| N=99, 1/1000 | 7/7, 10/10, 10/10, 7/7 | 68 | 7.29e-4 | 235 s |
+| Passes on A/B in successive phases | Total passes | TV at most, 99 | TV at most, 100 | Time |
+|---|---:|---:|---:|---:|
+| 7/7, 10/10, 7/7 | 48 | 0.00665 | 0.00756 | 166 s |
+| 7/7, 11/10, 7/7 | 49 | 0.00499 | 0.00475 | 169 s |
+| 7/7, 8/8, 8/8, 7/6 | 59 | 0.000890 | 0.000928 | 208 s |
+| 7/7, 8/8, 8/8, 7/7 | 60 | 0.000589 | 0.000573 | 211 s |
+| 7/7, 10/10, 10/10, 7/7 | 68 | 0.000091 | 0.000065 | 235 s |
 
-Piles of s_1 and s_2 cards (50 + 50 or 50 + 49). A plan is A_0 T A_1 T ... T A_R: A_j riffles both piles, T exchanges the lower halves; T = T^-1.
-H = S_s1 x S_s2, and Y = H n THT is the product of the symmetric groups of the four cells (half piles).
+Start with 50 cards in A and 49 or 50 in B. A plan is
+A_0 T A_1 T ... T A_R, where A_j riffles the two piles.
+T swaps the bottom 25 of A with the top 25 of B. Both top packets
+form the new A and both bottom packets form the new B, in source
+order. This is an involution. The old low-degree calculation swapped
+the two bottom packets. That preserved the cell sizes but changed
+the finite riffle kernel. All entries above use the same deal as
+`route_fixed` in the planner.
+
+H = S_s1 × S_s2 and Y = H ∩ THT is the product of the symmetric
+groups of the four packets, also called cells. The [packet argument](#packet-symmetry)
+below tightens the route bounds in the next proof.
 
 ## Proof
 
-TV <= 1/2 |P - 1|_2, and |P - 1|^2 = sum over the irreducibles V_lambda of S_N other than the trivial one of d_lambda |lambda(plan)|_HS^2. Degree J = N - lambda_1.
+Let P be the likelihood ratio of the shuffled deck against the uniform law.
+Cauchy–Schwarz bounds TV by half the L² norm of P − 1. By Plancherel,
+
+    ‖P − 1‖² = ∑_{λ ≠ (N)} d_λ ‖λ(plan)‖²_HS.
+
+Here λ indexes an irreducible representation of S_N of dimension d_λ.
+The degree J = N − λ₁ tells us how many named cards we need to track
+before this representation occurs. The share of a degree means its
+contribution to this squared norm.
 
 1. **Degrees 1 and 2** occur in the functions of an ordered pair of places, so the kernels of one and two cards give their share exactly.
 2. **Norms.** On an irreducible of H of degrees (k_1, k_2) the operator of a phase has norm at most nu(k_1) nu(k_2), nu(0) = 1. nu(1) is the norm of the one-card kernel, nu(2)
@@ -26,36 +47,163 @@ TV <= 1/2 |P - 1|_2, and |P - 1|^2 = sum over the irreducibles V_lambda of S_N o
 
        |lambda(plan)|_HS^2 <= t_1 t_2 ... t_R,  t_1 = Tr(A_0* A_0 T S_1 T), t_i = Tr(S_(i-1) T S_i T), t_R = Tr(A_R A_R* T S_(R-1) T),
 
-   since |X_1 ... X_R|_HS is at most the product of the HS norms.
+   since the HS norm of a product is at most the product of the HS norms.
+   In fact the middle factors need only their operator norms, since
+   ‖AB‖_HS ≤ ‖A‖_HS ‖B‖_op and ‖B‖_op ≤ ‖B‖_HS.
+   This is the inequality we sharpen below.
 4. **End phases.** T S_1 T is central in C[THT], so it commutes with Y, and A_0* A_0 may be averaged over conjugation by Y. Take a component of a pile of degree k, restricted to its
    two cells. By Schur the average is B x identity on (multiplicity space) x (rho x sigma), and Tr(B) d_rho d_sigma <= h(k). So the average is at most
 
        M_0 D,   M_0 >= h(k) central in C[H],   D = 1 / (d_rho d_sigma) on each pair of cells, central in C[Y];
 
    the two commute, so any larger M_0 and D will do. This is where the plans gain over charging nu(k)^2 in every direction.
-5. **Degrees 3 to 8.** For J + i <= N the functions of J places hold V_lambda of degree i exactly C(J, i) f^mu times (mu is lambda without its first row). So
+5. **Degrees 3 to 9.** For 2J <= N and i <= J the functions of J places hold V_lambda of degree i exactly C(J, i) f^mu times (mu is lambda without its first row). So
    removing lower degrees from the traces on J places by binomial inversion leaves q_J = sum over degree J of f^mu t_lambda. With d_lambda <= C(N, J) f^mu
    the share of degree J is at most C(N, J) q_J(1) ... q_J(R).
+   Indeed the product of the nonnegative sums contains the same-shape terms with
+   multiplicities at least f^mu. The multiplicity formula follows by branching.
+   Remove the first N − J boxes of the first row. The remaining J − i boxes of
+   that row lie strictly to the right of the lower shape mu, so the two tableaux
+   can be interleaved in C(J,i) ways.
+
    *Weights.* S, M_0 and D are replaced by larger sums of w_k F_k, F_k = "freeze k random cards of the pile (cell), mix the rest". F_k vanishes above degree k, and its
-   eigenvalue on a shape is the number of ways to remove a horizontal strip of s - k boxes, weighted by dimension, over the dimension. The weights are solved from degree 8 down
-   (either sign). Higher degrees inside a pile do not occur in V_lambda of degree at most 8. For D use the least dimension of each degree.
+   eigenvalue on a shape is the number of ways to remove a horizontal strip of s - k boxes, weighted by dimension, over the dimension. The weights are solved from the cutoff down
+   (either sign). Higher degrees inside a pile do not occur in V_lambda of degree at most 9. For D use the least dimension of each degree.
+
    *Traces.* A trace on J places is a sum over x and y of M(x -> y) M'(y -> x); y_i lies in the cell of x_i. For a central M the entry depends only on the numbers of cards that stay, that
    move, and of new places used in the pile. For M_0 D (x -> u by D, u -> y by M_0) it does not, but only its sum over all x, y with given numbers is needed. Let L be the frozen places of D and K
    those of M_0 in one cell. A card in L stays under D; a card in K stays under M_0. Sort the places by membership in K and L, choose x and y by class, and count the u with u_i = y_i where u_i is
    in K: a product of falling factorials, with inclusion and exclusion over the cards whose place is in both x and y but not their own (`cellmoves`).
-6. **Degrees above 8, together.** Now the weights must work in every degree: w_k = bound(k) C(s, k) for k > 14, not negative and enough, since F_k has eigenvalue f^nu / d >= 1 / C(s, k)
-   on degree k; below that they are solved. The trace on all functions of the deck is
+6. **Degrees above 9, together.** Here the weights must work on all
+   shapes. For k > 14 take w_k = bound(k) C(s,k). These weights are
+   nonnegative and suffice because F_k has eigenvalue f^mu / d ≥ 1/C(s,k)
+   on degree k. Solve for the lower weights as before. For each end,
+   the trace on all functions of the deck is
 
-       T = N! x (value of M_0 D T M_1 T at the identity) = N! sum over y in Y of (M_0 D)(y) M_1'(y^-1).
+       W = N! × (value of M_0 D T M_1 T at the identity)
+         = N! ∑_{y in Y} (M_0 D)(y) M_1'(y⁻¹).
 
-   On Y, F_k of a pile is a sum of products of the F_i of its cells, and class functions of a cell pair up by orthogonality of characters. So T is a product of 26 x 26 matrices whose entries are
-   sums over the 1958 irreducibles of S_25, with the exact 1 / d_rho from D. sum d_lambda t_lambda = T and t_lambda <= T / d_lambda, hence
+   M_1' is M_1 conjugated by T. On Y the frozen averages of a pile expand
+   into products of the averages of its cells. Character orthogonality
+   pairs up class functions on a cell. Thus `whole_trace` uses matrices
+   indexed by freeze counts from zero through the cell size, with entries
+   summed over all irreducibles of S_24 or S_25 and the exact 1/d from D.
 
-       share of degrees > 8 <= T_left * max(T_right / d_min, e).
+   With three phases split the middle S equally as in step 3. With four
+   phases put S_1 and S_2 entirely on the outer routes, so they appear
+   squared in the traces. The middle route then has operator norm one.
+   Since W = ∑ d_λ t_λ, the trace on each shape is at most W/d_λ. Hence
 
-   With four phases S_1 and S_2 go whole to the first and the last route, squared, and the middle has norm at most 1. d_min is the least dimension over
-   shapes with rows and columns of at most N - 9 boxes: by conjugation let the first row be the longest line and use `log_min_dims`. For shapes with a longer column use |X_1 X_2|_HS <= |X_1|_HS |X_2|;
-   they restrict to H with k_1 + k_2 >= N - 10, where e = max nu(k_1) nu(k_2) bounds |X_2|^2 and is negligible.
+       share of degrees > 9 ≤ W_left × max(W_right / d_min, e).
+
+   Here d_min is the least dimension over shapes with rows and columns
+   of at most N − 10 boxes. Conjugate to make the first row the longest
+   line and apply `log_min_dims`. For a longer column, restriction to H
+   gives k_1 + k_2 ≥ N − 11 since the two local first columns together
+   have at least the length of the original first column. On these shapes
+   bound the squared operator norm of the right route by e, the maximum
+   product of the two inner pile norms to the same powers used in that
+   trace. The outer riffles are contractions. The two cases partition the
+   sum weighted by the left traces, which explains the maximum.
+
+## Packet symmetry
+
+A cell is the packet sent from one source pile to one destination pile.
+For a given irreducible of Y, mark a cell **active** when permutations
+inside it act nontrivially. There are 16 possible sets of marks.
+For an inactive cell the projector E onto constants is the average over
+all internal orders. It is exactly F_0. We can learn which packet a card
+came from without learning its place inside that packet.
+
+### The subset lemma
+
+In a pile of s cards, consider a product of j comparisons of the form
+`g(i) > g(l)` for a uniform permutation g. Put c = floor(s/2). For an
+arbitrary c-subset B of the labels, condition on S = g⁻¹(B). If 2j ≤ c,
+the conditional expectation is a multilinear polynomial of degree at most j
+in the membership bits of S.
+
+To prove this, form a graph with one edge for each comparison and omit
+unused vertices. Only the bits at the incident vertices matter. All
+patterns of these bits are feasible since there are at most 2j vertices
+and at least 2j labels of each colour. Fix a connected component with v
+vertices. Its full mixed difference in these v bits vanishes for every
+setting of the other bits. Indeed, first expose the actual labels of
+all vertices in the other components. These are uniform injections by
+colour and their marginal distribution is independent of the v bits.
+For each h from 0 to v, average over all patterns having h marked vertices
+in this component. The remaining labels used here can have a biased set
+of values, but their assignment to the v vertices is exchangeable.
+Their relative order is therefore uniform, independent of h. The alternating
+sum over h is a constant times (1 − 1)^v, hence zero. This argument
+does not assume independence of orders in different components.
+
+Consequently every monomial omits at least one bit per component.
+Summing v − 1 over components gives at most j. This proves the lemma.
+
+Each coefficient of order j in the GSR likelihood is a polynomial of
+degree at most j in the number of descents, so the lemma applies by
+linearity. In the permutation module on c-subsets, each column of its
+matrix is a multiple of such a conditional expectation. A monomial of
+degree i comes from the module on i-subsets by inclusion. By Pieri's
+rule only shapes (s−k,k) with k ≤ i occur. The c-subsets contain every
+two-row shape, so the coefficient vanishes on (s−k,k) for j < k and
+2j ≤ c. The ordinary 2j-card argument still covers 2j < k without a
+size condition. In particular, with
+
+    m = max(ceil(k/2), min(k, floor(s/4) + 1)),
+
+the squared HS norm on this shape is at most
+`chi(s,r,m) / (binom(s,k) − binom(s,k−1))` by Plancherel.
+At s = 49 or 50 this starts the tail at order k throughout the
+calculation on seven cards. The same bound applies to the adjoint.
+
+### Piles with two inactive cells
+
+By Frobenius reciprocity and Pieri, a pile with cell sizes c and s−c
+has a fixed vector only in a two-row shape with k ≤ min(c,s−c),
+and there it has just one fixed line. A single row counts as k = 0.
+Use the smaller of the general and subset bounds for k ≥ 2, taking
+a square root for an inner S. This choice can be made on the whole
+two-row isotypic component before splitting the inner phase. On an
+unmarked pile, `packet_weights` only has to majorize those shapes.
+
+At k = 1 the fixed line is spanned by v = s 1_top − c, with
+squared norm sc(s−c). At the first end use |A v|²/|v|², and at the last
+use |A* v|²/|v|², since the end operators are A* A and A A* respectively.
+`packet_square` computes these quotients using the integer one-card counts
+in `probability.position_counts`. A has input places down the rows and
+output places across the columns.
+
+### Why the middle uses a maximum
+
+Let X = S_left^(1/2) T S_right^(1/2). Since T normalizes Y, X sends
+each Y-isotypic space to the space with the corresponding packets
+permuted. Hence X* X commutes with Y. On type ρ it is B ⊗ I_ρ, so
+its largest eigenvalue there is at most the trace there divided by
+dim ρ. This division is precisely D from the end calculation.
+We may bound the squared operator norm by the **largest** of the
+16 weighted traces. Within one pattern of active cells we sum over
+types, which only increases the bound. At an end we need the HS
+square and sum all 16 traces after the conjugation average in step 4.
+
+For each pattern use E on inactive cells and the computed majorant
+of D minus E on active cells. The latter is positive on the relevant
+degrees, including the trivial type since the majorant there is at
+least one. Any excess on that type only increases the trace. A row
+or column with no active cells uses the preceding fixed-line estimates.
+All matrix comparisons take place on the indicated types, where the
+two sides are positive and the cell operators commute with both sides.
+Trace monotonicity in either positive factor justifies the substitutions.
+
+Binomial inversion in step 5 applies separately to each pattern,
+using the same weights throughout the inversion. Each resulting
+trace sums nonnegative contributions with multiplicities f^mu ≥ 1,
+so the maximum of the 16 sums bounds the middle norm square for
+**every** shape of that degree. Use the two end sums to bound the
+remaining weighted sum over shapes. In degrees 8 and 9 one trace
+using D for all cells suffices, without distinguishing patterns.
+The bound above degree 9 is unchanged in form.
 
 ## Rounding
 
@@ -63,24 +211,47 @@ TV <= 1/2 |P - 1|_2, and |P - 1|^2 = sum over the irreducibles V_lambda of S_N o
   are off by at most r (6000 + s^2) units and the plan by about 1e-11, relative. Centring and averaging over the two orders are projections, so a norm is off by at most this times the norm
   of the kernel, about 1. This assumes that the BLAS multiplies by the definition (OpenBLAS does; no Strassen).
 - *nu(1)*: t^2 - A^T A is shown positive definite in fractions. Roots and all other bounds are fractions rounded up.
-- *Weights*: rounded to 45 digits, then checked in fractions against every shape.
-- *Traces on 0 to 8 cards*: quad precision where every operation carries an error bound (`E` in the C++ file); integers are checked to stay below 2^113. The errors are below 2e-23, the values above 5e-12.
+- *Weights*: rounded to 45 digits, then checked in fractions against every relevant shape. The modified coefficient of F_0 in D − E is also checked to round-trip exactly.
+- *Traces on 0 to 9 cards*: quad precision where every operation carries an error bound (`E` in the C++ file); integers are checked to stay below 2^113. The decimal output includes an allowance for the final conversion. Add the error before summing or maximizing over patterns.
 - *Trace on the whole deck*: fractions.
 - *Least dimension*: logarithms in doubles, lowered by 1e-6; about a thousand operations on numbers below 400, so the error is below 1e-9.
 
 ## Checks
 
-- `two_full_piles.py --check`: the traces on 0 to 3 cards and on all orders of 3 + 3 cards against explicit matrices, with random weights in every M and D.
-  Then nine plans on 3+3, 4+3 and 4+4 cards against the law of all orders: the share of degrees 1 and 2 is below and the bound above the true value each time. (The bound is 2 to 165 times the true
-  value there, so this tests validity on small decks, not sharpness.)
-- With ideal end phases and D = 1, T = 6.3137, the known value.
-- The lemma behind nu: `tests/test_degree_norms.py`, exact.
+Run `python dev/human_shuffle_planner/two_full_piles.py` with NumPy,
+gmpy2 and g++ to recompute the bounds in
+`experiments/human_shuffle/full_piles.py`. The script checks each
+stored rational against its unprinted upper bound. The option
+`--check` compares the trace calculation with explicit matrices on
+3 + 3 cards. It also checks nine plans on 3 + 3, 4 + 3 and 4 + 4
+against the exact integer counts of all orders, including the
+three-card contribution by itself.
 
-Not done: riffles that fail.
+For that check, on k-tuples measure three HS squares. Use ordered
+tuples, unordered subsets and oriented subsets (the exterior power).
+Remove the constant and lower degrees from the ordered triples by
+binomial inversion. The remainder contains the three shapes below
+the first row with multiplicities 1, 2, 1. Subtract the subset
+square at k = 2 from that at k = 3 to isolate (3). On oriented
+triples subtract the clean oriented pair share to isolate (1,1,1),
+since the exterior cube of the permutation module is the sum of the
+second and third exterior powers of the standard module. Half the
+remaining ordered square gives (2,1). Multiply each by its full
+Specht dimension. This avoids estimating the three-card contribution
+by subtracting bounds on other degrees.
 
-## What is left on the table
+`tests/test_degree_norms.py` checks third differences of the quadratic
+likelihood coefficient on four-subsets of eight cards, including
+interleaved targets. `tests/test_full_piles.py` checks the named-card
+deal, pass counts and prices.
 
-Did not fit, N=100: 48 passes as 7, 10, 7 (1.37e-2) or 6, 12, 6 (2.97e-2); 67 as 7, 10, 10 with 7/6 at the end (1.23e-3); 66 (1.60e-3 at best). J = 3 and 4 decide.
-Degrees 1 and 2 alone would allow about 46 and 52 passes, so three-card patterns are now the place to gain at 1/1000: their exact share instead of a bound.
-History: with nu(k)^2 for the end phases the plans were 8, 12, 8 and 8, 10, 11, 8 (56 and 74 passes). Averaging over the cells without M_0 is worse than that, since it charges h(1) to components
-with rho and sigma trivial and k >= 2.
+## What changed
+
+With 100 cards and 59 passes, separating packet types through degree
+six gave a TV upper bound of 0.001080. Separating them through degree
+seven drops the degree-seven squared contribution from about 1.2e-6
+to 4.6e-9. The leading contributions are then degree three (about
+2.0e-6) and degrees four and eight (about 4.4e-7 each). The full bound
+falls below 1/1000. These are upper bounds on the shares. Exact triple
+shares at Commander size, a corresponding Lean theorem, and adaptation
+to failed or clumped riffles remain open.

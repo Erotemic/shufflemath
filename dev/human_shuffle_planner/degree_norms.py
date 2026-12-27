@@ -47,3 +47,17 @@ def dims(s): # least dimension of each degree, all partitions of s
 
 
 def norm(s,r,k): return sqrt(chi(s,r,(k+1)//2)/dims(s)[k])
+
+
+def two_row_square(s, r, k):
+    """Squared HS norm bound on the shape (s-k,k).
+
+    A product of j descent indicators has subset degree at most j when
+    2j <= floor(s/2). Otherwise use the general 2j bound. See the subset
+    lemma in docs/planning/proof-strategies/2026-12-26-two-full-piles.md.
+    """
+    from math import comb
+    if not 1 <= k <= s // 2:
+        raise ValueError("need a nontrivial two-row shape")
+    order = max((k + 1) // 2, min(k, s // 4 + 1))
+    return chi(s, r, order) / (comb(s, k) - comb(s, k - 1))

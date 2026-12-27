@@ -77,10 +77,10 @@ def two_piles(s, one, two):
 
 
 def plan(s, passes, powers):
-    """Shares of the plan; between phases every pile keeps its top half and gets the other's bottom half."""
+    """As in route_fixed, stack top packets together and bottom packets together, in source order."""
     n = 2 * s
     h = s // 2
-    src = np.r_[0:h, s + h:n, s:s + h, h:s]
+    src = np.r_[0:s - h, s:s + h, s - h:s, s + h:n]
     i, j = np.array([(i, j) for i in range(n) for j in range(n) if i != j]).T
     move = pairs(n)[src[i], src[j]]
     x1, x2 = (centred(m) for m in two_piles(s, *powers[passes[0]]))
