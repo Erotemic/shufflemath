@@ -50,6 +50,18 @@ def tv(law: Law, n: int) -> Fraction:
             + (factorial(n) - len(law)) * u) / 2
 
 
+def word_positions(word: Tuple[int, ...]) -> Tuple[int, ...]:
+    """Input position at each output, consuming the top then bottom source in order."""
+    at = [0, word.count(0)]
+    order = []
+    for source in word:
+        if source not in (0, 1):
+            raise ValueError("source symbols must be 0 or 1")
+        order.append(at[source])
+        at[source] += 1
+    return tuple(order)
+
+
 @lru_cache(maxsize=None)
 def forward_noise(s: int) -> Tuple[Tuple[Tuple[int, ...], Fraction], ...]:
     """Literal forward binary GSR on a pile of size s.
@@ -61,17 +73,7 @@ def forward_noise(s: int) -> Tuple[Tuple[Tuple[int, ...], Fraction], ...]:
     from collections import Counter
     counts = Counter()
     for word in product((0, 1), repeat=s):
-        cut = word.count(0)
-        left, right = 0, cut
-        result = []
-        for x in word:
-            if x == 0:
-                result.append(left)
-                left += 1
-            else:
-                result.append(right)
-                right += 1
-        counts[tuple(result)] += 1
+        counts[word_positions(word)] += 1
     return tuple((p, Fraction(v, 2 ** s)) for p, v in sorted(counts.items()))
 
 

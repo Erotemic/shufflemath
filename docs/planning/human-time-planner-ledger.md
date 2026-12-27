@@ -323,6 +323,10 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, [complete packet replay](proof-strategies/2026-12-27-packets.md) (M4).**
+  Paper proof and exact Python. Complete source words give a transition matrix, a lower bound from
+  tagged positions and a conditional error allowance. The synthetic example has stay fraction 1/2 and
+  TV at least 5/6 for every number of passes. Actual sleeve measurements remain open.
 - **2026-12-27, several output piles (M9, P3b).** [Instructions](../big-piles.md#if-you-need-100-cards-from-500).
   Paper proof and exact Python. With private counts, two dependent outputs and a common reserve give
   TV ≤ 0.087839 in at most 546 synthetic seconds, counting the lookup. With fixed counts, prune unused

@@ -1,0 +1,3 @@
+record_id	kind	deck_size	payload	notes	synthetic
+a	word	6	0;1;1;0;0;1	top stays first	1
+b	word	6	0;0;1;1;0;0	top stays first	1

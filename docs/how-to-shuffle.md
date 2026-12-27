@@ -96,7 +96,8 @@ a cut and putting together at 4, Lean proves that no list of such steps takes le
 
 - **Each riffle follows the model.** In GSR the split is binomial and each interleaving of the two parts is equally likely given that split.
   Real mashes of sleeved cards have yet to be measured here. If the same clumps keep travelling together, these numbers alone
-  cannot tell you how many extra passes would suffice.
+  cannot tell you how many extra passes would suffice. [Record the packet sequence](planning/proof-strategies/2026-12-27-packets.md)
+  to check for persistent positions. A normal average clump size can hide a top card that never moves.
 - **You do not look** and do not steer.
 - **Other ways are not compared.** "Nothing is faster" is about riffles, counted cuts and stacking piles, one after the other. Overhand shuffling, smearing the cards over the table or
   mashing two separate piles into each other are not covered.

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Dict, Iterator, Optional, Tuple
 
 from .native import compiled
+from .tv import word_positions
 
 MAX_N = 7
 MAX_PILE = 63
@@ -28,13 +29,11 @@ def one_pass(n: int, stay: F) -> Tuple[Dict[Tuple[int, ...], int], int]:
     same, other = stay.numerator, stay.denominator - stay.numerator
     law: Dict[Tuple[int, ...], int] = {}
     for word in product((0, 1), repeat=n):
-        weight, at, look = 1, [0, n - sum(word)], []
+        weight = 1
         for a, b in zip(word, word[1:]):
             weight *= same if a == b else other
-        for a in word:
-            look.append(at[a])
-            at[a] += 1
-        law[tuple(look)] = law.get(tuple(look), 0) + weight
+        look = word_positions(word)
+        law[look] = law.get(look, 0) + weight
     return law, 2 * stay.denominator ** (n - 1)
 
 
