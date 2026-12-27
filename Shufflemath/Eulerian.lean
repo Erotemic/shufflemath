@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Combinatorics.Enumerative.Eulerian
+public import TauCeti.Combinatorics.Enumerative.Eulerian.Moments
 public import Mathlib.Tactic
 
 @[expose] public section
@@ -32,23 +32,21 @@ lemma euler_zero_of_lt : ∀ {n d : ℕ}, n < d → euler n d = 0
 lemma euler_self : ∀ {n : ℕ}, 0 < n → euler n n = 0
   | n + 1, _ => by rw [euler, euler_zero_of_lt (by omega : n < n + 1)]; simp
 
+/-- The recursion counts descents. -/
+theorem eulerianNumber_eq : ∀ n d : ℕ, TauCeti.eulerianNumber n d = euler n d
+  | 0, 0 => by simp [euler]
+  | 0, d + 1 => by rw [TauCeti.eulerianNumber_eq_zero_of_sub_one_lt (by omega)]; simp [euler]
+  | n + 1, 0 => by rw [TauCeti.eulerianNumber_zero_right, euler, ← eulerianNumber_eq n 0, TauCeti.eulerianNumber_zero_right]
+  | n + 1, d + 1 => by rw [TauCeti.eulerianNumber_succ_succ, euler, eulerianNumber_eq n (d + 1), eulerianNumber_eq n d]
+
 /-- Sums over one row in terms of the row before. -/
 lemma sum_euler_succ {R : Type*} [CommRing R] (n : ℕ) (g : ℕ → R) : ∑ d ∈ range (n + 2), (euler (n + 1) d : R) * g d =
     ∑ d ∈ range (n + 1), (euler n d : R) * ((d + 1) * g d + ((n - d : ℕ) : R) * g (d + 1)) := by
-  have low : ∑ d ∈ range (n + 1), (euler n d : R) * ((d + 1) * g d) =
-      ∑ d ∈ range (n + 1), (euler n (d + 1) : R) * ((d + 2) * g (d + 1)) + euler n 0 * g 0 := by
-    have := sum_range_succ (fun d => (euler n d : R) * ((d + 1) * g d)) (n + 1)
-    rw [euler_zero_of_lt (by omega : n < n + 1), Nat.cast_zero, zero_mul, add_zero] at this
-    rw [← this, sum_range_succ']
-    push_cast
-    congr 1
-    · exact sum_congr rfl fun d _ => by ring
-    · ring
-  rw [sum_range_succ']
-  simp only [mul_add ((euler n _ : ℕ) : R)]
-  rw [sum_add_distrib, low, add_right_comm, ← sum_add_distrib]
-  congr 1
-  exact sum_congr rfl fun d _ => by rw [euler]; push_cast; ring
+  simp only [← eulerianNumber_eq]
+  calc _ = ∑ d ∈ range (n + 2), g d * TauCeti.eulerianNumber (n + 1) d :=
+          sum_congr rfl fun d _ => mul_comm _ _
+    _ = _ := (TauCeti.sum_range_mul_eulerianNumber_succ n g).trans (sum_congr rfl fun d hd => by
+      rw [Nat.cast_sub (Nat.lt_succ_iff.mp (mem_range.mp hd)), mul_comm])
 
 lemma choose_step {n t d : ℕ} (h : d ≤ n) :
     (d + 1) * (t + (n + 1) - d).choose (n + 1) + (n - d) * (t + (n + 1) - (d + 1)).choose (n + 1) = (t + 1) * (t + n - d).choose n := by
@@ -62,13 +60,6 @@ lemma choose_step {n t d : ℕ} (h : d ≤ n) :
     rw [Nat.add_sub_cancel_left] at e
     rw [Nat.add_sub_cancel_left]
     linear_combination e
-
-/-- The recursion counts descents. -/
-theorem eulerianNumber_eq : ∀ n d : ℕ, TauCeti.eulerianNumber n d = euler n d
-  | 0, 0 => by simp [euler]
-  | 0, d + 1 => by rw [TauCeti.eulerianNumber_eq_zero_of_sub_one_lt (by omega)]; simp [euler]
-  | n + 1, 0 => by rw [TauCeti.eulerianNumber_zero_right, euler, ← eulerianNumber_eq n 0, TauCeti.eulerianNumber_zero_right]
-  | n + 1, d + 1 => by rw [TauCeti.eulerianNumber_succ_succ, euler, eulerianNumber_eq n (d + 1), eulerianNumber_eq n d]
 
 /-! ### Rows as lists -/
 

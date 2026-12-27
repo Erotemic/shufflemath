@@ -12,6 +12,7 @@ public import Shufflemath.MainResults
 public import Shufflemath.Laws
 public import Shufflemath.Eulerian
 public import Shufflemath.RiffleLaw
+public import Shufflemath.Observation
 public import Shufflemath.Blocks
 
 -- Shuffles in a person's time: lower bounds, plans, the planner's catalogue
@@ -106,6 +107,7 @@ public import Shufflemath.HumanTime.Riffle
 public import Shufflemath.HumanTime.RiffleNorm
 public import Shufflemath.HumanTime.Riffles
 public import Shufflemath.HumanTime.Rounds
+public import Shufflemath.HumanTime.Sampling
 public import Shufflemath.HumanTime.Script
 public import Shufflemath.HumanTime.Settled
 public import Shufflemath.HumanTime.ShareBound

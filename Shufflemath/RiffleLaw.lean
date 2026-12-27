@@ -149,7 +149,8 @@ theorem riffles_mass (n r : ℕ) (σ : Perm (Fin n)) :
   rw [riffles_eq, shuffle_mass, descentCount_eq_perm]; rfl
 
 /-- Sums over all orders of what depends on the descents. -/
-lemma sum_descents {n : ℕ} (hn : 0 < n) (f : ℕ → ℚ) : ∑ p : Perm (Fin n), f (descentCount n p) = ∑ d ∈ range n, ((eulerRow n).getD d 0 : ℚ) * f d := by
+lemma sum_descents {R : Type*} [Semiring R] {n : ℕ} (hn : 0 < n) (f : ℕ → R) : ∑ p : Perm (Fin n), f (descentCount n p) =
+    ∑ d ∈ range n, ((eulerRow n).getD d 0 : R) * f d := by
   rw [← sum_fiberwise_of_maps_to (g := fun p : Perm (Fin n) => descentCount n p) (t := range n) fun p _ => mem_range.2 (descentCount_lt n hn p)]
   refine sum_congr rfl fun d hd => ?_
   rw [sum_congr rfl fun p hp => by rw [(mem_filter.1 hp).2], sum_const, nsmul_eq_mul, eulerRow_getD (by have := mem_range.1 hd; omega), ← eulerianNumber_eq,

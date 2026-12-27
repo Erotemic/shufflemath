@@ -8,8 +8,8 @@ public import Shufflemath.HumanTime.Riffles
 # `(3 / 2) log₂ n` riffles for one pile
 
 Bayer and Diaconis: after `r` riffles the share of an order depends on its number of descents only, and to first order it is off by
-`n / 2 ^ r` times what the descents are off their mean.  Descents of places that are not neighbours are uncorrelated, since exchanging two
-neighbouring places turns one of them over (`descents_square`).  So the distance is about `n ^ (3 / 2) / 2 ^ r`
+`n / 2 ^ r` times what the descents are off their mean.  TauCeti's Eulerian moments give the exact variance
+`(n + 1) / 12` for `n ≥ 2` (`descents_square_eq`).  So the distance is about `n ^ (3 / 2) / 2 ^ r`
 (`rifflePassTV_le_cube`), where the birthday bound (`riffles_tv`) has `n ^ 2 / 2 ^ (r + 1)`.
 -/
 
@@ -48,38 +48,34 @@ lemma offMean_far {n i j : ℕ} (hi : i + 1 < n) (far : j + 1 < i ∨ i + 1 < j)
     simp only [hj, dite_true, Perm.mul_apply, a, b]
   · simp only [hj, dite_false]
 
-/-- Descents are off their mean by about `√n`. -/
+/-- The exact second central moment, summed over all orders of the deck. -/
+lemma descents_square_eq {n : ℕ} (hn : 2 ≤ n) :
+    ∑ p : Perm (Fin n), (∑ i ∈ range (n - 1), offMean n i p) ^ 2 =
+      n.factorial * ((n + 1 : ℝ) / 12) := by
+  have e (p : Perm (Fin n)) : (∑ i ∈ range (n - 1), offMean n i p) ^ 2 =
+      (1 / 4 : ℝ) * (2 * (descentCount n p : ℝ) - (n - 1)) ^ 2 := by
+    rw [descentCount_eq, Nat.cast_sum]
+    simp only [offMean, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul,
+      Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one]
+    ring
+  simp_rw [e]
+  rw [← mul_sum, sum_descents (by omega : 0 < n) (fun d => (2 * (d : ℝ) - (n - 1)) ^ 2)]
+  calc _ = 1 / 4 * ∑ d ∈ range n, (2 * (d : ℝ) - (n - 1)) ^ 2 * TauCeti.eulerianNumber n d := by
+          congr 1
+          refine sum_congr rfl fun d hd => ?_
+          rw [eulerRow_getD (by have := mem_range.mp hd; omega), ← eulerianNumber_eq, mul_comm]
+    _ = _ := by
+          linarith [TauCeti.three_mul_sum_range_two_mul_sub_sub_one_sq_mul_eulerianNumber (R := ℝ) hn]
+
+/-- A uniform estimate including the empty deck and singleton. -/
 lemma descents_square (n : ℕ) :
     ∑ p : Perm (Fin n), (∑ i ∈ range (n - 1), offMean n i p) ^ 2 ≤ n.factorial * (3 / 4 * n) := by
-  have pair : ∀ i ∈ range (n - 1), ∀ j ∈ range (n - 1), ∑ p : Perm (Fin n), offMean n i p * offMean n j p ≤
-      if j ∈ Icc (i - 1) (i + 1) then n.factorial * (1 / 4 : ℝ) else 0 := by
-    intro i hi j _
-    have hi : i + 1 < n := by have := mem_range.mp hi; omega
-    split_ifs with near
-    · refine (sum_le_card_nsmul _ _ (1 / 4 : ℝ) fun p _ => ?_).trans (by simp [Fintype.card_perm])
-      have := mul_le_mul (offMean_abs n i p) (offMean_abs n j p) (abs_nonneg _) (by norm_num)
-      rw [← abs_mul] at this
-      exact (le_abs_self _).trans (this.trans (by norm_num))
-    · have far : j + 1 < i ∨ i + 1 < j := by rw [mem_Icc] at near; omega
-      have := Equiv.sum_comp (Equiv.mulRight (swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, hi⟩)) fun p => offMean n i p * offMean n j p
-      simp only [Equiv.coe_mulRight, offMean_swap hi, offMean_far hi far, neg_mul, sum_neg_distrib] at this
-      linarith
-  calc _ = ∑ i ∈ range (n - 1), ∑ j ∈ range (n - 1), ∑ p : Perm (Fin n), offMean n i p * offMean n j p := by
-        simp only [sq, sum_mul_sum]
-        rw [sum_comm]; exact sum_congr rfl fun i _ => sum_comm
-    _ ≤ ∑ i ∈ range (n - 1), n.factorial * (3 / 4 : ℝ) := by
-        refine sum_le_sum fun i hi => (sum_le_sum fun j hj => pair i hi j hj).trans ?_
-        rw [← sum_filter, sum_const, nsmul_eq_mul]
-        have : #((range (n - 1)).filter fun j => j ∈ Icc (i - 1) (i + 1)) ≤ 3 :=
-          (card_le_card fun j hj => (mem_filter.mp hj).2).trans (by rw [Nat.card_Icc]; omega)
-        have : (#((range (n - 1)).filter fun j => j ∈ Icc (i - 1) (i + 1)) : ℝ) ≤ 3 := by exact_mod_cast this
-        have f0 : (0 : ℝ) < n.factorial := by positivity
-        nlinarith
-    _ ≤ _ := by
-        rw [sum_const, card_range, nsmul_eq_mul]
-        have : ((n - 1 : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.sub_le n 1
-        have f0 : (0 : ℝ) < n.factorial := by positivity
-        nlinarith
+  by_cases hn : 2 ≤ n
+  · rw [descents_square_eq hn]
+    have : (2 : ℝ) ≤ n := by exact_mod_cast hn
+    exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+  · obtain rfl | rfl : n = 0 ∨ n = 1 := by omega
+    all_goals norm_num
 
 /-! ### The share of an order -/
 
@@ -143,7 +139,6 @@ lemma mass_passes_near {n : ℕ} (hn : 0 < n) {r : ℕ} (big : 2 * n ≤ 2 ^ r) 
   have f0 : (0 : ℝ) < n.factorial := by positivity
   push_cast
   rw [div_le_div_iff₀ f0 (by positivity)]
-  push_cast at e
   rw [e, mul_comm]
   exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 

@@ -1,7 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.Damping
-public import Shufflemath.HumanTime.Slices
+public import Shufflemath.HumanTime.Sampling
 public import Shufflemath.Blocks
 
 @[expose] public section
@@ -191,14 +191,6 @@ lemma phase_near (hm : m < N) (h0m : 0 < m) (hs : ∑ i, caps N m i = N) (r : �
 /-- Average over all orders of one pile. -/
 noncomputable def mix (hs : ∑ i, caps N m i = N) (i : Fin 2) (G : Deck N → ℝ) (σ : Deck N) : ℝ :=
   avg fun q => G ((embedOneDeck N 2 (caps N m) hs i q).trans σ)
-
-lemma avg_mul_left {s : ℕ} (p : Perm (Fin s)) (g : Perm (Fin s) → ℝ) :
-    avg (fun q => g (p * q)) = avg g := by
-  rw [avg, avg]; exact congrArg (· / _) (Equiv.sum_comp (Equiv.mulLeft p) g)
-
-lemma avg_mul_right {s : ℕ} (p : Perm (Fin s)) (g : Perm (Fin s) → ℝ) :
-    avg (fun q => g (q * p)) = avg g := by
-  rw [avg, avg]; exact congrArg (· / _) (Equiv.sum_comp (Equiv.mulRight p) g)
 
 variable (hs : ∑ i, caps N m i = N)
 

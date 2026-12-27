@@ -3,7 +3,6 @@ module
 public import Shufflemath.HumanTime.Piles
 public import Shufflemath.HumanTime.ColourEvents
 public import Shufflemath.HumanTime.PackedChain
-public import TauCeti.Data.Finset.Powerset
 
 @[expose] public section
 
@@ -18,47 +17,6 @@ Bernoulli-Laplace chain (`urn`), and the distance of the deck from uniform is th
 namespace Shufflemath.HumanTime
 
 open Finset Function Equiv FiniteDeck
-
-/-! ### Draws without replacement -/
-
-/-- In uniform order the places `B` hold a uniform set of cards. -/
-lemma avg_places {s : ℕ} (B : Finset (Fin s)) (F : Finset (Fin s) → ℝ) :
-    (avg fun q : Perm (Fin s) => F (B.map q.toEmbedding)) = (∑ T ∈ powersetCard #B univ, F T) / s.choose #B := by
-  have turn : ∀ T ∈ powersetCard #B (univ : Finset (Fin s)), (avg fun q : Perm (Fin s) => F (T.map q.toEmbedding)) = avg fun q : Perm (Fin s) => F (B.map q.toEmbedding) := by
-    intro T hT
-    let e : {x // x ∈ B} ≃ {x // x ∈ T} := Fintype.equivOfCardEq (by simp [(mem_powersetCard.mp hT).2])
-    have h : B.map (e.extendSubtype).toEmbedding = T := by
-      refine eq_of_subset_of_card_le (fun x hx => ?_) (by rw [card_map, (mem_powersetCard.mp hT).2])
-      obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
-      exact e.extendSubtype_mem y hy
-    rw [← h, ← avg_mul_right e.extendSubtype fun q : Perm (Fin s) => F (B.map q.toEmbedding)]
-    exact congrArg avg (funext fun q => by rw [map_map]; rfl)
-  have all : ∀ q : Perm (Fin s), ∑ T ∈ powersetCard #B univ, F (T.map q.toEmbedding) = ∑ T ∈ powersetCard #B univ, F T := fun q =>
-    sum_bij' (fun T _ => T.map q.toEmbedding) (fun T _ => T.map q.symm.toEmbedding) (fun T h => by simpa [mem_powersetCard] using h)
-      (fun T h => by simpa [mem_powersetCard] using h) (fun T _ => by ext; simp) (fun T _ => by ext; simp) fun _ _ => rfl
-  have pos : (0 : ℝ) < s.choose #B := by exact_mod_cast Nat.choose_pos (by simpa using card_le_univ B)
-  rw [eq_div_iff pos.ne']
-  have := avg_same (α := Perm (Fin s)) (∑ T ∈ powersetCard #B univ, F T)
-  rw [← this]
-  have swap : (avg fun q : Perm (Fin s) => ∑ T ∈ powersetCard #B univ, F (T.map q.toEmbedding)) = ∑ T ∈ powersetCard #B univ, avg fun q : Perm (Fin s) => F (T.map q.toEmbedding) := by
-    simp only [avg]; rw [sum_comm, sum_div]
-  simp only [all] at swap
-  rw [swap]
-  rw [sum_congr rfl turn, sum_const, card_powersetCard, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_comm]
-
-/-- **A draw without replacement**: how many of the cards `A` lie in the places `B`. -/
-lemma avg_draw {s : ℕ} (A B : Finset (Fin s)) (g : ℕ → ℝ) : (avg fun q : Perm (Fin s) => g #{i ∈ B | q i ∈ A}) =
-    (∑ a ∈ range (#B + 1), ((#A).choose a * (s - #A).choose (#B - a) : ℕ) * g a) / s.choose #B := by
-  have e : ∀ q : Perm (Fin s), #{i ∈ B | q i ∈ A} = #(B.map q.toEmbedding ∩ A) := fun q => by
-    
-    rw [← card_map q.toEmbedding]; congr 1; ext x
-    simp only [mem_map_equiv, mem_filter, mem_inter, apply_symm_apply]
-  simp only [e]
-  rw [avg_places B fun T => g #(T ∩ A), ← sum_fiberwise_of_maps_to (g := fun T => #(T ∩ A)) (t := range (#B + 1)) fun T hT =>
-    mem_range.mpr (Nat.lt_succ_of_le ((card_le_card inter_subset_left).trans (mem_powersetCard.mp hT).2.le))]
-  refine congrArg (· / _) (sum_congr rfl fun a ha => ?_)
-  rw [sum_congr rfl fun T hT => by rw [(mem_filter.mp hT).2], sum_const, nsmul_eq_mul,
-    card_filter_powersetCard_card_inter _ _ (Nat.lt_succ_iff.mp (mem_range.mp ha)), univ_inter, card_univ_sdiff, Fintype.card_fin]
 
 /-! ### The number -/
 
