@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.FiniteDeck.EulerianTriangle
+public import Shufflemath.RiffleLaw
 public import Shufflemath.HumanTime.Passes
 
 @[expose] public section
@@ -136,7 +136,7 @@ def secondOrder (s a d : ℕ) : ℤ :=
 /-- Distance from uniform after `r` passes over slices whose junctions have deviation `v`. -/
 def slicedTV (s : ℕ) (v : ℚ) (r : ℕ) : ℚ :=
   s * v / (4 * 2 ^ r) +
-    (let es := eulerianCounts s
+    (let es := eulerRow s
      ∑ d ∈ Finset.range s, es.getD d 0 * (secondOrder s (2 ^ r) d).natAbs : ℕ) /
       (4 * (2 ^ r) ^ s * s.factorial : ℕ)
 
@@ -165,7 +165,7 @@ lemma mass_passes (hs : 0 < s) (r : ℕ) (q : Perm (Fin s)) :
     (Dist.mass (powConv (singleRiffleLaw s) r) q : ℝ) = (1 +
       s / 2 ^ r * ((s - 1) / 2 - descentCount s q⁻¹) +
       secondOrder s (2 ^ r) (descentCount s q⁻¹) / (2 * (2 ^ r) ^ s)) / s.factorial := by
-  rw [powConv_singleRiffleLaw_eq_gsrPermutationLaw s hs r, gsrPermutationLaw_mass]
+  rw [riffles_mass]
   rw [show q.symm = q⁻¹ from rfl]
   obtain ⟨t, rfl⟩ : ∃ t, s = t + 1 := ⟨s - 1, by omega⟩
   have f : ((t + 1).factorial : ℝ) ≠ 0 := by positivity
@@ -187,24 +187,13 @@ noncomputable def rest (s r : ℕ) (p : Perm (Fin s)) : ℝ :=
 lemma avg_rest (hs : 0 < s) (v : ℚ) (r : ℕ) :
     avg (fun p : Perm (Fin s) => |rest s r p|) =
       2 * ((slicedTV s v r : ℚ) : ℝ) - s * v / (2 * 2 ^ r) := by
-  have count := sum_fiber_constant_rat (descentCountF s hs) fun d : Fin s =>
-    ((secondOrder s (2 ^ r) d).natAbs : ℚ)
-  have flip : ∑ p : Perm (Fin s), |rest s r p| = ∑ q : Perm (Fin s),
-      (((secondOrder s (2 ^ r) (descentCountF s hs q)).natAbs : ℚ) : ℝ) / (2 * (2 ^ r) ^ s) :=
-    Finset.sum_congr rfl fun q _ => by
-      rw [rest, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * (2 ^ r) ^ s)]
-      simp [descentCountF, Nat.cast_natAbs]
-  have euler : ∑ d : Fin s, (Fintype.card {q // descentCountF s hs q = d} : ℚ) *
-      ((secondOrder s (2 ^ r) d).natAbs : ℚ) = ((∑ d ∈ Finset.range s,
-        (eulerianCounts s).getD d 0 * (secondOrder s (2 ^ r) d).natAbs : ℕ) : ℚ) := by
-    rw [Finset.sum_range]
+  have flip : ∑ p : Perm (Fin s), |rest s r p| = (∑ q : Perm (Fin s), ((secondOrder s (2 ^ r) (descentCount s q)).natAbs : ℚ) : ℚ) / (2 * (2 ^ r) ^ s) := by
     push_cast
-    refine Finset.sum_congr rfl fun d _ => ?_
-    congr 2
-    refine Eq.trans ?_ (countDesc_eq_semanticDescentCount s hs d).symm
-    exact Fintype.card_congr (Equiv.subtypeEquivRight fun q => by simp [descentCountF, Fin.ext_iff])
-  rw [avg, flip, ← Finset.sum_div, ← Rat.cast_sum, count, euler, slicedTV, Fintype.card_perm,
-    Fintype.card_fin]
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun q _ => by
+      rw [rest, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * (2 ^ r) ^ s)]
+      simp [Nat.cast_natAbs]
+  rw [avg, flip, sum_descents hs fun d => ((secondOrder s (2 ^ r) d).natAbs : ℚ), slicedTV, Fintype.card_perm, Fintype.card_fin]
   push_cast
   field_simp
   ring
@@ -405,8 +394,9 @@ theorem slices_var {t : ℕ} (h0 : 0 < t) (ht : t < s) [Fintype (slices s t)] :
     corr_image xy (ne ((keep w x).mpr xt) yt) (ne xt fun c => yt ((keep w y).mp c)).symm
       ((w : Perm (Fin s)).injective.ne xy)
   simp only [c]
-  rw [avg_mul, avg_add, avg_add,
-    chance_low ht.le le_rfl xt fun z hz => swap_mem_slices (iff_of_true xt hz)]
+  rw [avg_mul, avg_add, avg_add]
+  simp only [Equiv.toFun_as_coe]
+  rw [chance_low ht.le le_rfl xt fun z hz => swap_mem_slices (iff_of_true xt hz)]
   have high : avg (fun w : slices s t => if (w : Perm (Fin s)) y = y then (1 : ℝ) else 0) =
       1 / (s - t : ℕ) := by
     rw [avg_eq_one_div (Finset.univ.filter fun z : Fin s => ¬ (z : ℕ) < t)

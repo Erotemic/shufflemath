@@ -64,44 +64,12 @@ lemma avg_pat (F : Perm (Fin s) → ℝ) : avg (fun σ => F (pat le σ)) = avg F
 
 /-! ### Labels -/
 
-lemma rank_lt (hs : 0 < s) (ℓ : Fin s → Fin a) (x y : Fin s) :
-    rankEquiv s a hs ℓ x < rankEquiv s a hs ℓ y ↔ ℓ x < ℓ y ∨ ℓ x = ℓ y ∧ x < y := by
-  have mem : ∀ (x j : Fin s), j ∈ keyBelow s a ℓ x ↔ (ℓ j : ℕ) * s + j < ℓ x * s + x := fun x j => by
-    unfold keyBelow; rw [mem_filter]; simp only [mem_univ, true_and]; rfl
-  have up : ∀ x y : Fin s, (ℓ x : ℕ) * s + x < ℓ y * s + y → rankEquiv s a hs ℓ x < rankEquiv s a hs ℓ y := fun x y h => by
-    change #(keyBelow s a ℓ x) < #(keyBelow s a ℓ y)
-    refine card_lt_card ⟨fun j hj => (mem y j).mpr (((mem x j).mp hj).trans h), fun sub => ?_⟩
-    exact lt_irrefl _ ((mem x x).mp (sub ((mem y x).mpr h)))
-  have key : (ℓ x : ℕ) * s + x < ℓ y * s + y ↔ ℓ x < ℓ y ∨ ℓ x = ℓ y ∧ x < y := by
-    have := x.isLt; have := y.isLt
-    rcases lt_trichotomy (ℓ x) (ℓ y) with h | h | h
-    · have : ((ℓ x : ℕ) + 1) * s ≤ ℓ y * s := Nat.mul_le_mul_right s h
-      rw [Nat.succ_mul] at this
-      exact ⟨fun _ => .inl h, fun _ => by omega⟩
-    · rw [h]; simp
-    · have : ((ℓ y : ℕ) + 1) * s ≤ ℓ x * s := Nat.mul_le_mul_right s h
-      rw [Nat.succ_mul] at this
-      exact ⟨fun _ => by omega, fun o => by rcases o with o | o <;> [exact absurd o h.asymm; exact absurd o.1 h.ne']⟩
-  rw [← key]
-  refine ⟨fun h => ?_, up x y⟩
-  by_contra c
-  rcases (not_lt.mp c).eq_or_lt with e | l
-  · have : x = y := by
-      by_contra ne
-      have xy : ¬(ℓ x < ℓ y ∨ ℓ x = ℓ y ∧ x < y) := key.not.mp c
-      have eq : (ℓ x : ℕ) = ℓ y := by
-        rcases lt_trichotomy (ℓ x) (ℓ y) with h | h | h
-        · exact absurd (.inl h) xy
-        · rw [h]
-        · have : ((ℓ y : ℕ) + 1) * s ≤ ℓ x * s := Nat.mul_le_mul_right s h
-          rw [Nat.succ_mul] at this; have := y.isLt; omega
-      exact ne (Fin.ext (by rw [eq] at e; omega))
-    exact absurd h (by rw [this]; exact lt_irrefl _)
-  · exact absurd h (up y x l).asymm
+lemma rank_lt (ℓ : Fin s → Fin a) (x y : Fin s) :
+    Tuple.standardize ℓ x < Tuple.standardize ℓ y ↔ ℓ x < ℓ y ∨ ℓ x = ℓ y ∧ x < y := standardize_lt ℓ x y
 
 /-- **A riffle of the pile riffles the `s` cards**, by the labels at their places. -/
 lemma pat_rank (hs : 0 < s) (ht : 0 < t) (σ : Perm (Fin t)) (ℓ : Fin t → Fin a) :
-    pat le (rankEquiv t a ht ℓ * σ) = rankEquiv s a hs (fun x => ℓ (σ (Fin.castLE le ((pat le σ)⁻¹ x)))) * pat le σ := order_ext fun x y => by
+    pat le (Tuple.standardize ℓ * σ) = Tuple.standardize (fun x => ℓ (σ (Fin.castLE le ((pat le σ)⁻¹ x)))) * pat le σ := order_ext fun x y => by
   rw [pat_lt, Perm.mul_apply, Perm.mul_apply, Perm.mul_apply, Perm.mul_apply, rank_lt, rank_lt]
   have back : ∀ x, (pat le σ)⁻¹ (pat le σ x) = x := fun x => (pat le σ).symm_apply_apply x
   simp only [back, pat_lt]
@@ -121,7 +89,7 @@ lemma avg_part [NeZero a] {e : Fin s → Fin t} (he : Injective e) (G : (Fin s �
     simp [ext, he.extend_apply]
   simp only [shift, avg_same]
 
-lemma avg_ranks (r : ℕ) (hs : 0 < s) (g : Perm (Fin s) → ℝ) : (avg fun q => dens s r q * g q) = avg fun ℓ : Fin s → Fin (2 ^ r) => g (rankEquiv s (2 ^ r) hs ℓ) := by
+lemma avg_ranks (r : ℕ) (hs : 0 < s) (g : Perm (Fin s) → ℝ) : (avg fun q => dens s r q * g q) = avg fun ℓ : Fin s → Fin (2 ^ r) => g (Tuple.standardize ℓ) := by
   rw [avg_labels r hs, avg]; simp
 
 /-- Riffling the pile, seen on the `s` cards. -/
@@ -133,7 +101,7 @@ lemma push_pat (r : ℕ) (hs : 0 < s) (F : Perm (Fin s) → ℝ) (σ : Perm (Fin
   rw [split, split, avg_pat, avg_ranks r ht fun q => F (pat le (q * σ)), avg_ranks r hs fun q => F (q * pat le σ)]
   simp only [pat_rank le hs ht]
   rw [avg_part (e := fun x => σ (Fin.castLE le ((pat le σ)⁻¹ x))) (σ.injective.comp ((Fin.castLE_injective le).comp (pat le σ)⁻¹.injective))
-    fun ℓ => F (rankEquiv s (2 ^ r) hs ℓ * pat le σ)]
+    fun ℓ => F (Tuple.standardize ℓ * pat le σ)]
 
 include le in
 /-- **Riffles leave at most as much of a statistic of a smaller pile.** -/

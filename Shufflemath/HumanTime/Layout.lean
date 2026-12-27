@@ -109,7 +109,7 @@ lemma embed_other {u v : Fin p} (h : v ≠ u) (q : Perm (Fin (n u))) (j : Fin (n
   embedOneDeck_not_block N p n hs u q _ v h (blockEnumeration N p n hs v j).property
 
 lemma exists_posn (x : Fin N) : ∃ u j, x = posn hs u j := by
-  obtain ⟨u, hx⟩ := (blockIsPartition N p n hs).1 x
+  obtain ⟨u, hx⟩ := blockCover hs x
   refine ⟨u, (blockEnumeration N p n hs u).symm ⟨x, hx⟩, ?_⟩
   exact (congrArg Subtype.val ((blockEnumeration N p n hs u).apply_symm_apply ⟨x, hx⟩)).symm
 

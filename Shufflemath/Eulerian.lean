@@ -1,21 +1,22 @@
 module
 
-public import Shufflemath.FiniteDeck.RifflePassOptimality
+public import TauCeti.Combinatorics.Enumerative.Eulerian
+public import Mathlib.Tactic
 
 @[expose] public section
 
 /-!
-# The triangle of descent counts
+# How far riffles leave a deck from random, as a number to compute
 
-Put one more card into an order of `n` cards with `d` descents: `d + 1` places keep the number of descents, the other `n - d` add one.
-
-- `eulerianCounts_eq`: so each row of descent counts follows from the row before it.  The kernel finds rows this way in no time.
-- `rifflePassTV_mono`: riffles leave a smaller deck at least as close to uniform as a larger one.
+`euler n d` counts the orders of `n` cards with `d` descents; `eulerRow n` lists them all, in a form that the kernel computes fast.  `rifflePassTV n r` is
+the distance from uniform after `r` riffles of `n` cards (proved in `RiffleLaw.lean`), and it grows with `n` (`rifflePassTV_mono`).
 -/
 
 namespace Shufflemath.FiniteDeck
 
 open Finset
+
+/-! ### Descent counts -/
 
 /-- Orders of `n` cards with `d` descents. -/
 def euler : ℕ → ℕ → ℕ
@@ -62,35 +63,12 @@ lemma choose_step {n t d : ℕ} (h : d ≤ n) :
     rw [Nat.add_sub_cancel_left]
     linear_combination e
 
-/-- Every word of `n` letters sorts to one order (Worpitzky). -/
-lemma sum_euler_choose (n t : ℕ) : ∑ d ∈ range (n + 1), euler n d * (t + n - d).choose n = (t + 1) ^ n := by
-  induction n with
-  | zero => simp [euler]
-  | succ n ih =>
-    have := sum_euler_succ (R := ℤ) n fun d => ((t + (n + 1) - d).choose (n + 1) : ℤ)
-    zify at ih ⊢
-    rw [this, pow_succ', ← ih, mul_sum]
-    refine sum_congr rfl fun d hd => ?_
-    have := choose_step (t := t) (Nat.lt_succ_iff.mp (mem_range.mp hd))
-    zify at this
-    linear_combination (euler n d : ℤ) * this
-
-lemma eulerianPrefix_getD (n : ℕ) : ∀ t ≤ n + 1, ∀ j < t, (eulerianPrefix n t).getD j 0 = euler n j
-  | s + 1, ht, j, hj => by
-    have ih := eulerianPrefix_getD n s (by omega)
-    have len := eulerianPrefix_length n s
-    rw [eulerianPrefix]
-    by_cases c : j < s
-    · rw [List.getD_append _ _ _ _ (by omega)]; exact ih j c
-    · obtain rfl : j = s := by omega
-      rw [List.getD_append_right _ _ _ _ (by omega), len, Nat.sub_self, List.getD_cons_zero]
-      have all := sum_euler_choose n j
-      rw [← sum_subset (range_subset_range.mpr ht) fun x _ hx => by
-        rw [Nat.choose_eq_zero_of_lt (by have := mem_range.not.mp hx; have := mem_range.mp ‹x ∈ range (n + 1)›; omega), mul_zero],
-        sum_range_succ, show j + n - j = n by omega, Nat.choose_self, mul_one] at all
-      have same : ∑ x ∈ range j, (eulerianPrefix n j).getD x 0 * (n + j - x).choose n = ∑ x ∈ range j, euler n x * (j + n - x).choose n :=
-        sum_congr rfl fun x hx => by rw [ih x (mem_range.mp hx), add_comm n j]
-      rw [← all, same, Nat.add_sub_cancel_left]
+/-- The recursion counts descents. -/
+theorem eulerianNumber_eq : ∀ n d : ℕ, TauCeti.eulerianNumber n d = euler n d
+  | 0, 0 => by simp [euler]
+  | 0, d + 1 => by rw [TauCeti.eulerianNumber_eq_zero_of_sub_one_lt (by omega)]; simp [euler]
+  | n + 1, 0 => by rw [TauCeti.eulerianNumber_zero_right, euler, ← eulerianNumber_eq n 0, TauCeti.eulerianNumber_zero_right]
+  | n + 1, d + 1 => by rw [TauCeti.eulerianNumber_succ_succ, euler, eulerianNumber_eq n (d + 1), eulerianNumber_eq n d]
 
 /-! ### Rows as lists -/
 
@@ -132,15 +110,25 @@ lemma eulerRow_eq : ∀ n : ℕ, eulerRow n = (List.range (max 1 n)).map (euler 
     rw [ite_eq_left rfl] at this
     rw [eulerRow, pad, this, ← List.range_eq_range', show max 1 (n + 2) = n + 2 by omega]
 
-/-- **The descent counts, row by row.** -/
-theorem eulerianCounts_eq (n : ℕ) : eulerianCounts n = eulerRow n := by
-  rw [eulerRow_eq, eulerianCounts]
-  refine List.ext_getElem (by simp [eulerianPrefix_length]) fun j h1 h2 => ?_
-  have := eulerianPrefix_getD n (max 1 n) (by omega) j (by simpa [eulerianPrefix_length] using h1)
-  rw [List.getD_eq_getElem _ _ h1] at this
-  simp [this]
+lemma eulerRow_getD {n d : ℕ} (h : d < max 1 n) : (eulerRow n).getD d 0 = euler n d := by
+  rw [eulerRow_eq, List.getD_eq_getElem?_getD]; simp [h]
 
-/-! ### Smaller decks are closer -/
+/-! ### The distance -/
+
+/-- Words of `n` letters out of `a` that sort to a given order with `d` descents. -/
+def labelFiberNum (n a d : ℕ) : ℕ := (a + n - 1 - d).choose n
+
+/-- `|x - y|`. -/
+def absDiff (x y : ℕ) : ℕ := max x y - min x y
+
+def localTVNum (n a : ℕ) : ℕ :=
+  let es := eulerRow n
+  ∑ d ∈ range (max 1 n), es.getD d 0 * absDiff (n.factorial * labelFiberNum n a d) (a ^ n)
+
+def localTVDen (n a : ℕ) : ℕ := 2 * n.factorial * a ^ n
+
+/-- **The distance from uniform after `t` riffles of `s` cards.** -/
+def rifflePassTV (s t : ℕ) : ℚ := (localTVNum s (2 ^ t) : ℚ) / localTVDen s (2 ^ t)
 
 lemma rifflePassTV_eq_sum {n : ℕ} (hn : 0 < n) (r : ℕ) : rifflePassTV n r =
     (∑ d ∈ range (n + 1), (euler n d : ℚ) * |((2 ^ r - 1 + n - d).choose n : ℚ) / (2 ^ r) ^ n - 1 / n.factorial|) / 2 := by
@@ -151,13 +139,13 @@ lemma rifflePassTV_eq_sum {n : ℕ} (hn : 0 < n) (r : ℕ) : rifflePassTV n r =
   push_cast
   rw [sum_div, sum_div]
   refine sum_congr rfl fun d hd => ?_
-  have e := eulerianPrefix_getD n (max 1 n) (by omega) d (by have := mem_range.mp hd; omega)
+  have e := eulerRow_getD (n := n) (d := d) (by have := mem_range.mp hd; omega)
   have a : ((absDiff (n.factorial * labelFiberNum n (2 ^ r) d) ((2 ^ r) ^ n) : ℕ) : ℚ) =
       |(n.factorial : ℚ) * (2 ^ r - 1 + n - d).choose n - (2 ^ r) ^ n| := by
     rw [absDiff, Nat.cast_sub (min_le_max), Nat.cast_max, Nat.cast_min, max_sub_min_eq_abs', labelFiberNum,
       show 2 ^ r + n - 1 - d = 2 ^ r - 1 + n - d by omega]
     push_cast; rfl
-  rw [eulerianCounts, e, a, show ((2 ^ r - 1 + n - d).choose n : ℚ) / (2 ^ r) ^ n - 1 / n.factorial =
+  rw [e, a, show ((2 ^ r - 1 + n - d).choose n : ℚ) / (2 ^ r) ^ n - 1 / n.factorial =
     (n.factorial * (2 ^ r - 1 + n - d).choose n - (2 ^ r) ^ n) / (n.factorial * (2 ^ r) ^ n) by field_simp, abs_div, abs_of_pos (mul_pos fac pow)]
   field_simp
 

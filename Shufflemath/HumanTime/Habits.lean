@@ -93,13 +93,13 @@ theorem Script.Plays.riffles_or_cut (h : as.Plays cap n r r') (h2 : 2 ≤ n) {ε
 whoever only riffles needs 11. -/
 theorem hundred_riffles {n : ℕ} (hn : n = 99 ∨ n = 100) : rifflePassTV n 11 ≤ 1 / 10 ∧ ∀ q < 11, 1 / 10 < rifflePassTV n q := by
   rcases hn with rfl | rfl <;>
-  · simp only [rifflePassTV, localTVNum, eulerianCounts_eq, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  · simp only [rifflePassTV, localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
     decide +kernel
 
 /-- **Seven riffles, the well-known advice for 52 cards, leave 99 or 100 cards at more than 0.74.** -/
 theorem seven_riffles {n : ℕ} (hn : n = 99 ∨ n = 100) : 74 / 100 < rifflePassTV n 7 := by
   rcases hn with rfl | rfl <;>
-  · simp only [rifflePassTV, localTVNum, eulerianCounts_eq, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  · simp only [rifflePassTV, localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
     decide +kernel
 
 /-- **One exchange between two halves is never enough.**  With hands that hold at most half the deck, any way to shuffle that cuts at most three

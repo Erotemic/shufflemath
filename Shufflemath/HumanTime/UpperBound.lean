@@ -78,7 +78,7 @@ def pile50 : ℕ → ℚ × ℚ
   | _ => (1, 1)
 
 lemma pile50_ok : ∀ r ∈ [8, 9, 10, 11, 12, 13, 14, 15], Covers 50 (1 / 6) (pile50 r) r := by
-  simp only [Covers, rifflePassTV, localTVNum, eulerianCounts_eq, slicedTV, secondOrder, labelFiberNum,
+  simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
@@ -95,7 +95,7 @@ def pile49 : ℕ → ℚ × ℚ
   | _ => (1, 1)
 
 lemma pile49_ok : ∀ r ∈ [8, 9, 10, 11, 12, 13, 14, 15], Covers 49 (1 / 6) (pile49 r) r := by
-  simp only [Covers, rifflePassTV, localTVNum, eulerianCounts_eq, slicedTV, secondOrder, labelFiberNum,
+  simp only [Covers, rifflePassTV, localTVNum, slicedTV, secondOrder, labelFiberNum,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
@@ -128,7 +128,7 @@ lemma far_nonneg (N m k n : ℕ) : 0 ≤ far N m k n := by
   cases n with
   | zero => exact zero_le_one
   | succ n =>
-    unfold far exchangeChainTV vectorTV
+    unfold far exchangeChainTV
     positivity
 
 lemma far99_above {N : ℕ} (h : exchangeChainTV N 50 25 2 ≤ far99 2 ∧

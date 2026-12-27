@@ -82,7 +82,7 @@ Lean and Mathlib are pinned. Do not run `lake update`.
 |---|---|
 | `Shufflemath/Definitions.lean`, `Shufflemath/MainResults.lean` | start here: what the claims mean, and the claims |
 | `Shufflemath/HumanTime/` | shuffles in a person's time: the model, minimums, plans, general theorems |
-| `Shufflemath/`, `Shufflemath/FiniteDeck/` | what they are built on: finite laws, riffles, piles |
+| `Shufflemath/Laws.lean`, `RiffleLaw.lean`, `Eulerian.lean`, `Blocks.lean` | what they are built on: finite laws, riffles, descents, piles |
 | `Earlier/` | earlier work that these results do not use, frozen; it still builds |
 | `experiments/human_shuffle/` | the planner |
 | `dev/human_shuffle_planner/` | scripts that compute the numbers Lean checks |

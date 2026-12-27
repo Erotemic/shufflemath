@@ -102,7 +102,7 @@ lemma one_add_sum_le {s : Finset ℕ} {x : ℕ → ℝ} (h : ∀ i ∈ s, |x i| 
 lemma mass_passes_near {n : ℕ} (hn : 0 < n) {r : ℕ} (big : 2 * n ≤ 2 ^ r) (q : Perm (Fin n)) :
     (1 + n / 2 ^ r * ∑ i ∈ range (n - 1), offMean n i q.symm - 2 * (n ^ 3 / 4 ^ r)) / n.factorial ≤
       (Dist.mass (powConv (singleRiffleLaw n) r) q : ℝ) := by
-  rw [powConv_singleRiffleLaw_eq_gsrPermutationLaw n hn r, gsrPermutationLaw_mass]
+  rw [riffles_mass]
   set d := descentCount n q.symm with hd
   have dn : d < n := descentCount_lt n hn q.symm
   have a0 : (0 : ℝ) < 2 ^ r := by positivity
@@ -216,7 +216,7 @@ theorem rifflePassTV_le_cube {n : ℕ} (hn : 0 < n) {r : ℕ} {t : ℚ} (t0 : 0 
       nlinarith
     nlinarith [mul_pos f0 t0']
   have : ((Dist.tv P (GSR.uniformDist (Perm (Fin n))) : ℚ) : ℝ) ≤ 2 * t := by
-    simp only [Dist.tv, vectorTV]
+    simp only [Dist.tv]
     push_cast
     linarith
   exact_mod_cast this
@@ -263,7 +263,7 @@ lemma riffles_tv_eq (r : ι) {n : ℕ} (h2 : 2 ≤ n) (m : ℕ) : Script.tv n (L
   rw [Script.tv, rifflePassTV_eq_tv n hn]
   have unif : ∀ σ, (Dist.mass (GSR.uniformDist (Perm (Fin n))) σ : ℝ) = 1 / n.factorial := fun σ => by
     rw [GSR.mass_uniformDist]; simp [Fintype.card_perm]
-  simp only [prob, Dist.tv, vectorTV]
+  simp only [prob, Dist.tv]
   push_cast
   simp only [unif]
   ring

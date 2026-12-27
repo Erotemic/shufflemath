@@ -2,7 +2,7 @@ module
 
 public import Shufflemath.HumanTime.Damping
 public import Shufflemath.HumanTime.Slices
-public import Shufflemath.FiniteDeck.TwoPileIdealLeg
+public import Shufflemath.Blocks
 
 @[expose] public section
 
@@ -88,7 +88,7 @@ variable {f : (ι → List ℕ) → ℝ}
 
 lemma ex_ideal {p : ℕ} {n : Fin p → ℕ} (hs) (i : Fin p) (σ : Deck N) (G : Deck N → ℝ) :
     ex (pileIdealKernel N p n hs i σ) G = avg fun q => G ((embedOneDeck N p n hs i q).trans σ) := by
-  rw [pileIdealKernel, permutationActionKernel_eq_map, ex_map, pileIdealNoise, ex_map, ex_uniform,
+  rw [pileIdealKernel, ex_map, ex_uniform,
     avg]
 
 /-- `r` passes over pile `i`, as a move on decks. -/
@@ -146,7 +146,7 @@ lemma avg_passes (hs : ∑ i, caps N m i = N) (i : Fin 2) (r : ℕ) (G : Deck N 
 
 lemma avg_ideal (hs : ∑ i, caps N m i = N) (i : Fin 2) (G : Deck N → ℝ) :
     avg (fun σ => ex (pileIdealKernel N 2 (caps N m) hs i σ) G) = avg G := by
-  simp only [pileIdealKernel, permutationActionKernel_eq_map, ex_map]; exact avg_act _ _ G
+  simp only [pileIdealKernel, ex_map]; exact avg_act _ _ G
 
 /-- Riffle both piles, `r.1` and `r.2` times. -/
 def phase (a b : ι) (r : ℕ × ℕ) : Script ι :=

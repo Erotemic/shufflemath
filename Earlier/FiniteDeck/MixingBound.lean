@@ -685,12 +685,12 @@ theorem applyChain_prod (τs : List (Deck N)) (d : Deck N) :
 /-- The one-step support-decrease: swapping `x ↔ π x` for a nonfixed `x` removes
     the nonfixed point `x` and can only shrink the support. -/
 theorem card_swap_mul_support_lt (π : Equiv.Perm (Fin N)) (x : Fin N) (hx : π x ≠ x) :
-    Finset.card ((Equiv.swap x (π x)) * π).support < Finset.card π.support := by
+    Finset.card ((Equiv.swap x (π x)) * π).supportFinset < Finset.card π.supportFinset := by
   have hfx : (Equiv.swap x (π x) * π) x = x := by
     rw [Equiv.Perm.mul_apply]
     rw [Equiv.swap_apply_right]
-  have hx_mem : x ∈ π.support := Equiv.Perm.mem_support.mpr hx
-  have hsub : (Equiv.swap x (π x) * π).support ⊆ π.support.erase x := by
+  have hx_mem : x ∈ π.supportFinset := Equiv.Perm.mem_support.mpr hx
+  have hsub : (Equiv.swap x (π x) * π).supportFinset ⊆ π.supportFinset.erase x := by
     intro z hz
     rw [Equiv.Perm.mem_support] at hz
     rw [Finset.mem_erase]
@@ -711,20 +711,20 @@ theorem card_swap_mul_support_lt (π : Equiv.Perm (Fin N)) (x : Fin N) (hx : π 
       exact hx this
     · rw [Equiv.swap_apply_of_ne_of_ne hx_ne_z hz_eq] at hz
       exact hz rfl
-  have hcard : Finset.card ((Equiv.swap x (π x) * π).support) ≤ Finset.card (π.support.erase x) :=
+  have hcard : Finset.card ((Equiv.swap x (π x) * π).supportFinset) ≤ Finset.card (π.supportFinset.erase x) :=
     Finset.card_le_card hsub
-  have hcard_erase : Finset.card (π.support.erase x) = Finset.card π.support - 1 :=
+  have hcard_erase : Finset.card (π.supportFinset.erase x) = Finset.card π.supportFinset - 1 :=
     Finset.card_erase_of_mem hx_mem
   rw [hcard_erase] at hcard
-  have hx_pos : 0 < Finset.card π.support := Finset.card_pos.mpr ⟨x, hx_mem⟩
+  have hx_pos : 0 < Finset.card π.supportFinset := Finset.card_pos.mpr ⟨x, hx_mem⟩
   omega
 
 /-- **A nontrivial permutation has support card at least 2.** A permutation moving
     exactly one point is impossible: injectivity would force the moved point to
     equal its image. -/
 theorem support_card_ge_two_of_nontrivial (π : Equiv.Perm (Fin N)) (hπ : π ≠ 1) :
-    2 ≤ Finset.card π.support := by
-  have hne : π.support ≠ ∅ := by
+    2 ≤ Finset.card π.supportFinset := by
+  have hne : π.supportFinset ≠ ∅ := by
     intro h
     apply hπ
     rw [← Equiv.Perm.support_eq_empty_iff]
@@ -735,9 +735,9 @@ theorem support_card_ge_two_of_nontrivial (π : Equiv.Perm (Fin N)) (hπ : π �
     intro h
     have := π.injective h
     exact hx this
-  have hx' : π x ∈ π.support := Equiv.Perm.mem_support.mpr h2
+  have hx' : π x ∈ π.supportFinset := Equiv.Perm.mem_support.mpr h2
   have hx_ne : x ≠ π x := hx.symm
-  have hsub : ({x, π x} : Finset (Fin N)) ⊆ π.support := by
+  have hsub : ({x, π x} : Finset (Fin N)) ⊆ π.supportFinset := by
     intro z hz
     have hz' : z = x ∨ z = π x := by
       rcases Finset.mem_insert.mp hz with h1 | h2
@@ -757,10 +757,10 @@ position transpositions** (in particular at most `N - 1`) — the classical
 theorem perm_is_product_of_transpositions (π : Equiv.Perm (Fin N)) :
     ∃ l : List (Equiv.Perm (Fin N)),
       (∀ g ∈ l, ∃ a b, g = Equiv.swap a b ∧ a ≠ b) ∧ l.prod = π ∧
-        l.length ≤ Finset.card π.support - 1 := by
-  induction hn : Finset.card π.support using Nat.strong_induction_on generalizing π with
+        l.length ≤ Finset.card π.supportFinset - 1 := by
+  induction hn : Finset.card π.supportFinset using Nat.strong_induction_on generalizing π with
   | ind n ih =>
-    by_cases hz : π.support = ∅
+    by_cases hz : π.supportFinset = ∅
     · have hπ : π = 1 := Equiv.Perm.support_eq_empty_iff.mp hz
       refine ⟨[], ?_, ?_, ?_⟩
       · simp
@@ -769,10 +769,10 @@ theorem perm_is_product_of_transpositions (π : Equiv.Perm (Fin N)) :
       · simp
     · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hz
       rw [Equiv.Perm.mem_support] at hx
-      have hsub_card : Finset.card ((Equiv.swap x (π x)) * π).support < Finset.card π.support :=
+      have hsub_card : Finset.card ((Equiv.swap x (π x)) * π).supportFinset < Finset.card π.supportFinset :=
         card_swap_mul_support_lt π x hx
-      have hn_lt : Finset.card ((Equiv.swap x (π x)) * π).support < n := by omega
-      obtain ⟨l', hl', prod', len⟩ := ih (Finset.card ((Equiv.swap x (π x)) * π).support) hn_lt ((Equiv.swap x (π x)) * π) (rfl)
+      have hn_lt : Finset.card ((Equiv.swap x (π x)) * π).supportFinset < n := by omega
+      obtain ⟨l', hl', prod', len⟩ := ih (Finset.card ((Equiv.swap x (π x)) * π).supportFinset) hn_lt ((Equiv.swap x (π x)) * π) (rfl)
       refine ⟨Equiv.swap x (π x) :: l', ?_, ?_, ?_⟩
       · intro g hg
         rcases List.mem_cons.mp hg with rfl | hg'
@@ -889,8 +889,8 @@ theorem positionSwapKernel_run_tv_le_arbitrary (hN : 0 < N) (t : Nat) (d e : Dec
     have htv := tv_chain_le hN t τs d hT
     rw [hFinalDeck] at htv
     have nlen' : τs.length ≤ N - 1 := by
-      have hcard : Finset.card (Equiv.Perm.support (d.symm * e)) ≤ N := by
-        have hsub : Equiv.Perm.support (d.symm * e) ⊆ (Finset.univ : Finset (Fin N)) := Finset.subset_univ _
+      have hcard : Finset.card (Equiv.Perm.supportFinset (d.symm * e)) ≤ N := by
+        have hsub : Equiv.Perm.supportFinset (d.symm * e) ⊆ (Finset.univ : Finset (Fin N)) := Finset.subset_univ _
         have h := Finset.card_le_card hsub
         rwa [Finset.card_univ, Fintype.card_fin] at h
       omega

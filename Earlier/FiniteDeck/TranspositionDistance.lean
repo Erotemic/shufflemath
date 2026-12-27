@@ -42,17 +42,17 @@ namespace FiniteDeck
 /-- Auxiliary induction for `exists_swap_decomposition`: a permutation whose
 support has at most `m` elements is a product of at most `m - 1` transpositions.
 The truncated subtraction makes the `m = 0` base case (`σ = 1`, empty list)
-well formed; the step uses that `σ ≠ 1` forces `2 ≤ σ.support.card`, since a
+well formed; the step uses that `σ ≠ 1` forces `2 ≤ σ.supportFinset.card`, since a
 moved point `i` has `σ i ≠ i` in the support as well. -/
 theorem swap_decomposition_aux (N : Nat) :
-    ∀ (m : Nat) (σ : Equiv.Perm (Fin N)), σ.support.card ≤ m →
+    ∀ (m : Nat) (σ : Equiv.Perm (Fin N)), σ.supportFinset.card ≤ m →
       ∃ l : List (Equiv.Perm (Fin N)),
         (∀ τ ∈ l, τ.IsSwap) ∧ σ = l.prod ∧ l.length ≤ m - 1 := by
   intro m
   induction m with
   | zero =>
     intro σ hσ
-    have hempty : σ.support = ∅ :=
+    have hempty : σ.supportFinset = ∅ :=
       Finset.card_eq_zero.mp (Nat.le_zero.mp hσ)
     have h1 : σ = 1 := Equiv.Perm.support_eq_empty_iff.mp hempty
     refine ⟨[], ?_, ?_, Nat.zero_le _⟩
@@ -69,17 +69,17 @@ theorem swap_decomposition_aux (N : Nat) :
       · rw [List.prod_nil]
         exact hσ1
     · -- σ ≠ 1: pick a moved point and bound the support from below by 2.
-      have hne : σ.support.Nonempty :=
+      have hne : σ.supportFinset.Nonempty :=
         Finset.ne_empty_iff_nonempty.mp
           fun h => hσ1 (Equiv.Perm.support_eq_empty_iff.mp h)
       obtain ⟨i, hi⟩ := hne
       have hij0 : σ i ≠ i := Equiv.Perm.mem_support.mp hi
-      have hge2 : 2 ≤ σ.support.card := by
-        have hj : σ i ∈ σ.support := by
+      have hge2 : 2 ≤ σ.supportFinset.card := by
+        have hj : σ i ∈ σ.supportFinset := by
           rw [Equiv.Perm.mem_support]
           intro hcon
           exact hij0 (σ.injective hcon.symm).symm
-        have hsub : ({i, σ i} : Finset (Fin N)) ⊆ σ.support := by
+        have hsub : ({i, σ i} : Finset (Fin N)) ⊆ σ.supportFinset := by
           intro x hx
           rw [Finset.mem_insert, Finset.mem_singleton] at hx
           rcases hx with rfl | rfl
@@ -87,13 +87,13 @@ theorem swap_decomposition_aux (N : Nat) :
           · exact hj
         calc (2 : Nat) = ({i, σ i} : Finset (Fin N)).card :=
               (Finset.card_pair hij0.symm).symm
-          _ ≤ σ.support.card := Finset.card_le_card hsub
+          _ ≤ σ.supportFinset.card := Finset.card_le_card hsub
       have hk1 : 1 ≤ k := by omega
       -- Peel one transposition: left-multiplying by `swap i (σ i)` fixes `i`.
       have hτ : (Equiv.swap i (σ i)).IsSwap := ⟨i, σ i, hij0.symm, rfl⟩
       have hfixed : (Equiv.swap i (σ i) * σ) i = i := by
         rw [Equiv.Perm.mul_apply, Equiv.swap_apply_right]
-      have hsub : (Equiv.swap i (σ i) * σ).support ⊆ σ.support.erase i := by
+      have hsub : (Equiv.swap i (σ i) * σ).supportFinset ⊆ σ.supportFinset.erase i := by
         intro x hx
         have hxi : x ≠ i := by
           intro hcon
@@ -113,10 +113,10 @@ theorem swap_decomposition_aux (N : Nat) :
           · subst h
             exact hij0 (σ.injective hfix.symm).symm
         exact Finset.mem_erase.mpr ⟨hxi, Equiv.Perm.mem_support.mpr hfix⟩
-      have hcard : (Equiv.swap i (σ i) * σ).support.card ≤ k := by
-        calc (Equiv.swap i (σ i) * σ).support.card
-            ≤ (σ.support.erase i).card := Finset.card_le_card hsub
-          _ = σ.support.card - 1 := Finset.card_erase_of_mem hi
+      have hcard : (Equiv.swap i (σ i) * σ).supportFinset.card ≤ k := by
+        calc (Equiv.swap i (σ i) * σ).supportFinset.card
+            ≤ (σ.supportFinset.erase i).card := Finset.card_le_card hsub
+          _ = σ.supportFinset.card - 1 := Finset.card_erase_of_mem hi
           _ ≤ k := by omega
       obtain ⟨l', hall', hprod', hlen'⟩ := ih (Equiv.swap i (σ i) * σ) hcard
       have hinv : Equiv.swap i (σ i) * Equiv.swap i (σ i) = 1 :=
@@ -141,10 +141,10 @@ theorem exists_swap_decomposition (N : Nat) (σ : Equiv.Perm (Fin N)) :
     ∃ l : List (Equiv.Perm (Fin N)),
       (∀ τ ∈ l, τ.IsSwap) ∧ σ = l.prod ∧ l.length ≤ N - 1 := by
   obtain ⟨l, hall, hprod, hlen⟩ :=
-    swap_decomposition_aux N σ.support.card σ (Nat.le_refl _)
+    swap_decomposition_aux N σ.supportFinset.card σ (Nat.le_refl _)
   refine ⟨l, hall, hprod, ?_⟩
-  have hle : σ.support.card ≤ N := by
-    simpa using Finset.card_le_univ σ.support
+  have hle : σ.supportFinset.card ≤ N := by
+    simpa using Finset.card_le_univ σ.supportFinset
   omega
 
 /-- A list of transpositions induces a chain of permutations

@@ -135,14 +135,14 @@ lemma First.high (hι : First ι) (q : Perm (Fin s)) {x : Fin (s + 2)} (h : ¬(x
 
 /-- `cardStep` uses the right products. -/
 lemma card_row (h2 : 2 ≤ s) (hs : 0 < s) (hι : First ι) (W : ℕ) (x : Fin (s + 2)) :
-    (if (x : ℕ) < s then numRow s W x else 2 ^ s * W ^ (x : ℕ)) = ∑ ℓ : Fin s → Fin 2, W ^ (ι (rankEquiv s 2 hs ℓ) x : ℕ) := by
+    (if (x : ℕ) < s then numRow s W x else 2 ^ s * W ^ (x : ℕ)) = ∑ ℓ : Fin s → Fin 2, W ^ (ι (Tuple.standardize ℓ) x : ℕ) := by
   split_ifs with h
-  · rw [← one_row h2 hs W ⟨x, h⟩]; exact sum_congr rfl fun ℓ _ => by rw [hι.low _ h]
+  · rw [← one_row h2 W ⟨x, h⟩]; exact sum_congr rfl fun ℓ _ => by rw [hι.low _ h]
   · simp [hι.high _ h]
 
 /-- `pairStep` uses the right products. -/
 lemma pair_row (h2 : 2 ≤ s) (hs : 0 < s) (hι : First ι) (A B : ℕ) (x y : Fin (s + 2)) :
-    pairRow s A B x y = ∑ ℓ : Fin s → Fin 2, A ^ (ι (rankEquiv s 2 hs ℓ) x : ℕ) * B ^ (ι (rankEquiv s 2 hs ℓ) y : ℕ) := by
+    pairRow s A B x y = ∑ ℓ : Fin s → Fin 2, A ^ (ι (Tuple.standardize ℓ) x : ℕ) * B ^ (ι (Tuple.standardize ℓ) y : ℕ) := by
   unfold pairRow
   split_ifs with h h' l l'
   · rw [← two_row hs A B (x := ⟨x, h⟩) (y := ⟨y, h'⟩) l]
@@ -151,12 +151,12 @@ lemma pair_row (h2 : 2 ≤ s) (hs : 0 < s) (hι : First ι) (A B : ℕ) (x y : F
     exact sum_congr rfl fun ℓ _ => by rw [hι.low _ h, hι.low _ h', mul_comm]
   · have e : x = y := Fin.ext (by omega)
     subst e
-    rw [← one_row h2 hs (A * B) ⟨x, h⟩]
+    rw [← one_row h2 (A * B) ⟨x, h⟩]
     exact sum_congr rfl fun ℓ _ => by rw [hι.low _ h, mul_pow]
-  · rw [← one_row h2 hs A ⟨x, h⟩, sum_mul]
+  · rw [← one_row h2 A ⟨x, h⟩, sum_mul]
     exact sum_congr rfl fun ℓ _ => by rw [hι.low _ h, hι.high _ h']
   · rename_i h'
-    rw [← one_row h2 hs B ⟨y, h'⟩, mul_sum]
+    rw [← one_row h2 B ⟨y, h'⟩, mul_sum]
     exact sum_congr rfl fun ℓ _ => by rw [hι.high _ h, hι.low _ h']
   · rename_i h'
     simp [hι.high _ h, hι.high _ h']
@@ -258,7 +258,7 @@ theorem pair_good (h2 : 2 ≤ s) (hι : First ι) (ht : Mirrors t) (hW : 2 ^ (s 
   convert p using 1
   funext z
   have hrow : ∀ z : Fin (s + 2) × Fin (s + 2), pairRow s (W ^ (s + 2)) W z.1 z.2 =
-      ∑ ℓ : Fin s → Fin 2, W ^ (finProdFinEquiv (ι (rankEquiv s 2 hs ℓ) • z) : ℕ) := fun z => by
+      ∑ ℓ : Fin s → Fin 2, W ^ (finProdFinEquiv (ι (Tuple.standardize ℓ) • z) : ℕ) := fun z => by
     rw [pair_row h2 hs hι]
     refine sum_congr rfl fun ℓ _ => ?_
     rw [← pow_mul, ← pow_add, add_comm]; rfl

@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.Piles
+public import Shufflemath.HumanTime.OneNumber
 
 @[expose] public section
 
@@ -143,28 +143,6 @@ theorem rounds_eq (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (hs : ∑ i
     rw [Script.expect_append, do_exchange hab hac had hbc hbd hcd hm hk0 hk1]
     exact ih r' hac hab had hbc.symm hcd hbd _
 
-/-- The ideal rounds are the exchange chain. -/
-lemma ideal_eq_run (hm : m < N) (h0m : 0 < m) (h0k : 0 < k) (hk0 : k ≤ m) (hk1 : k ≤ N - m)
-    (R : ℕ) (G : Deck N → ℝ) (σ : Deck N) :
-    (idealRound hm.le hk0 hk1 (twoPilePartition_sum N m hm.le))^[R + 1]
-        (fun σ => ex (pileIdealProtocol N 2 (caps N m) (twoPilePartition_sum N m hm.le) σ) G) σ =
-      ex (FiniteKernel.run (twoPileChainKernel N m k h0m hm h0k hk0 hk1) (R + 1)
-        (Dist.pointMass σ)) G := by
-  rw [← twoPileFamily_ideal_side_eq_run h0m hm h0k hk0 hk1 R (fun _ => 0), ex_apply, ex_apply,
-    ex_pointMass]
-  generalize R + 1 = R
-  generalize (fun σ => ex (pileIdealProtocol N 2 (caps N m) (twoPilePartition_sum N m hm.le) σ) G)
-    = H
-  induction R generalizing H with
-  | zero => exact (ex_pointMass σ H).symm
-  | succ R ih =>
-    rw [iterate_succ_apply, ih, twoPileInterleaveIdeal_succ, ex_comp]
-    congr 1; funext τ
-    rw [ex_comp]
-    change ex _ _ = _
-    congr 1; funext υ
-    exact (ex_pointMass _ H).symm
-
 lemma avg_cut (hm : m ≤ N) (hk0 : k ≤ m) (hk1 : k ≤ N - m) (G : Deck N → ℝ) :
     avg (fun σ => G (fixedCutDeck hm hk0 hk1 σ)) = avg G := by
   simp only [avg]
@@ -182,12 +160,11 @@ lemma ideal_near (hm : m < N) (h0m : 0 < m) (h0k : 0 < k) (hk0 : k ≤ m) (hk1 :
   cases n with
   | zero => simpa [far] using one_step_near hG σ
   | succ n =>
-    rw [iterate_succ_apply]
-    have run := ideal_eq_run hm h0m h0k hk0 hk1 n (fun τ => G (fixedCutDeck hm.le hk0 hk1 τ)) σ
-    refine (congrArg (|· - avg G|) run).trans_le ?_
-    rw [← avg_cut hm.le hk0 hk1 G, far, ← twoPileChain_run_pointMass_tv_eq_exchangeChainTV N m k
-      h0m hm h0k hk0 hk1 (by omega) n σ]
-    exact abs_ex_sub_avg_le _ (hG.comp _)
+    have hs := twoPilePartition_sum N m hm.le
+    have step : idealRound hm.le hk0 hk1 hs = fun F => mix hs 0 (mix hs 1 fun σ => F (fixedCutDeck hm.le hk0 hk1 σ)) :=
+      funext fun F => funext fun σ => ideal_eq_mix hs _ σ
+    rw [iterate_succ_apply, step, ← avg_cut hm.le hk0 hk1 G]
+    exact urns_near hs hm.le hk0 hk1 (n + 1) (hG.comp _) σ
 
 /-- An event, as a statistic of decks. -/
 lemma within_event (E : List ℕ → Prop) [DecidablePred E] :

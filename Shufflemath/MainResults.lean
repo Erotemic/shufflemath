@@ -29,7 +29,7 @@ example : riffle [false, true, true, false, false] [0, 1, 2, 3, 4] = [0, 3, 4, 1
 /-- **Seven riffles of 52 cards** leave a distance between 0.3340 and 0.3341: the 0.334 that Bayer and Diaconis found in 1992. -/
 theorem seven_riffles_of_52 : Shuffles 52 52 (3341 / 10000) [.riffle 0 7] ∧ ¬Shuffles 52 52 (3340 / 10000) [.riffle 0 7] := by
   have law : (3340 / 10000 : ℚ) < rifflePassTV 52 7 ∧ rifflePassTV 52 7 ≤ 3341 / 10000 := by
-    simp only [rifflePassTV, localTVNum, eulerianCounts_eq, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+    simp only [rifflePassTV, localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
     decide +kernel
   refine ⟨((one_pile_works (P := constant 0 0 0 0) (by norm_num) le_rfl law.2 rfl).shuffles (by norm_num)).cast (by norm_num), fun h => ?_⟩
   obtain ⟨as, r', play, tv, passes, cuts⟩ := h.script (by norm_num)

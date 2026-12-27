@@ -1,6 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.RiffleNorm
+public import Shufflemath.HumanTime.PairRow
 public import Shufflemath.HumanTime.PackedChain
 
 @[expose] public section
@@ -18,49 +19,6 @@ namespace Shufflemath.HumanTime
 open Finset Equiv FiniteDeck
 
 variable {s : ℕ}
-
-/-- Ways, out of `2 ^ s`, for a card to go from place `x` to place `y` in one riffle. -/
-def num (s x y : ℕ) : ℕ := x.choose y * 2 ^ (s - 1 - x) + (s - 1 - x).choose (s - 1 - y) * 2 ^ x
-
-lemma num_eq (x y : Fin s) : posMatrix (singleRiffleLaw s) x y = (num s x y : ℚ) / 2 ^ s := by
-  have hx := x.isLt
-  rw [posMatrix_singleRiffleLaw, num]
-  have e1 : (2 : ℚ) ^ s = 2 ^ (x.val + 1) * 2 ^ (s - 1 - x) := by rw [← pow_add]; congr 1; omega
-  have e2 : (2 : ℚ) ^ s = 2 ^ (s - x.val) * 2 ^ x.val := by rw [← pow_add]; congr 1; omega
-  push_cast
-  rw [add_div]
-  congr 1
-  · rw [e1]; field_simp
-  · rw [e2]; field_simp
-
-/-- The packed row. -/
-def numRow (s W x : ℕ) : ℕ := (1 + W) ^ x * 2 ^ (s - 1 - x) + W ^ x * (1 + W) ^ (s - 1 - x) * 2 ^ x
-
-lemma pack_num (W : ℕ) {x : ℕ} (hx : x < s) : pack W (num s x) s = numRow s W x := by
-  simp only [pack, num, numRow, add_mul, sum_add_distrib]
-  congr 1
-  · rw [add_comm 1 W, add_pow, sum_mul]
-    symm
-    refine sum_subset_zero_on_sdiff (range_subset_range.mpr (by omega)) (fun y hy => ?_) fun y _ => by simp; ring
-    simp only [mem_sdiff, mem_range] at hy
-    rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
-  · rw [add_comm 1 W, add_pow, mul_sum, sum_mul]
-    symm
-    refine sum_bij_ne_zero (fun k _ _ => x + k) (fun k hk _ => ?_) (fun _ _ _ _ _ _ h => by omega) (fun y hy nz => ?_) fun k hk _ => ?_
-    · simp only [mem_range] at hk ⊢; omega
-    · have le : x ≤ y := by
-        by_contra h
-        exact nz (by rw [Nat.choose_eq_zero_of_lt (by omega)]; simp)
-      simp only [mem_range] at hy
-      have e : s - 1 - y = s - 1 - x - (y - x) := by omega
-      refine ⟨y - x, by rw [mem_range]; omega, ?_, by omega⟩
-      rw [e, Nat.choose_symm (by omega)] at nz
-      intro z; apply nz
-      have : W ^ y = W ^ x * W ^ (y - x) := by rw [← pow_add]; congr 1; omega
-      rw [this, ← z]; simp; ring
-    · simp only [mem_range] at hk
-      have e : s - 1 - (x + k) = s - 1 - x - k := by omega
-      rw [e, Nat.choose_symm (by omega), pow_add]; simp; ring
 
 /-- Ways, out of `2 ^ (s r)`, after `r` riffles from place `y`. -/
 def cardWays (s y : ℕ) : ℕ → ℕ → ℕ
@@ -98,18 +56,12 @@ def cardPacked (s W y : ℕ) : ℕ → ℕ
   | 0 => W ^ y
   | r + 1 => let G := cardPacked s W y r; ∑ z ∈ range s, G / W ^ z % W * numRow s W z
 
-lemma num_le {z : ℕ} (hz : z < s) (x : ℕ) : num s z x ≤ 2 ^ s := by
-  by_cases hx : x < s
-  · rw [← num_total hz]; exact single_le_sum (f := num s z) (fun _ _ => Nat.zero_le _) (mem_range.mpr hx)
-  · rw [num, Nat.choose_eq_zero_of_lt (by omega), show s - 1 - x = 0 by omega, Nat.choose_zero_right, zero_mul, zero_add, one_mul]
-    exact Nat.pow_le_pow_right (by norm_num) hz.le
-
 lemma cardWays_le {y : ℕ} (hy : y < s) (r x : ℕ) : cardWays s y r x ≤ (2 ^ s) ^ r := by
   cases r with
   | zero => rw [cardWays]; split_ifs <;> simp
   | succ r =>
     rw [cardWays, pow_succ, ← cardWays_total hy r, sum_mul]
-    exact sum_le_sum fun z hz => Nat.mul_le_mul_left _ (num_le (mem_range.mp hz) x)
+    exact sum_le_sum fun z hz => Nat.mul_le_mul_left _ (num_le _ _ (mem_range.mp hz))
 
 lemma cardPacked_eq {W y R : ℕ} (hy : y < s) (hW : (2 ^ s) ^ R < W) (r : ℕ) (le : r ≤ R) : cardPacked s W y r = pack W (cardWays s y r) s := by
   induction r with
@@ -171,7 +123,7 @@ def normFifty : ℕ → ℕ
 def NormOk (r : ℕ) : Prop :=
   cardSquares 50 r * 10 ^ 10 ≤ (10 ^ 10 + normFifty r) * ((2 ^ 50) ^ r) ^ 2 ∧
   50 ^ 2 * 10 ^ 10 ≤ normFifty r * ((2 ^ r) ^ 24) ^ 2 ∧
-  (let es := eulerianCounts 50
+  (let es := eulerRow 50
    ∑ d ∈ range 50, es.getD d 0 * (allOrders 50 (2 ^ r) d).natAbs ^ 2) * 10 ^ 10 + 49 * 10 ^ 10 * (4 * ((2 ^ r) ^ 50) ^ 2 * Nat.factorial 50) ≤
     normFifty r * 1175 * (4 * ((2 ^ r) ^ 50) ^ 2 * Nat.factorial 50) + 49 * 10 ^ 10 * cardSquares 50 r * (4 * Nat.factorial 50)
 

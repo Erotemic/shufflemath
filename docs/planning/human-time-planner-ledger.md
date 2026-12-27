@@ -326,6 +326,13 @@ One entry per landed change: what changed, evidence, next step.
 - **2026-12-26, 7, 11, 7 is probably not the shortest either** (M8, paper proof + Python, not reviewed). The certificate by degree puts 7, 10, 7 (48 riffles instead of 50) within 0.0210 at
   100 cards. So M8's "shortest of its kind" is false for this routine too, if that certificate is right. For 7, 9, 7 and shorter the certificate says nothing (its part for high degrees
   explodes).
+- **2026-12-26, TauCeti carries the riffle facts** (M6). Lean 4.38.0-rc2, Mathlib `3b556f81`, TauCeti `3ce8edf4`. Below `HumanTime/` there are now four files, `Laws`, `Eulerian`,
+  `RiffleLaw` and `Blocks` (735 lines), instead of 60 with 18,700 lines; `Shufflemath/` went from 48,600 to 30,900 lines with every result kept. Sorting words, the Bayer-Diaconis count and the
+  Eulerian numbers are TauCeti's. The two-pile chain is new and short (`OneNumber.lean`): only the number of cards of the first pile that are still in it matters. The old files stay in
+  `Earlier/`, which got small repairs for the new version and alone may use `native_decide`; `Shufflemath/` is built with Lean's default, which refuses it.
+- **2026-12-26, an independent review** (M6, M8). `Definitions.lean` and `MainResults.lean` state the claims of the README and the players' pages with Mathlib only. The minimums now hold for the
+  printed lists of steps at constant prices (`AtLeast.steps`). Corrected: seven riffles of 52 cards leave 0.3341, just over 1/3, not within it. Open: the general theorems (`every_deck`,
+  `hand_of_fifty`) and prices by size are still about scripts; the planner's `nothing_faster` could use `AtLeast.steps`.
 - **2026-12-26, the latest TauCeti has riffle shuffles** (M6; commit `3ce8edf4`, 2026-12-26, not the one pinned here). `TauCeti/Probability/RiffleShuffle`: `riffleShuffle q n` as the law
   of the standardization of a uniform word, "an a-shuffle and a b-shuffle are an ab-shuffle", the Bayer-Diaconis formula; also Eulerian numbers, Worpitzky and Johnson schemes. `HumanTime/`
   uses about 100 names of the 20,600 lines below it, and about half of those lines prove these known facts. The upgrade also needs Lean 4.38.0-rc2 and a newer Mathlib. Being tried in a copy.

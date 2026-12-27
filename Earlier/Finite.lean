@@ -78,7 +78,7 @@ theorem map_mass_eq_univ_fiber {α β : Type*} [Fintype α] [Fintype β] [Decida
   have hL : (Finsupp.mapDomain f μ.weights) y =
       (Finset.univ : Finset α).sum (fun x => (if f x = y then μ.weights x else 0)) := by
     rw [Finsupp.mapDomain, Finsupp.sum_apply]
-    simp [Finsupp.single_apply, Finsupp.sum_fintype]
+    simp [Finsupp.single_apply, Finsupp.sum_fintype, eq_comm (a := y)]
   exact hL
 -- `sConvexComb` for the `StdSimplex` convex-space instance is `join` by
 -- definition of the instance, but the class field does not unfold under `simp`
@@ -555,11 +555,11 @@ theorem distProduct_map_comp {α β γ δ : Type*} [Fintype α] [Fintype β] [Fi
   intro b _
   by_cases ha : f a = x
   · by_cases hb : g b = y
-    · simp [ha, hb]
-    · simp [ha, hb]
+    · simp [ha, hb, eq_comm (a := a), eq_comm (a := b)]
+    · simp [ha, hb, eq_comm (a := a), eq_comm (a := b)]
   · by_cases hb : g b = y
-    · simp [ha, hb]
-    · simp [ha, hb]
+    · simp [ha, hb, eq_comm (a := a), eq_comm (a := b)]
+    · simp [ha, hb, eq_comm (a := a), eq_comm (a := b)]
 
 end
 
@@ -609,9 +609,9 @@ theorem distProductFinsupp_mass [DecidableEq α] [DecidableEq β] (p : Dist α) 
   -- inner: (q.map (fun r => (aa, r))).weights (a,b) for an explicit first-coordinate aa
   have hinner (aa : α) : (q.map (fun (r : β) => (aa, r))).weights (a, b) = if aa = a then q.weights b else 0 := by
     simp only [Convexity.StdSimplex.map, Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.single_apply]
-    have hrew : (fun (r₁ : β) (c : Rat) => if (aa, r₁) = (a, b) then c else 0) =
+    have hrew : (fun (r₁ : β) (c : Rat) => if (a, b) = (aa, r₁) then c else 0) =
         (fun r₁ c => if aa = a then (if r₁ = b then c else 0) else 0) := by
-      ext r₁ c; by_cases ha : aa = a <;> by_cases hb : r₁ = b <;> simp [ha, hb]
+      ext r₁ c; by_cases ha : aa = a <;> by_cases hb : r₁ = b <;> simp [ha, hb, eq_comm (a := a), eq_comm (a := b)]
     rw [hrew]
     by_cases ha : aa = a
     · have hfun : (fun (r₁ : β) (c : Rat) => if aa = a then (if r₁ = b then c else 0) else 0) =

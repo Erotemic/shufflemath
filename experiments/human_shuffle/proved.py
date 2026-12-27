@@ -105,7 +105,7 @@ class Bound(NamedTuple):
 
 EVAL = "(by decide +kernel)"
 # the same for distances of riffles
-_LAW = "FiniteDeck.rifflePassTV, FiniteDeck.localTVNum, FiniteDeck.eulerianCounts_eq, FiniteDeck.labelFiberNum, Nat.choose_eq_descFactorial_div_factorial"
+_LAW = "FiniteDeck.rifflePassTV, FiniteDeck.localTVNum, FiniteDeck.labelFiberNum, Nat.choose_eq_descFactorial_div_factorial"
 RIFFLES = f"(by simp only [{_LAW}]; decide +kernel)"
 PHASES = f"(by simp only [PhaseBelow, phaseTV, phaseSlicedTV, slicedTV, secondOrder, {_LAW}]; decide +kernel)"
 

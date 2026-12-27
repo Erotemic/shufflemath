@@ -203,10 +203,10 @@ lemma gsrMapDelta_mass (nL nR : Nat) (L' : List (Fin nL)) (R' : List (Fin nR))
     (muR.map (fun (r : List (Fin nR)) => (a, r))).weights (L', R') =
       if a = L' then muR.weights R' else 0 := by
   simp only [Convexity.StdSimplex.map, Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.single_apply]
-  have hrew : (fun (a₁ : List (Fin nR)) (b : Rat) => if (a, a₁) = (L', R') then b else 0) =
+  have hrew : (fun (a₁ : List (Fin nR)) (b : Rat) => if (L', R') = (a, a₁) then b else 0) =
       (fun a₁ b => if a = L' then (if a₁ = R' then b else 0) else 0) := by
     ext a₁ b
-    by_cases ha : a = L' <;> by_cases hr : a₁ = R' <;> simp [ha, hr]
+    by_cases ha : a = L' <;> by_cases hr : a₁ = R' <;> simp [ha, hr, eq_comm (a := L'), eq_comm (a := R')]
   rw [hrew]
   by_cases ha : a = L'
   · have hfun : (fun (a₁ : List (Fin nR)) (b : Rat) => if a = L' then (if a₁ = R' then b else 0) else 0) =

@@ -17,7 +17,7 @@ namespace Shufflemath.HumanTime
 open FiniteDeck
 
 lemma whole_deck_law : rifflePassTV 100 9 ≤ 1 / 3 ∧ rifflePassTV 100 11 ≤ 1 / 10 := by
-  simp only [rifflePassTV, localTVNum, eulerianCounts_eq, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  simp only [rifflePassTV, localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
 /-- **9 riffles of the whole deck are within 1/3 and 11 within 1/10, for every deck of at most 100 cards**, at any prices. -/

@@ -1,6 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.PairRow
+public import Shufflemath.HumanTime.RiffleNorm
 public import Shufflemath.HumanTime.ByDegree
 
 @[expose] public section
@@ -51,7 +52,7 @@ lemma law_cons (r : ℕ) (l : List ℕ) (u : X → ℝ) :
 omit [Fintype X] in
 /-- One pass, by coins. -/
 lemma onePass_coins (hs : 0 < s) (u : X → ℝ) (z : X) :
-    onePass ι u z = (∑ ℓ : Fin s → Fin 2, u ((ι (rankEquiv s 2 hs ℓ))⁻¹ • z)) / 2 ^ s := by
+    onePass ι u z = (∑ ℓ : Fin s → Fin 2, u ((ι (Tuple.standardize ℓ))⁻¹ • z)) / 2 ^ s := by
   rw [onePass, avg_labels 1 hs fun p => u ((ι p)⁻¹ • z)]; simp
 
 variable (K) in
@@ -59,7 +60,7 @@ variable (K) in
 def Good (d : X → ℕ) (u : X → ℝ) (ε : ℝ) : Prop := ∑ z, |u z - d z / 2 ^ K| ≤ ε ∧ ∑ z, d z ≤ 2 ^ K
 
 /-- Ways to come to `z`. -/
-noncomputable def comes (hs : 0 < s) (d : X → ℕ) (z : X) : ℕ := ∑ ℓ : Fin s → Fin 2, d ((ι (rankEquiv s 2 hs ℓ))⁻¹ • z)
+noncomputable def comes (hs : 0 < s) (d : X → ℕ) (z : X) : ℕ := ∑ ℓ : Fin s → Fin 2, d ((ι (Tuple.standardize ℓ))⁻¹ • z)
 
 lemma sum_comes (hs : 0 < s) (d : X → ℕ) : ∑ z, comes ι hs d z = 2 ^ s * ∑ z, d z := by
   simp only [comes]
@@ -75,9 +76,9 @@ lemma Good.pass (hs : 0 < s) {d : X → ℕ} {u : X → ℝ} {ε : ℝ} (h : Goo
   have pK : (0 : ℝ) < 2 ^ K := by positivity
   constructor
   · have each : ∀ z, |onePass ι u z - ((comes ι hs d z / 2 ^ s : ℕ) : ℝ) / 2 ^ K| ≤
-        (∑ ℓ : Fin s → Fin 2, |u ((ι (rankEquiv s 2 hs ℓ))⁻¹ • z) - d ((ι (rankEquiv s 2 hs ℓ))⁻¹ • z) / 2 ^ K|) / 2 ^ s + 1 / 2 ^ K := fun z => by
+        (∑ ℓ : Fin s → Fin 2, |u ((ι (Tuple.standardize ℓ))⁻¹ • z) - d ((ι (Tuple.standardize ℓ))⁻¹ • z) / 2 ^ K|) / 2 ^ s + 1 / 2 ^ K := fun z => by
       have a : |onePass ι u z - (comes ι hs d z : ℝ) / 2 ^ s / 2 ^ K| ≤
-          (∑ ℓ : Fin s → Fin 2, |u ((ι (rankEquiv s 2 hs ℓ))⁻¹ • z) - d ((ι (rankEquiv s 2 hs ℓ))⁻¹ • z) / 2 ^ K|) / 2 ^ s := by
+          (∑ ℓ : Fin s → Fin 2, |u ((ι (Tuple.standardize ℓ))⁻¹ • z) - d ((ι (Tuple.standardize ℓ))⁻¹ • z) / 2 ^ K|) / 2 ^ s := by
         rw [onePass_coins ι hs, comes, div_right_comm, ← sub_div, abs_div, abs_of_pos p2]
         push_cast
         rw [sum_div, ← sum_sub_distrib]
@@ -122,7 +123,7 @@ variable (e : X ≃ Fin M)
 
 /-- One pass costs one product for each place: `row z` packs where `z` goes. -/
 lemma digit_pass (hs : 0 < s) {W : ℕ} (hW : 2 ^ (s + K) < W) {d : X → ℕ} (hd : ∑ z, d z ≤ 2 ^ K) {row : X → ℕ}
-    (hrow : ∀ z, row z = ∑ ℓ : Fin s → Fin 2, W ^ (e (ι (rankEquiv s 2 hs ℓ) • z) : ℕ)) (z : X) :
+    (hrow : ∀ z, row z = ∑ ℓ : Fin s → Fin 2, W ^ (e (ι (Tuple.standardize ℓ) • z) : ℕ)) (z : X) :
     floorDigit s W (∑ z, d z * row z) (e z) = comes ι hs d z / 2 ^ s := by
   let v : ℕ → ℕ := fun i => if h : i < M then comes ι hs d (e.symm ⟨i, h⟩) else 0
   have eq : ∑ z, d z * row z = pack W v M := by
@@ -132,7 +133,7 @@ lemma digit_pass (hs : 0 < s) {W : ℕ} (hW : 2 ^ (s + K) < W) {d : X → ℕ} (
     rw [sum_comm]
     conv_rhs => rw [sum_comm]
     refine sum_congr rfl fun ℓ _ => ?_
-    rw [← Equiv.sum_comp (MulAction.toPerm (ι (rankEquiv s 2 hs ℓ))) fun z => d ((ι (rankEquiv s 2 hs ℓ))⁻¹ • z) * W ^ (e z : ℕ)]
+    rw [← Equiv.sum_comp (MulAction.toPerm (ι (Tuple.standardize ℓ))) fun z => d ((ι (Tuple.standardize ℓ))⁻¹ • z) * W ^ (e z : ℕ)]
     exact sum_congr rfl fun z _ => by simp only [MulAction.toPerm_apply, inv_smul_smul]
   have small : ∀ i, v i < W := fun i => by
     simp only [v]

@@ -1,5 +1,6 @@
 module
 
+public import Shufflemath.HumanTime.FiftyNorm
 public import Shufflemath.HumanTime.FiftyTwoLaw7
 public import Shufflemath.HumanTime.UpperBound
 

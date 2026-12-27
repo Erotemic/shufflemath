@@ -62,7 +62,7 @@ theorem halfDeck_near {lo hi N b c : ℕ} {z l y t ε : ℚ} (hN : lo ≤ N ∧ 
   linarith
 
 macro "riffle_numbers" : tactic => `(tactic| (
-  simp only [SecondBelow, meanSq, secondOrder, rifflePassTV, localTVNum, eulerianCounts_eq, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
+  simp only [SecondBelow, meanSq, secondOrder, rifflePassTV, localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel))
 
 lemma second_32 : SecondBelow 25 32 (1194 / 10000) := by riffle_numbers

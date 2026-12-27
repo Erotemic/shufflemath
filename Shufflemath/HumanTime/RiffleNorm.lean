@@ -1,7 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.ShuffleNorm
-public import Shufflemath.FiniteDeck.PositionKernel
+public import Shufflemath.RiffleLaw
 
 @[expose] public section
 
@@ -23,30 +23,17 @@ variable {n a : ℕ}
 
 /-- Different labels of neighbours, exchanged, exchange the cards. -/
 lemma rank_swap (hn : 0 < n) {i : ℕ} (hi : i + 1 < n) {ℓ : Fin n → Fin a} (ne : ℓ ⟨i, by omega⟩ ≠ ℓ ⟨i + 1, hi⟩) :
-    rankEquiv n a hn (ℓ ∘ swap ⟨i, by omega⟩ ⟨i + 1, hi⟩) = rankEquiv n a hn ℓ * swap ⟨i, by omega⟩ ⟨i + 1, hi⟩ := by
+    Tuple.standardize (ℓ ∘ swap ⟨i, by omega⟩ ⟨i + 1, hi⟩) = Tuple.standardize ℓ * swap ⟨i, by omega⟩ ⟨i + 1, hi⟩ := by
   ext x
   set s : Perm (Fin n) := swap ⟨i, by omega⟩ ⟨i + 1, hi⟩ with hs
-  change rankVal n a (ℓ ∘ s) x = rankVal n a ℓ (s x)
+  rw [Perm.mul_apply, standardize_val, standardize_val]
   refine card_equiv s fun j => ?_
-  have mem : ∀ (ℓ : Fin n → Fin a) (x j : Fin n), j ∈ keyBelow n a ℓ x ↔ (ℓ j : ℕ) * n + j < ℓ x * n + x := fun ℓ x j => by
-    unfold keyBelow; rw [mem_filter]; simp only [mem_univ, true_and]; rfl
-  rw [mem, mem]
+  rw [mem_filter, mem_filter]
+  simp only [mem_univ, true_and, comp_apply]
   obtain ⟨t, rfl⟩ := s.surjective x
   obtain ⟨k, rfl⟩ := s.surjective j
   have ss : ∀ y, s (s y) = y := fun y => by simp [hs]
-  simp only [comp_apply, ss]
-  -- labels decide unless they agree; then the places do, and those of `t` and `k` are not exchanged
-  have key : ∀ (b c : Fin a) (u v : Fin n), ((b : ℕ) * n + u < c * n + v ↔ b < c ∨ b = c ∧ u < v) := fun b c u v => by
-    have := u.isLt; have := v.isLt
-    rcases lt_trichotomy b c with h | h | h
-    · have : ((b : ℕ) + 1) * n ≤ c * n := Nat.mul_le_mul_right n h
-      rw [Nat.succ_mul] at this
-      exact ⟨fun _ => .inl h, fun _ => by omega⟩
-    · subst h; simp
-    · have : ((c : ℕ) + 1) * n ≤ b * n := Nat.mul_le_mul_right n h
-      rw [Nat.succ_mul] at this
-      exact ⟨fun _ => by omega, fun o => by rcases o with o | o <;> [exact absurd o h.asymm; exact absurd o.1 h.ne']⟩
-  rw [key, key]
+  simp only [ss]
   refine or_congr_right (and_congr_right fun e => ?_)
   have far : ¬(k = ⟨i, by omega⟩ ∧ t = ⟨i + 1, hi⟩) ∧ ¬(k = ⟨i + 1, hi⟩ ∧ t = ⟨i, by omega⟩) :=
     ⟨fun h => ne (by rw [← h.1, ← h.2]; exact e), fun h => ne (by rw [← h.1, ← h.2]; exact e.symm)⟩
@@ -142,7 +129,7 @@ theorem sign_sum_le {P : Finset ℕ} (apart : Loose n P) {g : (Fin n → Fin a) 
 
 /-- The sign of the order where card `y` is at place `x`. -/
 noncomputable def signAt (hn : 0 < n) (y x : Fin n) (ℓ : Fin n → Fin a) : ℝ :=
-  if rankEquiv n a hn ℓ y = x then ((Perm.sign (rankEquiv n a hn ℓ) : ℤ) : ℝ) else 0
+  if Tuple.standardize ℓ y = x then ((Perm.sign (Tuple.standardize ℓ) : ℤ) : ℝ) else 0
 
 lemma signAt_flips (hn : 0 < n) (y x : Fin n) {i : ℕ} (h : (y : ℕ) ≠ i) (h' : (y : ℕ) ≠ i + 1) :
     Flips (a := a) (signAt hn y x) i := fun hi ℓ ne => by
@@ -175,15 +162,15 @@ variable {s : ℕ} (r : ℕ)
 
 /-- Means under the riffles, by labels. -/
 lemma avg_labels (hs : 0 < s) (g : Perm (Fin s) → ℝ) :
-    (avg fun q => dens s r q * g q) = (∑ ℓ : Fin s → Fin (2 ^ r), g (rankEquiv s (2 ^ r) hs ℓ)) / ((2 : ℝ) ^ r) ^ s := by
-  rw [← ex_dens, powConv_singleRiffleLaw_eq_gsrPermutationLaw s hs r, PermutationLaw.gsrPermutationLaw, ex_map]
+    (avg fun q => dens s r q * g q) = (∑ ℓ : Fin s → Fin (2 ^ r), g (Tuple.standardize ℓ)) / ((2 : ℝ) ^ r) ^ s := by
+  rw [← ex_dens, riffles_eq, shuffle, ex_map]
   have : Nonempty (Fin (2 ^ r)) := ⟨⟨0, by positivity⟩⟩
-  rw [GSR.uniformLabels, ex_uniform]
+  rw [ex_uniform]
   simp
 
 lemma dens_card (y x : Fin s) : (avg fun q => if q y = x then dens s r q else 0) =
     ((posMatrix (singleRiffleLaw s) ^ r) y x : ℚ) := by
-  rw [← posMatrix_powConv_singleRiffleLaw, posMatrix, Dist.map_mass_eq_univ_fiber]
+  rw [← posMatrix_powConv, posMatrix, Dist.map_mass_eq_univ_fiber]
   have := ex_dens s r fun q => if q y = x then 1 else 0
   simp only [mul_ite, mul_one, mul_zero] at this
   rw [← this, ex]
@@ -202,7 +189,7 @@ lemma riffle_card (hs : 0 < s) : ∑ y : Fin s, ∑ x, cardKernel (fun q => dens
     ((∑ y : Fin s, ∑ x, (posMatrix (singleRiffleLaw s) ^ r) y x ^ 2 - 1 : ℚ) : ℝ) := by
   have s0 : (0 : ℝ) < s := by exact_mod_cast hs
   have row : ∀ y, ∑ x, (((posMatrix (singleRiffleLaw s) ^ r) y x : ℚ) : ℝ) = 1 := fun y => by
-    rw [← posMatrix_powConv_singleRiffleLaw]; exact_mod_cast posMatrix_row_sum _ y
+    rw [← posMatrix_powConv]; exact_mod_cast posMatrix_row_sum _ y
   have e : ∀ y x : Fin s, cardKernel (fun q => dens s r q - 1) y x = ((posMatrix (singleRiffleLaw s) ^ r) y x : ℚ) - 1 / s := fun y x => by
     rw [← dens_card, ← avg_place y x, ← avg_sub, cardKernel]
     exact congrArg avg (funext fun q => by split_ifs <;> simp)
@@ -240,7 +227,7 @@ lemma riffle_sign (h3 : 4 ≤ s) (y x : Fin s) :
   have bound := sign_sum_le (a := 2 ^ r) loose (g := signAt hs y x) (fun i hi => signAt_flips hs y x (far i hi).1 (far i hi).2) fun ℓ => by
     unfold signAt
     split_ifs
-    · rcases Int.units_eq_one_or (Perm.sign (rankEquiv s (2 ^ r) hs ℓ)) with h | h <;> simp [h]
+    · rcases Int.units_eq_one_or (Perm.sign (Tuple.standardize ℓ)) with h | h <;> simp [h]
     · simp
   rw [e, avg_labels r hs, ← sq_abs, abs_div, abs_of_pos (by positivity : (0 : ℝ) < ((2 : ℝ) ^ r) ^ s)]
   refine pow_le_pow_left₀ (by positivity) ?_ 2

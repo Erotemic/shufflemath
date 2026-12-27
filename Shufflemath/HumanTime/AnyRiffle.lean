@@ -71,7 +71,7 @@ lemma has_clumpy (h0 : 0 < ρ) (h1 : ρ < 1) (s : ℕ) : (WordLaw.clumpy h0.le h
 /-! ### One pile -/
 
 /-- The order that the word `w` gives a pile of `s` cards. -/
-noncomputable def order (s : ℕ) (w : List Bool) : Perm (Fin s) := wordDestEquiv s fun j => w.getD j false
+noncomputable def order (s : ℕ) (w : List Bool) : Perm (Fin s) := Tuple.standardize fun j : Fin s => w.getD j false
 
 lemma riffle_order {w : List Bool} (hw : w.length = s) (v : Fin s → ℕ) : riffle w (List.ofFn v) = List.ofFn (v ∘ order s w) := by
   have e : w = List.ofFn fun j : Fin s => w.getD j false :=

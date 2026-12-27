@@ -1,21 +1,23 @@
 module
 
-public import Shufflemath.FiniteDeck.TwoPileExchangeBridge
+public import Mathlib
 
 @[expose] public section
 
 /-!
-# Fast exact distances of the exchange chain
+# The chain of one number, and how the kernel computes it
 
-`exchangeChainTV` sums over all transitions, which the kernel does term by term.  Here a law
-`v` on `0, …, m` is kept as the single number `∑ v y * W ^ y`.  Removing and adding cards
-multiplies generating functions, so one exchange costs the kernel `m + 1` products of large
-numbers (`packedStep`), and `W` larger than every count keeps the digits apart.
+Two piles of `m` and `N - m` cards exchange `k` cards each, and `x` of the first pile's cards are marked: `a` of them leave, `b` come back (`swapWays`).
+`exchangeChainTV` is the distance of `x` from its final law after `X` exchanges.
+
+The kernel would sum over all transitions term by term.  Here a law `v` on `0, …, m` is kept as the single number `∑ v y * W ^ y`.  Removing and adding
+cards multiplies generating functions, so one exchange costs the kernel `m + 1` products of large numbers (`packedStep`), and `W` larger than every
+count keeps the digits apart.
 -/
 
 namespace Shufflemath.HumanTime
 
-open Finset FiniteDeck BernoulliLaplace
+open Finset
 
 variable {N m k W : ℕ}
 
@@ -48,38 +50,34 @@ def leave (m k W x : ℕ) : ℕ :=
 def enter (N m k W x : ℕ) : ℕ :=
   ∑ b ∈ range (k + 1), (m - x).choose b * ((N - m) - (m - x)).choose (k - b) * W ^ b
 
-lemma pack_row {x : ℕ} (hx : x ≤ m) :
-    pack W (transitionNumerator N m k x) (m + 1) = leave m k W x * enter N m k W x := by
-  rw [leave, enter, sum_mul_sum]
-  simp only [pack, transitionNumerator, sum_mul]
+/-- Ways to exchange so that `x` marked cards become `y`: `a` leave and `b` come back. -/
+def swapWays (N m k x y : ℕ) : ℕ := ∑ a ∈ range (k + 1), ∑ b ∈ range (k + 1),
+  if x - a + b = y then x.choose a * (m - x).choose (k - a) * ((m - x).choose b * (N - m - (m - x)).choose (k - b)) else 0
+
+/-- All ways to exchange. -/
+def swapDraws (N m k : ℕ) : ℕ := m.choose k * (N - m).choose k
+
+lemma sum_swapWays {R : Type*} [CommSemiring R] {x : ℕ} (hx : x ≤ m) (g : ℕ → R) : ∑ y ∈ range (m + 1), (swapWays N m k x y : R) * g y =
+    ∑ a ∈ range (k + 1), ∑ b ∈ range (k + 1), ((x.choose a * (m - x).choose (k - a) * ((m - x).choose b * (N - m - (m - x)).choose (k - b)) : ℕ) : R) * g (x - a + b) := by
+  simp only [swapWays, Nat.cast_sum, sum_mul]
   rw [sum_comm]
   refine sum_congr rfl fun a _ => ?_
-  by_cases ha : x < a
-  · refine (sum_eq_zero fun y _ => ?_).trans (sum_eq_zero fun b _ => ?_).symm <;>
-      simp [Nat.choose_eq_zero_of_lt ha]
-  symm
-  refine sum_bij_ne_zero (fun b _ _ => x - a + b) (fun b _ nz => ?_) (fun _ _ _ _ _ _ h => by omega)
-    (fun y hy nz => ?_) (fun b hb _ => ?_)
-  · have : b ≤ m - x := by
-      by_contra h
-      exact nz (by simp [Nat.choose_eq_zero_of_lt (not_le.mp h)])
-    rw [mem_range]; omega
-  · have h1 : x - a ≤ y := by by_contra h; exact nz (by simp [h])
-    have h2 : y - (x - a) ≤ k := by by_contra h; exact nz (by simp [h])
-    refine ⟨y - (x - a), by rw [mem_range]; omega, ?_, by omega⟩
-    have e : y = x - a + (y - (x - a)) := by omega
-    simp only [h1, h2, dite_true, ite_true] at nz
-    intro z
-    apply nz
-    rw [show W ^ y = W ^ (x - a) * W ^ (y - (x - a)) by rw [← pow_add, ← e]]
-    rw [← z]; ring
-  · have : b ≤ k := by rw [mem_range] at hb; omega
-    simp only [Nat.le_add_right, Nat.add_sub_cancel_left, this, dite_true, ite_true, pow_add]
-    ring
+  rw [sum_comm]
+  refine sum_congr rfl fun b _ => ?_
+  by_cases hb : m - x < b
+  · simp [Nat.choose_eq_zero_of_lt hb]
+  rw [sum_eq_single_of_mem (x - a + b) (by rw [mem_range]; omega) fun y _ hy => by rw [ite_eq_right (Ne.symm hy)]; simp, ite_eq_left rfl]
+
+lemma pack_row {x : ℕ} (hx : x ≤ m) :
+    pack W (swapWays N m k x) (m + 1) = leave m k W x * enter N m k W x := by
+  have := sum_swapWays (N := N) (k := k) hx fun y => W ^ y
+  simp only [Nat.cast_id] at this
+  rw [pack, this, leave, enter, sum_mul_sum]
+  exact sum_congr rfl fun a _ => sum_congr rfl fun b _ => by rw [pow_add]; ring
 
 /-- One exchange, on counts. -/
 def countStep (N m k : ℕ) (v : ℕ → ℕ) (y : ℕ) : ℕ :=
-  ∑ x ∈ range (m + 1), v x * transitionNumerator N m k x y
+  ∑ x ∈ range (m + 1), v x * swapWays N m k x y
 
 /-- One exchange, on the packed counts. -/
 def packedStep (N m k W G : ℕ) : ℕ :=
@@ -107,10 +105,13 @@ def packedRun (N m k W : ℕ) : ℕ → ℕ
 def ways (N m k : ℕ) : ℕ := m.choose k * N.choose k
 
 lemma row_total {x : ℕ} (hx : x ≤ m) (hm : m ≤ N) :
-    ∑ y ∈ range (m + 1), transitionNumerator N m k x y ≤ ways N m k := by
+    ∑ y ∈ range (m + 1), swapWays N m k x y ≤ ways N m k := by
   have e := pack_row (N := N) (k := k) (W := 1) hx
   simp only [pack, leave, enter, one_pow, mul_one] at e
-  rw [e, nat_vandermonde, nat_vandermonde, ways, Nat.add_sub_cancel' hx]
+  
+  have vand : ∀ p q r : ℕ, ∑ i ∈ range (r + 1), p.choose i * q.choose (r - i) = (p + q).choose r := fun p q r => by
+    rw [Nat.add_choose_eq, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  rw [e, vand, vand, ways, Nat.add_sub_cancel' hx]
   exact Nat.mul_le_mul_left _ (Nat.choose_le_choose k (by omega))
 
 lemma countStep_total (hm : m ≤ N) (v : ℕ → ℕ) :
@@ -124,15 +125,11 @@ lemma countStep_total (hm : m ≤ N) (v : ℕ → ℕ) :
 lemma countStep_out (v : ℕ → ℕ) {y : ℕ} (hy : m < y) : countStep N m k v y = 0 := by
   refine sum_eq_zero fun x hx => ?_
   rw [mem_range] at hx
-  rw [transitionNumerator, sum_eq_zero, mul_zero]
-  intro a _
-  by_cases ha : x < a
-  · simp [Nat.choose_eq_zero_of_lt ha]
-  · simp only
-    split_ifs
-    · rw [Nat.choose_eq_zero_of_lt (show m - x < y - (x - a) by omega)]; simp
+  have none : swapWays N m k x y = 0 := sum_eq_zero fun a _ => sum_eq_zero fun b _ => by
+    split_ifs with h
+    · rw [Nat.choose_eq_zero_of_lt (show m - x < b by omega)]; simp
     · rfl
-    · rfl
+  rw [none, mul_zero]
 
 lemma counts_le (hm : m ≤ N) (X y : ℕ) :
     (countStep N m k)^[X] (countStart m) y ≤ ways N m k ^ X := by
@@ -160,21 +157,9 @@ lemma packedRun_eq (hm : m ≤ N) (hk : k ≤ m) (X : ℕ) (hW : ways N m k ^ X 
     rw [packedRun, ih small, packedStep_eq _ fun y => (counts_le hm X y).trans_lt small,
       Function.iterate_succ_apply']
 
-lemma run_counts (v : ℕ → ℕ) (E : ℕ) (X : ℕ) (p : ExchangeArray)
-    (hp : ∀ x : ExchangeState m, exchangeArrayGet m p x = (v x : ℚ) / E) (y : ExchangeState m) :
-    exchangeArrayGet m (runExchangeArray m X (exchangeTable N m k) p) y =
-      ((countStep N m k)^[X] v y : ℚ) / (E * transitionDenominator N m k ^ X : ℕ) := by
-  induction X generalizing v E p with
-  | zero => simpa [runExchangeArray] using hp y
-  | succ X ih =>
-    rw [runExchangeArray, ih (countStep N m k v) (E * transitionDenominator N m k), pow_succ',
-      mul_assoc, Function.iterate_succ_apply]
-    intro x
-    rw [stepExchangeArray, exchangeArrayGet_ofFn, countStep, sum_range]
-    push_cast
-    rw [sum_div]
-    refine sum_congr rfl fun z _ => ?_
-    rw [hp, exchangeTable_getElem, exchangeMatrix, transitionWeight, div_mul_div_comm]
+/-- **Distance of the number of marked cards from its final law** after `X` exchanges, all of the first pile being marked at the start. -/
+def exchangeChainTV (N m k X : ℕ) : ℚ := (∑ y ∈ range (m + 1),
+  |((countStep N m k)^[X] (countStart m) y : ℚ) / swapDraws N m k ^ X - (m.choose y * (N - m).choose (m - y) : ℕ) / N.choose m|) / 2
 
 /-- `|a - b|`. -/
 def gap (a b : ℕ) : ℕ := a - b + (b - a)
@@ -193,32 +178,26 @@ def packedGap (N m W T G : ℕ) : ℕ := ∑ y ∈ range (m + 1),
 /-- The distance, computed from the packed counts. -/
 theorem exchangeChainTV_eq_packed (hm : m ≤ N) (hk : k ≤ min m (N - m)) (X : ℕ)
     (hW : ways N m k ^ X < W) :
-    exchangeChainTV N m k X = (packedGap N m W (transitionDenominator N m k ^ X)
-      (packedRun N m k W X) : ℚ) / (2 * (transitionDenominator N m k ^ X * N.choose m) : ℕ) := by
-  have pos : 0 < transitionDenominator N m k :=
+    exchangeChainTV N m k X = (packedGap N m W (swapDraws N m k ^ X)
+      (packedRun N m k W X) : ℚ) / (2 * (swapDraws N m k ^ X * N.choose m) : ℕ) := by
+  have pos : 0 < swapDraws N m k :=
     Nat.mul_pos (Nat.choose_pos (by omega)) (Nat.choose_pos (by omega))
   have posN : 0 < N.choose m := Nat.choose_pos hm
-  have start : ∀ x : ExchangeState m,
-      exchangeArrayGet m (exchangeInitialArray m) x = (countStart m x : ℚ) / (1 : ℕ) := by
-    intro x
-    rw [exchangeInitialArray, exchangeArrayGet_ofFn, exchangeInitial, countStart]
-    split_ifs <;> simp
-  rw [exchangeChainTV, vectorTV, packedGap, packedRun_eq hm (hk.trans (min_le_left _ _)) X hW, sum_range]
+  rw [exchangeChainTV, packedGap, packedRun_eq hm (hk.trans (min_le_left _ _)) X hW]
   push_cast
-  rw [mul_sum, sum_div]
-  refine sum_congr rfl fun y _ => ?_
-  rw [pack_digit _ (fun y => (counts_le hm X y).trans_lt hW) _ _ y.isLt, gap_cast,
-    exchangeArrayAsVector, exchangeRun, run_counts _ 1 X _ start y, exchangeTarget]
-  have a : (0 : ℚ) < transitionDenominator N m k ^ X := by positivity
+  rw [sum_div, sum_div]
+  refine sum_congr rfl fun y hy => ?_
+  rw [pack_digit _ (fun y => (counts_le hm X y).trans_lt hW) _ _ (mem_range.mp hy), gap_cast]
+  have a : (0 : ℚ) < swapDraws N m k ^ X := by positivity
   have b : (0 : ℚ) < N.choose m := by positivity
   push_cast
-  rw [one_mul, div_sub_div _ _ a.ne' b.ne', abs_div, abs_of_pos (mul_pos a b)]
-  rw [mul_comm ((transitionDenominator N m k : ℚ) ^ X) ((_ : ℚ) * _)]
+  rw [div_sub_div _ _ a.ne' b.ne', abs_div, abs_of_pos (mul_pos a b)]
+  rw [mul_comm ((swapDraws N m k : ℚ) ^ X) ((_ : ℚ) * _)]
   field_simp
 
 /-- What the kernel checks to bound a distance by `x / y`. -/
 def ChainBelow (N m k W X x y : ℕ) : Prop :=
-  let T := transitionDenominator N m k ^ X
+  let T := swapDraws N m k ^ X
   ways N m k ^ X < W ∧ packedGap N m W T (packedRun N m k W X) * y ≤ x * (2 * (T * N.choose m))
 
 instance (N m k W X x y : ℕ) : Decidable (ChainBelow N m k W X x y) :=
@@ -226,7 +205,7 @@ instance (N m k W X x y : ℕ) : Decidable (ChainBelow N m k W X x y) :=
 
 theorem chain_le {X x y : ℕ} (hm : m ≤ N) (hk : k ≤ min m (N - m)) (hy : 0 < y)
     (h : ChainBelow N m k W X x y) : exchangeChainTV N m k X ≤ (x : ℚ) / y := by
-  have pos : 0 < transitionDenominator N m k :=
+  have pos : 0 < swapDraws N m k :=
     Nat.mul_pos (Nat.choose_pos (by omega)) (Nat.choose_pos (by omega))
   have posN : 0 < N.choose m := Nat.choose_pos hm
   rw [exchangeChainTV_eq_packed hm hk X h.1, div_le_div_iff₀ (by positivity) (by positivity)]

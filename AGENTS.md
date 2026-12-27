@@ -74,13 +74,13 @@ lake build Earlier              # the frozen earlier library
 ./dev/verify_next_phase.sh      # full targeted gate (adds the targeted module list + Python tests)
 ```
 
-`Earlier/` is the whole library as it was before 2026-12-26, frozen. Files of `Shufflemath/` outside `HumanTime/` are trimmed copies of it with the same declaration
+`Earlier/` is the whole library as it was before 2026-12-26, frozen. Some of `Shufflemath/` uses the same declaration
 names, so never import both. New work goes into `Shufflemath/`; if you need something from `Earlier/`, copy it over. What is current
 and what is history is listed in `docs/README.md`.
 
 The toolchain and Mathlib versions are pinned (`lean-toolchain`,
 `lake-manifest.json`). Prefer `lake exe cache get` before every targeted
-`lake build`. The library uses Lean 4.34's **`module`** system: every
+`lake build`. The library uses Lean's **`module`** system: every
 `Shufflemath/*.lean` and the `Shufflemath.lean` aggregator start with a `module`
 header, use `public import`, and wrap their body in an `@[expose] public section`.
 Keep new or edited Lean files in that shape.

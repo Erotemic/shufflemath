@@ -4,7 +4,7 @@ public import Shufflemath.HumanTime.ThreePhases
 public import Shufflemath.HumanTime.SmallerPile
 public import Shufflemath.HumanTime.FiftyNorm
 public import Shufflemath.HumanTime.TwoHands
-public import Shufflemath.FiniteDeck.EulerianTriangle
+public import Shufflemath.RiffleLaw
 
 @[expose] public section
 

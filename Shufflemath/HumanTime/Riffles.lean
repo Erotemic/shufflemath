@@ -40,7 +40,7 @@ lemma descFactorial_ge {a : ℕ} (ha : 0 < a) (n : ℕ) :
 /-- No order is much rarer than under uniform. -/
 lemma mass_passes_ge {n : ℕ} (hn : 0 < n) (r : ℕ) (q : Equiv.Perm (Fin n)) :
     (1 - n * (n - 1) / 2 ^ (r + 1)) / n.factorial ≤ (Dist.mass (powConv (singleRiffleLaw n) r) q : ℝ) := by
-  rw [powConv_singleRiffleLaw_eq_gsrPermutationLaw n hn r, gsrPermutationLaw_mass]
+  rw [riffles_mass]
   have hd := descentCount_lt n hn q.symm
   have mono : (2 ^ r).choose n ≤ (2 ^ r + n - 1 - descentCount n q.symm).choose n := Nat.choose_le_choose n (by omega)
   have low := descFactorial_ge (a := 2 ^ r) (by positivity) n

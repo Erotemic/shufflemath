@@ -165,29 +165,20 @@ def allOrders (s a d : ℕ) : ℤ := 2 * (s.factorial * labelFiberNum s a d : �
 
 /-- The mean square of `f (descents) / (2 aˢ)` in uniform order. -/
 def meanSq (s a : ℕ) (f : ℕ → ℤ) : ℚ :=
-  (let es := eulerianCounts s
+  (let es := eulerRow s
    ∑ d ∈ range s, es.getD d 0 * (f d).natAbs ^ 2 : ℕ) / (4 * (a ^ s) ^ 2 * s.factorial : ℕ)
 
 lemma avg_descents {s : ℕ} (hs : 0 < s) (a : ℕ) (f : ℕ → ℤ) :
     avg (fun p : Perm (Fin s) => ((f (descentCount s p) : ℝ) / (2 * (a : ℝ) ^ s)) ^ 2) =
       (meanSq s a f : ℚ) := by
-  have count := sum_fiber_constant_rat (descentCountF s hs) fun d : Fin s => ((f d).natAbs ^ 2 : ℚ)
   have flip : ∑ p : Perm (Fin s), ((f (descentCount s p) : ℝ) / (2 * (a : ℝ) ^ s)) ^ 2 =
-      ∑ p : Perm (Fin s), (((f (descentCountF s hs p)).natAbs ^ 2 : ℚ) : ℝ) / (4 * ((a : ℝ) ^ s) ^ 2) :=
-    sum_congr rfl fun p _ => by
-      rw [div_pow]
-      have : (((f (descentCountF s hs p)).natAbs ^ 2 : ℚ) : ℝ) = (f (descentCount s p) : ℝ) ^ 2 := by
-        simp [descentCountF, Nat.cast_natAbs]
-      rw [this]; ring
-  have euler : ∑ d : Fin s, (Fintype.card {q // descentCountF s hs q = d} : ℚ) * ((f d).natAbs ^ 2 : ℚ) =
-      ((∑ d ∈ range s, (eulerianCounts s).getD d 0 * (f d).natAbs ^ 2 : ℕ) : ℚ) := by
-    rw [sum_range]
+      (∑ p : Perm (Fin s), ((f (descentCount s p)).natAbs ^ 2 : ℚ) : ℚ) / (4 * ((a : ℝ) ^ s) ^ 2) := by
     push_cast
-    refine sum_congr rfl fun d _ => ?_
-    congr 2
-    refine Eq.trans ?_ (countDesc_eq_semanticDescentCount s hs d).symm
-    exact Fintype.card_congr (Equiv.subtypeEquivRight fun q => by simp [descentCountF, Fin.ext_iff])
-  rw [avg, flip, ← sum_div, ← Rat.cast_sum, count, euler, meanSq, Fintype.card_perm, Fintype.card_fin]
+    rw [sum_div]
+    refine sum_congr rfl fun p _ => ?_
+    have : (((f (descentCount s p)).natAbs : ℝ)) ^ 2 = (f (descentCount s p) : ℝ) ^ 2 := by simp [Nat.cast_natAbs]
+    rw [this, div_pow]; ring
+  rw [avg, flip, sum_descents hs fun d => ((f d).natAbs ^ 2 : ℚ), meanSq, Fintype.card_perm, Fintype.card_fin]
   push_cast
   rw [div_div]
 

@@ -5,24 +5,18 @@ package shufflemath where
   version := v!"0.1.0"
 
 require mathlib from git
-  "https://github.com/leanprover-community/mathlib4.git" @ "9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52"
+  "https://github.com/leanprover-community/mathlib4.git" @ "3b556f815b813d7d43e156c4ffc2c07abb413ce0"
 
--- Tau Ceti: measure-theoretic probability kernels, spectral theory of reversible
--- Markov chains, and finite-dimensional operator perturbation results.
--- Official repository, pinned to the reviewed commit
--- 6a08df592dbe16c29dca320a9e3ee2425e573d66 (exact-compatible with the
--- production toolchain v4.37.0-rc1 and Mathlib 9a422c5, per
--- dev/tauceti-integration/prepare_probe.py dependency-plan.json).
--- Precompiled artifacts come from the public Tau Ceti cache service
--- (~/.lake/config.toml; see dev/tauceti-integration/README.md for the
--- reproducible bootstrap). The URL intentionally omits the `.git` suffix:
--- GitHub serves it identically, and in credential-proxy environments the
--- `.git` form may be rewritten to an unauthorized host.
+-- TauCeti: sorting words (`Tuple.standardize`), the Bayer-Diaconis count and the Eulerian numbers, used in
+-- `Shufflemath/RiffleLaw.lean`, and kernels and spectral theory for `Earlier/`.  This commit is built for the same Lean and Mathlib.
+-- No `.git` at the end of the address: in some environments that form is rewritten to a host we may not use.
 require TauCeti from git
-  "https://github.com/TauCetiProject/TauCeti" @ "6a08df592dbe16c29dca320a9e3ee2425e573d66"
+  "https://github.com/TauCetiProject/TauCeti" @ "3ce8edf408412d482e05216b92902dc284404891"
 
 @[default_target]
 lean_lib Shufflemath
 
 /-- Earlier work that the results do not use, frozen; see `Earlier.lean`. -/
-lean_lib Earlier
+lean_lib Earlier where
+  -- Some of these files use `native_decide`, which trusts Lean's compiler.  `Shufflemath` may not.
+  leanOptions := #[⟨`trustEvalAsAxioms, true⟩]

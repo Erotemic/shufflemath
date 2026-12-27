@@ -85,7 +85,7 @@ theorem toMatrix_identity [DecidableEq alpha] : toMatrix (identity : FiniteKerne
   ext x y
   change Dist.mass (identity x) y = (1 : Matrix alpha alpha Rat) x y
   simp only [identity, deterministic, Dist.pointMass, Dist.mass,
-    Convexity.StdSimplex.single, Finsupp.single_apply, Matrix.one_apply, id]
+    Convexity.StdSimplex.single, Finsupp.single_apply, Matrix.one_apply, id, eq_comm (a := y)]
 
 /-- The matrix of the `n`-fold composite is the `n`-th power of the matrix
 (the execution order of `compPow` matches `pow_succ`, so no commutativity

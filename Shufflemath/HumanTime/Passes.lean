@@ -1,7 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.LowerBound
-public import Shufflemath.FiniteDeck.RifflePassOptimality
+public import Shufflemath.RiffleLaw
 
 @[expose] public section
 
@@ -75,19 +75,25 @@ lemma count_take_ofFn (w : Fin s → Bool) (b : Bool) (h : ℕ) (hh : h ≤ s) :
       simp [e]
 
 lemma src_ofFn (w : Fin s → Bool) (p : Fin s) :
-    src (List.ofFn w) p = wordDestEquiv s w p := by
+    src (List.ofFn w) p = Tuple.standardize w p := by
   have hw := split_word (w := List.ofFn w) (h := p) (by simp)
   have hp : (List.ofFn w)[(p : ℕ)]?.getD false = w p := by simp
-  have cut : (List.ofFn w).count false = cutOf s w := by
+  have cut : (List.ofFn w).count false = (Finset.univ.filter fun j : Fin s => w j = false).card := by
     have := count_take_ofFn w false s le_rfl
     rw [List.take_of_length_le (by simp)] at this
-    rw [this, cutOf]; congr 1; ext j; simp
-  rw [wordDestEquiv_coe, wordDestFn_val, src, source, ← hw, hp, cut,
+    rw [this]; congr 1; ext j; simp
+  rw [standardize_val, src, source, ← hw, hp, cut,
     count_take_ofFn w true p p.isLt.le, count_take_ofFn w false p p.isLt.le]
-  cases h : w p <;> simp [rCount, lCount]
+  cases h : w p
+  · simp only [Bool.false_eq_true, ite_false]
+    congr 1; ext j; cases e : w j <;> simp [e]
+  · simp only [ite_true]
+    rw [← Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun j a b => by
+      rw [Finset.mem_filter] at a b; exact Bool.false_ne_true (a.2.symm.trans b.2.1))]
+    congr 1; ext j; cases e : w j <;> simp [e]
 
 lemma riffle_ofFn (w : Fin s → Bool) (v : Fin s → ℕ) :
-    riffle (List.ofFn w) (List.ofFn v) = List.ofFn (v ∘ wordDestEquiv s w) := by
+    riffle (List.ofFn w) (List.ofFn v) = List.ofFn (v ∘ Tuple.standardize w) := by
   have hl : (List.ofFn w).length = (List.ofFn v).length := by simp
   refine List.ext_getElem? fun h => ?_
   by_cases hh : h < s
@@ -153,7 +159,7 @@ lemma ex_ge_avg {α : Type*} [Fintype α] [Nonempty α] (p : Dist α) {g : α �
   set u := GSR.uniformDist α
   have hu : avg g = ex u g := (ex_uniform g).symm
   have tv : ((Dist.tv p u : ℚ) : ℝ) = 1 / 2 * ∑ σ, |(Dist.mass p σ : ℝ) - Dist.mass u σ| := by
-    simp [Dist.tv, vectorTV]
+    simp [Dist.tv]
   have key : ∑ σ, ((Dist.mass u σ : ℝ) - Dist.mass p σ) * (g σ - (lo + w / 2)) ≤
       ∑ σ, |(Dist.mass p σ : ℝ) - Dist.mass u σ| * (w / 2) :=
     Finset.sum_le_sum fun σ _ => by

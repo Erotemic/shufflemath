@@ -15,12 +15,15 @@ We also found no earlier formalization of riffle shuffles in Lean, Isabelle or C
 
 | Result | Lean | Source |
 |---|---|---|
-| Exact distance from uniform after `t` riffles of `n` cards, computed from descents instead of `n!` orders | `rifflePassTV_eq_tv` (`Shufflemath/FiniteDeck/RifflePassOptimality.lean`) | Bayer and Diaconis 1992 |
-| `t` riffles are one `2^t`-shuffle | `powConv_singleRiffleLaw_eq_gsrPermutationLaw` (`Shufflemath/FiniteDeck/WordRiffleEuler.lean`) | Bayer and Diaconis 1992; Aldous and Diaconis 1986 for the inverse shuffle |
+| Exact distance from uniform after `t` riffles of `n` cards, computed from descents instead of `n!` orders | `rifflePassTV_eq_tv` (`Shufflemath/RiffleLaw.lean`) | Bayer and Diaconis 1992 |
+| `t` riffles are one `2^t`-shuffle | `riffles_eq` (`Shufflemath/RiffleLaw.lean`) | Bayer and Diaconis 1992; Aldous and Diaconis 1986 for the inverse shuffle |
 | About `(3/2) log₂ n` riffles are enough for one pile, here with an explicit bound for every `n` | `rifflePassTV_le_cube` (`HumanTime/Descents.lean`) | the rate: Aldous 1983, Bayer and Diaconis 1992 |
-| Exchanging cards between two piles is an urn chain; its law and its symmetry | `Earlier/BernoulliLaplaceGeneral.lean`, `Earlier/BernoulliLaplaceFiber.lean` | Diaconis and Shahshahani 1987; Nestoridi and White 2019 |
-| Descent counts row by row, by putting one more card into an order; so riffles leave a smaller deck at least as close to uniform as a larger one | `eulerianCounts_eq`, `rifflePassTV_mono` (`Shufflemath/FiniteDeck/EulerianTriangle.lean`) | the recurrence: Euler; the consequence is elementary |
+| How many cards of the first pile are still in it after swaps between two mixed piles is an urn chain, and that one number decides the distance | `urns_near` (`HumanTime/OneNumber.lean`); the full law and spectrum in `Earlier/BernoulliLaplaceGeneral.lean`, `Earlier/BernoulliLaplaceFiber.lean` | Diaconis and Shahshahani 1987; Nestoridi and White 2019 |
+| Descent counts row by row, by putting one more card into an order; so riffles leave a smaller deck at least as close to uniform as a larger one | `eulerianNumber_eq`, `rifflePassTV_mono` (`Shufflemath/Eulerian.lean`) | the recurrence: Euler; the consequence is elementary |
 | Several piles and colours: the stationary law of the table of counts | `histogram_stationary_mass` (`Earlier/FiniteDeck/HistogramCounts.lean`) | Diaconis and Simper 2022; Simper 2024 |
+
+The count of words that sort to a given order (Bayer and Diaconis), the sorting itself and the Eulerian numbers come from the Lean library
+[TauCeti](https://github.com/TauCetiProject/TauCeti).  What we add is the distance as a number the kernel computes.
 
 The full table for the earlier work is in the
 [attribution crosswalk](related_work/2026-11-28-attribution-and-formalization-crosswalk.md).
