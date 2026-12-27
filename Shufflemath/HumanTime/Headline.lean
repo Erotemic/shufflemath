@@ -28,9 +28,6 @@ include h
 
 /-! ### Prices -/
 
-/-- `ρ` seconds a riffle pass, `x` a cut, `y` a stack, `c` a carried packet, whatever the sizes. -/
-def constant (ρ x y c : ℚ) : Profile := ⟨fun _ => ρ, fun _ _ => x, fun _ _ => y, fun _ => c⟩
-
 /-- Three seconds a riffle pass, two a cut, two a stack; the price of carrying is free to choose. -/
 abbrev reference (c : ℚ) : Profile := constant 3 2 2 c
 

@@ -8,7 +8,7 @@ public import Shufflemath.HumanTime.Script
 # The steps a person follows
 
 A `Script` names slots.  A person sees a row of piles and counts along it, and so does the planner: `Step` is what it prints, piles
-numbered from 0 at the left.  `Steps.expect` is what the steps do to the row, `Steps.Ok` and `Steps.cost` need only the sizes of the piles.
+numbered from 0 at the left.  The definitions are in `Definitions.lean`.
 `say` translates a script, and `say_expect` proves that the row then has the law of the script.
 -/
 
@@ -16,60 +16,13 @@ namespace Shufflemath.HumanTime
 
 open Function
 
-inductive Step
-  /-- Riffle pile `p`, `r` times. -/
-  | riffle (p r : ℕ)
-  /-- Keep the top `k` cards of pile `p`; the rest becomes the pile next to it. -/
-  | cut (p k : ℕ)
-  /-- Take pile `p` out of the row and put it back as pile `q`. -/
-  | move (p q : ℕ)
-  /-- Put pile `q` under pile `p`, its neighbour. -/
-  | stack (p q : ℕ)
-  deriving DecidableEq
-
 namespace Step
 
 variable {α : Type*}
 
-/-- What a step without chance does to the row. -/
-def rearrange : Step → List (List α) → List (List α)
-  | riffle _ _, R => R
-  | cut p k, R => (R.set p ((R.getD p []).take k)).insertIdx (p + 1) ((R.getD p []).drop k)
-  | move p q, R => (R.eraseIdx p).insertIdx q (R.getD p [])
-  | stack p q, R => (R.set p (R.getD p [] ++ R.getD q [])).eraseIdx q
-
-/-- Expected value of `f` after one riffle of pile `p`. -/
-noncomputable def once (p : ℕ) (f : List (List ℕ) → ℝ) (R : List (List ℕ)) : ℝ :=
-  coin (R.getD p []).length fun w => f (R.set p (HumanTime.riffle w (R.getD p [])))
-
-/-- Expected value of `f` after a step. -/
-noncomputable def expect : Step → (List (List ℕ) → ℝ) → List (List ℕ) → ℝ
-  | riffle p r, f => (once p)^[r] f
-  | s, f => fun R => f (s.rearrange R)
-
-/-- The sizes of the piles after a step. -/
-def sizes : Step → List ℕ → List ℕ
-  | riffle _ _, s => s
-  | cut p k, s => (s.set p k).insertIdx (p + 1) (s.getD p 0 - k)
-  | move p q, s => (s.eraseIdx p).insertIdx q (s.getD p 0)
-  | stack p q, s => (s.set p (s.getD p 0 + s.getD q 0)).eraseIdx q
-
-/-- A step can be done, with at most `cap` cards in a riffle. -/
-def Ok (cap : ℕ) : Step → List ℕ → Prop
-  | riffle p _, s => 2 ≤ s.getD p 0 ∧ s.getD p 0 ≤ cap
-  | cut p k, s => 0 < k ∧ k < s.getD p 0
-  | move p q, s => p < s.length ∧ q < s.length
-  | stack p q, s => (q = p + 1 ∨ p = q + 1) ∧ p < s.length ∧ q < s.length
-
-instance (cap : ℕ) : ∀ (a : Step) (s : List ℕ), Decidable (a.Ok cap s)
-  | riffle _ _, _ | cut _ _, _ | move _ _, _ | stack _ _, _ => inferInstanceAs (Decidable (_ ∧ _))
-
-/-- Seconds. -/
-def cost (P : Profile) : Step → List ℕ → ℚ
-  | riffle p r, s => r * P.riffle (s.getD p 0)
-  | cut p k, s => P.cut (s.getD p 0) k
-  | move p _, s => P.move (s.getD p 0)
-  | stack p q, s => P.stack (s.getD p 0) (s.getD q 0)
+lemma once_eq_coin (p : ℕ) (f : List (List ℕ) → ℝ) (R : List (List ℕ)) :
+    once p f R = coin (R.getD p []).length fun w => f (R.set p (HumanTime.riffle w (R.getD p []))) := by
+  rw [once, coin_eq_sum]
 
 /-- The sizes are those of the row. -/
 lemma sizes_eq {cap : ℕ} (a : Step) (R : List (List α)) (h : a.Ok cap (R.map List.length)) :
@@ -87,26 +40,7 @@ lemma sizes_eq {cap : ℕ} (a : Step) (R : List (List α)) (h : a.Ok cap (R.map 
 
 end Step
 
-abbrev Steps := List Step
-
 namespace Steps
-
-noncomputable def expect : Steps → (List (List ℕ) → ℝ) → List (List ℕ) → ℝ
-  | [], f => f
-  | a :: as, f => a.expect (expect as f)
-
-/-- All steps can be done and leave the sizes `s'`. -/
-def Ok (cap : ℕ) (s' : List ℕ) : Steps → List ℕ → Prop
-  | [], s => s = s'
-  | a :: as, s => a.Ok cap s ∧ Ok cap s' as (a.sizes s)
-
-instance decidableOk (cap : ℕ) (s' : List ℕ) : ∀ (as : Steps) (s : List ℕ), Decidable (Ok cap s' as s)
-  | [], _ => inferInstanceAs (Decidable (_ = _))
-  | _ :: as, _ => have := decidableOk cap s' as; inferInstanceAs (Decidable (_ ∧ _))
-
-def cost (P : Profile) : Steps → List ℕ → ℚ
-  | [], _ => 0
-  | a :: as, s => a.cost P s + cost P as (a.sizes s)
 
 /-- Total variation distance of the deck from uniform, if the steps start with a new deck as the only pile. -/
 noncomputable def tv (n : ℕ) (as : Steps) : ℝ :=
@@ -233,7 +167,7 @@ theorem say_expect {cap : ℕ} (as : Script ι) : ∀ {D : ι → List (Option �
       obtain ⟨two, -⟩ := ok
       have hi : i ∈ occ := some fun e => by rw [e] at two; simp at two
       change coin _ _ = Step.once _ _ _
-      rw [Step.once, row_get hi]
+      rw [Step.once_eq_coin, row_get hi]
       refine coin_congr fun w hw => ?_
       rw [row_set nd]
       refine ih legal (fun x => ?_) nd (fun x => ?_) h

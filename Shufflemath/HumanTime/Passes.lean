@@ -41,15 +41,6 @@ lemma ex_uniform {α : Type*} [Fintype α] [Nonempty α] (g : α → ℝ) :
     ex (GSR.uniformDist α) g = (∑ x, g x) / Fintype.card α := by
   simp [ex, GSR.mass_uniformDist, div_eq_inv_mul, Finset.mul_sum]
 
-lemma coin_eq_sum (F : List Bool → ℝ) :
-    coin s F = (∑ w : Fin s → Bool, F (List.ofFn w)) / 2 ^ s := by
-  induction s generalizing F with
-  | zero => simp [coin]
-  | succ s ih =>
-    rw [coin, ih, ih, ← (Fin.consEquiv fun _ => Bool).sum_comp, Fintype.sum_prod_type]
-    simp [Fin.consEquiv, pow_succ]
-    ring
-
 lemma count_take_ofFn (w : Fin s → Bool) (b : Bool) (h : ℕ) (hh : h ≤ s) :
     ((List.ofFn w).take h).count b =
       (Finset.univ.filter fun j : Fin s => w j = b ∧ (j : ℕ) < h).card := by

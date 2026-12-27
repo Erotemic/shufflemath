@@ -1,5 +1,6 @@
 module
 
+public import Shufflemath.Definitions
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Tactic
 
@@ -8,7 +9,7 @@ public import Mathlib.Tactic
 /-!
 # One riffle as a word, and what it does to adjacent pairs
 
-A forward GSR riffle of a pile `l` of `s` cards is `riffle w l` for a uniform
+A forward GSR riffle of a pile `l` of `s` cards is `riffle w l` (`Definitions.lean`) for a uniform
 word `w` of `s` coins: letter `k` says which half the `k`-th output card comes
 from.  `coin s F` is the expectation of `F w`.
 
@@ -66,17 +67,17 @@ lemma coin_congr {s : ℕ} {F G : List Bool → ℝ} (h : ∀ w, w.length = s �
     coin s F = coin s G :=
   le_antisymm (coin_mono fun w hw => (h w hw).le) (coin_mono fun w hw => (h w hw).ge)
 
+/-- The expectation is the average over all words. -/
+lemma coin_eq_sum {s : ℕ} (F : List Bool → ℝ) :
+    coin s F = (∑ w : Fin s → Bool, F (List.ofFn w)) / 2 ^ s := by
+  induction s generalizing F with
+  | zero => simp [coin]
+  | succ s ih =>
+    rw [coin, ih, ih, ← (Fin.consEquiv fun _ => Bool).sum_comp, Fintype.sum_prod_type]
+    simp [Fin.consEquiv, pow_succ]
+    ring
+
 /-! ### Riffling a pile -/
-
-/-- Interleave `x` and `y` as told by `w`. -/
-def merge : List Bool → List α → List α → List α
-  | false :: w, a :: x, y => a :: merge w x y
-  | true :: w, x, b :: y => b :: merge w x y
-  | _, _, _ => []
-
-/-- The forward GSR riffle with word `w`: cut off `count false w` cards, merge. -/
-def riffle (w : List Bool) (l : List α) : List α :=
-  merge w (l.take (w.count false)) (l.drop (w.count false))
 
 lemma merge_perm (w : List Bool) (x y : List α) (hx : x.length = w.count false)
     (hy : y.length = w.count true) : (merge w x y).Perm (x ++ y) := by

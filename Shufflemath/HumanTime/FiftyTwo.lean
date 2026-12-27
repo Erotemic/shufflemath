@@ -125,7 +125,7 @@ theorem by_degree_thousandth_reached : by_degree_thousandth_plan.Reaches 50 52 (
   have h : (turning 50 6 [8, 8, 7]).Plays 50 52 0 0 := ⟨by decide +kernel, by decide +kernel⟩
   ⟨h, by have := turning_degree (s := 50) (by norm_num) cert_thousandth h; exact_mod_cast this, by decide +kernel⟩
 
-/-- **52 cards within 1/3**, the standard of seven riffles. -/
+/-- **52 cards within 1/3**, about what seven riffles leave (0.334). -/
 theorem by_degree_third : Between 52 (1 / 3) 23 56 0 :=
   Reaches.between ⟨_, _, by_degree_third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_52 hc h hε
 

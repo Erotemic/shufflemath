@@ -35,30 +35,6 @@ theorem Script.Plays.no_riffles (h : as.Plays cap n r r') (none : as.total Actio
   rw [sub_le_comm, le_div_iff₀ f0]
   exact s
 
-/-- The distance of `m` riffles of the whole deck, exactly. -/
-lemma riffles_tv_exact (r : ι) (h2 : 2 ≤ n) (m : ℕ) : Script.tv n (List.replicate m (.riffle r)) r r = (rifflePassTV n m : ℚ) := by
-  have hn : 0 < n := by omega
-  have start : newDeck n r r = List.ofFn (Fin.val : Fin n → ℕ) := by
-    rw [newDeck, onePile_same]; exact List.ext_getElem (by simp) (by simp)
-  have prob : ∀ σ : Perm (Fin n), Script.prob (List.replicate m (.riffle r)) r r σ = Dist.mass (powConv (singleRiffleLaw n) m) σ := fun σ => by
-    classical
-    rw [Script.prob, lawProb, expect_passes r m _ _ _ start, ex]
-    rw [sum_eq_single σ (fun τ _ ne => ?_) (by simp)]
-    · rw [ite_eq_left, mul_one]
-      simp only [onePile, update_idem]; rfl
-    · rw [ite_eq_right, mul_zero]
-      intro e
-      have := congrFun e r
-      simp only [update_self, onePile_same] at this
-      exact ne (deck_injective this)
-  rw [Script.tv, rifflePassTV_eq_tv n hn]
-  have unif : ∀ σ, (Dist.mass (GSR.uniformDist (Perm (Fin n))) σ : ℝ) = 1 / n.factorial := fun σ => by
-    rw [GSR.mass_uniformDist]; simp [Fintype.card_perm]
-  simp only [prob, Dist.tv, vectorTV]
-  push_cast
-  simp only [unif]
-  ring
-
 omit [Fintype ι] in
 /-- Without a cut there is only one pile, and riffling it is all one can do. -/
 lemma Script.Legal.only_riffles (h : as.Legal cap (newView n r)) (none : as.total Action.cutCount (newView n r) = 0) :
@@ -103,7 +79,7 @@ theorem Script.Plays.only_riffles (h : as.Plays cap n r r') (h2 : 2 ≤ n) (none
     rw [empty r' ne] at this
     simp at this; omega
   subst this
-  rw [e, riffles_passes, riffles_tv_exact _ h2]
+  rw [e, riffles_passes, riffles_tv_eq _ h2]
 
 /-- So it takes at least `m` riffles, or a cut, if fewer than `m` riffles are not enough. -/
 theorem Script.Plays.riffles_or_cut (h : as.Plays cap n r r') (h2 : 2 ≤ n) {ε : ℚ} (hε : as.tv n r r' ≤ ε) {m : ℕ}

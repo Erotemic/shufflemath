@@ -4,6 +4,10 @@ module
 The library behind `docs/results.md`.  Earlier work that these results do not use is in `Earlier/`.
 -/
 
+-- Read these two first: the definitions, and the main results in terms of them
+public import Shufflemath.Definitions
+public import Shufflemath.MainResults
+
 -- Finite laws, riffles, piles and exchanges: what the results are built on
 public import Shufflemath.BernoulliLaplace
 public import Shufflemath.BernoulliLaplaceFiber
@@ -177,6 +181,7 @@ public import Shufflemath.HumanTime.Slices
 public import Shufflemath.HumanTime.Squares
 public import Shufflemath.HumanTime.States
 public import Shufflemath.HumanTime.Steps
+public import Shufflemath.HumanTime.StepsAsScript
 public import Shufflemath.HumanTime.Survive
 public import Shufflemath.HumanTime.Sweep
 public import Shufflemath.HumanTime.Tables

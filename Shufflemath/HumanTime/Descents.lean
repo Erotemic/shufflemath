@@ -244,37 +244,28 @@ lemma cube_le {N L : ℕ} (hL : L = Nat.log 2 (N - 1)) (j : ℕ) : (N ^ 3 : ℚ)
 
 variable {ι : Type*} [DecidableEq ι] [Fintype ι]
 
-/-- A script that only riffles its deck has the distance of the riffles. -/
-lemma riffles_tv_eq (r : ι) {n : ℕ} (h2 : 2 ≤ n) (m : ℕ) : Script.tv n (List.replicate m (.riffle r)) r r ≤ (rifflePassTV n m : ℚ) := by
-  have legal := riffles_legal (cap := n) r h2 le_rfl m (l := (List.range n).map some) (by simp)
-  have plays : Script.Plays n n (List.replicate m (.riffle r)) r r := ⟨legal.1, legal.2⟩
+/-- The distance of `m` riffles of the whole deck, exactly. -/
+lemma riffles_tv_eq (r : ι) {n : ℕ} (h2 : 2 ≤ n) (m : ℕ) : Script.tv n (List.replicate m (.riffle r)) r r = (rifflePassTV n m : ℚ) := by
   have hn : 0 < n := by omega
-  refine plays.tv_le fun E _ => ?_
   have start : newDeck n r r = List.ofFn (Fin.val : Fin n → ℕ) := by
     rw [newDeck, onePile_same]; exact List.ext_getElem (by simp) (by simp)
-  rw [expect_passes r m _ _ _ start, ex, rifflePassTV_eq_tv n hn]
-  simp only [update_self]
-  set P := powConv (singleRiffleLaw n) m
-  have unif : ∀ q, (Dist.mass (GSR.uniformDist (Perm (Fin n))) q : ℝ) = 1 / n.factorial := fun q => by
+  have prob : ∀ σ : Perm (Fin n), Script.prob (List.replicate m (.riffle r)) r r σ = Dist.mass (powConv (singleRiffleLaw n) m) σ := fun σ => by
+    classical
+    rw [Script.prob, lawProb, expect_passes r m _ _ _ start, ex]
+    rw [sum_eq_single σ (fun τ _ ne => ?_) (by simp)]
+    · rw [ite_eq_left, mul_one]
+      simp only [onePile, update_idem]; rfl
+    · rw [ite_eq_right, mul_zero]
+      intro e
+      have := congrFun e r
+      simp only [update_self, onePile_same] at this
+      exact ne (deck_injective this)
+  rw [Script.tv, rifflePassTV_eq_tv n hn]
+  have unif : ∀ σ, (Dist.mass (GSR.uniformDist (Perm (Fin n))) σ : ℝ) = 1 / n.factorial := fun σ => by
     rw [GSR.mass_uniformDist]; simp [Fintype.card_perm]
-  have f0 : (0 : ℝ) < n.factorial := by positivity
-  have one : ∑ q, (Dist.mass P q : ℝ) = 1 := by exact_mod_cast P.sum_mass
-  have bal : ∑ q, (1 / n.factorial - (Dist.mass P q : ℝ)) = 0 := by
-    rw [sum_sub_distrib, one, sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul, mul_one_div_cancel f0.ne', sub_self]
-  rw [sub_le_comm]
-  calc _ = ∑ σ : Perm (Fin n), (1 / n.factorial - (Dist.mass P σ : ℝ)) * (if E (deck σ) then (1 : ℝ) else 0) := by
-        simp only [sub_mul, sum_sub_distrib, ← mul_sum, sum_boole]
-        rw [one_div_mul_eq_div]; rfl
-    _ ≤ ∑ σ : Perm (Fin n), (|(Dist.mass P σ : ℝ) - Dist.mass (GSR.uniformDist (Perm (Fin n))) σ| + (1 / n.factorial - (Dist.mass P σ : ℝ))) / 2 := by
-        refine sum_le_sum fun σ _ => ?_
-        rw [unif]
-        have := neg_abs_le ((Dist.mass P σ : ℝ) - 1 / n.factorial)
-        have := le_abs_self ((Dist.mass P σ : ℝ) - 1 / n.factorial)
-        split_ifs <;> linarith
-    _ = _ := by
-        rw [← sum_div, sum_add_distrib, bal, add_zero]
-        simp only [Dist.tv, vectorTV]
-        push_cast
-        ring
+  simp only [prob, Dist.tv, vectorTV]
+  push_cast
+  simp only [unif]
+  ring
 
 end Shufflemath.HumanTime

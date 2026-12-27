@@ -3,7 +3,7 @@
 :func:`statement` writes a Lean file with those steps and two theorems, ``plan_works`` and
 ``nothing_faster`` (``Answer.lean``, ``AnswerOnePile.lean`` and ``AnswerTwoPiles.lean`` in ``Shufflemath/HumanTime``); :func:`check` runs Lean on it.  A bug in
 the Python that chose, translated or priced the plan makes the file fail.  What is left to trust is
-Lean, the definitions in ``Script.lean`` and ``Steps.lean``, and the wording of the steps.
+Lean, the definitions in ``Definitions.lean`` and ``Script.lean``, and the wording of the steps.
 """
 from __future__ import annotations
 

@@ -94,13 +94,6 @@ def Action.carryCount [LT ι] [DecidableLT ι] [Fintype ι] : Action ι → (ι 
 def Action.tally [LT ι] [DecidableLT ι] [Fintype ι] (a : Action ι) (D : ι → List (Option ℕ)) :
     ℕ × ℕ × ℕ × ℕ := (a.passCount D, a.cutCount D, a.stackCount D, a.carryCount D)
 
-/-- Seconds per action, by pile sizes; `move` is for carrying a packet past another pile. -/
-structure Profile where
-  riffle : ℕ → ℚ
-  cut : ℕ → ℕ → ℚ
-  stack : ℕ → ℕ → ℚ
-  move : ℕ → ℚ
-
 def Action.price [LT ι] [DecidableLT ι] [Fintype ι] (P : Profile) : Action ι → (ι → List (Option ℕ)) → ℚ
   | riffle i, D => P.riffle (D i).length
   | cut i j k, D => P.cut (D i).length k +
@@ -164,9 +157,6 @@ def onePile (r : ι) (l : List α) : ι → List α := update (fun _ => []) r l
 abbrev newDeck (n : ℕ) (r : ι) : ι → List ℕ := onePile r (List.range n)
 
 abbrev newView (n : ℕ) (r : ι) : ι → List (Option ℕ) := onePile r ((List.range n).map some)
-
-/-- The deck that has card `σ k` at position `k`. -/
-def deck {n : ℕ} (σ : Equiv.Perm (Fin n)) : List ℕ := List.ofFn fun k => (σ k : ℕ)
 
 /-- Probability, under the law `T`, of ending as deck `σ` in slot `r'`. -/
 noncomputable def lawProb {n : ℕ} (T : ((ι → List ℕ) → ℝ) → ℝ) (r' : ι) (σ : Equiv.Perm (Fin n)) : ℝ :=

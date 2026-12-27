@@ -27,7 +27,7 @@ theorem one_pile_works {cap n m : ℕ} {ε U : ℚ} {P : Profile} (h2 : 2 ≤ n)
     | zero => exact ⟨rfl, rfl⟩
     | succ m ih => exact ⟨congrArg (Step.riffle 0 1 :: ·) ih.1, ih.2⟩
   refine Script.Plays.works (as := List.replicate m (.riffle (0 : Fin 1))) (ε := ε) ⟨legal.1, legal.2⟩
-    ((riffles_tv_eq 0 h2 m).trans (by exact_mod_cast tv)) (by omega) le_rfl ?_ (say m).2 ⟨⟨h2, hcap⟩, rfl⟩ ?_
+    ((riffles_tv_eq 0 h2 m).le.trans (by exact_mod_cast tv)) (by omega) le_rfl ?_ (say m).2 ⟨⟨h2, hcap⟩, rfl⟩ ?_
   · rw [(say m).1]; simp [Steps.expand]
   · simp only [Steps.cost, Step.cost, List.getD_cons_zero, add_zero]; exact cost
 

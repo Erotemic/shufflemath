@@ -36,7 +36,7 @@ lemma one_hand_tally (m : ℕ) :
 theorem one_hand_reaches (h2 : 2 ≤ n) (hcap : n ≤ cap) {ε : ℚ} {m : ℕ} (hm : rifflePassTV n m ≤ ε) :
     Reaches cap n ε (m, 0, 0, 0) := by
   have legal := riffles_legal (cap := cap) (0 : Fin 1) h2 hcap m (l := (List.range n).map some) (by simp)
-  exact ⟨0, List.replicate m (.riffle 0), ⟨legal.1, legal.2⟩, (riffles_tv_eq 0 h2 m).trans (by exact_mod_cast hm), one_hand_tally m⟩
+  exact ⟨0, List.replicate m (.riffle 0), ⟨legal.1, legal.2⟩, (riffles_tv_eq 0 h2 m).le.trans (by exact_mod_cast hm), one_hand_tally m⟩
 
 /-- A hand larger than the deck is of no use. -/
 lemma Script.Plays.cap_le {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') : as.Plays n n r r' := by
