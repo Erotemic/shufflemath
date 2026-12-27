@@ -58,7 +58,7 @@ class TestProved(unittest.TestCase):
         self.assertEqual(plan(REFERENCE, 52, F(1, 200), proved=True).incumbent_seconds, 103)
         self.assertEqual(plan(REFERENCE, 52, F(1, 10**8), proved=True).status, "NO_PLAN_WITHIN_BUDGET")
         self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2000))[0], 30)
-        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 50))[0], 26)
+        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 50))[0], 30)
         self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2))[0], 15)
         self.assertIsNone(proved_lower(SIZED, 52, F(1, 100))[0])    # riffles of 47 only, prices without a theorem
         self.assertIsNone(plan(REFERENCE, 150, F(1, 100), proved=True).incumbent_seconds)     # three hands
@@ -69,9 +69,9 @@ class TestProved(unittest.TestCase):
             result = plan(whole, n, F(1, 10), proved=True)
             self.assertEqual((result.lower_bound_seconds, result.incumbent_seconds), (22, 33))
         for eps in (F(1, 3), F(1, 10)):
-            self.assertEqual(proved_lower(REFERENCE, 60, eps).seconds, 26)
-        self.assertIn("known_three", proved_lower(REFERENCE, 60, F(1, 100)).proof)
-        self.assertNotIn("known_three", proved_lower(REFERENCE, 60, F(1, 60)).proof)
+            self.assertEqual(proved_lower(REFERENCE, 60, eps).seconds, 30)
+            self.assertIn("known_three_set", proved_lower(REFERENCE, 60, eps).proof)
+        self.assertNotIn("known_three", proved_lower(REFERENCE, 51, F(1, 51)).proof)
 
     def test_every_deck_in_one_hand(self):
         for n in range(2, 51):
@@ -83,7 +83,10 @@ class TestProved(unittest.TestCase):
 
     def test_every_deck_in_two_hands(self):
         got = {n: plan(REFERENCE, n, F(1, 10), proved=True) for n in (51, 60, 75, 98)}
-        self.assertEqual([got[n].incumbent_seconds for n in (51, 60)], [160, 163])
+        self.assertEqual([got[n].incumbent_seconds for n in (51, 60)], [104, 139])
+        self.assertLess(got[60].ratio, 5)
+        large = replace(REFERENCE, max_riffle_cards=90)
+        self.assertEqual(plan(large, 100, F(1, 10), proved=True).incumbent_seconds, 119)
         for n, r in got.items():
             self.assertLess(0, r.lower_bound_seconds)
             self.assertLessEqual(r.incumbent_seconds, 172)

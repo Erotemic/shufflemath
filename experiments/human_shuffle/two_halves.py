@@ -193,3 +193,63 @@ def script(p) -> str:
             b, c = c, b
         out += [f"r{a}*{x}", f"r{b}*{y}"]
     return " ".join([*out, f"s{a},{b}"])
+
+
+class Overlap(NamedTuple):
+    """One large pile and a smaller packet that rests for one round."""
+    hand: int
+    rest: int
+    passes: Tuple[int, ...]
+    junction: F
+    ideal: F
+    bits: int
+    bound: F
+
+    def script(self) -> str:
+        """Rotate the bottom packet into the spare slot before stacking."""
+        at, spare = 2, 1
+        words = [f"c0,{at},{self.hand}"]
+        for i, r in enumerate(self.passes):
+            if i:
+                words.extend([f"c0,{spare},{self.hand - self.rest}", f"s0,{at}"])
+                at, spare = spare, at
+            words.append(f"r0*{r}")
+        return " ".join([*words, f"s0,{at}"])
+
+
+def overlap_plans(n: int, hand: int, eps: F, max_swaps: int = 5) -> Iterator[Overlap]:
+    """One candidate per exchange count using the bound in Overlap.lean.
+
+    The first two phases pay full one-pile TV. From then on both slices
+    arrive in uniform order in the comparison chain. Search equal counts
+    within each class, using exact rationals throughout.
+    """
+    rest = n - hand
+    if not 0 < rest < hand:
+        return
+    keep = hand - rest
+    v = root_up(F(hand + 1, 3 * keep * rest))
+    ways = comb(hand, rest) * comb(n, rest)
+    for swaps in range(2, max_swaps + 1):
+        ideal = up(chain_tv(n, hand, rest, swaps))
+        if ideal >= eps:
+            continue
+        # Both costs go to zero. Once the same count works in both
+        # classes, no better plan can use more passes than that total.
+        tail = swaps - 1
+        common = 1
+        while ideal + 2 * pile_tv(hand, common) + tail * sliced_tv(hand, v, common) > eps:
+            common += 1
+        best = (common * (swaps + 1), common, common)
+        for first in range(1, (best[0] - tail) // 2 + 1):
+            slack = eps - ideal - 2 * pile_tv(hand, first)
+            if slack <= 0:
+                continue
+            for later in range(1, (best[0] - 2 * first) // tail + 1):
+                if tail * sliced_tv(hand, v, later) <= slack:
+                    best = min(best, (2 * first + tail * later, first, later))
+                    break
+        _, a, c = best
+        bound = ideal + 2 * pile_tv(hand, a) + tail * sliced_tv(hand, v, c)
+        yield Overlap(hand, rest, (a, a) + (c,) * tail, v, ideal,
+                      (ways ** swaps).bit_length(), bound)

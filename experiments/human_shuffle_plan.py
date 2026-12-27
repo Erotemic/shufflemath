@@ -29,6 +29,7 @@ import argparse
 import json
 import sys
 from fractions import Fraction
+from math import ceil
 
 sys.path.insert(0, __file__.rsplit("/", 2)[0])
 
@@ -128,7 +129,9 @@ def main(argv=None) -> int:
                 print(f"lower bound: {result.lower_bound_seconds} s "
                       f"({result.lower_bound_source}); gap {result.gap}")
             if result.ratio is not None:
-                print(f"X = {float(result.ratio):.2f}: no legal shuffle is more than X times faster")
+                whole, part = divmod(ceil(100 * result.ratio), 100)
+                sign = "=" if (100 * result.ratio).denominator == 1 else "<"
+                print(f"X {sign} {whole}.{part:02d} (U/L = {result.ratio}). No legal shuffle is more than X times faster.")
             print(f"the plan rests on: {result.backing['plan']}")
             print(f"the lower bound rests on: {result.backing['lower_bound']}")
             if result.model == "randomized_counts" and \

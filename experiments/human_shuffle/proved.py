@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import List, NamedTuple, Optional, Tuple
 
 from .actions import Action, PlanError, interpret
-from .bounds import coin_passes
+from .bounds import coin_passes, two_cut_tv_floor
 from .faulty import pile_tv as riffle_tv
 from . import two_halves
 
@@ -159,9 +159,29 @@ def _halves(profile, n: int, eps: F) -> List[Plan]:
     return out
 
 
+def _overlap(profile, n: int, eps: F) -> List[Plan]:
+    """Riffle a full hand and rotate a smaller resting packet."""
+    out = []
+    for p in two_halves.overlap_plans(n, profile.max_riffle_cards, eps):
+        acts = on_row(p.script(), n)
+        try:
+            run = interpret(profile, acts, n)
+        except PlanError:
+            continue
+        proof = (f"overlap_work (m := {p.hand}) (a := {p.passes[0]}) (c := {p.passes[2]}) "
+                 f"(t := {len(p.passes) - 2}) (v := {p.junction}) (z := {p.ideal}) (W := 2 ^ {p.bits})\n"
+                 f"    (by decide) {EVAL} {EVAL}\n"
+                 f"    (by simp only [slicedTV, secondOrder, {_LAW}]; decide +kernel)\n"
+                 f"    {' '.join([EVAL] * 6)}")
+        out.append(Plan(run.total_seconds, p.bound, acts,
+                        f"Lean-proved plan for {n} cards with {p.rest} resting "
+                        "(overlap_work, Shufflemath/HumanTime/AnswerOverlap.lean)", proof))
+    return out
+
+
 def proved_plan(profile, n: int, eps: F) -> Optional[Plan]:
     """Cheapest plan in Lean, or None."""
-    found = _riffles(profile, n, eps) + _halves(profile, n, eps)
+    found = _riffles(profile, n, eps) + _halves(profile, n, eps) + _overlap(profile, n, eps)
     for at, e in enumerate(catalogue()):
         if e.cards != n or e.cap > profile.max_riffle_cards or e.eps > eps:
             continue
@@ -215,6 +235,8 @@ def _known(cap: int, n: int, eps: F) -> List[Tuple[Tuple[int, int, int], str]]:
         out.append(((1, 0, passes), f"known_support {passes - 1} {EVAL}"))
     if 4 <= cap and 2 * cap <= n + 1 and eps <= F(1, 3):
         out.append(((0, 1, 4), "known_four (by decide) (by decide) (by norm_num)"))
+    elif cap < n and n >= 5 and eps <= F(1, 3) and eps < two_cut_tv_floor(n, cap):
+        out.append(((0, 1, 3), f"known_three_set (by decide) (by decide) {EVAL} {EVAL}"))
     elif cap < n and eps < F(1, n):
         out.append(((0, 1, 3), "known_three (by decide) (by decide) (by norm_num)"))
     elif cap < n and n >= 5 and eps <= F(1, 3):

@@ -53,19 +53,23 @@ each takes less than 172/11 seconds (about 15.6). Use your own times and only co
 
 ## A shortcut for 60 cards when you can handle 50
 
-**Paper proof and exact Python, outside Lean.** For a distance of at most 1/10, count exactly.
+**Lean checks this routine for the whole deck at 1/10** under the ideal riffle model. Count the cuts exactly.
 
-1. Set the bottom ten aside. Riffle the other 50 **seven times**.
+1. Set the bottom ten aside. Riffle the other 50 **eleven times**.
 2. Take the bottom ten of that 50 as the new resting pile. Put the old resting ten **under** the remaining 40.
-3. Riffle the new 50 **nine times**. Repeat step 2.
+3. Riffle the new 50 **eleven times**. Repeat step 2.
 4. Riffle the new 50 **nine times**. Repeat step 2.
-5. Riffle the new 50 **eight times**. Put the resting ten underneath.
+5. Riffle the new 50 **nine times**. Put the resting ten underneath.
 
-The resting ten change three times. With just one change, even perfect mixing leaves a distance
-of [at least 0.8637](planning/proof-strategies/2026-12-27-two-cuts.md). At the example prices the shortcut
-takes 118 seconds, against 163 for the planner's Lean-checked routine for halves. If a 30-card riffle takes
-3 seconds and handling prices stay the same, the shortcut saves time only when a 50-card riffle takes
-less than 144/33 seconds (about 4.36).
+Change the resting ten three times. With just one change, even perfect mixing leaves a distance
+of [at least 0.8637](planning/proof-strategies/2026-12-27-two-cuts.md) by a paper proof.
+At the example prices the routine costs 139 seconds. Splitting into halves takes 163 seconds.
+If you riffle 30 in 3 seconds and handling prices stay the same, use the routine above
+when you can riffle 50 well in under **3.6 seconds**. At that point the two routines tie.
+
+For the same deck and cuts, a shorter **7, 9, 9, 8** routine costs 118 seconds and breaks
+even at about 4.36 seconds per riffle of 50. Its evidence is a paper proof and exact Python.
+For other deck sizes, run the planner. The number of changes matters as much as the batch lengths.
 
 ## What "within 1/10" means
 

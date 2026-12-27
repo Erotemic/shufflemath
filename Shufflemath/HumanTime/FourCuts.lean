@@ -623,7 +623,7 @@ lemma laid_whole {r : ι} (hw : Whole n D r) (h : IsLaw n T D) {w : List Bool} (
 
 /-- A cut.  Before the third one something is known of the colours of each pile, except for a pile that was riffled after a
 stack; that one is short. -/
-lemma Stage₄.cut (hcap : cap < n) (full : 2 ≤ k + 1 → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) (h : IsLaw n T D) (st : Stage₄ n cap T D k) {i j : ι} {m : ℕ}
+lemma Stage₄.cut (hcap : cap < n) (full : 3 ≤ k + 1 → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) (h : IsLaw n T D) (st : Stage₄ n cap T D k) {i j : ι} {m : ℕ}
     (ha : (Action.cut i j m).Legal cap D) (hk : k + 1 ≤ 3) :
     Stage₄ n cap (fun f => T ((Action.cut i j m).by X f)) ((Action.cut i j m).view D) (k + 1) := by
   classical
@@ -831,7 +831,7 @@ lemma Plain.stretch_right {l l' : List ℕ} {a s : ℕ} (h : Plain b v l') (ha :
 
 set_option maxHeartbeats 400000 in -- many cases
 /-- A stack.  The one that leaves a single pile after three cuts shows that the deck is far from uniform. -/
-lemma Stage₄.stack (full : 2 ≤ k → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) (h : IsLaw n T D) (st : Stage₄ n cap T D k) {i j : ι}
+lemma Stage₄.stack (full : 3 ≤ k → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) (h : IsLaw n T D) (st : Stage₄ n cap T D k) {i j : ι}
     (ha : (Action.stack i j).Legal cap D) :
     Stage₄ n cap (fun f => T ((Action.stack i j).by X f)) ((Action.stack i j).view D) k := by
   classical
@@ -961,7 +961,7 @@ end step
 
 lemma stage₄ {as : Script ι} {r : ι} (H : Handled n r as T) (hcap : cap < n) (h : as.Legal cap (newView n r))
     (hk : as.total Action.cutCount (newView n r) ≤ 3)
-    (full : 2 ≤ as.total Action.cutCount (newView n r) → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) :
+    (full : 3 ≤ as.total Action.cutCount (newView n r) → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) :
     Stage₄ n cap T (as.view (newView n r)) (as.total Action.cutCount (newView n r)) := by
   induction H with
   | new => exact .zero r rfl
@@ -975,10 +975,14 @@ lemma stage₄ {as : Script ι} {r : ι} (H : Handled n r as T) (hcap : cap < n)
     | cut i j m => exact st.cut hcap full (H.isLaw h.1) h.2 hk
     | stack i j => exact st.stack full (H.isLaw h.1) h.2
 
-/-- **At most three cuts**, one if a hand holds more than half the deck, leave it more than `1 / 3` from uniform. -/
-theorem Script.Plays.tv_gt {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (H : Handled n r as T) (hcap : cap < n) (h5 : 5 ≤ n)
+/-- The hand-size restriction first enters on the third cut. After two cuts,
+the remaining case has a monochromatic stretch missing a whole colour. -/
+lemma Script.Plays.tv_gt_or_stretch {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (H : Handled n r as T) (hcap : cap < n) (h5 : 5 ≤ n)
     (hk : as.total Action.cutCount (newView n r) ≤ 3)
-    (full : 2 ≤ as.total Action.cutCount (newView n r) → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) : 1 / 3 < lawTV n T r' := by
+    (full : 3 ≤ as.total Action.cutCount (newView n r) → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) :
+    1 / 3 < lawTV n T r' ∨
+      (as.total Action.cutCount (newView n r) = 2 ∧ ∃ (b : ℕ → Bool) (v : Bool) (p s : ℕ),
+        Sure T (fun S => Stretch b v p s (S r')) ∧ n ≤ hue n b (!v) + cap ∧ n ≤ s + cap ∧ p + s ≤ n) := by
   classical
   have hw : Whole n (as.view (newView n r)) r' := ⟨h.length, h.ends⟩
   have L := H.isLaw h.legal
@@ -992,6 +996,7 @@ theorem Script.Plays.tv_gt {as : Script ι} {r r' : ι} (h : as.Plays cap n r r'
   | zero r e =>
     subst e
     obtain rfl := (whole_newView n r).eq here
+    left
     refine tv_gt_of_laid (b := fun c => decide (c = 0)) L hw ?_ h5 (laid_whole hw L (w := (List.range n).map fun c => decide (c = 0))
       (Sure.of L fun S hS => by rw [fits_newView hS]))
     intro v; cases v
@@ -999,17 +1004,54 @@ theorem Script.Plays.tv_gt {as : Script ι} {r r' : ι} (h : as.Plays cap n r r'
     · exact ⟨0, by omega, by simp⟩
   | joined r a b hr ha0 han hb hs =>
     obtain rfl := hr.eq here
+    left
     exact tv_gt_of_laid L hw hb h5 (laid_whole hw L (hs.imp L fun S hS e => map_blocks e ((hS.length _).trans hw.1) han.le))
-  | laid r b hr hb hd => exact tv_gt_of_laid L hw hb h5 hd
+  | laid r b hr hb hd => exact .inl (tv_gt_of_laid L hw hb h5 hd)
   | whole r b v p s hr hb hs hv hsn hps =>
-    obtain ⟨big, c4⟩ := full (by omega)
     obtain rfl := hr.eq here
-    exact tv_gt_of_sure L hw (P := fun l => ∀ c, l[p]? = some c → b c = v) (hs.imp L fun S hS e c q => e p c le_rfl (by omega) q)
-      (many_place (by omega) (by omega) (by omega))
+    exact .inr ⟨rfl, b, v, p, s, hs, hv, hsn, hps⟩
   | done r hr far =>
     obtain rfl := hr.eq here
-    exact far
+    exact .inl far
   | _ => omega
+
+/-- **At most three cuts**, one if a hand holds more than half the deck, leave it more than `1 / 3` from uniform. -/
+theorem Script.Plays.tv_gt {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (H : Handled n r as T) (hcap : cap < n) (h5 : 5 ≤ n)
+    (hk : as.total Action.cutCount (newView n r) ≤ 3)
+    (full : 2 ≤ as.total Action.cutCount (newView n r) → 2 * cap ≤ n + 1 ∧ 4 ≤ cap) : 1 / 3 < lawTV n T r' := by
+  classical
+  rcases h.tv_gt_or_stretch H hcap h5 hk (fun c => full (by omega)) with far | ⟨two, b, v, p, s, hs, hv, hsn, hps⟩
+  · exact far
+  obtain ⟨big, c4⟩ := full two.ge
+  have L := H.isLaw h.legal
+  have hw : Whole n (as.view (newView n r)) r' := ⟨h.length, h.ends⟩
+  exact tv_gt_of_sure L hw (P := fun l => ∀ c, l[p]? = some c → b c = v)
+    (hs.imp L fun S hS e c q => e p c le_rfl (by omega) q)
+    (many_place (by omega) (by omega) (by omega))
+
+/-- At most two cuts either fix a colour pattern or exclude at least
+`n - cap` cards from at least `n - cap` places. Applies to arbitrary pile mixers. -/
+theorem Script.Plays.two_cut_bound {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (H : Handled n r as T)
+    (hcap : cap < n) (h5 : 5 ≤ n) (hk : as.total Action.cutCount (newView n r) ≤ 2) :
+    1 / 3 < lawTV n T r' ∨ 1 - cap.choose (n - cap) / (n.choose (n - cap) : ℝ) ≤ lawTV n T r' := by
+  classical
+  rcases h.tv_gt_or_stretch H hcap h5 (by omega) (by omega) with far | ⟨_, b, v, p, s, hs, hv, hsn, hps⟩
+  · exact .inl far
+  right
+  rw [hue_eq_room, room] at hv
+  obtain ⟨A, sub, card⟩ := exists_subset_card_eq (Nat.sub_le_iff_le_add.mpr hv)
+  let pos : Fin (n - cap) ↪ Fin n :=
+    ⟨fun i => ⟨p + i.val, by omega⟩, fun i j e => Fin.ext (Nat.add_left_cancel (congrArg Fin.val e))⟩
+  have miss : ∀ i ∈ univ.map pos, ∀ c ∈ A, Never T fun S => (S r')[i.val]? = some c.val := by
+    intro i hi c hc
+    obtain ⟨j, _, rfl⟩ := mem_map.mp hi
+    have colour : b c = !v := (mem_filter.mp (sub hc)).2
+    refine Never.mono (H.isLaw h.legal) hs fun S _ e hS => ?_
+    have other := hS (p + j.val) c (Nat.le_add_right _ _) (by omega) e
+    rw [colour] at other
+    cases v <;> contradiction
+  have bound := h.tv_ge_of_missing H A _ miss
+  rwa [card, card_map, card_univ, Fintype.card_fin, Nat.sub_sub_self hcap.le] at bound
 
 /-- **Two full hands need four cuts**, whatever is done to the piles in hand. -/
 theorem Script.Plays.four_cuts_by {as : Script ι} {r r' : ι} (h : as.Plays cap n r r') (H : Handled n r as T) (c4 : 4 ≤ cap)

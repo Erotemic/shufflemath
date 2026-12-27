@@ -20,6 +20,7 @@ public import Shufflemath.HumanTime.AllPrices
 public import Shufflemath.HumanTime.Alternate
 public import Shufflemath.HumanTime.Answer
 public import Shufflemath.HumanTime.AnswerOnePile
+public import Shufflemath.HumanTime.AnswerOverlap
 public import Shufflemath.HumanTime.AnswerTwoPiles
 public import Shufflemath.HumanTime.AnyHands
 public import Shufflemath.HumanTime.AnyRiffle
@@ -94,6 +95,7 @@ public import Shufflemath.HumanTime.Mixing
 public import Shufflemath.HumanTime.Modes
 public import Shufflemath.HumanTime.OneCard
 public import Shufflemath.HumanTime.OneHand
+public import Shufflemath.HumanTime.Overlap
 public import Shufflemath.HumanTime.PackedChain
 public import Shufflemath.HumanTime.PairRow
 public import Shufflemath.HumanTime.PairTrace

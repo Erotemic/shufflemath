@@ -238,7 +238,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | Task | Milestone | Finished when |
 |---|---|---|
 | P1. **Done 2026-12-26**: [the page for players](../how-to-shuffle.md), `whole_deck`, `half_deck_tenth`, `half_deck_third` (`Commander.lean`); plans for every deck in two hands (`AnswerTwoPiles.lean`), minimums for every deck and hand (`AnswerOnePile.lean`) | M7 | |
-| P1b. Hands between half and the whole deck. At 60 cards with a limit of 50 and TV 1/10, the default Lean answer is now 163/26. The [paper bound](proof-strategies/2026-12-27-two-cuts.md) and exact Python give 118/30 with `--unproved`. Next, certify the four batches of 50 in Lean, including the ten resting cards. At 100 cards with limits 60 and 75 the default still takes 172 s, with lower bounds of 35 and 29 s | M7 | the planner's X at 60 cards with a hand of 50 falls below 5 |
+| P1b. **Met 2026-12-27**. [Rotate the resting packet](proof-strategies/2026-12-27-two-cuts.md#rotate-the-whole-resting-packet). For 60 cards, cap 50 and TV 1/10, the Lean planner gives 139/30. The shorter 118/30 uses `--unproved`. | M7 | X < 5 in Lean |
 | P1c. The routine for halves with cuts that are off by a few cards | M7 | **Done, in Lean**: for 51 to 100 cards and 7, 11, 7 riffles, every cut off on its own by up to 2 cards is within 1/3 (`miscounted_third`), by 1 within 1/6 (`miscounted_sixth`); [the proof](proof-strategies/2026-12-26-ends-in-mean-square.md). In plain terms: `loose_third`, `loose_sixth` in `MainResults.lean` |
 | P2. **Done 2026-12-26** (`Habits.lean`): no riffles, seven riffles, one swap (more than 1/3; exact Python says at least 0.84), and 11 riffles are the fewest at 99 and 100 cards. **The routine for halves is not the shortest of its kind**: at 100 cards the certificate by degree (paper proof + Python with proved rounding) gives 7, 11 (10 for one half) and 7 riffles with the same two swaps, 49 in all against 58, and within 0.00975 instead of 1/10 | M8 | |
 | P2b. **Done 2026-12-26, another way**: 7, 11, 7 (50 riffles, 1/10) and 7, 9, 6 (44, 1/3) in Lean for every deck of 51 to 100 cards, by [ends in mean square](proof-strategies/2026-12-26-ends-in-mean-square.md) (`HalfDeck.lean`). **Not the shortest for 51 to 66 cards, in Lean** (`half_deck_not_shortest`: 6, 11, 7), so M8's "shortest of its kind" cannot be proved for the routine as it is; whether it is at 99 and 100 cards is open. Open: the certificate by degree in Lean would show 1/100 for the same riffles, and at 1/100 the Lean plan still has 76 | M7, M8 | |
@@ -322,6 +322,12 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, arbitrary overhang (M7, P1b).** Lean proves `overlap_tv_le` and `Script.Plays.two_cut_bound`.
+  At 60 cards and cap 50 the planner improves U/L from 142/26 to 92/30 at 1/3, and from 163/26 to **139/30** at 1/10.
+  The upper theorem allows unequal batches. Search uses two equal initial batches and up to four equal later ones.
+  At 100 cards and TV 1/10, cap 90 gives 119/30. Caps 60 and 75 still favor halves at 172/39 and 172/33.
+  Next improvement for this family would be to damp the initial errors and recover 7, 9, 9, 8.
 
 - **2026-12-27, overlap and support (M7, P1b).** Lean now checks the coin bound in the planner (`known_support`)
   and the existing three-cut test at ε < 1/n. At 99 or 100 with cap 100 and TV 1/10 this gives 22 to 33 s, X = 1.5

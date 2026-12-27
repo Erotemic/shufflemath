@@ -70,6 +70,17 @@ theorem known_three {cap n : ℕ} {ε : ℚ} (hcap : cap < n) (h2 : 2 ≤ n) (sm
     have := play.three_cuts hcap h2 tv (by have := (Rat.cast_lt (K := ℝ)).mpr small; push_cast at this; exact this)
     simpa using this
 
+/-- At the usual thresholds, test the entire missing rectangle of cards and places. -/
+theorem known_three_set {cap n : ℕ} {ε : ℚ} (hcap : cap < n) (h5 : 5 ≤ n) (small : ε ≤ 1 / 3)
+    (gap : ε < 1 - cap.choose (n - cap) / (n.choose (n - cap) : ℚ)) : Always cap n ε (0, 1, 3) :=
+  fun ι _ _ bs r r' play tv => by
+    have need : 3 ≤ bs.total Action.cutCount (newView n r) := by
+      by_contra! few
+      rcases play.two_cut_bound (handled_expect r bs) hcap h5 (by omega) with far | far
+      · exact absurd (tv.trans (by have := (Rat.cast_le (K := ℝ)).mpr small; push_cast at this; exact this : (ε : ℝ) ≤ 1 / 3)) (not_le.mpr far)
+      · exact absurd (far.trans tv) (not_le.mpr (by have := (Rat.cast_lt (K := ℝ)).mpr gap; push_cast at this; exact this))
+    simpa using need
+
 /-- Two full hands need four. -/
 theorem known_four {cap n : ℕ} {ε : ℚ} (c4 : 4 ≤ cap) (big : 2 * cap ≤ n + 1) (small : ε ≤ 1 / 3) : Always cap n ε (0, 1, 4) :=
   fun ι _ _ bs r r' play tv => by
