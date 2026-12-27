@@ -127,5 +127,7 @@ public import Shufflemath.HumanTime.TurningPile
 public import Shufflemath.HumanTime.TwoHands
 public import Shufflemath.HumanTime.TwoHandsFactor
 public import Shufflemath.HumanTime.TwoPiles
+public import Shufflemath.HumanTime.Uneven
+public import Shufflemath.HumanTime.UnevenNumbers
 public import Shufflemath.HumanTime.UpperBound
 public import Shufflemath.HumanTime.Words

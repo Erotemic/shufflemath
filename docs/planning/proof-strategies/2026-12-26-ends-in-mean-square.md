@@ -38,9 +38,13 @@ at most 0.160 if everything is off by at most 1 card, and at most 0.327 (54 card
 It takes three numbers for an exchange with table `a, b; c, d` (rows: piles before, columns: piles after): one card `(ad - bc)^2 / (product of the four pile sizes)`, two cards similar,
 and from three cards on `(focus - 1) / dim`. The script takes the dimension `C(N, j) - C(N, j - 1)` of the two-row shapes; Lean has `C(N, j) / (j + 1)`.
 
-**Plan for Lean.**
-1. `u`, `w`: the piles before and after, `κ` the exchange. `B = mean u * carry κ * mean w * carry κ⁻¹ * mean u - flat` is symmetric for every `κ`, also when `κ * κ ≠ 1`, and renaming
-   the cards does not change it, so it is `Fair`. The size of `mean w (carry κ⁻¹ (mean u f))` is `⟨f, B f⟩`, so the eigenvalues of `B` themselves (not squared) are bounded by `l`.
-2. The trace of `B` counts the same double coset as `full_trace` does for `κ * κ = 1`; `TraceLe` needs a form with `a` in place of `a ^ 2`.
-3. One and two cards: `clean_shrinks` for each of the two halves of `B`.
-4. `three_phases` with a table for each exchange, `riffle_fifty` for 51 and 52 cards, and scripts with the counts as parameters.
+**In Lean** (`Uneven.lean`, `UnevenNumbers.lean`): what one uneven exchange leaves, for any table (`exchange_small`). With `u`, `w` the piles before and behind the exchange `κ`,
+`passOver u w κ` is "mix, exchange, mix, less the mean". There and back it is symmetric and treats all cards alike, whatever `κ` is. Its eigenvalues are at most the product of what both ways
+leave of a clean statistic of one or two cards (`across_few`), and for more cards the copies share the trace `crowd - 1` (`across_low`), with
+`crowd = N! (cells)! / ((piles before)! (piles behind)!)`. For the worst table above (54 cards; 17 stay and 10 come, 12 go and 15 stay) the kernel confirms `l = 0.0346`, no worse than the script.
+
+**Still to do.**
+1. `three_phases` with one exchange for each swap, and piles that change their sizes. `carry_le_two` is ready for the front.
+2. The exchange of two packets of different sizes as a permutation, and scripts with all counts as parameters.
+3. `riffle_fifty` for piles of 51 and 52 cards.
+4. The numbers for every deck of 51 to 100 cards and every miscount of up to 2: 3125 combinations for each deck, so bounds that cover many at once.

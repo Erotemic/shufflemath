@@ -38,7 +38,7 @@ lemma want_update {S : Finset (Fin N)} {c : Fin N} (hc : c ∉ S) (y : Fin N →
 
 section Draw
 
-variable {v : Fin N → C × C} {x : Fin N → C} {n : C → ℕ} {α : C → ℝ} {S : Finset (Fin N)} {g m M : ℝ} {K : ℕ}
+variable {v : Fin N → C × C} {x : Fin N → C} {n : C → ℕ} {α : C → ℝ} {S : Finset (Fin N)} {g m : C → ℝ} {K : ℕ}
 
 /-- Decks that send the cards `A` from the piles `x` to the piles `y`. -/
 def sends (v : Fin N → C × C) (x : Fin N → C) (A : Finset (Fin N)) (y : Fin N → C) : ℝ := wears v A fun c => (y c, x c)
@@ -68,10 +68,10 @@ lemma sends_insert {A : Finset (Fin N)} {c : Fin N} (hc : c ∈ A) (y : Fin N �
 
 /-- What is left of a statistic that is clean for the cards `B`: at most `β #B` of a bound `q` that does not see where these
 cards go. -/
-theorem draw_le (hS : #S ≤ K + 1) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) (m0 : 0 < m)
-    (table : ∀ j, ∑ i, |(room v (i, j) : ℝ) - α j * n i| ≤ g) (cols : ∀ j, ∑ i, room v (i, j) = n j) (big : ∀ j, m + K ≤ n j)
+theorem draw_le (hS : #S ≤ K + 1) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) 
+    (table : ∀ j, ∑ i, |(room v (i, j) : ℝ) - α j * n i| ≤ g j) (big : ∀ j, m j + K ≤ ∑ i, (room v (i, j) : ℝ))
     {β : ℕ → ℝ} (β1 : 1 ≤ β 0) (β0 : ∀ b, 0 ≤ β b) (βa : Antitone β)
-    (step : ∀ b, 0 < b → b ≤ K + 1 → g * β (b - 1) + K * β (b - 2) ≤ m * β b) :
+    (step : ∀ j b, 0 < b → b ≤ K + 1 → g j * β (b - 1) + K * β (b - 2) ≤ m j * β b) :
     ∀ (b : ℕ) (A B : Finset (Fin N)), #B = b → B ⊆ A → A ⊆ S → ∀ φ q : (Fin N → C) → ℝ, (∀ y, |φ y| ≤ q y) →
       (∀ c ∈ B, ∀ y i, q (update y c i) = q y) →
       (∀ c ∈ B, ∀ y, ∑ i, (n i - want (S.erase c) y i : ℝ) * φ (update y c i) = 0) →
@@ -102,7 +102,7 @@ theorem draw_le (hS : #S ≤ K + 1) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j
   set Z := ∑ y, sends v x A' y * q y with hZ
   have Z0 : 0 ≤ Z := sum_nonneg fun y _ => mul_nonneg (w0 A' y) (q0 y)
   -- the total
-  have total : m * Z ≤ Fintype.card C * ((∑ y, sends v x A y * q y) * (N - #A' : ℕ)) := by
+  have total : m (x c) * Z ≤ Fintype.card C * ((∑ y, sends v x A y * q y) * (N - #A' : ℕ)) := by
     rw [sum_mul, sum_congr rfl fun y _ => by rw [mul_right_comm, sends_insert cA y], ← sum_redraw c, mul_sum]
     refine sum_le_sum fun y _ => ?_
     simp only [← hA', sends_update cA', update_self, free c hc]
@@ -115,9 +115,8 @@ theorem draw_le (hS : #S ≤ K + 1) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j
       exact sum_le_sum fun i _ => card_le_card fun d hd => by
         simp only [mem_filter, Prod.mk.injEq] at hd ⊢; exact ⟨hd.1, hd.2.1⟩
     have s : (∑ i, (want A' (fun d => (y d, x d)) (i, x c) : ℝ)) ≤ K := by exact_mod_cast s
-    have t : (∑ i, (room v (i, x c) : ℝ)) = n (x c) := by exact_mod_cast cols (x c)
     simp only [e]
-    rw [← sum_mul, ← mul_sum, sum_sub_distrib, t, mul_right_comm, mul_comm m]
+    rw [← sum_mul, ← mul_sum, sum_sub_distrib, mul_right_comm, mul_comm (m (x c))]
     exact mul_le_mul_of_nonneg_left (by linarith [big (x c)]) (mul_nonneg (w0 _ _) (q0 y))
   -- the coefficient of the statistic
   let γ : (Fin N → C) → ℝ := fun y => room v (y c, x c) - α (x c) * n (y c)
@@ -148,11 +147,11 @@ theorem draw_le (hS : #S ≤ K + 1) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j
     rw [← mul_sum, ← mul_sum, rel c hc y, mul_zero, mul_zero]
   have b1 : b ≤ K + 1 := by rw [← hB]; exact (card_le_card (BA.trans AS)).trans hS
   -- one card fewer
-  have first : Fintype.card C * |∑ y, sends v x A' y * (γ y * φ y)| ≤ g * β (b - 1) * Z := by
+  have first : Fintype.card C * |∑ y, sends v x A' y * (γ y * φ y)| ≤ g (x c) * β (b - 1) * Z := by
     have := ih (b - 1) (by omega) A' (B.erase c) (by rw [card_erase_of_mem hc, hB]) (erase_subset_erase c BA)
       (A'S.trans (erase_subset c S)) (fun y => γ y * φ y) (fun y => |γ y| * q y) (fun y => ?_) (fun d hd y i => ?_) fun d hd y => ?_
     · refine (mul_le_mul_of_nonneg_left this C0.le).trans ?_
-      rw [mul_left_comm, ← sum_redraw c, mul_comm g, mul_assoc]
+      rw [mul_left_comm, ← sum_redraw c, mul_comm (g (x c)), mul_assoc]
       refine mul_le_mul_of_nonneg_left ?_ (β0 _)
       rw [hZ, mul_sum]
       refine sum_le_sum fun y _ => ?_
@@ -197,7 +196,7 @@ theorem draw_le (hS : #S ≤ K + 1) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j
       simp only [this]
       rw [sum_congr rfl fun i _ => mul_left_comm _ (h d y) _, ← mul_sum,
         rel d' (mem_of_mem_erase (mem_of_mem_erase hd')) y, mul_zero]
-  have sum : Fintype.card C * (|∑ y, sends v x A y * φ y| * (N - #A' : ℕ)) ≤ m * β b * Z := by
+  have sum : Fintype.card C * (|∑ y, sends v x A y * φ y| * (N - #A' : ℕ)) ≤ m (x c) * β b * Z := by
     rw [← abs_of_pos left, ← abs_mul, sum_mul]
     have : ∑ y, sends v x A y * φ y * ((N - #A' : ℕ) : ℝ) = ∑ y, sends v x A' y * (γ y * φ y) +
         ∑ d ∈ S.erase c, ∑ y, sends v x A' y * (h d y * φ y) := by
@@ -210,10 +209,10 @@ theorem draw_le (hS : #S ≤ K + 1) (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j
     refine (add_le_add first (sum_le_card_nsmul _ _ _ second)).trans ?_
     have : (#(S.erase c) : ℝ) ≤ K := by exact_mod_cast others
     have := mul_le_mul_of_nonneg_right this (mul_nonneg (β0 (b - 2)) Z0)
-    have := mul_le_mul_of_nonneg_right (step b b0 b1) Z0
+    have := mul_le_mul_of_nonneg_right (step (x c) b b0 b1) Z0
     rw [nsmul_eq_mul]; nlinarith
   refine le_of_mul_le_mul_right (le_of_mul_le_mul_left (sum.trans ?_) C0) left
-  calc m * β b * Z = β b * (m * Z) := by ring
+  calc m (x c) * β b * Z = β b * (m (x c) * Z) := by ring
     _ ≤ β b * _ := mul_le_mul_of_nonneg_left total (β0 b)
     _ = _ := by ring
 
@@ -223,44 +222,43 @@ end Draw
 
 variable {u : Fin N → C} {κ : Perm (Fin N)}
 
-/-- **A clean statistic of `k` cards keeps at most `β k` of itself**, if pile `j` sends all piles their share of the deck up
-to `g` cards together, and `β` allows for one card at a time. -/
-theorem clean_shrinks {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) (S0 : 0 < #S) {α : C → ℝ} {g m : ℝ}
-    (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) (m0 : 0 < m)
-    (table : ∀ j, ∑ i, |(room (fun x => (u (κ x), u x)) (i, j) : ℝ) - α j * room u i| ≤ g) (big : ∀ j, m + K ≤ room u j)
+/-- A clean statistic of some cards has mean 0. -/
+lemma avg_clean {S : Finset (Fin N)} {f : Perm (Fin N) → ℝ} (cl : f ∈ cleans S) (S0 : 0 < #S) : avg f = 0 := by
+  have := clean_orth (S' := ∅) (h := fun _ => 1) cl (fun _ _ _ _ _ => rfl) (by rwa [card_empty])
+  simp only [mul_one] at this
+  rw [avg, this, zero_div]
+
+/-- **What an exchange leaves of a clean statistic of the piles behind it**: at most `β k` of its maximum for `k` cards, if pile `j` sends all piles their share up
+to `g` cards together, and `β` allows for one card at a time.  The piles `u` before and `w` behind may have different sizes. -/
+theorem clean_through {w : Fin N → C} {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) {α : C → ℝ} {g m : C → ℝ}
+    (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) 
+    (table : ∀ j, ∑ i, |(room (fun x => (w (κ x), u x)) (i, j) : ℝ) - α j * room w i| ≤ g j) (big : ∀ j, m j + K ≤ room u j) (rooms : ∀ i, K < room w i)
     {β : ℕ → ℝ} (β1 : 1 ≤ β 0) (β0 : ∀ b, 0 ≤ β b) (βa : Antitone β)
-    (step : ∀ b, 0 < b → b ≤ K + 1 → g * β (b - 1) + K * β (b - 2) ≤ m * β b) {a : ℝ} (a0 : a ≠ 0)
-    (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) : |a| ≤ β #S := by
+    (step : ∀ j b, 0 < b → b ≤ K + 1 → g j * β (b - 1) + K * β (b - 2) ≤ m j * β b) {f : Perm (Fin N) → ℝ} (col : Coloured w f) (cl : f ∈ cleans S)
+    {M : ℝ} (top : ∀ σ, |f σ| ≤ M) (σ₀ : Perm (Fin N)) : |mean u (carry κ f) σ₀| ≤ β #S * M := by
   classical
-  obtain ⟨f, ⟨hf, cl⟩, f0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ne
-  have ev := Module.End.mem_eigenspace_iff.mp hf
-  have col : Coloured u f := by
-    have : f = a⁻¹ • round u κ f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
-    intro π hπ σ
-    rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured κ f π hπ]
   have loc := cleans_le subset_rfl cl
   -- the statistic as a function of colours
-  have some : ∀ y : Fin N → C, ∃ σ, Wears u S y σ := fun y => by
-    have : 0 < wears u S y := by
+  have some : ∀ y : Fin N → C, ∃ σ, Wears w S y σ := fun y => by
+    have : 0 < wears w S y := by
       rw [count_colours]
       refine Nat.mul_pos (Nat.factorial_pos _) (prod_pos fun i _ => Nat.pos_of_ne_zero fun z => ?_)
       have := Nat.descFactorial_eq_zero_iff_lt.mp z
-      have w : want S y i ≤ K + 1 := (card_filter_le _ _).trans hS
-      have b := big i
-      have : (room u i : ℝ) ≤ K := by exact_mod_cast Nat.lt_succ_iff.mp (this.trans_le w)
-      linarith
+      have few : want S y i ≤ K + 1 := (card_filter_le _ _).trans hS
+      have b := rooms i
+      omega
     obtain ⟨σ, h⟩ := card_pos.mp this
     exact ⟨σ, (mem_filter.mp h).2⟩
   choose pick hpick using some
   let φ : (Fin N → C) → ℝ := fun y => f (pick y)
-  have val : ∀ y σ, Wears u S y σ → φ y = f σ := fun y σ h =>
+  have val : ∀ y σ, Wears w S y σ → φ y = f σ := fun y σ h =>
     coloured_eq loc col fun c hc => (hpick y c hc).trans (h c hc).symm
   -- it is clean
-  have rel : ∀ c ∈ S, ∀ y, ∑ i, (room u i - want (S.erase c) y i : ℝ) * φ (update y c i) = 0 := by
+  have rel : ∀ c ∈ S, ∀ y, ∑ i, (room w i - want (S.erase c) y i : ℝ) * φ (update y c i) = 0 := by
     intro c hc y
     set σ := pick y
-    have hσ : Wears u S y σ := hpick y
-    have at' : ∀ d ∉ S.erase c, f (σ * swap c d) = φ (update y c (u (σ d))) := fun d hd => by
+    have hσ : Wears w S y σ := hpick y
+    have at' : ∀ d ∉ S.erase c, f (σ * swap c d) = φ (update y c (w (σ d))) := fun d hd => by
       refine (val _ _ fun e he => ?_).symm
       rw [Perm.mul_apply]
       by_cases ec : e = c
@@ -275,26 +273,28 @@ theorem clean_shrinks {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) (S0 : 0
       rw [e, sum_insert (by simp [hc]), cl.mean c hc, swap_self]
       exact add_neg_cancel (f σ)
     rw [sum_congr rfl fun d hd => at' d (mem_sdiff.mp hd).2,
-      ← sum_fiberwise_of_maps_to (g := fun d => u (σ d)) (t := univ) fun _ _ => mem_univ _] at sum
+      ← sum_fiberwise_of_maps_to (g := fun d => w (σ d)) (t := univ) fun _ _ => mem_univ _] at sum
     refine Eq.trans (sum_congr rfl fun i _ => ?_) sum
     rw [sum_congr rfl fun d hd => by rw [(mem_filter.mp hd).2], sum_const, nsmul_eq_mul]
     congr 1
-    have all : #(univ.filter fun d => u (σ d) = i) = room u i := card_equiv σ fun d => by simp
-    have ins : want (S.erase c) y i = #((S.erase c).filter fun d => u (σ d) = i) := by
+    have all : #(univ.filter fun d => w (σ d) = i) = room w i := card_equiv σ fun d => by simp
+    have ins : want (S.erase c) y i = #((S.erase c).filter fun d => w (σ d) = i) := by
       unfold want; congr 1
       exact filter_congr fun d hd => by rw [hσ d (mem_of_mem_erase hd)]
-    have := card_union_of_disjoint (disjoint_filter_filter (p := fun d => u (σ d) = i) (q := fun d => u (σ d) = i)
+    have := card_union_of_disjoint (disjoint_filter_filter (p := fun d => w (σ d) = i) (q := fun d => w (σ d) = i)
       (disjoint_sdiff (s := S.erase c) (t := univ)))
     rw [← filter_union, union_sdiff_of_subset (subset_univ _), all, ← ins] at this
     rw [this]; push_cast; ring
-  -- where it is largest
-  obtain ⟨σ₀, -, top⟩ := exists_max_image univ (fun σ => |f σ|) univ_nonempty
-  have top : ∀ σ, |f σ| ≤ |f σ₀| := fun σ => top σ (mem_univ σ)
-  have pos : 0 < |f σ₀| := by
-    refine lt_of_le_of_ne (abs_nonneg _) fun z => f0 (funext fun σ => ?_)
-    exact abs_nonpos_iff.mp ((top σ).trans z.ge)
+  have big' : ∀ j, m j + K ≤ ∑ i, (room (fun x => (w (κ x), u x)) (i, j) : ℝ) := fun j => by
+    refine (big j).trans (le_of_eq ?_)
+    rw [← Nat.cast_sum, Nat.cast_inj]
+    have : room u j = #(univ.filter fun x => u x = j) := rfl
+    rw [this, card_eq_sum_card_fiberwise (f := fun x => w (κ x)) (t := univ) fun _ _ => mem_univ _]
+    refine sum_congr rfl fun i _ => ?_
+    unfold room; congr 1
+    ext x; simp [and_comm]
   let x : Fin N → C := fun c => u (σ₀ c)
-  let v : Fin N → C × C := fun x => (u (κ x), u x)
+  let v : Fin N → C × C := fun x => (w (κ x), u x)
   let D : ℝ := #(univ.filter fun y : Fin N → C => ∀ c ∈ S, y c = x c)
   have same : ∀ z : Fin N → C, (#(univ.filter fun y : Fin N → C => ∀ c ∈ S, y c = z c) : ℝ) = D := fun z => by
     have : ∀ z : Fin N → C, (univ.filter fun y : Fin N → C => ∀ c ∈ S, y c = z c) =
@@ -307,9 +307,9 @@ theorem clean_shrinks {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) (S0 : 0
     exact prod_congr rfl fun c _ => by split_ifs <;> simp
   have D0 : 0 < D := by
     simp only [D]; exact_mod_cast card_pos.mpr ⟨x, by simp⟩
-  have move : ∀ ψ : (Fin N → C) → ℝ, (∀ y σ, Wears u S y σ → ψ y = ψ fun c => u (σ c)) →
-      ∑ y, sends v x S y * ψ y = D * ∑ σ, (if Wears u S x σ then 1 else 0) * ψ fun c => u (κ (σ c)) := fun ψ hψ => by
-    have a : ∀ y, sends v x S y * ψ y = ∑ σ, if Wears u S x σ ∧ ∀ c ∈ S, y c = u (κ (σ c)) then ψ fun c => u (κ (σ c)) else 0 := by
+  have move : ∀ ψ : (Fin N → C) → ℝ, (∀ y σ, Wears w S y σ → ψ y = ψ fun c => w (σ c)) →
+      ∑ y, sends v x S y * ψ y = D * ∑ σ, (if Wears u S x σ then 1 else 0) * ψ fun c => w (κ (σ c)) := fun ψ hψ => by
+    have a : ∀ y, sends v x S y * ψ y = ∑ σ, if Wears u S x σ ∧ ∀ c ∈ S, y c = w (κ (σ c)) then ψ fun c => w (κ (σ c)) else 0 := by
       intro y
       rw [sends, wears, ← sum_filter, card_eq_sum_ones, Nat.cast_sum, sum_mul]
       refine sum_congr (filter_congr fun σ _ => ?_) fun σ hσ => ?_
@@ -323,14 +323,8 @@ theorem clean_shrinks {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) (S0 : 0
     · simp only [h, true_and, ite_true, one_mul]
       rw [← sum_filter, sum_const, nsmul_eq_mul, same]
     · simp [h]
-  have bound := draw_le (v := v) (x := x) (n := room u) hS α0 α1 m0 table (fun j => ?_) big β1 β0 βa step #S S S rfl subset_rfl subset_rfl
-    φ (fun _ => |f σ₀|) (fun y => top _) (fun _ _ _ _ => rfl) rel
-  swap
-  · have : room u j = #(univ.filter fun x => u x = j) := rfl
-    rw [this, card_eq_sum_card_fiberwise (f := fun x => u (κ x)) (t := univ) fun _ _ => mem_univ _]
-    refine sum_congr rfl fun i _ => ?_
-    unfold room; congr 1
-    ext x; simp [v, and_comm]
+  have bound := draw_le (v := v) (x := x) (n := room w) hS α0 α1 table big' β1 β0 βa step #S S S rfl subset_rfl subset_rfl
+    φ (fun _ => M) (fun y => top _) (fun _ _ _ _ => rfl) rel
   rw [← sum_mul] at bound
   have one := move (fun _ => 1) fun _ _ _ => rfl
   simp only [mul_one] at one
@@ -339,26 +333,59 @@ theorem clean_shrinks {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) (S0 : 0
   have W0 : 0 < W := by
     rw [hW, sum_boole]
     exact_mod_cast card_pos.mpr ⟨σ₀, mem_filter.mpr ⟨mem_univ _, fun _ _ => rfl⟩⟩
-  -- the eigenvalue equation
-  have form := round_form κ f (fun σ => if Wears u S x σ then (1 : ℝ) else 0) col fun π hπ σ =>
-    if_congr (forall₂_congr fun c _ => by rw [Perm.mul_apply, hπ]) rfl rfl
-  have mean0 : ∑ σ, f σ = 0 := by
-    have := clean_orth (S' := ∅) (h := fun _ => 1) cl (fun _ _ _ _ _ => rfl) (by rwa [card_empty])
-    simpa using this
-  rw [ev, mean0, mul_zero, zero_div, sub_zero] at form
-  have lhs : ∑ σ, (if Wears u S x σ then (1 : ℝ) else 0) * (a • f) σ = a * f σ₀ * W := by
-    rw [hW, mul_sum]
+  -- back to the average over the orders of the piles
+  let G := mean u (carry κ f)
+  have locG : G ∈ locals S := fun a ha b hb σ => by
+    simp only [G, mean_apply]
+    refine congrArg (· / _) (sum_congr rfl fun π _ => ?_)
+    have := loc a ha b hb (κ * (π * σ))
+    change f (κ * (π * (σ * swap a b))) = f (κ * (π * σ))
+    rw [← this]; simp only [mul_assoc]
+  have form : ∑ σ, (if Wears u S x σ then (1 : ℝ) else 0) * f (κ * σ) = W * G σ₀ := by
+    have c : Coloured u fun σ => if Wears u S x σ then (1 : ℝ) else 0 := fun π hπ σ =>
+      if_congr (forall₂_congr fun c _ => by rw [Perm.mul_apply, hπ]) rfl rfl
+    have := mean_symm (u := u) (fun σ => if Wears u S x σ then (1 : ℝ) else 0) (carry κ f)
+    rw [mean_of_coloured c] at this
+    refine this.trans ?_
+    rw [hW, sum_mul]
     refine sum_congr rfl fun σ _ => ?_
     by_cases h : Wears u S x σ
-    · simp only [h, ite_true, one_mul, mul_one, Pi.smul_apply, smul_eq_mul]
-      rw [coloured_eq loc col fun c hc => h c hc]
+    · simp only [h, ite_true, one_mul]
+      exact coloured_eq locG (mean_coloured _) fun c hc => h c hc
     · simp [h]
   have rhs : ∑ σ, (if Wears u S x σ then (1 : ℝ) else 0) * f (κ * σ) =
-      ∑ σ, (if Wears u S x σ then 1 else 0) * φ fun c => u (κ (σ c)) :=
-    sum_congr rfl fun σ _ => congrArg _ (val (fun c => u (κ (σ c))) (κ * σ) fun _ _ => rfl).symm
-  rw [← rhs, ← form, lhs, abs_mul, abs_mul, abs_of_pos W0] at bound
-  refine le_of_mul_le_mul_right ?_ (mul_pos D0 (mul_pos pos W0))
+      ∑ σ, (if Wears u S x σ then 1 else 0) * φ fun c => w (κ (σ c)) :=
+    sum_congr rfl fun σ _ => congrArg _ (val (fun c => w (κ (σ c))) (κ * σ) fun _ _ => rfl).symm
+  rw [← rhs, form, abs_mul, abs_of_pos W0] at bound
+  refine le_of_mul_le_mul_right ?_ (mul_pos D0 W0)
   linarith
+
+/-- **An eigenvalue of a round on clean statistics of `k` cards is at most `β k`.** -/
+theorem clean_shrinks {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) (S0 : 0 < #S) {α : C → ℝ} {g m : ℝ}
+    (α0 : ∀ j, 0 ≤ α j) (α1 : ∀ j, α j ≤ 1) (m0 : 0 < m)
+    (table : ∀ j, ∑ i, |(room (fun x => (u (κ x), u x)) (i, j) : ℝ) - α j * room u i| ≤ g) (big : ∀ j, m + K ≤ room u j)
+    {β : ℕ → ℝ} (β1 : 1 ≤ β 0) (β0 : ∀ b, 0 ≤ β b) (βa : Antitone β)
+    (step : ∀ b, 0 < b → b ≤ K + 1 → g * β (b - 1) + K * β (b - 2) ≤ m * β b) {a : ℝ} (a0 : a ≠ 0)
+    (ne : Module.End.eigenspace (round u κ) a ⊓ cleans S ≠ ⊥) : |a| ≤ β #S := by
+  obtain ⟨f, ⟨hf, cl⟩, f0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ne
+  have ev := Module.End.mem_eigenspace_iff.mp hf
+  have col : Coloured u f := by
+    have : f = a⁻¹ • round u κ f := by rw [ev, smul_smul, inv_mul_cancel₀ a0, one_smul]
+    intro π hπ σ
+    rw [this, Pi.smul_apply, Pi.smul_apply, round_coloured κ f π hπ]
+  obtain ⟨σ₀, -, top⟩ := exists_max_image univ (fun σ => |f σ|) univ_nonempty
+  have top : ∀ σ, |f σ| ≤ |f σ₀| := fun σ => top σ (mem_univ σ)
+  have pos : 0 < |f σ₀| := by
+    refine lt_of_le_of_ne (abs_nonneg _) fun z => f0 (funext fun σ => ?_)
+    exact abs_nonpos_iff.mp ((top σ).trans z.ge)
+  have rooms : ∀ i, K < room u i := fun i => by
+    have : (K : ℝ) < room u i := by linarith [big i]
+    exact_mod_cast this
+  have key := clean_through (g := fun _ => g) (m := fun _ => m) hS α0 α1 table big rooms β1 β0 βa (fun _ => step) col cl top σ₀
+  have at₀ := congrFun ev σ₀
+  rw [round_apply, twoPhases_apply, mean_of_coloured col, avg_clean cl S0, sub_zero] at at₀
+  rw [at₀, Pi.smul_apply, smul_eq_mul, abs_mul] at key
+  exact le_of_mul_le_mul_right key pos
 
 /-- The same as a power. -/
 theorem clean_eigen {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K) (S0 : 0 < #S) {α : C → ℝ} {g m : ℝ}
