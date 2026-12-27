@@ -39,7 +39,7 @@ def bound(N,m,s1,s2,r,nu):
     return t+sqrt((X-1)*(l+nu))/2,t,X,l
 
 
-NU = 1.1 * 7331400 / 10 ** 10  # what 7 riffles keep: 1.1 times the proved number for 50 cards, for piles of 51
+NU = 8620700 / 10 ** 10  # what 7 riffles of 54 cards keep (`riffle_54`): no pile gets bigger, and smaller ones keep less
 
 
 def worst(N):

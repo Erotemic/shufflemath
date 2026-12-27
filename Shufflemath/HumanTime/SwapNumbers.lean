@@ -183,14 +183,19 @@ theorem swap_small {l : ℚ} (h : Swap N m k l) (hm : m ≤ N) (hk0 : k ≤ m) (
       _ ≤ (B - 1) * (4 * N.choose #S) := mul_le_mul_of_nonneg_left grow t0
       _ = _ := by ring
 
-/-- What `c` riffles keep of a statistic of a pile of up to 50 cards. -/
-lemma riffle_keeps {s : ℕ} (hs : 0 < s) (h50 : s ≤ 50) {c : ℕ} (hc : c ∈ Icc 6 12) (ι : Perm (Fin s) →* Perm (Fin N)) :
-    Keeps ι (dens s c) ((normFifty c / 10 ^ 10 : ℚ) : ℝ) := by
-  have ν0 : (0 : ℝ) ≤ ((normFifty c / 10 ^ 10 : ℚ) : ℝ) := by exact_mod_cast (by positivity : (0 : ℚ) ≤ normFifty c / 10 ^ 10)
+/-- What `c` riffles of a pile of `t` cards keep, for any smaller pile inside a deck. -/
+lemma keeps_of_norm {s t c : ℕ} (hs : 0 < s) (le : s ≤ t) {ν : ℝ} (ν0 : 0 ≤ ν)
+    (norm : ∀ f : Perm (Fin t) → ℝ, ∑ σ, push (fun q => dens t c q - 1) f σ ^ 2 ≤ ν * ∑ σ, f σ ^ 2) (ι : Perm (Fin s) →* Perm (Fin N)) :
+    Keeps ι (dens s c) ν := by
   refine ⟨dens_one s c, fun f => ?_⟩
   have := size_reorder (ι := ι) (Real.sqrt_nonneg _) (fun f => by
-    rw [Real.sq_sqrt ν0]; exact push_smaller h50 hs (riffle_fifty hc) f) f
+    rw [Real.sq_sqrt ν0]; exact push_smaller le hs norm f) f
   refine (pow_le_pow_left₀ (size_nonneg _) this 2).trans (le_of_eq ?_)
   rw [mul_pow, Real.sq_sqrt ν0]
+
+/-- What `c` riffles keep of a statistic of a pile of up to 50 cards. -/
+lemma riffle_keeps {s : ℕ} (hs : 0 < s) (h50 : s ≤ 50) {c : ℕ} (hc : c ∈ Icc 6 12) (ι : Perm (Fin s) →* Perm (Fin N)) :
+    Keeps ι (dens s c) ((normFifty c / 10 ^ 10 : ℚ) : ℝ) :=
+  keeps_of_norm hs h50 (by exact_mod_cast (by positivity : (0 : ℚ) ≤ normFifty c / 10 ^ 10)) (riffle_fifty hc) ι
 
 end Shufflemath.HumanTime

@@ -154,24 +154,27 @@ def miscounted (m a c a' c' r : ℕ) (b : ℕ × ℕ) (e : ℕ) : Script (Fin 4)
 def tradeFront (N m a c r : ℕ) (v z : ℚ) : ℚ :=
   (1 + (m * v / (2 * 2 ^ r) + z) ^ 2) * (1 + ((N - m : ℕ) * v / (2 * 2 ^ r) + z) ^ 2) * crowdOf (tradeTable N m a c)
 
-/-- What the certificate needs: `l` for the second exchange, `y` for both ends.  `x` to `y'` are for `Leaves`. -/
-def TradeNumbers (N m a c a' c' r e : ℕ) (v z l y : ℚ) (q : Fin 6 → ℚ) : Prop :=
-  0 ≤ v ∧ 0 ≤ z ∧ 0 ≤ y ∧ e ∈ Icc 6 12 ∧ 0 < a' + c' ∧ a' + c' < N ∧ a' + c' ≤ 50 ∧ N - (a' + c') ≤ 50 ∧ 0 < a + c ∧ a + c < N ∧
+/-- What the certificate needs: `ν` for the last riffles, of at most `S` cards, `l` for the second exchange, `y` for both ends.  `q` is for `Leaves`. -/
+def TradeNumbers (S : ℕ) (ν : ℚ) (N m a c a' c' r : ℕ) (v z l y : ℚ) (q : Fin 6 → ℚ) : Prop :=
+  0 ≤ v ∧ 0 ≤ z ∧ 0 ≤ y ∧ (0 ≤ ν ∧ ν ≤ 1) ∧ 0 < a' + c' ∧ a' + c' < N ∧ a' + c' ≤ S ∧ N - (a' + c') ≤ S ∧ 0 < a + c ∧ a + c < N ∧
     Leaves (tradeTable N (a + c) a' c') l (q 0) (q 1) (q 2) (q 3) (q 4) (q 5) ∧
-    1 < tradeFront N m a c r v z ∧ (tradeFront N m a c r v z - 1) * (l + normFifty e / 10 ^ 10) ≤ (2 * y) ^ 2
+    1 < tradeFront N m a c r v z ∧ (tradeFront N m a c r v z - 1) * (l + ν) ≤ (2 * y) ^ 2
 
-instance (N m a c a' c' r e : ℕ) (v z l y : ℚ) (q : Fin 6 → ℚ) : Decidable (TradeNumbers N m a c a' c' r e v z l y q) := by
+instance (S : ℕ) (ν : ℚ) (N m a c a' c' r : ℕ) (v z l y : ℚ) (q : Fin 6 → ℚ) : Decidable (TradeNumbers S ν N m a c a' c' r v z l y q) := by
   unfold TradeNumbers; infer_instance
 
-variable {a' c' r e : ℕ} {b : ℕ × ℕ} {v z l y t : ℚ} {q : Fin 6 → ℚ}
+variable {a' c' r e S : ℕ} {b : ℕ × ℕ} {v z l y t ν : ℚ} {q : Fin 6 → ℚ}
+
+/-- `c` riffles of `S` cards leave at most the share `ν` of the mean square of a statistic of mean 0. -/
+def RifflesLeave (S c : ℕ) (ν : ℚ) : Prop :=
+  ∀ f : Perm (Fin S) → ℝ, ∑ σ, push (fun q => dens S c q - 1) f σ ^ 2 ≤ (ν : ℝ) * ∑ σ, f σ ^ 2
 
 lemma trade_before (hc : m + c ≤ N) (ha : a ≤ m) : ∑ j, cardsBefore (tradeTable N m a c) j = N := by
   simp only [cardsBefore, tradeTable, Fin.sum_univ_two]; simp; omega
 
-lemma TradeNumbers.ends (h : TradeNumbers N m a c a' c' r e v z l y q) (p₀ : PileFront m a r v z) (p₁ : PileFront (N - m) c r v z) (hm : m ≤ N)
+lemma TradeNumbers.ends (h : TradeNumbers S ν N m a c a' c' r v z l y q) (norm : RifflesLeave S e ν) (p₀ : PileFront m a r v z) (p₁ : PileFront (N - m) c r v z) (hm : m ≤ N)
     (ha : a ≤ m) (hc : m + c ≤ N) (ha' : a' ≤ a + c) (hc' : a + c + c' ≤ N) (h₂ : a' + c' ≤ N) :
-    Ends N m (a + c) (a' + c') a c r e hm h₂ (trade N m a c ha hc) (trade N (a + c) a' c' ha' hc') (tradeFront N m a c r v z : ℚ) (l : ℚ)
-      ((normFifty e / 10 ^ 10 : ℚ) : ℝ) where
+    Ends N m (a + c) (a' + c') a c r e hm h₂ (trade N m a c ha hc) (trade N (a + c) a' c' ha' hc') (tradeFront N m a c r v z : ℚ) (l : ℚ) (ν : ℚ) where
   first := by
     have x := ahead_sq p₀.1 p₀.2.1 r h.1 h.2.1 p₀.2.2.1 p₀.2.2.2
     have y := ahead_sq p₁.1 p₁.2.1 r h.1 h.2.1 p₁.2.2.1 p₁.2.2.2
@@ -185,25 +188,24 @@ lemma TradeNumbers.ends (h : TradeNumbers N m a c a' c' r e v z l y q) (p₀ : P
   l0 := by
     obtain ⟨go, back, one, -⟩ := h.2.2.2.2.2.2.2.2.2.2.1
     exact_mod_cast (mul_nonneg go.2.1 back.2.1).trans one
-  ν0 := by exact_mod_cast (by positivity : (0 : ℚ) ≤ normFifty e / 10 ^ 10)
-  ν1 := by
-    have : ∀ c ∈ Icc 6 12, (normFifty c / 10 ^ 10 : ℚ) ≤ 1 := by decide +kernel
-    exact_mod_cast this e h.2.2.2.1
+  ν0 := by exact_mod_cast h.2.2.2.1.1
+  ν1 := by exact_mod_cast h.2.2.2.1.2
   last i := by
-    obtain ⟨-, -, -, he, p, lt, f, f', -⟩ := h
+    obtain ⟨-, -, -, pos, p, lt, f, f', -⟩ := h
+    have ν0 : (0 : ℝ) ≤ ν := by exact_mod_cast pos.1
     fin_cases i
-    · exact riffle_keeps (s := a' + c') p f he _
-    · exact riffle_keeps (s := N - (a' + c')) (by omega) f' he _
+    · exact keeps_of_norm (s := a' + c') p f ν0 norm _
+    · exact keeps_of_norm (s := N - (a' + c')) (by omega) f' ν0 norm _
 
 /-- **The routine with counts that are off**: its distance from uniform. -/
-theorem miscounted_near {cap : ℕ} (h : TradeNumbers N m a c a' c' r e v z l y q) (p₀ : PileFront m a r v z) (p₁ : PileFront (N - m) c r v z)
+theorem miscounted_near {cap : ℕ} (h : TradeNumbers S ν N m a c a' c' r v z l y q) (norm : RifflesLeave S e ν) (p₀ : PileFront m a r v z) (p₁ : PileFront (N - m) c r v z)
     (hm : m ≤ N) (ha : a ≤ m) (hc : m + c ≤ N) (ha' : a' ≤ a + c) (hc' : a + c + c' ≤ N)
     (mid : rifflePassTV (a + c) b.1 + rifflePassTV (N - (a + c)) b.2 ≤ t) (hp : (miscounted m a c a' c' r b e).Plays cap N 0 0) :
     (miscounted m a c a' c' r b e).tv N 0 0 ≤ (t + y : ℚ) := by
   have h₂ : a' + c' ≤ N := h.2.2.2.2.2.1.le
   have h₁ : a + c < N := h.2.2.2.2.2.2.2.2.2.1
   refine hp.tv_le fun E _ => ?_
-  have near := three_phases (h.ends p₀ p₁ hm ha hc ha' hc' h₂) h₁ h.2.2.2.2.2.2.2.2.1 (b := b) (y := (y : ℝ)) (by exact_mod_cast h.2.2.1)
+  have near := three_phases (h.ends norm p₀ p₁ hm ha hc ha' hc' h₂) h₁ h.2.2.2.2.2.2.2.2.1 (b := b) (y := (y : ℝ)) (by exact_mod_cast h.2.2.1)
     (by exact_mod_cast h.2.2.2.2.2.2.2.2.2.2.2.2) (g := fun τ : Deck N => if E (deck τ) then (1 : ℝ) else 0) (within_event E) 1
   rw [avg_event] at near
   change _ ≤ Script.expect _ _ (doCut 0 2 m (newDeck N 0))
@@ -227,11 +229,11 @@ theorem miscounted_near {cap : ℕ} (h : TradeNumbers N m a c a' c' r e v z l y 
 
 /-- **54 cards, every count off by up to two, in the worst way found**: 7, 11 and 7 riffles still come within 1/3. -/
 theorem miscounted_54 : (miscounted 29 17 10 16 11 7 (11, 11) 7).tv 54 0 0 ≤ (1 / 3 : ℚ) := by
-  have n : TradeNumbers 54 29 17 10 16 11 7 7 (709/1000) (96/1000) (3430/100000) (3130/10000) ![1852/10000,1/4,1/9,1852/10000,1/4,1/9] := by decide +kernel
+  have n : TradeNumbers 54 (8620700 / 10 ^ 10) 54 29 17 10 16 11 7 (709/1000) (96/1000) (3430/100000) (3135/10000) ![1852/10000,1/4,1/9,1852/10000,1/4,1/9] := by decide +kernel
   have p : PileFront 29 17 7 (709/1000) (96/1000) ∧ PileFront 25 10 7 (709/1000) (96/1000) := by
     unfold PileFront; simp only [meanSq, secondOrder, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]; decide +kernel
-  have m : rifflePassTV 27 11 ≤ 1 / 100 := by riffle_numbers
-  have := miscounted_near (cap := 50) (b := (11, 11)) (t := 2 / 100) n p.1 p.2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have m : rifflePassTV 27 11 ≤ 8 / 1000 := by riffle_numbers
+  have := miscounted_near (cap := 50) (b := (11, 11)) (t := 16 / 1000) n riffle_54 p.1 p.2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num at m ⊢; linarith) ⟨by decide +kernel, by decide +kernel⟩
   exact this.trans (Rat.cast_le.mpr (by norm_num))
 
