@@ -167,3 +167,71 @@ the count laws depend only on the fixed margins, which justifies independence.
 The remaining challenge is to bound this convolution without listing
 every table, then charge the actual finite riffles. In particular a
 variance estimate for one column cannot certify the two-column distance.
+
+## Several output piles with a private count table
+
+**Paper proof and exact Python.** There is a direct solution when the
+rules allow a fresh private random table. It avoids the intermediate
+convolution. See [the sampling law](../../../experiments/human_shuffle/observations.py),
+[the planner](../../../experiments/human_shuffle/output_piles.py) and
+[small exhaustive checks](../../../tests/test_output_piles.py).
+
+Choose source sizes and ordered output sizes up to the hand limit. Append
+one reserve column for any unused cards. Draw the source of the next
+output slot with probability proportional to its remaining number of
+cards. Decrement that number and continue through all output columns.
+The last column follows by subtraction. This is exactly the source word
+of a uniform permutation, so its table has the joint mass Q above.
+In particular the second output draws from the remaining tickets.
+Independent tables for each output would give a different law.
+
+Uniformly mix the sources, split according to this table and stack each
+column in source order. Independently mix each output column, skipping
+the reserve. Conditional on the table, the first shuffles assign uniform
+disjoint named subsets to columns within each source. The final shuffles
+give every ordering of each output subset equal probability. This is the
+conditional law of the uniform ordered prefix. Averaging over Q gives
+exactly the target. The same construction works for unequal outputs.
+
+For finite passes, use the independent chi-square product above with
+one factor for each source and each observed output, zero ideal error.
+The fresh table is independent of the local noise, with the same law
+in both comparisons, so contributes a factor of one. The target is the
+unconditional ordered prefix. Anyone who sees the table and knows the
+starting order learns information about the draw. Never choose a cheap
+table, reuse a table, or condition the guarantee on a published table.
+
+For 500 cards, ten sources of 50 and two outputs of 50, eleven passes
+on each of twelve piles give TV at most 0.087839. The 400-card reserve
+needs no riffles. If there are M positive cells, setup and routing
+together take M-1 cuts, and routing and assembly together take M-1
+stacks. Each cell after the first costs at most one carry. Here M ≤ 30.
+At constant prices the all-table time bound is 132×3 + 29×5 + 5 = 546 s.
+The planner validates the handling budget before sampling, then prints
+the actual cost for the table drawn. Growing columns in front of the
+remaining sources needs at most 13 places. This uses the separately
+priced randomized-count model. Fixed-script lower bounds do not apply.
+
+## A fixed routine from any full-deck script
+
+**Paper proof and Python.** Track positions backwards from the first k
+outputs. During a deterministic replay, assign labels to the original
+positions and carry them through cuts, stacks and moves, leaving them
+in place at riffles. These labels specify positions independently of the
+random cards occupying them. Whenever a riffle touches any tracked
+label, keep the riffle and track all labels of that pile. Delete other
+riffles. Couple retained permutations identically. By backwards induction
+each required output is identical for every realization of the original
+randomness. The TV guarantee follows by projection.
+
+The planner also tries merging unused columns of the last route before
+cutting. It accepts the cheaper route only if the original and proposed
+scripts agree on the ordered labels of every retained riffle input, its
+pass count, and the observed labels at the end. Induction over riffles
+with the same sequence of local permutations proves this check sufficient.
+
+For 100 from 500 the [two-sided bound](2026-12-24-two-sided-residual.md)
+uses two full routes and exact rational verification. At 1/10, omit
+80 of 320 passes and combine eight unused columns. This costs 1295 s
+instead of 1878. At 1/3 it costs 1211 s with 212 passes. Getting below
+200 with fixed counts remains open.

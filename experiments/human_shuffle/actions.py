@@ -69,6 +69,8 @@ class Action:
                              ``dst`` of the layout list (insertion semantics).
       ``riffle(pile, r)``    ``r`` consecutive forward binary GSR passes on
                              pile ``pile`` (stochastic; layout unchanged).
+      ``sample_counts()``     consult one freshly sampled table when executing
+                             its individual cuts and stacks explicitly.
       ``route(table)``       one realized count table of the randomized-count
                              model: ``table[i][j]`` cards of source pile ``i``
                              go to destination pile ``j``.  The action covers
@@ -91,6 +93,20 @@ class Action:
 
     def __str__(self) -> str:
         return f"{self.kind}{self.args}"
+
+
+def split_actions(sizes: Sequence[int]) -> List[Action]:
+    """Sequential cuts splitting one pile into ``sizes``.
+
+    ``cut(pile, k)`` leaves the first k cards as a fixed pile and the
+    remainder one index later, so pile ``i`` of the layout is the running
+    remainder and the relative offset is ``sizes[i]``.
+    """
+    return [Action("cut", (i, s)) for i, s in enumerate(sizes[:-1])]
+
+
+def join_actions(p: int) -> List[Action]:
+    return [Action("stack", (0, 1)) for _ in range(p - 1)]
 
 
 # ---------------------------------------------------------------------------
@@ -222,6 +238,11 @@ def apply_action(
         cost = Fraction(r) * profile.cost("riffle", s=size)
         return layout, cost  # stochastic: layout unchanged
 
+    if action.kind == "sample_counts":
+        if action.args or not profile.randomized_counts_enabled:
+            raise PlanError("sample_counts takes no arguments and requires randomized counts")
+        return layout, profile.cost("sample_counts")
+
     if action.kind in ("route", "route_fixed"):
         consult = action.kind == "route"
         if len(action.args) != 1 or not isinstance(action.args[0], tuple):
@@ -318,6 +339,8 @@ class PlanExecution:
                 for name, seconds in zip(("cut", "stack", "carry"), parts):
                     out[name] += seconds
                 out["sample"] += step.seconds - sum(parts)
+            elif kind == "sample_counts":
+                out["sample"] += step.seconds
             elif kind == "stack":
                 alone = profile.cost("stack", s=sizes[args[0]], t=sizes[args[1]])
                 out["stack"] += alone
@@ -331,7 +354,9 @@ class PlanExecution:
         lines = []
         for step in self.steps:
             kind, args, sizes = step.action.kind, step.action.args, [len(x) for x in step.layout_before]
-            if kind == "cut":
+            if kind == "sample_counts":
+                text = ["Use the fresh count table generated for this run only."]
+            elif kind == "cut":
                 p, k = args
                 text = [f"Cut pile {p + 1} ({sizes[p]} cards): the top {k} stay pile {p + 1}, "
                         f"the other {sizes[p] - k} go next to them as pile {p + 2}."]
@@ -399,7 +424,7 @@ def interpret(
     total = Fraction(0)
     for idx, action in enumerate(actions):
         before = layout
-        if (model == "ideal" and action.kind == "route"):
+        if (model == "ideal" and action.kind in ("route", "sample_counts")):
             raise PlanError("route actions are not part of the ideal model")
         layout, seconds = apply_action(profile, layout, action, n)
         total += seconds
@@ -422,3 +447,56 @@ def interpret(
         stochastic_indices=tuple(stochastic),
         model=model,
     )
+
+def packet_actions(table: Sequence[Sequence[int]]) -> List[Action]:
+    """Stream a rectangular route into columns in source order, skipping zero cells.
+
+    All sources start in a row. At each step the finished or growing
+    columns precede the unprocessed suffix. At most rows + columns piles
+    are on the table, even when the reserve contains most of the deck.
+    """
+    if not table or not table[0] or any(len(row) != len(table[0]) for row in table):
+        raise PlanError("need a nonempty rectangular route")
+    if any(not isinstance(x, int) or x < 0 for row in table for x in row):
+        raise PlanError("packet sizes must be nonnegative integers")
+    if any(not sum(row) for row in table) or any(not sum(col) for col in zip(*table)):
+        raise PlanError("empty source or destination")
+    actions, columns = [], []
+    for row in table:
+        left = sum(row)
+        for j, size in enumerate(row):
+            if not size:
+                continue
+            source = len(columns)
+            left -= size
+            if left:
+                actions.append(Action("cut", (source, size)))
+            if j in columns:
+                actions.append(Action("stack", (columns.index(j), source)))
+            else:
+                at = sum(c < j for c in columns)
+                if at != source:
+                    actions.append(Action("move", (source, at)))
+                columns.insert(at, j)
+    return actions
+
+
+def prefix_actions(run: PlanExecution, draws: int) -> Tuple[Action, ...]:
+    """Keep only riffles that can influence the first draws, preserving their joint law.
+
+    A label in the replay layout names a wire through all deterministic
+    handling. At a retained riffle any one output may depend on every input.
+    """
+    if not 1 <= draws <= run.n:
+        raise PlanError("draw count outside the deck")
+    live = set(flat_deck(run.final_layout)[:draws])
+    keep = []
+    for step in reversed(run.steps):
+        action = step.action
+        if action.kind == "riffle":
+            wires = step.layout_before[action.args[0]]
+            if live.isdisjoint(wires):
+                continue
+            live.update(wires)
+        keep.append(action)
+    return tuple(reversed(keep))

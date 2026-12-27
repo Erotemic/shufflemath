@@ -99,3 +99,37 @@ The exact steps:
 ```bash
 python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_constant_time.json --n 500 --epsilon 1/3 --output instructions
 ```
+
+## If you need 100 cards from 500
+
+These routines cover **the first 100 cards together, in order**, under independent
+GSR riffles with exact cuts. Stop at card 100. Both bounds are from
+[a paper proof and Python](planning/proof-strategies/2026-12-27-pooled-draws.md#several-output-piles-with-a-private-count-table),
+outside Lean. The example times use synthetic prices.
+
+**With a trusted dealer and a fresh private random table**, allow up to 546 seconds.
+
+1. Split into ten piles of 50. Riffle each 11 times.
+2. Use the command below once per game. For each source take the indicated
+   number of cards from the top for pile A, then for B, then put the rest
+   in reserve. Skip zeroes. Keep packets in source order in each pile.
+3. Riffle A and B separately 11 times each. Put A on B and both on the reserve.
+
+That takes 132 riffles for joint TV at most 0.087839. The dealer needs
+space for up to 13 piles. The guarantee includes the random choice of
+table. Keep it private from players who know the starting deck. Reusing
+it, rerolling awkward counts or exposing the table can spoil the guarantee.
+
+```bash
+python3 -m experiments.human_shuffle.output_piles --unproved --n 500 --draws 100 \
+    --epsilon 1/10 --profile examples/profiles/private_count_table.json --sample-counts --steps
+```
+
+**For fixed counts**, the following routine needs no private random source.
+It uses 240 riffles and costs 1295 seconds at the same prices. Everyone
+can know the instructions. The final eight piles never need shuffling.
+
+```bash
+python3 -m experiments.human_shuffle.output_piles --unproved --n 500 --draws 100 \
+    --epsilon 1/10 --profile examples/profiles/reference_constant_time.json --steps
+```

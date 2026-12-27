@@ -32,7 +32,7 @@ from functools import lru_cache
 from math import ceil, comb, floor, isqrt, log, log1p, prod
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from .actions import Action, PlanError, PlanExecution, interpret, route_seconds
+from .actions import Action, PlanError, PlanExecution, interpret, join_actions, route_seconds, split_actions
 from .profile import HumanProfile, ProfileError
 
 # ---------------------------------------------------------------------------
@@ -393,18 +393,9 @@ class RoutingPlan:
 # Shared protocol builders
 # ---------------------------------------------------------------------------
 
-def _setup_cut_actions(sizes: Sequence[int]) -> List[Action]:
-    """Sequential cuts splitting one pile into ``sizes``.
-
-    ``cut(pile, k)`` leaves the first k cards as a fixed pile and the
-    remainder one index later, so pile ``i`` of the layout is the running
-    remainder and the relative offset is ``sizes[i]``.
-    """
-    return [Action("cut", (i, s)) for i, s in enumerate(sizes[:-1])]
-
-
-def _final_stack_actions(p: int) -> List[Action]:
-    return [Action("stack", (0, 1)) for _ in range(p - 1)]
+# Compatibility for existing plan builders.
+_final_stack_actions = join_actions
+_setup_cut_actions = split_actions
 
 
 def _overlap_plan_seconds(profile: HumanProfile, n: int,

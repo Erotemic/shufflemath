@@ -11,14 +11,14 @@ from collections import Counter
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
-from itertools import count
 from math import ceil, comb, perm
 from typing import Iterator, Optional, Tuple, Union
 
 from .actions import Action, PlanError, PlanExecution, interpret
 from .bounds import coin_passes
 from .profile import HumanProfile, load_profile
-from .routing import balanced_sizes, chi2_feasible, independent_chi2, sqrt_upper
+from .observations import common_pass_bound
+from .routing import balanced_sizes
 
 
 @dataclass(frozen=True)
@@ -182,16 +182,13 @@ def plan_draws(profile: HumanProfile, pool: Pool, draws: int, eps: Fraction) -> 
     if ideal >= eps:
         raise PlanError(f"uniform pool TV {float(ideal):.6g} leaves no room at {eps} "
                         "for this bound. Try another grouping or fewer draws.")
-    for r in count(1):
-        noise = independent_chi2(sizes, r)
-        if chi2_feasible(noise, eps - ideal):
-            upper = min(eps, ideal + sqrt_upper(noise) / 2)
-            prices = profile.costs_constant
-            lower = None
-            if all(op in prices for op in ("riffle", "cut", "stack")):
-                passes, cuts = draw_counts(n, profile.max_riffle_cards, draws, eps)
-                lower = passes * prices["riffle"] + cuts * (prices["cut"] + prices["stack"])
-            return DrawPlan(draws, r, ideal, upper, execute(r), lower)
+    r, upper = common_pass_bound(sizes, ideal, eps)
+    prices = profile.costs_constant
+    lower = None
+    if all(op in prices for op in ("riffle", "cut", "stack")):
+        passes, cuts = draw_counts(n, profile.max_riffle_cards, draws, eps)
+        lower = passes * prices["riffle"] + cuts * (prices["cut"] + prices["stack"])
+    return DrawPlan(draws, r, ideal, upper, execute(r), lower)
 
 
 def choose_balanced_plan(profile: HumanProfile, n: int, draws: int, eps: Fraction) -> Tuple[int, DrawPlan]:
