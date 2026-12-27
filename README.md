@@ -9,9 +9,14 @@ way could save at most. The proofs are checked by [Lean 4](https://lean-lang.org
 **Just want to shuffle?** [**How to shuffle a deck of 51 to 100 cards**](docs/how-to-shuffle.md), on one page. In short: riffle the whole deck 11 times. If you can only do half
 at a time: riffle each half 7 times, swap, 11 times, swap, 7 times. For [**big piles**](docs/big-piles.md): shuffle once, play until it runs out.
 
-## What is proved
+**Only drawing seven cards from 500?** The [packet method](docs/big-piles.md#if-you-only-need-a-few-cards) gives a
+1/10 guarantee on those seven in order, in 9 min 21 s at the example prices. The rest can still be predictable.
+This result has a paper proof and exact Python checks, outside Lean.
 
-A hand riffles at most 50 cards. A riffle takes 3 s, a cut and putting the piles back together 4 s, carrying a packet past another pile 1 s.
+## What is proved in Lean
+
+The table assumes independent Gilbert–Shannon–Reeds (GSR) riffles of at most 50 cards each.
+The times are synthetic. A riffle costs 3 s, a cut and putting the piles back together 4 s, carrying a packet past another pile 1 s.
 
 | Deck | Within 1/3 of random | | Within 1/10 of random | |
 |---|---|---|---|---|
@@ -22,7 +27,7 @@ A hand riffles at most 50 cards. A riffle takes 3 s, a cut and putting the piles
 | 500 cards | 1816 s | 300 s | 2628 s | 376 s |
 | 1000 cards | 6406 s | 713 s | 6904 s | 881 s |
 
-If you can riffle all 100 cards at once, 11 riffles (33 s) are within 1/10, and nothing is faster than 19 s.
+If you can riffle all 99 or 100 cards at once, 11 riffles (33 s) are within 1/10. Every legal shuffle takes at least 22 s, so the factor is **1.5**.
 
 With a hand of 50, for 100 cards within 1/10, our shuffle takes at most 3.6 times as long as the best one there is. The truth is somewhere in between: the minimums
 only count riffles and cuts that nobody can avoid, and are probably too low.
@@ -65,6 +70,11 @@ python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_
 
 Python looks for a plan, then writes the steps, your prices and the claimed bounds into a Lean file. If Lean does not accept it, you get no answer. This works for every deck
 that fits in one or two hands (up to 100 cards for hands of 50), and for 200, 500, 503 and 1000 cards. `--unproved` also searches for faster plans that rest on proofs on paper, and says so.
+
+**Putting in your own times.** Try a batch of riffles at each pile size you can handle, then time the counted cuts,
+stacks and carries separately. Include retries. The [timing study](docs/timing_study.md) describes the records used
+to build a profile. The [player guide](docs/how-to-shuffle.md) shows where the faster routine changes with pile size.
+Fast handling alone gives no evidence that a mash follows the GSR model.
 
 ## Build and check
 

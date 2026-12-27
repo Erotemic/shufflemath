@@ -238,12 +238,12 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | Task | Milestone | Finished when |
 |---|---|---|
 | P1. **Done 2026-12-26**: [the page for players](../how-to-shuffle.md), `whole_deck`, `half_deck_tenth`, `half_deck_third` (`Commander.lean`); plans for every deck in two hands (`AnswerTwoPiles.lean`), minimums for every deck and hand (`AnswerOnePile.lean`) | M7 | |
-| P1b. Hands between half and the whole deck. A hand of 60 or 75 still gets the plan for halves: at 100 cards within 1/10 172 s against a minimum of 32 or 26 s, and at 51 to 98 cards with a hand of 50 X is 5 to 9. Riffling the top part, then the bottom part, then the top again, with a large overlap, should be far better; Lean has it for 2 cards of overhang only | M7 | the planner's X at 60 cards with a hand of 50 falls below 5 |
+| P1b. Hands between half and the whole deck. At 60 cards with a limit of 50 and TV 1/10, the default Lean answer is now 163/26. The [paper bound](proof-strategies/2026-12-27-two-cuts.md) and exact Python give 118/30 with `--unproved`. Next, certify the four batches of 50 in Lean, including the ten resting cards. At 100 cards with limits 60 and 75 the default still takes 172 s, with lower bounds of 35 and 29 s | M7 | the planner's X at 60 cards with a hand of 50 falls below 5 |
 | P1c. The routine for halves with cuts that are off by a few cards | M7 | **Done, in Lean**: for 51 to 100 cards and 7, 11, 7 riffles, every cut off on its own by up to 2 cards is within 1/3 (`miscounted_third`), by 1 within 1/6 (`miscounted_sixth`); [the proof](proof-strategies/2026-12-26-ends-in-mean-square.md). In plain terms: `loose_third`, `loose_sixth` in `MainResults.lean` |
 | P2. **Done 2026-12-26** (`Habits.lean`): no riffles, seven riffles, one swap (more than 1/3; exact Python says at least 0.84), and 11 riffles are the fewest at 99 and 100 cards. **The routine for halves is not the shortest of its kind**: at 100 cards the certificate by degree (paper proof + Python with proved rounding) gives 7, 11 (10 for one half) and 7 riffles with the same two swaps, 49 in all against 58, and within 0.00975 instead of 1/10 | M8 | |
 | P2b. **Done 2026-12-26, another way**: 7, 11, 7 (50 riffles, 1/10) and 7, 9, 6 (44, 1/3) in Lean for every deck of 51 to 100 cards, by [ends in mean square](proof-strategies/2026-12-26-ends-in-mean-square.md) (`HalfDeck.lean`). **Not the shortest for 51 to 66 cards, in Lean** (`half_deck_not_shortest`: 6, 11, 7), so M8's "shortest of its kind" cannot be proved for the routine as it is; whether it is at 99 and 100 cards is open. Open: the certificate by degree in Lean would show 1/100 for the same riffles, and at 1/100 the Lean plan still has 76 | M7, M8 | |
 | P3. **First version done 2026-12-26**: [the page](../big-piles.md). One shuffle serves all games until the pile runs out, and fillers let the plans for 100, 200, 500 and 1000 cards serve every pile up to 1000 (`Draws.lean`, `BigPile.lean`). Weak: 30 minutes for 500 cards | M9 | |
-| P3b. Fewer riffles when only the first k cards are drawn. **Lead, floating point only**: riffle all piles, take a sample of each into about 7 piles, riffle those, deal the k cards into 2 piles, riffle. With perfect piles the counts at k = 100, N = 500 have variance 6.6 against 7.2 (a normal estimate puts the distance near 0.08; six piles near 0.13). A pile shared out in parts of 5 needs as many riffles as a pile in full order (0.142 against 0.160 after 8, `segment_distance.py`), so the saving is in piles, not in riffles of a pile: about 150 instead of 294, if later rounds damp errors as they do for the whole order. Needs a bound for statistics of the drawn cards only | M9 | a proved plan for 100 draws from 500 cards with fewer than 200 riffles |
+| P3b. Fewer riffles when only the first k cards are drawn. [Packet trees](proof-strategies/2026-12-27-pooled-draws.md) give 7 ordered draws from 500 in 156 riffles at 1/10, by paper proof and exact Python. A final pool of 50 cannot supply 100 draws. **Lead for 100 draws, floating point only**: riffle all piles, take a sample of each into about 7 piles, riffle those, deal the k cards into 2 piles, riffle. With perfect piles the counts at k = 100, N = 500 have variance 6.6 against 7.2 (a normal estimate puts the distance near 0.08; six piles near 0.13). A pile shared out in parts of 5 needs as many riffles as a pile in full order (0.142 against 0.160 after 8, `segment_distance.py`), so the saving is in piles, not in riffles of a pile: about 150 instead of 294, if later rounds damp errors as they do for the whole order. Needs a bound for statistics of the drawn cards only | M9 | a proved plan for 100 draws from 500 cards with fewer than 200 riffles |
 | P3c. Plans for 150, 300, 400 cards and so on, so that less filling is needed (`pile_numbers.py` prints the numbers) | M9 | filling adds at most a quarter |
 | A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | M1 | |
 | A2. **Done 2026-12-25**: norms of degree 2 (`PAIR_NORMS`), 83 s and 103 s at N=52 | M1 | |
@@ -323,6 +323,24 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, overlap and support (M7, P1b).** Lean now checks the coin bound in the planner (`known_support`)
+  and the existing three-cut test at ε < 1/n. At 99 or 100 with cap 100 and TV 1/10 this gives 22 to 33 s, X = 1.5
+  (`times_whole_deck_support`). At 60 with cap 50 the Lean minimum rises from 17 to 26 s at 1/3 and 23 to 26 s at 1/10.
+  The plans still take 142 and 163 s. Lean proves the general missing-card event bound (`Script.Plays.tv_ge_of_missing`),
+  reusing the hypergeometric sampling law in `Sampling.lean`. The [sharp two-cut theorem](proof-strategies/2026-12-27-two-cuts.md)
+  additionally needs the layout argument on paper. It raises the optional lower bound from 26 to 30 s at both thresholds.
+  The existing `--unproved` plans give 86/30 and 118/30. For the latter, formalizing that upper bound alone would bring the
+  default factor below 5 even at L = 26. This is still open.
+- **2026-12-27, short draws (M9, P3b).** [Paper proof and exact Python](proof-strategies/2026-12-27-pooled-draws.md).
+  Compare the joint ordered draw with sampling without replacement. At TV 1/10, cap 50, seven draws from 500 cost 561 s
+  against L = 66 (X = 8.5), from 1000 cost 1149 s against L = 136 (X ≤ 8.45). These lower bounds are for the draw task.
+  The [instructions](../big-piles.md#if-you-only-need-a-few-cards) end at the promised draw. Next, handle two final piles
+  with dependent counts and bound the finite riffles there.
+- **2026-12-27, shared mathematics (M6).** `Dist.tv_map_le` and `Dist.tv_map_eq_of_ratio` in `Observation.lean` give
+  contraction and equality for an observation, applied to inverse descents. TauCeti supplies both the Eulerian summation
+  step and the exact second central moment in `Descents.lean`. Python shares the Eulerian row and product chi-square calculation.
+  Fixed upward rounding in the randomized routing report when a scaled square lies just above a perfect square.
+  The exact squared feasibility check was unaffected.
 - **2026-12-26, 7, 11, 7 is probably not the shortest either** (M8, paper proof + Python, not reviewed). The certificate by degree puts 7, 10, 7 (48 riffles instead of 50) within 0.0210 at
   100 cards. So M8's "shortest of its kind" is false for this routine too, if that certificate is right. For 7, 9, 7 and shorter the certificate says nothing (its part for high degrees
   explodes).

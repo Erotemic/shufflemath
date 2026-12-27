@@ -2,12 +2,14 @@
 
 For any pile of up to 1000 cards. For 51 to 100 cards see [how-to-shuffle.md](how-to-shuffle.md), which is much quicker.
 
-## The rule
+## If you will use most of the pile
 
-> **Shuffle the whole pile once, properly. Then play game after game from the top and set used cards aside. Do not put them back until the pile runs out.**
+> **Shuffle the whole pile once. Then play game after game from the top and set used cards aside. Do not put them back until the pile runs out.**
 
-Everything that is drawn in all those games together is as fair as the one shuffle was (proved in Lean). Shuffling between games gains nothing. If you put the used
-cards back, you have to start again.
+The same bound covers everything drawn in all those games together (proved in Lean). You do not need to shuffle between games to keep that guarantee.
+Putting used cards back changes the problem. For a single short draw, see [the packet method](#if-you-only-need-a-few-cards).
+
+All the numbers below assume independent Gilbert–Shannon–Reeds riffles and exact packet sizes. The times are examples for one person.
 
 ## The one shuffle
 
@@ -26,7 +28,9 @@ cards back, you have to start again.
 | 1000 | | seven rounds, ask the planner | within 1/3 | 1 h 47 min |
 
 For 200 cards some packets have 12 cards and some 13; the planner prints which. The times are for one person at 3 seconds a riffle, 2 a cut, 2 a stack and 1 to carry
-a packet. At 500 cards within 1/3 the riffles are 15 of the 30 minutes, so five people riffling at the same time save about 12.
+a packet. At 500 cards within 1/3 the riffles account for about 15 of the 30 minutes.
+Five people riffling at the same speed in parallel could save about 12 minutes before coordination costs.
+The time bounds compare single-person routines only.
 
 Half an hour is long. But 500 cards last for five games of 100 draws, so it is about 6 minutes a game for one person.
 
@@ -36,11 +40,49 @@ Half an hour is long. But 500 cards last for five games of 100 draws, so it is a
 a perfectly shuffled pile, in any game. That is the worst case over all questions, by someone who knows how you shuffled and how the pile was sorted. It is about what seven
 riffles leave of 52 cards (0.334).
 
-## Can it be quicker?
+## If you only need a few cards
+
+**Paper proof and exact Python, outside Lean.** Decide in advance how many cards you will use.
+These guarantees cover the whole sequence up to that point, in order. **Stop there.** The cards
+underneath can still be very predictable.
+
+For **seven draws from 500 cards**, with hands that can riffle 50, the following gets within 1/10.
+
+1. Make two groups of five piles of 50. You can work through one pile at a time.
+2. Riffle each pile **12 times**. Take the top **10** from each. Keep the two groups separate.
+3. Each group has supplied 50 cards. Riffle each of those two stacks **12 times**.
+4. Take **25** from each stack. Put those packets together and riffle the 50 cards **12 times**. Draw seven.
+
+Why two groups? Taking five from each of the ten piles straight into one stack makes draws
+from the same original pile too rare. Even with perfectly mixed piles this gives distance
+0.1004 for seven draws. The extra stage reduces it to 0.0541 or less, leaving room for
+the error from a finite number of GSR riffles.
+
+| Cards | Draws | Groups | Riffles per pile | TV at most | Time alone | Lower bound for these draws |
+|---|---|---|---|---|---|---|
+| 500 | 10 | 1 | 10 | 0.329094 | 6 min 55 s | 66 s |
+| 500 | 7 | 2 | 12 | 0.099486 | 9 min 21 s | 66 s |
+| 1000 | 7 | 2 | 14 | 0.091401 | 19 min 9 s | 136 s |
+
+The first row uses five cards from each of ten piles and shuffles the resulting 50.
+The last uses two groups of ten piles. Take five from each pile, then 25 from each
+group and riffle the final 50. The times include stacking the reserves below the draws.
+The printed steps use at most five piles on the table for the first row and seven for the others.
+The lower bounds apply to every fixed script with the same draw target and prices.
+
+[Derivation and limitations](planning/proof-strategies/2026-12-27-pooled-draws.md).
+The planner compares a single pool and all equal groupings of these source piles that fit.
+Use `--groups 2` to fix the grouping. For every step, with your own profile if desired, run
+
+```bash
+python3 -m experiments.human_shuffle.draws --unproved --profile examples/profiles/reference_constant_time.json \
+    --n 500 --draws 7 --epsilon 1/10 --steps
+```
+
+## What about a game of 100 draws?
 
 - With riffles, counted cuts and stacking, one step after the other, nothing gets the *order* of 500 cards within 1/3 in less than 300 seconds (Lean). Our plan is within a factor of about 6.
-- If only the first hundred cards matter, less is probably enough. A first estimate, not a proof, says about half the riffles for 100 draws from 500 cards. That would make
-  one *game* cheaper, but the one-shuffle rule is better per game as soon as you play more than about two.
+- A hundred draws will not fit in the final 50-card stack. Getting a guarantee for those draws in fewer than 200 riffles is open.
 
 ## Where it is proved
 
