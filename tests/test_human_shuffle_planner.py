@@ -431,20 +431,20 @@ class TestExactPassCount(unittest.TestCase):
 
 
 class TestPlannerSmallDeckIntegration(unittest.TestCase):
-    """plan() merges the pass-count incumbent with the dyadic lower bound."""
+    """plan() merges the pass-count incumbent with the strongest available lower bound."""
 
     def _reference(self):
         return load_profile(os.path.join(
             REPO, "examples", "profiles", "reference_constant_time.json"))
 
-    def test_n6_interval_10_24(self):
+    def test_n6_interval_13_24(self):
         prof = self._reference()
         res = plan(prof, 6, F(1, 100))
         self.assertEqual(res.status, "BOUNDED")
         self.assertEqual(res.incumbent_seconds, F(24))
-        # Two passes, a cut and a stack; without a cut 24 s are needed.
-        self.assertEqual(res.lower_bound_seconds, F(10))
-        self.assertIn("1 cuts", res.lower_bound_source)
+        # Two passes have TV at least 1735/36864. A cut and stack add 4 s.
+        self.assertEqual(res.lower_bound_seconds, F(13))
+        self.assertIn("clipped GSR masses", res.lower_bound_source)
         self.assertEqual(res.tv_upper, F(17107658349, 2199023255552))
         self.assertEqual(len(res.actions), 8)
         self.assertTrue(all(a.kind == "riffle" and a.args == (0, 1)
@@ -453,18 +453,17 @@ class TestPlannerSmallDeckIntegration(unittest.TestCase):
         res = plan(prof, 6, F(1, 1000))
         self.assertEqual(res.status, "BOUNDED")
         self.assertEqual(res.incumbent_seconds, F(33))
-        self.assertEqual(res.lower_bound_seconds, F(10))
+        self.assertEqual(res.lower_bound_seconds, F(13))
         self.assertEqual(res.tv_upper, F(70075500881517, 72057594037927936))
         self.assertEqual(len(res.actions), 11)
 
-    def test_n4_eps_1000_improves_to_33_12(self):
-        # Family search used to report 45 s (loose q bound); the exact
-        # pass count certifies 33 s, and the dyadic bound lifts L 6 -> 12.
+    def test_n4_eps_1000_improves_to_33_13(self):
+        # Two passes have TV at least 43/768. Clipped mass and handling give 13 s.
         prof = self._reference()
         res = plan(prof, 4, F(1, 1000), exact_max_n=3)
         self.assertEqual(res.status, "BOUNDED")
         self.assertEqual(res.incumbent_seconds, F(33))
-        self.assertEqual(res.lower_bound_seconds, F(12))
+        self.assertEqual(res.lower_bound_seconds, F(13))
         self.assertEqual(res.tv_upper, F(2446677, 4294967296))
 
     def test_oracle_rows_unchanged(self):
