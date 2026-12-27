@@ -50,12 +50,12 @@ length 1 / (1 - stay)). L (`charged_cuts_time_lower_bound(..., stay=...)`), in s
 | Deck | perfect | stay 0.6 | stay 0.7 | stay 0.8 |
 |---|---|---|---|---|
 | N=52 | 30 ; 30 | 33 ; 36 | 42 ; 45 | 60 ; 63 |
-| N=99 | 59 ; 59 | 61 ; 67 | 79 ; 91 | 118 ; 133 |
-| N=100 | 59 ; 59 | 60 ; 70 | 78 ; 91 | 117 ; 133 |
-| N=200 | 131 ; 134 | 140 ; 161 | 179 ; 209 | 260 ; 308 |
-| N=500 | 408 ; 421 | 408 ; 487 | 510 ; 622 | 714 ; 889 |
-| N=1000 | 933 ; 961 | 933 ; 1078 | 1098 ; 1363 | 1503 ; 1921 |
-| N=503, cap 47 | 627.7 ; 651.0 | 631.8 ; 786.4 | 836.2 ; 1056.4 | 1247.0 ; 1522.1 |
+| N=99 | 59 ; 59 | 65 ; 71 | 83 ; 92 | 119 ; 134 |
+| N=100 | 59 ; 59 | 65 ; 71 | 83 ; 95 | 122 ; 137 |
+| N=200 | 132 ; 138 | 144 ; 162 | 183 ; 213 | 261 ; 309 |
+| N=500 | 413 ; 425 | 416 ; 491 | 515 ; 623 | 719 ; 893 |
+| N=1000 | 953 ; 974 | 953 ; 1091 | 1115 ; 1373 | 1514 ; 1931 |
+| N=503, cap 47 | 634.46 ; 654.36 | 637.26 ; 789.06 | 840.36 ; 1057.96 | 1247.36 ; 1522.14 |
 
 Plans for clumpy riffles (`--riffle-stay`, reference profile, 2026-12-26), L to U in seconds and X = U / L. U is a paper proof + Python in doubles with a
 margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26-clumpy-coupling.md)). It is loose, so X says little about the plans:
@@ -64,11 +64,11 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 |---|---|---|---|---|
 | N=50 | 18 to 273, 15x | 21 to 345, 16x | 21 to 576, 27x | 24 to 732, 31x |
 | N=52 | 30 to 680, 23x | 33 to 1003, 30x | 33 to 1406, 43x | 36 to 2080, 58x |
-| N=99 | 55 to 1876, 34x | 61 to 2995, 49x | 61 to 3940, 65x | 67 to 6313, 94x |
-| N=100 | 51 to 1897, 37x | 61 to 3025, 50x | 60 to 3985, 66x | 70 to 6382, 91x |
-| N=200 | 125 to 5706, 46x | 143 to 6981, 49x | 140 to 11883, 85x | 161 to 14637, 91x |
-| N=500 | 396 to 16791, 42x | 442 to 24825, 56x | 408 to 34203, 84x | 487 to 50913, 105x |
-| N=1000 | 933 to 39034, 42x | 985 to 56386, 57x | 933 to 76663, 82x | 1078 to 111688, 104x |
+| N=99 | 59 to 1876, 32x | 65 to 2995, 46x | 65 to 3940, 61x | 71 to 6313, 89x |
+| N=100 | 59 to 1897, 32x | 65 to 3025, 47x | 65 to 3985, 61x | 71 to 6382, 90x |
+| N=200 | 129 to 5706, 44x | 147 to 6981, 47x | 144 to 11883, 83x | 162 to 14637, 90x |
+| N=500 | 404 to 16791, 42x | 446 to 24825, 56x | 416 to 34203, 82x | 491 to 50913, 104x |
+| N=1000 | 953 to 39034, 41x | 998 to 56386, 56x | 953 to 76663, 80x | 1091 to 111688, 102x |
 
 ## What backs the numbers
 
@@ -82,11 +82,11 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | Both sides: N=52 [30, 84] / [30, 103] at 1/100 / 1/1000 | `by_degree_hundredth`, `by_degree_thousandth` in `Shufflemath/HumanTime/FiftyTwo.lean`, from `turning_degree` | Lean | **yes, one model, kernel-evaluated** |
 | Both sides: N=99 [55, 248] / [55, 334], N=100 [55, 248] / [55, 334] at 1/100 / 1/1000 | `ninety_nine_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
-| L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), except the fifth cut and rounding, see below |
+| L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), for the catalogue bounds |
+| L, fixed scripts and ordered draws | [packet allocations, forced counts and finite two-cut tests](proof-strategies/2026-12-27-cut-obstructions.md) | paper proof + exact Python | Lean checks the count test and the Commander quota. The packet classification and endpoint bounds are on paper. |
 
-Lean lower bounds, in seconds at 1/100 and 1/1000: 30 and 30 at N=52, 55 and 55 at N=99 and 100 (the fifth cut is not in Lean),
-128 and 134 at N=200, 405 and 421 at N=500, 933 and 961 at N=1000, 624.9 and 649.5 at N=503. That is the L column at 52, 200, 500 and 1000 cards,
-except 131 and 408 at 1/100, where Lean's simpler binomial tail costs one pass. Their scripts are the
+The first table gives the Lean minimums. The stronger lower bounds in the
+`--unproved` and imperfect-riffle tables include paper proofs. Both use the
 planner's grammar (`Shufflemath/HumanTime/Script.lean`): riffles by coin words, cuts,
 stacks. The slots form a row, and a cut or stack that reaches past another pile carries a
 packet, at a price c that is free to choose. The paper proofs behind U have had no
@@ -142,34 +142,34 @@ repeat these numbers elsewhere.
 | N=6, 1/10 | 15 | 15 | 1.0x | OPTIMAL | 5 actions: riffle | exhaustive search |
 | N=6, 1/100 | 24 | 24 | 1.0x | OPTIMAL | 8 actions: riffle | exhaustive search |
 | N=6, 1/1000 | 33 | 33 | 1.0x | OPTIMAL | 11 actions: riffle | exhaustive search |
-| N=52, 1/3 | 23 | 56 | 2.4x | BOUNDED | Lean-proved plan for 52 cards within 1/3 | support knapsack + 2 cuts/stacks |
-| N=52, 1/10 | 23 | 69 | 3.0x | BOUNDED | two-sided: piles=1x50+1x2, routes=F, passes/phase=[10, 10] | support knapsack + 2 cuts/stacks |
+| N=52, 1/3 | 27 | 56 | 2.1x | BOUNDED | Lean-proved plan for 52 cards within 1/3 | two cuts need 7 passes, more cuts need 5 |
+| N=52, 1/10 | 27 | 69 | 2.6x | BOUNDED | two-sided: piles=1x50+1x2, routes=F, passes/phase=[10, 10] | two cuts need 7 passes, more cuts need 5 |
 | N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/3 | 49 | 154 | 3.1x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 4 cuts/stacks |
-| N=99, 1/10 | 49 | 169 | 3.4x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | support knapsack + 4 cuts/stacks |
+| N=99, 1/3 | 53 | 154 | 2.9x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
+| N=99, 1/10 | 53 | 169 | 3.2x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | support knapsack + 5 cuts/stacks |
 | N=99, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 591 pass gaps |
 | N=99, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/3 | 49 | 154 | 3.1x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 4 cuts/stacks |
-| N=100, 1/10 | 49 | 169 | 3.4x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | support knapsack + 4 cuts/stacks |
+| N=100, 1/3 | 53 | 154 | 2.9x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
+| N=100, 1/10 | 53 | 169 | 3.2x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | support knapsack + 5 cuts/stacks |
 | N=100, 1/100 | 59 | 169 | 2.9x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 21, 14] | surviving pairs: 5 cuts, 599 pass gaps |
 | N=100, 1/1000 | 59 | 235 | 4.0x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 20, 20, 14] | surviving pairs: 5 cuts, 623 pass gaps |
-| N=200, 1/3 | 91 | 447 | 4.9x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[38, 36, 33] | support knapsack + 4 cuts/stacks |
-| N=200, 1/10 | 115 | 480 | 4.2x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[46, 36, 36] | support knapsack + 10 cuts/stacks |
-| N=200, 1/100 | 131 | 702 | 5.4x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 47, 45, 37] | surviving pairs: 11 cuts, 1373 pass gaps |
-| N=200, 1/1000 | 134 | 813 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 61, 56, 45] | surviving pairs: 11 cuts, 1431 pass gaps |
-| N=500, 1/3 | 300 | 1770 | 5.9x | BOUNDED | two-sided: piles=10x50, routes=FF, passes/phase=[100, 94, 90] | support knapsack + 18 cuts/stacks |
-| N=500, 1/10 | 376 | 1878 | 5.0x | BOUNDED | two-sided: piles=10x50, routes=FF, passes/phase=[110, 110, 100] | support knapsack + 37 cuts/stacks |
-| N=500, 1/100 | 408 | 2643 | 6.5x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 118, 110, 90] | surviving pairs: 42 cuts, 3874 pass gaps |
-| N=500, 1/1000 | 421 | 2977 | 7.1x | BOUNDED | two-sided: piles=10x50, routes=5e5eF, passes/phase=[120, 102, 120, 110, 120, 100] | surviving pairs: 43 cuts, 4030 pass gaps |
-| N=1000, 1/3 | 713 | 4405 | 6.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e, passes/phase=[220, 200, 200, 187, 180] | support knapsack + 50 cuts/stacks |
-| N=1000, 1/10 | 881 | 4858 | 5.5x | BOUNDED | two-sided: piles=20x50, routes=5e5e, passes/phase=[256, 240, 222, 200, 220] | support knapsack + 92 cuts/stacks |
-| N=1000, 1/100 | 933 | 6760 | 7.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 220, 220, 220, 260, 200, 184] | surviving pairs: 105 cuts, 8379 pass gaps |
-| N=1000, 1/1000 | 961 | 7441 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[260, 220, 329, 240, 260, 241, 220] | surviving pairs: 106 cuts, 8754 pass gaps |
-| N=503, 1/3 (size-dep., cap 47) | 525.2 | 3199.17 | 6.1x | BOUNDED | two-sided: piles=8x46+3x45, routes=FF, passes/phase=[121, 108, 99] | support knapsack + 20 cuts/stacks |
-| N=503, 1/10 (size-dep., cap 47) | 593.34 | 4451.72 | 7.5x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[115, 121, 110, 100] | support knapsack + 41 cuts/stacks |
-| N=503, 1/100 (size-dep., cap 47) | 627.74 | 4953.32 | 7.9x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[132, 150, 143, 111] | surviving pairs: 46 cuts, 3863 pass gaps |
-| N=503, 1/1000 (size-dep., cap 47) | 650.98 | 6345.17 | 9.7x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[140, 143, 143, 143, 110] | surviving pairs: 47 cuts, 4019 pass gaps |
+| N=200, 1/3 | 123 | 447 | 3.6x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[38, 36, 33] | support knapsack + 12 cuts/stacks |
+| N=200, 1/10 | 123 | 480 | 3.9x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[46, 36, 36] | support knapsack + 12 cuts/stacks |
+| N=200, 1/100 | 132 | 702 | 5.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[44, 47, 45, 37] | surviving pairs: 12 cuts, 1364 pass gaps |
+| N=200, 1/1000 | 138 | 813 | 5.9x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 61, 56, 45] | surviving pairs: 12 cuts, 1422 pass gaps |
+| N=500, 1/3 | 404 | 1770 | 4.4x | BOUNDED | two-sided: piles=10x50, routes=FF, passes/phase=[100, 94, 90] | support knapsack + 44 cuts/stacks |
+| N=500, 1/10 | 404 | 1878 | 4.6x | BOUNDED | two-sided: piles=10x50, routes=FF, passes/phase=[110, 110, 100] | support knapsack + 44 cuts/stacks |
+| N=500, 1/100 | 413 | 2643 | 6.4x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[110, 118, 110, 90] | surviving pairs: 44 cuts, 3854 pass gaps |
+| N=500, 1/1000 | 425 | 2977 | 7.0x | BOUNDED | two-sided: piles=10x50, routes=5e5eF, passes/phase=[120, 102, 120, 110, 120, 100] | surviving pairs: 44 cuts, 4020 pass gaps |
+| N=1000, 1/3 | 953 | 4405 | 4.6x | BOUNDED | two-sided: piles=20x50, routes=5e5e, passes/phase=[220, 200, 200, 187, 180] | support knapsack + 110 cuts/stacks |
+| N=1000, 1/10 | 953 | 4858 | 5.1x | BOUNDED | two-sided: piles=20x50, routes=5e5e, passes/phase=[256, 240, 222, 200, 220] | support knapsack + 110 cuts/stacks |
+| N=1000, 1/100 | 953 | 6760 | 7.1x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 220, 220, 220, 260, 200, 184] | support knapsack + 110 cuts/stacks |
+| N=1000, 1/1000 | 974 | 7441 | 7.6x | BOUNDED | two-sided: piles=20x50, routes=4d4d4d, passes/phase=[260, 220, 329, 240, 260, 241, 220] | surviving pairs: 110 cuts, 8710 pass gaps |
+| N=503, 1/3 (size-dep., cap 47) | 619.16 | 3199.17 | 5.2x | BOUNDED | two-sided: piles=8x46+3x45, routes=FF, passes/phase=[121, 108, 99] | support knapsack + 49 cuts/stacks |
+| N=503, 1/10 (size-dep., cap 47) | 619.26 | 4451.72 | 7.2x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[115, 121, 110, 100] | support knapsack + 49 cuts/stacks |
+| N=503, 1/100 (size-dep., cap 47) | 634.46 | 4953.32 | 7.8x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[132, 150, 143, 111] | surviving pairs: 49 cuts, 3833 pass gaps |
+| N=503, 1/1000 (size-dep., cap 47) | 654.36 | 6345.17 | 9.7x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[140, 143, 143, 143, 110] | surviving pairs: 49 cuts, 3999 pass gaps |
 <!-- /headline-table -->
 
 The profile is `reference_constant_time` unless the row says otherwise.
@@ -189,30 +189,30 @@ A failed riffle moves nothing, takes its time and is not noticed (`--riffle-faul
 | N=52, 1/10 | 23 | 74 | 3.2x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 7, 7] | support knapsack + 2 cuts/stacks |
 | N=52, 1/100 | 30 | 89 | 3.0x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[7, 11, 7] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 112 | 3.7x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 10, 9, 6] | surviving pairs: 3 cuts, 287 pass gaps |
-| N=99, 1/3 | 49 | 178 | 3.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[18, 18, 16] | support knapsack + 4 cuts/stacks |
-| N=99, 1/10 | 49 | 190 | 3.9x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[18, 20, 18] | support knapsack + 4 cuts/stacks |
-| N=99, 1/100 | 55 | 232 | 4.2x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[24, 24, 22] | surviving pairs: 4 cuts, 599 pass gaps |
-| N=99, 1/1000 | 58 | 310 | 5.3x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 29, 28, 18] | surviving pairs: 4 cuts, 653 pass gaps |
-| N=100, 1/3 | 49 | 178 | 3.6x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[18, 18, 16] | support knapsack + 4 cuts/stacks |
-| N=100, 1/10 | 49 | 190 | 3.9x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[18, 20, 18] | support knapsack + 4 cuts/stacks |
-| N=100, 1/100 | 55 | 223 | 4.1x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 23, 22] | surviving pairs: 4 cuts, 607 pass gaps |
-| N=100, 1/1000 | 58 | 292 | 5.0x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 25, 24, 18] | surviving pairs: 4 cuts, 661 pass gaps |
-| N=200, 1/3 | 91 | 477 | 5.2x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[40, 40, 37] | support knapsack + 4 cuts/stacks |
-| N=200, 1/10 | 115 | 516 | 4.5x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[48, 42, 40] | support knapsack + 10 cuts/stacks |
-| N=200, 1/100 | 131 | 744 | 5.7x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 50, 41] | surviving pairs: 11 cuts, 1373 pass gaps |
-| N=200, 1/1000 | 137 | 858 | 6.3x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[53, 64, 64, 44] | surviving pairs: 11 cuts, 1483 pass gaps |
-| N=500, 1/3 | 300 | 1845 | 6.2x | BOUNDED | two-sided: piles=10x50, routes=FF, passes/phase=[109, 100, 100] | support knapsack + 18 cuts/stacks |
-| N=500, 1/10 | 376 | 1965 | 5.2x | BOUNDED | two-sided: piles=10x50, routes=FF, passes/phase=[120, 119, 110] | support knapsack + 37 cuts/stacks |
-| N=500, 1/100 | 408 | 2754 | 6.8x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[120, 124, 120, 101] | surviving pairs: 42 cuts, 3874 pass gaps |
-| N=500, 1/1000 | 421 | 3170 | 7.5x | BOUNDED | two-sided: piles=10x50, routes=F5eF, passes/phase=[150, 140, 120, 130, 130] | surviving pairs: 43 cuts, 4062 pass gaps |
-| N=1000, 1/3 | 713 | 4681 | 6.6x | BOUNDED | two-sided: piles=20x50, routes=5e5e, passes/phase=[237, 220, 220, 201, 201] | support knapsack + 50 cuts/stacks |
-| N=1000, 1/10 | 881 | 5164 | 5.9x | BOUNDED | two-sided: piles=20x50, routes=5e5e, passes/phase=[260, 259, 241, 240, 240] | support knapsack + 92 cuts/stacks |
-| N=1000, 1/100 | 933 | 7177 | 7.7x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 240, 260, 240, 262, 221, 220] | surviving pairs: 105 cuts, 8379 pass gaps |
-| N=1000, 1/1000 | 961 | 7924 | 8.2x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[260, 260, 280, 292, 340, 240, 260] | surviving pairs: 106 cuts, 8754 pass gaps |
-| N=503, 1/3 (size-dep., cap 47) | 525.2 | 3355.17 | 6.4x | BOUNDED | two-sided: piles=8x46+3x45, routes=FF, passes/phase=[132, 114, 110] | support knapsack + 20 cuts/stacks |
-| N=503, 1/10 (size-dep., cap 47) | 593.34 | 4652.42 | 7.8x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[122, 129, 121, 110] | support knapsack + 41 cuts/stacks |
-| N=503, 1/100 (size-dep., cap 47) | 627.74 | 5181.72 | 8.3x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[143, 159, 154, 121] | surviving pairs: 46 cuts, 3863 pass gaps |
-| N=503, 1/1000 (size-dep., cap 47) | 655.18 | 6634.87 | 10.1x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 154, 159, 154, 121] | surviving pairs: 47 cuts, 4050 pass gaps |
+| N=99, 1/3 | 53 | 178 | 3.4x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[18, 18, 16] | support knapsack + 5 cuts/stacks |
+| N=99, 1/10 | 53 | 190 | 3.6x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[18, 20, 18] | support knapsack + 5 cuts/stacks |
+| N=99, 1/100 | 59 | 232 | 3.9x | BOUNDED | two-sided: piles=1x50+1x49, routes=FF, passes/phase=[24, 24, 22] | surviving pairs: 5 cuts, 591 pass gaps |
+| N=99, 1/1000 | 62 | 310 | 5.0x | BOUNDED | two-sided: piles=1x50+1x49, routes=FFF, passes/phase=[18, 29, 28, 18] | surviving pairs: 5 cuts, 645 pass gaps |
+| N=100, 1/3 | 53 | 178 | 3.4x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[18, 18, 16] | support knapsack + 5 cuts/stacks |
+| N=100, 1/10 | 53 | 190 | 3.6x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[18, 20, 18] | support knapsack + 5 cuts/stacks |
+| N=100, 1/100 | 59 | 223 | 3.8x | BOUNDED | two-sided: piles=2x50, routes=FF, passes/phase=[22, 23, 22] | surviving pairs: 5 cuts, 599 pass gaps |
+| N=100, 1/1000 | 62 | 292 | 4.7x | BOUNDED | two-sided: piles=2x50, routes=FFF, passes/phase=[20, 25, 24, 18] | surviving pairs: 5 cuts, 653 pass gaps |
+| N=200, 1/3 | 123 | 477 | 3.9x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[40, 40, 37] | support knapsack + 12 cuts/stacks |
+| N=200, 1/10 | 123 | 516 | 4.2x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[48, 42, 40] | support knapsack + 12 cuts/stacks |
+| N=200, 1/100 | 132 | 744 | 5.6x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[48, 48, 50, 41] | surviving pairs: 12 cuts, 1364 pass gaps |
+| N=200, 1/1000 | 141 | 858 | 6.1x | BOUNDED | two-sided: piles=4x50, routes=FFF, passes/phase=[53, 64, 64, 44] | surviving pairs: 12 cuts, 1474 pass gaps |
+| N=500, 1/3 | 404 | 1845 | 4.6x | BOUNDED | two-sided: piles=10x50, routes=FF, passes/phase=[109, 100, 100] | support knapsack + 44 cuts/stacks |
+| N=500, 1/10 | 404 | 1965 | 4.9x | BOUNDED | two-sided: piles=10x50, routes=FF, passes/phase=[120, 119, 110] | support knapsack + 44 cuts/stacks |
+| N=500, 1/100 | 413 | 2754 | 6.7x | BOUNDED | two-sided: piles=10x50, routes=FFF, passes/phase=[120, 124, 120, 101] | surviving pairs: 44 cuts, 3854 pass gaps |
+| N=500, 1/1000 | 425 | 3170 | 7.5x | BOUNDED | two-sided: piles=10x50, routes=F5eF, passes/phase=[150, 140, 120, 130, 130] | surviving pairs: 44 cuts, 4052 pass gaps |
+| N=1000, 1/3 | 953 | 4681 | 4.9x | BOUNDED | two-sided: piles=20x50, routes=5e5e, passes/phase=[237, 220, 220, 201, 201] | support knapsack + 110 cuts/stacks |
+| N=1000, 1/10 | 953 | 5164 | 5.4x | BOUNDED | two-sided: piles=20x50, routes=5e5e, passes/phase=[260, 259, 241, 240, 240] | support knapsack + 110 cuts/stacks |
+| N=1000, 1/100 | 953 | 7177 | 7.5x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[240, 240, 260, 240, 262, 221, 220] | support knapsack + 110 cuts/stacks |
+| N=1000, 1/1000 | 974 | 7924 | 8.1x | BOUNDED | two-sided: piles=20x50, routes=5e5e5e, passes/phase=[260, 260, 280, 292, 340, 240, 260] | surviving pairs: 110 cuts, 8710 pass gaps |
+| N=503, 1/3 (size-dep., cap 47) | 619.16 | 3355.17 | 5.4x | BOUNDED | two-sided: piles=8x46+3x45, routes=FF, passes/phase=[132, 114, 110] | support knapsack + 49 cuts/stacks |
+| N=503, 1/10 (size-dep., cap 47) | 619.26 | 4652.42 | 7.5x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[122, 129, 121, 110] | support knapsack + 49 cuts/stacks |
+| N=503, 1/100 (size-dep., cap 47) | 634.46 | 5181.72 | 8.2x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFF, passes/phase=[143, 159, 154, 121] | surviving pairs: 49 cuts, 3833 pass gaps |
+| N=503, 1/1000 (size-dep., cap 47) | 658.56 | 6634.87 | 10.1x | BOUNDED | two-sided: piles=8x46+3x45, routes=FFFF, passes/phase=[143, 154, 159, 154, 121] | surviving pairs: 49 cuts, 4030 pass gaps |
 <!-- /faulty-table -->
 
 L does not count carries, so it holds for every c. `counts_500` and its like are the
@@ -248,7 +248,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | M1 | |
 | A2. **Done 2026-12-25**: norms of degree 2 (`PAIR_NORMS`), 83 s and 103 s at N=52 | M1 | |
 | E1. **Done 2026-12-25**, see the log: on decks of 4 to 6 cards the true optimum is 1.7 to 2.5 times L. L is about right on cuts; passes are what is missing | M1 | |
-| E2. A larger L at N=52 to 100. By E1 it must come from **passes**: at N=52 L has 6 and our plan 23, while both have 3 cuts. But passes alone cannot do it: rearrangements between them must be charged (log, 2026-12-25) | M1 | the L column rises |
+| E2. **Met 2026-12-27**. [Cuts and passes together](proof-strategies/2026-12-27-cut-obstructions.md). At 1/3 and 1/10 the lower bound rises at 52, 99 and 100. Paper proof and exact Python. Lean checks the count test. | M1 | the L column rises |
 | C1. **Done 2026-12-25**: `--riffle-stay`, exact law for one pile of at most 7 cards (`clumpy.py`) | M4 | |
 | C2. A tighter clumpy U. A first one exists for every deck (2026-12-26, `clumpy_plans.py`). It loses most when two neighbours with different letters stick to their other neighbours (last section of `2026-12-26-clumpy-coupling.md`): find a coupling for that case. Damping by later phases is done | M4 | fewer than 91 passes for 50 cards at stay 0.55, 1/100 |
 | F1. **Done 2026-12-25**: a statistic that shuffles of the pile leave alone sees only the b resting cards, and a perfect shuffle of the pile sends every clean statistic of more than b cards to 0 (`Settled.lean`) | M3 | |
@@ -323,6 +323,13 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, [what the cuts can do](proof-strategies/2026-12-27-cut-obstructions.md) (M1, E2 and M9).**
+  At both headline thresholds L rises from 23 to 27 seconds at 52 by testing the two
+  ends of the overlapping hands, and from 49 to 53 at 99 and 100 by ruling out four cuts.
+  The two-swap routine uses the minimum number of cuts. Counting allocations gives at least
+  44 cuts at 500, 110 at 1000 and 17 for 100 draws from 500, raising that draw floor to
+  122 seconds. Paper proofs and exact Python. Lean checks the general count test and
+  `commander_quota`. The Lean catalogue is unchanged. Next is C2, a tighter clumpy bound.
 - **2026-12-27, [no fillers](proof-strategies/2026-12-27-repeated-routes.md) (M9, P3c).**
   Paper proof and exact Python. A dimension bound using mean leg lengths and the existing marked-card
   traces gives one rule for all 900 sizes with hand limit 50. The largest TV bounds for the two

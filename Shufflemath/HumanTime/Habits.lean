@@ -102,6 +102,23 @@ theorem seven_riffles {n : ℕ} (hn : n = 99 ∨ n = 100) : 74 / 100 < rifflePas
   · simp only [rifflePassTV, localTVNum, labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]
     decide +kernel
 
+/-- If 25 cards from a fixed group of at most 50 always reach a fixed group
+of at most 50 places, a Commander deck is more than 0.381 from uniform.
+The in-hand mixers may use any law. -/
+theorem commander_quota {T : ((ι → List ℕ) → ℝ) → ℝ} (h : as.Plays cap n r r')
+    (H : Handled n r as T) (hn : n = 99 ∨ n = 100) {A B : Finset (Fin n)}
+    (ha : #A ≤ 50) (hb : #B ≤ 50) (forced : Never T fun S => drawCount A B (S r') < 25) :
+    381 / 1000 < lawTV n T r' := by
+  refine lt_of_lt_of_le ?_ (h.tv_ge_of_quota H ha hb (by omega) (by omega) forced)
+  have num : 1000 * drawWays n 50 50 (25 ≤ ·) < 619 * n.choose 50 := by
+    rcases hn with rfl | rfl <;>
+      simp only [drawWays, Nat.choose_eq_descFactorial_div_factorial] <;> decide +kernel
+  have real : 1000 * (drawWays n 50 50 (25 ≤ ·) : ℝ) < 619 * (n.choose 50 : ℝ) := by
+    exact_mod_cast num
+  have pos : (0 : ℝ) < n.choose 50 := by exact_mod_cast Nat.choose_pos (by omega : 50 ≤ n)
+  rw [lt_sub_comm, div_lt_iff₀ pos]
+  linarith
+
 /-- **One exchange between two halves is never enough.**  With hands that hold at most half the deck, any way to shuffle that cuts at most three
 times (the deck, and each half once to swap) stays more than 1/3 from uniform, however often the halves are riffled. -/
 theorem one_swap (h : as.Plays cap n r r') (c4 : 4 ≤ cap) (half : 2 * cap ≤ n + 1) (three : as.total Action.cutCount (newView n r) ≤ 3) :

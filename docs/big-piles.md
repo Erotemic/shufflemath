@@ -67,10 +67,10 @@ share the riffles. Here are single-player results of that search at
 
 | Cards | Deals | Riffles per pile each time | Time alone | Lower bound | Factor at most |
 |---|---:|---:|---:|---:|---:|
-| 150 | 2 | 11 | 361 s | 78 s | 4.63 |
-| 300 | 2 | 12 | 958 s | 195 s | 4.92 |
-| 400 | 2 | 14 | 1582 s | 282 s | 5.61 |
-| 503 | 3 | 12 | 3244 s | 376 s | 8.63 |
+| 150 | 2 | 11 | 361 s | 82 s | 4.41 |
+| 300 | 2 | 12 | 958 s | 211 s | 4.55 |
+| 400 | 2 | 14 | 1582 s | 306 s | 5.17 |
+| 503 | 3 | 12 | 3244 s | 412 s | 7.88 |
 
 ## The one shuffle
 
@@ -124,9 +124,9 @@ the error from a finite number of GSR riffles.
 
 | Cards | Draws | Groups | Riffles per pile | TV at most | Time alone | Lower bound for these draws |
 |---|---|---|---|---|---|---|
-| 500 | 10 | 1 | 10 | 0.329094 | 6 min 55 s | 66 s |
-| 500 | 7 | 2 | 12 | 0.099486 | 9 min 21 s | 66 s |
-| 1000 | 7 | 2 | 14 | 0.091401 | 19 min 9 s | 136 s |
+| 500 | 10 | 1 | 10 | 0.329094 | 6 min 55 s | 90 s |
+| 500 | 7 | 2 | 12 | 0.099486 | 9 min 21 s | 98 s |
+| 1000 | 7 | 2 | 14 | 0.091401 | 19 min 9 s | 204 s |
 
 The first row uses five cards from each of ten piles and shuffles the resulting 50.
 The last uses two groups of ten piles. Take five from each pile, then 25 from each
@@ -189,8 +189,9 @@ deck. Stop there. The 400 cards underneath can still be predictable.
 These are **synthetic times** with independent GSR riffles and exact packet sizes.
 Handling alone costs 575 seconds for 119 cuts, 119 stacks and 99 carries. At
 three seconds per riffle, the stricter plan adds just 72 seconds for one player.
-Both targets require at least 90 seconds for any single-player fixed script
-at these prices. The resulting factors are at most 12.79 and 11.99 respectively.
+Both targets require at least 18 passes and [17 cuts with matching stacks](planning/proof-strategies/2026-12-27-cut-obstructions.md)
+for any single-player fixed script at these prices. That gives a lower bound of
+122 seconds and factors of at most 9.44 and 8.85 respectively.
 
 [Paper proof and exact Python, outside Lean](planning/proof-strategies/2026-12-27-colored-draws.md).
 The calculation treats A, B and the reserve as three destinations. It keeps

@@ -9,6 +9,11 @@ way could save at most. The proofs are checked by [Lean 4](https://lean-lang.org
 **Just want to shuffle?** [**How to shuffle a deck of 51 to 100 cards**](docs/how-to-shuffle.md), on one page. In short: riffle the whole deck 11 times. If you can only do half
 at a time: riffle each half 7 times, swap, 11 times, swap, 7 times. For [**big piles**](docs/big-piles.md): shuffle once, play until it runs out.
 
+**Can you skip a cut?** With 99 or 100 cards and a limit of 50, the two swaps
+use [the minimum of five cuts](docs/planning/proof-strategies/2026-12-27-cut-obstructions.md)
+including the initial split. This is a paper proof with exact Python for fixed
+routines. Faster routines with the same number of cuts may exist.
+
 **Can you handle 50 out of 60?** [Rotate the ten resting cards](docs/how-to-shuffle.md#a-shortcut-for-60-cards-when-you-can-handle-50)
 between batches of 11, 11, 9 and 9 riffles. Lean checks a full-deck distance at most 1/10. The plan takes
 139 seconds at the example prices, versus 163 for halves. Time both sizes before choosing.

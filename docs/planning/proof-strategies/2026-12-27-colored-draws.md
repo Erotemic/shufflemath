@@ -292,7 +292,8 @@ For 500 cards the reference computation uses 119 cuts, 119 stacks,
 99 carries and 192 passes for the 1/10 target. Its 575 seconds of
 handling and 576 seconds of riffles sum to 1151 seconds. All numbers
 are synthetic. The [draw lower bound](2026-12-27-pooled-draws.md#a-lower-bound-for-the-same-question)
-requires 18 passes and nine cuts with matching stacks, or 90 seconds.
+together with the [allocation bound](2026-12-27-cut-obstructions.md)
+requires 18 passes and 17 cuts with matching stacks, or 122 seconds.
 It applies to fixed scripts and to a single worker.
 
 The projection tests enumerate the colorings on small piles. They

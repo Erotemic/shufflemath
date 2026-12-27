@@ -193,7 +193,7 @@ class TestPerCardSupport(unittest.TestCase):
         # knapsack (228 s at N=500, eps=1/1000).
         from experiments.human_shuffle.planner import _knapsack_lower
         prof = self._profile("reference_constant_time.json")
-        for eps, want in ((F(1, 1000), F(421)), (F(1, 100), F(408))):
+        for eps, want in ((F(1, 1000), F(425)), (F(1, 100), F(413))):
             lb, src = _knapsack_lower(prof, 500, eps)
             self.assertEqual(lb, want)
             self.assertNotIn("per-card", src)
@@ -202,7 +202,7 @@ class TestPerCardSupport(unittest.TestCase):
         self.assertNotIn("per-card", src)
         prof503 = self._profile("size_dependent_example.json")
         lb, _ = _knapsack_lower(prof503, 503, F(1, 1000))
-        self.assertEqual(lb, F(32549, 50))
+        self.assertEqual(lb, F(16359, 25))
 
     def test_refuted_per_card_values_still_computed_by_legacy_helper(self):
         # Record only: the legacy (refuted) helper still computes its
@@ -224,9 +224,9 @@ class TestChargedCutsBound(unittest.TestCase):
     def test_headline_table_reference_profile(self):
         prof = self._profile("reference_constant_time.json")
         table = (
-            (500, F(1, 1000), F(421)), (500, F(1, 100), F(408)),
-            (1000, F(1, 1000), F(961)), (1000, F(1, 100), F(933)),
-            (200, F(1, 1000), F(134)), (200, F(1, 100), F(131)),
+            (500, F(1, 1000), F(425)), (500, F(1, 100), F(413)),
+            (1000, F(1, 1000), F(974)), (1000, F(1, 100), F(953)),
+            (200, F(1, 1000), F(138)), (200, F(1, 100), F(132)),
             (100, F(1, 1000), F(59)), (100, F(1, 100), F(59)),
             (99, F(1, 1000), F(59)), (99, F(1, 100), F(59)),
             (52, F(1, 1000), F(30)), (52, F(1, 100), F(30)),
@@ -251,10 +251,10 @@ class TestChargedCutsBound(unittest.TestCase):
         prof = self._profile("size_dependent_example.json")
         self.assertEqual(
             B.charged_cuts_time_lower_bound(prof, 503, F(1, 1000))[0],
-            F(32549, 50))
+            F(16359, 25))
         self.assertEqual(
             B.charged_cuts_time_lower_bound(prof, 503, F(1, 100))[0],
-            F(31387, 50))
+            F(31723, 50))
 
     def test_trivial_guard_and_no_riffle(self):
         prof = self._profile("reference_constant_time.json")
@@ -281,7 +281,7 @@ class TestChargedCutsBound(unittest.TestCase):
         from experiments.human_shuffle.planner import _knapsack_lower
         prof = self._profile("reference_constant_time.json")
         lb, src = _knapsack_lower(prof, 500, F(1, 1000))
-        self.assertEqual(lb, F(421))
+        self.assertEqual(lb, F(425))
         self.assertIn("cuts", src)
         # Corner: charged bound degenerates to 0 at eps >= 1 - 1/n while the
         # support knapsack still certifies -> the knapsack must win.

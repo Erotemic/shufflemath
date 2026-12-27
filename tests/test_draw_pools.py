@@ -76,7 +76,7 @@ def test_pooling_twice():
     assert plan.passes_per_pile == 12
     run = plan.execution
     assert len(run.stochastic_indices) == 13
-    assert plan.lower_seconds == 66
+    assert plan.lower_seconds == 98
     assert run.total_seconds == sum(run.breakdown(REF).values()) == 561
     assert run.breakdown(REF)["riffle"] == 468
     assert run.final_layout[0][:50] == tuple(
@@ -136,11 +136,11 @@ def test_cli_evidence_and_scope(monkeypatch, capsys):
 
 
 def test_draw_counts():
-    assert draw_counts(500, 50, 7, F(1, 10)) == (10, 9)
-    assert draw_counts(500, 50, 100, F(1, 10)) == (18, 9)
+    assert draw_counts(500, 50, 7, F(1, 10)) == (10, 17)
+    assert draw_counts(500, 50, 100, F(1, 10)) == (18, 17)
     # A single card in a hand of two can reach exactly half of four places.
-    assert draw_counts(4, 2, 1, F(1, 2)) == (1, 0)
-    assert draw_counts(4, 2, 1, F(499, 1000)) == (2, 1)
+    assert draw_counts(4, 2, 1, F(1, 2)) == (1, 1)
+    assert draw_counts(4, 2, 1, F(499, 1000)) == (2, 2)
     assert draw_counts(4, 2, 2, F(11, 12)) == (0, 0)
 
 

@@ -41,7 +41,7 @@ class TestInteractionMasses(unittest.TestCase):
         self.assertEqual(support_riffle_lower(100, 7, F(1, 10)), 76)
         self.assertEqual(interaction_passes(100, 7, F(1, 10)), 79)
         self.assertEqual(charged_cuts_time_lower_bound(replace(profile, max_riffle_cards=7),
-                                                      100, F(1, 10))[0], 489)
+                                                      100, F(1, 10))[0], 569)
         self.assertEqual(interaction_passes(100, 50, F(1, 10), batches=2), 14)
 
 

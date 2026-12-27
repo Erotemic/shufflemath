@@ -58,8 +58,8 @@ With only one batch on a smaller pile the floor can never drop below
 ## Effect on lower bounds
 
 With 100 cards, hand limit 7, TV 1/10, support requires 76 passes and
-clipped mass requires **79**. With at least 63 cuts and stacks this
-raises the reference-price time lower bound from 480 to **489** seconds.
+clipped mass requires **79**. With at least [83 cuts and stacks](2026-12-27-cut-obstructions.md)
+this raises the reference-price time lower bound from 560 to **569** seconds.
 At hand limit 50 both unrestricted counts are 11. Under a two-batch
 limit the clipped test requires 14, still only a necessary condition.
 With one batch covering the whole deck it recovers exact one-pile TV.

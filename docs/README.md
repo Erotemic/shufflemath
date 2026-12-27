@@ -38,7 +38,9 @@ the earlier library moved to `Earlier/`; the rest was not. If one of them disagr
 ## Using the mathematics without running a search
 
 In Lean, import `Shufflemath.Observation` for TV of mapped distributions.
-`Shufflemath.HumanTime.Sampling` gives uniform sample counts.
+`Shufflemath.HumanTime.Sampling` gives uniform sample counts. Use
+`Script.Plays.tv_ge_of_draw_count` in `Shufflemath.HumanTime.FewCuts`
+to turn any forced count event into a TV lower bound.
 `Shufflemath.HumanTime.Overlap` proves the exchange identity and bounds a
 given script. Only `Shufflemath.HumanTime.AnswerOverlap` adds the numerical
 witnesses for the planner and the cost check. See [results](results.md).
@@ -56,6 +58,8 @@ The Python modules below are in [experiments/human_shuffle](../experiments/human
 | Compute or sample joint source counts with given margins | `observations.table_probability`, `observations.sample_table` |
 | Compile counts into handling steps and check capacity and cost | `actions.packet_actions`, `actions.interpret` |
 | Drop irrelevant riffles and try merging reserves | `actions.prefix_actions`, `output_piles.project_prefix` |
+| [Bound cuts](planning/proof-strategies/2026-12-27-cut-obstructions.md) for any ordered draws or the whole deck | `cut_obstructions.allocation_cuts` |
+| Test two cuts with a pass budget or four cuts with arbitrary mixing | `cut_obstructions.two_cut_pass_floor`, `cut_obstructions.four_cut_tv_floor` |
 | Exclude a pass budget under a batch limit | `bounds.interaction_tv_floor`, `bounds.interaction_passes` |
 | Assign independent piles between handling steps | `schedule.schedule` |
 

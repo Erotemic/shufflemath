@@ -322,6 +322,37 @@ lemma stage {as : Script ι} {r : ι} (H : Handled n r as T) (hcap : cap < n) (h
     rw [Script.view_snoc]
     exact (ih h.1 (by omega)).step hcap (H.isLaw h.1) h.2 hk X
 
+/-- A count restriction on any named cards and places rules out at least the
+uniform mass of the excluded counts. The law can use any in-hand mixers. -/
+theorem Script.Plays.tv_ge_of_draw_count {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
+    (H : Handled n r as T) (A B : Finset (Fin n)) (P : ℕ → Prop) [DecidablePred P]
+    (rare : Never T fun S => ¬ P (drawCount A B (S r'))) :
+    1 - drawWays n #A #B P / (n.choose #B : ℝ) ≤ lawTV n T r' := by
+  classical
+  have L := H.isLaw h.legal
+  have sure : T (fun S => if P (drawCount A B (S r')) then 1 else 0) = 1 := by
+    simpa using Never.compl L rare
+  have le := L.le_avg h.ends (m := 1) (f := fun l => if P (drawCount A B l) then 1 else 0)
+    (fun _ => by split <;> norm_num) (fun _ => by split <;> norm_num)
+  have ref := avg_draw_event A B P
+  rw [avg, Fintype.card_perm, Fintype.card_fin] at ref
+  rw [sure, ref, one_mul] at le
+  exact sub_le_iff_le_add'.mpr le
+
+/-- If at least `k` cards must travel from `A` to `B`, upper bounds on the
+two set sizes suffice. Enlarge the sets before applying the count test. -/
+theorem Script.Plays.tv_ge_of_quota {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
+    (H : Handled n r as T) {A B : Finset (Fin n)} {a b k : ℕ}
+    (ha : #A ≤ a) (hb : #B ≤ b) (an : a ≤ n) (bn : b ≤ n)
+    (forced : Never T fun S => drawCount A B (S r') < k) :
+    1 - drawWays n a b (k ≤ ·) / (n.choose b : ℝ) ≤ lawTV n T r' := by
+  obtain ⟨A', subA, _, sizeA⟩ := exists_subsuperset_card_eq (subset_univ A) ha (by simpa using an)
+  obtain ⟨B', subB, _, sizeB⟩ := exists_subsuperset_card_eq (subset_univ B) hb (by simpa using bn)
+  rw [← sizeA, ← sizeB]
+  exact h.tv_ge_of_draw_count H A' B' (k ≤ ·)
+    (forced.mono (H.isLaw h.legal) fun S _ bad =>
+      lt_of_le_of_lt (drawCount_mono subA subB (S r')) (not_le.mp bad))
+
 /-- If cards in `A` can never enter positions in `B`, test that event under a uniform deck.
 The sets may have different sizes, and the within-pile mixers may have any law. -/
 theorem Script.Plays.tv_ge_of_missing {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
@@ -333,18 +364,10 @@ theorem Script.Plays.tv_ge_of_missing {as : Script ι} {r r' : ι} (h : as.Plays
   let hit (l : List ℕ) := ∃ i ∈ B, ∃ c ∈ A, l[i.val]? = some c.val
   have never : Never T fun S => hit (S r') :=
     Never.exists_mem L fun i hi => Never.exists_mem L (miss i hi)
-  have le := L.event_le h.ends fun l => ¬ hit l
-  have sure : T (fun S => if ¬ hit (S r') then 1 else 0) = 1 := Never.compl L never
-  have e (σ : Equiv.Perm (Fin n)) : hit (deck σ) ↔ ∃ i ∈ B, σ i ∈ A := by
-    simp [hit, deck, ← Fin.ext_iff]
-  have count : (#{σ : Equiv.Perm (Fin n) | ¬ hit (deck σ)} : ℝ) / n.factorial =
-      (n - #A).choose #B / (n.choose #B : ℝ) := by
-    rw [← avg_avoid A B, avg, Fintype.card_perm, Fintype.card_fin, card_filter, Nat.cast_sum]
-    congr 1
-    refine sum_congr rfl fun σ _ => ?_
-    simp only [e, ite_not, Nat.cast_ite, Nat.cast_zero, Nat.cast_one]
-  rw [sure, count] at le
-  linarith
+  have none : Never T fun S => ¬ drawCount A B (S r') = 0 := by
+    simpa [drawCount, card_eq_zero, filter_eq_empty_iff, hit] using never
+  have bound := h.tv_ge_of_draw_count H A B (· = 0) none
+  simpa [drawWays] using bound
 
 /-- A card that never reaches some place costs `1/n`. -/
 lemma Script.Plays.tv_ge_of_never {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')

@@ -47,6 +47,12 @@ We have proved nothing about cuts that are off by more, or about the 7, 9 and 6 
 **It is probably even better than that.** For 100 cards a proof on paper, checked by a program but not by Lean and not reviewed by anyone, says that the same 7, 11 and 7
 riffles are already within 1/100. We do not know whether a still shorter routine would do; for smaller decks a few riffles can be saved (the planner says which).
 
+**Can I save a cut?** With 99 or 100 cards and a hard limit of 50, keep
+all five. Even perfect mixing in each hand leaves too many cards from a
+known group together with four cuts or fewer. The [paper proof and exact Python](planning/proof-strategies/2026-12-27-cut-obstructions.md)
+cover every fixed routine in the model, even at 1/3. Lean checks the count
+test. The fewest riffles for a five-cut routine is still open.
+
 **Try timing both sizes.** For 100 cards the routine for halves takes 50 half-deck riffles, five cuts, five stacks and two carries.
 If a half takes 3 seconds per riffle and handling takes 22 seconds in all, eleven whole-deck riffles are quicker whenever
 each takes less than 172/11 seconds (about 15.6). Use your own times and only count a size you can riffle well.

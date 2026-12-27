@@ -36,6 +36,7 @@ from math import factorial, lcm
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import clumpy
+from .cut_obstructions import allocation_cuts, four_cut_tv_floor, three_cut_tv_floor, two_cut_pass_floor
 from .faulty import fewest_passes
 from .probability import gsr_weights
 from .profile import HumanProfile, ProfileError
@@ -386,10 +387,12 @@ def min_cuts(n: int, cap: int, eps: Fraction, fault: Optional[Fraction] = None) 
 
         cap * S >= n log2(n/cap) + n - cap - (1+n eps) log2(1+n eps).
 
+    The allocation support bound charges cuts before and after the
+    first mixing of each packet. It applies to arbitrary local laws.
     At most two cuts leave at least :func:`two_cut_tv_floor` in TV.
     For eps <= 1/3, at least four if n >= 2 cap - 1 and cap >= 4.
-    ``FEW_CUTS`` has what a computer has
-    ruled out, e.g. four cuts for two hands of 50.  Lean: ``Script.Plays.four_cuts``, ``.two_cuts``, ``.three_cuts``;
+    The packet count test in :func:`four_cut_tv_floor` can require five.
+    ``FEW_CUTS`` also records the earlier exhaustive exclusions.  Lean: ``Script.Plays.four_cuts``, ``.two_cuts``, ``.three_cuts``;
     docs/planning/proof-strategies/2026-12-24-few-cuts.md.
 
     The mixing potential and cut rules hold however the piles in hand are mixed,
@@ -410,6 +413,11 @@ def min_cuts(n: int, cap: int, eps: Fraction, fault: Optional[Fraction] = None) 
         least = max(least, 4)
     if least < 3 and eps < two_cut_tv_floor(n, cap):
         least = 3
+    least = max(least, allocation_cuts(n, cap, n, eps))
+    if least < 4 and eps < three_cut_tv_floor(n, cap):
+        least = 4
+    if least < 5 and eps < four_cut_tv_floor(n, cap):
+        least = 5
     if n * eps < 2 and not fault:
         least = max([least] + [c + 1 for c, sizes in FEW_CUTS.get(cap, {}).items() if n in sizes])
     spread = 1 + n * eps
@@ -465,6 +473,8 @@ def charged_cuts_time_lower_bound(
       cuts/stacks),
     * clipped permutation masses with the cheapest pass price and the
       cut-dependent batch limit, for independent GSR only,
+    * the two-cut endpoint test versus paying for a third cut and stack,
+      for independent GSR only,
 
     where ``kappa`` is the cheapest cut plus the cheapest stack.  Every cut is
     paired with a stack (pile count), so it costs at least ``kappa``.  Proof:
@@ -520,6 +530,15 @@ def charged_cuts_time_lower_bound(
         mass = passes * price + c0 * kappa
         if mass > best[0]:
             best = mass, f"clipped GSR masses + {c0} cuts/stacks"
+        # Keep the two-cut and three-or-more-cut prices separate. The
+        # endpoint test uses full marked-card matrices, so reserve this
+        # optional refinement for moderate hands and at most two extra passes.
+        if c0 == 2 and cap < n and cap <= 100:
+            for extra in (2, 1):
+                bound = mass + min(kappa, extra * price)
+                if bound > best[0] and eps < two_cut_pass_floor(n, cap, passes + extra - 1):
+                    best = bound, f"two cuts need {passes + extra} passes, more cuts need {passes}"
+                    break
         # Only test batch counts when more than one pass per batch is forced.
         c = c0
         while passes > 3 * c + (1 if cap == n else -1):

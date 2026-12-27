@@ -100,6 +100,10 @@ finish in fixed places, so at most \(j\) of them can contribute to the
 possible sources. If \(\epsilon<1-1/n\) even one fixed observed place
 is impossible. Hence \(s(C+1)\ge u\) in that case and
 \(s(C+1)\ge u-j\) in general. Each cut needs a matching stack.
+There is a second way to charge cuts. For each possible allocation of
+draws to source piles, count how many orders can come from that allocation.
+The [allocation bound](2026-12-27-cut-obstructions.md) also limits how many
+allocations each cut can create. Take the larger cut count.
 These counts give a time lower bound at constant prices. The code
 omits a time factor for size-dependent prices.
 

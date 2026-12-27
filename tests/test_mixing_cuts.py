@@ -72,15 +72,15 @@ def test_potential_budget(seed):
 def test_counts():
     small = F(1, 1000)
     assert [min_cuts(n, 50, small) for n in (40, 50, 52, 99, 100, 200, 500, 1000)] == \
-        [0, 0, 3, 5, 5, 11, 43, 106]
-    assert min_cuts(500, 50, F(1, 100)) == 42
-    assert min_cuts(100, 50, F(1, 100)) == 5        # by computer, for eps < 2/n
-    assert [min_cuts(100, 50, F(1, i)) for i in (2, 3, 40)] == [3, 4, 4]
+        [0, 0, 3, 5, 5, 12, 44, 110]
+    assert min_cuts(500, 50, F(1, 100)) == 44
+    assert min_cuts(100, 50, F(1, 100)) == 5        # packet count obstruction
+    assert [min_cuts(100, 50, F(1, i)) for i in (2, 3, 40)] == [4, 5, 5]
     assert [min_cuts(52, 50, F(1, i)) for i in (2, 3, 10, 52, 53)] == [2, 2, 2, 3, 3]
-    assert min_cuts(93, 47, small) == 4             # in Lean, for any cap >= 4
-    assert min_cuts(93, 47, small, F(1, 20)) == 4   # however the piles are mixed
-    assert min_cuts(503, 47, small) == 47
-    assert min_cuts(500, 50, F(1, 2)) <= min_cuts(500, 50, F(1, 10)) <= 42
+    assert min_cuts(93, 47, small) == 5             # four in Lean, fifth by the count test
+    assert min_cuts(93, 47, small, F(1, 20)) == 5   # however the piles are mixed
+    assert min_cuts(503, 47, small) == 49
+    assert min_cuts(500, 50, F(1, 2)) <= min_cuts(500, 50, F(1, 10)) <= 44
 
 
 def test_coin_passes_at_equality():

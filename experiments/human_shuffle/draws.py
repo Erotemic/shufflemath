@@ -16,6 +16,7 @@ from typing import Iterator, Optional, Tuple, Union
 
 from .actions import Action, PlanError, PlanExecution, interpret
 from .bounds import coin_passes
+from .cut_obstructions import allocation_cuts
 from .profile import HumanProfile, load_profile
 from .observations import common_pass_bound
 from .routing import balanced_sizes
@@ -135,7 +136,7 @@ def draw_counts(n: int, cap: int, draws: int, eps: Fraction) -> Tuple[int, int]:
     if eps >= 1 - Fraction(1, perm(n, draws)):
         return 0, 0
     passes = coin_passes(perm(n, draws), cap, eps)
-    cuts = 0
+    cuts = allocation_cuts(n, cap, draws, eps)
     for k in range(1, draws + 1):
         target = ceil((1 - eps) * comb(n, k))
         lo, hi = k, n
