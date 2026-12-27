@@ -26,6 +26,7 @@ public import Shufflemath.HumanTime.AnyHands
 public import Shufflemath.HumanTime.AnyRiffle
 public import Shufflemath.HumanTime.AnySize
 public import Shufflemath.HumanTime.BigSpaces
+public import Shufflemath.HumanTime.HookBound
 public import Shufflemath.HumanTime.BlockSum
 public import Shufflemath.HumanTime.BigPile
 public import Shufflemath.HumanTime.BlockTable

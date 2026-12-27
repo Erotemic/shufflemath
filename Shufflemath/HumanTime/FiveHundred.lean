@@ -7,8 +7,8 @@ public import Shufflemath.HumanTime.PilePlans
 /-!
 # 500 cards in ten piles, both directions
 
-Ten piles of 50; every route deals five cards of each pile to each pile.  Two routes come within 0.11
-of uniform, three within 1.4e-3 and four within 2.5e-5.  Only numbers here; `PilePlans.lean` has the argument.
+Ten piles of 50; every route deals five cards of each pile to each pile.  Two routes come within 0.082
+of uniform, three within 1.3e-3 and four within 2.5e-5.  Only numbers here; `PilePlans.lean` has the argument.
 -/
 
 namespace Shufflemath.HumanTime.FiveHundred
@@ -66,27 +66,23 @@ lemma total_eq_digit (J : ℕ) :
   · rfl
   · rw [eval_pow, row_eval small, big]; decide +kernel
 
-/-- Traces less 1 on `J` cards, rounded up, as `(J, want J, m, e)` for `m / 10 ^ e`. -/
-def traces : List (ℕ × ℕ × ℕ × ℕ) := [
-    (1, 0, 0, 0), (2, 708, 3749, 7), (70, 756, 1505, 3), (90, 761, 3637, 3), (110, 766, 9156, 3),
-    (120, 769, 1506, 2), (130, 772, 2557, 2), (140, 775, 4511, 2), (150, 779, 8306, 2),
-    (160, 783, 1604, 1), (170, 787, 3260, 1), (180, 791, 7004, 1), (190, 796, 1598, 0),
-    (200, 801, 3888, 0), (210, 807, 10160, 0), (220, 813, 28844, 0), (230, 819, 90832, 0),
-    (240, 827, 328954, 0), (250, 835, 1439336, 0), (260, 845, 7934821, 0), (270, 856, 55936440, 0),
-    (280, 869, 504879385, 0), (290, 883, 5863518529, 0), (310, 916, 1664009442268, 0),
-    (320, 934, 40333534823938, 0), (330, 954, 1236135260406412, 0),
-    (340, 975, 47515913865766169, 0), (360, 1021, 136032574622608738159, 0),
-    (370, 1046, 9963220209818491373120, 0), (380, 1072, 893747996903535648487224, 0),
-    (390, 1099, 96419102812924514476251169, 0), (400, 1127, 12623497229024401923427714401, 0),
-    (420, 1186, 355700815603852780649934504263156, 0),
-    (430, 1217, 76766567768313029267838890301028282, 0),
-    (440, 1249, 18342595283411529245825958248295602230, 0),
-    (450, 1281, 5341478336368674453870162378996319366969, 0),
-    (460, 1314, 1563761250645418675276978035568678660731469, 0),
-    (470, 1348, 559342977406555644656617775997833007272334261, 0),
-    (480, 1382, 192442877777095702025908260889874030726308706101, 0),
-    (490, 1414, 53116331718449977142689113832775837998421403652535, 0),
-    (500, 1449, 22031075076781154118479828468474861116789218612477216, 0)]
+/-- Traces less 1 on `J` cards, rounded up, as `(J, m, e)` for `m / 10 ^ e`. -/
+def traces : List (ℕ × ℕ × ℕ) := [
+    (1, 0, 0), (2, 3749, 7), (70, 1505, 3), (90, 3637, 3), (110, 9156, 3), (120, 1506, 2),
+    (130, 2557, 2), (140, 4511, 2), (150, 8306, 2), (160, 1604, 1), (170, 3260, 1), (180, 7004, 1),
+    (190, 1598, 0), (200, 3888, 0), (210, 10160, 0), (220, 28844, 0), (230, 90832, 0),
+    (240, 328954, 0), (250, 1439336, 0), (260, 7934821, 0), (270, 55936440, 0),
+    (280, 504879385, 0), (290, 5863518529, 0), (300, 87463910388, 0), (310, 1664009442268, 0),
+    (320, 40333534823938, 0), (330, 1236135260406412, 0), (340, 47515913865766169, 0),
+    (350, 2286990752516374343, 0), (370, 9963220209818491373120, 0),
+    (380, 893747996903535648487224, 0), (390, 96419102812924514476251169, 0),
+    (400, 12623497229024401923427714401, 0), (420, 355700815603852780649934504263156, 0),
+    (430, 76766567768313029267838890301028282, 0),
+    (440, 18342595283411529245825958248295602230, 0),
+    (460, 1563761250645418675276978035568678660731469, 0),
+    (470, 559342977406555644656617775997833007272334261, 0),
+    (490, 53116331718449977142689113832775837998421403652535, 0),
+    (500, 22031075076781154118479828468474861116789218612477216, 0)]
 
 /-- Squared eigenvalues of clean statistics of `k` cards, rounded up. -/
 def eigens : List (ℕ × ℕ) := [
@@ -98,29 +94,46 @@ def eigens : List (ℕ × ℕ) := [
     (4003, 44), (7515, 45), (1443, 45), (2849, 46), (5783, 47), (1206, 47), (2583, 48), (5679, 49),
     (1233, 49), (2723, 50), (6167, 51), (1432, 51), (3403, 52), (8281, 53), (2063, 53), (5134, 54),
     (1280, 54), (3260, 55), (8488, 56), (2259, 56), (6139, 57), (1705, 57), (4831, 58), (1346, 58),
-    (3800, 59), (1095, 59), (3214, 60), (9626, 61), (2939, 61), (9147, 62)]
+    (3800, 59), (1095, 59), (3214, 60), (9626, 61), (2939, 61), (9147, 62), (2901, 62), (8993, 63),
+    (2832, 63), (9078, 64), (2964, 64), (9848, 65), (3331, 65), (1147, 65), (4017, 66), (1373, 66)]
 
 /-- Number of cards whose trace bounds `ev k`. -/
 def viaLow : List ℕ := [
     0, 1, 2, 70, 90, 110, 120, 130, 140, 150, 160, 160, 170, 180, 180, 190, 190, 200, 200, 210,
     210, 210, 220, 220, 220, 230, 230, 230, 230, 240, 240, 240, 240, 240, 250, 250, 250, 250, 250,
     250, 250, 260, 260, 260, 260, 260, 260, 260, 270, 270, 270, 270, 270, 270, 270, 280, 280, 280,
-    280, 280, 280, 280, 280, 290, 290, 290, 290, 290, 290, 290]
+    280, 280, 280, 280, 280, 290, 290, 290, 290, 290, 290, 290, 290, 300, 300, 300, 300, 300, 300,
+    300, 300, 310]
 
 /-- The same for `k` in the tens. -/
 def viaHigh : List ℕ := [
-    0, 0, 0, 0, 0, 0, 0, 290, 310, 320, 330, 340, 360, 370, 380, 390, 400, 420, 430, 440, 460, 470,
-    490, 500, 490, 480, 470, 460, 450, 440, 440, 440, 440, 440, 500, 470, 440, 430, 430, 430, 430,
-    500, 500, 500, 500, 500, 470, 480, 490, 500, 500]
+    0, 0, 0, 0, 0, 0, 0, 0, 310, 320, 330, 340, 350, 370, 380, 390, 400, 420, 430, 440, 460, 470,
+    490, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+    500, 500, 500, 500, 500, 500, 500, 500, 500, 500]
 
-def evHigh : ℚ := 217 / 10 ^ 59
+def evHigh : ℚ := 986 / 10 ^ 64
+
+/-- Every cell is exactly one tenth of its column. At degree three the
+recurrence in `Shrinks` has zero discrepancy and gives 1/24² in amplitude. -/
+def top : ℕ → ℚ
+  | 3 => 1 / 331776
+  | k => evOf eigens k
+
+lemma sharp : ∀ k ∈ Icc 1 79, evOf eigens k ≤ top k ∨
+    ∃ α β g m, Shrinks 10 (fun _ => 50) table k α β g m ∧ β k ^ 2 ≤ top k := by
+  intro k _
+  match k with
+  | 3 => exact .inr ⟨fun _ => 1 / 10, fun b => if b = 0 then 1 else if b < 3 then 1 / 24 else 1 / 576,
+      0, 48, ⟨by decide +kernel, by norm_num, by decide +kernel, by decide +kernel, by decide +kernel,
+        by decide +kernel, by decide +kernel, by decide +kernel⟩, by decide +kernel⟩
+  | 0 | 1 | 2 | _ + 4 => exact .inl le_rfl
 
 /-- The mixing rate; the numbers are from `dev/human_shuffle_planner/pile_numbers.py`. -/
 def far : ℕ → ℚ
-  | 2 => 1006 / 10 ^ 4
-  | 3 => 1325 / 10 ^ 6
-  | 4 => 2489 / 10 ^ 8
-  | 5 => 4807 / 10 ^ 10
+  | 2 => 8124 / 10 ^ 5
+  | 3 => 1284 / 10 ^ 6
+  | 4 => 2483 / 10 ^ 8
+  | 5 => 4806 / 10 ^ 10
   | _ => 1
 
 lemma traces_ok : ∀ J ∈ traces.map (·.1), (total univ (weight (sizes 10 fun _ => 50) fun i j : Fin 10 => table i j) J : ℚ) /
@@ -130,17 +143,16 @@ lemma traces_ok : ∀ J ∈ traces.map (·.1), (total univ (weight (sizes 10 fun
   revert J
   decide +kernel
 
-lemma rates : Rates 500 10 1 (traces.map (·.1)) (trOf traces) (evOf eigens) (evOf eigens)
-    (viaOf 69 viaLow viaHigh) (wantOf traces) evHigh 69 160 far where
+lemma rates : Rates 500 10 1 (traces.map (·.1)) (trOf traces) (evOf eigens) top
+    (viaOf 79 viaLow viaHigh) 109 evHigh 79 250 far where
   piles := by norm_num
-  room := by norm_num
   all := by decide +kernel
   via_ok := by decide +kernel
   few := by decide +kernel
   high0 := by norm_num [evHigh]
   mid := by decide +kernel
-  want_ok := by decide +kernel
-  cols := by decide +kernel
+  hooks := by decide +kernel
+  tail := by decide +kernel
   top0 := by decide +kernel
   far_ok
     | 2 => .inr (by decide +kernel)
@@ -172,53 +184,53 @@ lemma pass_ok : ∀ x ∈ [(50, 9), (50, 10), (50, 11), (50, 12), (50, 13), (50,
 /-- Two routes. -/
 def third_plan : Script (Slot 10) :=
   script 10 (fun _ => 50) table (fun _ => 11)
-    [fun _ => 9, fun u => if u < 4 then 10 else 9]
+    [fun _ => 9, fun _ => 9]
 
-theorem third_reached : third_plan.Reaches 50 500 (1 / 3) (294, 189, 189, 178) :=
-  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok fun _ _ => .inl le_rfl) (c := 19 / 6) (by norm_num) pass_ok
-    (r := fun _ => 11) (rs := [fun _ => 9, fun u => if u < 4 then 10 else 9])
+theorem third_reached : third_plan.Reaches 50 500 (1 / 3) (290, 189, 189, 178) :=
+  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok sharp) (c := 19 / 6) (by norm_num) pass_ok
+    (r := fun _ => 11) (rs := [fun _ => 9, fun _ => 9])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem third : Between 500 (1 / 3) 300 1638 178 :=
+theorem third : Between 500 (1 / 3) 300 1626 178 :=
   Reaches.between ⟨_, _, third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_500 hc h hε
 
-/-- Three routes. -/
+/-- Two routes. -/
 def tenth_plan : Script (Slot 10) :=
-  script 10 (fun _ => 50) table (fun u => if u < 5 then 12 else 11)
-    [fun _ => 11, fun _ => 10, fun _ => 9]
+  script 10 (fun _ => 50) table (fun u => if u < 6 then 15 else 14)
+    [fun _ => 12, fun _ => 12]
 
-theorem tenth_reached : tenth_plan.Reaches 50 500 (1 / 10) (415, 279, 279, 267) :=
-  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok fun _ _ => .inl le_rfl) (c := 19 / 6) (by norm_num) pass_ok
-    (r := fun u => if u < 5 then 12 else 11) (rs := [fun _ => 11, fun _ => 10, fun _ => 9])
+theorem tenth_reached : tenth_plan.Reaches 50 500 (1 / 10) (386, 189, 189, 178) :=
+  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok sharp) (c := 19 / 6) (by norm_num) pass_ok
+    (r := fun u => if u < 6 then 15 else 14) (rs := [fun _ => 12, fun _ => 12])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem tenth : Between 500 (1 / 10) 376 2361 267 :=
+theorem tenth : Between 500 (1 / 10) 376 1914 178 :=
   Reaches.between ⟨_, _, tenth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_tenth_500 hc h hε
 
 /-- Three routes. -/
 def hundredth_plan : Script (Slot 10) :=
   script 10 (fun _ => 50) table (fun _ => 14)
-    [fun u => if u < 2 then 14 else 13, fun _ => 13, fun _ => 12]
+    [fun _ => 13, fun u => if u < 7 then 14 else 13, fun _ => 11]
 
-theorem hundredth_reached : hundredth_plan.Reaches 50 500 (1 / 100) (522, 279, 279, 267) :=
-  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok fun _ _ => .inl le_rfl) (c := 19 / 6) (by norm_num) pass_ok
-    (r := fun _ => 14) (rs := [fun u => if u < 2 then 14 else 13, fun _ => 13, fun _ => 12])
+theorem hundredth_reached : hundredth_plan.Reaches 50 500 (1 / 100) (517, 279, 279, 267) :=
+  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok sharp) (c := 19 / 6) (by norm_num) pass_ok
+    (r := fun _ => 14) (rs := [fun _ => 13, fun u => if u < 7 then 14 else 13, fun _ => 11])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem hundredth : Between 500 (1 / 100) 405 2682 267 :=
+theorem hundredth : Between 500 (1 / 100) 405 2667 267 :=
   Reaches.between ⟨_, _, hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_500' hc h hε
 
 /-- Four routes. -/
 def thousandth_plan : Script (Slot 10) :=
-  script 10 (fun _ => 50) table (fun _ => 13)
-    [fun _ => 15, fun u => if u < 2 then 17 else 16, fun _ => 14, fun _ => 11]
+  script 10 (fun _ => 50) table (fun u => if u < 3 then 14 else 13)
+    [fun _ => 14, fun u => if u < 4 then 17 else 16, fun _ => 14, fun _ => 11]
 
-theorem thousandth_reached : thousandth_plan.Reaches 50 500 (1 / 1000) (692, 369, 369, 356) :=
-  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok fun _ _ => .inl le_rfl) (c := 19 / 6) (by norm_num) pass_ok
-    (r := fun _ => 13) (rs := [fun _ => 15, fun u => if u < 2 then 17 else 16, fun _ => 14, fun _ => 11])
+theorem thousandth_reached : thousandth_plan.Reaches 50 500 (1 / 1000) (687, 369, 369, 356) :=
+  reached (fits.plan goes Script.tally_lens (rates.mixes fits traces_ok sharp) (c := 19 / 6) (by norm_num) pass_ok
+    (r := fun u => if u < 3 then 14 else 13) (rs := [fun _ => 14, fun u => if u < 4 then 17 else 16, fun _ => 14, fun _ => 11])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem thousandth : Between 500 (1 / 1000) 421 3552 356 :=
+theorem thousandth : Between 500 (1 / 1000) 421 3537 356 :=
   Reaches.between ⟨_, _, thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_500 hc h hε
 
 end Shufflemath.HumanTime.FiveHundred

@@ -230,7 +230,7 @@ theorem times :
     TimeBetween 50 99 (1 / 3) 49 154 ∧ TimeBetween 50 99 (1 / 10) 49 172 ∧
     TimeBetween 50 100 (1 / 3) 49 154 ∧ TimeBetween 50 100 (1 / 10) 49 172 ∧
     TimeBetween 50 200 (1 / 3) 91 454 ∧ TimeBetween 50 200 (1 / 10) 115 511 ∧
-    TimeBetween 50 500 (1 / 3) 300 1816 ∧ TimeBetween 50 500 (1 / 10) 376 2628 ∧
+    TimeBetween 50 500 (1 / 3) 300 1804 ∧ TimeBetween 50 500 (1 / 10) 376 2092 ∧
     TimeBetween 50 1000 (1 / 3) 713 6406 ∧ TimeBetween 50 1000 (1 / 10) 881 6904 :=
   ⟨.of_catalogue 0 6 (by decide) (by decide +kernel),
     .of_catalogue 1 6 (by decide) (by decide +kernel),
@@ -290,14 +290,14 @@ lemma pile {m a b c d : ℕ} {ε L₁ L₂ L₃ L₄ : ℚ} (hm : m ≤ 1000) (h
 
 /-- **Any pile of up to 1000 cards**, with fillers and hands of 50 cards: every question about the real cards within 1/3 ... -/
 theorem big_pile_third {m : ℕ} (hm : m ≤ 1000) : ∃ (n : ℕ) (st : Steps), m ≤ n ∧ st.Ok 50 [n] [n] ∧
-    st.cost prices [n] = secondsFor m 154 454 1816 6406 ∧
+    st.cost prices [n] = secondsFor m 154 454 1804 6406 ∧
       ∀ E : Set (List ℕ), |st.chance (List.range n) {l | l.filter (· < m) ∈ E} - fairChance m E| ≤ (1 / 3 : ℚ) := by
   obtain ⟨-, -, -, -, h₁, -, h₂, -, h₃, -, h₄, -⟩ := times
   exact pile hm (by exact_mod_cast h₁) (by exact_mod_cast h₂) (by exact_mod_cast h₃) (by exact_mod_cast h₄)
 
 /-- ... and within 1/10. -/
 theorem big_pile_tenth {m : ℕ} (hm : m ≤ 1000) : ∃ (n : ℕ) (st : Steps), m ≤ n ∧ st.Ok 50 [n] [n] ∧
-    st.cost prices [n] = secondsFor m 172 511 2628 6904 ∧
+    st.cost prices [n] = secondsFor m 172 511 2092 6904 ∧
       ∀ E : Set (List ℕ), |st.chance (List.range n) {l | l.filter (· < m) ∈ E} - fairChance m E| ≤ (1 / 10 : ℚ) := by
   obtain ⟨-, -, -, -, -, h₁, -, h₂, -, h₃, -, h₄⟩ := times
   exact pile hm (by exact_mod_cast h₁) (by exact_mod_cast h₂) (by exact_mod_cast h₃) (by exact_mod_cast h₄)

@@ -33,7 +33,7 @@ lemma Reaches.pile {m : ℕ} {ε : ℚ} {k : ℕ × ℕ × ℕ × ℕ} (h : Reac
 
 /-- **Any pile of up to 1000 cards**, every draw within 1/3 of fair. -/
 theorem big_pile_third {m : ℕ} (hm : m ≤ 1000) : PileFair m (1 / 3)
-    (if m ≤ 100 then (44, 5, 5, 2) else if m ≤ 200 then (108, 27, 27, 22) else if m ≤ 500 then (294, 189, 189, 178) else (1414, 439, 439, 408)) := by
+    (if m ≤ 100 then (44, 5, 5, 2) else if m ≤ 200 then (108, 27, 27, 22) else if m ≤ 500 then (290, 189, 189, 178) else (1414, 439, 439, 408)) := by
   refine Reaches.pile ?_ hm
   unfold filled
   split_ifs
@@ -41,7 +41,7 @@ theorem big_pile_third {m : ℕ} (hm : m ≤ 1000) : PileFair m (1 / 3)
 
 /-- **Any pile of up to 1000 cards**, every draw within 1/10 of fair. -/
 theorem big_pile_tenth {m : ℕ} (hm : m ≤ 1000) : PileFair m (1 / 10)
-    (if m ≤ 100 then (50, 5, 5, 2) else if m ≤ 200 then (127, 27, 27, 22) else if m ≤ 500 then (415, 279, 279, 267) else (1580, 439, 439, 408)) := by
+    (if m ≤ 100 then (50, 5, 5, 2) else if m ≤ 200 then (127, 27, 27, 22) else if m ≤ 500 then (386, 189, 189, 178) else (1580, 439, 439, 408)) := by
   refine Reaches.pile ?_ hm
   unfold filled
   split_ifs

@@ -295,11 +295,14 @@ lemma Grows.mono {N' p' cap cap' : ℕ} {D : ℕ → ℕ → ℝ} (h : Grows N' 
   ⟨fun c c' => h.1 c (c'.trans hc), fun m mN c c' f fc m0 mp fm =>
     h.2 m (mN.trans hN) c (c'.trans hc) f fc m0 (mp.trans (Nat.mul_le_mul_right f hp)) fm⟩
 
+/-- `f` does not tell the cards `F` apart. -/
+def Alike (F : Finset (Fin N)) (f : Perm (Fin N) → ℝ) : Prop := ∀ a ∈ F, ∀ b ∈ F, ∀ σ, f (σ * swap a b) = f σ
+
 theorem dim_ge {cap : ℕ} {D : ℕ → ℕ → ℝ} (hD : Grows N p cap D) (U : Finset (Fin N))
     (V : Submodule ℝ (Perm (Fin N) → ℝ)) (ne : V ≠ ⊥) (hV : RenamesIn U V)
     (col : ∀ f ∈ V, Coloured u f) {c : ℕ} (hc : c ≤ cap)
     (few : ∀ f ∈ V, ∀ F ⊆ U, c < #F →
-      (∀ a ∈ F, ∀ b ∈ F, ∀ σ, f (σ * swap a b) = f σ) → f = 0) :
+      Alike F f → f = 0) :
     D #U c ≤ Module.finrank ℝ V := by
   classical
   induction hn : #U using Nat.strong_induction_on generalizing U V c with
@@ -373,13 +376,13 @@ theorem dim_ge {cap : ℕ} {D : ℕ → ℕ → ℝ} (hD : Grows N p cap D) (U :
     _ ≤ _ := mul
     _ ≤ _ := mul_le_mul_of_nonneg_left small (Nat.cast_nonneg _)
 
-/-- A clean eigenvector of all but `c` cards that sees only piles has a small eigenvalue, by the
-trace on any `J` cards that hold as many. -/
-theorem Fair.eigen_top {B : Module.End ℝ (Perm (Fin N) → ℝ)} (h : Fair B) {a t : ℝ} {cap c : ℕ}
-    {D : ℕ → ℕ → ℝ} (hD : Grows N p cap D) (hc : c ≤ cap)
-    (col : ∀ f ∈ Module.End.eigenspace B a, Coloured u f) {S J : Finset (Fin N)} (hJ : #S ≤ #J)
-    (hS : N ≤ #S + c) (tr : TraceLe B J t)
-    (ne : Module.End.eigenspace B a ⊓ cleans S ≠ ⊥) : a ^ 2 * D #J c ≤ t := by
+/-- Isolate the part of an eigenspace orthogonal to every lower degree.
+Keeping only cards in `J` still leaves a nonzero space if `J` is large enough. -/
+theorem Fair.degree_space {B : Module.End ℝ (Perm (Fin N) → ℝ)} (h : Fair B) {a : ℝ} {c : ℕ}
+    {S J : Finset (Fin N)} (hJ : #S ≤ #J) (hS : N ≤ #S + c)
+    (ne : Module.End.eigenspace B a ⊓ cleans S ≠ ⊥) :
+    ∃ V ≤ Module.End.eigenspace B a ⊓ locals J, V ≠ ⊥ ∧ RenamesIn J V ∧
+      ∀ f ∈ V, ∀ F, c < #F → Alike F f → f = 0 := by
   classical
   obtain ⟨g, ⟨hg, cl⟩, g0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ne
   -- orthogonal to all statistics of fewer cards
@@ -413,16 +416,28 @@ theorem Fair.eigen_top {B : Module.End ℝ (Perm (Fin N) → ℝ)} (h : Fair B) 
       exact out ((π.injective (fix _ out) : π y = y).symm ▸ hy)
     exact ⟨⟨h.renames a f hf.1.1 π, by have := local_rename hf.1.2 π; rwa [keep] at this⟩,
       turn f hf.2 π⟩
-  have dim := dim_ge hD J V neV ren (fun f hf => col f hf.1.1) hc fun f hf F _ big sym => by
-    have loc : f ∈ locals Fᶜ := fun x hx y hy => sym x (by simpa using hx) y (by simpa using hy)
-    have z := hf.2 Fᶜ (by
-      have := card_le_univ F
-      rw [Fintype.card_fin] at this
-      rw [card_compl, Fintype.card_fin]; omega) f loc
-    funext σ
-    exact mul_self_eq_zero.mp
-      ((sum_eq_zero_iff_of_nonneg fun _ _ => mul_self_nonneg _).mp z σ (mem_univ σ))
+  refine ⟨V, inf_le_left, neV, ren, ?_⟩
+  intro f hf F big sym
+  have loc : f ∈ locals Fᶜ := fun x hx y hy => sym x (by simpa using hx) y (by simpa using hy)
+  have z := hf.2 Fᶜ (by
+    have := card_le_univ F
+    rw [Fintype.card_fin] at this
+    rw [card_compl, Fintype.card_fin]; omega) f loc
+  funext σ
+  exact mul_self_eq_zero.mp
+    ((sum_eq_zero_iff_of_nonneg fun _ _ => mul_self_nonneg _).mp z σ (mem_univ σ))
+
+/-- A clean eigenvector of all but `c` cards that sees only piles has a small eigenvalue, by the
+trace on any `J` cards that hold as many. -/
+theorem Fair.eigen_top {B : Module.End ℝ (Perm (Fin N) → ℝ)} (h : Fair B) {a t : ℝ} {cap c : ℕ}
+    {D : ℕ → ℕ → ℝ} (hD : Grows N p cap D) (hc : c ≤ cap)
+    (col : ∀ f ∈ Module.End.eigenspace B a, Coloured u f) {S J : Finset (Fin N)} (hJ : #S ≤ #J)
+    (hS : N ≤ #S + c) (tr : TraceLe B J t)
+    (ne : Module.End.eigenspace B a ⊓ cleans S ≠ ⊥) : a ^ 2 * D #J c ≤ t := by
+  obtain ⟨V, sub, neV, ren, few⟩ := h.degree_space hJ hS ne
+  have dim := dim_ge hD J V neV ren (fun f hf => col f (sub hf).1) hc
+    (fun f hf F _ => few f hf F)
   refine le_trans (mul_le_mul_of_nonneg_left (dim.trans ?_) (sq_nonneg a)) (tr.one a)
-  exact_mod_cast Submodule.finrank_mono (inf_le_left : V ≤ Module.End.eigenspace B a ⊓ locals J)
+  exact_mod_cast Submodule.finrank_mono sub
 
 end Shufflemath.HumanTime

@@ -26,16 +26,15 @@ def far : ℕ → ℚ
 
 set_option maxHeartbeats 4000000 in -- all of it is arithmetic for the kernel
 lemma rates : Rates 1000 20 2 (traces.map (·.1)) (trOf traces) (evOf eigens) (evOf eigens)
-    (viaOf 79 viaLow viaHigh) (wantOf traces) evHigh 79 280 far where
+    (viaOf 79 viaLow viaHigh) 248 evHigh 79 580 far where
   piles := by norm_num
-  room := by norm_num
   all := by decide +kernel
   via_ok := by decide +kernel
   few := by decide +kernel
   high0 := by norm_num [evHigh]
   mid := by decide +kernel
-  want_ok := by decide +kernel
-  cols := by decide +kernel
+  hooks := by decide +kernel
+  tail := by decide +kernel
   top0 := by decide +kernel
   far_ok k := by
     have two : ∀ k ∈ [6, 7, 8, 9], 2 ≤ k ∧ 0 ≤ far k ∧ ∑ j ∈ Icc 1 79, (Nat.descFactorial 1000 j / j.factorial : ℚ) *

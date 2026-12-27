@@ -9,7 +9,8 @@
 
 What the planner prints. Perfect riffles, seconds, prices of `reference_constant_time` unless the row says otherwise. One Lean theorem,
 `catalogue_good` (`Catalogue.lean`), covers every row. For every answer the planner also writes a Lean file with the printed steps, prices
-and numbers, and prints nothing unless Lean accepts it (`Answer.lean`, `lean_check.py`). `headline_table.py` writes all tables.
+and numbers, and prints nothing unless Lean accepts it (`Answer.lean`, `lean_check.py`). `headline_table.py` writes the
+headline tables. The U/L column is rounded to the nearest tenth. Use the exact fraction for a guarantee.
 
 <!-- proved-table -->
 | Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
@@ -30,18 +31,18 @@ and numbers, and prints nothing unless Lean accepts it (`Answer.lean`, `lean_che
 | N=200, 1/10 | 115 | 511 | 4.4x | BOUNDED | Lean-proved plan for 200 cards within 1/10 | Lean: 25 passes, 10 cuts and stacks |
 | N=200, 1/100 | 128 | 741 | 5.8x | BOUNDED | Lean-proved plan for 200 cards within 1/100 | Lean: 28 passes, 11 cuts and stacks |
 | N=200, 1/1000 | 134 | 972 | 7.3x | BOUNDED | Lean-proved plan for 200 cards within 1/1000 | Lean: 30 passes, 11 cuts and stacks |
-| N=500, 1/3 | 300 | 1816 | 6.1x | BOUNDED | Lean-proved plan for 500 cards within 1/3 | Lean: 76 passes, 18 cuts and stacks |
-| N=500, 1/10 | 376 | 2628 | 7.0x | BOUNDED | Lean-proved plan for 500 cards within 1/10 | Lean: 76 passes, 37 cuts and stacks |
-| N=500, 1/100 | 405 | 2949 | 7.3x | BOUNDED | Lean-proved plan for 500 cards within 1/100 | Lean: 79 passes, 42 cuts and stacks |
-| N=500, 1/1000 | 421 | 3908 | 9.3x | BOUNDED | Lean-proved plan for 500 cards within 1/1000 | Lean: 83 passes, 43 cuts and stacks |
+| N=500, 1/3 | 300 | 1804 | 6.0x | BOUNDED | Lean-proved plan for 500 cards within 1/3 | Lean: 76 passes, 18 cuts and stacks |
+| N=500, 1/10 | 376 | 2092 | 5.6x | BOUNDED | Lean-proved plan for 500 cards within 1/10 | Lean: 76 passes, 37 cuts and stacks |
+| N=500, 1/100 | 405 | 2934 | 7.2x | BOUNDED | Lean-proved plan for 500 cards within 1/100 | Lean: 79 passes, 42 cuts and stacks |
+| N=500, 1/1000 | 421 | 3893 | 9.2x | BOUNDED | Lean-proved plan for 500 cards within 1/1000 | Lean: 83 passes, 43 cuts and stacks |
 | N=1000, 1/3 | 713 | 6406 | 9.0x | BOUNDED | Lean-proved plan for 1000 cards within 1/3 | Lean: 171 passes, 50 cuts and stacks |
 | N=1000, 1/10 | 881 | 6904 | 7.8x | BOUNDED | Lean-proved plan for 1000 cards within 1/10 | Lean: 171 passes, 92 cuts and stacks |
 | N=1000, 1/100 | 933 | 8212 | 8.8x | BOUNDED | Lean-proved plan for 1000 cards within 1/100 | Lean: 171 passes, 105 cuts and stacks |
 | N=1000, 1/1000 | 961 | 10987 | 11.4x | BOUNDED | Lean-proved plan for 1000 cards within 1/1000 | Lean: 179 passes, 106 cuts and stacks |
-| N=503, 1/3 (size-dep., cap 47) | 524.9 | 4320.6 | 8.2x | BOUNDED | Lean-proved plan for 503 cards within 1/3 | Lean: prices by size |
-| N=503, 1/10 (size-dep., cap 47) | 593 | 4693.9 | 7.9x | BOUNDED | Lean-proved plan for 503 cards within 1/10 | Lean: prices by size |
-| N=503, 1/100 (size-dep., cap 47) | 624.9 | 5658.2 | 9.1x | BOUNDED | Lean-proved plan for 503 cards within 1/100 | Lean: prices by size |
-| N=503, 1/1000 (size-dep., cap 47) | 649.5 | 7321.94 | 11.3x | BOUNDED | Lean-proved plan for 503 cards within 1/1000 | Lean: prices by size |
+| N=503, 1/3 (size-dep., cap 47) | 524.9 | 3403.46 | 6.5x | BOUNDED | Lean-proved plan for 503 cards within 1/3 | Lean: prices by size |
+| N=503, 1/10 (size-dep., cap 47) | 593 | 4621.6 | 7.8x | BOUNDED | Lean-proved plan for 503 cards within 1/10 | Lean: prices by size |
+| N=503, 1/100 (size-dep., cap 47) | 624.9 | 5535.6 | 8.9x | BOUNDED | Lean-proved plan for 503 cards within 1/100 | Lean: prices by size |
+| N=503, 1/1000 (size-dep., cap 47) | 649.5 | 7177.24 | 11.1x | BOUNDED | Lean-proved plan for 503 cards within 1/1000 | Lean: prices by size |
 <!-- /proved-table -->
 
 Clumpy riffles: the next card comes from the same packet as the last one with probability `stay` (1/2 is GSR; clumps have mean
@@ -79,6 +80,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
+| U, catalogue routes at 200, 500, 503 and 1000 | [Hook bound](../results.md#why-two-deals-can-be-enough), `Rates.mixes` and `Rates.mixes_pair` with finite riffle errors in `Fits.plan` and `Fits.plan_by` | Lean | **yes** |
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python with proved rounding | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
@@ -115,10 +117,10 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 | N=200, 1/10 | 115 | 127 | 27 | 22 | 489 | 511 |
 | N=200, 1/100 | 128 | 184 | 39 | 33 | 708 | 741 |
 | N=200, 1/1000 | 134 | 261 | 39 | 33 | 939 | 972 |
-| N=500, 1/3 | 300 | 294 | 189 | 178 | 1638 | 1816 |
-| N=500, 1/10 | 376 | 415 | 279 | 267 | 2361 | 2628 |
-| N=500, 1/100 | 405 | 522 | 279 | 267 | 2682 | 2949 |
-| N=500, 1/1000 | 421 | 692 | 369 | 356 | 3552 | 3908 |
+| N=500, 1/3 | 300 | 290 | 189 | 178 | 1626 | 1804 |
+| N=500, 1/10 | 376 | 386 | 189 | 178 | 1914 | 2092 |
+| N=500, 1/100 | 405 | 517 | 279 | 267 | 2667 | 2934 |
+| N=500, 1/1000 | 421 | 687 | 369 | 356 | 3537 | 3893 |
 | N=1000, 1/3 | 713 | 1414 | 439 | 408 | 5998 | 6406 |
 | N=1000, 1/10 | 881 | 1580 | 439 | 408 | 6496 | 6904 |
 | N=1000, 1/100 | 933 | 2016 | 439 | 408 | 7804 | 8212 |
@@ -129,10 +131,10 @@ The 503-card row has prices that depend on pile size, so its plans are timed act
 
 | Deck, TV | L | routes | passes R | U |
 |---|---|---|---|---|
-| N=503, 1/3 | 524.9 | 3 | 417 | 4320.60 |
-| N=503, 1/10 | 593 | 3 | 484 | 4693.90 |
-| N=503, 1/100 | 624.9 | 3 | 657 | 5658.20 |
-| N=503, 1/1000 | 649.5 | 4 | 847 | 7321.94 |
+| N=503, 1/3 | 524.9 | 2 | 361 | 3403.46 |
+| N=503, 1/10 | 593 | 3 | 471 | 4621.60 |
+| N=503, 1/100 | 624.9 | 3 | 635 | 5535.60 |
+| N=503, 1/1000 | 649.5 | 4 | 821 | 7177.24 |
 
 ## Faster plans that Lean has not confirmed (`--unproved`)
 
@@ -274,7 +276,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | A4. **Done 2026-12-26**: end phases averaged over the half piles, [two full piles](proof-strategies/2026-12-26-two-full-piles.md): 49 passes at 1/100 (X 2.9, inside M1) and 68 at 1/1000 (X 4.0) | M1 | |
 | A5. **Met by a sharper bound, 2026-12-27**. [Packet symmetry](proof-strategies/2026-12-26-two-full-piles.md#packet-symmetry) gives 59 passes at 1/1000 and 48 at 1/100 for both 99 and 100. Exact triple shares at full size, failed riffles, more piles and the degree lemma in Lean remain open. | M1, M3 | U at 1/1000 falls |
 | A6. **Done 2026-12-26**: proved rounding for N=52, the pair norms and split routes, see the log | M1 | |
-| F5. True dimensions for high degrees, from the hook length formula in TauCeti (`finrank_spechtModule_mul_prod_hookLength`). Missing: a space of statistics closed under renaming contains a Specht module whose first row has at most N - k cards (clean of degree k) and which has at most p rows (piles are uniform); and the least dimension of such shapes. Not needed for N=1000 any more (F6): statistics of many cards have room to spare there. Little gain elsewhere | M3 | a Lean U falls |
+| F5. **Met 2026-12-27**. [Hook lengths](../results.md#why-two-deals-can-be-enough) give a uniform dimension bound over the permitted shapes. Two deals suffice at N=503 for 1/3 and N=500 for 1/10. | M3 | Lean U falls at all four thresholds for both decks |
 | F7. **Done 2026-12-26** at N=503: three routes, 5658.20 s at 1/100 (planner 4953.32). At N=500 (2949 against 2643) neither this nor cheap routes in turn helps: there the trace is already as good for one and two cards, and a pair of cheap routes saves about 200 s of cuts but needs a phase more, about 390 s | M3 | |
 | B1. **Done 2026-12-26**, and more: with two full hands four cuts are needed for every eps up to 1/3 (`Script.Plays.four_cuts`), by two colours instead of single cards | M1 | |
 | H1. **Done 2026-12-26**: README: what is proved, in plain words, before anything else | M6 | a newcomer finds the results in the first screen |
@@ -311,8 +313,8 @@ Background on each front:
    full cancellation behind two ideal rounds, and the chi^2 sum over piles. The first needs
    equal slices, so of these decks it applies to N=100 only; by a rough estimate it saves
    one pass per pile in late phases, 6 s at 1/100. **N=200, 500, 503 and 1000 have direct plans**
-   (`FourPiles.lean`, `FiveHundred.lean`, `FiveHundredThree.lean`, `Thousand.lean`), with three routes at 200, three and four at 500,
-   three and four at 503, and at 1000 cheap routes that take turns, six at 1/100 and eight at 1/1000. The argument for turns is general
+   (`FourPiles.lean`, `FiveHundred.lean`, `FiveHundredThree.lean`, `Thousand.lean`), with two or three routes at 200, two to four at 500
+   and 503, and at 1000 cheap routes that take turns, six at 1/100 and eight at 1/1000. The argument for turns is general
    (`Rates.mixes_pair` in `PilePlans.lean`): any two symmetric tables such that the first and the last pile of a card
    determine the one in between. What is left there: fewer riffles, at every deck.
 4. **General theory (operator direction 2026-12-24).** The headline decks are examples. Wanted:
@@ -327,6 +329,20 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [two deals for 500 and 503 cards](../big-piles.md#two-deals-for-500-or-503-cards) (M3, F5).**
+  Lean. `Fair.degree_space` isolates the statistics orthogonal to smaller degrees.
+  `Renames.exists_shape` uses TauCeti's Specht decomposition to constrain both sides of a
+  contributing shape. `Fair.eigen_hook` uses its hook formula and a bound on every row.
+  This avoids the conjecture about the minimizing shape. All four `Rates` certificates
+  now check one hook product bound and one full trace inequality for the high degrees.
+  At 503 cards, degrees 280 and up use 503! / 100^503. For both decks a three-card
+  `Shrinks` bound helps. The two-deal ideal TV bounds are 0.2484 at 503 and 0.08124 at 500.
+  Including the riffles, U at 503 and 1/3 falls from 4320.60 to **3403.46 s** (X from 8.23 to 6.48).
+  At 500 and 1/10 it falls from 2628 to **2092 s** (X from 6.99 to 5.56).
+  L is unchanged. `pile_numbers.py` regenerates the single-route tables, `pair_numbers.py`
+  the alternating one. The full gate passed, including the catalogue export and all 79 test files.
+  The exact minimum dimension remains open. Next is H5.
 
 - **2026-12-27, [packet symmetry for Commander](proof-strategies/2026-12-26-two-full-piles.md) (M1, M3, A5).**
   The two-card calculation now uses the same top-to-top deal as the printed steps.

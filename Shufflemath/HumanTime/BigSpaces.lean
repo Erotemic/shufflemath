@@ -21,9 +21,6 @@ open Finset Equiv
 
 variable {N : ℕ}
 
-/-- `f` does not tell the cards `F` apart. -/
-def Alike (F : Finset (Fin N)) (f : Perm (Fin N) → ℝ) : Prop := ∀ a ∈ F, ∀ b ∈ F, ∀ σ, f (σ * swap a b) = f σ
-
 /-- Exchanging two of the cards `G` changes the sign of `f`. -/
 def Turns (G : Finset (Fin N)) (f : Perm (Fin N) → ℝ) : Prop := ∀ a ∈ G, ∀ b ∈ G, a ≠ b → ∀ σ, f (σ * swap a b) = -f σ
 

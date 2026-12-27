@@ -87,8 +87,8 @@ and you want a plan with a machine-checked proof.
 | Cards | Packets | Riffles of each pile, round by round | Promise | Time alone |
 |---|---|---|---|---|
 | 200 | 12 or 13 cards | 10, share, 8, share, 9 | within 1/3 | 8 min |
-| 500 | 5 cards | 11, share, 9, share, 10 (9 is enough for six of the piles) | within 1/3 | 30 min |
-| 500 | 5 cards | 12 (11 for five piles), share, 11, share, 10, share, 9 | within 1/10 | 44 min |
+| 500 | 5 cards | 11, share, 9, share, 9 | within 1/3 | 30 min |
+| 500 | 5 cards | 15 on piles 1–6 and 14 on piles 7–10, share, 12, share, 12 | within 1/10 | 35 min |
 | 1000 | [rows and columns](#a-grid-for-1000-cards) | seven rounds | within 1/3 | 1 h 47 min |
 
 For 200 cards some packets have 12 cards and some 13; the planner prints which. The times are for one person at 3 seconds a riffle, 2 a cut, 2 a stack and 1 to carry
@@ -97,6 +97,46 @@ Five people riffling at the same speed in parallel could save about 12 minutes b
 The time bounds compare single-person routines only.
 
 Half an hour is long. But 500 cards last for five games of 100 draws, so it is about 6 minutes a game for one person.
+
+### Two deals for 500 or 503 cards
+
+For **500 cards**, the same two deals work at both thresholds. To go from
+1/3 to 1/10, add 96 riffles in total and keep the five-card packets.
+At the example prices that adds 288 seconds. A third deal alone would cost
+449 seconds for 90 cuts, 90 stacks and 89 carries. To price the 1/10 plan
+yourself, count **386 riffles, 189 cuts, 189 stacks and 178 carries**.
+Use your time for a 50-card riffle and for cutting five-card packets.
+
+For **503 cards with a 47-card limit**, the following plan is checked in Lean.
+It uses a different packet table from the [example without fillers](#without-fillers).
+Number the piles clockwise from 1 to 11. Put the first 46 cards in pile 1,
+the next 46 in pile 2, and continue with 46 through pile 8. Put 45 in each
+of piles 9–11.
+
+On every deal send **four cards to every destination**, including the source
+pile itself. Make the following packets five cards instead. These are destination
+numbers. Always cut from the top starting with your own packet, then go clockwise.
+
+| Source | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Five-card packets go to | 1, 2 | 1, 8 | 7, 8 | 6, 7 | 5, 6 | 4, 5 | 3, 4 | 2, 3 | 9 | 10 | 11 |
+
+Stack at each destination with its own packet on top, then the packet from
+the next source clockwise, and so on. Check for eight piles of 46 and three
+of 45 before riffling again.
+
+| Full-deck TV | Riffles of each pile, with a deal between batches | Time alone |
+|---|---|---|
+| 1/3 | 13 on piles 1–9 and 12 on 10–11, deal, 10, deal, 10 | 56 min 43 s |
+| 1/10 | 12, deal, 11 on piles 1–9 and 10 on 10–11, deal, 10, deal, 10 | 77 min 2 s |
+
+Finish with pile 1 on top, then pile 2, through pile 11 on the bottom.
+These times use the [size-dependent example](../examples/profiles/size_dependent_example.json).
+The printed steps specify the layout used to charge for carries.
+
+```bash
+python3 experiments/human_shuffle_plan.py --profile examples/profiles/size_dependent_example.json --n 503 --epsilon 1/3 --output instructions
+```
 
 ## A grid for 1000 cards
 
@@ -201,6 +241,7 @@ If you have a trusted dealer and fresh private random counts, you can also use
 | Statement | Lean, in `Shufflemath/HumanTime/` |
 |---|---|
 | any pile up to 1000 cards, filled up: every question about the draws within 1/3 or 1/10 | `big_pile_third`, `big_pile_tenth` (`BigPile.lean`) |
+| the two-deal routines for 500 and 503 cards | `FiveHundred.third_reached`, `FiveHundred.tenth_reached`, `FiveHundredThree.third_reached` |
 | fillers do no harm | `Script.Plays.fair_filled`, `share_filled` (`Draws.lean`) |
 | all games from one shuffle | `Script.Plays.fair_games` (`Draws.lean`) |
 

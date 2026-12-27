@@ -60,7 +60,7 @@ theorem five_hundred_third : WithinFactor 50 500 (1 / 3 : ℚ) (1 / 3 : ℚ) (36
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 500 cards at 1 / 10. -/
-theorem five_hundred_tenth : WithinFactor 50 500 (1 / 10 : ℚ) (1 / 10 : ℚ) (546 / 37) :=
+theorem five_hundred_tenth : WithinFactor 50 500 (1 / 10 : ℚ) (1 / 10 : ℚ) (367 / 37) :=
   Reaches.within_counts ⟨_, _, FiveHundred.tenth_reached⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_tenth_500 h hε)
     (by norm_num) (by norm_num) (by norm_num)
 

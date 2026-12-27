@@ -25,6 +25,11 @@ covers the full deck for every size from 101 through 1000 with hands of 50.
 Use nearly equal piles and two to four packet deals. This rule has a paper proof
 and exact Python checks outside Lean.
 
+**All 500 cards, 50 at a time?** For full-deck TV at most 1/10, make ten piles.
+Riffle the first six 15 times each and the other four 14 times each.
+[Share in packets of five](docs/big-piles.md#the-one-shuffle), riffle each pile 12 times,
+share again and finish with 12 more riffles per pile. Lean checks the whole routine.
+
 **Only using part of a large deck?** These plans cover the first draws in order at TV 1/10.
 They have paper proofs and Python checks outside Lean. The reserve may remain predictable.
 
@@ -52,7 +57,7 @@ The times are synthetic. A riffle costs 3 s, a cut and putting the piles back to
 | 52 cards | 56 s | 23 s | 72 s | 23 s |
 | 99 or 100 cards | 154 s | 49 s | 172 s | 49 s |
 | 200 cards | 454 s | 91 s | 511 s | 115 s |
-| 500 cards | 1816 s | 300 s | 2628 s | 376 s |
+| 500 cards | 1804 s | 300 s | 2092 s | 376 s |
 | 1000 cards | 6406 s | 713 s | 6904 s | 881 s |
 
 If you can riffle all 99 or 100 cards at once, 11 riffles (33 s) are within 1/10. Every legal shuffle takes at least 22 s, so the factor is **1.5**.

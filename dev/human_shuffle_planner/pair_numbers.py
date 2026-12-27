@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Numbers for the mixing rate of 1000 cards when two cheap routes take turns (`PairRates` in
+"""Numbers for the mixing rate of 1000 cards when two cheap routes take turns (`Rates` in
 Shufflemath/HumanTime/PilePlans.lean), printed as Lean definitions.  About two minutes.
 
     python3 dev/human_shuffle_planner/pair_numbers.py

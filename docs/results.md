@@ -27,6 +27,10 @@ The count of words that sort to a given order (Bayer and Diaconis), the sorting 
 `descents_square_eq` in `HumanTime/Descents.lean` gives the exact variance (n + 1)/12 for n ≥ 2.
 The kernel can also compute the distance directly.
 
+TauCeti also supplies the decomposition of a representation into Specht dimensions
+and the hook-length formula. The application to pile shuffles is in
+[`HookBound.lean`](../Shufflemath/HumanTime/HookBound.lean).
+
 Two reusable tools for observations are `Dist.tv_map_le` and `Dist.tv_map_eq_of_ratio` in
 `Shufflemath/Observation.lean`. For example `riffles_tv_inverseDescents` shows that the number of adjacent
 labels in reverse order alone detects the full TV of a riffled deck. The uniform sampling law
@@ -97,6 +101,33 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 
 These follow easily from the distance of the whole order; the point is what they say about playing.
 
+### Why two deals can be enough
+
+A clean statistic of degree k is orthogonal to all statistics of fewer cards.
+Consider a nonzero eigenspace of such statistics that depends only on the piles.
+Renaming cards preserves it. By `Renames.exists_shape`, a Specht dimension
+contributes to this space with first row at most N − k and first column at
+most p, the number of piles. The row sum gives a statistic invariant under
+permutations of the row. A longer row would leave the statistic depending
+on fewer than k cards. The column sum gives an alternating statistic.
+Two cards in the same pile could be exchanged without changing its value,
+so at a deck where it is nonzero the column must fit in distinct piles.
+
+For a row of length m the product of its hook lengths is at most
+p(p+1)…(p+m−1). If that product bound is at most bᶜ at the largest allowed
+length c, it is at most bᵐ for every shorter row. Thus the whole dimension
+is at least N! / bᴺ for positive b. `Fair.eigen_hook` divides the trace bound
+by this dimension to bound each squared eigenvalue. The certificate checks
+two integer or rational inequalities for the entire high-degree range.
+It needs no assumption about which diagram minimizes the dimension.
+
+At 503 cards and 11 piles, take c = 223 and b = 100 for degrees 280 and up.
+After combining this with the estimates for lower degrees, the ideal two-deal
+TV bound is 0.2484. For 500 cards, the equal five-card packets give a stronger
+three-card estimate and a two-deal bound of 0.08124. The
+[physical routines](big-piles.md#two-deals-for-500-or-503-cards) include the
+additional error from finite GSR riffles.
+
 ### The decks people ask about
 
 `times` (`Shufflemath/MainResults.lean`) is the table in the README, and `times_whole_deck_support` (`Shufflemath/MainResults.lean`) the 22 and 33 seconds for whoever can riffle the whole deck.
@@ -113,7 +144,7 @@ With your own constant prices, as long as a carry costs no more than a cut and a
 | 99 | 4 | `ninety_nine_third` | 4.55 | `ninety_nine_tenth` |
 | 100 | 4 | `hundred_third` | 4.55 | `hundred_tenth` |
 | 200 | 12.25 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
-| 500 | 20.4 | `five_hundred_third` | 14.8 | `five_hundred_tenth` |
+| 500 | 20.4 | `five_hundred_third` | 9.92 | `five_hundred_tenth` |
 | 1000 | 16.94 | `thousand_third` | 9.24 | `thousand_tenth` |
 
 These are worst cases over all prices. For prices like the reference ones the planner proves smaller factors.

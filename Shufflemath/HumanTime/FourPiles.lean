@@ -80,12 +80,11 @@ lemma total_eq_digit (J : ℕ) :
   · rfl
   · rw [eval_pow, row_eval small, big]; decide +kernel
 
-/-- Traces less 1 on `J` cards, rounded up, as `(J, want J, m, e)` for `m / 10 ^ e`. -/
-def traces : List (ℕ × ℕ × ℕ × ℕ) := [
-    (1, 369, 1600, 6), (30, 396, 1956, 4), (70, 408, 1428, 3), (90, 413, 3495, 3),
-    (100, 416, 5698, 3), (110, 419, 9814, 3), (120, 423, 1856, 2), (130, 427, 4151, 2),
-    (140, 433, 1211, 1), (150, 441, 4751, 1), (160, 451, 2484, 0), (170, 462, 16537, 0),
-    (180, 474, 131381, 0), (190, 485, 1001788, 0), (200, 496, 6748820, 0)]
+/-- Traces less 1 on `J` cards, rounded up, as `(J, m, e)` for `m / 10 ^ e`. -/
+def traces : List (ℕ × ℕ × ℕ) := [
+    (1, 1600, 6), (30, 1956, 4), (70, 1428, 3), (90, 3495, 3), (100, 5698, 3), (110, 9814, 3),
+    (120, 1856, 2), (130, 4151, 2), (140, 1211, 1), (150, 4751, 1), (160, 2484, 0),
+    (170, 16537, 0), (180, 131381, 0), (200, 6748820, 0)]
 
 /-- Squared eigenvalues of clean statistics of `k` cards, rounded up. -/
 def eigens : List (ℕ × ℕ) := [
@@ -103,10 +102,10 @@ def viaLow : List ℕ := [
 
 /-- The same for `k` in the tens. -/
 def viaHigh : List ℕ := [
-    0, 0, 0, 0, 200, 200, 200, 200, 200, 200, 190, 180, 180, 200, 200, 200, 170, 180, 190, 200,
+    0, 0, 0, 0, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200,
     200]
 
-def evHigh : ℚ := 318 / 10 ^ 33
+def evHigh : ℚ := 530 / 10 ^ 36
 
 /-- The mixing rate; the numbers are from `dev/human_shuffle_planner/pile_numbers.py`. -/
 def far : ℕ → ℚ
@@ -124,16 +123,15 @@ lemma traces_ok : ∀ J ∈ traces.map (·.1), (total univ (weight (sizes 4 fun 
   decide +kernel
 
 lemma rates : Rates 200 4 1 (traces.map (·.1)) (trOf traces) (evOf eigens) (evOf eigens)
-    (viaOf 39 viaLow viaHigh) (wantOf traces) evHigh 39 70 far where
+    (viaOf 39 viaLow viaHigh) 47 evHigh 39 110 far where
   piles := by norm_num
-  room := by norm_num
   all := by decide +kernel
   via_ok := by decide +kernel
   few := by decide +kernel
   high0 := by norm_num [evHigh]
   mid := by decide +kernel
-  want_ok := by decide +kernel
-  cols := by decide +kernel
+  hooks := by decide +kernel
+  tail := by decide +kernel
   top0 := by decide +kernel
   far_ok
     | 2 => .inr (by decide +kernel)

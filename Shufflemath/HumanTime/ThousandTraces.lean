@@ -175,8 +175,8 @@ lemma coeff_out (J : ℕ) : (polyOut ^ 5).coeff J = digit w₃ allOut J := by
 /-- Digits, for the kernel. -/
 def traces_check : Bool :=
   BlockTable.force allIn fun X => BlockTable.force allOut fun Y => traces.all fun t =>
-    Nat.ble (t.1.factorial * (X >>> (28000 * t.1) % w₃ + Y >>> (28000 * t.1) % w₃) * 10 ^ t.2.2.2)
-      (2 * (E ^ 20 * D ^ t.1 * (Nat.factorial 50 ^ 2) ^ 20) * (t.2.2.1 + 10 ^ t.2.2.2))
+    Nat.ble (t.1.factorial * (X >>> (28000 * t.1) % w₃ + Y >>> (28000 * t.1) % w₃) * 10 ^ t.2.2)
+      (2 * (E ^ 20 * D ^ t.1 * (Nat.factorial 50 ^ 2) ^ 20) * (t.2.1 + 10 ^ t.2.2))
 
 lemma traces_ok : traces_check = true := by decide +kernel
 
@@ -200,7 +200,7 @@ lemma half (S : Finset (Fin 1000)) (hS : #S ∈ traces.map (·.1)) :
   have ok := traces_ok
   rw [traces_check, BlockTable.force_eq, BlockTable.force_eq, List.all_eq_true] at ok
   obtain ⟨t, ht, tS⟩ := List.mem_map.mp hS
-  have same : ∀ t ∈ traces, trOf traces t.1 = scaled t.2.2 := by decide +kernel
+  have same : ∀ t ∈ traces, trOf traces t.1 = scaled t.2 := by decide +kernel
   have num := Nat.le_of_ble_eq_true (ok t ht)
   have w : ∀ X J, X >>> (28000 * J) % w₃ = digit w₃ X J := fun X J => by
     rw [digit, Nat.shiftRight_eq_div_pow, pow_mul]; rfl
@@ -213,9 +213,9 @@ lemma half (S : Finset (Fin 1000)) (hS : #S ∈ traces.map (·.1)) :
   have d0 : (0 : ℝ) < (E ^ 20 * D ^ #S * (Nat.factorial 50 ^ 2) ^ 20 : ℕ) := by
     exact_mod_cast Nat.mul_pos (Nat.mul_pos (by positivity) (pow_pos (by norm_num) _)) (by positivity)
   generalize (E ^ 20 * D ^ #S * (Nat.factorial 50 ^ 2) ^ 20 : ℕ) = d at sum d0 num
-  have p0 : (0 : ℝ) < 10 ^ t.2.2.2 := by positivity
+  have p0 : (0 : ℝ) < 10 ^ t.2.2 := by positivity
   have : (((#S).factorial * (polyIn ^ 4).coeff #S : ℕ) + ((#S).factorial * (polyOut ^ 5).coeff #S : ℕ) : ℝ) / d ≤
-      2 * ((t.2.2.1 : ℝ) / 10 ^ t.2.2.2 + 1) := by
+      2 * ((t.2.1 : ℝ) / 10 ^ t.2.2 + 1) := by
     rw [div_le_iff₀ d0, div_add_one p0.ne', mul_div_assoc', div_mul_eq_mul_div, le_div_iff₀ p0]
     push_cast at num ⊢
     linarith

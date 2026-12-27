@@ -1,50 +1,81 @@
 #!/usr/bin/env python3
-"""How few full routes would do if Lean knew the true dimensions of high degrees?  A probe, floating point.
+"""Compare the hook bound with a guess for the minimum Specht dimension.
 
-Compares the present bounds of `Rates` (Shufflemath/HumanTime/PilePlans.lean) for few and middling degrees with
-T_N / (dimension by the hook length formula) for high ones.  The least dimension for a first row of a cards is taken
-at the shape that fills its rows greedily; that this is the minimum is assumed, not proved.
+Floating point only. Use the same trace estimates for low and middle degrees
+in both runs. For high degrees the first run applies the row bound proved in
+HookBound.lean separately at every degree. The second guesses that the shape
+filling rows greedily minimizes dimension. This remains a heuristic. The Lean
+certificates in PilePlans.lean use one hook bound for the whole tail.
+This comparison omits the extra Shrinks estimates for up to three cards.
+Estimates above 1 are inconclusive.
 
     python3 dev/human_shuffle_planner/true_dimensions.py
 """
-from pile_numbers import *
-from math import lgamma
-T=log(10)
-lf=lambda n: lgamma(n+1)/T
-def logdim(l):
-    # f = n! prod_{i<j}(l_i-l_j+j-i) / prod (l_i+p-i)!
-    p=len(l); m=[x+p-1-i for i,x in enumerate(l)]
-    return lf(sum(l))+sum(log(m[i]-m[j])/T for i in range(p) for j in range(i+1,p))-sum(lf(x) for x in m)
-def least(n,p,a):
-    """shapes with first row a: heuristic minimum = fill rows greedily, or the flattest"""
-    best=1e9
-    if a*p<n: return None
-    rest=n-a; l=[a]
-    while rest: x=min(l[-1],rest); l.append(x); rest-=x
-    return logdim(l+[0]*(p-len(l)))
-def study(rows,Rs,N,p):
-    tr=traces(rows,range(1,N+1)); L=[-1e9]+[lg(tr[J]) for J in range(1,N+1)]
-    lc=lambda a,b: lf(a)-lf(b)-lf(a-b)
-    D={k:least(N,p,N-k) for k in range(1,N+1)}
-    ks=[k for k in D if D[k] is not None]
-    print('trN %.1f'%L[N],'dims',[(k,round(D[k],1)) for k in ks[::len(ks)//12]])
-    low_of={}
-    for k in ks:
-        c=[0]
-        if k<=60: c+=[L[J]+lg(overlap(N,J,k))-lc(J,k) for J in range(k,min(N,k+350)+1,1 if k<30 else 10)]
-        c+=[L[J]+log10(J-k+1)-lc(J,k) for J in range(k,N+1) if k*(J-k)<=(N-k)**2]
-        low_of[k]=min(c)
-    print('weakest existing bound where dims are not better', max((min(low_of[k],0),k) for k in ks if low_of[k]<L[N]-D[k] and k>40))
-    print('weakest overall k>40', max((min(low_of[k],L[N]-D[k]),k) for k in ks if k>40))
-    for R in Rs:
-        t={}
-        for k in ks:
-            low=low_of[k]
-            share=min(lc(N,k)+L[k],L[N]); e=min(low,L[N]-D[k])
-            t[k]=share+(R-1)*e
-        m=max(t.values()); w=max(t,key=t.get)
-        print('R',R,'TV 10^%.2f'%((m+log10(sum(10**(x-m) for x in t.values() if x>m-30))-log10(4))/2),'worst degree',w,flush=True)
-if __name__ == '__main__':
-    study([(20,[2]*10+[3]*10)],(2,3,4,5),1000,20)
-    study([(10,[5]*10)],(2,3,4),500,10)
-    study([(4,[12,12,13,13])],(1,2,3,4),200,4)
+from math import lgamma, log, log10
+
+from pile_numbers import hook_base, lg, overlap, traces
+
+
+def log_factorial(n):
+    return lgamma(n + 1) / log(10)
+
+
+def logdim(rows):
+    """Base-ten logarithm of the Specht dimension for this particular shape."""
+    shifted = [size + len(rows) - i - 1 for i, size in enumerate(rows)]
+    differences = sum(log10(x - y) for i, x in enumerate(shifted) for y in shifted[i + 1:])
+    return log_factorial(sum(rows)) + differences - sum(map(log_factorial, shifted))
+
+
+def greedy_logdim(n, p, cap):
+    """Dimension of one admissible shape. Its minimality is unproved."""
+    full, last = divmod(n, cap)
+    rows = [cap] * full + ([last] if last else [])
+    if len(rows) > p:
+        raise ValueError("no shape fits")
+    return logdim(rows + [0] * (p - len(rows)))
+
+
+def log_choose(n, k):
+    return log_factorial(n) - log_factorial(k) - log_factorial(n - k)
+
+
+def copies(n, k, trace):
+    """Log bound using copies of a statistic on k cards, before using hooks."""
+    bounds = []
+    if k <= 60:
+        for j in range(k, min(n, k + 350) + 1, 1 if k < 30 else 10):
+            bounds.append(trace[j] + lg(overlap(n, j, k)) - log_choose(j, k))
+    for j in range(k, n + 1):
+        if k * (j - k) <= (n - k) ** 2:
+            bounds.append(trace[j] + log10(j - k + 1) - log_choose(j, k))
+    return min(bounds)
+
+
+def study(rows, routes, n, p):
+    trace = {j: lg(x) for j, x in traces(rows, range(1, n + 1)).items()}
+    # A degree k needs room for all n cells in p rows of at most n-k cells.
+    degrees = range(1, n - (n + p - 1) // p + 1)
+    low = {k: copies(n, k, trace) for k in degrees}
+    # Fair.trace_low bounds the trace on one clean subset by the same
+    # copies estimate as Fair.eigen_low. There are n.choose(k) subsets.
+    share = {k: min(log_choose(n, k) + low[k], trace[n]) for k in degrees}
+    hooks = {k: log_factorial(n) - n * log10(hook_base(p, n - k)) for k in degrees}
+    guess = {k: greedy_logdim(n, p, n - k) for k in degrees}
+    print(f"{n} cards, {p} piles, log10 trace {trace[n]:.1f} (floating point)")
+    for label, dims in [("row bound", hooks), ("greedy conjecture", guess)]:
+        eigen = {k: min(0.0, low[k], trace[n] - dims[k]) for k in degrees}
+        for r in routes:
+            terms = {k: share[k] + (r - 1) * eigen[k] for k in degrees}
+            worst = max(terms, key=terms.get)
+            peak = terms[worst]
+            total = sum(10 ** (x - peak) for x in terms.values())
+            log_tv = (peak + log10(total / 4)) / 2
+            print(f"  {label}, {r} routes, TV bound estimate 10^{log_tv:.2f}, worst degree {worst}")
+
+
+if __name__ == "__main__":
+    study([(20, [2] * 10 + [3] * 10)], (2, 3, 4, 5), 1000, 20)
+    study([(8, [4] * 9 + [5, 5]), (3, [4] * 10 + [5])], (2, 3, 4), 503, 11)
+    study([(10, [5] * 10)], (2, 3, 4), 500, 10)
+    study([(4, [12, 12, 13, 13])], (1, 2, 3, 4), 200, 4)
