@@ -37,6 +37,7 @@ from experiments.human_shuffle.actions import interpret  # noqa: E402
 from experiments.human_shuffle.lean_check import check  # noqa: E402
 from experiments.human_shuffle.planner import plan  # noqa: E402
 from experiments.human_shuffle.profile import load_profile  # noqa: E402
+from experiments.human_shuffle.schedule import schedule, scheduling_options  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -72,7 +73,12 @@ def main(argv=None) -> int:
                          "of Lean; needed for the options about the search and imperfect riffles")
     ap.add_argument("--lean-file", type=str, default=None,
                     help="also save the Lean file that proves the answer")
+    scheduling_options(ap)
     args = ap.parse_args(argv)
+    if args.players < 1 or args.handoff < 0:
+        ap.error("need positive players and nonnegative handoff time")
+    if args.players > 1 and (not args.unproved or args.output != "instructions"):
+        ap.error("parallel timing is outside Lean, use --unproved --output instructions")
 
     eps = Fraction(args.epsilon)
     if not (0 < eps <= 1):
@@ -140,6 +146,8 @@ def main(argv=None) -> int:
             print("instructions:")
             for line in execution.plain_lines():
                 print("  " + line)
+            if args.players > 1:
+                print(*schedule(execution, args.players, args.handoff).instructions(), sep="\n")
         for note in result.notes:
             if note:
                 print(f"note: {note}")

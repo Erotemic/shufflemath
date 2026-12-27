@@ -16,6 +16,7 @@ from .actions import (Action, PlanError, PlanExecution, flat_deck, interpret, jo
 from .observations import Table, common_pass_bound, sample_table
 from .profile import HumanProfile, load_profile
 from .routing import balanced_sizes
+from .schedule import schedule, scheduling_options
 
 
 @dataclass(frozen=True)
@@ -127,7 +128,10 @@ def main():
     parser.add_argument("--epsilon", type=Fraction, required=True)
     parser.add_argument("--sample-counts", action="store_true", help="use one new private random table")
     parser.add_argument("--steps", action="store_true")
+    scheduling_options(parser)
     args = parser.parse_args()
+    if args.players < 1 or args.handoff < 0:
+        parser.error("need positive players and nonnegative handoff time")
     try:
         method = sampled_outputs if args.sample_counts else fixed_outputs
         result = method(load_profile(args.profile), args.n, args.draws, args.epsilon)
@@ -149,6 +153,8 @@ def main():
     print(f"Joint TV at most {ceil(result.tv_upper * 1000000) / 1000000:.6f}, target {args.epsilon}.")
     if args.steps:
         print(*run.plain_lines(), sep="\n")
+    if args.players > 1:
+        print(*schedule(run, args.players, args.handoff).instructions(), sep="\n")
 
 
 if __name__ == "__main__":

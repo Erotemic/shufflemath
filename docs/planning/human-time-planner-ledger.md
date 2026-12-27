@@ -323,6 +323,10 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, [parallel assignments](../big-piles.md#share-the-riffles) (M9).** Paper proof and
+  exact Python. A dealer and four helpers take at most 267 s for the private-count 100-from-500 plan
+  at 1/10, including two seconds per delegated pile. The assignment bound is for that script and
+  serial handling policy. Headline L and U continue to refer to a single player.
 - **2026-12-27, [clipped history masses](proof-strategies/2026-12-27-interactions.md) (M1, E2).**
   Paper proof and exact Python. Account for unusually likely permutations and combine successive passes
   on an unchanged pile using the longest guaranteed batch. At 100 cards, cap 7 and 1/10 the lower bound

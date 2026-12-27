@@ -133,3 +133,41 @@ can know the instructions. The final eight piles never need shuffling.
 python3 -m experiments.human_shuffle.output_piles --unproved --n 500 --draws 100 \
     --epsilon 1/10 --profile examples/profiles/reference_constant_time.json --steps
 ```
+
+## Share the riffles
+
+Add `--players 5 --handoff 2 --steps` to either ordered-draw command
+above. Five people includes the dealer. The 2 seconds is an example for
+passing one pile to a helper and getting it back. Everyone needs the
+same capacity and timing profile. Give each person the assigned piles.
+Keep the batches on a pile in order and return it to the same place.
+Wait for all piles before doing any further cutting, moving or stacking.
+Only the trusted dealer should see the private counts or packet transfers.
+
+For the private-table routine, assign **two sources each**, then have
+the dealer and one helper shuffle the two outputs. With the example
+prices this takes at most **267 seconds**. The ten sources take 66
+seconds in parallel and the outputs 33, plus nine round trips at two
+seconds and at most 150 seconds for all original handling. Once five
+people are involved, adding a sixth changes neither batch time here.
+
+### How the time comparison works
+
+**Paper proof and exact Python** in [schedule.py](../experiments/human_shuffle/schedule.py).
+Riffles on disjoint piles commute. The joint law stays the same when
+players use the same independent riffles. All other handling is serial,
+including handoffs. Each pile in a batch stays with one player. This is a
+comparison of assignments of the selected routine. It says nothing about
+the fastest possible multi-person shuffle over all routines.
+
+For each possible number d of delegated piles, pay d round trips. Among
+n jobs the dealer needs at least the sum of the n−d shortest durations.
+The helpers need at least the sum of the d shortest divided by the
+number of helpers. Also take the overall average per player. Among the
+i longest jobs, some player has at least i divided by the player count
+rounded up, each lasting at least the i-th longest duration. Take the
+largest of these lower bounds, add handoffs, then minimize over d.
+An assignment with an idle dealer can always move a helper job to that
+dealer without increasing time. For equal durations, distributing the
+delegated jobs evenly is optimal for each d. For unequal durations
+the scheduler tries several assignments and reports the lower bound too.
