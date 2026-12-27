@@ -43,7 +43,10 @@ In Lean, import `Shufflemath.Observation` for TV of mapped distributions.
 to turn any forced count event into a TV lower bound.
 `Shufflemath.HumanTime.Overlap` proves the exchange identity and bounds a
 given script. Only `Shufflemath.HumanTime.AnswerOverlap` adds the numerical
-witnesses for the planner and the cost check. See [results](results.md).
+witnesses for the planner and the cost check. For a different physical
+deal, `PilePlans.Fits.reaches_of_powers` in `Shufflemath.HumanTime.RatedDeal`
+accepts a mixing bound on the table and checks independent counts of
+cuts, stacks and carries. See [results](results.md).
 
 The Python modules below are in [experiments/human_shuffle](../experiments/human_shuffle/).
 

@@ -99,6 +99,14 @@ section
 variable {N : ℕ} {pl source : ℕ → ℕ} {v : ℚ} (F : Fits N p n pl T source v)
 include F
 
+/-- The occupied slots have the sizes used in the probability model. -/
+lemma Fits.full_slot (u : Fin p) : full p n (slot p u) = n u := by
+  have h := (F.holds (slot p u) u).mpr rfl
+  unfold who at h
+  split_ifs at h with h'
+  rw [full, ite_eq_left h']
+  exact congrArg n (congrArg Fin.val (Option.some.inj h))
+
 /-- The pile of a place. -/
 def Fits.pile (x : Fin N) : Fin p := ⟨pl x, F.pl_lt x x.isLt⟩
 
@@ -490,14 +498,8 @@ theorem Fits.plan_by {A : Type*} [AddCommMonoid A] {N cap : ℕ} {pl : ℕ → �
       (scriptBy p n T r rs).total g (newView N 0) =
         t₀ + (((r :: rs).map (phaseSum f (slot p) (full p n))).sum + ∑ m ∈ range rs.length, t (m + 1) + t₁) := by
   choose K hK D using fun m => (F m).exists_deals
-  have at' : ∀ u, full p n (slot p u) = n u := fun u => by
-    have := ((F 0).holds (slot p u) u).mpr rfl
-    unfold who at this
-    split_ifs at this with h
-    rw [full, ite_eq_left h]
-    exact congrArg n (congrArg Fin.val (Option.some.inj this))
   obtain ⟨h, sum⟩ := ((go 0).start_runs.append
-    (dealsBy_run (fun u => by rw [at']; exact ⟨(F 0).two u, (go 0).small u⟩) (fun m => (go m).route_runs)
+    (dealsBy_run (fun u => by rw [(F 0).full_slot]; exact ⟨(F 0).two u, (go 0).small u⟩) (fun m => (go m).route_runs)
       (go 0).finish_runs r rs)).plays fg (go 0).one
   have pos : ∀ u : Fin p, 0 < n u := fun u => two_pos.trans_le ((F 0).two u)
   refine ⟨h, (deals_tv_le (F 0).size D (mix K hK) (e := err n c e) (fun x hx => ?_) h).trans (Rat.cast_le.mpr tv), sum⟩

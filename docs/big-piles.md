@@ -89,7 +89,7 @@ and you want a plan with a machine-checked proof.
 | 200 | 12 or 13 cards | 10, share, 8, share, 9 | within 1/3 | 8 min |
 | 500 | 5 cards | 11, share, 9, share, 10 (9 is enough for six of the piles) | within 1/3 | 30 min |
 | 500 | 5 cards | 12 (11 for five piles), share, 11, share, 10, share, 9 | within 1/10 | 44 min |
-| 1000 | | seven rounds, ask the planner | within 1/3 | 1 h 47 min |
+| 1000 | [rows and columns](#a-grid-for-1000-cards) | seven rounds | within 1/3 | 1 h 47 min |
 
 For 200 cards some packets have 12 cards and some 13; the planner prints which. The times are for one person at 3 seconds a riffle, 2 a cut, 2 a stack and 1 to carry
 a packet. At 500 cards within 1/3 the riffles account for about 15 of the 30 minutes.
@@ -97,6 +97,55 @@ Five people riffling at the same speed in parallel could save about 12 minutes b
 The time bounds compare single-person routines only.
 
 Half an hour is long. But 500 cards last for five games of 100 draws, so it is about 6 minutes a game for one person.
+
+## A grid for 1000 cards
+
+**Lean checks these routines for the whole deck.** Make 20 piles of 50
+in four rows of five, filling each row from left to right. For TV 1/10,
+riffle each pile **13 times**. Then do a row deal, a column deal, a row
+deal, a column deal, a row deal and a column deal. Riffle each pile
+**11 times after each deal**, including the last.
+
+* **Row deal.** In each row, cut every pile from the top into five packets
+  of ten. Keep the first packet, send the next to the right, the next two
+  places to the right, and so on, wrapping around.
+* **Column deal.** In each column, cut every pile from the top into
+  **13, 12, 13, 12**. Keep the first, send the others one, two and
+  three places down respectively, wrapping around.
+* **Collect in the same direction.** At each destination put its own
+  packet on top. Below it put the packet received from the next pile
+  to the right (or down), then the one from two places away, and so on.
+  Every pile should again have 50. Keep each packet in order.
+
+Finish by stacking the piles in their original grid order, top left first
+and bottom right last. Two deals let every source pile contribute to
+every destination. The repeated deals also randomize how many of its
+cards reach each destination.
+
+| Target | Riffles of each pile, with one deal between entries | Total passes | Alone | Five players |
+|---|---|---:|---:|---:|
+| 1/3 | 11, 10, 10*, 10, 10, 10, 10 | 1414 | 6406 s | 3237 s |
+| 1/10 | 13, 11, 11, 11, 11, 11, 11 | 1580 | 6904 s | 3336 s |
+| 1/1024 | 15, 13, 17, 17, 17, 17, 17, 12, 11 | 2720 | 11020 s | 4780 s |
+
+At the starred entry riffle the first 14 piles ten times and the last six
+nine times. The last row uses eight deals, again alternating rows and
+columns. At constant prices where carrying a packet costs at most a cut
+plus a stack, that routine takes at most 16 times the minimum for any
+target from 1/1024 to 1/128. This factor compares single-player scripts. Times charge carries using
+the model's single row of numbered slots. Your table layout may change the time.
+
+**Five players including the dealer.** Each takes one column, riffles its
+four piles separately and returns them to their places. Wait for everyone
+before each deal. At 1/10 the riffles take 948 seconds in parallel. Add
+2164 seconds for handling and two seconds per pile sent out and returned
+(16 piles, seven times) for **55 minutes 36 seconds**. These assignments
+reach the [scheduling lower bound](#how-the-time-comparison-works) at
+all three targets with fixed handling and the same speed for everyone.
+That timing comparison has a paper proof and exact Python checks.
+
+The first two rows are [catalogue plans](../Shufflemath/HumanTime/Thousand.lean).
+The last is [a separate Lean result](../Shufflemath/HumanTime/ThousandFactors.lean).
 
 ## What the promise means
 
@@ -268,7 +317,11 @@ The helpers need at least the sum of the d shortest divided by the
 number of helpers. Also take the overall average per player. Among the
 i longest jobs, some player has at least i divided by the player count
 rounded up, each lasting at least the i-th longest duration. Take the
-largest of these lower bounds, add handoffs, then minimize over d.
+largest of these lower bounds. Since each player does whole jobs,
+round the work up to a multiple of the greatest common time unit of
+the jobs. Then add handoffs and minimize over d. For example, in the
+starred grid phase, 194 passes over five players require at least 39
+passes from someone. Giving each player a column achieves this.
 An assignment with an idle dealer can always move a helper job to that
 dealer without increasing time. For equal durations, distributing the
 delegated jobs evenly is optimal for each d. For unequal durations

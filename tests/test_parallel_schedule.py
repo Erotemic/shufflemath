@@ -1,3 +1,4 @@
+from dataclasses import replace
 from fractions import Fraction as F
 from itertools import product
 from pathlib import Path
@@ -6,16 +7,17 @@ import unittest
 from experiments.human_shuffle.actions import Action, interpret, join_actions, split_actions
 from experiments.human_shuffle.profile import load_profile
 from experiments.human_shuffle.output_piles import sampled_outputs
+from experiments.human_shuffle.proved import catalogue, on_row
 from experiments.human_shuffle.schedule import schedule
 
 PROFILES = Path(__file__).resolve().parents[1] / "examples/profiles"
 REF = load_profile(PROFILES / "reference_constant_time.json")
 
 
-def batch(counts):
+def batch(counts, profile=REF):
     actions = split_actions([3] * len(counts))
     actions += [Action("riffle", (i, r)) for i, r in enumerate(counts)]
-    return interpret(REF, actions + join_actions(len(counts)), 3 * len(counts))
+    return interpret(profile, actions + join_actions(len(counts)), 3 * len(counts))
 
 
 class TestSchedule(unittest.TestCase):
@@ -52,6 +54,37 @@ class TestSchedule(unittest.TestCase):
         self.assertEqual(plan.seconds, plan.lower)
         self.assertEqual(plan.seconds, run.total_seconds - 279)
         self.assertLessEqual(plan.seconds, 267)
+
+    def test_grid_columns(self):
+        for denom, passes, alone, expected in (
+                (3, [11] + [10]*6, 6406, 3237),
+                (10, [13] + [11]*6, 6904, 3336),
+                (1000, [15, 13] + [17]*5 + [12, 11], 11020, 4780)):
+            entry = next(t for t in catalogue() if t.cards == 1000 and t.eps == F(1, denom))
+            actions = list(on_row(entry.script, entry.cards))
+            if denom == 1000:
+                # Thousand.grid_plan uses the eight catalogue routes, with
+                # fifteen passes on all twenty piles in the first phase.
+                first = next(i for i, a in enumerate(actions) if a.kind == "riffle")
+                for j in range(20):
+                    self.assertEqual(actions[first+j].kind, "riffle")
+                    actions[first+j] = Action("riffle", (j, 15))
+            run = interpret(REF, actions, entry.cards)
+            plan = schedule(run, 5, F(2))
+            self.assertEqual((run.total_seconds, plan.seconds, plan.lower), (alone, expected, expected))
+            self.assertEqual(len(plan.rounds), len(passes))
+            for phase, (group, r) in enumerate(zip(plan.rounds, passes)):
+                counts = [r - (denom == 3 and phase == 2 and i >= 14) for i in range(20)]
+                self.assertEqual([a.args for a in actions[group.first:group.last+1]], list(enumerate(counts)))
+                columns = 3 * max(sum(counts[j::5]) for j in range(5)) + 16 * 2
+                self.assertEqual(columns, group.lower)
+
+    def test_fractional_duration(self):
+        for cost in (F(5, 7), F(3, 2)):
+            profile = replace(REF, costs_constant={**REF.costs_constant, "riffle": cost})
+            group = schedule(batch([2, 2, 1], profile=profile), 2).rounds[0]
+            self.assertEqual(group.lower, 3 * cost)
+            self.assertEqual(group.shuffle, group.lower)
 
 
 if __name__ == "__main__":

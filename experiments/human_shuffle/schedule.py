@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction as F
 from itertools import groupby
+from math import ceil, gcd, lcm
 from typing import Tuple
 
 from .actions import PlanExecution
@@ -60,14 +61,22 @@ def _round(steps, players, handoff):
     if k == 1:
         return Round(first, last, (tuple(jobs),), total, F(0), total)
 
+    # Each player's load is a multiple of this common time unit. Only
+    # round the parallel work, since handoffs are priced independently.
+    unit = F(gcd(*(t.numerator for t in durations.values())),
+             lcm(*(t.denominator for t in durations.values())))
+
+    def load_bound(work, workers):
+        return unit * ceil(work / (workers * unit)) if unit else F(0)
+
     # At least ceil(i/k) of the i longest jobs land on a single player.
-    base = max(total / k, max((i // k + 1) * durations[j] for i, j in enumerate(jobs)))
+    base = max(load_bound(total, k), max((i // k + 1) * durations[j] for i, j in enumerate(jobs)))
     # If d piles leave the dealer, even the cheapest n-d dealer jobs and
     # cheapest d helper jobs must fit. Handoffs serialize outside the shuffle.
     small = [F(0)]
     for j in reversed(jobs):
         small.append(small[-1] + durations[j])
-    lower = min(d * handoff + max(base, small[n-d], small[d] / (k - 1)) for d in range(n))
+    lower = min(d * handoff + max(base, small[n-d], load_bound(small[d], k - 1)) for d in range(n))
     best = Round(first, last, (tuple(jobs),), total, F(0), lower)
 
     def consider(groups):

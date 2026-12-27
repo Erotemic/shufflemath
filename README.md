@@ -7,7 +7,9 @@ You have a deck, hands that can riffle only so many cards at once, and a speed f
 way could save at most. The proofs are checked by [Lean 4](https://lean-lang.org).
 
 **Just want to shuffle?** [**How to shuffle a deck of 51 to 100 cards**](docs/how-to-shuffle.md), on one page. In short: riffle the whole deck 11 times. If you can only do half
-at a time: riffle each half 7 times, swap, 11 times, swap, 7 times. For [**big piles**](docs/big-piles.md): shuffle once, play until it runs out.
+at a time: riffle each half 7 times, swap, 11 times, swap, 7 times. For [**big piles**](docs/big-piles.md), shuffle once and play until the pile runs out.
+For [1,000 cards](docs/big-piles.md#a-grid-for-1000-cards), use four rows of five piles.
+Alternate deals along rows and down columns so each pile sends just four or five packets per deal.
 
 **Can you skip a cut?** With 99 or 100 cards and a limit of 50, the two swaps
 use [the minimum of five cuts](docs/planning/proof-strategies/2026-12-27-cut-obstructions.md)

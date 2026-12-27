@@ -70,6 +70,7 @@ public import Shufflemath.HumanTime.FiveHundred
 public import Shufflemath.HumanTime.FiveHundredThree
 public import Shufflemath.HumanTime.FourCuts
 public import Shufflemath.HumanTime.FourPiles
+public import Shufflemath.HumanTime.FullDeal
 public import Shufflemath.HumanTime.Halves
 public import Shufflemath.HumanTime.Habits
 public import Shufflemath.HumanTime.HandChecks
@@ -103,6 +104,7 @@ public import Shufflemath.HumanTime.Passes
 public import Shufflemath.HumanTime.PilePlans
 public import Shufflemath.HumanTime.Piles
 public import Shufflemath.HumanTime.PlaceLaw
+public import Shufflemath.HumanTime.RatedDeal
 public import Shufflemath.HumanTime.RestDegree
 public import Shufflemath.HumanTime.RestLaw
 public import Shufflemath.HumanTime.Riffle
@@ -124,6 +126,7 @@ public import Shufflemath.HumanTime.Survive
 public import Shufflemath.HumanTime.Sweep
 public import Shufflemath.HumanTime.Tables
 public import Shufflemath.HumanTime.Thousand
+public import Shufflemath.HumanTime.ThousandFactors
 public import Shufflemath.HumanTime.ThousandPiles
 public import Shufflemath.HumanTime.ThousandTable
 public import Shufflemath.HumanTime.ThousandTraces

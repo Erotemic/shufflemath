@@ -67,6 +67,7 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | Every deck, hand of two or more and threshold below `1 - 1/n`: one shuffle, and a factor to the fastest at all constant prices | `every_deck` (`HumanTime/EveryDeckFactor.lean`) |
 | The same for riffles that fail, and for clumpy ones | `every_faulty`, `every_clumpy` (`HumanTime/EveryRiffle.lean`) |
 | 51 to 1000 cards, hand of 50, thresholds 1/1024 to 1/128: factor at most 94, 53, 92, 150, 218 or 420 depending on the size | `hand_of_fifty` (`HumanTime/HandOfFifty.lean`) |
+| At 1000 cards the [grid](big-piles.md#a-grid-for-1000-cards) gives factor 16 on that entire interval. Using the general rate table with a different physical deal gives 131 | `grid_within` and `plan_reaches` with `within` in `HumanTime/ThousandFactors.lean` |
 | Any deck of 16 cards or more that fits in two hands but not in one | `two_hands_factor` (`HumanTime/TwoHandsFactor.lean`) |
 | Any fixed number `p` of hands, large decks: every factor above about `4.5 p / (p - 1)` | `many_hands_factor` (`HumanTime/Factor.lean`) |
 
