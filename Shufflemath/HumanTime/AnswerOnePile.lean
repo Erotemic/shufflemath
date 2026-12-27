@@ -36,19 +36,38 @@ def Always (cap n : ℕ) (ε : ℚ) (x : ℕ × ℕ × ℕ) : Prop :=
   ∀ (ι : Type) [LinearOrder ι] [Fintype ι] (bs : Script ι) (r r' : ι), bs.Plays cap n r r' → bs.tv n r r' ≤ ε →
     x.2.2 ≤ x.1 * bs.total Action.passCount (newView n r) + x.2.1 * bs.total Action.cutCount (newView n r)
 
+/-- No pass can act on more cards than the deck contains. -/
+lemma Script.Plays.cap_min {ι : Type*} [DecidableEq ι] [Fintype ι] {cap n : ℕ} {bs : Script ι} {r r' : ι}
+    (h : bs.Plays cap n r r') : bs.Plays (min n cap) n r r' := by
+  rcases le_total n cap with le | le
+  · rw [min_eq_left le]; exact h.cap_le
+  · rw [min_eq_right le]; exact h
+
+/-- With at most `b` passes the coin strings cannot cover enough orders. -/
+theorem known_support {cap n : ℕ} {ε : ℚ} (b : ℕ)
+    (few : (2 : ℚ) ^ (min n cap * b) < (1 - ε) * n.factorial) : Always cap n ε (1, 0, b + 1) :=
+  fun ι _ _ bs r r' play tv => by
+    have coins := play.cap_min.coins_gt tv _ few
+    have h := lt_of_mul_lt_mul_left (coins.trans_le (coins_le bs _ play.cap_min.legal)) (Nat.zero_le _)
+    simpa using Nat.succ_le_of_lt h
+
 /-- By the count of surviving neighbours. -/
 theorem known_gaps {cap n : ℕ} {ε : ℚ} (ν b : ℕ) (ms : List ℕ) (hn : 0 < n) (gaps : allowance n ε ν ms + b < (ν + 2) * (n - 1 : ℕ)) :
     Always cap n ε (min n cap - 1, ν + 2, b + 1) := fun ι _ _ bs r r' play tv => by
-  have play : bs.Plays (min n cap) n r r' := by
-    rcases le_total n cap with h | h
-    · rw [min_eq_left h]; exact play.cap_le
-    · rw [min_eq_right h]; exact play
+  have play := play.cap_min
   exact (play.gaps_gt hn tv ν b ms gaps).trans_le (Nat.add_le_add_right (gaps_le bs _ play.legal) _)
 
 /-- A deck that does not fit in one hand needs two cuts. -/
 theorem known_two {cap n : ℕ} {ε : ℚ} (hcap : cap < n) (h5 : 5 ≤ n) (small : ε ≤ 1 / 3) : Always cap n ε (0, 1, 2) :=
   fun ι _ _ bs r r' play tv => by
     have := play.two_cuts hcap h5 tv (by have := (Rat.cast_le (K := ℝ)).mpr small; push_cast at this; exact this)
+    simpa using this
+
+/-- Two cuts leave some card unable to reach some place. -/
+theorem known_three {cap n : ℕ} {ε : ℚ} (hcap : cap < n) (h2 : 2 ≤ n) (small : ε < 1 / n) :
+    Always cap n ε (0, 1, 3) :=
+  fun ι _ _ bs r r' play tv => by
+    have := play.three_cuts hcap h2 tv (by have := (Rat.cast_lt (K := ℝ)).mpr small; push_cast at this; exact this)
     simpa using this
 
 /-- Two full hands need four. -/

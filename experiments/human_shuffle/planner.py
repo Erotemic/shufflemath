@@ -105,7 +105,7 @@ class PlannerResult:
         elif source.startswith("Lean:"):
             bound = "Lean"
         elif source.startswith("surviving pairs"):
-            bound = "Lean theorem for every deck; this number from exact Python, which can be a cut or a pass above the one in Lean"
+            bound = "Lean theorem for surviving pairs, combined with cut bounds by paper proof + exact Python"
         else:
             bound = "paper proof + exact Python"
         return {"plan": plan, "lower_bound": bound}

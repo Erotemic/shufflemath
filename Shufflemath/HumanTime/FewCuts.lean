@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.LowerBound
+public import Shufflemath.HumanTime.Sampling
 
 @[expose] public section
 
@@ -41,19 +41,33 @@ lemma Never.false (h : IsLaw n T D) {E : (ι → List ℕ) → Prop} (e : ∀ S,
   classical
   exact (h.congr fun S hS => ite_eq_right (e S hS)).trans h.zero
 
-lemma Never.exists_lt (h : IsLaw n T D) {E : ℕ → (ι → List ℕ) → Prop} {m : ℕ}
-    (hE : ∀ g < m, Never T (E g)) : Never T fun S => ∃ g < m, E g S := by
+lemma Never.exists_mem {α : Type*} (h : IsLaw n T D) {E : α → (ι → List ℕ) → Prop} {s : Finset α}
+    (hE : ∀ g ∈ s, Never T (E g)) : Never T fun S => ∃ g ∈ s, E g S := by
   classical
   refine le_antisymm ?_ (h.zero.symm.trans_le (h.mono _ _ fun S _ => by split <;> norm_num))
-  have : T (fun S => ∑ g ∈ range m, if E g S then (1 : ℝ) else 0) = 0 := by
-    rw [h.sum]; exact sum_eq_zero fun g hg => hE g (mem_range.mp hg)
+  have : T (fun S => ∑ g ∈ s, if E g S then (1 : ℝ) else 0) = 0 := by
+    rw [h.sum]; exact sum_eq_zero fun g hg => hE g hg
   refine (h.mono _ _ fun S _ => ?_).trans_eq this
   split
   · rename_i c
     obtain ⟨g, hg, hS⟩ := c
     refine le_trans (by simp [hS]) (single_le_sum (f := fun g => if E g S then (1 : ℝ) else 0)
-      (fun _ _ => by split <;> norm_num) (mem_range.mpr hg))
+      (fun _ _ => by split <;> norm_num) hg)
   · exact sum_nonneg fun _ _ => by split <;> norm_num
+
+lemma Never.exists_lt (h : IsLaw n T D) {E : ℕ → (ι → List ℕ) → Prop} {m : ℕ}
+    (hE : ∀ g < m, Never T (E g)) : Never T fun S => ∃ g < m, E g S := by
+  simpa using Never.exists_mem h (s := range m) (E := E) fun g hg => hE g (mem_range.mp hg)
+
+lemma Never.compl (h : IsLaw n T D) {E : (ι → List ℕ) → Prop} (hE : Never T E) [DecidablePred E] :
+    T (fun S => if ¬ E S then 1 else 0) = 1 := by
+  have z : T (fun S => if E S then 1 else 0) = 0 := by
+    classical
+    exact (h.congr fun S _ => by congr).trans hE
+  rw [← zero_add (T _)]
+  nth_rw 1 [← z]
+  rw [← h.add]
+  exact (h.congr fun S _ => by by_cases c : E S <;> simp [c]).trans h.one
 
 lemma Never.cut {i j : ι} {k : ℕ} (h : IsLaw n T D) {E F : (ι → List ℕ) → Prop} (hF : Never T F)
     (e : ∀ S, Fits n S D → E (doCut i j k S) → F S) :
@@ -308,45 +322,39 @@ lemma stage {as : Script ι} {r : ι} (H : Handled n r as T) (hcap : cap < n) (h
     rw [Script.view_snoc]
     exact (ih h.1 (by omega)).step hcap (H.isLaw h.1) h.2 hk X
 
+/-- If cards in `A` can never enter positions in `B`, test that event under a uniform deck.
+The sets may have different sizes, and the within-pile mixers may have any law. -/
+theorem Script.Plays.tv_ge_of_missing {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
+    (H : Handled n r as T) (A B : Finset (Fin n))
+    (miss : ∀ i ∈ B, ∀ c ∈ A, Never T fun S => (S r')[i.val]? = some c.val) :
+    1 - (n - #A).choose #B / (n.choose #B : ℝ) ≤ lawTV n T r' := by
+  classical
+  have L := H.isLaw h.legal
+  let hit (l : List ℕ) := ∃ i ∈ B, ∃ c ∈ A, l[i.val]? = some c.val
+  have never : Never T fun S => hit (S r') :=
+    Never.exists_mem L fun i hi => Never.exists_mem L (miss i hi)
+  have le := L.event_le h.ends fun l => ¬ hit l
+  have sure : T (fun S => if ¬ hit (S r') then 1 else 0) = 1 := Never.compl L never
+  have e (σ : Equiv.Perm (Fin n)) : hit (deck σ) ↔ ∃ i ∈ B, σ i ∈ A := by
+    simp [hit, deck, ← Fin.ext_iff]
+  have count : (#{σ : Equiv.Perm (Fin n) | ¬ hit (deck σ)} : ℝ) / n.factorial =
+      (n - #A).choose #B / (n.choose #B : ℝ) := by
+    rw [← avg_avoid A B, avg, Fintype.card_perm, Fintype.card_fin, card_filter, Nat.cast_sum]
+    congr 1
+    refine sum_congr rfl fun σ _ => ?_
+    simp only [e, ite_not, Nat.cast_ite, Nat.cast_zero, Nat.cast_one]
+  rw [sure, count] at le
+  linarith
+
 /-- A card that never reaches some place costs `1/n`. -/
 lemma Script.Plays.tv_ge_of_never {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')
     (H : Handled n r as T) {g c : ℕ} (hg : g < n) (hc : c < n) (hN : Never T fun S => (S r')[g]? = some c) :
     1 / n ≤ lawTV n T r' := by
-  classical
-  have L := H.isLaw h.legal
-  have sure : T (fun S => if ¬ (S r')[g]? = some c then 1 else 0) = 1 := by
-    have e := L.add (fun S => if (S r')[g]? = some c then (1 : ℝ) else 0)
-      fun S => if ¬ (S r')[g]? = some c then 1 else 0
-    have one : T (fun S => (if (S r')[g]? = some c then (1 : ℝ) else 0) +
-        if ¬ (S r')[g]? = some c then 1 else 0) = 1 :=
-      (L.congr fun S _ => by by_cases x : (S r')[g]? = some c <;> simp [x]).trans L.one
-    refine Eq.trans ?_ (e.symm.trans one)
-    have : T (fun S => if (S r')[g]? = some c then (1 : ℝ) else 0) = 0 := by
-      refine Eq.trans (L.congr fun S _ => ?_) hN
-      congr
-    rw [this, zero_add]
-  have le := L.event_le h.ends fun l => ¬ l[g]? = some c
-  rw [sure] at le
-  have e : ∀ σ : Equiv.Perm (Fin n), (deck σ)[g]? = some c ↔ σ ⟨g, hg⟩ = ⟨c, hc⟩ := by
-    intro σ; simp [deck, hg, Fin.ext_iff]
-  have count := card_value (n := n) ⟨g, hg⟩ ⟨c, hc⟩
-  have split := card_filter_add_card_filter_not (s := (univ : Finset (Equiv.Perm (Fin n))))
-    fun σ => σ ⟨g, hg⟩ = ⟨c, hc⟩
-  rw [card_univ, Fintype.card_perm, Fintype.card_fin] at split
-  simp only [e] at le
-  have hn : (0 : ℝ) < n := by norm_cast; omega
-  have hf : (0 : ℝ) < n.factorial := by positivity
-  have count' : (n : ℝ) * #{σ : Equiv.Perm (Fin n) | σ ⟨g, hg⟩ = ⟨c, hc⟩} = n.factorial := by
-    exact_mod_cast count
-  have split' : (#{σ : Equiv.Perm (Fin n) | σ ⟨g, hg⟩ = ⟨c, hc⟩} : ℝ) +
-      #{σ : Equiv.Perm (Fin n) | ¬ σ ⟨g, hg⟩ = ⟨c, hc⟩} = n.factorial := by exact_mod_cast split
-  have : (#{σ : Equiv.Perm (Fin n) | ¬ σ ⟨g, hg⟩ = ⟨c, hc⟩} : ℝ) / n.factorial = 1 - 1 / n := by
-    rw [← count'] at split' ⊢
-    have : (#{σ : Equiv.Perm (Fin n) | σ ⟨g, hg⟩ = ⟨c, hc⟩} : ℝ) ≠ 0 := by
-      intro z; rw [z, mul_zero] at count'; exact hf.ne count'
-    field_simp
-    linarith
-  linarith
+  have pos : 0 < n := by omega
+  have h1 := h.tv_ge_of_missing H {⟨c, hc⟩} {⟨g, hg⟩} (by simpa using hN)
+  simp only [card_singleton, Nat.choose_one_right, Nat.cast_sub pos, Nat.cast_one] at h1
+  have : (0 : ℝ) < n := by positivity
+  rwa [show (1 : ℝ) - (n - 1) / n = 1 / n by field_simp; ring] at h1
 
 /-- **More than one hand needs three cuts**, whatever is done to the piles in hand. -/
 theorem Script.Plays.three_cuts_by {as : Script ι} {r r' : ι} (h : as.Plays cap n r r')

@@ -17,11 +17,7 @@ Contents
 * :func:`charged_cuts_time_lower_bound` — the bound in use: passes that
   separate neighbours (:func:`pass_gaps_needed`) or reach enough orders,
   plus the mandatory cuts of :func:`min_cuts` (ideal model, exact rational;
-  Lean: ``Shufflemath/HumanTime/Headline.lean``, without the fourth and fifth cut).
-* :func:`per_card_participation_lower` / :func:`profile_per_card_time_lower_bound`
-  — the per-card support-growth bound (one card's position support grows
-  ``<= cap-1`` per riffle action) and its profile-priced covering-knapsack
-  time form; additive vs the knapsack's multiplicative deck-support growth.
+  the sharp two-cut bound and the fifth cut are outside Lean).
 * :func:`dyadic_granularity_lower_bound` / :func:`dyadic_first_bad_bits` /
   :func:`dyadic_pass_exclusion` — exact dyadic-granularity TV bound
   ``r(m-r)/(mD)`` for ``1/D``-multiple laws and the time exclusion it
@@ -51,6 +47,20 @@ from .tv import Law
 def riffle_support(s: int) -> int:
     """Number of distinct interleavings of a one-pass GSR on ``s`` cards."""
     return 2 ** s - s
+
+
+def coin_passes(outcomes: int, size: int, eps: Fraction) -> int:
+    """Passes needed to reach a (1 - eps) share of equiprobable outcomes.
+
+    A GSR pass uses at most size binary choices. This weaker support bound
+    is also available in Lean for the whole deck (known_support). It applies
+    to projections with a uniform reference, such as ordered draws.
+    """
+    if outcomes < 1 or size < 1 or not 0 <= eps <= 1:
+        raise ValueError("need positive outcome count, positive size and 0 <= epsilon <= 1")
+    required = math.ceil((1 - Fraction(eps)) * outcomes)
+    bits = (required - 1).bit_length() if required > 1 else 0
+    return (bits + size - 1) // size
 
 
 def support_riffle_lower(n: int, cap: int, eps: Fraction) -> Optional[int]:
@@ -296,8 +306,21 @@ def pass_gaps_needed(n: int, eps: Fraction, cuts: int, fault: Fraction = Fractio
 FEW_CUTS = {50: {3: range(79, 101), 4: range(99, 101)}}
 
 
+def two_cut_tv_floor(n: int, cap: int) -> Fraction:
+    """Full-order TV lower bound with at most two cuts and arbitrary local mixing.
+
+    Sharp as an infimum when the deck fits in two hands. For larger decks
+    relax the cap to half the deck, rounded up. See the proof and the two
+    possible cut/stack orders in 2026-12-27-two-cuts.md.
+    """
+    if n < 1 or cap < 1:
+        raise ValueError("deck and hand sizes must be positive")
+    b = min(n // 2, max(0, n - cap))
+    return 1 - Fraction(math.comb(n - b, b), math.comb(n, b))
+
+
 def min_cuts(n: int, cap: int, eps: Fraction, fault: Optional[Fraction] = None) -> int:
-    """Fewest cuts (equally, stacks) in any ideal-model plan with TV <= eps.
+    """Lower bound on cuts (equally, stacks) in any ideal-model plan with TV <= eps.
 
     Mixing potential (docs/planning/proof-strategies/2026-12-24-mixing-cuts.md):
     joining k separately riffled stretches in one riffle of s <= cap cards
@@ -308,22 +331,30 @@ def min_cuts(n: int, cap: int, eps: Fraction, fault: Optional[Fraction] = None) 
 
         cap * S >= n log2(n/cap) + n - cap - (1+n eps) log2(1+n eps).
 
-    For eps <= 1/3, at least four if n >= 2 cap - 1, and two if n > cap; for eps < 1/n at least three
-    if n > cap, since with two some card cannot reach some place.  ``FEW_CUTS`` has what a computer has
+    At most two cuts leave at least :func:`two_cut_tv_floor` in TV.
+    For eps <= 1/3, at least four if n >= 2 cap - 1 and cap >= 4.
+    ``FEW_CUTS`` has what a computer has
     ruled out, e.g. four cuts for two hands of 50.  Lean: ``Script.Plays.four_cuts``, ``.two_cuts``, ``.three_cuts``;
     docs/planning/proof-strategies/2026-12-24-few-cuts.md.
 
-    The mixing potential and these two rules hold however the piles in hand are mixed (Lean:
-    ``mixing_by``, ``three_cuts_by``, ``four_cuts_by``), so for riffles that fail, too.  ``FEW_CUTS``
+    The mixing potential and cut rules hold however the piles in hand are mixed,
+    so for riffles that fail, too. Lean proves ``mixing_by``, ``four_cuts_by``
+    and the weaker 1/n threshold in ``three_cuts_by``.  ``FEW_CUTS``
     is not checked for that, and is left out then.
     """
-    least = -(-n // cap) - 1        # every card must be riffled
-    if least <= 0:
+    if n <= cap:
         return 0
-    if eps <= Fraction(1, 3) and n >= 5:
-        least = max(least, 4 if n >= 2 * cap - 1 and cap >= 4 else 2)
-    if eps < Fraction(1, n):
-        least = max(least, 3)
+    if eps >= 1 - Fraction(1, n):
+        # A card may stay put. The two-cut support test still applies.
+        if eps < two_cut_tv_floor(n, cap):
+            return 3
+        return int(eps < 1 - Fraction(1, factorial(n)))
+    # With just one cut some fixed proper set occupies fixed places.
+    least = max(2, -(-n // cap) - 1)
+    if eps <= Fraction(1, 3) and n >= 2 * cap - 1 and cap >= 4:
+        least = max(least, 4)
+    if least < 3 and eps < two_cut_tv_floor(n, cap):
+        least = 3
     if n * eps < 2 and not fault:
         least = max([least] + [c + 1 for c, sizes in FEW_CUTS.get(cap, {}).items() if n in sizes])
     spread = 1 + n * eps

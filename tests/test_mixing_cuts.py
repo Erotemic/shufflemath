@@ -1,12 +1,15 @@
 """The mixing potential behind `bounds.min_cuts`, followed on random scripts."""
 import random
 from fractions import Fraction as F
-from itertools import product
-from math import log2
+from itertools import permutations, product
+from math import factorial, log2
+from pathlib import Path
 
 import pytest
 
-from experiments.human_shuffle.bounds import min_cuts
+from experiments.human_shuffle.bounds import coin_passes, min_cuts, two_cut_tv_floor
+from experiments.human_shuffle.planner import plan
+from experiments.human_shuffle.profile import load_profile
 
 
 def eta(size, p):
@@ -72,18 +75,79 @@ def test_counts():
         [0, 0, 3, 5, 5, 11, 43, 106]
     assert min_cuts(500, 50, F(1, 100)) == 42
     assert min_cuts(100, 50, F(1, 100)) == 5        # by computer, for eps < 2/n
-    assert [min_cuts(100, 50, F(1, i)) for i in (2, 3, 40)] == [1, 4, 4]
-    assert [min_cuts(52, 50, F(1, i)) for i in (2, 3, 10, 52, 53)] == [1, 2, 2, 2, 3]
+    assert [min_cuts(100, 50, F(1, i)) for i in (2, 3, 40)] == [3, 4, 4]
+    assert [min_cuts(52, 50, F(1, i)) for i in (2, 3, 10, 52, 53)] == [2, 2, 2, 3, 3]
     assert min_cuts(93, 47, small) == 4             # in Lean, for any cap >= 4
     assert min_cuts(93, 47, small, F(1, 20)) == 4   # however the piles are mixed
     assert min_cuts(503, 47, small) == 47
     assert min_cuts(500, 50, F(1, 2)) <= min_cuts(500, 50, F(1, 10)) <= 42
 
 
+def test_coin_passes_at_equality():
+    assert coin_passes(24, 3, F(2, 3)) == 1
+    assert coin_passes(24, 3, F(2, 3) - F(1, 10**30)) == 2
+    assert coin_passes(24, 3, F(23, 24)) == 0
+    assert coin_passes(24, 3, F(1)) == 0
+
+
+def test_two_cut_threshold():
+    floor = two_cut_tv_floor(60, 50)
+    assert floor == F(2960079518, 3427001253)
+    assert min_cuts(60, 50, floor) == 2
+    assert min_cuts(60, 50, floor - F(1, 10**12)) == 3
+    assert min_cuts(60, 50, F(1, 10), F(1, 20)) == 3
+    assert min_cuts(60, 50, 1 - F(1, factorial(60))) == 0
+    assert min_cuts(100, 50, F(99, 100)) == 3
+    assert two_cut_tv_floor(52, 52) == 0
+    assert two_cut_tv_floor(52, 51) == F(1, 52)
+
+
+def test_resting_ten():
+    profile = load_profile(Path(__file__).resolve().parents[1] / "examples/profiles/reference_constant_time.json")
+    for inv, seconds, counts in [(3, 86, [8, 8, 8]), (10, 118, [7, 9, 9, 8])]:
+        result = plan(profile, 60, F(1, inv), proved=False)
+        assert result.lower_bound_seconds == 30
+        assert result.incumbent_seconds == seconds
+        assert [a.args[1] for a in result.actions if a.kind == "riffle"] == counts
+        assert "paper proof" in result.backing["lower_bound"]
+
+
+@pytest.mark.parametrize("n", range(2, 7))
+def test_two_cut_support(n):
+    """Count reachable named orders for every script, allowing all local permutations.
+
+    Mix each pile as soon as it is made. Its next use can be a cut or a
+    stack in either order. Pile labels and moves only change those choices.
+    """
+    def mix(pile):
+        return permutations(pile) if len(pile) <= cap else (pile,)
+
+    def largest(states, left):
+        sizes = tuple(map(len, next(iter(states))))
+        best = len(states) if len(sizes) == 1 else 0
+        for i, size in enumerate(sizes):
+            if left:
+                for k in range(1, size):
+                    split = {p[:i] + p[i+1:] + (x, y) for p in states
+                             for x in mix(p[i][:k]) for y in mix(p[i][k:])}
+                    best = max(best, largest(split, left - 1))
+            for j in range(len(sizes)):
+                if j != i:
+                    joined = {tuple(a for h, a in enumerate(p) if h not in (i, j)) + (x,)
+                              for p in states for x in mix(p[i] + p[j])}
+                    best = max(best, largest(joined, left))
+        return best
+
+    for cap in range(1, n):
+        missing = 1 - F(largest({(tuple(range(n)),)}, 2), factorial(n))
+        assert missing >= two_cut_tv_floor(n, cap)
+        if n <= 2 * cap:
+            assert missing == two_cut_tv_floor(n, cap)
+
+
 def least_tv(n, cap, cuts, riffles):
     """Least TV of any plan with these cuts, at most ``riffles`` passes and no swap; the last
     word on `min_cuts` for tiny decks.  Laws are searched up to renaming the cards."""
-    from itertools import permutations, product
     decks = list(permutations(range(n)))
     at = {d: i for i, d in enumerate(decks)}
     move = lambda q: [at[tuple(d[i] for i in q)] for d in decks]

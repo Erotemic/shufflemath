@@ -243,18 +243,24 @@ theorem times :
     .of_catalogue 16 75 (by decide) (by decide +kernel),
     .of_catalogue 17 94 (by decide) (by decide +kernel), thousand_third, thousand_tenth⟩
 
-/-- **Whoever can riffle 99 or 100 cards at once** needs 33 seconds with eleven riffles, and nothing takes less than 19. -/
-theorem times_whole_deck : TimeBetween 100 99 (1 / 10) 19 33 ∧ TimeBetween 100 100 (1 / 10) 19 33 := by
+/-- **Whoever can riffle 99 or 100 cards at once** needs 33 seconds with eleven riffles, and nothing takes less than 22. -/
+theorem times_whole_deck_support : TimeBetween 100 99 (1 / 10) 22 33 ∧ TimeBetween 100 100 (1 / 10) 22 33 := by
   refine ⟨⟨⟨[.riffle 0 11], (whole_deck ⟨by norm_num, by norm_num⟩ (by norm_num) prices).2.shuffles (by norm_num), by decide +kernel⟩, fun st h => ?_⟩,
     ⟨⟨[.riffle 0 11], (whole_deck ⟨by norm_num, by norm_num⟩ (by norm_num) prices).2.shuffles (by norm_num), by decide +kernel⟩, fun st h => ?_⟩⟩
-  · refine (at_least (low := [(1, 11, 11), (98, 6, 425)]) 5 (by norm_num) le_rfl (List.forall_mem_cons.mpr
+  · refine (at_least (low := [(1, 11, 11), (1, 0, 6)]) 6 (by norm_num) le_rfl (List.forall_mem_cons.mpr
       ⟨known_riffles (by norm_num) (hundred_riffles (.inl rfl)).2, List.forall_mem_cons.mpr
-        ⟨known_gaps 4 424 [99, 59, 33, 18, 10] (by norm_num) (by decide +kernel), List.forall_mem_nil _⟩⟩) (by decide +kernel)).steps
+        ⟨known_support 5 (by decide +kernel), List.forall_mem_nil _⟩⟩) (by decide +kernel)).steps
       (by norm_num) zero_le_one h
-  · refine (at_least (low := [(1, 11, 11), (99, 6, 430)]) 5 (by norm_num) le_rfl (List.forall_mem_cons.mpr
+  · refine (at_least (low := [(1, 11, 11), (1, 0, 6)]) 6 (by norm_num) le_rfl (List.forall_mem_cons.mpr
       ⟨known_riffles (by norm_num) (hundred_riffles (.inr rfl)).2, List.forall_mem_cons.mpr
-        ⟨known_gaps 4 429 [100, 60, 34, 19, 10] (by norm_num) (by decide +kernel), List.forall_mem_nil _⟩⟩) (by decide +kernel)).steps
+        ⟨known_support 5 (by decide +kernel), List.forall_mem_nil _⟩⟩) (by decide +kernel)).steps
       (by norm_num) zero_le_one h
+
+/-- The earlier time interval follows from the stronger support bound. -/
+theorem times_whole_deck : TimeBetween 100 99 (1 / 10) 19 33 ∧ TimeBetween 100 100 (1 / 10) 19 33 := by
+  obtain ⟨a, b⟩ := times_whole_deck_support
+  exact ⟨⟨a.1, fun st h => le_trans (by norm_num : (19 : ℚ) ≤ 22) (a.2 st h)⟩,
+         ⟨b.1, fun st h => le_trans (by norm_num : (19 : ℚ) ≤ 22) (b.2 st h)⟩⟩
 
 /-! ### Big piles, and any order at the start -/
 

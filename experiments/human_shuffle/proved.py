@@ -15,11 +15,12 @@ from __future__ import annotations
 from fractions import Fraction as F
 from functools import lru_cache
 from itertools import count
-from math import ceil
+from math import ceil, factorial
 from pathlib import Path
 from typing import List, NamedTuple, Optional, Tuple
 
 from .actions import Action, PlanError, interpret
+from .bounds import coin_passes
 from .faulty import pile_tv as riffle_tv
 from . import two_halves
 
@@ -208,11 +209,16 @@ def _survivors(n: int, eps: F) -> Tuple[Tuple[int, int, Tuple[int, ...]], ...]:
 def _known(cap: int, n: int, eps: F) -> List[Tuple[Tuple[int, int, int], str]]:
     """What Lean knows of every deck and hand (``Always`` in ``AnswerOnePile.lean``): ``(a, b, w)`` for w <= a passes + b cuts, and why."""
     out = []
-    if n >= 5 and eps <= F(1, 3):
-        if 4 <= cap and 2 * cap <= n + 1:
-            out.append(((0, 1, 4), "known_four (by decide) (by decide) (by norm_num)"))
-        elif cap < n:
-            out.append(((0, 1, 2), "known_two (by decide) (by decide) (by norm_num)"))
+    # Lean checks the strict exclusion for one fewer pass.
+    passes = coin_passes(factorial(n), min(n, cap), eps)
+    if passes:
+        out.append(((1, 0, passes), f"known_support {passes - 1} {EVAL}"))
+    if 4 <= cap and 2 * cap <= n + 1 and eps <= F(1, 3):
+        out.append(((0, 1, 4), "known_four (by decide) (by decide) (by norm_num)"))
+    elif cap < n and eps < F(1, n):
+        out.append(((0, 1, 3), "known_three (by decide) (by decide) (by norm_num)"))
+    elif cap < n and n >= 5 and eps <= F(1, 3):
+        out.append(((0, 1, 2), "known_two (by decide) (by decide) (by norm_num)"))
     if n <= cap:
         m = next(m for m in count() if riffle_tv(n, m) <= eps)
         out.append(((1, m, m), f"known_riffles (by decide) {RIFFLES}"))

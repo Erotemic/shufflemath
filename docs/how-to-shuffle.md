@@ -1,6 +1,7 @@
 # How to shuffle a deck of 51 to 100 cards
 
-For Commander, 60-card decks and anything else up to 100 cards. Every number in the first two sections is proved in Lean; the names are at the end.
+For Commander, 60-card decks and anything else up to 100 cards. The guarantees assume independent Gilbert–Shannon–Reeds (GSR) riffles.
+The whole-deck and half-deck routines are proved in Lean. The separate 60-card shortcut has a paper proof and exact Python checks.
 
 ## If you can riffle or mash the whole deck at once
 
@@ -32,6 +33,7 @@ In a hurry: 7, 9 and 6 instead of 7, 11 and 7. That gets within 1/3 instead of 1
 | 2 cards | at most 1/3 |
 
 That is the worst case over all five cuts at once (the split and two in each swap). A pile can then grow to 54 cards, and you must still be able to riffle it.
+If 50 is a hard limit on a 100-card deck, count exactly.
 We have proved nothing about cuts that are off by more, or about the 7, 9 and 6 routine with cuts that are off. The exact numbers are:
 
 | Deck | A and B | top part of A / of B in a swap |
@@ -45,7 +47,25 @@ We have proved nothing about cuts that are off by more, or about the 7, 9 and 6 
 **It is probably even better than that.** For 100 cards a proof on paper, checked by a program but not by Lean and not reviewed by anyone, says that the same 7, 11 and 7
 riffles are already within 1/100. We do not know whether a still shorter routine would do; for smaller decks a few riffles can be saved (the planner says which).
 
-This is about five times the work of the first way, so it pays to learn to handle the whole deck, or to shuffle with a second person who helps hold it.
+**Try timing both sizes.** For 100 cards the routine for halves takes 50 half-deck riffles, five cuts, five stacks and two carries.
+If a half takes 3 seconds per riffle and handling takes 22 seconds in all, eleven whole-deck riffles are quicker whenever
+each takes less than 172/11 seconds (about 15.6). Use your own times and only count a size you can riffle well.
+
+## A shortcut for 60 cards when you can handle 50
+
+**Paper proof and exact Python, outside Lean.** For a distance of at most 1/10, count exactly.
+
+1. Set the bottom ten aside. Riffle the other 50 **seven times**.
+2. Take the bottom ten of that 50 as the new resting pile. Put the old resting ten **under** the remaining 40.
+3. Riffle the new 50 **nine times**. Repeat step 2.
+4. Riffle the new 50 **nine times**. Repeat step 2.
+5. Riffle the new 50 **eight times**. Put the resting ten underneath.
+
+The resting ten change three times. With just one change, even perfect mixing leaves a distance
+of [at least 0.8637](planning/proof-strategies/2026-12-27-two-cuts.md). At the example prices the shortcut
+takes 118 seconds, against 163 for the planner's Lean-checked routine for halves. If a 30-card riffle takes
+3 seconds and handling prices stay the same, the shortcut saves time only when a 50-card riffle takes
+less than 144/33 seconds (about 4.36).
 
 ## What "within 1/10" means
 
@@ -65,13 +85,14 @@ For 99 or 100 cards:
 | Eleven riffles of the whole deck | less than 1/10 | |
 
 **Is there anything faster?** Among ways that only riffle the whole deck, no: 11 is the fewest. If counted cuts and piles are allowed too, we do not know; with a riffle at 3 seconds and
-a cut and putting together at 4, Lean proves that no list of such steps takes less than 19 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
+a cut and putting together at 4, Lean proves that no list of such steps takes less than 22 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
 172 seconds, and nothing takes less than 49: at most 3.6 times as long as the fastest way there is.
 
 ## What we assume
 
-- **Your riffles are reasonable**: you cut roughly in the middle, not always at the same card, and the cards fall irregularly, mostly one or two at a time. If big clumps stay
-  together, do a few more. We have not measured how real mashing of sleeved cards compares.
+- **Each riffle follows the model.** In GSR the split is binomial and each interleaving of the two parts is equally likely given that split.
+  Real mashes of sleeved cards have yet to be measured here. If the same clumps keep travelling together, these numbers alone
+  cannot tell you how many extra passes would suffice.
 - **You do not look** and do not steer.
 - **Other ways are not compared.** "Nothing is faster" is about riffles, counted cuts and stacking piles, one after the other. Overhand shuffling, smearing the cards over the table or
   mashing two separate piles into each other are not covered.
@@ -80,7 +101,7 @@ For other hands, prices or thresholds, ask the planner (see the [README](../READ
 
 ## Where it is proved
 
-All of it is stated in plain terms in [`Shufflemath/MainResults.lean`](../Shufflemath/MainResults.lean), including the times. Behind it:
+The Lean guarantees are stated in plain terms in [`Shufflemath/MainResults.lean`](../Shufflemath/MainResults.lean), including the times. Behind it:
 
 | Statement | Lean, in `Shufflemath/HumanTime/` |
 |---|---|

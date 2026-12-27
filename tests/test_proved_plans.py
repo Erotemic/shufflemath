@@ -1,6 +1,7 @@
 """`proved=True`: the scripts that Lean wrote out, translated and priced by the planner."""
 import sys
 import unittest
+from dataclasses import replace
 from fractions import Fraction as F
 from pathlib import Path
 
@@ -58,9 +59,19 @@ class TestProved(unittest.TestCase):
         self.assertEqual(plan(REFERENCE, 52, F(1, 10**8), proved=True).status, "NO_PLAN_WITHIN_BUDGET")
         self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2000))[0], 30)
         self.assertEqual(proved_lower(REFERENCE, 52, F(1, 50))[0], 26)
-        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2))[0], 6)
+        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2))[0], 15)
         self.assertIsNone(proved_lower(SIZED, 52, F(1, 100))[0])    # riffles of 47 only, prices without a theorem
         self.assertIsNone(plan(REFERENCE, 150, F(1, 100), proved=True).incumbent_seconds)     # three hands
+
+    def test_support_and_cuts(self):
+        whole = replace(REFERENCE, max_riffle_cards=100)
+        for n in (99, 100):
+            result = plan(whole, n, F(1, 10), proved=True)
+            self.assertEqual((result.lower_bound_seconds, result.incumbent_seconds), (22, 33))
+        for eps in (F(1, 3), F(1, 10)):
+            self.assertEqual(proved_lower(REFERENCE, 60, eps).seconds, 26)
+        self.assertIn("known_three", proved_lower(REFERENCE, 60, F(1, 100)).proof)
+        self.assertNotIn("known_three", proved_lower(REFERENCE, 60, F(1, 60)).proof)
 
     def test_every_deck_in_one_hand(self):
         for n in range(2, 51):

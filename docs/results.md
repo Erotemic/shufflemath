@@ -22,8 +22,17 @@ We also found no earlier formalization of riffle shuffles in Lean, Isabelle or C
 | Descent counts row by row, by putting one more card into an order; so riffles leave a smaller deck at least as close to uniform as a larger one | `eulerianNumber_eq`, `rifflePassTV_mono` (`Shufflemath/Eulerian.lean`) | the recurrence: Euler; the consequence is elementary |
 | Several piles and colours: the stationary law of the table of counts | `histogram_stationary_mass` (`Earlier/FiniteDeck/HistogramCounts.lean`) | Diaconis and Simper 2022; Simper 2024 |
 
-The count of words that sort to a given order (Bayer and Diaconis), the sorting itself and the Eulerian numbers come from the Lean library
-[TauCeti](https://github.com/TauCetiProject/TauCeti).  What we add is the distance as a number the kernel computes.
+The count of words that sort to a given order (Bayer and Diaconis), the sorting itself, the Eulerian numbers and their moments come from the Lean library
+[TauCeti](https://github.com/TauCetiProject/TauCeti).  `sum_descents` in `Shufflemath/RiffleLaw.lean` works over any semiring.
+`descents_square_eq` in `HumanTime/Descents.lean` gives the exact variance (n + 1)/12 for n ≥ 2.
+The kernel can also compute the distance directly.
+
+Two reusable tools for observations are `Dist.tv_map_le` and `Dist.tv_map_eq_of_ratio` in
+`Shufflemath/Observation.lean`. For example `riffles_tv_inverseDescents` shows that the number of adjacent
+labels in reverse order alone detects the full TV of a riffled deck. The uniform sampling law
+`avg_draw` and its zero-count case `avg_avoid` are in `HumanTime/Sampling.lean`.
+`Script.Plays.tv_ge_of_missing` in `HumanTime/FewCuts.lean` turns any set of cards missing a set
+of places into a lower bound.
 
 The full table for the earlier work is in the
 [attribution crosswalk](related_work/2026-11-28-attribution-and-formalization-crosswalk.md).
@@ -87,7 +96,7 @@ These follow easily from the distance of the whole order; the point is what they
 
 ### The decks people ask about
 
-`times` (`Shufflemath/MainResults.lean`) is the table in the README, and `times_whole_deck` (`Shufflemath/MainResults.lean`) the 19 and 33 seconds for whoever can riffle the whole deck.
+`times` (`Shufflemath/MainResults.lean`) is the table in the README, and `times_whole_deck_support` (`Shufflemath/MainResults.lean`) the 22 and 33 seconds for whoever can riffle the whole deck.
 
 `catalogue_good` (`HumanTime/Catalogue.lean`) proves the plans the planner prints for 52, 99, 100, 200, 500, 503 and 1000 cards; the minimums are in `HumanTime/Headline.lean`. The times
 are in the [README](../README.md) and, for all thresholds, in the [ledger](planning/human-time-planner-ledger.md).
