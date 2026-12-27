@@ -13,6 +13,11 @@ at a time: riffle each half 7 times, swap, 11 times, swap, 7 times. For [**big p
 between batches of 11, 11, 9 and 9 riffles. Lean checks a full-deck distance at most 1/10. The plan takes
 139 seconds at the example prices, versus 163 for halves. Time both sizes before choosing.
 
+**An awkward deck size?** The [rule without fillers](docs/big-piles.md#without-fillers)
+covers the full deck for every size from 101 through 1000 with hands of 50.
+Use nearly equal piles and two to four packet deals. This rule has a paper proof
+and exact Python checks outside Lean.
+
 **Only using part of a large deck?** These plans cover the first draws in order at TV 1/10.
 They have paper proofs and Python checks outside Lean. The reserve may remain predictable.
 

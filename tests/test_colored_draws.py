@@ -174,7 +174,7 @@ class TestColoredDraws(unittest.TestCase):
 
     def test_fixed_player_routines(self):
         for denominator, a, b, d, passes, seconds, upper in (
-                (10, 8, 9, 11, 192, 1151, F(91326, 10**6)), (3, 7, 8, 9, 168, 1079, F(291106, 10**6))):
+                (10, 8, 9, 11, 192, 1151, F(91325, 10**6)), (3, 7, 8, 9, 168, 1079, F(291104, 10**6))):
             result = fixed_outputs(REF, 500, 100, F(1, denominator))
             self.assertEqual(result.batches, (10, 5, 2, a, b, d))
             self.assertEqual(result.passes, passes)

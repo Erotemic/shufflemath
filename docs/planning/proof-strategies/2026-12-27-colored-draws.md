@@ -24,8 +24,8 @@ prefix inherits the same bound by projection.
 
 | \(a,b,d\) | Riffles | Ideal TV bound | Finite error bound | Total TV bound |
 |---|---:|---:|---:|---:|
-| 7, 8, 9 | 168 | 0.029421 | 0.261685 | 0.291106 |
-| 8, 9, 11 | 192 | 0.029421 | 0.061905 | 0.091326 |
+| 7, 8, 9 | 168 | 0.029420 | 0.261685 | 0.291104 |
+| 8, 9, 11 | 192 | 0.029420 | 0.061905 | 0.091325 |
 
 All displayed bounds round up. The [earlier projection](2026-12-27-pooled-draws.md#a-fixed-routine-from-any-full-deck-script)
 charges for mixing ten separate sets, even though eight are discarded.
@@ -86,37 +86,15 @@ identities as well would change the problem.
 
 ### The remaining degrees, with integer bounds
 
-Projection cannot increase any higher degree. For shape
-\(\nu=(N-k,\mu)\), write \(H_\nu\) for the squared Hilbert–Schmidt
-norm of one route on the multiplicity space, \(f^\nu\) for its
-representation dimension and \(h_k=\sum_\mu f^\mu H_\nu\).
-Submultiplicativity and \(f^\nu\le\binom Nk f^\mu\) bound degree \(k\)
-for two routes by \(\binom Nk h_k^2\).
-
-Use the existing exact constant-table inversion for \(k\le \min(10,N/2)\).
-For larger \(k\le N/2\), take the minimum of
-\((T_j-1)/\binom jk\) over \(k\le j\le N-k\), using the existing
-upper bounds on the one-route traces \(T_j\) of \(j\) marked cards.
-Indeed the first row left after deleting \(N-j\) cells starts beyond
-the lower diagram, so the multiplicity is \(\binom jk f^\mu\).
-The inversion itself is never used above \(N/2\).
-
-At any cutoff \(3\le K\le N/2\) the remaining diagrams have at most
-\(p\) rows and first row at most \(N-K\). A hook is at most the number
-of cells to its right plus \(p\). The product of these bounds in a row
-of length \(t\) is \((t+p-1)!/(p-1)!\). Its successive ratios increase,
-so transferring cells to larger rows up to the cap only increases the
-product. Concentrating in lengths \(N-K,K\) gives the dimension floor
-
-\[
- D_K=\frac{N!((p-1)!)^2}{(N-K+p-1)!(K+p-1)!}.
-\]
-
-With \(T_N=N!(c!)^{p^2}/(s!)^{2p}=\sum f^\nu H_\nu\), the tail
-\(\sum f^\nu H_\nu^2\) is at most \(T_N^2/D_K\). Minimize the sum
-of the computed degrees below \(K\) and this tail, retaining \(T_N^2\)
-as a fallback. The result is \(B_{\ge3}\). All these bounds use
-integers and rationals with upward rounding, without numerical logs.
+Projection cannot increase the norm on any higher degree since the
+projection commutes with relabeling. Apply the [repeated-table
+bound](2026-12-27-repeated-routes.md#repeated-tables-with-arbitrary-matching-margins)
+with \(R=2\), omitting degrees one and two. In particular the remaining
+degree \(k\) contributes at most \(\binom Nk h_k^2\), and at any cutoff
+\(K\) the entire tail contributes at most \(T_N^2/D_K\).
+Use the exact low-degree inversion for the constant table and the
+integer trace bounds and first-row dimension floor of that note.
+Call the resulting upper bound \(B_{\ge3}\).
 For ten piles of 50 the two contributions are at most 0.003137 and
 0.000326. Put \(I=\tfrac12\sqrt{B_2+B_{\ge3}}\).
 

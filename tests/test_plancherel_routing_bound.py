@@ -80,8 +80,8 @@ def splits(cards, row):
             yield (c,) + q
 
 
-def exact_chain_tv(sizes, tables):
-    """Exact TV after each route, starting from a fixed deck."""
+def exact_chain_tv(sizes, tables, *, chi2=False):
+    """Exact TV or chi-square after each route, starting from a fixed deck."""
     p, n, at, start = len(sizes), sum(sizes), 0, []
     for s in sizes:
         start.append(tuple(range(at, at + s)))
@@ -102,6 +102,9 @@ def exact_chain_tv(sizes, tables):
                           for j in range(p))
                 new[e] = new.get(e, 0) + w / num
         law = new
+        if chi2:
+            out.append(states * sum(w*w for w in law.values()) - 1)
+            continue
         u = F(1, states)
         out.append((sum(abs(w - u) for w in law.values())
                     + (states - len(law)) * u) / 2)
@@ -112,6 +115,15 @@ class TestPlancherelRoutingBound(unittest.TestCase):
     CASES = [((4, 4), ((2, 2), (2, 2))), ((5, 4), ((3, 2), (2, 2))),
              ((3, 3, 3), ((1, 1, 1),) * 3),
              ((4, 3, 3), ((2, 1, 1), (1, 1, 1), (1, 1, 1)))]
+
+    def test_repeated_table_rational_certificate(self):
+        from experiments.human_shuffle.repeated_routes import repeated_chi2
+        # Include a nonsymmetric table with unequal margins.
+        for sizes, table in self.CASES[:2] + [((3, 2, 2), ((2, 1, 0), (0, 1, 1), (1, 0, 1)))]:
+            exact = exact_chain_tv(sizes, [table]*4, chi2=True)
+            self.assertEqual(repeated_chi2(table, 1), exact[0])
+            for r, chi in enumerate(exact, 1):
+                self.assertLessEqual(chi, repeated_chi2(table, r))
 
     def test_trace_and_low_degree_against_enumeration(self):
         for sizes, table in self.CASES:

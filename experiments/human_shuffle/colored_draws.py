@@ -11,7 +11,7 @@ from functools import lru_cache
 from math import ceil, comb, factorial, perm
 from typing import Tuple
 
-from .plancherel import h_exact, trace_upper
+from .repeated_routes import repeated_chi2
 from .probability import gsr_weights, independent_chi2, local_chi2, position_counts, sqrt_upper
 from .two_sided import (dealt_square_variance, descent_expansion, descent_square_variance,
                         junction_variance)
@@ -25,33 +25,10 @@ def _up(x: F) -> F:
 
 @lru_cache(maxsize=32)
 def high_degree_chi2(piles: int, cell: int) -> F:
-    """Degrees >= 3 in the squared Hilbert-Schmidt norm of two full ideal routes.
-
-    For a cutoff k <= n/2 every remaining shape has first row <= n-k.
-    Bound each hook by the number of boxes to its right plus the pile
-    count. Concentrate the row lengths in (n-k,k) to bound their product.
-    """
-    p, s = piles, piles * cell
-    n = p * s
-    if p < 2 or cell < 1:
+    """Degree >= 3 contribution before forgetting unobserved outputs."""
+    if piles < 2 or cell < 1:
         raise ValueError("need at least two piles with positive cells")
-    traces = trace_upper((s,) * p, ((cell,) * p,) * p, n)
-    small = h_exact(p, cell, cell, min(10, n // 2))
-    total = F(factorial(n) * factorial(cell)**(p*p), factorial(s)**(2*p))
-    best, partial = total**2, F(0)
-    for k in range(3, n // 2 + 1):
-        dim = F(factorial(n) * factorial(p - 1)**2, factorial(n - k + p - 1) * factorial(k + p - 1))
-        best = min(best, partial + total**2 / dim)
-        if k < len(small):
-            h = small[k]
-        else:
-            # Young branching gives at least C(j,k) copies per lower tableau
-            # whenever j <= n-k. Never invert traces beyond degree n/2.
-            h = min((traces[j] - 1) / comb(j, k) for j in range(k, n - k + 1))
-        partial += _up(comb(n, k) * h**2)
-        if partial >= best:
-            break
-    return _up(best)
+    return repeated_chi2(((cell,) * piles,) * piles, 2, higher_only=True)
 
 
 def pair_chi2(piles: int, cell: int, observed: int) -> F:

@@ -25,6 +25,7 @@ the earlier library moved to `Earlier/`; the rest was not. If one of them disagr
 | Path | State |
 |---|---|
 | `experiments/human_shuffle_plan.py`, `experiments/human_shuffle/` | current: the planner |
+| `python3 -m experiments.human_shuffle.even_piles` | [101 to 1000 cards without fillers](big-piles.md#without-fillers), paper proof and exact Python |
 | `python3 -m experiments.human_shuffle.output_piles` | [several ordered outputs and parallel play](big-piles.md#if-you-need-100-cards-from-500), paper proof and Python |
 | `python3 -m experiments.human_shuffle.packets` | [complete source words](planning/proof-strategies/2026-12-27-packets.md), conditional exclusion tests |
 | `python3 -m experiments.human_shuffle.draws` | [short ordered draws](big-piles.md#if-you-only-need-a-few-cards), paper proof and exact Python |
@@ -48,6 +49,7 @@ The Python modules below are in [experiments/human_shuffle](../experiments/human
 |---|---|
 | Compute the mass of an order from its inverse descent count | `probability.gsr_weights`, `probability.likelihoods` |
 | Follow one named card through any number of passes | `probability.position_counts` |
+| Bound repeated deals with equal row and column margins [in rational arithmetic](planning/proof-strategies/2026-12-27-repeated-routes.md) | `repeated_routes.repeated_chi2` |
 | Bound the first one or two output piles [jointly](planning/proof-strategies/2026-12-27-colored-draws.md) | `colored_draws.draw_certificate` |
 | Search fixed packet sizes and compile the steps | `output_piles.balanced_outputs`, `output_piles.balanced_actions` |
 | Bound independent errors after an observation | `probability.independent_chi2`, `observations.common_pass_bound` |

@@ -244,7 +244,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2b. **Done 2026-12-26, another way**: 7, 11, 7 (50 riffles, 1/10) and 7, 9, 6 (44, 1/3) in Lean for every deck of 51 to 100 cards, by [ends in mean square](proof-strategies/2026-12-26-ends-in-mean-square.md) (`HalfDeck.lean`). **Not the shortest for 51 to 66 cards, in Lean** (`half_deck_not_shortest`: 6, 11, 7), so M8's "shortest of its kind" cannot be proved for the routine as it is; whether it is at 99 and 100 cards is open. Open: the certificate by degree in Lean would show 1/100 for the same riffles, and at 1/100 the Lean plan still has 76 | M7, M8 | |
 | P3. **First version done 2026-12-26**: [the page](../big-piles.md). One shuffle serves all games until the pile runs out, and fillers let the plans for 100, 200, 500 and 1000 cards serve every pile up to 1000 (`Draws.lean`, `BigPile.lean`). Weak: 30 minutes for 500 cards | M9 | |
 | P3b. **Met 2026-12-27**. [Ordered draws with fixed counts](proof-strategies/2026-12-27-colored-draws.md). Paper proof and exact Python for 100 draws from 500 with 192 passes at 1/10 or 168 at 1/3. [Private random counts](proof-strategies/2026-12-27-pooled-draws.md) take 132 passes at 1/10. | M9 | a proved fixed plan for 100 draws from 500 with fewer than 200 riffles |
-| P3c. Plans for 150, 300, 400 cards and so on, so that less filling is needed (`pile_numbers.py` prints the numbers) | M9 | filling adds at most a quarter |
+| P3c. **Met 2026-12-27**. [Without fillers](../big-piles.md#without-fillers). Paper proof and exact Python for every size 101 to 1000, hands of 50, at 1/3 and 1/10. The Lean catalogue still uses fillers. | M9 | filling adds at most a quarter |
 | A. **Done 2026-12-25**: 52 cards with fewer riffles, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | M1 | |
 | A2. **Done 2026-12-25**: norms of degree 2 (`PAIR_NORMS`), 83 s and 103 s at N=52 | M1 | |
 | E1. **Done 2026-12-25**, see the log: on decks of 4 to 6 cards the true optimum is 1.7 to 2.5 times L. L is about right on cuts; passes are what is missing | M1 | |
@@ -323,6 +323,14 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, [no fillers](proof-strategies/2026-12-27-repeated-routes.md) (M9, P3c).**
+  Paper proof and exact Python. A dimension bound using mean leg lengths and the existing marked-card
+  traces gives one rule for all 900 sizes with hand limit 50. The largest TV bounds for the two
+  thresholds are 0.293785 and 0.099655. `check_even_piles.py` verifies and replays all 1800 scripts.
+  At 1/10 the search gives U/L = 361/78 for 150 cards, 958/195 for 300 and 1582/282 for 400.
+  Reusing the bound for the 192-pass draw plan sharpens its TV guarantee to 0.091325.
+  The Lean catalogue and the general planner's headline rows are unchanged. Next is E2,
+  a larger lower bound at 52 to 100 cards.
 - **2026-12-27, [fixed counts for two output piles](proof-strategies/2026-12-27-colored-draws.md) (M9, P3b).**
   Paper proof and exact Python. Merge unused destinations in the pair projection, separate the source
   counts from the named assignments, and average projected GSR errors over colorings. For 100 draws

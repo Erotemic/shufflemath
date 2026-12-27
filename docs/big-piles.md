@@ -7,11 +7,75 @@ For any pile of up to 1000 cards. For 51 to 100 cards see [how-to-shuffle.md](ho
 > **Shuffle the whole pile once. Then play game after game from the top and set used cards aside. Do not put them back until the pile runs out.**
 
 The same bound covers everything drawn in all those games together (proved in Lean). You do not need to shuffle between games to keep that guarantee.
-Putting used cards back changes the problem. For a single short draw, see [the packet method](#if-you-only-need-a-few-cards).
+Putting used cards back changes the problem. If you will only use part of
+the deck, see [short draws](#if-you-only-need-a-few-cards) or
+[100 draws from 500](#if-you-need-100-cards-from-500).
 
 All the numbers below assume independent Gilbert–Shannon–Reeds riffles and exact packet sizes. The times are examples for one person.
 
+## Without fillers
+
+For **every deck of 101 to 1000 cards** with a 50-card hand limit, you can
+use the cards you have. This covers the whole deck. It has a
+[paper proof and exact Python checks](planning/proof-strategies/2026-12-27-repeated-routes.md)
+outside Lean. The [method with fillers](#the-one-shuffle) has Lean proofs
+and can be quicker, especially for the biggest piles.
+
+1. **Make nearly equal piles.** Divide the deck size by 50 and round up
+   to get the number of piles. Make them as equal as possible with the
+   larger piles first. Leave space for a second row of the same length.
+2. **Riffle every pile 13 times** for TV at most 1/10, or **11 times**
+   for 1/3. Use that same number throughout.
+3. **Deal packets to the new row** using the counting rule below. Riffle
+   every new pile. Repeat this step for the total number of deals in the
+   table. Both rows have the same pile sizes in the same order each time.
+4. **Stack the final piles in order** with the first on top.
+
+| Cards | Packet deals in all | Times you riffle the whole row |
+|---|---:|---:|
+| 101 to 350 | 2 | 3 |
+| 351 to 850 | 3 | 4 |
+| 851 to 1000 | 4 | 5 |
+
+**How to count the packets.** Divide each source size by the number of
+destinations. That gives the base packet for each destination. Give out
+the remainder by adding one card to each of the next few packets.
+Start the extras at destination 1. Across sources, keep going where the
+last extras left off, wrapping around to 1. Restart at 1 for each new deal.
+Cut the packets from the top in destination order, 1 through the end,
+with the extra cards already included. Slide each whole packet underneath
+earlier packets at its destination. Keep all cards in order within each packet.
+
+**Example with 503 cards.** Make eight piles of 46 and three of 45.
+Each pile sends four to each of the eleven destinations. The first pile
+adds one to destinations 1 and 2, the second adds one to 3 and 4,
+and so on. Pile 6 adds one to 11 and 1. The last three sources each
+have only one extra, going to 6, 7 and 8 respectively. After the deal
+you should have eight piles of 46 and three of 45 again.
+
+To print the packet table and check the price, run
+
+```bash
+python3 -m experiments.human_shuffle.even_piles --unproved --n 503 --epsilon 1/10 \
+    --profile examples/profiles/reference_constant_time.json --simple
+```
+
+Omit `--simple` to search for a cheaper number of deals and riffles.
+Add `--steps` for every cut and stack or `--players 5 --handoff 2` to
+share the riffles. Here are single-player results of that search at
+1/10, including all handling. The times are synthetic.
+
+| Cards | Deals | Riffles per pile each time | Time alone | Lower bound | Factor at most |
+|---|---:|---:|---:|---:|---:|
+| 150 | 2 | 11 | 361 s | 78 s | 4.63 |
+| 300 | 2 | 12 | 958 s | 195 s | 4.92 |
+| 400 | 2 | 14 | 1582 s | 282 s | 5.61 |
+| 503 | 3 | 12 | 3244 s | 376 s | 8.63 |
+
 ## The one shuffle
+
+**With fillers, checked in Lean.** Use this when spare cards are available
+and you want a plan with a machine-checked proof.
 
 1. **Fill up** with blank or spare cards to 200 or 500 cards (or 100, or 1000). Shuffle them with the rest and skip them when they are drawn. They do no harm.
 2. **Make piles of exactly 50** in a circle: 4 piles for 200 cards, 10 for 500.
@@ -119,8 +183,8 @@ deck. Stop there. The 400 cards underneath can still be predictable.
 
 | Target | Riffles per pile in the three stages | Total riffles | Joint TV at most | Alone | Five players |
 |---|---|---:|---:|---:|---:|
-| 1/10 | 8, 9, 11 | 192 | 0.091326 | 19 min 11 s | 12 min 24 s |
-| 1/3 | 7, 8, 9 | 168 | 0.291106 | 17 min 59 s | 12 min 6 s |
+| 1/10 | 8, 9, 11 | 192 | 0.091325 | 19 min 11 s | 12 min 24 s |
+| 1/3 | 7, 8, 9 | 168 | 0.291104 | 17 min 59 s | 12 min 6 s |
 
 These are **synthetic times** with independent GSR riffles and exact packet sizes.
 Handling alone costs 575 seconds for 119 cuts, 119 stacks and 99 carries. At
