@@ -28,14 +28,18 @@ With a hand of 50, for 100 cards within 1/10, our shuffle takes at most 3.6 time
 only count riffles and cuts that nobody can avoid, and are probably too low.
 
 "Within 1/10 of random" means that no bet on the final order, by someone who knows exactly how you shuffled, wins more than 10 percentage points more often
-than with a perfectly shuffled deck (total variation distance). The well-known seven riffles leave 52 cards within 0.334. Those riffles take the whole deck in
+than with a perfectly shuffled deck (total variation distance). The well-known seven riffles leave 52 cards at 0.3341, a little more than 1/3. Those riffles take the whole deck in
 one hand; here two cards are too many.
 
 **Other prices.** The proofs count riffles, cuts and carries, not seconds, so you can put in your own. As long as carrying a packet costs no more than a cut
 and a stack, the shuffle for 100 cards is within a factor 50/11 of the best at *every* price (`AllPrices.hundred_tenth`).
 
 **Other decks.** One theorem covers every deck, hand, threshold and all constant prices (`every_deck`), and another every deck of 51 to 1000 cards with a hand of 50
-(`hand_of_fifty`), with larger factors.
+and thresholds from 1/1024 to 1/128 (`hand_of_fifty`). Their factors are larger, for `every_deck` far too large to be useful at these sizes.
+
+**Check it yourself.** Two short files: [`Shufflemath/Definitions.lean`](Shufflemath/Definitions.lean) says what a riffle is, what a person may do, when a deck counts as
+well shuffled and how time is counted, with nothing but Mathlib. [`Shufflemath/MainResults.lean`](Shufflemath/MainResults.lean) states the results of this page and of the players'
+pages in those terms; `times` is the table above.
 
 [**docs/results.md**](docs/results.md) lists the theorems, says which of them are known mathematics and where they come from, and which go further.
 [docs/GOAL.md](docs/GOAL.md) says what we are after, and the [ledger](docs/planning/human-time-planner-ledger.md) has all numbers and the open tasks.
@@ -44,9 +48,12 @@ and a stack, the shuffle for 100 cards is within a factor 50/11 of the best at *
 
 - **Ideal riffles.** A riffle follows the Gilbert-Shannon-Reeds model: a binomial cut, then every interleaving equally likely. There are also results for riffles that
   sometimes fail and for clumpy ones, but the shuffles for clumpy riffles are far from tight.
-- **Cards face down.** You do not look, and you follow a fixed list of steps.
-- **Lean, and our definitions.** `Shufflemath/HumanTime/Script.lean` says what a shuffle is and what it costs. That is the file to read if you want to know what
-  the theorems mean.
+- **Cards face down.** You do not look, and you follow a fixed list of steps that does not depend on chance.
+- **Only these actions:** riffle one pile, cut a pile after a counted number of cards, put one pile on another, carry a pile. "Nothing is faster" is about lists of these
+  steps, done one after the other. It says nothing about overhand shuffling, smearing the cards over the table, riffling two separate piles into each other, cuts at a random place,
+  or two people working at once.
+- **Lean, and our definitions.** `Shufflemath/Definitions.lean` says what a shuffle is and what it costs. That is the file to read if you want to know what
+  the main results mean. The general theorems speak of a `Script` (`Shufflemath/HumanTime/Script.lean`), where piles lie in named slots; `StepsAsScript.lean` connects the two.
 
 ## Ask for a shuffle
 
@@ -73,6 +80,7 @@ Lean and Mathlib are pinned. Do not run `lake update`.
 
 | Path | What |
 |---|---|
+| `Shufflemath/Definitions.lean`, `Shufflemath/MainResults.lean` | start here: what the claims mean, and the claims |
 | `Shufflemath/HumanTime/` | shuffles in a person's time: the model, minimums, plans, general theorems |
 | `Shufflemath/`, `Shufflemath/FiniteDeck/` | what they are built on: finite laws, riffles, piles |
 | `Earlier/` | earlier work that these results do not use, frozen; it still builds |

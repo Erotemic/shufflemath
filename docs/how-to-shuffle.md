@@ -13,7 +13,8 @@ For 99 or 100 cards ten are not enough for 1/10.
 
 > 1. Split the deck into two halves, A and B.
 > 2. Riffle each half **7** times.
-> 3. **Swap:** cut both halves in the middle. Put the two top parts together as the new A, the two bottom parts together as the new B.
+> 3. **Swap:** cut both halves in the middle. Put the two top parts together as the new A, the two bottom parts together as the new B, each time with the
+>    part from A on top.
 > 4. Riffle each half **11** times.
 > 5. Swap again.
 > 6. Riffle each half **7** times. Put A on B.
@@ -48,12 +49,12 @@ For 99 or 100 cards:
 | Habit | How far from random | |
 |---|---|---|
 | Counting the deck into piles | as far as possible | the same deal always gives the same order |
-| Seven riffles of the whole deck | more than 0.74 | seven is the famous number for 52 cards, where it leaves 0.33 |
+| Seven riffles of the whole deck | more than 0.74 | seven is the famous number for 52 cards, where it leaves 0.334 |
 | Two halves, swapped **once**, riffled as often as you like | more than 1/3 | once is never enough, so do swap twice |
 | Eleven riffles of the whole deck | less than 1/10 | |
 
-**Is there anything faster?** Among ways that only riffle the whole deck, no: 11 is the fewest. If cuts and piles are allowed too, we do not know; with a riffle at 3 seconds and
-a cut and putting together at 4, Lean proves that nothing takes less than 19 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
+**Is there anything faster?** Among ways that only riffle the whole deck, no: 11 is the fewest. If counted cuts and piles are allowed too, we do not know; with a riffle at 3 seconds and
+a cut and putting together at 4, Lean proves that no list of such steps takes less than 19 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
 172 seconds, and nothing takes less than 49: at most 3.6 times as long as the fastest way there is.
 
 ## What we assume
@@ -61,10 +62,14 @@ a cut and putting together at 4, Lean proves that nothing takes less than 19 sec
 - **Your riffles are reasonable**: you cut roughly in the middle, not always at the same card, and the cards fall irregularly, mostly one or two at a time. If big clumps stay
   together, do a few more. We have not measured how real mashing of sleeved cards compares.
 - **You do not look** and do not steer.
+- **Other ways are not compared.** "Nothing is faster" is about riffles, counted cuts and stacking piles, one after the other. Overhand shuffling, smearing the cards over the table or
+  mashing two separate piles into each other are not covered.
 
 For other hands, prices or thresholds, ask the planner (see the [README](../README.md)); it answers for every deck that fits in two hands and has Lean check the answer.
 
 ## Where it is proved
+
+All of it is stated in plain terms in [`Shufflemath/MainResults.lean`](../Shufflemath/MainResults.lean), including the times. Behind it:
 
 | Statement | Lean, in `Shufflemath/HumanTime/` |
 |---|---|

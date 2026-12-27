@@ -3,6 +3,10 @@
 Every theorem named here is checked by Lean. The file is given with each name; `HumanTime/` means `Shufflemath/HumanTime/`.
 `tests/test_results_page.py` checks that each name still exists.
 
+**Start with [`Shufflemath/MainResults.lean`](../Shufflemath/MainResults.lean).** It states the claims of the README and of the players' pages with nothing but Mathlib and
+[`Shufflemath/Definitions.lean`](../Shufflemath/Definitions.lean). The tables below name the theorems behind it, which speak of scripts on slots (`HumanTime/Script.lean`);
+`row_is_script` (`HumanTime/StepsAsScript.lean`) shows that every list of steps is such a script, so the minimums hold for lists of steps too.
+
 **About the word "new".** Section 1 is known mathematics that we formalized. For section 2 we found no earlier statement in the sources listed in
 [literature.md](literature.md) or in a few web searches, but that is not proof that there is none, and no expert has reviewed the comparison.
 We also found no earlier formalization of riffle shuffles in Lean, Isabelle or Coq; same warning.
@@ -45,11 +49,11 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 
 | Result | Lean |
 |---|---|
-| A fastest shuffle exists | `exists_fastest` (`HumanTime/Exists.lean`) |
-| Every deck, hand and threshold: one shuffle, and a factor to the fastest at all constant prices | `every_deck` (`HumanTime/EveryDeckFactor.lean`) |
+| A fastest shuffle exists, for a given number of places for piles and if every action takes some time | `exists_fastest` (`HumanTime/Exists.lean`) |
+| Every deck, hand of two or more and threshold below `1 - 1/n`: one shuffle, and a factor to the fastest at all constant prices | `every_deck` (`HumanTime/EveryDeckFactor.lean`) |
 | The same for riffles that fail, and for clumpy ones | `every_faulty`, `every_clumpy` (`HumanTime/EveryRiffle.lean`) |
 | 51 to 1000 cards, hand of 50, thresholds 1/1024 to 1/128: factor at most 94, 53, 92, 150, 218 or 420 depending on the size | `hand_of_fifty` (`HumanTime/HandOfFifty.lean`) |
-| Any two hands, 16 cards or more | `two_hands_factor` (`HumanTime/TwoHandsFactor.lean`) |
+| Any deck of 16 cards or more that fits in two hands but not in one | `two_hands_factor` (`HumanTime/TwoHandsFactor.lean`) |
 | Any fixed number `p` of hands, large decks: every factor above about `4.5 p / (p - 1)` | `many_hands_factor` (`HumanTime/Factor.lean`) |
 
 ### A routine to remember, and the usual habits
@@ -62,7 +66,7 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | Half the deck at a time, 51 to 100 cards: 7, 11 and 7 riffles of each half with two swaps are within 1/10; 7, 9 and 6 within 1/3 ([proof in words](planning/proof-strategies/2026-12-26-ends-in-mean-square.md)) | `half_deck_tenth`, `half_deck_third` (`HumanTime/HalfDeck.lean`) |
 | The same for any two piles of up to 50 cards, with the numbers that must hold | `two_swaps_near` (`HumanTime/TwoSwaps.lean`) |
 | Any deck in two hands, any riffles: legal and as close as the kernel computes | `two_piles_work`, `two_swaps_work` (`HumanTime/AnswerTwoPiles.lean`) |
-| At 99 and 100 cards, whoever only riffles needs 11 for 1/10; seven leave more than 0.74 | `hundred_riffles`, `seven_riffles` (`HumanTime/Habits.lean`) |
+| At 99 and 100 cards, whoever only riffles (with `Script.Plays.only_riffles`) needs 11 for 1/10; seven leave more than 0.74 | `hundred_riffles`, `seven_riffles` (`HumanTime/Habits.lean`) |
 | Without riffles there is no randomness | `Script.Plays.no_riffles` (`HumanTime/Habits.lean`) |
 | With hands for half the deck, one swap leaves more than 1/3 however often the halves are riffled | `one_swap` (`HumanTime/Habits.lean`) |
 
@@ -77,6 +81,8 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 These follow easily from the distance of the whole order; the point is what they say about playing.
 
 ### The decks people ask about
+
+`times` (`Shufflemath/MainResults.lean`) is the table in the README, and `times_whole_deck` (`Shufflemath/MainResults.lean`) the 19 and 33 seconds for whoever can riffle the whole deck.
 
 `catalogue_good` (`HumanTime/Catalogue.lean`) proves the plans the planner prints for 52, 99, 100, 200, 500, 503 and 1000 cards; the minimums are in `HumanTime/Headline.lean`. The times
 are in the [README](../README.md) and, for all thresholds, in the [ledger](planning/human-time-planner-ledger.md).

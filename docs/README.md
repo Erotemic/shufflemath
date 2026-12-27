@@ -1,6 +1,6 @@
 # The documents: what is current, what is history
 
-**Read these.**
+**Read these.** For what the theorems say, open [`Shufflemath/Definitions.lean`](../Shufflemath/Definitions.lean) and [`Shufflemath/MainResults.lean`](../Shufflemath/MainResults.lean).
 
 | Document | What |
 |---|---|

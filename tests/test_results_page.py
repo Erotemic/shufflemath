@@ -33,9 +33,15 @@ class TestResultsPage(unittest.TestCase):
             self.assertIn(key, keys)
 
     def test_links(self):
-        for doc in ("README.md", "docs/results.md", "docs/README.md"):
+        for doc in ("README.md", "docs/results.md", "docs/README.md", "docs/how-to-shuffle.md", "docs/big-piles.md"):
             for link in re.findall(r"\]\((?!http)([^)#]+)", (ROOT / doc).read_text()):
                 self.assertTrue(((ROOT / doc).parent / link).exists(), f"{doc}: {link}")
+
+    def test_definitions(self):
+        """What the main results rest on can be read without the rest of the library."""
+        text = (ROOT / "Shufflemath/Definitions.lean").read_text()
+        for name in re.findall(r"^(?:public )?import (\S+)", text, re.M):
+            self.assertTrue(name.startswith("Mathlib."), name)
 
 
 if __name__ == "__main__":

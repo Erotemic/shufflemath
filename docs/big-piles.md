@@ -33,12 +33,12 @@ Half an hour is long. But 500 cards last for five games of 100 draws, so it is a
 ## What the promise means
 
 "Within 1/3": whatever you ask about the draws, such as who gets a certain card or whether two cards turn up together, the chance is at most 1/3 away from what it would be with
-a perfectly shuffled pile, in any game. That is the worst case over all questions, by someone who knows how you shuffled and how the pile was sorted. It is the standard that seven
-riffles meet for 52 cards.
+a perfectly shuffled pile, in any game. That is the worst case over all questions, by someone who knows how you shuffled and how the pile was sorted. It is about what seven
+riffles leave of 52 cards (0.334).
 
 ## Can it be quicker?
 
-- With these ways of handling cards, nothing gets the *order* of 500 cards within 1/3 in less than 300 seconds (Lean). Our plan is within a factor of about 6.
+- With riffles, counted cuts and stacking, one step after the other, nothing gets the *order* of 500 cards within 1/3 in less than 300 seconds (Lean). Our plan is within a factor of about 6.
 - If only the first hundred cards matter, less is probably enough. A first estimate, not a proof, says about half the riffles for 100 draws from 500 cards. That would make
   one *game* cheaper, but the one-shuffle rule is better per game as soon as you play more than about two.
 
@@ -49,6 +49,8 @@ riffles meet for 52 cards.
 | any pile up to 1000 cards, filled up: every question about the draws within 1/3 or 1/10 | `big_pile_third`, `big_pile_tenth` (`BigPile.lean`) |
 | fillers do no harm | `Script.Plays.fair_filled`, `share_filled` (`Draws.lean`) |
 | all games from one shuffle | `Script.Plays.fair_games` (`Draws.lean`) |
+
+`fillers`, `big_pile_third`, `big_pile_tenth` and `times` in [`Shufflemath/MainResults.lean`](../Shufflemath/MainResults.lean) say the same in plain terms.
 
 The exact steps:
 
