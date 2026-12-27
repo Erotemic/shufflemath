@@ -43,12 +43,13 @@ and from three cards on `(focus - 1) / dim`. The script takes the dimension `C(N
 leave of a clean statistic of one or two cards (`passOver_few`), and for more cards the copies share the trace `crowd - 1` (`passOver_low`), with
 `crowd = N! (cells)! / ((piles before)! (piles behind)!)`. For the worst table above (54 cards; 17 stay and 10 come, 12 go and 15 stay) the kernel confirms `l = 0.0346`, no worse than the script.
 
-**Still to do.**
+**The steps, all done.**
 1. *Done, in Lean:* `three_phases` takes one exchange for each swap, and the piles may change their sizes.
 2. *Done, in Lean:* `HumanTime/Trade.lean`. `trade` is the exchange with cuts after `a` and `c` cards, `miscounted` the routine with every count free, and
    `miscounted_near` its distance. First instance: `miscounted_54`, 54 cards, the worst case found with counts off by up to 2, within 1/3.
 3. *Done, in Lean:* `riffle_54`, for every pile of up to 54 cards. (This list said 51 and 52; with every count off by 2, a pile of a deck of 99 can
    reach 54.) `NormOk.riffle` is the same for any pile size, from numbers.
-4. The numbers for every deck of 51 to 100 cards and every miscount of up to 2. They split at the size of the middle pile: for each deck and middle pile,
-   the largest front (6250 cases in all), the largest share the second exchange leaves (11875 cases) and 475 final sums. In floating point this split loses
-   nothing: the worst is 0.3263, at 54 cards (0.1597 if counts are off by at most 1).
+4. *Done, in Lean:* `HumanTime/Miscounts.lean` and `Miscounted.lean`. The worst second exchange keeps `e` too many and gets `e` too few (`corner`), whatever
+   the middle pile, so each first exchange is compared with that one. For two piles all depends on `Δ = |T₀₀ T₁₁ - T₀₁ T₁₀|`: statistics of one card
+   keep `Δ ^ 2 / (product of the four pile sizes)`, and the checks are about whole numbers. `miscounted_third`: off by up to 2, within 1/3.
+   `miscounted_sixth`: off by up to 1, within 1/6.
