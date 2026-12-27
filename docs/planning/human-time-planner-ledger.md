@@ -323,6 +323,10 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, [clipped history masses](proof-strategies/2026-12-27-interactions.md) (M1, E2).**
+  Paper proof and exact Python. Account for unusually likely permutations and combine successive passes
+  on an unchanged pile using the longest guaranteed batch. At 100 cards, cap 7 and 1/10 the lower bound
+  rises from 480 to 489 s. The cap-50 headline does not improve, so E2 remains open.
 - **2026-12-27, [complete packet replay](proof-strategies/2026-12-27-packets.md) (M4).**
   Paper proof and exact Python. Complete source words give a transition matrix, a lower bound from
   tagged positions and a conditional error allowance. The synthetic example has stay fraction 1/2 and

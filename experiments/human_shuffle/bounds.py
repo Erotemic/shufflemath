@@ -93,6 +93,62 @@ def support_riffle_lower(n: int, cap: int, eps: Fraction) -> Optional[int]:
     return r
 
 
+@lru_cache(maxsize=512)
+def interaction_tv_floor(n: int, cap: int, passes: int, batches: Optional[int] = None) -> Fraction:
+    """Full TV floor for fixed GSR scripts, accounting for collisions between noise histories.
+
+    A batch is all passes on a pile between its creation and destruction;
+    work on other piles commutes. If there are at most 'batches' of them,
+    merge the longest guaranteed run into one permutation. Remaining passes
+    are treated separately. See 2026-12-27-interactions.md.
+    """
+    if min(n, cap) < 1 or passes < 0 or (batches is not None and batches < 1):
+        raise ValueError("need positive deck, capacity and batch limit, and nonnegative passes")
+    from .routing import eulerian
+
+    s, target = min(n, cap), factorial(n)
+    if not passes or s == 1:
+        return 1 - Fraction(1, target)
+    longest = (passes + batches - 1) // batches if batches else 1
+    # Each atom is counted in units of 1 / (2 ** (s * passes)).
+    # A single pass has one identity of weight s+1 and all other atoms of weight one.
+    if longest == 1:
+        singles, blocks = passes, [(1, 1)]
+    else:
+        singles = passes - longest
+        blocks = [(math.comb((1 << longest) + s - d - 1, s), mult)
+                  for d, mult in enumerate(eulerian(s)) if d < 1 << longest]
+    denominator = 1 << (s * passes)
+    ordinary = riffle_support(s) - 1
+    count, weight, overlap = ordinary ** singles, 1, 0
+    for j in range(singles + 1):
+        overlap += count * sum(mult * min(denominator, target * weight * w) for w, mult in blocks)
+        if j < singles:
+            count = count * (singles - j) // (ordinary * (j + 1))
+            weight *= s + 1
+    return 1 - Fraction(overlap, target * denominator)
+
+
+@lru_cache(maxsize=256)
+def interaction_passes(n: int, cap: int, eps: Fraction, batches: Optional[int] = None) -> Optional[int]:
+    """Fewest passes not excluded by the clipped noise masses. Fixed independent GSR only."""
+    if min(n, cap) < 2 or not 0 < eps < 1:
+        raise ValueError("need n, cap >= 2 and 0 < epsilon < 1")
+    if batches == 1 and cap < n and eps < 1 - Fraction(factorial(cap), factorial(n)):
+        return None
+    lo = coin_passes(factorial(n), min(n, cap), eps)
+    hi = lo
+    while interaction_tv_floor(n, cap, hi, batches) > eps:
+        lo, hi = hi + 1, 2 * hi
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if interaction_tv_floor(n, cap, mid, batches) > eps:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+
+
 def budget_support_lower(n: int, eps: Fraction,
                          action_types: Sequence[Tuple[int, int]]) -> Optional[int]:
     """Exact relaxed knapsack lower bound in integer time ticks.
@@ -408,6 +464,8 @@ def charged_cuts_time_lower_bound(
       that many gaps, and
     * ``profile_time_lower_bound + c0*kappa`` (support knapsack + mandatory
       cuts/stacks),
+    * clipped permutation masses with the cheapest pass price and the
+      cut-dependent batch limit, for independent GSR only,
 
     where ``kappa`` is the cheapest cut plus the cheapest stack.  Every cut is
     paired with a stack (pile count), so it costs at least ``kappa``.  Proof:
@@ -455,6 +513,26 @@ def charged_cuts_time_lower_bound(
         out.append((sup[0] + c0 * kappa,
                     f"support knapsack + {c0} cuts/stacks"))
     best = max(out)
+    if not fault and stay is None and 0 < eps < 1:
+        # A fixed script with C cuts has C stacks. At most two new piles per
+        # cut, one per stack. Omit the first and last deck if too large.
+        price = min(profile.cost("riffle", s=s) for s in range(2, cap + 1))
+        passes = interaction_passes(n, cap, eps)
+        mass = passes * price + c0 * kappa
+        if mass > best[0]:
+            best = mass, f"clipped GSR masses + {c0} cuts/stacks"
+        # Only test batch counts when more than one pass per batch is forced.
+        c = c0
+        while passes > 3 * c + (1 if cap == n else -1):
+            batches = 3 * c + (1 if cap == n else -1)
+            grouped = interaction_passes(n, cap, eps, batches)
+            if grouped == passes:
+                break
+            # At c or fewer cuts use the batch limit. More cuts pay extra.
+            bound = min(grouped * price + c0 * kappa, passes * price + (c + 1) * kappa)
+            if bound > best[0]:
+                best = bound, f"clipped GSR masses with at most {batches} batches or >{c} cuts"
+            c += 1
     return min(best, (plain, "plain riffling, exact")) if plain else best
 
 
