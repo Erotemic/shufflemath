@@ -108,7 +108,7 @@ static void triangle(void) {
 }
 
 /* The card in place i goes to one of the places 0..i at random: by one exchange, or past its neighbours. */
-static double uniform(void) {
+static double insertion_bound(void) {
     double total = 0;
     for (int i = 1; i < n; i++) {
         double one = 0, many = 0;
@@ -117,6 +117,55 @@ static double uniform(void) {
             for (int k = j; k < i; k++) many += V[k][k + 1];
         }
         total += min(one, many) / (i + 1);
+    }
+    return total;
+}
+
+/* A four-cycle with side costs a,b,c,d and diagonal costs x,y in cyclic
+ * order. Split along a diagonal and pay one more edge on each side,
+ * or omit any one of the four sides. */
+static double four(double a, double b, double c, double d, double x, double y) {
+    double sides = min(min(a,b) + c + d, min(c,d) + a + b);
+    return min(sides, min(x + min(a,b) + min(c,d), y + min(a,d) + min(b,c)));
+}
+
+/* Average the cost of a uniform cycle of each length. A cycle can be
+ * broken into shorter cycles sharing one endpoint. Each shorter cycle
+ * is uniform on distinct places, so expectations add without independence.
+ * Use nested partial sums to keep each chain of additions short. */
+static double cycle_bound(void) {
+    double pair_sum = 0, triple_sum = 0, quad_sum = 0;
+    for (int i = 0; i < n; i++) {
+        double pairs = 0, triples = 0, quads = 0;
+        for (int j = i + 1; j < n; j++) {
+            double a = V[i][j], t = 0, q = 0;
+            pairs += a;
+            for (int k = j + 1; k < n; k++) {
+                double b = V[j][k], x = V[i][k], u = 0;
+                t += min(a+b, x+min(a,b));
+                for (int l = k + 1; l < n; l++) {
+                    double c = V[k][l], d = V[l][i], y = V[j][l];
+                    /* Three cyclic orders up to reversal. */
+                    u += four(a,b,c,d,x,y) + four(a,y,c,x,d,b) + four(x,b,y,d,a,c);
+                }
+                q += u;
+            }
+            triples += t;
+            quads += q;
+        }
+        pair_sum += pairs;
+        triple_sum += triples;
+        quad_sum += quads;
+    }
+    int pairs = n*(n-1)/2, triples = pairs*(n-2)/3, quads = triples*(n-3)/4;
+    double cost[5] = {0, 0, pair_sum / pairs, triples ? triple_sum / triples : 0,
+                      quads ? quad_sum / (3*quads) : 0};
+    double best[MAX] = {0}, total = 0;
+    for (int k = 2; k <= n; k++) {
+        best[k] = best[k-1] + cost[2];
+        for (int h = 3; h <= 4 && h <= k; h++)
+            best[k] = min(best[k], best[k-h+1] + cost[h]);
+        total += best[k] / k;  /* mean number of k-cycles is 1/k */
     }
     return total;
 }
@@ -159,7 +208,7 @@ int main(int argc, char **argv) {
         for (int p = 0; p < n; p++)
             for (int q = p + 1; q < n; q++) V[p][q] = V[q][p] = W[p][q];
         triangle();
-        double worst = uniform();
+        double worst = min(insertion_bound(), cycle_bound());
         printf("%.17g", worst);
         for (int k = 0; k < rules; k++) {
             double tv = weighted(place + k * n, weight + k * n);

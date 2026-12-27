@@ -42,7 +42,58 @@ nothing itself, but moves on as one block.
 *Rounding.* All terms are products and sums of numbers >= 0. The one difference, |P(w) - P(w*)|, is raised by 1e-15 of its terms. A pass adds a
 relative error below 1e-12, and at most 1000 passes are followed; `MARGIN` is 1e-8.
 
-**How loose.** Passes for 50 cards at 1/100 ; 1/1000: stay 1/2: 16 ; 20. 0.55: 91 ; 115. 0.6: 192 ; 244. 0.7: 549 ; 699. On 5 cards at 0.6 it
+**How loose the original insertion bound is.** Passes for 50 cards at 1/100 ; 1/1000: stay 1/2: 16 ; 20. 0.55: 91 ; 115. 0.6: 192 ; 244. 0.7: 549 ; 699. On 5 cards at 0.6 it
 says 22 where 11 are enough. The reason: a neighbour pair whose letters differ is thrown about half a deck apart when both cards stick to their
 other neighbours, and a distant pair needs several lucky passes to meet again. For 0.55 that turns a rate of 0.55 per pass into 0.91.
 A better coupling for this one case is the way to improve every number. Choosing between 1 and 2 word by word instead of pair by pair gains nothing.
+
+## From pair distances to TV using short cycles
+
+The insertion argument above can pay for an expensive exchange when
+two cheaper ones would do. Here is a second bound using the very same
+matrix V. It applies to any shuffle whose law on positions is independent
+of the names of the cards.
+
+Start one deck in order and the other in a uniform random permutation.
+The second deck stays uniform. Conditional on the starting permutation,
+factor it into exchanges of positions. The triangle inequality charges
+at most the sum of V along that path, since the two decks at each
+step differ just by the given exchange, regardless of their other cards.
+Take expectations. The expected number of cycles of length k in a
+uniform permutation is 1/k, by counting the ways to choose the k cards,
+put them in cyclic order, and permute the rest. Each such cycle is
+uniform on distinct positions. Choose its starting point uniformly.
+
+Let C(h) bound the expected cost of a uniform h-cycle. For two positions
+average V over unordered pairs. On three, any two edges realize the
+cycle in one of their two orders, so take the two cheapest. For four,
+write a, b, c, d for the successive side costs and x, y for the costs of
+the diagonals joining vertices 1 and 3, and 2 and 4. Use the cheapest of
+
+* any three consecutive sides,
+* x + min(a,b) + min(c,d),
+* y + min(a,d) + min(b,c).
+
+For example, multiplying (1234) on the right by (13) gives (14)(23).
+Multiplying on the left gives (12)(34). To obtain the mixed choices,
+use the diagonal in the middle of the product. In right-to-left
+composition, (12)(13)(14) and (34)(13)(23) both give (1432), so
+reversing either product gives (1234). Equivalently each star can
+realize either orientation by ordering its edges. Average over the
+three cyclic orders up to reversal for each four-element set.
+
+A k-cycle is the product of its first h entries as a cycle and the
+cycle from entry h through k, with just entry h shared. Both factors
+have uniform marginal laws. Consequently, set B(1) = 0 and use
+
+    B(k) = min over 2 <= h <= min(k,4) of C(h) + B(k-h+1).
+
+The resulting bound is the sum of B(k)/k. The code takes the smaller
+of this and the insertion bound on each pass. A weighted comparison
+through later phases still uses the original insertion argument.
+Nested partial sums keep the number of additions along each input
+path below 400 for the supported pile sizes up to 63.
+
+On 50 cards at stay 0.55 this changes the bound after 90 passes from
+0.010384 to below 0.009892. This saves one pass at 1/100. It leaves
+the slow decay of V itself as the main source of slack.

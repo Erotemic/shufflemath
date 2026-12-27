@@ -45,30 +45,35 @@ and numbers, and prints nothing unless Lean accepts it (`Answer.lean`, `lean_che
 <!-- /proved-table -->
 
 Clumpy riffles: the next card comes from the same packet as the last one with probability `stay` (1/2 is GSR; clumps have mean
-length 1 / (1 - stay)). L (`charged_cuts_time_lower_bound(..., stay=...)`), in seconds at 1/100 ; 1/1000:
+length 1 / (1 - stay)). L (`charged_cuts_time_lower_bound(..., stay=...)`), in seconds at 1/100 and 1/1000 respectively.
+Regenerate both clumpy tables with `python3 dev/human_shuffle_planner/headline_table.py --clumpy-only`.
 
+<!-- clumpy-floors -->
 | Deck | perfect | stay 0.6 | stay 0.7 | stay 0.8 |
 |---|---|---|---|---|
-| N=52 | 30 ; 30 | 33 ; 36 | 42 ; 45 | 60 ; 63 |
-| N=99 | 59 ; 59 | 65 ; 71 | 83 ; 92 | 119 ; 134 |
-| N=100 | 59 ; 59 | 65 ; 71 | 83 ; 95 | 122 ; 137 |
-| N=200 | 132 ; 138 | 144 ; 162 | 183 ; 213 | 261 ; 309 |
-| N=500 | 413 ; 425 | 416 ; 491 | 515 ; 623 | 719 ; 893 |
-| N=1000 | 953 ; 974 | 953 ; 1091 | 1115 ; 1373 | 1514 ; 1931 |
-| N=503, cap 47 | 634.46 ; 654.36 | 637.26 ; 789.06 | 840.36 ; 1057.96 | 1247.36 ; 1522.14 |
+| N=52 | 30 / 30 | 33 / 36 | 42 / 45 | 60 / 63 |
+| N=99 | 59 / 59 | 65 / 71 | 83 / 92 | 119 / 134 |
+| N=100 | 59 / 59 | 65 / 71 | 83 / 95 | 122 / 137 |
+| N=200 | 132 / 138 | 144 / 162 | 183 / 213 | 261 / 309 |
+| N=500 | 413 / 425 | 416 / 491 | 515 / 623 | 719 / 893 |
+| N=1000 | 953 / 974 | 953 / 1091 | 1115 / 1373 | 1514 / 1931 |
+| N=503, cap 47 | 634.46 / 654.36 | 637.26 / 789.06 | 840.36 / 1057.96 | 1247.36 / 1522.14 |
+<!-- /clumpy-floors -->
 
-Plans for clumpy riffles (`--riffle-stay`, reference profile, 2026-12-26), L to U in seconds and X = U / L. U is a paper proof + Python in doubles with a
+Plans for clumpy riffles (`--riffle-stay`, reference profile, 2026-12-27), L to U in seconds and X = U / L rounded up to a tenth. U is a paper proof + Python in doubles with a
 margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26-clumpy-coupling.md)). It is loose, so X says little about the plans:
 
+<!-- clumpy-plans -->
 | Deck | stay 0.55, 1/100 | stay 0.55, 1/1000 | stay 0.6, 1/100 | stay 0.6, 1/1000 |
 |---|---|---|---|---|
-| N=50 | 18 to 273, 15x | 21 to 345, 16x | 21 to 576, 27x | 24 to 732, 31x |
-| N=52 | 30 to 680, 23x | 33 to 1003, 30x | 33 to 1406, 43x | 36 to 2080, 58x |
-| N=99 | 59 to 1876, 32x | 65 to 2995, 46x | 65 to 3940, 61x | 71 to 6313, 89x |
-| N=100 | 59 to 1897, 32x | 65 to 3025, 47x | 65 to 3985, 61x | 71 to 6382, 90x |
-| N=200 | 129 to 5706, 44x | 147 to 6981, 47x | 144 to 11883, 83x | 162 to 14637, 90x |
-| N=500 | 404 to 16791, 42x | 446 to 24825, 56x | 416 to 34203, 82x | 491 to 50913, 104x |
-| N=1000 | 953 to 39034, 41x | 998 to 56386, 56x | 953 to 76663, 80x | 1091 to 111688, 102x |
+| N=50 | 18 to 270, 15.0x | 21 to 345, 16.5x | 21 to 573, 27.3x | 24 to 729, 30.4x |
+| N=52 | 30 to 677, 22.6x | 33 to 1000, 30.4x | 33 to 1403, 42.6x | 36 to 2080, 57.8x |
+| N=99 | 59 to 1873, 31.8x | 65 to 2992, 46.1x | 65 to 3937, 60.6x | 71 to 6310, 88.9x |
+| N=100 | 59 to 1894, 32.2x | 65 to 3022, 46.5x | 65 to 3982, 61.3x | 71 to 6379, 89.9x |
+| N=200 | 129 to 5700, 44.2x | 147 to 6975, 47.5x | 144 to 11877, 82.5x | 162 to 14631, 90.4x |
+| N=500 | 404 to 16776, 41.6x | 446 to 24810, 55.7x | 416 to 34185, 82.2x | 491 to 50895, 103.7x |
+| N=1000 | 953 to 38968, 40.9x | 998 to 56323, 56.5x | 953 to 76612, 80.4x | 1091 to 111637, 102.4x |
+<!-- /clumpy-plans -->
 
 ## What backs the numbers
 
@@ -227,7 +232,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M1. X <= 3.5 at N=52, X <= 4 at N=99 and 100, at 1/3 and 1/10 | **met 2026-12-26, plans and minimums in Lean**: 2.4 and 3.1 at N=52, 3.1 and 3.5 (154 s and 172 s against 49 s) at N=99 and 100. The older, stricter thresholds are only reported: 2.8 and 3.4 at N=52, 4.5 and 6.1 at N=99 and 100 |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, every N >= 16: 71 and 92 at N=52, 28 and 37 at N=100, below 100 for all of 52 to 1000 cards. **Real sizes, more hands (2026-12-26)**: `hands_factor` for any number of hands, by checks on numbers; `hand_of_fifty`: **every deck of 51 to 1000 cards** with a hand of 50, every eps from 1/1024 to 1/128, factor 94 up to 100 cards, 53 up to 250, 92 up to 400, 150 up to 600, 218 up to 800, 420 up to 1000 (full hands: 27 at N=200, 44 at 300, 66 at 400, 91 at 500, 118 at 600, 202 at 800, 392 at 1000). **One plan at all prices (2026-12-26)**: `HeadlineFactors.lean`, table in the log. Open as an improvement: smaller factors above 800 cards (D8) |
 | M3. Lean confirms what is printed | **met 2026-12-26** for all these decks: the planner prints only plans and bounds of Lean's catalogue, and Lean checks the very steps, prices and numbers of each answer (`Steps.lean`, `Answer.lean`; tests with tampered answers in `test_lean_check.py`). Trusted: Lean, the definitions in `Script.lean` and `Steps.lean`, and the wording of the steps. Faster plans without this need `--unproved` and say so |
-| M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U for every deck since 2026-12-26 by a coupling (`clumpy_plans.py`), 15x to 57x L at stay 0.55 for 50 to 1000 cards. Open as an improvement: a tighter clumpy U (C2), and its proof in Lean |
+| M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U for every deck since 2026-12-26 by a coupling (`clumpy_plans.py`), 15x to 57x L at stay 0.55 for 50 to 1000 cards. Open as an improvement: faster decay in the neighbour coupling, and its proof in Lean |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 | M6. Readable | **met as worded 2026-12-26**: [README](../../README.md), [results](../results.md) (known mathematics with sources, and what goes further; no expert has reviewed the comparison), `Earlier/` for Lean that no result uses, [index](../README.md) of documents and scripts |
 
@@ -250,7 +255,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | E1. **Done 2026-12-25**, see the log: on decks of 4 to 6 cards the true optimum is 1.7 to 2.5 times L. L is about right on cuts; passes are what is missing | M1 | |
 | E2. **Met 2026-12-27**. [Cuts and passes together](proof-strategies/2026-12-27-cut-obstructions.md). At 1/3 and 1/10 the lower bound rises at 52, 99 and 100. Paper proof and exact Python. Lean checks the count test. | M1 | the L column rises |
 | C1. **Done 2026-12-25**: `--riffle-stay`, exact law for one pile of at most 7 cards (`clumpy.py`) | M4 | |
-| C2. A tighter clumpy U. A first one exists for every deck (2026-12-26, `clumpy_plans.py`). It loses most when two neighbours with different letters stick to their other neighbours (last section of `2026-12-26-clumpy-coupling.md`): find a coupling for that case. Damping by later phases is done | M4 | fewer than 91 passes for 50 cards at stay 0.55, 1/100 |
+| C2. **Met 2026-12-27**. [Short cycles](proof-strategies/2026-12-26-clumpy-coupling.md#from-pair-distances-to-tv-using-short-cycles) save one pass at stay 0.55. The hard neighbour coupling itself is still open. | M4 | fewer than 91 passes for 50 cards at stay 0.55, 1/100 |
 | F1. **Done 2026-12-25**: a statistic that shuffles of the pile leave alone sees only the b resting cards, and a perfect shuffle of the pile sends every clean statistic of more than b cards to 0 (`Settled.lean`) | M3 | |
 | D. **Done 2026-12-25**: two routes and a fixed-eps lower bound, [note](proof-strategies/2026-12-25-two-routes-and-shares.md) | M2 | |
 | D4. **Done 2026-12-25**: a plan and a factor for every deck without exception (`EveryDeckFactor.lean`) | M2 | |
@@ -277,7 +282,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | H3. **Done 2026-12-26** (`Earlier/`): Lean modules that no result uses are set apart from those that carry the results | M6 | the default library lists only the latter |
 | H4. **Done 2026-12-26** (`docs/README.md`): the same for Python scripts and documents | M6 | an index says what is current and what is history |
 | H5. Simplify what is left in `Shufflemath/FiniteDeck/`: `BLRefinement.lean` and `TwoPileIdealLeg.lean` have about 1600 lines each, and several files carry one lemma that others need | M6 | fewer lines, same theorems |
-| Later. B2: the fifth cut in Lean (90 billion scripts, no short proof known). | M3 | |
+| Later. B2: the fifth cut in Lean. Formalize the [short packet classification](proof-strategies/2026-12-27-cut-obstructions.md#what-survives-four-cuts) and use the count test. | M3 | |
 
 Background on each front:
 
@@ -323,6 +328,12 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, [short cycles](proof-strategies/2026-12-26-clumpy-coupling.md#from-pair-distances-to-tv-using-short-cycles) (M4, C2).**
+  A uniform permutation splits into cycles. Factoring those into short cycles lets
+  the proof choose cheaper exchanges. At 50 cards and 1/100 this saves one pass
+  both at stay 0.55 (90) and at 0.6 (191). Paper proof and floating point with a
+  rounding margin. The slow decay of the original pair bounds is still open.
+  Added `--clumpy-only` to the table generator. Next is D8, smaller factors above 800.
 - **2026-12-27, [what the cuts can do](proof-strategies/2026-12-27-cut-obstructions.md) (M1, E2 and M9).**
   At both headline thresholds L rises from 23 to 27 seconds at 52 by testing the two
   ends of the overlapping hands, and from 49 to 53 at 99 and 100 by ruling out four cuts.

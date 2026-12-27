@@ -102,6 +102,13 @@ def test_coupling_for_perfect_riffles_is_the_birthday_bound():
         assert b <= clumpy.MARGIN * F(50 * 49, 2 ** (r + 1)) and (r < 12 or b > F(50 * 49, 2 ** (r + 2)))
 
 
+def test_short_cycles_for_a_full_hand():
+    # The old insertion bound still exceeded 0.01038 at pass 90.
+    bounds = clumpy.coupled(50, F(11, 20), F(1, 100), r_max=90)[0]
+    assert len(bounds) == 90 and bounds[-2] > F(1, 100)
+    assert F(9891, 10**6) < bounds[-1] < F(9892, 10**6)
+
+
 def exact_plan(sizes, table, phases, stay):
     """Exact distance of a plan of riffles and routes, over all orders."""
     n = sum(sizes)
@@ -162,7 +169,7 @@ def test_planner_for_clumpy_riffles():
     assert len(r.actions) == 18 and r.incumbent_seconds == 54 and r.tv_upper <= F(1, 100)
     assert 0 < r.lower_bound_seconds <= r.incumbent_seconds
     r = plan(profile, 52, F(1, 100), stay=F(11, 20))
-    assert (r.incumbent_seconds, r.lower_bound_seconds) == (680, 30) and r.tv_upper <= F(1, 100)
+    assert (r.incumbent_seconds, r.lower_bound_seconds) == (677, 30) and r.tv_upper <= F(1, 100)
     assert "not in Lean" in r.backing["plan"]
     assert plan(profile, 52, F(1, 100), stay=F(1, 2)).incumbent_seconds == plan(profile, 52, F(1, 100)).incumbent_seconds
     with pytest.raises(ValueError):
