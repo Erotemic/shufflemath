@@ -30,3 +30,17 @@ The same for every deck of 51 to 100 cards, 7, 11, 7, worst case (floating point
 at 54 cards. This is for packets that are equal both ways and in both swaps, which only needs a larger `g` in `Swap` (now 1). Real miscounts also change the sizes of the piles and
 differ between the swaps. For that `three_phases` needs one exchange for each swap, `swap_small` an exchange between piles of different sizes before and after, and
 `riffle_fifty` a pile of a few cards more than 50.
+
+## Miscounts that differ everywhere (floating point only)
+
+`dev/human_shuffle_planner/uneven_swaps.py` lets the split and all four packets be off, each on its own, so the piles change size too. Over all decks of 51 to 100 cards, 7, 11, 7 gives
+at most 0.160 if everything is off by at most 1 card, and at most 0.327 (54 cards) if by at most 2. So "within 1/3 if you are off by up to two cards everywhere" should be provable.
+It takes three numbers for an exchange with table `a, b; c, d` (rows: piles before, columns: piles after): one card `(ad - bc)^2 / (product of the four pile sizes)`, two cards similar,
+and from three cards on `(focus - 1) / dim`. The script takes the dimension `C(N, j) - C(N, j - 1)` of the two-row shapes; Lean has `C(N, j) / (j + 1)`.
+
+**Plan for Lean.**
+1. `u`, `w`: the piles before and after, `κ` the exchange. `B = mean u * carry κ * mean w * carry κ⁻¹ * mean u - flat` is symmetric for every `κ`, also when `κ * κ ≠ 1`, and renaming
+   the cards does not change it, so it is `Fair`. The size of `mean w (carry κ⁻¹ (mean u f))` is `⟨f, B f⟩`, so the eigenvalues of `B` themselves (not squared) are bounded by `l`.
+2. The trace of `B` counts the same double coset as `full_trace` does for `κ * κ = 1`; `TraceLe` needs a form with `a` in place of `a ^ 2`.
+3. One and two cards: `clean_shrinks` for each of the two halves of `B`.
+4. `three_phases` with a table for each exchange, `riffle_fifty` for 51 and 52 cards, and scripts with the counts as parameters.
