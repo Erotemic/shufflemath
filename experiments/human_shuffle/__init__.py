@@ -1,6 +1,11 @@
 """Human-time-optimal physical shuffle planner (goal 2026-12-15).
 
 Modules:
+  * :mod:`~.probability` — GSR permutation masses, likelihoods and product bounds;
+  * :mod:`~.observations` — uniform allocations and partial observation bounds;
+  * :mod:`~.draws` and :mod:`~.output_piles` — ordered-prefix planners;
+  * :mod:`~.packets` — conditional tests using complete recorded source words;
+  * :mod:`~.schedule` — parallel timing for a validated script;
   * :mod:`~.profile` — versioned human capability/time profile schema;
   * :mod:`~.actions` — physical action grammar, layout state, plan interpreter;
   * :mod:`~.tv` — exact rational full-deck TV machinery (small N);
@@ -18,7 +23,7 @@ Modules:
   * :mod:`~.planner` — incumbent/lower-bound orchestration and result
     statuses (OPTIMAL / BOUNDED / INFEASIBLE / NO_PLAN_WITHIN_BUDGET).
 
-All arithmetic is exact (`fractions.Fraction`); no floating threshold
-decisions. Operation models (ideal vs randomized-counts) are strictly
-separate; certificates never mix models.
+Some searches use floating point to select candidates. Certificates state
+their arithmetic and model. Fixed-script lower bounds do not apply to
+randomized count tables.
 """

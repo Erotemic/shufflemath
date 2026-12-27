@@ -37,6 +37,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import clumpy
 from .faulty import fewest_passes
+from .probability import gsr_weights
 from .profile import HumanProfile, ProfileError
 from .tv import Law
 
@@ -104,7 +105,6 @@ def interaction_tv_floor(n: int, cap: int, passes: int, batches: Optional[int] =
     """
     if min(n, cap) < 1 or passes < 0 or (batches is not None and batches < 1):
         raise ValueError("need positive deck, capacity and batch limit, and nonnegative passes")
-    from .routing import eulerian
 
     s, target = min(n, cap), factorial(n)
     if not passes or s == 1:
@@ -116,8 +116,7 @@ def interaction_tv_floor(n: int, cap: int, passes: int, batches: Optional[int] =
         singles, blocks = passes, [(1, 1)]
     else:
         singles = passes - longest
-        blocks = [(math.comb((1 << longest) + s - d - 1, s), mult)
-                  for d, mult in enumerate(eulerian(s)) if d < 1 << longest]
+        blocks = [(w, mult) for mult, w in gsr_weights(s, longest) if w]
     denominator = 1 << (s * passes)
     ordinary = riffle_support(s) - 1
     count, weight, overlap = ordinary ** singles, 1, 0

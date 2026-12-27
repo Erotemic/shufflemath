@@ -42,11 +42,10 @@ from operator import mul
 from typing import Optional, Sequence, Tuple
 
 from ..literature_model_checks import chain as exchange_chain
-from .actions import Action, PlanError, interpret
+from .actions import Action, PlanError, interpret, join_actions, split_actions
 from .faulty import average_likelihoods, cutoff, pile_tv, working
 from .plancherel import RoutingBound, full_table, split_pairs, sqrt_up
-from .routing import (
-    _final_stack_actions, _setup_cut_actions, balanced_overlap, balanced_sizes_p)
+from .routing import balanced_overlap, balanced_sizes_p
 
 
 def _likelihoods(s, r, fault):
@@ -600,12 +599,12 @@ def plan_two_sided(profile, n: int, eps: F, *, r_max: int = 26, R_max: int = 12,
                 return chain[len(word)]
 
         def cost(word, phases):
-            acts = list(_setup_cut_actions(sizes))
+            acts = list(split_actions(sizes))
             for j, ph in enumerate(phases):
                 if j:
                     acts.append(Action("route_fixed", (tables[word[j - 1]],)))
                 acts += [Action("riffle", (i, r)) for i, r in enumerate(ph) if r]
-            acts += _final_stack_actions(p)
+            acts += join_actions(p)
             return interpret(profile, acts, n, model="ideal").total_seconds, acts
 
         # No phase does with fewer passes than this unless its neighbours damp it;

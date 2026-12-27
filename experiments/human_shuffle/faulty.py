@@ -16,7 +16,7 @@ from functools import lru_cache
 from math import comb, factorial
 from typing import Optional, Tuple
 
-from ..literature_model_checks import likelihoods
+from .probability import likelihoods
 
 
 @lru_cache(maxsize=None)

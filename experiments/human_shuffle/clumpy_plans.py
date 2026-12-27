@@ -10,10 +10,9 @@ from fractions import Fraction as F
 from typing import List, Optional, Tuple
 
 from ..literature_model_checks import chain as exchange_chain
-from .actions import Action, PlanError, interpret
+from .actions import Action, PlanError, interpret, join_actions, split_actions
 from .clumpy import MAX_PILE, coupled
 from .plancherel import RoutingBound
-from .routing import _final_stack_actions, _setup_cut_actions
 from .two_sided import _layouts
 
 MOST_ROUTES = 12
@@ -113,10 +112,10 @@ def plan_clumpy(profile, n: int, eps: F, stay: F) -> Optional[Tuple[F, F, Tuple[
             found = _phases(sizes, table, active, stay, eps - chain, routes) if chain < eps else None
             if found is None:
                 continue
-            acts = list(_setup_cut_actions(sizes))
+            acts = list(split_actions(sizes))
             for j, phase in enumerate(found[0]):
                 acts += [Action("route_fixed", (table,))] * (j > 0) + [Action("riffle", (i, r)) for i, r in enumerate(phase)]
-            acts += _final_stack_actions(len(sizes))
+            acts += join_actions(len(sizes))
             try:
                 seconds = interpret(profile, acts, n, model="ideal").total_seconds
             except PlanError:

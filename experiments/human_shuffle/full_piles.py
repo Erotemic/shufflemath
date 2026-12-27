@@ -7,8 +7,7 @@ from __future__ import annotations
 
 from fractions import Fraction as F
 
-from .actions import Action, PlanError, interpret
-from .routing import _final_stack_actions, _setup_cut_actions
+from .actions import Action, PlanError, interpret, join_actions, split_actions
 
 CAP = 50
 # deck: (passes of the first and the second pile, phase by phase; bound for the TV, rounded up)
@@ -28,10 +27,10 @@ def plan_full_piles(profile, n: int, eps: F, *, below=None):
     for passes, tv in PLANS[n]:
         if tv > eps:
             continue
-        acts = list(_setup_cut_actions(sizes))
+        acts = list(split_actions(sizes))
         for j, (r, q) in enumerate(passes):
             acts += [Action("route_fixed", (table,))] * (j > 0) + [Action("riffle", (0, r)), Action("riffle", (1, q))]
-        acts += _final_stack_actions(2)
+        acts += join_actions(2)
         try:
             cost = interpret(profile, acts, n, model="ideal").total_seconds
         except PlanError:

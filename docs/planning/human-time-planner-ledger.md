@@ -323,6 +323,11 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, [shared probability API](../README.md#using-the-mathematics-without-running-a-search) (M6).**
+  `probability.py` supplies the same exact integer GSR masses to the overlap, clipped-mass,
+  failure-mixture and chi-square calculations. Physical assembly lives in `actions.py`.
+  The former arithmetic imports in `routing.py` still work. The tests compare the likelihood
+  ratios with the separate literature calculation and check both total mass and multiplicity.
 - **2026-12-27, [parallel assignments](../big-piles.md#share-the-riffles) (M9).** Paper proof and
   exact Python. A dealer and four helpers take at most 267 s for the private-count 100-from-500 plan
   at 1/10, including two seconds per delegated pile. The assignment bound is for that script and

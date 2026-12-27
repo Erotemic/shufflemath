@@ -23,8 +23,7 @@ from itertools import combinations
 from math import comb, sqrt
 from operator import mul
 
-from .actions import Action, PlanError, interpret
-from .routing import _final_stack_actions, _setup_cut_actions
+from .actions import Action, PlanError, interpret, join_actions, split_actions
 from .two_sided import operator_error, pile_moments
 
 UNIT = 2.0 ** -53
@@ -240,10 +239,10 @@ def plan_resting(profile, n: int, eps: F, *, fault: F = F(0), below=None, R_max:
     best = None
 
     def script(passes):
-        acts = list(_setup_cut_actions((s, b)))
+        acts = list(split_actions((s, b)))
         for j, r in enumerate(passes):
             acts += [Action("route_fixed", (table,))] * (j > 0) + [Action("riffle", (0, r))]
-        acts += _final_stack_actions(2)
+        acts += join_actions(2)
         return interpret(profile, acts, n, model="ideal").total_seconds, acts
 
     for R in range(1, R_max + 1):

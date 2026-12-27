@@ -79,10 +79,9 @@ python3 -m experiments.human_shuffle.draws --unproved --profile examples/profile
     --n 500 --draws 7 --epsilon 1/10 --steps
 ```
 
-## What about a game of 100 draws?
-
-- With riffles, counted cuts and stacking, one step after the other, nothing gets the *order* of 500 cards within 1/3 in less than 300 seconds (Lean). Our plan is within a factor of about 6.
-- A hundred draws will not fit in the final 50-card stack. Getting a guarantee for those draws in fewer than 200 riffles is open.
+If you have a trusted dealer and fresh private random counts, you can also use
+[the next method](#if-you-need-100-cards-from-500) with `--draws 7`. This takes
+121 riffles, at most 463 s including the table lookup. The TV bound is 0.080096.
 
 ## Where it is proved
 
@@ -127,7 +126,7 @@ python3 -m experiments.human_shuffle.output_piles --unproved --n 500 --draws 100
 
 **For fixed counts**, the following routine needs no private random source.
 It uses 240 riffles and costs 1295 seconds at the same prices. Everyone
-can know the instructions. The final eight piles never need shuffling.
+can know the instructions. You can leave all eight unused final piles in a single reserve. Getting below 200 riffles with fixed counts is open.
 
 ```bash
 python3 -m experiments.human_shuffle.output_piles --unproved --n 500 --draws 100 \

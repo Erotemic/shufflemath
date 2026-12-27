@@ -6,7 +6,7 @@ from itertools import count
 from math import factorial, prod
 from typing import Callable, Sequence, Tuple
 
-from .routing import chi2_feasible, independent_chi2, sqrt_upper
+from .probability import chi2_feasible, independent_chi2, sqrt_upper
 
 Table = Tuple[Tuple[int, ...], ...]
 

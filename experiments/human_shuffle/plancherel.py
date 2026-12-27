@@ -39,7 +39,8 @@ from itertools import combinations_with_replacement, product
 from math import comb, exp, expm1, factorial, inf, isqrt, lcm, lgamma, log, log1p, perm, prod
 from operator import add, mul
 
-from .routing import balanced_overlap, balanced_sizes_p, sqrt_upper
+from .probability import sqrt_upper
+from .routing import balanced_overlap, balanced_sizes_p
 from ..literature_model_checks import single_tv
 
 BITS = 400

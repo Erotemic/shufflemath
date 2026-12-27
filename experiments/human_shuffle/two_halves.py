@@ -14,7 +14,7 @@ from operator import add
 from typing import Iterator, NamedTuple, Sequence, Tuple
 
 from .faulty import pile_tv
-from .routing import eulerian
+from .probability import gsr_weights
 
 Pair = Tuple[int, int]
 
@@ -44,7 +44,7 @@ def up(x: F, scale: int = 10**6) -> F:
 def sliced_tv(s: int, v: F, r: int) -> F:
     """`slicedTV` in ``Slices.lean``."""
     a, f = 2**r, factorial(s)
-    off = sum(c * abs(2 * f * comb(a + s - 1 - d, s) - 2 * a**s - a**(s - 1) * s * (s - 1 - 2 * d)) for d, c in enumerate(eulerian(s)))
+    off = sum(c * abs(2 * f * w - 2 * a**s - a**(s - 1) * s * (s - 1 - 2 * d)) for d, (c, w) in enumerate(gsr_weights(s, r)))
     return s * v / (4 * a) + F(off, 4 * a**s * f)
 
 
@@ -148,7 +148,7 @@ def root_up(x: F, scale: int = 10**5) -> F:
 def second_order(s: int, r: int) -> F:
     """`meanSq` of `secondOrder` in ``Squares.lean``."""
     a, f = 2**r, factorial(s)
-    off = sum(c * (2 * f * comb(a + s - 1 - d, s) - 2 * a**s - a**(s - 1) * s * (s - 1 - 2 * d))**2 for d, c in enumerate(eulerian(s)))
+    off = sum(c * (2 * f * w - 2 * a**s - a**(s - 1) * s * (s - 1 - 2 * d))**2 for d, (c, w) in enumerate(gsr_weights(s, r)))
     return F(off, 4 * a**(2 * s) * f)
 
 

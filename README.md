@@ -9,9 +9,21 @@ way could save at most. The proofs are checked by [Lean 4](https://lean-lang.org
 **Just want to shuffle?** [**How to shuffle a deck of 51 to 100 cards**](docs/how-to-shuffle.md), on one page. In short: riffle the whole deck 11 times. If you can only do half
 at a time: riffle each half 7 times, swap, 11 times, swap, 7 times. For [**big piles**](docs/big-piles.md): shuffle once, play until it runs out.
 
-**Only drawing seven cards from 500?** The [packet method](docs/big-piles.md#if-you-only-need-a-few-cards) gives a
-1/10 guarantee on those seven in order, in 9 min 21 s at the example prices. The rest can still be predictable.
-This result has a paper proof and exact Python checks, outside Lean.
+**Can you handle 50 out of 60?** [Rotate the ten resting cards](docs/how-to-shuffle.md#a-shortcut-for-60-cards-when-you-can-handle-50)
+between batches of 11, 11, 9 and 9 riffles. Lean checks a full-deck distance at most 1/10. The plan takes
+139 seconds at the example prices, versus 163 for halves. Time both sizes before choosing.
+
+**Only using part of a large deck?** These plans cover the first draws in order at TV 1/10.
+They have paper proofs and Python checks outside Lean. The reserve may remain predictable.
+
+| Draws from 500 | Fixed counts | Fresh private random counts |
+|---|---|---|
+| [7](docs/big-piles.md#if-you-only-need-a-few-cards) | 156 riffles, 561 s | 121 riffles, at most 463 s |
+| [100](docs/big-piles.md#if-you-need-100-cards-from-500) | 240 riffles, 1295 s | 132 riffles, at most 546 s |
+
+The second option needs a trusted dealer and a new random table each game. With
+[five people](docs/big-piles.md#share-the-riffles) and two seconds per handoff, the 100-draw
+private-table plan takes at most 267 seconds at the synthetic prices.
 
 ## What is proved in Lean
 
@@ -75,6 +87,8 @@ that fits in one or two hands (up to 100 cards for hands of 50), and for 200, 50
 stacks and carries separately. Include retries. The [timing study](docs/timing_study.md) describes the records used
 to build a profile. The [player guide](docs/how-to-shuffle.md) shows where the faster routine changes with pile size.
 Fast handling alone gives no evidence that a mash follows the GSR model.
+[Recording whole packet sequences](docs/planning/proof-strategies/2026-12-27-packets.md)
+can reveal a card that barely moves even when average clump size looks ordinary.
 
 ## Build and check
 

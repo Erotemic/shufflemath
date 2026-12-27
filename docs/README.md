@@ -25,9 +25,37 @@ the earlier library moved to `Earlier/`; the rest was not. If one of them disagr
 | Path | State |
 |---|---|
 | `experiments/human_shuffle_plan.py`, `experiments/human_shuffle/` | current: the planner |
+| `python3 -m experiments.human_shuffle.output_piles` | [several ordered outputs and parallel play](big-piles.md#if-you-need-100-cards-from-500), paper proof and Python |
+| `python3 -m experiments.human_shuffle.packets` | [complete source words](planning/proof-strategies/2026-12-27-packets.md), conditional exclusion tests |
 | `python3 -m experiments.human_shuffle.draws` | [short ordered draws](big-piles.md#if-you-only-need-a-few-cards), paper proof and exact Python |
 | `experiments/human_shuffle_profile_from_timing.py`, `experiments/timing_*.py`, `experiments/quality_data.py` | current: from measurements to a price profile |
 | `dev/human_shuffle_planner/*_numbers.py`, `headline_table.py`, `export_catalogue.lean` | current: the numbers Lean checks and the tables |
 | the other files in `dev/human_shuffle_planner/` | probes and evidence for the paper proofs |
 | the other files in `experiments/` | earlier campaigns; their tests still run in the gate |
 | `dev/*-hints/`, `dev/acceptance*`, `dev/operator_acceptance*` | history |
+
+## Using the mathematics without running a search
+
+In Lean, import `Shufflemath.Observation` for TV of mapped distributions.
+`Shufflemath.HumanTime.Sampling` gives uniform sample counts.
+`Shufflemath.HumanTime.Overlap` proves the exchange identity and bounds a
+given script. Only `Shufflemath.HumanTime.AnswerOverlap` adds the numerical
+witnesses for the planner and the cost check. See [results](results.md).
+
+The Python modules below are in [experiments/human_shuffle](../experiments/human_shuffle/).
+
+| Task | API |
+|---|---|
+| Compute the mass of an order from its inverse descent count | `probability.gsr_weights`, `probability.likelihoods` |
+| Bound independent errors after an observation | `probability.independent_chi2`, `observations.common_pass_bound` |
+| Compute or sample joint source counts with given margins | `observations.table_probability`, `observations.sample_table` |
+| Compile counts into handling steps and check capacity and cost | `actions.packet_actions`, `actions.interpret` |
+| Drop irrelevant riffles and try merging reserves | `actions.prefix_actions`, `output_piles.project_prefix` |
+| Exclude a pass budget under a batch limit | `bounds.interaction_tv_floor`, `bounds.interaction_passes` |
+| Assign independent piles between handling steps | `schedule.schedule` |
+
+For example, `gsr_weights(50, 11)[d]` gives the number of orders in class d and
+the numerator of the probability of **each** such order, with denominator
+2⁵⁵⁰. `likelihoods(50, 11)[d]` replaces the numerator with its exact likelihood
+ratio to a uniform order. These functions take neither timing profiles nor
+physical scripts. Existing imports from `routing` for arithmetic helpers remain valid.

@@ -29,11 +29,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
-from math import ceil, comb, floor, isqrt, log, log1p, prod
+from math import comb, floor, log, log1p
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .actions import Action, PlanError, PlanExecution, interpret, join_actions, route_seconds, split_actions
 from .profile import HumanProfile, ProfileError
+# Preserve the original routing API for callers of the arithmetic helpers.
+from .probability import (chi2_feasible, choose, eulerian, independent_chi2,
+                          local_chi2, sqrt_upper)
 
 # ---------------------------------------------------------------------------
 # Size / table helpers
@@ -85,52 +88,9 @@ def nonzero_cells(table: Sequence[Sequence[int]]) -> int:
 # Exact chi-square machinery (randomized-count model certificate)
 # ---------------------------------------------------------------------------
 
-@lru_cache(maxsize=None)
-def eulerian(n: int) -> Tuple[int, ...]:
-    """Eulerian numbers ``A(n, d)``, d = 0..n-1 (``A(0) = (1,)``)."""
-    if n < 0:
-        raise ValueError("negative deck size")
-    row = [1]
-    for s in range(2, n + 1):
-        row = [(k + 1) * (row[k] if k < len(row) else 0) + (s - k) * (row[k - 1] if k else 0) for k in range(s)]
-    return tuple(row)
-
-
-def choose(n: int, k: int) -> int:
-    return comb(n, k) if 0 <= k <= n else 0
-
-
-@lru_cache(maxsize=None)
-def local_chi2(s: int, r: int) -> Fraction:
-    """Exact chi-square of r-pass forward GSR (a = 2**r words) vs uniform.
-
-    Eulerian-mass form of ``s! * sum_d A(s,d) C(a+s-1-d, s)^2 / a^(2s) - 1``
-    (s! cancels the inversion normalization; inversion preserves chi-square).
-    """
-    a = 2 ** r
-    total = sum(c * choose(a + s - 1 - d, s) ** 2
-                for d, c in enumerate(eulerian(s)))
-    from math import factorial
-    return Fraction(factorial(s) * total, a ** (2 * s)) - 1
-
-
-def independent_chi2(sizes: Sequence[int], r: int) -> Fraction:
-    """Divergence of independent local GSR permutations from independent uniform ones."""
-    return prod((1 + local_chi2(s, r) for s in sizes), start=Fraction(1)) - 1
-
-
 def routing_chi2(sizes: Sequence[int], r: int) -> Fraction:
     """Source AND destination batches, independent noise coordinates."""
     return (1 + independent_chi2(sizes, r))**2 - 1
-
-
-def chi2_feasible(chi2: Fraction, eps: Fraction) -> bool:
-    """Exact test for the bound ``TV <= 1/2 sqrt(chi2) <= eps``.
-
-    Never takes a square root: ``1/2 sqrt(chi2) <= eps  <=>  chi2 <= 4 eps^2``
-    in exact rational arithmetic.
-    """
-    return chi2 <= 4 * eps * eps
 
 
 def expected_chunks(sizes: Sequence[int]) -> Fraction:
@@ -581,7 +541,7 @@ def _build_overlap_plan(profile: HumanProfile, n: int,
     With ``verify=True`` the emitted action list is additionally executed
     through the interpreter and its total required to match (used for the
     winning plan, not during exploration)."""
-    actions: List[Action] = _setup_cut_actions(sizes)
+    actions: List[Action] = split_actions(sizes)
     p = len(sizes)
     riffle_piles = [i for i, s in enumerate(sizes) if s >= 2]
     for _macro in range(t):
@@ -589,7 +549,7 @@ def _build_overlap_plan(profile: HumanProfile, n: int,
             for i in riffle_piles:
                 actions.append(Action("riffle", (i, r)))
             actions.append(Action("route_fixed", (table,)))
-    actions.extend(_final_stack_actions(p))
+    actions.extend(join_actions(p))
     try:
         seconds = _overlap_plan_seconds(profile, n, sizes, table, r, t)
         if verify:
@@ -707,14 +667,14 @@ def _build_randomized_plan(profile: HumanProfile, n: int,
                            table: Tuple[Tuple[int, ...], ...],
                            r: int, eps: Fraction) -> Optional[RoutingPlan]:
     p = len(sizes)
-    actions: List[Action] = _setup_cut_actions(sizes)
+    actions: List[Action] = split_actions(sizes)
     riffle_piles = [i for i, s in enumerate(sizes) if s >= 2]
     for i in riffle_piles:                      # source-batch riffles
         actions.append(Action("riffle", (i, r)))
     actions.append(Action("route", (table,)))   # sampled counts realization
     for j in riffle_piles:                      # destination-batch riffles
         actions.append(Action("riffle", (j, r)))
-    actions.extend(_final_stack_actions(p))
+    actions.extend(join_actions(p))
     try:
         ex = interpret(profile, actions, n, model="randomized_counts")
     except ProfileError:
@@ -745,17 +705,6 @@ def _per_chunk_marginal(profile: HumanProfile,
                         sizes: Tuple[int, ...]) -> Fraction:
     """Average (cut+stack+move) price of one chunk in the canonical table."""
     return route_seconds(profile, sizes, table) / nonzero_cells(table)
-
-
-def sqrt_upper(x: Fraction, scale: int = 1 << 60) -> Fraction:
-    """Least multiple of 1/scale whose square is at least x, rounded upwards."""
-    if x < 0 or scale < 1:
-        raise ValueError("need nonnegative radicand and positive scale")
-    if not x:
-        return Fraction(0)
-    # Round up *before* the integer root. Flooring here can make a value
-    # just above a perfect square look exactly square.
-    return Fraction(1 + isqrt(ceil(x * scale**2) - 1), scale)
 
 
 _sqrt_upper = sqrt_upper  # compatibility with earlier certificates
