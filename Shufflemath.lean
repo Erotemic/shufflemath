@@ -129,5 +129,6 @@ public import Shufflemath.HumanTime.TwoHandsFactor
 public import Shufflemath.HumanTime.TwoPiles
 public import Shufflemath.HumanTime.Uneven
 public import Shufflemath.HumanTime.UnevenNumbers
+public import Shufflemath.HumanTime.Trade
 public import Shufflemath.HumanTime.UpperBound
 public import Shufflemath.HumanTime.Words

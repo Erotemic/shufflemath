@@ -11,9 +11,9 @@ public import Shufflemath.HumanTime.ShuffleNorm
 `passOver u w κ` is: mix the piles `w`, exchange cards by `κ`, mix the piles `u`, less the mean.  Nothing asks the exchange to be even, or the piles to
 be as large afterwards as before.
 
-* `across_size`: what is left of a statistic, from the eigenvalues of "there and back" (`passOver w u κ⁻¹ * passOver u w κ`) on clean statistics.
-* `across_few`: these eigenvalues for statistics of a few cards.
-* `across_low`: and for more cards, which come in many copies.
+* `passOver_size`: what is left of a statistic, from the eigenvalues of "there and back" (`passOver w u κ⁻¹ * passOver u w κ`) on clean statistics.
+* `passOver_few`: these eigenvalues for statistics of a few cards.
+* `passOver_low`: and for more cards, which come in many copies.
 -/
 
 namespace Shufflemath.HumanTime
@@ -26,7 +26,7 @@ variable (u w κ) in
 /-- Mix, exchange, mix, less the mean. -/
 noncomputable def passOver : Module.End ℝ (Perm (Fin N) → ℝ) := mean u * carry κ * mean w - flat
 
-lemma across_apply (f : Perm (Fin N) → ℝ) (σ : Perm (Fin N)) : passOver u w κ f σ = mean u (carry κ (mean w f)) σ - avg f := rfl
+lemma passOver_apply (f : Perm (Fin N) → ℝ) (σ : Perm (Fin N)) : passOver u w κ f σ = mean u (carry κ (mean w f)) σ - avg f := rfl
 
 lemma carry_adj (f g : Perm (Fin N) → ℝ) : ∑ σ, carry κ f σ * g σ = ∑ σ, f σ * carry κ⁻¹ g σ := by
   rw [← Equiv.sum_comp (Equiv.mulLeft κ⁻¹)]
@@ -34,33 +34,33 @@ lemma carry_adj (f g : Perm (Fin N) → ℝ) : ∑ σ, carry κ f σ * g σ = �
   change f (κ * (κ⁻¹ * σ)) * g (κ⁻¹ * σ) = _
   rw [mul_inv_cancel_left]; rfl
 
-lemma across_adj (f g : Perm (Fin N) → ℝ) : ∑ σ, passOver u w κ f σ * g σ = ∑ σ, f σ * passOver w u κ⁻¹ g σ := by
-  simp only [across_apply, sub_mul, mul_sub, sum_sub_distrib]
+lemma passOver_adj (f g : Perm (Fin N) → ℝ) : ∑ σ, passOver u w κ f σ * g σ = ∑ σ, f σ * passOver w u κ⁻¹ g σ := by
+  simp only [passOver_apply, sub_mul, mul_sub, sum_sub_distrib]
   rw [mean_symm, carry_adj, mean_symm]
   simp only [avg, ← sum_mul, ← mul_sum]
   ring
 
-lemma across_rename (f : Perm (Fin N) → ℝ) (π : Perm (Fin N)) : passOver u w κ (fun σ => f (σ * π)) = fun σ => passOver u w κ f (σ * π) := by
+lemma passOver_rename (f : Perm (Fin N) → ℝ) (π : Perm (Fin N)) : passOver u w κ (fun σ => f (σ * π)) = fun σ => passOver u w κ f (σ * π) := by
   funext σ
   have a : avg (fun σ => f (σ * π)) = avg f := avg_equiv (Equiv.mulRight π) f
-  rw [across_apply, across_apply, a]
+  rw [passOver_apply, passOver_apply, a]
   simp only [mean_apply, carry, LinearMap.coe_mk, AddHom.coe_mk, mul_assoc]
 
-lemma across_one : passOver u w κ (fun _ => 1) = 0 := by
+lemma passOver_one : passOver u w κ (fun _ => 1) = 0 := by
   funext σ
-  rw [across_apply, mean_const, avg_const]
+  rw [passOver_apply, mean_const, avg_const]
   change mean u (fun _ => 1) σ - 1 = 0
   rw [mean_const, sub_self]
 
-lemma across_coloured (f : Perm (Fin N) → ℝ) : Coloured u (passOver u w κ f) := fun π hπ σ => by
-  rw [across_apply, across_apply, mean_coloured _ π hπ σ]
+lemma passOver_coloured (f : Perm (Fin N) → ℝ) : Coloured u (passOver u w κ f) := fun π hπ σ => by
+  rw [passOver_apply, passOver_apply, mean_coloured _ π hπ σ]
 
 variable (u w κ) in
 /-- There and back. -/
 noncomputable def bothWays : Module.End ℝ (Perm (Fin N) → ℝ) := passOver w u κ⁻¹ * passOver u w κ
 
 lemma bothWays_form (f g : Perm (Fin N) → ℝ) : ∑ σ, bothWays u w κ f σ * g σ = ∑ σ, passOver u w κ f σ * passOver u w κ g σ := by
-  have := across_adj (u := w) (w := u) (κ := κ⁻¹) (passOver u w κ f) g
+  have := passOver_adj (u := w) (w := u) (κ := κ⁻¹) (passOver u w κ f) g
   rwa [inv_inv] at this
 
 theorem bothWays_fair : Fair (bothWays u w κ) where
@@ -69,10 +69,10 @@ theorem bothWays_fair : Fair (bothWays u w κ) where
     exact sum_congr rfl fun σ _ => mul_comm _ _
   rename f π := by
     change passOver w u κ⁻¹ (passOver u w κ _) = _
-    rw [across_rename, across_rename]; rfl
+    rw [passOver_rename, passOver_rename]; rfl
   const := by
     change passOver w u κ⁻¹ (passOver u w κ _) = 0
-    rw [across_one, map_zero]
+    rw [passOver_one, map_zero]
 
 /-- What an eigenvalue says about sizes. -/
 lemma bothWays_energy {b : ℝ} {f : Perm (Fin N) → ℝ} (hf : f ∈ Module.End.eigenspace (bothWays u w κ) b) :
@@ -93,7 +93,7 @@ lemma bothWays_nonneg {b : ℝ} (ne : Module.End.eigenspace (bothWays u w κ) b 
   nlinarith [sum_sq_pos f0, sum_nonneg fun (σ : Perm (Fin N)) (_ : σ ∈ univ) => sq_nonneg (passOver u w κ f σ)]
 
 /-- **What the exchange leaves of a statistic**, from the eigenvalues there and back. -/
-theorem across_size {l : ℝ} (l0 : 0 ≤ l)
+theorem passOver_size {l : ℝ} (l0 : 0 ≤ l)
     (small : ∀ b, ∀ S : Finset (Fin N), 0 < #S → Module.End.eigenspace (bothWays u w κ) b ⊓ cleans S ≠ ⊥ → b ≤ l) (f : Perm (Fin N) → ℝ) :
     size (passOver u w κ f) ^ 2 ≤ l * size f ^ 2 := by
   have B := (bothWays_fair (u := u) (w := w) (κ := κ)).size_le (l := l ^ 2) (fun b S S0 ne =>
@@ -112,8 +112,8 @@ theorem across_size {l : ℝ} (l0 : 0 ≤ l)
 
 /-! ### Few cards -/
 
-lemma across_clean {S : Finset (Fin N)} {f : Perm (Fin N) → ℝ} (cl : f ∈ cleans S) : passOver u w κ f ∈ cleans S := by
-  have turn : ∀ (π σ : Perm (Fin N)), passOver u w κ f (σ * π) = passOver u w κ (fun σ => f (σ * π)) σ := fun π σ => (congrFun (across_rename f π) σ).symm
+lemma passOver_clean {S : Finset (Fin N)} {f : Perm (Fin N) → ℝ} (cl : f ∈ cleans S) : passOver u w κ f ∈ cleans S := by
+  have turn : ∀ (π σ : Perm (Fin N)), passOver u w κ f (σ * π) = passOver u w κ (fun σ => f (σ * π)) σ := fun π σ => (congrFun (passOver_rename f π) σ).symm
   refine ⟨fun a ha b hb σ => ?_, fun c hc σ => ?_⟩
   · rw [turn]
     exact congrFun (congrArg _ (funext fun σ => cl.other a ha b hb σ)) σ
@@ -136,7 +136,7 @@ structure Spreads [Fintype C] (u w : Fin N → C) (κ : Perm (Fin N)) (K : ℕ) 
   step : ∀ j b, 0 < b → b ≤ K + 1 → g j * β (b - 1) + K * β (b - 2) ≤ m j * β b
 
 /-- **There and back, a clean statistic of `k` cards keeps at most `β k * β' k`.** -/
-theorem across_few [Fintype C] {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) (S0 : 0 < #S) {β β' : ℕ → ℝ} {α g m α' g' m' : C → ℝ}
+theorem passOver_few [Fintype C] {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1) (S0 : 0 < #S) {β β' : ℕ → ℝ} {α g m α' g' m' : C → ℝ}
     (go : Spreads u w κ K β α g m) (back : Spreads w u κ⁻¹ K β' α' g' m') {b : ℝ}
     (ne : Module.End.eigenspace (bothWays u w κ) b ⊓ cleans S ≠ ⊥) : b ≤ β #S * β' #S := by
   by_cases b0 : b = 0
@@ -146,20 +146,20 @@ theorem across_few [Fintype C] {S : Finset (Fin N)} {K : ℕ} (hS : #S ≤ K + 1
   have col : Coloured w f := by
     have : f = b⁻¹ • passOver w u κ⁻¹ (passOver u w κ f) := by rw [ev, smul_smul, inv_mul_cancel₀ b0, one_smul]
     intro π hπ σ
-    rw [this, Pi.smul_apply, Pi.smul_apply, across_coloured _ π hπ]
+    rw [this, Pi.smul_apply, Pi.smul_apply, passOver_coloured _ π hπ]
   obtain ⟨σ₀, -, top⟩ := exists_max_image univ (fun σ => |f σ|) univ_nonempty
   have top : ∀ σ, |f σ| ≤ |f σ₀| := fun σ => top σ (mem_univ σ)
   have pos : 0 < |f σ₀| := by
     refine lt_of_le_of_ne (abs_nonneg _) fun z => f0 (funext fun σ => ?_)
     exact abs_nonpos_iff.mp ((top σ).trans z.ge)
-  have cl' : passOver u w κ f ∈ cleans S := across_clean cl
+  have cl' : passOver u w κ f ∈ cleans S := passOver_clean cl
   have there : ∀ σ, |passOver u w κ f σ| ≤ β #S * |f σ₀| := fun σ => by
-    rw [across_apply, mean_of_coloured col, avg_clean cl S0, sub_zero]
+    rw [passOver_apply, mean_of_coloured col, avg_clean cl S0, sub_zero]
     exact clean_through hS go.share0 go.share1 go.table go.big go.rooms go.start go.pos go.anti go.step col cl top σ
   have home := clean_through hS back.share0 back.share1 back.table back.big back.rooms back.start back.pos back.anti back.step
-    (across_coloured f) cl' there σ₀
+    (passOver_coloured f) cl' there σ₀
   have at₀ := congrFun ev σ₀
-  rw [across_apply, mean_of_coloured (across_coloured f), avg_clean cl' S0, sub_zero, Pi.smul_apply, smul_eq_mul] at at₀
+  rw [passOver_apply, mean_of_coloured (passOver_coloured f), avg_clean cl' S0, sub_zero, Pi.smul_apply, smul_eq_mul] at at₀
   rw [at₀, abs_mul, ← mul_assoc, mul_comm (β' _)] at home
   exact (le_abs_self b).trans (le_of_mul_le_mul_right home pos)
 
@@ -170,7 +170,7 @@ variable (u w κ) in
 noncomputable def crowd : ℝ := N.factorial * #(keeps fun x => (w (κ x), u x)) / ((#(keeps w) : ℝ) * #(keeps u))
 
 /-- The squares of `passOver` on orthonormal statistics add up to at most `crowd - 1`. -/
-lemma across_basis_le {n : ℕ} {h : Fin n → Perm (Fin N) → ℝ} (orth : ∀ a b, ∑ x, h a x * h b x = if a = b then 1 else 0) :
+lemma passOver_basis_le {n : ℕ} {h : Fin n → Perm (Fin N) → ℝ} (orth : ∀ a b, ∑ x, h a x * h b x = if a = b then 1 else 0) :
     ∑ a, ∑ σ, passOver u w κ (h a) σ ^ 2 ≤ crowd u w κ - 1 := by
   classical
   set M : ℝ := ((Fintype.card (Perm (Fin N)) : ℕ) : ℝ) with hM
@@ -206,7 +206,7 @@ lemma across_basis_le {n : ℕ} {h : Fin n → Perm (Fin N) → ℝ} (orth : ∀
       change mean u (fun _ => 1) σ = 1
       rw [mean_const]
     have each : ∀ τ, passOver u w κ (e τ) σ ^ 2 ≤ crowd u w κ / M * T (e τ) σ - 2 / M * T (e τ) σ + 1 / M ^ 2 := fun τ => by
-      have : passOver u w κ (e τ) σ = T (e τ) σ - 1 / M := by rw [across_apply, avgE]; rfl
+      have : passOver u w κ (e τ) σ = T (e τ) σ - 1 / M := by rw [passOver_apply, avgE]; rfl
       rw [this]
       have := mul_le_mul_of_nonneg_right (top τ) (p0 τ)
       have x : (T (e τ) σ - 1 / M) ^ 2 = T (e τ) σ * T (e τ) σ - 2 / M * T (e τ) σ + 1 / M ^ 2 := by field_simp; ring
@@ -225,7 +225,7 @@ lemma across_basis_le {n : ℕ} {h : Fin n → Perm (Fin N) → ℝ} (orth : ∀
   rw [sum_const, card_univ, nsmul_eq_mul, ← hM, mul_div_cancel₀ _ M0.ne']
 
 /-- **A clean statistic of `k` cards comes in many copies**, so little is left of each. -/
-theorem across_low {b : ℝ} {S : Finset (Fin N)} (half : 2 * #S ≤ N) (ne : Module.End.eigenspace (bothWays u w κ) b ⊓ cleans S ≠ ⊥) :
+theorem passOver_low {b : ℝ} {S : Finset (Fin N)} (half : 2 * #S ≤ N) (ne : Module.End.eigenspace (bothWays u w κ) b ⊓ cleans S ≠ ⊥) :
     b * N.choose #S ≤ (crowd u w κ - 1) * (#S + 1) := by
   have fair := bothWays_fair (u := u) (w := w) (κ := κ)
   set V := Module.End.eigenspace (bothWays u w κ) b with hV
@@ -235,7 +235,7 @@ theorem across_low {b : ℝ} {S : Finset (Fin N)} (half : 2 * #S ≤ N) (ne : Mo
     (card_le_univ S |>.trans (by simp)) (V := V) fun π _ sub => fair.renames b g hg π
   rw [card_empty, Nat.sub_zero, card_univ, Fintype.card_fin] at dim
   obtain ⟨h, mem, orth⟩ := exists_basis V
-  have total := across_basis_le (u := u) (w := w) (κ := κ) orth
+  have total := passOver_basis_le (u := u) (w := w) (κ := κ) orth
   have unit : ∀ a, ∑ σ, passOver u w κ (h a) σ ^ 2 = b := fun a => by
     rw [bothWays_energy (mem a)]
     have := orth a a

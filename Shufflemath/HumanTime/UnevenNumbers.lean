@@ -123,13 +123,13 @@ theorem exchange_small (hT : ∀ i j, room (fun x => (w (κ x), u x)) (i, j) = T
   push_cast at many
   rw [← crowd_eq hT hN] at many
   have l0 : (0 : ℝ) ≤ l := le_trans (mul_nonneg (by exact_mod_cast go.2.1) (by exact_mod_cast back.2.1)) one
-  refine across_size l0 (fun b S S0 ne => ?_) f
+  refine passOver_size l0 (fun b S S0 ne => ?_) f
   rcases Nat.lt_or_ge #S 3 with small | big
   · rcases (by omega : #S = 1 ∨ #S = 2) with c | c
-    · have := across_few (K := 0) (by omega) S0 (go.one hT) (back.one back') ne
+    · have := passOver_few (K := 0) (by omega) S0 (go.one hT) (back.one back') ne
       rw [c] at this
       exact this.trans (by simpa using one)
-    · have := across_few (K := 1) (by omega) S0 (go.two hT) (back.two back') ne
+    · have := passOver_few (K := 1) (by omega) S0 (go.two hT) (back.two back') ne
       rw [c] at this
       exact this.trans (by simpa using two)
   · by_cases b0 : b = 0
@@ -140,11 +140,11 @@ theorem exchange_small (hT : ∀ i j, room (fun x => (w (κ x), u x)) (i, j) = T
       have col : Coloured w g := fun π hπ σ => by
         have ev : passOver w u κ⁻¹ (passOver u w κ g) = b • g := Module.End.mem_eigenspace_iff.mp hg
         have : g = b⁻¹ • passOver w u κ⁻¹ (passOver u w κ g) := by rw [ev, smul_smul, inv_mul_cancel₀ b0, one_smul]
-        rw [this, Pi.smul_apply, Pi.smul_apply, across_coloured _ π hπ]
+        rw [this, Pi.smul_apply, Pi.smul_apply, passOver_coloured _ π hπ]
       rcases le_total (room w 0) (room w 1) with h | h
       · exact g0 (many_cards 1 col cl (by omega))
       · exact g0 (many_cards 0 col cl (by omega))
-    have low := across_low few ne
+    have low := passOver_low few ne
     have t0 : 0 ≤ crowd u w κ - 1 := by
       by_contra c
       have := mul_nonneg (bothWays_nonneg fun z => ne (by rw [z, bot_inf_eq])) (Nat.cast_nonneg (α := ℝ) (N.choose #S))

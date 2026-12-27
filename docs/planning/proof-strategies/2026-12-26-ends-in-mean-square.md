@@ -40,11 +40,12 @@ and from three cards on `(focus - 1) / dim`. The script takes the dimension `C(N
 
 **In Lean** (`Uneven.lean`, `UnevenNumbers.lean`): what one uneven exchange leaves, for any table (`exchange_small`). With `u`, `w` the piles before and behind the exchange `κ`,
 `passOver u w κ` is "mix, exchange, mix, less the mean". There and back it is symmetric and treats all cards alike, whatever `κ` is. Its eigenvalues are at most the product of what both ways
-leave of a clean statistic of one or two cards (`across_few`), and for more cards the copies share the trace `crowd - 1` (`across_low`), with
+leave of a clean statistic of one or two cards (`passOver_few`), and for more cards the copies share the trace `crowd - 1` (`passOver_low`), with
 `crowd = N! (cells)! / ((piles before)! (piles behind)!)`. For the worst table above (54 cards; 17 stay and 10 come, 12 go and 15 stay) the kernel confirms `l = 0.0346`, no worse than the script.
 
 **Still to do.**
-1. `three_phases` with one exchange for each swap, and piles that change their sizes. `carry_le_two` is ready for the front.
-2. The exchange of two packets of different sizes as a permutation, and scripts with all counts as parameters.
+1. *Done, in Lean:* `three_phases` takes one exchange for each swap, and the piles may change their sizes.
+2. *Done, in Lean:* `HumanTime/Trade.lean`. `trade` is the exchange with cuts after `a` and `c` cards, `miscounted` the routine with every count free, and
+   `miscounted_near` its distance. First instance: `miscounted_54`, 54 cards, the worst case found with counts off by up to 2, within 1/3.
 3. `riffle_fifty` for piles of 51 and 52 cards.
 4. The numbers for every deck of 51 to 100 cards and every miscount of up to 2: 3125 combinations for each deck, so bounds that cover many at once.
