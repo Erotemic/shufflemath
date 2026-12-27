@@ -78,7 +78,7 @@ For other hands, prices or thresholds, ask the planner (see the [README](../READ
 
 ## Where it is proved
 
-All of it except the cuts that are off is stated in plain terms in [`Shufflemath/MainResults.lean`](../Shufflemath/MainResults.lean), including the times. Behind it:
+All of it is stated in plain terms in [`Shufflemath/MainResults.lean`](../Shufflemath/MainResults.lean), including the times. Behind it:
 
 | Statement | Lean, in `Shufflemath/HumanTime/` |
 |---|---|

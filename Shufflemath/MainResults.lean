@@ -2,6 +2,7 @@ module
 
 public import Shufflemath.HumanTime.StepsAsScript
 public import Shufflemath.HumanTime.BigPile
+public import Shufflemath.HumanTime.Miscounted
 
 @[expose] public section
 
@@ -86,6 +87,59 @@ theorem half_deck_third {n : ℕ} (hn : 51 ≤ n ∧ n ≤ 100) : Shuffles 50 n 
   obtain ⟨said, ends, ok⟩ := same n hn.2 hn.1
   obtain ⟨play, tv, -⟩ := HumanTime.half_deck_third hn
   exact (shuffles_iff (by omega)).mpr ⟨ok, by rw [play.steps_tv (by omega) said ends]; exact tv.trans (by norm_num)⟩
+
+/-- `k` cards instead of `n`: at most `e` too many or too few. -/
+def AtMostOff (e n k : ℕ) : Prop := k ≤ n + e ∧ n ≤ k + e
+
+/-- 7, 11 and 7 riffles as in `halves`, whatever the cuts: `m` cards in A at first; in the first swap A keeps `a` cards on top and gets `c`, in the
+second `a'` and `c'`. -/
+def looseHalves (m a c a' c' : ℕ) : Steps :=
+  [.cut 0 m, .riffle 0 7, .riffle 1 7,
+    .cut 1 c, .cut 0 a, .move 2 1, .stack 0 1, .stack 1 2, .riffle 0 11, .riffle 1 11,
+    .cut 1 c', .cut 0 a', .move 1 2, .stack 0 1, .stack 1 2, .riffle 0 7, .riffle 1 7,
+    .stack 0 1]
+
+/-- All five cuts are in the middle of the pile that is cut, but for at most `e` cards. -/
+structure CutsOff (e n m a c a' c' : ℕ) : Prop where
+  deck : AtMostOff e ((n + 1) / 2) m
+  first_A : AtMostOff e ((m + 1) / 2) a
+  first_B : AtMostOff e ((n - m) / 2) c
+  second_A : AtMostOff e ((a + c + 1) / 2) a'
+  second_B : AtMostOff e ((n - (a + c)) / 2) c'
+
+lemma CutsOff.miscount {e n m a c a' c' : ℕ} (h : CutsOff e n m a c a' c') : Miscount e n m a c a' c' :=
+  ⟨h.deck, h.first_A, h.first_B, h.second_A, h.second_B⟩
+
+lemma loose_ok {hand n m a c a' c' : ℕ} (hm : 2 ≤ m ∧ m ≤ hand) (hn : 2 ≤ n - m ∧ n - m ≤ hand) (ha : 0 < a ∧ a < m) (hc : 0 < c ∧ c < n - m)
+    (h1 : 2 ≤ a + c ∧ a + c ≤ hand) (h2 : 2 ≤ n - (a + c) ∧ n - (a + c) ≤ hand) (ha' : 0 < a' ∧ a' < a + c) (hc' : 0 < c' ∧ c' < n - (a + c))
+    (h3 : 2 ≤ a' + c' ∧ a' + c' ≤ hand) (h4 : 2 ≤ n - (a' + c') ∧ n - (a' + c') ≤ hand) : (looseHalves m a c a' c').Ok hand [n] [n] := by
+  have s1 : m - a + (n - m - c) = n - (a + c) := by omega
+  have s2 : a + c - a' + (n - (a + c) - c') = n - (a' + c') := by omega
+  have s3 : a' + c' + (n - (a' + c')) = n := by omega
+  have lt : m < n := by omega
+  simp [looseHalves, Steps.Ok, Step.Ok, Step.sizes, s1, s2, s3, lt, hm, hn, ha, hc, h1, h2, ha', hc', h3, h4]
+  omega
+
+lemma loose_said (m a c a' c' : ℕ) : (miscounted m a c a' c' 7 (11, 11) 7).say [0] = (looseHalves m a c a' c').expand ∧
+    (miscounted m a c a' c' 7 (11, 11) 7).seats [0] = [0] := by
+  constructor <;> simp [miscounted, looseHalves, phase, tradeScript, Script.say, Script.seats, Action.say, Action.seats, Steps.expand, List.replicate]
+
+lemma loose_shuffles {e n m a c a' c' : ℕ} {ε : ℝ} (e2 : e ≤ 2) (hn : 51 ≤ n ∧ n ≤ 100) (h : CutsOff e n m a c a' c')
+    (tv : (miscounted m a c a' c' 7 (11, 11) 7).tv n 0 0 ≤ ε) : Shuffles 54 n ε (looseHalves m a c a' c') := by
+  obtain ⟨said, ends⟩ := loose_said m a c a' c'
+  refine (shuffles_iff (by omega)).mpr ⟨?_, by rw [(h.miscount.plays e2 hn).steps_tv (by omega) said ends]; exact tv⟩
+  obtain ⟨⟨s1, s2, s3, s4⟩, ⟨a1, a2, a3, a4⟩, ⟨p1, p2, p3, p4⟩, ⟨b1, b2, b3, b4⟩, q1, q2, q3, q4⟩ := h.miscount.sizes e2 hn
+  have top : (n + 1) / 2 + 2 * e ≤ 54 := by omega
+  exact loose_ok ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ ⟨a1, a2⟩ ⟨a3, a4⟩ ⟨p1, p2.trans top⟩ ⟨p3, p4.trans top⟩ ⟨b1, b2⟩ ⟨b3, b4⟩
+    ⟨q1, q2.trans top⟩ ⟨q3, q4.trans top⟩
+
+/-- **Nobody has to count exactly**: if each of the five cuts is off by at most 2 cards, the deck is within 1/3.  Piles can grow to 54 cards. -/
+theorem loose_third {n m a c a' c' : ℕ} (hn : 51 ≤ n ∧ n ≤ 100) (h : CutsOff 2 n m a c a' c') : Shuffles 54 n (1 / 3) (looseHalves m a c a' c') := by
+  exact loose_shuffles le_rfl hn h ((miscounted_third hn h.miscount).2.trans (by norm_num))
+
+/-- If each cut is off by at most 1 card, it is within 1/6. -/
+theorem loose_sixth {n m a c a' c' : ℕ} (hn : 51 ≤ n ∧ n ≤ 100) (h : CutsOff 1 n m a c a' c') : Shuffles 54 n (1 / 6) (looseHalves m a c a' c') := by
+  exact loose_shuffles one_le_two hn h ((miscounted_sixth hn h.miscount).2.trans (by norm_num))
 
 /-- What the routine costs at constant prices. -/
 theorem halves_cost (n a b c : ℕ) (ρ x y m : ℚ) :
