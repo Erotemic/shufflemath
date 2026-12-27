@@ -133,7 +133,9 @@ splits S and three joins J. There are always at least two live packets.
   initial one. They are nested in a fixed direction and differ by at most
   \(d\) cards. The resulting interval has width at most \(2d\).
 * Without a return, SSSJJJ fixes all counts. In SSJSJJ there are four
-  pure pieces after SS. The middle JS touches at most \(M\) cards,
+  pure pieces after SS. If the last split acts on a different packet
+  from the one just joined, it splits a pure piece. All counts are
+  again fixed. Otherwise the middle JS touches at most \(M\) cards,
   so the two pieces it bypasses have total size at least \(b\). At least
   \(a\) cards go from one fixed initial packet to one fixed terminal
   packet. Enlarge both sets to size \(M\). The quota still holds.
