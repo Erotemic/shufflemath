@@ -34,7 +34,8 @@ same \(l=471/10^6\) for both sizes.
 | 99 or 100 | 7/7 | 9/8 | 6/6 | 43 | 1/3 |
 | 99 or 100 | 7/7 | 11/10 | 7/7 | 49 | 1/10 |
 
-The printed script is checked by [sharp_swaps_work](../../../Shufflemath/HumanTime/AnswerTwoPiles.lean).
+The [five-pass start](2026-12-27-packet-moments.md) now saves another three passes per deck.
+The staggered scripts above are still checked by [sharp_swaps_work](../../../Shufflemath/HumanTime/AnswerTwoPiles.lean).
 [SharpSwaps.near](../../../Shufflemath/HumanTime/SharpSwaps.lean) combines the
 following improvements. The kernel compares rational numbers after
 squaring the nonnegative error budget that remains after the middle.

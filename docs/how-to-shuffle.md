@@ -2,7 +2,7 @@
 
 For Commander, 60-card decks and anything else up to 100 cards. The guarantees assume independent Gilbert–Shannon–Reeds (GSR) riffles.
 Lean checks the main whole-deck and half-deck routines and the 40-pass shortcut for 60 cards.
-The optional five-pass start, stricter Commander targets and shorter 60-card variant have paper proofs and Python checks.
+The stricter Commander targets and shorter 60-card variant have paper proofs and Python checks.
 
 ## If you can riffle or mash the whole deck at once
 
@@ -40,59 +40,21 @@ A single card needs no shuffling.
 
 ## If you can only do half the deck
 
-> 1. Split the deck into two halves, A and B.
-> 2. Riffle each half **7** times.
-> 3. **Swap:** cut both halves in the middle. Put the two top parts together as the new A, the two bottom parts together as the new B, each time with the
->    part from A on top.
-> 4. Riffle each half **11** times.
-> 5. Swap again.
-> 6. Riffle each half **7** times. Put A on B.
-
-In a hurry: 7, 9 and 6 instead of 7, 11 and 7. That gets within 1/3 instead of 1/10.
-
-**For 99 or 100 cards, count exactly and save one pass.** Start with A
-holding 50 and B holding 49 or 50. In each swap, take the top 25 from
-each pile. Stack those packets to make A and the rest to make B. Put
-A's packet on top both times. Only B's middle batch gets shorter.
-
-| Target | First A / B | After swap 1 | After swap 2 | Total |
-|---|---:|---:|---:|---:|
-| 1/10 | 7 / 7 | 11 / 10 | 7 / 7 | 49 |
-| 1/3 | 7 / 7 | 9 / 8 | 6 / 6 | 43 |
-
-Lean checks [both shortcuts](planning/proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle).
-With two equally fast players, one on each pile, the extra pass used by
-the original routine fits while A finishes. Use the matching counts
-if they are easier to remember.
-
-**Smaller decks, such as 60 cards, need a little less** if you count exactly: 6, 11 and 7 for up to 66 cards (within 1/10), 6, 9 and 6 for up to 72 (within 1/3).
-
-**If your cuts are approximate, use 7, 11 and 7 on both piles.**
-The following allowances apply only to those matching counts.
-
-| Every cut is off by at most | Distance from random, for any deck of 51 to 100 cards |
-|---|---|
-| 0 cards | less than 1/10 |
-| 1 card | at most 1/6 |
-| 2 cards | at most 1/3 |
-
-That is the worst case over all five cuts at once (the split and two in each swap). A pile can then grow to 54 cards, and you must still be able to riffle it.
-If 50 is a hard limit on a 100-card deck, count exactly.
-We have proved nothing about cuts that are off by more, or about the 7, 9 and 6 routine with cuts that are off. The exact numbers are:
-
-| Deck | A and B | top part of A / of B in a swap |
-|---|---|---|
-| 100 | 50 and 50 | 25 / 25 |
-| 99 | 50 and 49 | 25 / 25 |
-| 80 | 40 and 40 | 20 / 20 |
-| 60 | 30 and 30 | 15 / 15 |
-| any other | the odd card goes to A | B gives half of A's number, rounded down; A keeps the rest of its number on top |
-
 ### A faster five-pass start for Commander
 
-**Paper proof and exact Python, pending Lean.** With the same exact
-25-card cuts, use the following counts on **both** piles. These are
-whole-deck guarantees for 99 and 100 cards.
+**99 or 100 cards, exact cuts.** Use the same counts for A and B.
+
+> 1. Put exactly 50 cards in A and the rest in B.
+> 2. Riffle each pile **5** times.
+> 3. Take the top **25** from each pile. Combine those packets to
+>    make the new A and combine the rest to make B. Put A’s packet
+>    on top in both cases.
+> 4. Riffle each pile **11** times.
+> 5. Repeat step 3.
+> 6. Riffle each pile **7** times and put A on B.
+
+Lean checks the whole deck at 1/10. For 1/3 use **5, 9, 6** with the
+same two swaps.
 
 | Target | First | After swap 1 | After swap 2 | Passes | Example time |
 |---|---:|---:|---:|---:|---:|
@@ -107,8 +69,43 @@ each original pile very predictable. Do both swaps and the final batch.
 
 With two equally fast players, take one pile each. At 1/10 you each do
 23 passes, meeting after the first five and the next eleven. The times
-above are for one person. The planner prints this version only with
-`--unproved`.
+above are for one person.
+
+### Other sizes from 51 through 98
+
+Start with the larger half in A. Use the cuts in the table below
+for each swap, always stacking A’s packet on top of B’s. Finish
+with A on B.
+
+| Cards | Within 1/3 | Within 1/10 |
+|---|---|---|
+| 51–66 | 6, 9, 6 | 6, 11, 7 |
+| 67–72 | 6, 9, 6 | 7, 11, 7 |
+| 73–98 | 7, 9, 6 | 7, 11, 7 |
+
+These counts are per pile. At every size from 51 to 100 you can also
+use 7, 9, 6 for 1/3 or 7, 11, 7 for 1/10 with exact cuts.
+
+**If your cuts are approximate, use 7, 11 and 7 on both piles.**
+The following allowances apply only to those matching counts.
+
+| Every cut is off by at most | Distance from random, for any deck of 51 to 100 cards |
+|---|---|
+| 0 cards | less than 1/10 |
+| 1 card | at most 1/6 |
+| 2 cards | at most 1/3 |
+
+That is the worst case over all five cuts at once (the split and two in each swap). A pile can then grow to 54 cards, and you must still be able to riffle it.
+If 50 is a hard limit on a 100-card deck, count exactly.
+We have proved nothing about cuts that are off by more, or about the shorter routines with cuts that are off. The exact numbers are:
+
+| Deck | A and B | top part of A / of B in a swap |
+|---|---|---|
+| 100 | 50 and 50 | 25 / 25 |
+| 99 | 50 and 49 | 25 / 25 |
+| 80 | 40 and 40 | 20 / 20 |
+| 60 | 30 and 30 | 15 / 15 |
+| any other | the odd card goes to A | B gives half of A's number, rounded down; A keeps the rest of its number on top |
 
 ### Stricter targets for 99 or 100 cards
 
@@ -140,9 +137,9 @@ hand perfectly. Lean checks [why this happens](planning/proof-strategies/2026-12
 for every fixed routine in the model. Five is the minimum at both targets.
 The fewest riffles for a five-cut routine is still open.
 
-**Try timing both sizes.** For 100 cards the exact-cut routine at 1/10 takes 49 half-deck riffles, five cuts, five stacks and two carries.
+**Try timing both sizes.** For 100 cards the exact-cut routine at 1/10 takes 46 half-deck riffles, five cuts, five stacks and two carries.
 If a half takes 3 seconds per riffle and handling takes 22 seconds in all, eleven whole-deck riffles are quicker whenever
-each takes less than 169/11 seconds (about 15.4). Use your own times and only count a size you can riffle well.
+each takes less than 160/11 seconds (about 14.5). Use your own times and only count a size you can riffle well.
 
 ## A shortcut for 60 cards when you can handle 50
 
@@ -183,7 +180,7 @@ For 99 or 100 cards:
 
 **Is there anything faster?** Among ways that only riffle the whole deck, no: 11 is the fewest. If counted cuts and piles are allowed too, we do not know; with a riffle at 3 seconds and
 a cut and putting together at 4, Lean proves that no list of such steps takes less than 22 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
-169 seconds with exact cuts. Every legal routine takes at least 53 seconds, so this takes at most 3.19 times as long as the fastest.
+160 seconds with exact cuts. Every legal routine takes at least 53 seconds, so this takes at most 3.02 times as long as the fastest.
 
 ## What we assume
 
@@ -205,6 +202,7 @@ The Lean guarantees are stated in plain terms in [`Shufflemath/MainResults.lean`
 |---|---|
 | 9 and 11 riffles, up to 100 cards | `whole_deck` (`Commander.lean`) |
 | the routine for halves, 51 to 100 cards | `half_deck_tenth`, `half_deck_third` (`HalfDeck.lean`) |
+| 5 riffles at first, exact cuts for 99 and 100 | `packet_third`, `packet_tenth` (`PacketSwaps.lean`), `commander_packets` (`MainResults.lean`) |
 | 6 riffles at first, for smaller decks | `short_tenth`, `short_third` (`ShorterHalves.lean`) |
 | the same with cuts that are off by 1 or 2 cards | `miscounted_sixth`, `miscounted_third` (`Miscounted.lean`) |
 | 11 is the fewest at 99 and 100 cards; seven riffles | `hundred_riffles`, `seven_riffles` (`Habits.lean`) |

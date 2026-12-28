@@ -91,7 +91,10 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | Separate forced descents at packet boundaries from those inside the runs of a common label word | `split_descents`, `by_word`, `counts_by_word` (`HumanTime/PacketRuns.lean`) |
 | Evaluate a fixed packet word by one binomial coefficient and one Eulerian polynomial per run | `orders_euler`, `first_run`, `weight_eq`, `runs_eq` (`HumanTime/RunCounts.lean`) |
 | [Sum over all words by their first run](planning/proof-strategies/2026-12-27-packet-moments.md#sum-over-all-words-in-lean) with two packets | `batch_zero`, `batch_step`, `total_batch` (`HumanTime/PacketRecurrence.lean`) |
-| With exact cuts at 99 and 100 cards, B can skip one middle riffle. This gives 43 passes at 1/3 and 49 at 1/10 | `staggered_third`, `staggered_tenth` (`HumanTime/SharpSwaps.lean`), `commander_shorter`, `half_deck_factor` (`Shufflemath/MainResults.lean`) |
+| Recover the exact moment from one integer evaluation | `table_entry`, `moment_table` (`HumanTime/PacketDigits.lean`) |
+| Evaluate the recurrence with shared smaller cases and check both numerical bounds in the kernel | `layers_eq`, `compute_eq` (`HumanTime/PacketTable.lean`), `forty_nine`, `fifty` (`HumanTime/PacketFifty.lean`) |
+| Five passes at the start for both piles at 99 and 100 cards. This gives 40 passes at 1/3 and 46 at 1/10 | `packet_third`, `packet_tenth` (`HumanTime/PacketSwaps.lean`), `commander_packets`, `half_deck_factor` (`Shufflemath/MainResults.lean`) |
+| With exact cuts at 99 and 100 cards, B can skip one middle riffle. This gives 43 passes at 1/3 and 49 at 1/10 | `staggered_third`, `staggered_tenth` (`HumanTime/SharpSwaps.lean`), `commander_shorter` (`Shufflemath/MainResults.lean`) |
 | Smaller decks: 6, 11 and 7 are within 1/10 for 51 to 66 cards, 6, 9 and 6 within 1/3 for 51 to 72, so the routine above is not the shortest of its kind there | `short_tenth`, `short_third` (`HumanTime/ShorterHalves.lean`); `half_deck_not_shortest` (`Shufflemath/MainResults.lean`) |
 | The same routine, 7, 11 and 7, with each of the five cuts off on its own: by at most 2 cards within 1/3, by at most 1 within 1/6 | `miscounted_third`, `miscounted_sixth` (`HumanTime/Miscounted.lean`); in plain terms `loose_third`, `loose_sixth` (`Shufflemath/MainResults.lean`) |
 | The same for any two piles of up to 50 cards, with the numbers that must hold | `two_swaps_near` (`HumanTime/TwoSwaps.lean`) |
@@ -120,10 +123,10 @@ also apply when only the draw has a guarantee. For the 100-draw routines,
 the first three input estimates and their connection to the physical steps
 still rely on the paper proof and exact Python.
 
-**Paper proof and exact Python.** [Counting the pairs by runs](planning/proof-strategies/2026-12-27-packet-moments.md)
-gives the first-phase second moment exactly. At 99 and 100 cards the two-swap
-plans then need only 40 passes at 1/3 and 46 at 1/10. The Lean scripts
-above take 43 and 49. Neither calculation proves a pass minimum.
+The [five-pass start](planning/proof-strategies/2026-12-27-packet-moments.md)
+uses the paired counts. Lean checks both Commander scripts including
+the numerical bounds. Five cuts are necessary. The minimum number of
+riffles for those cuts is open.
 
 **Paper proof and exact Python.** [Recursive pooling](planning/proof-strategies/2026-12-27-recursive-pools.md)
 works at every deck size with hands of 50. The first seven draws are
@@ -171,8 +174,8 @@ With your own constant prices, as long as a carry costs no more than a cut and a
 | Deck | within 1/3 | | within 1/10 | |
 |---|---|---|---|---|
 | 52 | 3.2 | `fifty_two_third` | 4 | `fifty_two_tenth` |
-| 99 | 3.91 | `ninety_nine_third` | 4.46 | `ninety_nine_tenth` |
-| 100 | 3.91 | `hundred_third` | 4.46 | `hundred_tenth` |
+| 99 | 3.64 | `ninety_nine_third` | 4.19 | `ninety_nine_tenth` |
+| 100 | 3.64 | `hundred_third` | 4.19 | `hundred_tenth` |
 | 200 | 4.32 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
 | 500 | 8.35 | `five_hundred_third` | 8.35 | `five_hundred_tenth` |
 | 1000 | 8.27 | `thousand_third` | 9.24 | `thousand_tenth` |

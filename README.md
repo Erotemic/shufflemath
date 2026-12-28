@@ -8,8 +8,10 @@ way could save at most. The proofs are checked by [Lean 4](https://lean-lang.org
 
 **Playing Commander?** For 99 or 100 cards, riffle the whole deck 11 times if you can.
 Otherwise [use two halves](docs/how-to-shuffle.md#if-you-can-only-do-half-the-deck).
-Riffle each 7 times, swap, riffle A 11 times and B 10, swap again, then
-riffle each 7 times. Count the cuts exactly. Both routines are within 1/10.
+Put 50 in A and the rest in B. Riffle each pile **5 times, swap,
+11 times, swap, 7 times**, then stack A on B. At each swap make A
+from the top 25 of each pile and B from the rest, with A’s packet
+on top in both. Count exactly. Lean checks both routines at 1/10.
 There is a [table for smaller decks](docs/how-to-shuffle.md).
 For [**big piles**](docs/big-piles.md), shuffle once and play until the pile runs out.
 For [1,000 cards](docs/big-piles.md#a-grid-for-1000-cards), use four rows of five piles.
@@ -64,7 +66,7 @@ The times are synthetic. A riffle costs 3 s, a cut and putting the piles back to
 |---|---|---|---|---|
 | | our shuffle | nothing is faster than | our shuffle | nothing is faster than |
 | 52 cards | 56 s | 23 s | 72 s | 23 s |
-| 99 or 100 cards | 151 s | 53 s | 169 s | 53 s |
+| 99 or 100 cards | 142 s | 53 s | 160 s | 53 s |
 | 200 cards | 454 s | 123 s | 511 s | 123 s |
 | 500 cards | 1804 s | 404 s | 2092 s | 404 s |
 | 1000 cards | 6406 s | 953 s | 6904 s | 953 s |
@@ -77,7 +79,7 @@ Both comparisons assume one player who returns the cards to a single deck.
 
 If you can riffle all 99 or 100 cards at once, 11 riffles (33 s) are within 1/10. Every legal shuffle takes at least 22 s, so the factor is **1.5**.
 
-With a hand of 50, for 100 cards within 1/10, our shuffle takes at most **3.19 times** as long as the fastest legal shuffle (169/53).
+With a hand of 50, for 100 cards within 1/10, our shuffle takes at most **3.02 times** as long as the fastest legal shuffle (160/53).
 The 53 seconds pay for at least 11 riffles, five cuts and five stacks. We still do not know how few riffles will work with five cuts.
 
 "Within 1/10 of random" means that no bet on the final order, by someone who knows exactly how you shuffled, wins more than 10 percentage points more often
@@ -85,7 +87,7 @@ than with a perfectly shuffled deck (total variation distance). The well-known s
 one hand; here two cards are too many.
 
 **Other prices.** The proofs count riffles, cuts and carries, not seconds, so you can put in your own. As long as carrying a packet costs no more than a cut
-and a stack, the shuffle for 100 cards is within a factor 49/11 of the best at *every* price (`AllPrices.hundred_tenth`).
+and a stack, the shuffle for 100 cards is within a factor 46/11 of the best at *every* price (`AllPrices.hundred_tenth`).
 
 **Other decks.** One theorem covers every deck, hand, threshold and all constant prices (`every_deck`), and another every deck of 51 to 1000 cards with a hand of 50
 and thresholds from 1/1024 to 1/128 (`hand_of_fifty`). Their factors are larger, for `every_deck` far too large to be useful at these sizes.

@@ -445,7 +445,7 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
     if lean is not None:
         candidates.append((lean.seconds, lean.eps, lean.actions, (lean.note,)))
 
-    # The run-count calculation is outside Lean and only used in this opt-in search.
+    # The general search also returns tighter TV bounds than the Lean catalogue.
     if model == "ideal" and profile.max_riffle_cards < n:
         for p in two_halves.packet_plan(n, profile.max_riffle_cards, eps):
             acts = on_row(two_halves.script(p), n)
@@ -455,7 +455,7 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
                 continue
             candidates.append((cost, p.bound, acts, (
                 f"packet moment certificate, passes={p.riffles}; paper proof + exact Python, "
-                "outside Lean (experiments/human_shuffle/packet_moments.py)",)))
+                "see experiments/human_shuffle/packet_moments.py",)))
 
     if not candidates:
         return PlannerResult(

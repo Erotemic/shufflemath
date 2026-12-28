@@ -1,6 +1,8 @@
 # What survives a cut after finitely many riffles?
 
-**Paper proof and exact Python.** This replaces the first-phase estimate in
+**Lean proves both scripts at 1/3 and 1/10.** The smaller decimal
+bounds below use the paper proof and exact Python. This replaces
+the first-phase estimate in
 [the two-swap argument](2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle).
 It gives the following full-deck bounds with exact cuts and independent
 forward GSR riffles. Each entry in the first column applies to **both** piles.
@@ -12,8 +14,8 @@ forward GSR riffles. Each entry in the first column applies to **both** piles.
 
 Start with 50 in A. At each of two swaps put the top 25 of A on the
 top 25 of B. These make the new A. Put the remaining A cards on the
-remaining B cards for the new B. Finish with A on B. These scripts have
-the same handling as the Lean scripts and save three passes each. At
+remaining B cards for the new B. Finish with A on B. These scripts keep the same
+handling and save three passes each over the staggered schedules. At
 the reference prices every fixed script with hands of 50 costs at least
 53 seconds. In particular \(160/53>3\), even though the one-decimal
 table displays 3.0. The fewest possible passes are unknown.
@@ -55,8 +57,8 @@ uses TauCeti's count of words that sort to a specified order.
 The theorem `row_sum` proves \(\sum_j C_{ij}=E(s,i)t!u!\) for \(i<s\).
 Each first order admits exactly \(t!u!\) second orders. This gives a
 check on the calculation, but many different matrices have those row
-sums. Lean also proves a recurrence for the full generating function.
-The numerical evaluation at 49 and 50 cards uses exact Python.
+sums. Lean evaluates the recurrence for the full generating function
+at both Commander sizes. The Python search uses another grouping.
 
 ## Count the pairs by runs
 
@@ -111,6 +113,34 @@ The power of \(XY\) accounts for a downward transition to the other
 label, so the last run never incurs one. For a nonempty pile
 `total_batch` identifies \(B_0(c)+B_1(c)\) with
 \(\sum C_{ij}X^iY^j\) over any commutative semiring.
+
+### Recovering all coefficients
+
+[PacketDigits.lean](../../../Shufflemath/HumanTime/PacketDigits.lean)
+uses \(X=W^s\) and \(Y=W\), with \(W>(s!)^2\). The entry \(C_{ij}\)
+is at most the number of all pairs of permutations. It therefore fits
+in one base-\(W\) digit. Each row fits in a base-\(W^s\) digit.
+Applying `pack_digit` twice recovers \(C_{ij}\) at index \(si+j\).
+`moment_table` reduces the exact first-phase moment to this one
+integer evaluation of the two initial labels.
+
+### What the kernel evaluates
+
+[PacketTable.lean](../../../Shufflemath/HumanTime/PacketTable.lean)
+collects the two possible starts at each remaining size. A run of
+length k leaves a smaller problem k levels back in the table. The
+theorem `compute_eq` proves that reading its digits gives the exact
+moment at every permitted size and base.
+
+[PacketFifty.lean](../../../Shufflemath/HumanTime/PacketFifty.lean)
+uses 432 bits per digit. After five passes at a cut of 25, the kernel
+checks that the moment is below 1.564 at size 49 and below 1.608 at
+size 50. These are upper bounds on a **second moment**, so values
+above one are expected. [PacketSwaps.lean](../../../Shufflemath/HumanTime/PacketSwaps.lean)
+uses 1.608 for both halves and 471/1,000,000 for the exchange
+parameter. The theorems `packet_third` and `packet_tenth` check the
+scripts with exact cuts, the total variation targets and the handling
+counts. The planner imports these results through `catalogue_good`.
 
 ### Group by the number of runs in Python
 
@@ -181,10 +211,11 @@ forward binary riffles through size six. At sizes 49 and 50 each row
 sum must be the Eulerian count times \(t!u!\). Four integer evaluations
 compare the two recurrences, including both Commander sizes. These
 checks do not certify a polynomial identity. The tests also replay and
-price both scripts and check that the default planner still uses Lean.
+price both scripts, compare their actions with the Lean catalogue and
+check the opt-in search at the tighter Python thresholds.
 
 ~~~bash
 PYTHONPATH=. python3 tests/test_packet_moments.py
 python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_constant_time.json \
-    --n 100 --epsilon 1/10 --unproved --output instructions
+    --n 100 --epsilon 1/10 --output instructions
 ~~~

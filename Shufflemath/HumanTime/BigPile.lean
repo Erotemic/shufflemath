@@ -33,18 +33,18 @@ lemma Reaches.pile {m : ℕ} {ε : ℚ} {k : ℕ × ℕ × ℕ × ℕ} (h : Reac
 
 /-- **Any pile of up to 1000 cards**, every draw within 1/3 of fair. -/
 theorem big_pile_third {m : ℕ} (hm : m ≤ 1000) : PileFair m (1 / 3)
-    (if m ≤ 100 then (43, 5, 5, 2) else if m ≤ 200 then (108, 27, 27, 22) else if m ≤ 500 then (290, 189, 189, 178) else (1414, 439, 439, 408)) := by
+    (if m ≤ 100 then (40, 5, 5, 2) else if m ≤ 200 then (108, 27, 27, 22) else if m ≤ 500 then (290, 189, 189, 178) else (1414, 439, 439, 408)) := by
   refine Reaches.pile ?_ hm
   unfold filled
   split_ifs
-  exacts [⟨_, _, (staggered_third (N := 100) (by norm_num))⟩, ⟨_, _, FourPiles.third_reached⟩, ⟨_, _, FiveHundred.third_reached⟩, ⟨_, _, Thousand.third_reached⟩]
+  exacts [⟨_, _, (packet_third (N := 100) (by norm_num))⟩, ⟨_, _, FourPiles.third_reached⟩, ⟨_, _, FiveHundred.third_reached⟩, ⟨_, _, Thousand.third_reached⟩]
 
 /-- **Any pile of up to 1000 cards**, every draw within 1/10 of fair. -/
 theorem big_pile_tenth {m : ℕ} (hm : m ≤ 1000) : PileFair m (1 / 10)
-    (if m ≤ 100 then (49, 5, 5, 2) else if m ≤ 200 then (127, 27, 27, 22) else if m ≤ 500 then (386, 189, 189, 178) else (1580, 439, 439, 408)) := by
+    (if m ≤ 100 then (46, 5, 5, 2) else if m ≤ 200 then (127, 27, 27, 22) else if m ≤ 500 then (386, 189, 189, 178) else (1580, 439, 439, 408)) := by
   refine Reaches.pile ?_ hm
   unfold filled
   split_ifs
-  exacts [⟨_, _, (staggered_tenth (N := 100) (by norm_num))⟩, ⟨_, _, FourPiles.tenth_reached⟩, ⟨_, _, FiveHundred.tenth_reached⟩, ⟨_, _, Thousand.tenth_reached⟩]
+  exacts [⟨_, _, (packet_tenth (N := 100) (by norm_num))⟩, ⟨_, _, FourPiles.tenth_reached⟩, ⟨_, _, FiveHundred.tenth_reached⟩, ⟨_, _, Thousand.tenth_reached⟩]
 
 end Shufflemath.HumanTime

@@ -165,7 +165,7 @@ def ends_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
 
 
 def packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
-    """Two swaps with exact packet moments. Paper proof and exact Python only."""
+    """Exact Python search. Lean also certifies the two Commander catalogue scripts."""
     yield from _ends_plan(n, cap, eps, packet_moment)
 
 

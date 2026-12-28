@@ -46,6 +46,9 @@ public import Shufflemath.HumanTime.PacketRuns
 public import Shufflemath.HumanTime.RunCounts
 public import Shufflemath.HumanTime.PacketRecurrence
 public import Shufflemath.HumanTime.PacketDigits
+public import Shufflemath.HumanTime.PacketTable
+public import Shufflemath.HumanTime.PacketFifty
+public import Shufflemath.HumanTime.PacketSwaps
 public import Shufflemath.HumanTime.ReversedEnds
 public import Shufflemath.HumanTime.SharpSwaps
 public import Shufflemath.HumanTime.ShortPaths

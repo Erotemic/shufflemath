@@ -90,7 +90,7 @@ class TestPacketMoments(unittest.TestCase):
                 self.assertEqual(p.riffles, ((5, 5), (r, r), (c, c)))
                 self.assertLessEqual(p.middle + p.ends, p.bound)
                 self.assertLessEqual(p.bound, upper)
-                result = plan(REF, n, target)
+                result = plan(REF, n, p.bound)
                 self.assertEqual(result.incumbent_seconds, seconds)
                 self.assertEqual(result.tv_upper, p.bound)
                 self.assertIn("paper proof + exact Python", " ".join(result.notes))
@@ -98,7 +98,9 @@ class TestPacketMoments(unittest.TestCase):
                 self.assertEqual([a.args[1] for a in result.actions if a.kind == "riffle"],
                                  [5, 5, r, r, c, c])
                 checked = plan(REF, n, target, proved=True)
-                self.assertEqual(checked.incumbent_seconds, seconds+9)
+                self.assertEqual(checked.incumbent_seconds, seconds)
+                self.assertEqual(checked.actions, result.actions)
+                self.assertEqual(checked.tv_upper, target)
             self.assertFalse(list(packet_plan(n, 49, F(1, 3))))
             self.assertFalse(list(packet_plan(n, 50, F(1, 100))))
 

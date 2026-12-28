@@ -10,7 +10,7 @@
 What the planner prints. Perfect riffles, seconds, prices of `reference_constant_time` unless the row says otherwise. One Lean theorem,
 `catalogue_good` (`Catalogue.lean`), covers every row. For every answer the planner also writes a Lean file with the printed steps, prices
 and numbers, and prints nothing unless Lean accepts it (`Answer.lean`, `lean_check.py`). `headline_table.py` writes the
-headline tables. The U/L column is rounded to the nearest tenth. Use the exact fraction for a guarantee.
+headline tables. The U/L column is rounded to the nearest tenth. Use the exact fraction for a guarantee. In particular 160/53 is above three even though the displayed value is 3.0.
 
 <!-- proved-table -->
 | Instance | L | U | U/L | Status | Plan behind U | Bound behind L |
@@ -19,12 +19,12 @@ headline tables. The U/L column is rounded to the nearest tenth. Use the exact f
 | N=52, 1/10 | 23 | 72 | 3.1x | BOUNDED | Lean-proved plan for 52 cards within 1/10 | Lean: 5 passes, 2 cuts and stacks |
 | N=52, 1/100 | 30 | 84 | 2.8x | BOUNDED | Lean-proved plan for 52 cards within 1/100 | Lean: 6 passes, 3 cuts and stacks |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | Lean-proved plan for 52 cards within 1/1000 | Lean: 6 passes, 3 cuts and stacks |
-| N=99, 1/3 | 53 | 151 | 2.8x | BOUNDED | Lean-proved plan for 99 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
-| N=99, 1/10 | 53 | 169 | 3.2x | BOUNDED | Lean-proved plan for 99 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
+| N=99, 1/3 | 53 | 142 | 2.7x | BOUNDED | Lean-proved plan for 99 cards within 1/3 | Lean: 11 passes, 5 cuts and stacks |
+| N=99, 1/10 | 53 | 160 | 3.0x | BOUNDED | Lean-proved plan for 99 cards within 1/10 | Lean: 11 passes, 5 cuts and stacks |
 | N=99, 1/100 | 56 | 250 | 4.5x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 12 passes, 5 cuts and stacks |
 | N=99, 1/1000 | 59 | 337 | 5.7x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 5 cuts and stacks |
-| N=100, 1/3 | 53 | 151 | 2.8x | BOUNDED | Lean-proved plan for 100 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
-| N=100, 1/10 | 53 | 169 | 3.2x | BOUNDED | Lean-proved plan for 100 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
+| N=100, 1/3 | 53 | 142 | 2.7x | BOUNDED | Lean-proved plan for 100 cards within 1/3 | Lean: 11 passes, 5 cuts and stacks |
+| N=100, 1/10 | 53 | 160 | 3.0x | BOUNDED | Lean-proved plan for 100 cards within 1/10 | Lean: 11 passes, 5 cuts and stacks |
 | N=100, 1/100 | 59 | 250 | 4.2x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 5 cuts and stacks |
 | N=100, 1/1000 | 59 | 337 | 5.7x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 5 cuts and stacks |
 | N=200, 1/3 | 123 | 454 | 3.7x | BOUNDED | Lean-proved plan for 200 cards within 1/3 | Lean: 25 passes, 12 cuts and stacks |
@@ -81,14 +81,15 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
 | U, seven or 25 ordered draws at any N with hands of 50 | [Recursive pools](proof-strategies/2026-12-27-recursive-pools.md) | paper proof + exact Python | no |
-| U, N=99 and 100 at 1/3 and 1/10 | [Reversal and joint TV](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) | Lean | `staggered_third`, `staggered_tenth`, `sharp_swaps_work` |
+| U, N=99 and 100 at 1/3 and 1/10 | [Five passes to start](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) | Lean | `packet_third`, `packet_tenth`, `commander_packets` |
+| U, earlier schedules with unequal middle batches | [Reversal and joint TV](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) | Lean | `staggered_third`, `staggered_tenth`, `sharp_swaps_work` |
 | U, 100 ordered draws from 500 | [Two observed piles](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) | paper proof + exact Python | Lean proves the pair projection, final order estimate and combination rule. The assignment estimates and connection to the physical script remain open. |
 | U, catalogue routes at 200, 500, 503 and 1000 | [Hook bound](../results.md#why-two-deals-can-be-enough), `Rates.mixes` and `Rates.mixes_pair` with finite riffle errors in `Fits.plan` and `Fits.plan_by` | Lean | **yes** |
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python with proved rounding | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | U, N=52 | by degree, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | paper + Python with proved rounding | no |
-| U, N=99 and 100 at 1/3 and 1/10, optional | [Counting runs](proof-strategies/2026-12-27-packet-moments.md) | paper proof + exact Python | Lean proves the first-phase formula, joint middle distance and last-phase bound. Lean also proves a recurrence by first run. Its full-size numerical evaluation remains open. |
+| U, tighter decimal TV estimates for 99 and 100 | [Counting runs](proof-strategies/2026-12-27-packet-moments.md) | paper proof + exact Python | Lean certifies the same scripts at 1/3 and 1/10 by a separate recurrence. |
 | U, N=99 and 100 | by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md) | paper + Python with proved rounding | no |
 | Both sides: N=52 [30, 84] / [30, 103] at 1/100 / 1/1000 | `by_degree_hundredth`, `by_degree_thousandth` in `Shufflemath/HumanTime/FiftyTwo.lean`, from `turning_degree` | Lean | **yes, one model, kernel-evaluated** |
 | Both sides: N=99 [56, 248] / [59, 334], N=100 [59, 248] / [59, 334] at 1/100 / 1/1000 | `ninety_nine_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
@@ -115,8 +116,8 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 | N=52, 1/10 | 23 | 20 | 3 | 0 | 72 | 72 |
 | N=52, 1/100 | 30 | 24 | 3 | 0 | 84 | 84 |
 | N=52, 1/1000 | 30 | 29 | 4 | 0 | 103 | 103 |
-| N=99 and 100, 1/3 | 53 | 43 | 5 | 2 | 149 | 151 |
-| N=99 and 100, 1/10 | 53 | 49 | 5 | 2 | 167 | 169 |
+| N=99 and 100, 1/3 | 53 | 40 | 5 | 2 | 140 | 142 |
+| N=99 and 100, 1/10 | 53 | 46 | 5 | 2 | 158 | 160 |
 | N=99, 1/100 | 56 | 76 | 5 | 2 | 248 | 250 |
 | N=100, 1/100 | 59 | 76 | 5 | 2 | 248 | 250 |
 | N=99 and 100, 1/1000 | 59 | 102 | 7 | 3 | 334 | 337 |
@@ -160,12 +161,12 @@ repeat these numbers elsewhere.
 | N=52, 1/10 | 27 | 69 | 2.6x | BOUNDED | two-sided: piles=1x50+1x2, routes=F, passes/phase=[10, 10] | two cuts need 7 passes, more cuts need 5 |
 | N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/3 | 53 | 142 | 2.7x | BOUNDED | packet moment certificate, passes=((5, 5), (9, 9), (6, 6)) | support knapsack + 5 cuts/stacks |
-| N=99, 1/10 | 53 | 160 | 3.0x | BOUNDED | packet moment certificate, passes=((5, 5), (11, 11), (7, 7)) | support knapsack + 5 cuts/stacks |
+| N=99, 1/3 | 53 | 142 | 2.7x | BOUNDED | Lean-proved plan for 99 cards within 1/3 | support knapsack + 5 cuts/stacks |
+| N=99, 1/10 | 53 | 160 | 3.0x | BOUNDED | Lean-proved plan for 99 cards within 1/10 | support knapsack + 5 cuts/stacks |
 | N=99, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 591 pass gaps |
 | N=99, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/3 | 53 | 142 | 2.7x | BOUNDED | packet moment certificate, passes=((5, 5), (9, 9), (6, 6)) | support knapsack + 5 cuts/stacks |
-| N=100, 1/10 | 53 | 160 | 3.0x | BOUNDED | packet moment certificate, passes=((5, 5), (11, 11), (7, 7)) | support knapsack + 5 cuts/stacks |
+| N=100, 1/3 | 53 | 142 | 2.7x | BOUNDED | Lean-proved plan for 100 cards within 1/3 | support knapsack + 5 cuts/stacks |
+| N=100, 1/10 | 53 | 160 | 3.0x | BOUNDED | Lean-proved plan for 100 cards within 1/10 | support knapsack + 5 cuts/stacks |
 | N=100, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 599 pass gaps |
 | N=100, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 623 pass gaps |
 | N=200, 1/3 | 123 | 447 | 3.6x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[38, 36, 33] | support knapsack + 12 cuts/stacks |
@@ -238,7 +239,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 
 | Milestone | State |
 |---|---|
-| M1. X <= 3.5 at N=52, X <= 4 at N=99 and 100, at 1/3 and 1/10 | **met 2026-12-26, plans and minimums in Lean**: 2.4 and 3.1 at N=52, 2.9 and 3.2 (154 s and 172 s against 53 s) at N=99 and 100. The older, stricter thresholds are only reported: 2.8 and 3.4 at N=52, 4.5 and 5.7 at N=99, 4.2 and 5.7 at N=100 |
+| M1. X <= 3.5 at N=52, X <= 4 at N=99 and 100, at 1/3 and 1/10 | **met 2026-12-26, plans and minimums in Lean**: 56/23 and 72/23 at N=52, 142/53 and 160/53 at N=99 and 100 as of 2026-12-27. The older, stricter thresholds are only reported: 2.8 and 3.4 at N=52, 4.5 and 5.7 at N=99, 4.2 and 5.7 at N=100 |
 | M2. General theorem | **met as worded 2026-12-25, but weak between one hand and very large decks**. `every_deck`: every N >= 2, every hand of >= 2 cards, every eps < 1 - 1/N, all constant prices (zero included), one plan and an explicit factor (`factor`). The factor is only a guarantee: about 20 for one hand, but 3e6 at N=52 and 4e7 at N=100 (hand 50). Good factors: `one_hand_factor`, `many_hands_factor` (a little over 9 at most for small eps), for large enough decks. **Real sizes, two hands (2026-12-26)**: `two_hands_factor`, every N >= 16: 71 and 92 at N=52, 28 and 37 at N=100, below 100 for all of 52 to 1000 cards. **Real sizes, more hands (2026-12-26)**: `hands_factor` for any number of hands, by checks on numbers; `hand_of_fifty`: **every deck of 51 to 1000 cards** with a hand of 50, every eps from 1/1024 to 1/128, factor 94 up to 100 cards, 53 up to 250, 92 up to 400, 150 up to 600, 218 up to 800, 420 up to 1000 (full hands: 27 at N=200, 44 at 300, 66 at 400, 91 at 500, 118 at 600, 202 at 800, 392 at 1000). **One plan at all prices (2026-12-26)**: `HeadlineFactors.lean`, table in the log. **At 1000 cards**, `ThousandFactors.lean` gives 131 with the same general rate certificate and 16 with eight alternating deals. The general table for the intervening sizes is unchanged |
 | M3. Lean confirms what is printed | **met 2026-12-26** for all these decks: the planner prints only plans and bounds of Lean's catalogue, and Lean checks the very steps, prices and numbers of each answer (`Steps.lean`, `Answer.lean`; tests with tampered answers in `test_lean_check.py`). Trusted: Lean, the definitions in `Script.lean` and `Steps.lean`, and the wording of the steps. Faster plans without this need `--unproved` and say so |
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U for every deck since 2026-12-26 by a coupling (`clumpy_plans.py`), 15x to 57x L at stay 0.55 for 50 to 1000 cards. Open as an improvement: faster decay in the neighbour coupling, and its proof in Lean |
@@ -304,8 +305,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2g. **Met 2026-12-27**. [Descents along runs](proof-strategies/2026-12-27-packet-moments.md#count-the-pairs-by-runs). | M3, M8 | Lean separates forced descents from the internal descents of independently ranked runs. |
 | P2h1. **Met 2026-12-27**. Count arrangements for a fixed word. | M3, M8 | `runs_eq` in Lean reduces the sum to one binomial coefficient and one Eulerian polynomial per run. |
 | P2h2. **Met 2026-12-27**. [Sum over packet words](proof-strategies/2026-12-27-packet-moments.md#sum-over-all-words-in-lean). | M3, M8 | Lean recurrence by remaining sizes and first label. |
-| P2h3. Obtain the moment from a single integer evaluation of the recurrence. | M3, M8 | Use the existing digit lemmas to recover all coefficients safely in Lean. |
-| P2h. Count the resulting paired runs efficiently. | M3, M8 | Use the decomposition to certify the faster first-phase calculation for 49 and 50 cards in Lean. |
+| P2h3. **Met 2026-12-27**. Recover the moment from one evaluation. | M3, M8 | `moment_table` uses the existing `pack_digit` twice. |
+| P2h. **Met 2026-12-27**. [Five passes to start](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) on both Commander halves. | M3, M8 | Lean checks 40 and 46 passes. Both plans are in the default catalogue. |
 | P2i. Lower bounds on passes with two swaps. | M8 | Exclude shorter batches by testing necessary events of the physical law. An upper bound that misses the target cannot exclude a routine. |
 
 Background on each front:
@@ -351,6 +352,21 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [five passes on each half](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) (M3, M8, P2h).**
+  Lean. `compute_eq` proves the table evaluation, and the kernel
+  checks first-phase moments below 1.564 and 1.608 for 49 and 50.
+  `packet_third` and `packet_tenth` certify the 40- and 46-pass
+  scripts. At both sizes the default U falls from 151 to 142 seconds
+  at 1/3 and 169 to 160 at 1/10. L stays 53. At constant prices with
+  carries no dearer than a cut and stack the factors fall to 40/11
+  and 46/11. Next is P2i. Five cuts are minimal, but the fewest passes
+  for two swaps remain unknown.
+
+- **2026-12-27, PacketDigits (M3, M8, P2h3).**
+  Lean. Every coefficient is at most the number of pairs of orders.
+  Two digit extractions in `table_entry` recover both descent indices.
+  Next is the numerical evaluation in P2h.
 
 - **2026-12-27, [binary packet words](proof-strategies/2026-12-27-packet-moments.md#sum-over-all-words-in-lean) (M3, M8, P2h2).**
   Lean. `total_batch` and `batch_step` give a recurrence for the full
