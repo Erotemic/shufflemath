@@ -73,7 +73,7 @@ The Python modules below are in [experiments/human_shuffle](../experiments/human
 | [Bound cuts](planning/proof-strategies/2026-12-27-cut-obstructions.md) for any ordered draws or the whole deck | `cut_obstructions.allocation_cuts` |
 | Test two cuts with a pass budget or four cuts with arbitrary mixing | `cut_obstructions.two_cut_pass_floor`, `cut_obstructions.four_cut_tv_floor` |
 | Exclude a pass budget under a batch limit | `bounds.interaction_tv_floor`, `bounds.interaction_passes` |
-| Assign independent piles between handling steps | `schedule.schedule` |
+| Assign independent piles between handling steps and check a proposed schedule | `schedule.schedule`, `lean_check.check(..., parallel=..., handoff=...)` |
 
 For example, `gsr_weights(50, 11)[d]` gives the number of orders in class d and
 the numerator of the probability of **each** such order, with denominator

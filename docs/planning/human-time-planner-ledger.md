@@ -334,7 +334,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P4. **Met 2026-12-27**. [Score positions together](proof-strategies/2026-12-27-two-swap-floor.md#combining-positions-into-one-score). | M8 | Paper proof and exact Python raise the 1/3 floor to 13 and exclude the 19-pass example at 1/10. |
 | P4b. **Met 2026-12-27**. [Combine overlapping triple tests](proof-strategies/2026-12-27-two-swap-floor.md#four-overlapping-triples). | M8 | Paper proof and exact Python exclude all 42,504 allocations of 19 passes at 1/10 at both sizes. |
 | P4c. **Met 2026-12-27**. [Formalize the two statistical tests](proof-strategies/2026-12-27-two-swap-floor.md#what-lean-checks). | M8 | Lean proves `pair_score` and `overlapping_tests` on arbitrary finite observation spaces. |
-| P5. Share a checked script among players. | M3, M7 | Prove that independent riffle jobs commute, check the concrete assignment and time in Lean, and replay the CLI with two and five players, including a corrupted schedule. |
+| P5. **Met 2026-12-27**. [Share a checked script](../big-piles.md#how-the-time-comparison-works). | M3, M7 | Lean checks batch order invariance, concrete pile assignments and elapsed time. |
+| P6. Separate the error reaching only one destination from the error reaching both. | M8 | Count ordered prefixes, test those moments against small decks and try one fewer middle pass at 1/3 with the two fixed swaps. |
 
 Background on each front:
 
@@ -377,6 +378,14 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, checked assignments (M3, M7, P5).** Lean.
+  `Parallel.perm_chance` preserves the law between handling steps.
+  All 28 headline answers passed with `Parallel.valid`, using two
+  players up to 100 cards and five above that, at two seconds per
+  delegated pile. Seven deliberately corrupted schedules failed.
+  At 1/10 this gives 91 seconds at 99 and 100, 1,216 at 500 and
+  3,336 at 1,000. The headline L and X remain single-player bounds.
 
 - **2026-12-27, observation bounds (M8, P4c).** Lean.
   `pair_score` and `overlapping_tests` prove the two generic

@@ -44,7 +44,24 @@ def _prices(profile) -> str:
     return "⟨" + ", ".join(out) + "⟩"
 
 
-def statement(profile, result) -> str:
+def _schedule_proof(n, parallel, handoff):
+    def row(r):
+        groups = [list(group) for group in r.assignments]
+        return f"⟨{r.first}, {r.last}, {groups}, {_q(r.shuffle)}, {_q(r.handling)}⟩"
+
+    rounds = ",\n  ".join(map(row, parallel.rounds))
+    fees = sum(r.handling for r in parallel.rounds)
+    return [
+        "", "/-- Pile assignments between handling steps. The dealer is first. -/",
+        f"def rounds : List Parallel.Round := [\n  {rounds}]",
+        "", "/-- The assignments cover the scheduled piles and have the stated elapsed time. -/",
+        f"theorem shared_time : Parallel.valid {n} {parallel.players} prices {_q(handoff)} steps rounds",
+        f"    {_q(parallel.serial_handling)} {_q(fees)} {_q(parallel.seconds)} = true := by",
+        "  decide +kernel",
+    ]
+
+
+def statement(profile, result, *, parallel=None, handoff=F(0)) -> str:
     """The Lean file for a :class:`~.planner.PlannerResult` with ``proved=True``."""
     n, cap, eps = result.n, profile.max_riffle_cards, result.eps
     lines = ["import Shufflemath.HumanTime.AnswerOnePile", "import Shufflemath.HumanTime.AnswerTwoPiles",
@@ -57,6 +74,11 @@ def statement(profile, result) -> str:
                   f"/-- They leave {n} cards within {eps} of uniform and take {result.incumbent_seconds} seconds. -/",
                   f"theorem plan_works : steps.Works {cap} {n} {_q(eps)} prices {_q(result.incumbent_seconds)} :=",
                   f"  {proved_plan(profile, n, eps).proof}"]
+    if parallel is not None:
+        if result.incumbent_seconds is None:
+            raise ValueError("need a plan to schedule")
+        lines.insert(0, "import Shufflemath.HumanTime.Parallel")
+        lines += _schedule_proof(n, parallel, handoff)
     if result.lower_bound_seconds is not None:
         low = result.lower_bound_seconds
         lines += ["", f"/-- No legal way takes less than {low} seconds. -/",
@@ -65,9 +87,10 @@ def statement(profile, result) -> str:
     return "\n".join(lines) + "\n"
 
 
-def check(profile, result, keep: Optional[str] = None, timeout: float = 600) -> Tuple[bool, str]:
+def check(profile, result, keep: Optional[str] = None, timeout: float = 600, *,
+          parallel=None, handoff=F(0)) -> Tuple[bool, str]:
     """Whether Lean accepts :func:`statement`, and what it said.  ``keep``: also save the file there."""
-    text = statement(profile, result)
+    text = statement(profile, result, parallel=parallel, handoff=handoff)
     if keep:
         Path(keep).write_text(text)
     with tempfile.TemporaryDirectory() as tmp:

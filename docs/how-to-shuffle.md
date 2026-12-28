@@ -72,9 +72,22 @@ also mixes away much of the order left inside the incoming packets.
 Both piles can use the shorter middle counts in the table. On 99 cards
 the smaller pile has 49 cards throughout. Leave 24 below its cut.
 
-With two equally fast players, take one pile each. At 1/10 you each do
-21 passes, meeting after the first five and the next nine. At 1/3
-you each do 19. The times above are for one person.
+**Two players.** Take one pile each and riffle independently. Return
+both piles before each exchange and the final stack. At 1/10 you each
+do 21 passes. At three seconds per pass, that takes 63 seconds together.
+Add 22 seconds for cuts, stacks and carries and three round trips at
+two seconds each. Lean checks **91 seconds at 1/10** and **85 seconds
+at 1/3** for this schedule. The table gives single-player times.
+
+For a slower handoff, compare the round trip with the time to riffle
+the quicker pile in that batch. If passing the pile takes at least
+that long, let one player do both. The planner makes this choice
+separately for each batch.
+
+```bash
+python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_constant_time.json \
+    --n 99 --epsilon 1/10 --output instructions --players 2 --handoff 2
+```
 
 ### Other sizes from 51 through 98
 

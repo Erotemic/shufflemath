@@ -14,6 +14,9 @@ from the top 25 of each pile and B from the rest, with A’s packet
 on top in both. Count exactly. Lean checks both routines at 1/10.
 For 1/3, use **5, 7, 7** on each pile. The [proof](docs/planning/proof-strategies/2026-12-27-packet-damping.md)
 accounts for how the last seven riffles reduce the error left in each incoming packet.
+With two players, each take one pile and meet for both swaps.
+At the example prices and two seconds per handoff round trip, the
+1/10 routine takes **91 seconds together** or 148 seconds alone.
 There is a [table for smaller decks](docs/how-to-shuffle.md).
 For [**big piles**](docs/big-piles.md), shuffle once and play until the pile runs out.
 For [1,000 cards](docs/big-piles.md#a-grid-for-1000-cards), use four rows of five piles.
@@ -122,6 +125,13 @@ python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_
 
 Python looks for a plan, then writes the steps, your prices and the claimed bounds into a Lean file. If Lean does not accept it, you get no answer. This works for every deck
 that fits in one or two hands (up to 100 cards for hands of 50), and for 200, 500, 503 and 1000 cards. `--unproved` also searches for faster plans that rest on proofs on paper, and says so.
+
+**Sharing the work.** Add `--players 2 --handoff 2` to the instructions
+command above. Lean also checks which player takes each pile and the
+elapsed time. Use the same timing profile for everyone and price a
+round trip in seconds. Each person riffles independently. Return every
+pile to its place before cutting or stacking. The lower bound and
+factor compare single-player routines.
 
 **Putting in your own times.** Try a batch of riffles at each pile size you can handle, then time the counted cuts,
 stacks and carries separately. Include retries. The [timing study](docs/timing_study.md) describes the records used

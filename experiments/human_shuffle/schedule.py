@@ -34,11 +34,15 @@ class Schedule:
     def lower(self):
         return self.serial_handling + sum(r.lower for r in self.rounds)
 
-    def instructions(self):
-        yield "Parallel timing by paper proof and exact Python, outside Lean. Player 1 deals."
+    def instructions(self, *, checked=False):
+        if checked:
+            yield "Lean checked the pile assignments and elapsed time for this plan. Player 1 deals."
+        else:
+            yield "Parallel timing by paper proof and exact Python, outside Lean. Player 1 deals."
         yield (f"{self.seconds} s with {self.players} players, including {self.serial_handling} s of original handling "
                f"and {sum(r.handling for r in self.rounds)} s for handoffs.")
-        yield f"Any assignment for this script with the same handling breaks needs at least {self.lower} s."
+        if not checked:
+            yield f"Any assignment for this script with the same handling breaks needs at least {self.lower} s."
         yield "Return piles to their numbered places before the next handling step."
         for r in self.rounds:
             if len(r.assignments) < 2:

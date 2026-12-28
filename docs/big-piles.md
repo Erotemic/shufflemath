@@ -93,8 +93,27 @@ and you want a plan with a machine-checked proof.
 
 For 200 cards some packets have 12 cards and some 13; the planner prints which. The times are for one person at 3 seconds a riffle, 2 a cut, 2 a stack and 1 to carry
 a packet. At 500 cards within 1/3 the riffles account for about 15 of the 30 minutes.
-Five people riffling at the same speed in parallel could save about 12 minutes before coordination costs.
-The time bounds compare single-person routines only.
+The lower bounds and factors compare single-person routines.
+
+**Five players and 500 cards.** Give each person two piles. The dealer
+takes piles 1 and 2. The other four take 3 and 7, 4 and 8, 5 and 9,
+and 6 and 10. Riffle each pile separately and return it to its place.
+Use the same assignments after each deal. At two seconds per pile
+sent out and returned, the 24 round trips cost 48 seconds.
+
+| Full-deck target | One player | Five players | Time saved |
+|---|---:|---:|---:|
+| 1/3 | 30 min 4 s | 19 min 16 s | 10 min 48 s |
+| 1/10 | 34 min 52 s | 20 min 16 s | 14 min 36 s |
+
+Lean checks the planner's assignments and elapsed times. The example
+assumes everyone works at the same speed and the dealer handles all
+cuts, moves and stacks. That handling alone takes 934 seconds.
+
+```bash
+python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_constant_time.json \
+    --n 500 --epsilon 1/10 --output instructions --players 5 --handoff 2
+```
 
 Half an hour is long. But 500 cards last for five games of 100 draws, so it is about 6 minutes a game for one person.
 
@@ -434,14 +453,18 @@ people are involved, adding a sixth changes neither batch time here.
 
 ### How the time comparison works
 
-**Paper proof and exact Python** in [schedule.py](../experiments/human_shuffle/schedule.py).
-Riffles on disjoint piles commute. The joint law stays the same when
-players use the same independent riffles. All other handling is serial,
+**Lean** proves that reordering the riffles within a batch leaves the
+deck law unchanged (`perm_chance` in [Parallel.lean](../Shufflemath/HumanTime/Parallel.lean)).
+The main planner also checks the printed schedule with `Parallel.valid`.
+Players use independent riffles. All other handling is serial,
 including handoffs. Each pile in a batch stays with one player. This is a
 comparison of assignments of the selected routine. It says nothing about
 the fastest possible multi-person shuffle over all routines.
 
-For each possible number d of delegated piles, pay d round trips. Among
+**Paper proof and exact Python** cover the scheduling lower bound
+in [schedule.py](../experiments/human_shuffle/schedule.py) and the
+separate ordered-draw schedules. For each possible number d of
+delegated piles, pay d round trips. Among
 n jobs the dealer needs at least the sum of the n−d shortest durations.
 The helpers need at least the sum of the d shortest divided by the
 number of helpers. Also take the overall average per player. Among the

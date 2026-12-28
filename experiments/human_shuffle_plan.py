@@ -77,8 +77,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.players < 1 or args.handoff < 0:
         ap.error("need positive players and nonnegative handoff time")
-    if args.players > 1 and (not args.unproved or args.output != "instructions"):
-        ap.error("parallel timing is outside Lean, use --unproved --output instructions")
+    if args.players > 1 and args.output != "instructions":
+        ap.error("use --output instructions for parallel timing")
 
     eps = Fraction(args.epsilon)
     if not (0 < eps <= 1):
@@ -93,15 +93,18 @@ def main(argv=None) -> int:
                   exact_max_n=args.exact_max_n, all_pairs=args.all_pairs,
                   fault=args.riffle_fault, stay=args.riffle_stay, proved=not args.unproved)
     known = result.incumbent_seconds is not None or result.lower_bound_seconds is not None
+    execution = parallel = None
+    if result.incumbent_seconds is not None:
+        execution = interpret(profile, result.actions, args.n, model=args.model)
+        if args.players > 1:
+            parallel = schedule(execution, args.players, args.handoff)
     if known and not args.unproved:
-        accepted, said = check(profile, result, keep=args.lean_file)
+        accepted, said = check(profile, result, keep=args.lean_file,
+                               parallel=parallel, handoff=args.handoff)
         if not accepted:
             print(f"Lean did not accept this answer, so it is not printed.\n{said}", file=sys.stderr)
             return 3
 
-    execution = None
-    if result.incumbent_seconds is not None:
-        execution = interpret(profile, result.actions, args.n, model=args.model)
     if args.output == "json":
         doc = result.to_json()
         doc["checked_by_lean"] = known and not args.unproved
@@ -109,6 +112,9 @@ def main(argv=None) -> int:
         doc["breakdown"] = execution and {k: str(v) for k, v in execution.breakdown(profile).items()}
         print(json.dumps(doc, indent=2))
     else:
+        if args.players > 1:
+            print("The bounds and factor below apply to one player. Shared timing follows the steps."
+                  if parallel is not None else "The bounds below apply to one player.")
         if args.unproved:
             print("NOT PROVED IN LEAN: this answer rests on Python and paper proofs. Leave out --unproved for one that is.")
         elif known:
@@ -146,8 +152,8 @@ def main(argv=None) -> int:
             print("instructions:")
             for line in execution.plain_lines():
                 print("  " + line)
-            if args.players > 1:
-                print(*schedule(execution, args.players, args.handoff).instructions(), sep="\n")
+            if parallel is not None:
+                print(*parallel.instructions(checked=not args.unproved), sep="\n")
         for note in result.notes:
             if note:
                 print(f"note: {note}")

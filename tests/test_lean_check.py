@@ -12,10 +12,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from experiments.human_shuffle.actions import Action
+from experiments.human_shuffle.actions import Action, interpret
 from experiments.human_shuffle.lean_check import _formula, check, statement
 from experiments.human_shuffle.planner import plan
 from experiments.human_shuffle.profile import load_profile
+from experiments.human_shuffle.schedule import schedule
 
 PROFILE = str(ROOT / "examples/profiles/reference_constant_time.json")
 CLI = str(ROOT / "experiments/human_shuffle_plan.py")
@@ -29,6 +30,46 @@ def swap(actions, at, new):
 
 @unittest.skipUnless(shutil.which("lake"), "needs Lean")
 class TestLeanCheck(unittest.TestCase):
+    def test_shared_time(self):
+        result = plan(REFERENCE, 99, F(1, 10), proved=True)
+        run = interpret(REFERENCE, result.actions, 99)
+        shared = schedule(run, 2, F(2))
+        self.assertEqual(shared.seconds, 91)
+        first, *rest = shared.rounds
+        def change(**kwargs):
+            return replace(shared, rounds=(replace(first, **kwargs), *rest))
+
+        cases = [
+            shared,
+            change(assignments=((0,), (0,))),
+            change(assignments=((0,),)),
+            change(first=0),
+            change(shuffle=first.shuffle - 1),
+            change(handling=0),
+            replace(shared, players=1),
+            replace(shared, serial_handling=0),
+        ]
+        def verify(entry):
+            return check(REFERENCE, result, parallel=entry, handoff=F(2))
+
+        with ThreadPoolExecutor(4) as pool:
+            for i, (accepted, said) in enumerate(pool.map(verify, cases)):
+                self.assertEqual(accepted, i == 0, (i, said[:1500]))
+                if i:
+                    self.assertIn("error", said)
+
+    def test_shared_cli(self):
+        run = subprocess.run([sys.executable, CLI, "--n", "100", "--epsilon", "1/3",
+                              "--profile", PROFILE, "--output", "instructions",
+                              "--players", "2", "--handoff", "3/2"],
+                             capture_output=True, text=True, timeout=600)
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertIn("apply to one player", run.stdout)
+        self.assertIn("Lean checked the pile assignments", run.stdout)
+        self.assertIn("167/2 s with 2 players", run.stdout)
+        self.assertIn("Player 2 takes pile 2", run.stdout)
+        self.assertNotIn("Any assignment", run.stdout)
+
     def test_accepts_right_answers_and_no_others(self):
         r = plan(REFERENCE, 52, F(1, 100), proved=True)
         acts = r.actions
