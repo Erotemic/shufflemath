@@ -313,6 +313,15 @@ second column includes the constant one in the full second moment.
 | 7 | 1.888 | 1.021 | 0.149 |
 | 9 | 1.0414 | 1.00123 | 0.032 |
 
+[MomentTransport](../../../Shufflemath/HumanTime/MomentTransport.lean)
+retains the full uniform middle order p as the auxiliary observation.
+For packet orders y, replace p by p times the packet action. This
+preserves the uniform measure for every fixed y. Averaging over y
+now amounts to recording only the packet sets. [MiddleTransport](../../../Shufflemath/HumanTime/MiddleTransport.lean)
+uses `ideal_mean` to identify this average with `folded` on each
+source pile. Subtract the midpoint of the test's range to get the
+factor 1/2 by Cauchy–Schwarz. This works for every initial order.
+
 Take L1 by Cauchy–Schwarz over sets and orders, divide by two for
 TV, and use the triangle inequality. For the Commander scripts the
 full bound is **E + sqrt(V)/2**. If the sign check fails the

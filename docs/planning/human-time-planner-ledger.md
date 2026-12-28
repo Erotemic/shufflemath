@@ -328,7 +328,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2v. **Met 2026-12-27**. Remove the parity condition. | M3, M8 | Lean, `destination_seven` applies to every incoming weight. Python now uses the same sign estimate when it fits. |
 | P2w. **Met 2026-12-27**. Combine two destination bounds. | M3, M8 | Lean, `MomentBound.tensor` allows correlated inputs and unequal rates. `two_destinations` gives 1.0816 and 0.01664. |
 | P2x. **Met 2026-12-27**. Middle moments at seven and nine passes. | M3, M8 | Lean, `budget_seven` and `budget_nine` check the scalar budgets for 0.149 and 0.032. |
-| P2y. Transport the middle error through the four packets. | M3, M8 | Lean, show that averaging over packet orders gives the two moments for any reindexing of the four packets, then bound the difference on tests. |
+| P2y. **Met 2026-12-27**. Transport the middle error. | M3, M8 | Lean, `middle_transport` derives the test bound from the moments and a link between the packet kernel and the test. |
+| P2z. Prove the physical exchange link and both faster scripts. | M3, M8 | Lean, identify the coordinate swap, invoke `three_phases_after_last` and check 38 and 42 passes. |
 
 Background on each front:
 
@@ -371,6 +372,13 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, middle comparison (M3, M8, P2y).** Lean.
+  `MomentBound.substitute` uses right translations of uniform
+  reference orders. The packet average is exactly the existing
+  `folded` density by `ideal_mean`. The full and marginal
+  energies in `middle_transport` now have the checked values.
+  The physical exchange and its test are next.
 
 - **2026-12-27, scalar budgets (M3, M8, P2x).** Lean.
   The same paired polynomial gives moments at both middle pass
