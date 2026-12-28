@@ -2,7 +2,7 @@
 
 For Commander, 60-card decks and anything else up to 100 cards. The guarantees assume independent Gilbert–Shannon–Reeds (GSR) riffles.
 Lean checks the main whole-deck and half-deck routines and the 40-pass shortcut for 60 cards.
-The stricter Commander targets and the shorter 60-card variant have paper proofs and Python checks.
+The optional five-pass start, stricter Commander targets and shorter 60-card variant have paper proofs and Python checks.
 
 ## If you can riffle or mash the whole deck at once
 
@@ -87,6 +87,28 @@ We have proved nothing about cuts that are off by more, or about the 7, 9 and 6 
 | 80 | 40 and 40 | 20 / 20 |
 | 60 | 30 and 30 | 15 / 15 |
 | any other | the odd card goes to A | B gives half of A's number, rounded down; A keeps the rest of its number on top |
+
+### A faster five-pass start for Commander
+
+**Paper proof and exact Python, pending Lean.** With the same exact
+25-card cuts, use the following counts on **both** piles. These are
+whole-deck guarantees for 99 and 100 cards.
+
+| Target | First | After swap 1 | After swap 2 | Passes | Example time |
+|---|---:|---:|---:|---:|---:|
+| 1/3 | 5 | 9 | 6 | 40 | 142 s |
+| 1/10 | 5 | 11 | 7 | 46 | 160 s |
+
+Why do five at the start suffice? After the first swap the next batch
+mixes the cards within each new pile. The [calculation](planning/proof-strategies/2026-12-27-packet-moments.md)
+tracks which names went into each packet and charges separately for the
+error in that next batch. Five passes alone would leave the order of
+each original pile very predictable. Do both swaps and the final batch.
+
+With two equally fast players, take one pile each. At 1/10 you each do
+23 passes, meeting after the first five and the next eleven. The times
+above are for one person. The planner prints this version only with
+`--unproved`.
 
 ### Stricter targets for 99 or 100 cards
 

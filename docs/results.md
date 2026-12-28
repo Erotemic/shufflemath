@@ -116,6 +116,11 @@ also apply when only the draw has a guarantee. For the 100-draw routines,
 the first three input estimates and their connection to the physical steps
 still rely on the paper proof and exact Python.
 
+**Paper proof and exact Python.** [Counting pairs of orders with the same top set](planning/proof-strategies/2026-12-27-packet-moments.md)
+gives the first-phase second moment exactly. At 99 and 100 cards the two-swap
+plans then need only 40 passes at 1/3 and 46 at 1/10. The Lean scripts
+above take 43 and 49. Neither calculation proves a pass minimum.
+
 **Paper proof and exact Python.** [Recursive pooling](planning/proof-strategies/2026-12-27-recursive-pools.md)
 works at every deck size with hands of 50. The first seven draws are
 within 0.099153 and the first 25 within 0.328978. The second moment

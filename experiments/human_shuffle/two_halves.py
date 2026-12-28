@@ -14,6 +14,7 @@ from operator import add
 from typing import Iterator, NamedTuple, Sequence, Tuple
 
 from .faulty import pile_tv
+from .packet_moments import packet_moment
 from .probability import gsr_weights, joint_tv, sqrt_upper
 
 Pair = Tuple[int, int]
@@ -159,6 +160,16 @@ def ahead_bound(s: int, t: int, r: int) -> F:
 
 
 def ends_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
+    """Two swaps with the reversal estimate checked by Lean."""
+    yield from _ends_plan(n, cap, eps, ahead_bound)
+
+
+def packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
+    """Two swaps with exact packet moments. Paper proof and exact Python only."""
+    yield from _ends_plan(n, cap, eps, packet_moment)
+
+
+def _ends_plan(n: int, cap: int, eps: F, moment) -> Iterator[Ends]:
     """Fewest certified passes in the searched range with a balanced middle."""
     m, k = (n + 1) // 2, (n + 1) // 4
     low = n - m
@@ -166,12 +177,16 @@ def ends_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
         return
     focus = F(comb(n, m), comb(m, k) * comb(low, k))
     exchange = up(max(F(1, low**2), F(low + 1, (low - 1)**2)**2, 4 * (focus - 1) / comb(n, 3)), 10**7)
+    # Each packet second moment is at least one, and every final norm
+    # in this family is positive. Avoid counting runs on impossible targets.
+    if (focus - 1) * exchange >= 4 * eps**2:
+        return
     cuts = ((m, m - k), (low, k))
     best = None
     for a in range(5, 13):
         front = focus
         for s, t in cuts:
-            front *= ahead_bound(s, t, a)
+            front *= moment(s, t, a)
         for c, norm in NORM.items():
             ends = sqrt_upper((front - 1) * (exchange + F(norm, 10**10)) / 4)
             for both in range(8, 40):

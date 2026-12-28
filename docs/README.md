@@ -58,6 +58,7 @@ The Python modules below are in [experiments/human_shuffle](../experiments/human
 | Bound the first one or two output piles [jointly](planning/proof-strategies/2026-12-27-colored-draws.md) | `colored_draws.draw_certificate` |
 | Search fixed packet sizes and compile the steps | `output_piles.balanced_outputs`, `output_piles.balanced_actions` |
 | Bound independent errors after an observation | `probability.independent_chi2`, `observations.common_pass_bound` |
+| [Count paired orders by descents and packet membership](planning/proof-strategies/2026-12-27-packet-moments.md) | `packet_moments.packet_pair_counts`, `packet_moments.packet_moment` |
 | Compute or sample joint source counts with given margins | `observations.table_probability`, `observations.sample_table` |
 | Compile counts into handling steps and check capacity and cost | `actions.packet_actions`, `actions.interpret` |
 | Drop irrelevant riffles and try merging reserves | `actions.prefix_actions`, `output_piles.project_prefix` |

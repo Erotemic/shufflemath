@@ -88,6 +88,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python with proved rounding | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | U, N=52 | by degree, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | paper + Python with proved rounding | no |
+| U, N=99 and 100 at 1/3 and 1/10, optional | [Counting runs](proof-strategies/2026-12-27-packet-moments.md) | paper proof + exact Python | The joint middle and last phase are proved. The exact first-phase moment remains on paper. |
 | U, N=99 and 100 | by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md) | paper + Python with proved rounding | no |
 | Both sides: N=52 [30, 84] / [30, 103] at 1/100 / 1/1000 | `by_degree_hundredth`, `by_degree_thousandth` in `Shufflemath/HumanTime/FiftyTwo.lean`, from `turning_degree` | Lean | **yes, one model, kernel-evaluated** |
 | Both sides: N=99 [56, 248] / [59, 334], N=100 [59, 248] / [59, 334] at 1/100 / 1/1000 | `ninety_nine_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
@@ -159,12 +160,12 @@ repeat these numbers elsewhere.
 | N=52, 1/10 | 27 | 69 | 2.6x | BOUNDED | two-sided: piles=1x50+1x2, routes=F, passes/phase=[10, 10] | two cuts need 7 passes, more cuts need 5 |
 | N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/3 | 53 | 151 | 2.8x | BOUNDED | Lean-proved plan for 99 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
-| N=99, 1/10 | 53 | 166 | 3.1x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 20, 14] | support knapsack + 5 cuts/stacks |
+| N=99, 1/3 | 53 | 142 | 2.7x | BOUNDED | packet moment certificate, passes=((5, 5), (9, 9), (6, 6)) | support knapsack + 5 cuts/stacks |
+| N=99, 1/10 | 53 | 160 | 3.0x | BOUNDED | packet moment certificate, passes=((5, 5), (11, 11), (7, 7)) | support knapsack + 5 cuts/stacks |
 | N=99, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 591 pass gaps |
 | N=99, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/3 | 53 | 151 | 2.8x | BOUNDED | Lean-proved plan for 100 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
-| N=100, 1/10 | 53 | 166 | 3.1x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 20, 14] | support knapsack + 5 cuts/stacks |
+| N=100, 1/3 | 53 | 142 | 2.7x | BOUNDED | packet moment certificate, passes=((5, 5), (9, 9), (6, 6)) | support knapsack + 5 cuts/stacks |
+| N=100, 1/10 | 53 | 160 | 3.0x | BOUNDED | packet moment certificate, passes=((5, 5), (11, 11), (7, 7)) | support knapsack + 5 cuts/stacks |
 | N=100, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 599 pass gaps |
 | N=100, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 623 pass gaps |
 | N=200, 1/3 | 123 | 447 | 3.6x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[38, 36, 33] | support knapsack + 12 cuts/stacks |
@@ -298,7 +299,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2c. **Met 2026-12-27**. [Whole-deck minimums](../how-to-shuffle.md#if-you-can-riffle-or-mash-the-whole-deck-at-once) at both thresholds for every size 2 to 100. | M8 | Lean certifies every transition and excludes all shorter cut-free scripts. |
 | P3f. **Met 2026-12-27**. [Recursive pools](../big-piles.md#seven-or-25-draws-from-any-size-pile) at every deck size with hands of 50. | M9 | Paper proof and exact Python for seven ordered draws at 1/10 and 25 at 1/3. |
 | P2d. **Met 2026-12-27**. [One fewer middle riffle](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) at both targets for 99 and 100. | M8 | Lean refutes minimality of the 44- and 50-pass scripts when the batches may differ. The true minimum remains open. |
-| P2e. Calculate the first-phase second moment exactly from runs of packet labels. | M8 | Prove a recurrence, compare with literal shuffles on small decks and check for shorter two-swap scripts. |
+| P2e. **Met 2026-12-27**. [Count paired orders by packet runs](proof-strategies/2026-12-27-packet-moments.md). | M8 | Exact Python and paper proof give 40 and 46 passes at 99 and 100 cards. |
+| P2f. Reduce the first-phase moment to pairs of orders agreeing on their packet labels. | M3, M8 | Lean should express the average square as a weighted sum over pairs, using the inverse descents of the two orders. |
 
 Background on each front:
 
@@ -343,6 +345,15 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [five-pass starts](proof-strategies/2026-12-27-packet-moments.md) (M8, P2e).**
+  Paper proof and exact Python. Runs of packet labels give a bivariate
+  Eulerian recurrence for the exact first-phase moment. At both Commander
+  sizes use 5, 9, 6 per pile for 1/3 or 5, 11, 7 for 1/10 with exact cuts.
+  The reference factors are 142/53 and 160/53. The latter still exceeds
+  three. The default Lean catalogue retains 151/53 and 169/53. Tests
+  check every cut through seven cards by direct counting and through
+  six by independent forward riffles. Next is P2f.
 
 - **2026-12-27, [shorter Commander scripts](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) (M1, M3, M8, P2d).**
   Lean. Reversing the names cancels the even remainder in the first

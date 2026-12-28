@@ -1,0 +1,123 @@
+# What survives a cut after finitely many riffles?
+
+**Paper proof and exact Python.** This replaces the first-phase estimate in
+[the two-swap argument](2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle).
+It gives the following full-deck bounds with exact cuts and independent
+forward GSR riffles. Each entry in the first column applies to **both** piles.
+
+| Passes per pile | Total | TV at most, 99 | TV at most, 100 | Seconds |
+|---|---:|---:|---:|---:|
+| 5, 9, 6 | 40 | 0.293142 | 0.298307 | 142 |
+| 5, 11, 7 | 46 | 0.095000 | 0.095596 | 160 |
+
+Start with 50 in A. At each of two swaps put the top 25 of A on the
+top 25 of B. These make the new A. Put the remaining A cards on the
+remaining B cards for the new B. Finish with A on B. These scripts have
+the same handling as the Lean scripts and save three passes each. At
+the reference prices every fixed script with hands of 50 costs at least
+53 seconds. In particular \(160/53>3\), even though the one-decimal
+table displays 3.0. The fewest possible passes are unknown.
+
+## Two orders with the same top set
+
+Take a pile of \(s\) distinct cards in any fixed starting order, riffle it
+\(r\) times, and cut after \(t\) cards. Put \(u=s-t\). Let \(P(S)\)
+be the probability that the set above the cut is \(S\).
+Average the density relative to uniform order over permutations internal
+to the two packets. Each fiber contains \(t!u!\) orders and has uniform
+probability \(1/\binom st\), so the averaged density there is
+\(\binom st P(S)\). Its second moment under uniform order is
+\[
+ M(s,t,r)=\binom st\sum_S P(S)^2 .
+\]
+The sum is the chance that **two independent orders give the same top
+set**. It does not assume that the cards within either packet are fair.
+
+Number the names by their initial order. For an output order let \(q(i)\)
+be the position of name \(i\). If \(q\) has \(d\) descents, the GSR mass
+of the order is \(w_d/A^s\) where \(A=2^r\) and
+\(w_d=\binom{A+s-1-d}s\). Thus it suffices to count pairs with the same
+top set by the two descent numbers. Write the counts as \(C_{ij}\). Then
+\[
+ M(s,t,r)=\frac{\binom st}{A^{2s}}\sum_{i,j} C_{ij} w_i w_j .
+\]
+
+## Count the pairs by runs
+
+Read the names in their **original** order. Write 0 if a name lands above
+the cut and 1 otherwise. The two orders have the same word. A step from
+1 to 0 is a descent in both position lists. A step from 0 to 1 is an
+ascent in both. All remaining comparisons lie within constant runs.
+
+Let \(E_\ell(X)=\sum_i E(\ell,i)X^i\) be the Eulerian polynomial. For
+one color define \(R_{n,h}(X,Y)\) to count pairs of bijections of its
+\(n\) names to its \(n\) positions, summed over all compositions of \(n\)
+into \(h\) positive run lengths. Count only the descents internal to runs.
+Start with \(R_{0,0}=1\), with impossible entries zero. The recurrence is
+\[
+ R_{n,h}=\sum_{\ell=1}^n \binom n\ell^2 E_\ell(X)E_\ell(Y)
+                   R_{n-\ell,h-1}.
+\]
+Choose the first run's positions independently in the two orders. When
+ranked within the chosen sets their orders are arbitrary permutations.
+Reranking the remaining positions preserves every internal comparison.
+This accounts for each ordered pair once for its prescribed run lengths.
+
+Combine the two colors by multiplying \(R_{t,h}R_{u,k}\). Runs alternate.
+For \(|h-k|=1\) the more frequent color must start and end, with
+\(\min(h,k)\) downward transitions. Multiply the product by
+\((XY)^{\min(h,k)}\). For \(h=k>0\) both starts are possible, so use
+\((XY)^h+(XY)^{h-1}\). No other pairs of run counts are possible.
+Sum over \(h,k\) to obtain the generating polynomial of \(C_{ij}\).
+
+[The implementation](../../../experiments/human_shuffle/packet_moments.py)
+stores the coefficients in \(X\) explicitly and evaluates \(Y\) at
+\(2^b\). Each coefficient before packing counts at most \(2^s\)
+compositions or words, each with at most \((s!)^2\) choices of orders.
+The chosen digit width exceeds the bit length needed for this bound.
+All coefficients are nonnegative, so integer arithmetic and extraction
+of base-\(2^b\) digits give the exact coefficients, without rounding.
+
+## From one cut to the whole deck
+
+Use the [same proof](../../../Shufflemath/HumanTime/TwoSwaps.lean)
+as the Lean theorem for two swaps. Its first-phase inputs are upper
+bounds on the two averaged second moments just computed. Order within
+a packet is forgotten **in the term with ideal middle shuffles**.
+The replacement of the actual middle shuffles is charged separately.
+
+Write \(m=\lceil N/2\rceil,\ n=N-m,\ k=\lfloor m/2\rfloor\)
+and \(F=\binom Nm/(\binom mk\binom nk)\). For initial batch length
+\(a\), put \(X=F M(m,m-k,a)M(n,k,a)\). For the exchange use
+\[
+ l=\max\left\{\frac1{n^2},\frac{(n+1)^2}{(n-1)^4},
+                       \frac{4(F-1)}{\binom N3}\right\}
+\]
+rounded upwards. These are the three lower requirements for
+[Swap](../../../Shufflemath/HumanTime/SwapNumbers.lean). In each column
+the two deviations from half the source sizes sum in absolute value
+to at most one, since each deviation is at most half a card.
+For middle batches \(b_1,b_2\) and last batches \(c\), the bound is
+\[
+ \operatorname{jointTV}(m,n,b_1,b_2)+
+ \tfrac12\sqrt{(X-1)(l+\nu_c)} .
+\]
+Here the joint distance is exact and the last operator bound \(\nu_c\)
+is the same as in the Lean calculation. The planner uses an upward
+rational square root and checks the unrounded target. This argument
+works for every balanced split in the search range. It gives an upper
+bound only. Failure of this bound cannot rule out a shorter routine.
+
+## Checks
+
+[The tests](../../../tests/test_packet_moments.py) count orders by top
+set directly for every cut through size seven and replay independent
+forward binary riffles through size six. At sizes 49 and 50 each row
+sum must be the Eulerian count times \(t!u!\). They also replay and
+price both scripts and check that the default planner still uses Lean.
+
+~~~bash
+PYTHONPATH=. python3 tests/test_packet_moments.py
+python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_constant_time.json \
+    --n 100 --epsilon 1/10 --unproved --output instructions
+~~~

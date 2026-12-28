@@ -35,7 +35,8 @@ from .oracle import (
     exclusion_certificate, exact_min_time, exact_single_pile_min_passes,
 )
 from .profile import HumanProfile, ProfileError
-from .proved import proved_lower, proved_plan
+from .proved import on_row, proved_lower, proved_plan
+from . import two_halves
 from .resting import plan_resting
 from .full_piles import plan_full_piles
 from .two_sided import plan_two_sided
@@ -443,6 +444,18 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
     lean = proved_plan(profile, n, eps) if model == "ideal" else None
     if lean is not None:
         candidates.append((lean.seconds, lean.eps, lean.actions, (lean.note,)))
+
+    # The run-count calculation is outside Lean and only used in this opt-in search.
+    if model == "ideal" and profile.max_riffle_cards < n:
+        for p in two_halves.packet_plan(n, profile.max_riffle_cards, eps):
+            acts = on_row(two_halves.script(p), n)
+            try:
+                cost = interpret(profile, acts, n, model="ideal").total_seconds
+            except (PlanError, ValueError):
+                continue
+            candidates.append((cost, p.bound, acts, (
+                f"packet moment certificate, passes={p.riffles}; paper proof + exact Python, "
+                "outside Lean (experiments/human_shuffle/packet_moments.py)",)))
 
     if not candidates:
         return PlannerResult(
