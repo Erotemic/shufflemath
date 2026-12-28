@@ -145,7 +145,11 @@ descents. Write w = ‖P₁ P₂ q‖₂², so 1 ≤ w ≤ W.
   Now fix the order of the smaller packet and apply the one-packet
   estimate in the larger. The fixed permutation is a translation
   commuting with the larger packet. Averaging the results is
-  exactly `packet_operator_avg`. This gives the third term in Z.
+  exactly `packet_operator_avg`. Lean checks this third term in Z
+  in [packetPair_sq](../../../Shufflemath/HumanTime/PacketInteraction.lean).
+  It uses inverse output coordinates to reuse `mixPile`. The two
+  packet actions need only commute. Put the larger packet on the
+  inner index to get the displayed divisor.
 
 These comparisons use the actual packet memberships at every step.
 The assembly of the blocks and the numerical evaluations still use

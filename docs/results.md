@@ -135,6 +135,9 @@ The two scripts are available with `--unproved`. Lean checks the
 comparison after the last riffles (`three_phases_after_last`) and
 the dimension and convolution bounds for packets of at least 17
 cards (`packet_dimension`, `packet_operator`, `packet_operator_avg`).
+When the error averages to zero on each packet, `packetPair_sq`
+bounds its effect by the interaction remaining after subtracting
+both averages of the final density.
 
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 exclude all allocations below 12 passes at 1/3 and below 19 at 1/10

@@ -319,7 +319,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2m. **Met 2026-12-27**. Use only the middle error observed after the final riffles. | M3, M8 | Lean, `three_phases_after_last` includes the old estimate as a corollary. |
 | P2n. **Met 2026-12-27**. Prove the dimension bound on one packet. | M3, M8 | Lean, `packet_dimension` for every size t ≥ 17. |
 | P2o. **Met 2026-12-27**. [One-packet convolution](proof-strategies/2026-12-27-packet-damping.md#the-one-packet-estimate-in-lean). | M3, M8 | Lean, `packet_operator` and `packet_operator_avg` allow any action on a larger pile. |
-| P2p. Assemble the two packet estimates. | M3, M8 | Lean, show that the squared norm on both centered packets is bounded by K/(max(t,u)−1), with K derived from the three averages. |
+| P2p. **Met 2026-12-27**. [Both packets centered](proof-strategies/2026-12-27-packet-damping.md#applying-it-to-two-packets). | M3, M8 | Lean, `packetPair_sq` derives the interaction bound from the three averages. |
+| P2q. Recombine the four orthogonal components of one final pile. | M3, M8 | Lean, the constant and centered bounds W and Z for the full packet operator with the sign terms removed. |
 
 Background on each front:
 
@@ -364,6 +365,11 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, both packets centered (M3, M8, P2p).** Lean.
+  Reusing the pile projections gives the exact interaction energy.
+  The larger packet can always supply the dimension factor when
+  both have zero average and zero sign projection. Next is P2q.
 
 - **2026-12-27, convolution (M3, M8, P2o).** Lean.
   The centered, unsigned error in a packet of s ≥ 17 costs at most
