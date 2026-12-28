@@ -2,10 +2,13 @@
 
 **Lean and independent exact Python.** Use the same [two exact exchanges](../../how-to-shuffle.md#a-faster-five-pass-start-for-commander)
 on 99 or 100 cards. Each count is per pile. All passes are independent
-forward GSR riffles. Times use the reference prices.
+forward GSR riffles. Times use the reference prices. The table gives
+the exact Python estimates rounded up. The [Lean certificate for 37
+passes](#the-37-pass-certificate-in-lean) uses slightly looser rounding.
 
 | First | Middle | Last | Passes | TV at most, 99 | TV at most, 100 | Seconds |
 |---:|---:|---:|---:|---:|---:|---:|
+| 5 | A 7, B 6 | 7 | 37 | 0.307546 | 0.318177 | 133 |
 | 5 | 7 | 7 | 38 | 0.209885 | 0.213565 | 136 |
 | 5 | 9 | 7 | 42 | 0.097892 | 0.099271 | 148 |
 
@@ -456,7 +459,7 @@ PYTHONPATH=. python3 tests/test_packet_moments.py
 python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_constant_time.json --n 100 --epsilon 1/10 --output instructions
 ~~~
 
-The default selects the Lean catalogue. At 1/10 the ratio
-is 148/53 < 3 against the all-script Lean floor.
+The default selects the Lean catalogue. The time ratios against the
+all-script Lean floor are 133/53 at 1/3 and 148/53 at 1/10.
 [Lower bounds with the same two swaps](2026-12-27-two-swap-floor.md)
 still leave the minimum open.

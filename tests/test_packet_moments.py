@@ -179,7 +179,7 @@ class TestPacketMoments(unittest.TestCase):
                 checked = plan(REF, n, target, proved=True)
                 damped, = damped_packet_plan(n, 50, target)
                 result = plan(REF, n, target)
-                seconds = 136 if d == 3 else 148
+                seconds = 133 if d == 3 else 148
                 middle = 7 if d == 3 else 9
                 self.assertEqual(checked.incumbent_seconds, seconds)
                 self.assertEqual(checked.lower_bound_seconds, 53)
@@ -191,15 +191,13 @@ class TestPacketMoments(unittest.TestCase):
                     for candidate in shorter:
                         self.assertLessEqual(candidate.ends + candidate.middle, candidate.bound)
                         self.assertLessEqual(candidate.bound, F("0.318177"))
-                    self.assertEqual(result.tv_upper, shorter[0].bound)
-                    self.assertIn("exact Python", " ".join(result.notes))
-                else:
-                    self.assertEqual(result.actions, checked.actions)
+                    self.assertLess(shorter[0].bound, target)
+                self.assertEqual(result.actions, checked.actions)
                 self.assertEqual(damped.riffles, ((5, 5), (middle, middle), (7, 7)))
                 self.assertLessEqual(damped.ends + damped.middle, damped.bound)
                 self.assertLessEqual(damped.bound, F("0.213565" if d == 3 else "0.099271"))
                 self.assertIn("Lean", " ".join(checked.notes))
-                self.assertEqual(interpret(REF, result.actions, n).total_seconds, 133 if d == 3 else 148)
+                self.assertEqual(interpret(REF, result.actions, n).total_seconds, seconds)
                 self.assertEqual([a.args[1] for a in result.actions if a.kind == "riffle"],
                                  [5, 5, middle, 6 if d == 3 else middle, 7, 7])
             self.assertFalse(list(packet_plan(n, 49, F(1, 3))))

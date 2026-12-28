@@ -173,14 +173,17 @@ def packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
 def damped_packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
     """Commander with the residual middle error bounded after the last phase.
 
-    Keep both players on identical counts. Lean checks the catalogue
-    schedules at 1/3 and 1/10. Tighter bounds here use exact Python.
+    Keep both players on identical counts. Lean checks 5/7/7 and
+    5/9/7. Tighter bounds here use exact Python.
     """
     yield from _damped_plans(n, cap, eps, stagger=False)
 
 
 def staggered_packet_plans(n: int, cap: int, eps: F) -> Iterator[Ends]:
-    """Search both orientations so size-dependent prices can break a tie."""
+    """Search both orientations so size-dependent prices can break a tie.
+
+    The catalogue uses seven middle passes on A and six on B at 1/3.
+    """
     yield from _damped_plans(n, cap, eps, stagger=True)
 
 

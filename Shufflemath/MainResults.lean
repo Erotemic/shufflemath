@@ -183,6 +183,16 @@ theorem commander_shorter {n : ℕ} (hn : n = 99 ∨ n = 100) :
       (by decide +kernel)]
     exact loose.trans (by norm_num)
 
+/-- Seven passes on A and six on B in the middle give 37 in all. -/
+theorem commander_ordered {n : ℕ} (hn : n = 99 ∨ n = 100) :
+    Shuffles 50 n (1/3) (halves n 5 7 7 (right := 6)) := by
+  obtain ⟨play, tv, -⟩ := ordered_third hn
+  refine (shuffles_iff (by omega)).mpr ⟨?_, ?_⟩
+  · rcases hn with rfl | rfl <;> decide +kernel
+  · rw [play.steps_tv (by omega) (by rcases hn with rfl | rfl <;> decide +kernel)
+      (by decide +kernel)]
+    exact tv.trans (by norm_num)
+
 /-- At both Commander sizes, the same pass counts work on both piles. -/
 theorem commander_packets {n : ℕ} (hn : n = 99 ∨ n = 100) :
     Shuffles 50 n (1/10) (halves n 5 9 7) ∧
@@ -281,8 +291,8 @@ lemma thousand_tenth : TimeBetween 50 1000 (1 / 10) 953 6904 := .of_catalogue 25
 /-- **The table in the README**, for hands of 50 cards. -/
 theorem times :
     TimeBetween 50 52 (1 / 3) 23 56 ∧ TimeBetween 50 52 (1 / 10) 23 72 ∧
-    TimeBetween 50 99 (1 / 3) 53 136 ∧ TimeBetween 50 99 (1 / 10) 53 148 ∧
-    TimeBetween 50 100 (1 / 3) 53 136 ∧ TimeBetween 50 100 (1 / 10) 53 148 ∧
+    TimeBetween 50 99 (1 / 3) 53 133 ∧ TimeBetween 50 99 (1 / 10) 53 148 ∧
+    TimeBetween 50 100 (1 / 3) 53 133 ∧ TimeBetween 50 100 (1 / 10) 53 148 ∧
     TimeBetween 50 200 (1 / 3) 123 454 ∧ TimeBetween 50 200 (1 / 10) 123 511 ∧
     TimeBetween 50 500 (1 / 3) 404 1804 ∧ TimeBetween 50 500 (1 / 10) 404 2092 ∧
     TimeBetween 50 1000 (1 / 3) 953 6406 ∧ TimeBetween 50 1000 (1 / 10) 953 6904 :=
@@ -344,7 +354,7 @@ lemma pile {m a b c d : ℕ} {ε L₁ L₂ L₃ L₄ : ℚ} (hm : m ≤ 1000) (h
 
 /-- **Any pile of up to 1000 cards**, with fillers and hands of 50 cards: every question about the real cards within 1/3 ... -/
 theorem big_pile_third {m : ℕ} (hm : m ≤ 1000) : ∃ (n : ℕ) (st : Steps), m ≤ n ∧ st.Ok 50 [n] [n] ∧
-    st.cost prices [n] = secondsFor m 136 454 1804 6406 ∧
+    st.cost prices [n] = secondsFor m 133 454 1804 6406 ∧
       ∀ E : Set (List ℕ), |st.chance (List.range n) {l | l.filter (· < m) ∈ E} - fairChance m E| ≤ (1 / 3 : ℚ) := by
   obtain ⟨-, -, -, -, h₁, -, h₂, -, h₃, -, h₄, -⟩ := times
   exact pile hm (by exact_mod_cast h₁) (by exact_mod_cast h₂) (by exact_mod_cast h₃) (by exact_mod_cast h₄)

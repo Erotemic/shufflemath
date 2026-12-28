@@ -25,8 +25,8 @@ theorem fifty_two_tenth : WithinFactor 50 52 (1 / 10 : ℚ) (1 / 10 : ℚ) (4) :
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 99 cards at 1 / 3. -/
-theorem ninety_nine_third : WithinFactor 50 99 (1 / 3 : ℚ) (1 / 3 : ℚ) (38 / 11) :=
-  Reaches.within_counts ⟨_, _, (damped_third (N := 99) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_99 h hε)
+theorem ninety_nine_third : WithinFactor 50 99 (1 / 3 : ℚ) (1 / 3 : ℚ) (37 / 11) :=
+  Reaches.within_counts ⟨_, _, (ordered_third (N := 99) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_99 h hε)
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 99 cards at 1 / 10. -/
@@ -35,8 +35,8 @@ theorem ninety_nine_tenth : WithinFactor 50 99 (1 / 10 : ℚ) (1 / 10 : ℚ) (42
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 100 cards at 1 / 3. -/
-theorem hundred_third : WithinFactor 50 100 (1 / 3 : ℚ) (1 / 3 : ℚ) (38 / 11) :=
-  Reaches.within_counts ⟨_, _, (damped_third (N := 100) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_100 h hε)
+theorem hundred_third : WithinFactor 50 100 (1 / 3 : ℚ) (1 / 3 : ℚ) (37 / 11) :=
+  Reaches.within_counts ⟨_, _, (ordered_third (N := 100) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_100 h hε)
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 100 cards at 1 / 10. -/

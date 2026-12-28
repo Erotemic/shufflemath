@@ -93,7 +93,7 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | [Sum over all words by their first run](planning/proof-strategies/2026-12-27-packet-moments.md#sum-over-all-words-in-lean) with two packets | `batch_zero`, `batch_step`, `total_batch` (`HumanTime/PacketRecurrence.lean`) |
 | Recover the exact moment from one integer evaluation | `table_entry`, `moment_table` (`HumanTime/PacketDigits.lean`) |
 | Evaluate the recurrence with shared smaller cases and check both numerical bounds in the kernel | `layers_eq`, `compute_eq` (`HumanTime/PacketTable.lean`), `forty_nine`, `fifty` (`HumanTime/PacketFifty.lean`) |
-| Five passes at the start followed by two swaps and seven final passes at 99 and 100 cards. This gives 38 passes at 1/3 and 42 at 1/10 | `damped_third`, `damped_tenth` (`HumanTime/DampedSwaps.lean`), `commander_packets`, `half_deck_factor` (`Shufflemath/MainResults.lean`) |
+| Five passes at the start followed by two swaps and seven final passes at 99 and 100 cards. This gives 37 passes at 1/3 and 42 at 1/10 | `ordered_third`, `damped_tenth` (`HumanTime/DampedSwaps.lean`), `commander_ordered`, `commander_packets`, `half_deck_factor` (`Shufflemath/MainResults.lean`) |
 | Independent riffle jobs can be shared in any order between handling steps. The planner checks pile assignments and elapsed time for the printed schedule. | `perm_chance` in namespace `Parallel` and the executable check `Parallel.valid` (`HumanTime/Parallel.lean`) |
 | With seven initial riffles on each pile at 99 and 100 cards, unequal middle batches give 43 passes at 1/3 and 49 at 1/10 | `staggered_third`, `staggered_tenth` (`HumanTime/SharpSwaps.lean`), `commander_shorter` (`Shufflemath/MainResults.lean`) |
 | Smaller decks: 6, 11 and 7 are within 1/10 for 51 to 66 cards, 6, 9 and 6 within 1/3 for 51 to 72, so the routine above is not the shortest of its kind there | `short_tenth`, `short_third` (`HumanTime/ShorterHalves.lean`); `half_deck_not_shortest` (`Shufflemath/MainResults.lean`) |
@@ -136,7 +136,7 @@ the numerical bounds. Five cuts are necessary. The minimum number of
 riffles for those cuts is open.
 
 **Lean.** [Damping within the four packets](planning/proof-strategies/2026-12-27-packet-damping.md)
-reduces the totals to 38 and 42 passes. At 1/10 the time ratio
+reduces the totals to 37 and 42 passes. At both targets the time ratio
 against the all-script Lean floor is below three at both sizes.
 Both scripts are in the default catalogue. Lean checks the
 comparison after the last riffles (`three_phases_after_last`) and
@@ -168,7 +168,13 @@ the physical exchange swaps exactly the two middle packet coordinates.
 lets B skip one middle pass at 1/3. Lean proves the ordered draw
 collision formula (`ordered_moment` in `HumanTime/OrderedPacketMoment.lean`)
 and `MomentBound.tensor_marginals` in `HumanTime/MomentTensor.lean`.
-The 37-pass result uses a paper proof and exact Python.
+The [shared run count](planning/proof-strategies/2026-12-27-packet-damping.md#the-37-pass-certificate-in-lean)
+uses the same evaluator for both observations. `computeOrdered_eq`
+counts the ordered draws. `Observations.residual_le` combines four
+moments for independent sources with different pass counts.
+`after_exchange` transfers the result to the physical script.
+At 37 passes Lean bounds the two contributions by 0.254 and 0.068,
+for a total of 0.322.
 
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 exclude all allocations below 13 passes at 1/3 and below 20 at 1/10
@@ -221,8 +227,8 @@ With your own constant prices, as long as a carry costs no more than a cut and a
 | Deck | within 1/3 | | within 1/10 | |
 |---|---|---|---|---|
 | 52 | 3.2 | `fifty_two_third` | 4 | `fifty_two_tenth` |
-| 99 | 38/11 | `ninety_nine_third` | 42/11 | `ninety_nine_tenth` |
-| 100 | 38/11 | `hundred_third` | 42/11 | `hundred_tenth` |
+| 99 | 37/11 | `ninety_nine_third` | 42/11 | `ninety_nine_tenth` |
+| 100 | 37/11 | `hundred_third` | 42/11 | `hundred_tenth` |
 | 200 | 4.32 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
 | 500 | 8.35 | `five_hundred_third` | 8.35 | `five_hundred_tenth` |
 | 1000 | 8.27 | `thousand_third` | 9.24 | `thousand_tenth` |

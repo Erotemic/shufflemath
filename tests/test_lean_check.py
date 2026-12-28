@@ -78,9 +78,15 @@ class TestLeanCheck(unittest.TestCase):
         self.assertEqual(hand.actions, (Action("riffle", (0, 13)),))
         free = replace(REFERENCE, costs_constant={**REFERENCE.costs_constant, "move_chunk": F(1, 2), "riffle": F(5, 2)})
         overlap = plan(REFERENCE, 60, F(1, 10), proved=True)
+        ordered = plan(REFERENCE, 99, F(1, 3), proved=True)
+        self.assertEqual(ordered.actions[9], Action("riffle", (1, 6)))
         whole = replace(REFERENCE, max_riffle_cards=100)
         cases = {
             "whole deck with support bound": (whole, plan(whole, 100, F(1, 10), proved=True), True),
+            "ordered packets": (REFERENCE, ordered, True),
+            "five in the middle, price adjusted": (
+                REFERENCE, replace(ordered, actions=swap(ordered.actions, 9, Action("riffle", (1, 5))),
+                                   incumbent_seconds=F(130)), False),
             "five cuts": (REFERENCE, plan(REFERENCE, 99, F(1, 10), proved=True), True),
             "packet coverage": (REFERENCE, plan(REFERENCE, 200, F(1, 3), proved=True), True),
             "three cuts": (REFERENCE, plan(REFERENCE, 60, F(1, 100), proved=True), True),

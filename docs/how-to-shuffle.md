@@ -42,7 +42,7 @@ A single card needs no shuffling.
 
 ### A faster five-pass start for Commander
 
-**99 or 100 cards, exact cuts.** Use the same counts for A and B.
+**99 or 100 cards, exact cuts.** For the 1/10 target follow these steps.
 
 > 1. Put exactly 50 cards in A and the rest in B.
 > 2. Riffle each pile **5** times.
@@ -53,19 +53,18 @@ A single card needs no shuffling.
 > 5. Repeat step 3.
 > 6. Riffle each pile **7** times and put A on B.
 
-Lean checks the whole deck at 1/10. For 1/3 use **5, 7, 7** with the
-same two swaps.
+For 1/3 change only step 4. Riffle **A seven times and B six times**.
+Lean checks both routines for the whole deck.
 
 | Target | First | After swap 1 | After swap 2 | Passes | Example time |
 |---|---:|---:|---:|---:|---:|
-| 1/3 | 5 | 7 | 7 | 38 | 136 s |
+| 1/3 | 5 | A 7, B 6 | 7 | 37 | 133 s |
 | 1/10 | 5 | 9 | 7 | 42 | 148 s |
 
-**Shuffling alone at 1/3.** A [paper proof and exact Python](planning/proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination)
-give **37 passes**. In the middle do seven on A and six on B.
-Keep five at the start and seven at the end on each pile. This
-saves three seconds at the example prices. With two equally fast
-players, keep matching counts since you finish at the same time.
+**With two equally fast players at 1/3**, seven middle passes on
+each pile are also [proved in Lean](planning/proof-strategies/2026-12-27-packet-damping.md#the-37-pass-certificate-in-lean).
+Matching counts can be easier to remember. Both versions take the same
+elapsed time because the player holding A needs seven passes either way.
 
 Why do five at the start suffice? After the first swap the next batch
 mixes the cards within each new pile. The [calculation](planning/proof-strategies/2026-12-27-packet-moments.md)
@@ -168,11 +167,21 @@ Matching counts need an even total, so at least 14 at 1/3. At 1/10,
 **each middle pile needs at least four passes and one needs five**.
 No amount of extra shuffling at the start or finish can make up for
 less. These are lower bounds by a paper proof and exact Python.
-Use the 38 or 42 passes above for the Lean guarantee.
+Use the 37 or 42 passes above for the Lean guarantee.
 
-**Try timing both sizes.** For 100 cards the exact-cut routine at 1/10 takes 42 half-deck riffles, five cuts, five stacks and two carries.
-If a half takes 3 seconds per riffle and handling takes 22 seconds in all, eleven whole-deck riffles are quicker whenever
-each takes less than 148/11 seconds (about 13.45). Use your own times and only count a size you can riffle well.
+**Try timing both sizes.** For 99 or 100 cards, measure one
+whole-deck pass, a pass on each half and the time for all the handling.
+Include counting the exact cuts. Then compare these totals.
+
+| Target | Whole deck | Two piles, one player |
+|---|---|---|
+| 1/3 | 9 whole passes | 19 passes on A + 18 on B + handling |
+| 1/10 | 11 whole passes | 21 passes on A + 21 on B + handling |
+
+At three seconds per half-deck pass and 22 seconds for handling,
+the whole deck wins if a whole pass takes less than 133/9 seconds
+(about 14.78) at 1/3 or 148/11 seconds (about 13.45) at 1/10.
+Count only sizes you can riffle well.
 
 ## A shortcut for 60 cards when you can handle 50
 
@@ -235,7 +244,8 @@ The Lean guarantees are stated in plain terms in [`Shufflemath/MainResults.lean`
 |---|---|
 | 9 and 11 riffles, up to 100 cards | `whole_deck` (`Commander.lean`) |
 | the routine for halves, 51 to 100 cards | `half_deck_tenth`, `half_deck_third` (`HalfDeck.lean`) |
-| 5 riffles at first, exact cuts for 99 and 100 | `damped_third`, `damped_tenth` (`DampedSwaps.lean`), `commander_packets` (`MainResults.lean`) |
+| 37 passes for 99 and 100, with one fewer on B | `ordered_third` (`DampedSwaps.lean`), `commander_ordered` (`MainResults.lean`) |
+| 38 or 42 passes with matching counts | `damped_third`, `damped_tenth` (`DampedSwaps.lean`), `commander_packets` (`MainResults.lean`) |
 | 6 riffles at first, for smaller decks | `short_tenth`, `short_third` (`ShorterHalves.lean`) |
 | the same with cuts that are off by 1 or 2 cards | `miscounted_sixth`, `miscounted_third` (`Miscounted.lean`) |
 | 11 is the fewest at 99 and 100 cards; seven riffles | `hundred_riffles`, `seven_riffles` (`Habits.lean`) |
