@@ -20,7 +20,7 @@ variable {N r c : ℕ} {ε : ℚ}
 
 def packetSwaps (r c : ℕ) := twoPiles 50 25 (5,5) [(r,r),(c,c)]
 
-private lemma front {s : ℕ} (h : s = 49 ∨ s = 50) :
+lemma packet_front {s : ℕ} (h : s = 49 ∨ s = 50) :
     (avg fun p => folded (slices s 25) (dens s 5) p ^ 2) ≤ ((1608/1000 : ℚ) : ℝ) := by
   rw [folded_moment (by omega) (by omega),Rat.cast_le]
   rcases h with rfl | rfl
@@ -33,7 +33,7 @@ private lemma packet_reaches (hn : N = 99 ∨ N = 100)
       (∀ i ≠ 0, (packetSwaps r c).view (newView N 0) i = []) ∧
       (packetSwaps r c).total Action.tally (newView N 0) = (10 + 2*r + 2*c,5,5,2)) :
     (packetSwaps r c).Reaches 50 N ε (10 + 2*r + 2*c,5,5,2) :=
-  ⟨⟨legal.1,legal.2.1⟩, h.with_front (front (.inr rfl)) (front (by omega))
+  ⟨⟨legal.1,legal.2.1⟩, h.with_front (packet_front (.inr rfl)) (packet_front (by omega))
     ⟨legal.1,legal.2.1⟩,legal.2.2⟩
 
 theorem packet_third (h : N = 99 ∨ N = 100) :

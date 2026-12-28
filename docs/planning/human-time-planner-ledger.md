@@ -329,7 +329,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2w. **Met 2026-12-27**. Combine two destination bounds. | M3, M8 | Lean, `MomentBound.tensor` allows correlated inputs and unequal rates. `two_destinations` gives 1.0816 and 0.01664. |
 | P2x. **Met 2026-12-27**. Middle moments at seven and nine passes. | M3, M8 | Lean, `budget_seven` and `budget_nine` check the scalar budgets for 0.149 and 0.032. |
 | P2y. **Met 2026-12-27**. Transport the middle error. | M3, M8 | Lean, `middle_transport` derives the test bound from the moments and a link between the packet kernel and the test. |
-| P2z. Prove the physical exchange link and both faster scripts. | M3, M8 | Lean, identify the coordinate swap, invoke `three_phases_after_last` and check 38 and 42 passes. |
+| P2z. **Met 2026-12-27**. Prove the physical exchange and faster scripts. | M3, M8 | Lean, `cross_exchange` for arbitrary legal sizes and `damped_third`, `damped_tenth` for 99 and 100. |
+| P3. Promote the two faster scripts to the checked catalogue. | M3, M8 | Update the price factors, Lean exports, reports and player instructions. Replay the generated Lean answers and the gate. |
 
 Background on each front:
 
@@ -372,6 +373,12 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, physical scripts (M3, M8, P2z).** Lean.
+  `cross_exchange` transports all four coordinates through the
+  exact two-pile exchange, including unequal packet sizes.
+  `damped_third` and `damped_tenth` now prove both full scripts,
+  with five cuts, five stacks and two carries. P3 promotes them.
 
 - **2026-12-27, middle comparison (M3, M8, P2y).** Lean.
   `MomentBound.substitute` uses right translations of uniform

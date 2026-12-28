@@ -1,7 +1,6 @@
 # How the last riffles reduce the error of the middle ones
 
-**Paper proof and exact Python.** These shorter scripts await Lean and
-independent review. Use the same [two exact exchanges](../../how-to-shuffle.md#a-faster-five-pass-start-for-commander)
+**Lean and independent exact Python.** Use the same [two exact exchanges](../../how-to-shuffle.md#a-faster-five-pass-start-for-commander)
 on 99 or 100 cards. Each count is per pile. All passes are independent
 forward GSR riffles. Times use the reference prices.
 
@@ -31,8 +30,8 @@ and [ThreePhases](../../../Shufflemath/HumanTime/ThreePhases.lean).
 Here M is the [packet second moment](2026-12-27-packet-moments.md).
 Only the term comparing middle shuffles changes. The Lean theorem
 `three_phases_after_last` allows exactly this comparison. Its corollary
-`three_phases_of_middle` recovers the full middle charge. Bounding
-the surviving error numerically still uses the paper argument below.
+`three_phases_of_middle` recovers the full middle charge.
+The comparison below gives a smaller charge for the surviving error.
 
 Fix any input to the middle. Let p be the density of its two independent
 orders relative to uniform local orders. Under that reference, first
@@ -328,6 +327,19 @@ full bound is **E + sqrt(V)/2**. If the sign check fails the
 fallback is **E + (sqrt(V)+B)/2**. All arithmetic is rational
 with square roots rounded up. The two final pile types have W < 1.04
 and Z < 0.016 at seven passes.
+
+## Physical scripts in Lean
+
+[ExchangePackets](../../../Shufflemath/HumanTime/ExchangePackets.lean)
+proves that the exchange transposes the two middle packet coordinates
+and leaves the outer ones fixed. This holds for every legal exchange.
+[FinalExchange](../../../Shufflemath/HumanTime/FinalExchange.lean)
+uses this identity to transport the test through the forward GSR
+batches. [DampedSwaps](../../../Shufflemath/HumanTime/DampedSwaps.lean)
+adds at most 0.068 for the ends. The resulting bounds are 0.217
+and 0.100. The table above uses tighter rational inputs in Python.
+Lean checks both full scripts at their requested thresholds of
+1/3 and 1/10, together with their actions and counts.
 
 ## Reproduce
 
