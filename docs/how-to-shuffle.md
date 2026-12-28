@@ -138,12 +138,13 @@ for every fixed routine in the model. Five is the minimum at both targets.
 The fewest riffles for a five-cut routine is still open.
 
 **How much room is there to shorten the counts?** If you keep exactly
-these two swaps and split, [tracking up to three cards](planning/proof-strategies/2026-12-27-two-swap-floor.md)
+these two swaps and split, [counting returning cards and tracking up to three names](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 rules out fewer than 12 passes in total at 1/3. At 1/10 you need at
-least 18 on either deck, even if the piles use different counts.
-These are lower bounds by a
-paper proof and exact Python. Use the 40 or 46 passes above for the
-Lean guarantee.
+least 19 on either deck, or 20 with matching counts. At that target
+**each middle pile needs at least four passes and one needs five**.
+No amount of extra shuffling at the start or finish can make up for
+less. These are lower bounds by a paper proof and exact Python.
+Use the 40 or 46 passes above for the Lean guarantee.
 
 **Try timing both sizes.** For 100 cards the exact-cut routine at 1/10 takes 46 half-deck riffles, five cuts, five stacks and two carries.
 If a half takes 3 seconds per riffle and handling takes 22 seconds in all, eleven whole-deck riffles are quicker whenever

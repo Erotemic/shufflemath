@@ -3,8 +3,9 @@ import unittest
 from collections import defaultdict
 from fractions import Fraction as F
 from itertools import permutations
-from math import factorial
+from math import comb, factorial
 
+from dev.human_shuffle_planner.middle_batches import middle_limits, return_tv
 from experiments.human_shuffle.tv import point_mass, riffle_steps
 
 try:
@@ -24,6 +25,26 @@ def replay(n, k, batches):
         if phase < 2:
             law = {d[:k]+d[2*k:3*k]+d[k:2*k]+d[3*k:]: p for d, p in law.items()}
     return law
+
+
+class TestReturnCount(unittest.TestCase):
+    def test_return_law(self):
+        for n, k in ((5, 1), (7, 2)):
+            for batches in ((1, 0, 2, 1, 0, 1), (0, 1, 2, 1, 1, 0), (1, 1, 0, 0, 1, 1)):
+                actual = defaultdict(F)
+                for deck, mass in replay(n, k, batches).items():
+                    actual[sum(i < 2*k for i in deck[:2*k])] += mass
+                def fair(j):
+                    return F(comb(2*k, j)*comb(n-2*k, 2*k-j), comb(n, 2*k))
+                self.assertEqual(sum(abs(actual[j]-fair(j)) for j in range(2*k+1))/2,
+                                 return_tv(n, k, *batches[2:4]))
+
+    def test_middle_limits(self):
+        for n in (99, 100):
+            third, tenth = middle_limits(n)
+            self.assertGreater(third, F(38, 100))
+            self.assertGreater(tenth, F(11, 100))
+            self.assertLess(return_tv(n, 25, 4, 5), F(1, 10))
 
 
 @unittest.skipIf(np is None, "developer certificate needs numpy")

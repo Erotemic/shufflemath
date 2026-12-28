@@ -11,10 +11,11 @@ pass counts over the two piles combined.
 |---|---|---:|---:|---:|
 | 99 | 1/3 | 12 | 40 | 58–142 s |
 | 100 | 1/3 | 12 | 40 | 58–142 s |
-| 99 | 1/10 | 18 | 46 | 76–160 s |
-| 100 | 1/10 | 18 | 46 | 76–160 s |
+| 99 | 1/10 | 19 | 46 | 79–160 s |
+| 100 | 1/10 | 19 | 46 | 79–160 s |
 
-The bounds allow unequal counts on the two piles. Times assume three
+The bounds allow unequal counts on the two piles. Matching counts
+require an even total, hence at least 20 passes at 1/10. Times assume three
 seconds per pass and the fixed 22 seconds of handling. A routine
 allowed to change the cuts or omit a physical handling step lies
 outside this comparison. The Lean lower bound for **all** legal fixed
@@ -177,6 +178,71 @@ the exact entry, so the total remains at most H. Sum the entries
 above uniform first, then subtract the uniform mass of that set
 using arbitrary precision fractions.
 
+## How many cards return to A?
+
+Mark all 50 cards originally in A. Both new piles begin the middle
+phase with exactly 25 marks at the top, whatever the first phase did.
+After the second swap, the number of marks in A cannot change. Thus
+its law depends **only on the two middle lengths**. The next two
+necessary conditions hold even with arbitrarily long outer batches.
+
+| Target | Necessary middle passes | TV floor if violated, 99 | 100 |
+|---|---|---:|---:|
+| 1/3 | At least one each and four in total | 0.387392 | 0.389397 |
+| 1/10 | At least four each and nine in total | 0.113452 | 0.115746 |
+
+The decimals round down. Passing this test says nothing about the
+order within each pile. For example, four and five in the middle
+pass the count test at 1/10 on both decks.
+
+### A general formula for two prefixes
+
+[The function `prefix_hits`](../../../experiments/human_shuffle/probability.py)
+works with s cards, the first m marked, and t observed at the top.
+After r riffles give the output positions independent digits from
+0 to a−1 with a = 2^r. Stable ranks are input positions. If m is
+positive, distinguish the unique digit at position i of rank m−1,
+starting at zero. Suppose it has value v, with j marked positions on
+its left and k = m−1−j on its right. Fix which positions these are.
+The word count is
+
+    (v+1)^j (a−1−v)^(i−j) v^k (a−v)^(s−1−i−k).
+
+Earlier ties count as marks and later ties do not. Choose the j and k
+positions with binomials, separating positions inside and outside
+the first t and including the distinguished position if i < t.
+These mutually exclusive cases exhaust all words. Summing over v
+only requires the first min(s,a) evaluations. Indeed the polynomial
+has degree below s. In the Newton basis the coefficient of C(v,h)
+is the h-th forward difference at zero. Its basis sum is C(a,h+1).
+
+[The checker](../../../dev/human_shuffle_planner/middle_batches.py)
+convolves the two independent count laws for m = t = 25. At
+uniformity the probability of j returning cards is
+
+    C(50,j) C(n−50,50−j) / C(n,50).
+
+Compute TV directly. For each forbidden short batch, check the other
+length from zero through eleven. For any larger length substitute a
+uniform pile, then subtract its full-order TV after twelve passes
+by the triangle inequality and contraction. This uses the Eulerian
+formula in `joint_tv` with the other pile empty. Finally check the
+few pairs with both individual minimums met and too small a total.
+
+### Eighteen passes cannot work at 1/10
+
+At each size the checker starts with all C(23,5) = 33,649 allocations.
+It stops at the first successful test. The three-card test uses the
+same names as above, taking the last name of B at the given size.
+
+| Size | Return count | One card | Pair | Triple | Weakest triple witness |
+|---|---:|---:|---:|---:|---:|
+| 99 | 30,932 | 2,654 | 56 | 7 | 57321982227988618807/529788823465076195328 |
+| 100 | 30,932 | 2,647 | 66 | 4 | 209187718318476031/1896437655588044800 |
+
+Both fractions exceed 1/10. The implications for total passes again
+use contraction of the last batch. No other split or swap is covered.
+
 ## Reproduction
 
 Run from the repository root with NumPy. SciPy speeds up sparse
@@ -186,7 +252,9 @@ rank recursion on one to three axes, the full three-card calculation
 on small decks and downward rounding on longer batches.
 
 ~~~bash
+PYTHONPATH=. python3 tests/test_probability_api.py
 PYTHONPATH=. python3 tests/test_two_swap_floor.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/two_swap_floor.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/triple_positions.py
+PYTHONPATH=. python3 dev/human_shuffle_planner/middle_batches.py
 ~~~

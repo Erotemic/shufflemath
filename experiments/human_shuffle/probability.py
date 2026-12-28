@@ -105,3 +105,53 @@ def position_counts(s: int, r: int) -> Tuple[Tuple[int, ...], ...]:
         for z in range(s - i):
             out[i][i + z] += comb(s - 1 - i, z) << i
     return tuple(map(tuple, out))
+
+
+@lru_cache(maxsize=128)
+def _summation_weights(size: int, alphabet: int) -> Tuple[int, ...]:
+    """Sum a degree < size polynomial on range(alphabet) from its first values."""
+    if alphabet <= size:
+        return (1,) * alphabet
+    # Sum the Newton basis binom(v, k), then expand each forward
+    # difference at 0 as a linear combination of the first size values.
+    return tuple(sum((-1)**(k-j) * comb(k, j) * comb(alphabet, k+1)
+                     for k in range(j, size)) for j in range(size))
+
+
+@lru_cache(maxsize=512)
+def prefix_hits(size: int, marked: int, take: int, passes: int) -> Tuple[int, ...]:
+    """Count forward GSR words by input-prefix cards in an output prefix.
+
+    Mark the first marked cards of a pile of size size. Entry k counts
+    words putting k marks in the first take positions after passes riffles.
+    The common denominator is 2**(size * passes). No iteration over all
+    2**passes labels is necessary. See the two-swap lower bound note.
+    """
+    if not (0 <= marked <= size and 0 <= take <= size and passes >= 0):
+        raise ValueError("need two prefixes inside the pile and nonnegative passes")
+    a = 1 << passes
+    counts = [0] * (take+1)
+    if not marked or not take or not passes:
+        counts[min(take, marked)] = a**size
+        return tuple(counts)
+    weights = _summation_weights(size, a)
+    for i in range(size):
+        # In the stable sort of the output digits, position i has
+        # rank marked-1. Earlier ties precede it, later ties follow it.
+        for left in range(max(0, marked-(size-i)), min(i+1, marked)):
+            right = marked-1-left
+            ways = sum(w * (v+1)**left * (a-1-v)**(i-left)
+                       * v**right * (a-v)**(size-1-i-right)
+                       for v, w in enumerate(weights))
+            if i < take:
+                # The pivot and every mark to its left are observed.
+                factor = ways * comb(i, left)
+                for k in range(min(right, take-i-1)+1):
+                    counts[left+1+k] += factor * comb(take-i-1, k) * comb(size-take, right-k)
+            else:
+                factor = ways * comb(size-1-i, right)
+                for k in range(min(left, take)+1):
+                    counts[k] += factor * comb(take, k) * comb(i-take, left-k)
+    if sum(counts) != a**size or min(counts) < 0:
+        raise ArithmeticError("invalid prefix hit counts")
+    return tuple(counts)
