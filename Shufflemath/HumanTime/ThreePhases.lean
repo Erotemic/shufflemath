@@ -10,7 +10,9 @@ public import Shufflemath.HumanTime.TwoPiles
 /-!
 # Two piles, two exchanges: the ends in mean square
 
-Riffle two piles, exchange, riffle, exchange, riffle.  `three_phases`: replace the middle phase by a perfect mix, which costs its distance from
+Riffle two piles, exchange, riffle, exchange, riffle.
+`three_phases_after_last` only charges the error that survives the last batch.
+`three_phases`: replace the middle phase by a perfect mix, which costs its distance from
 uniform.  Of the last phase and the exchange before it, a mix leaves at most the share `l + ν` of the mean square of a statistic
 (`l` for the exchange, `ν` for the riffles).  And after the first phase and its exchange, a statistic that does not see the order inside the piles is at most
 `√(X - 1)` times its root mean square.  So the error is at most the middle one and `√((X - 1) (l + ν)) / 2`.
@@ -215,9 +217,11 @@ lemma Ends.back (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T₂ X l
   refine tri.trans ((add_sq_le_mul ideal rest E.l0 E.ν0 (sq_nonneg _) (sq_nonneg _)).trans ?_)
   rw [← parts]
 
-/-- **Riffle two piles, exchange, riffle, exchange, riffle**: the distance from uniform.  The exchanges may be uneven and change the sizes of the piles. -/
-theorem three_phases_of_middle (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T₂ X l ν) (h₁ : m₁ < N) {b : ℕ × ℕ}
-    {M : ℝ} (middle : ∀ {G : Deck N → ℝ}, Within 1 G → ∀ σ,
+/-- It suffices to compare actual and uniform middle orders as observed
+after the last exchange and riffles. The exchanges may change pile sizes. -/
+theorem three_phases_after_last (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T₂ X l ν) (h₁ : m₁ < N) {b : ℕ × ℕ}
+    {M : ℝ} (middle : ∀ {g : Deck N → ℝ}, Within 1 g → ∀ σ,
+      let G := fun τ => ex (phaseKernel (twoPilePartition_sum N m₂ h₂) (c, c) (τ * T₂)) g
       |ex (phaseKernel (twoPilePartition_sum N m₁ h₁.le) b σ) G -
         ex (pileIdealProtocol N 2 (caps N m₁) (twoPilePartition_sum N m₁ h₁.le) σ) G| ≤ M)
     {y : ℝ}
@@ -227,9 +231,8 @@ theorem three_phases_of_middle (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h�
   have hs := twoPilePartition_sum N m₁ h₁.le
   have hs₂ := twoPilePartition_sum N m₂ h₂
   let G : Deck N → ℝ := fun σ => ex (phaseKernel hs₂ (c, c) (σ * T₂)) g
-  have G1 : Within 1 G := (hg.ex _).comp fun σ => σ * T₂
   let I : Deck N → ℝ := fun σ => ex (pileIdealProtocol N 2 (caps N m₁) hs σ) G
-  have mid : ∀ σ, |ex (phaseKernel hs b σ) G - I σ| ≤ M := middle G1
+  have mid : ∀ σ, |ex (phaseKernel hs b σ) G - I σ| ≤ M := middle hg
   -- the rest has mean 0
   let g₁ : Deck N → ℝ := fun σ => g σ - avg g
   have g₁0 : avg g₁ = 0 := by simp only [g₁]; rw [avg_sub, avg_same, sub_self]
@@ -278,6 +281,20 @@ theorem three_phases_of_middle (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h�
   change |ex first (fun y => ex (phaseKernel hs b (y * T₁)) G) - avg g| ≤ _
   rw [split]
   exact (abs_add_le _ _).trans (add_le_add (abs_ex_le _ fun y => mid (y * T₁)) ends)
+
+/-- **Riffle two piles, exchange, riffle, exchange, riffle**: the distance from uniform.  The exchanges may be uneven and change the sizes of the piles. -/
+theorem three_phases_of_middle (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T₂ X l ν) (h₁ : m₁ < N) {b : ℕ × ℕ}
+    {M : ℝ} (middle : ∀ {G : Deck N → ℝ}, Within 1 G → ∀ σ,
+      |ex (phaseKernel (twoPilePartition_sum N m₁ h₁.le) b σ) G -
+        ex (pileIdealProtocol N 2 (caps N m₁) (twoPilePartition_sum N m₁ h₁.le) σ) G| ≤ M)
+    {y : ℝ}
+    (y0 : 0 ≤ y) (hy : (X - 1) * (l + ν) ≤ (2 * y) ^ 2) {g : Deck N → ℝ} (hg : Within 1 g) (σ : Deck N) :
+    |ex (phaseKernel (twoPilePartition_sum N m₀ h₀) (a, a) σ) (fun σ => ex (phaseKernel (twoPilePartition_sum N m₁ h₁.le) b (σ * T₁)) fun σ =>
+      ex (phaseKernel (twoPilePartition_sum N m₂ h₂) (c, c) (σ * T₂)) g) - avg g| ≤ M + y := by
+  refine three_phases_after_last E h₁ (b := b) ?_ y0 hy hg σ
+  intro f hf τ
+  exact middle ((hf.ex (phaseKernel (twoPilePartition_sum N m₂ h₂) (c, c))).comp
+    fun ρ => ρ * T₂) τ
 
 /-- The sum of the two local distances always suffices for the middle. -/
 theorem three_phases (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T₂ X l ν) (h₁ : m₁ < N) (h₁' : 0 < m₁) {b : ℕ × ℕ} {y : ℝ}

@@ -316,7 +316,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2j. **Met 2026-12-27**. [Three named cards together](proof-strategies/2026-12-27-two-swap-floor.md#three-named-cards-together) on 99 cards. | M8 | All three remaining 17-pass schedules fail at 1/10. |
 | P2k. **Met 2026-12-27**. [Count original A cards in final A](proof-strategies/2026-12-27-two-swap-floor.md#how-many-cards-return-to-a). | M8 | At least nine passes in the middle and 19 overall at 1/10. |
 | P2l. **Met 2026-12-27**. [Bound how much middle error survives the final riffles](proof-strategies/2026-12-27-packet-damping.md). | M8 | 38 and 42 passes. Both opt-in plans have X < 3. |
-| P2m. Make the three-phase theorem use the error observed after the final riffles. | M3, M8 | Lean proof with existing full middle TV bound as a corollary. |
+| P2m. **Met 2026-12-27**. Use only the middle error observed after the final riffles. | M3, M8 | Lean, `three_phases_after_last` includes the old estimate as a corollary. |
+| P2n. Prove the dimension bound on one packet. | M3, M8 | Lean, t−1 dimensions outside constants and sign using `dim_big` and `copies_space`. |
 
 Background on each front:
 
@@ -361,6 +362,11 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, three phases (M3, M8, P2m).** Lean.
+  The comparison can depend on the actual final kernel. This covers
+  any two exchanges including ones that change pile sizes. Next is
+  P2n, the first dimension estimate for the middle error.
 
 - **2026-12-27, [order within packets](proof-strategies/2026-12-27-packet-damping.md) (M8, P2l).**
   Paper proof and exact Python. The last seven riffles reduce the

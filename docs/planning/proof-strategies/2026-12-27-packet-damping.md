@@ -30,7 +30,9 @@ of uniform by the argument of [swap_ends](../../../Shufflemath/HumanTime/TwoSwap
 and [ThreePhases](../../../Shufflemath/HumanTime/ThreePhases.lean).
 Here M is the [packet second moment](2026-12-27-packet-moments.md).
 Only the term comparing middle shuffles changes. The Lean theorem
-that charges the full middle TV does not yet implement this refinement.
+`three_phases_after_last` allows exactly this comparison. Its corollary
+`three_phases_of_middle` recovers the full middle charge. Bounding
+the surviving error numerically still uses the paper argument below.
 
 Fix any input to the middle. Let p be the density of its two independent
 orders relative to uniform local orders. Under that reference, first
