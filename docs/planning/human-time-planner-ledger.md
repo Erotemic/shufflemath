@@ -367,6 +367,13 @@ Background on each front:
 
 One entry per landed change: what changed, evidence, next step.
 
+- **2026-12-27, [limits of the position tests](proof-strategies/2026-12-27-two-swap-floor.md#where-the-position-tests-stop) (M8, P2k follow-up).**
+  Paper proof and exact Python. At either size, 2/2, 5/5, 2/3 passes
+  the return count and every individual position test in the
+  18-pass checker at 1/10. This is an obstacle to raising the floor,
+  even with exact real arithmetic. The full deck is undecided.
+  The corresponding example at 1/3 is 2/2, 3/3, 1/1.
+
 - **2026-12-27, combining the four components (M3, M8, P2q).** Lean.
   The mean, either packet alone, and both packets together give
   orthogonal terms before and after the final pile action. The bound

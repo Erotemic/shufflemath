@@ -243,6 +243,35 @@ same names as above, taking the last name of B at the given size.
 Both fractions exceed 1/10. The implications for total passes again
 use contraction of the last batch. No other split or swap is covered.
 
+## Where the position tests stop
+
+The next two totals already contain examples that none of the
+individual observations in `exclude_eighteen` can exclude, even
+with perfect arithmetic. Each number below is an **upper bound for
+one projection** rounded up. The single and pair columns give
+maxima over individual tests. No upper bound on the full deck
+follows.
+
+| Size | Batches in A/B order | Return count | Any single | Selected pairs | Selected triple |
+|---|---|---:|---:|---:|---:|
+| 99 | 2/2, 3/3, 1/1 | 0.245 | 0.214 | 0.288 | 0.298 |
+| 100 | 2/2, 3/3, 1/1 | 0.244 | 0.218 | 0.293 | 0.302 |
+| 99 | 2/2, 5/5, 2/3 | 0.064 | 0.062 | 0.084 | 0.094 |
+| 100 | 2/2, 5/5, 2/3 | 0.064 | 0.065 | 0.088 | 0.097 |
+
+For a retained row r of total mass at most one, let L be its excess
+above uniform. Each entry of the true row p is at least that of r.
+Increasing r to p increases the sum of positive excesses by at most
+the mass added. Hence the true projected TV lies between L and
+L + 1 − sum(r). This proves the ceilings, including the cost of
+downward rounding. The same argument works for any finite uniform
+observation and permits zero padding for impossible tuples.
+
+The first two rows block a proof by these tests that 13 passes are
+necessary at 1/3. The last two block a proof that 20 are necessary
+at 1/10. A joint event involving more of the order, or even a
+different triple, might still exclude these allocations.
+
 ## Reproduction
 
 Run from the repository root with NumPy. SciPy speeds up sparse
@@ -257,4 +286,15 @@ PYTHONPATH=. python3 tests/test_two_swap_floor.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/two_swap_floor.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/triple_positions.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/middle_batches.py
+~~~
+
+Reproduce the limits of the individual tests from the repository root.
+
+~~~python
+from math import ceil
+from dev.human_shuffle_planner.middle_batches import observation_ceilings
+
+for n in (99, 100):
+    for batches in [(2, 2, 3, 3, 1, 1), (2, 2, 5, 5, 2, 3)]:
+        print(n, batches, [ceil(1000*x) for x in observation_ceilings(n, batches)])
 ~~~

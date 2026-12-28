@@ -19,6 +19,23 @@ from experiments.human_shuffle.projection import riffle_position_kernel
 UNIT = 1 << 30
 
 
+def projected_tv(row, outcomes, scale):
+    """Enclose TV of one observation given integer lower masses.
+
+    All valid outcomes are equiprobable at uniformity. Padding entries
+    (e.g. coincident positions) must be zero. Only the lower endpoint
+    transfers to the full deck. Each row sum must fit in int64.
+    """
+    if outcomes <= 0 or scale <= 0 or np.any(row < 0):
+        raise ValueError("need positive outcomes and scale and nonnegative masses")
+    missing = scale - int(row.sum())
+    if missing < 0 or np.count_nonzero(row) > outcomes:
+        raise ValueError("invalid subprobability row")
+    hit = row > scale // outcomes
+    lower = Fraction(int(row[hit].sum()), scale) - Fraction(int(hit.sum()), outcomes)
+    return lower, min(1-Fraction(1, outcomes), lower + Fraction(missing, scale))
+
+
 def _multiply(left, right):
     # Each input has row and column sums <= UNIT. Every product and
     # partial dot product fits in UNIT**2 = 2**60, even before division.
@@ -180,11 +197,15 @@ class PairRows:
                 out = out[np.ix_(model.swap, model.swap)]
         return out
 
-    def witness(self, batches, target):
+    def edge_pairs(self):
         n, m = self.model.n, self.model.cut
+        return ((0, 1), (n-2, n-1), (m, m+1), (m-2, m-1), (0, n-1), (0, m), (m-1, m))
+
+    def witness(self, batches, target):
+        n = self.model.n
         count = n*(n-1)
         best = 0
-        for pair in ((0, 1), (n-2, n-1), (m, m+1), (m-2, m-1), (0, n-1), (0, m), (m-1, m)):
+        for pair in self.edge_pairs():
             for reverse in (True, False):
                 row = self.row(batches, pair, reverse)
                 best = max(best, int(np.maximum(count*row - UNIT, 0).sum()))

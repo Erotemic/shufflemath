@@ -11,7 +11,7 @@ from itertools import product
 import numpy as np
 
 from dev.human_shuffle_planner.two_swap_floor import (
-    UNIT, PairRows, TwoSwapRows, check_seventeen,
+    UNIT, PairRows, TwoSwapRows, check_seventeen, projected_tv,
 )
 
 
@@ -102,10 +102,7 @@ class TripleRows:
         """Use the event where retained mass exceeds the uniform mass."""
         n = self.model.n
         count = n*(n-1)*(n-2)
-        row = self.row(batches, triple)
-        # Sum first, then multiply as unbounded integers.
-        hit = row > MASS // count
-        return Fraction(int(row[hit].sum()), MASS) - Fraction(int(hit.sum()), count)
+        return projected_tv(self.row(batches, triple), count, MASS)[0]
 
 
 if __name__ == "__main__":

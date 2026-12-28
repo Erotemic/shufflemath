@@ -13,7 +13,7 @@ try:
 except ImportError:
     np = None
 else:
-    from dev.human_shuffle_planner.two_swap_floor import UNIT, PairRows, TwoSwapRows
+    from dev.human_shuffle_planner.two_swap_floor import UNIT, PairRows, TwoSwapRows, projected_tv
     from dev.human_shuffle_planner.triple_positions import MASS, TripleRows, forward
 
 
@@ -112,6 +112,12 @@ class TestTwoSwapFloor(unittest.TestCase):
         for pair in permutations(range(5), 2):
             self.assertLessEqual(F(int(row[pair]), UNIT),
                                  sum(mass for d, mass in law.items() if d[:2] == pair))
+        low, high = projected_tv(row, 20, UNIT)
+        exact = sum(max(sum(m for d, m in law.items() if d[:2] == pair)-F(1, 20), 0)
+                    for pair in permutations(range(5), 2))
+        self.assertLessEqual(low, exact)
+        self.assertLessEqual(exact, high)
+        self.assertEqual(high-low, 1-F(int(row.sum()), UNIT))
         self.assertLessEqual(model.conditional(batches, 0, [1, 2, 3, 4]),
                              sum(max(p-F(1, 120), 0) for p in law.values()))
         with self.assertRaises(ValueError):

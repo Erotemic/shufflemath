@@ -95,6 +95,28 @@ def exclude_eighteen(n):
     return tested, weakest
 
 
+def observation_ceilings(n, batches):
+    """Upper bounds for the individual observations in exclude_eighteen.
+
+    These demonstrate a limit on this particular exclusion procedure.
+    They cannot certify a full-deck shuffle.
+    """
+    from dev.human_shuffle_planner.two_swap_floor import UNIT, PairRows, TwoSwapRows, projected_tv
+    from dev.human_shuffle_planner.triple_positions import MASS, TripleRows
+
+    if n not in (99, 100):
+        raise ValueError("need one of the two Commander sizes")
+    model = TwoSwapRows(n, 25, max(batches))
+    pairs = PairRows(model)
+    one = max(projected_tv(row, n, UNIT)[1] for rev in (False, True)
+              for row in model.rows(batches, range(n), rev))
+    two = max(projected_tv(pairs.row(batches, pair, rev), n*(n-1), UNIT)[1]
+              for pair in pairs.edge_pairs() for rev in (False, True))
+    row = TripleRows(model).row(batches, (0, 49, n-1))
+    three = projected_tv(row, n*(n-1)*(n-2), MASS)[1]
+    return return_tv(n, 25, *batches[2:4]), one, two, three
+
+
 if __name__ == "__main__":
     for size in (99, 100):
         print(size, "middle limits, TV floors in millionths",
