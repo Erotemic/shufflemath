@@ -38,6 +38,7 @@ public import Shufflemath.HumanTime.ColourEvents
 public import Shufflemath.HumanTime.Colours
 public import Shufflemath.HumanTime.Commander
 public import Shufflemath.HumanTime.HalfDeck
+public import Shufflemath.HumanTime.ShortPaths
 public import Shufflemath.HumanTime.ShorterHalves
 public import Shufflemath.HumanTime.OneSwap
 public import Shufflemath.HumanTime.PileNorms
@@ -67,8 +68,13 @@ public import Shufflemath.HumanTime.FiftyTwoLaw6
 public import Shufflemath.HumanTime.FiftyTwoLaw7
 public import Shufflemath.HumanTime.FiftyTwoLaw8
 public import Shufflemath.HumanTime.FiftyTwoLaw88
+public import Shufflemath.HumanTime.FiveCuts
 public import Shufflemath.HumanTime.FiveHundred
 public import Shufflemath.HumanTime.FiveHundredThree
+public import Shufflemath.HumanTime.PacketCounts
+public import Shufflemath.HumanTime.PacketEnds
+public import Shufflemath.HumanTime.PacketPath
+public import Shufflemath.HumanTime.PacketScript
 public import Shufflemath.HumanTime.FourCuts
 public import Shufflemath.HumanTime.FourPiles
 public import Shufflemath.HumanTime.FullDeal

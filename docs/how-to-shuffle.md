@@ -69,10 +69,11 @@ saves 3 seconds. These are example timings from the Python scheduler.
 ### How much handling matters
 
 **Can I save a cut?** With 99 or 100 cards and a hard limit of 50, keep
-all five. Even perfect mixing in each hand leaves too many cards from a
-known group together with four cuts or fewer. The [paper proof and exact Python](planning/proof-strategies/2026-12-27-cut-obstructions.md)
-cover every fixed routine in the model, even at 1/3. Lean checks the count
-test. The fewest riffles for a five-cut routine is still open.
+all five. Count one for the split and two per swap. With four or fewer,
+some group of cards ends up in a predictable pattern even if you mix each
+hand perfectly. Lean checks [why this happens](planning/proof-strategies/2026-12-27-cut-obstructions.md#what-survives-four-cuts)
+for every fixed routine in the model. Five is the minimum at both targets.
+The fewest riffles for a five-cut routine is still open.
 
 **Try timing both sizes.** For 100 cards the routine for halves takes 50 half-deck riffles, five cuts, five stacks and two carries.
 If a half takes 3 seconds per riffle and handling takes 22 seconds in all, eleven whole-deck riffles are quicker whenever
@@ -117,7 +118,7 @@ For 99 or 100 cards:
 
 **Is there anything faster?** Among ways that only riffle the whole deck, no: 11 is the fewest. If counted cuts and piles are allowed too, we do not know; with a riffle at 3 seconds and
 a cut and putting together at 4, Lean proves that no list of such steps takes less than 22 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
-172 seconds, and nothing takes less than 49: at most 3.6 times as long as the fastest way there is.
+172 seconds. Every legal routine takes at least 53 seconds, so this takes at most 3.25 times as long as the fastest.
 
 ## What we assume
 
@@ -144,3 +145,4 @@ The Lean guarantees are stated in plain terms in [`Shufflemath/MainResults.lean`
 | 11 is the fewest at 99 and 100 cards; seven riffles | `hundred_riffles`, `seven_riffles` (`Habits.lean`) |
 | no riffles, no randomness | `Script.Plays.no_riffles` (`Habits.lean`) |
 | one swap is never enough | `one_swap` (`Habits.lean`) |
+| five cuts are the minimum for 99 or 100 cards with a limit of 50 | `fewest_cuts` (`MainResults.lean`) |

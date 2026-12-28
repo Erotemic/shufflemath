@@ -1,6 +1,7 @@
 # What cuts can do that more riffles cannot
 
-**Paper proofs and exact Python.** Assume a fixed sequence of counted cuts,
+**Lean for the fifth cut at 99 and 100 cards, paper proofs and exact Python for the general bounds.**
+Assume a fixed sequence of counted cuts,
 whole-pile moves, stacks and shuffles within a pile of at most \(m\) cards.
 The first two tests allow arbitrary laws within each hand. The last needs
 independent forward GSR passes. None allows a random choice of cut sizes.
@@ -152,14 +153,47 @@ weight repeatedly collects the largest possible sum. Take the minimum
 over cases, including \(b/n\). At \(m=50\) the four-cut floor is
 \(0.381211\ldots\) for 99 cards and \(0.420807\ldots\) for 100.
 
-**Lean boundary.** [Sampling.lean](../../../Shufflemath/HumanTime/Sampling.lean)
+### What Lean proves
+
+At the two Commander sizes, the argument can use a single terminal
+packet in the two-split case. There are at most three of them, so the
+largest holds at least a third of the deck. With \(d\le 1\), a window of
+three consecutive counts covers both that case and the early return to
+two packets. This gives a shorter finite check.
+
+1. [PacketScript.lean](../../../Shufflemath/HumanTime/PacketScript.lean)
+   constructs a common description for a family of outcomes. Every strip
+   has fixed length. A strip too large to mix has a fixed list of cards.
+   Cutting such a strip refines the starting partition. The number of
+   initial packets plus the remaining splits is at most one plus the cut count.
+2. [PacketPath.lean](../../../Shufflemath/HumanTime/PacketPath.lean)
+   reverses splits and joins. [PacketCounts.lean](../../../Shufflemath/HumanTime/PacketCounts.lean)
+   bounds the change in a marked count across two outcomes by summing
+   positive differences over packets. A join cannot increase that sum.
+   [ShortPaths.lean](../../../Shufflemath/HumanTime/ShortPaths.lean)
+   classifies the remaining cases above. Its theorem `Wide.five` is independent
+   of the probability law and the specific deck sizes.
+3. [PacketEnds.lean](../../../Shufflemath/HumanTime/PacketEnds.lean)
+   labels packets by fixed card names at the start and fixed positions
+   at the end. Swapping these roles transposes the count tests, so
+   reversing a path needs no assumption about a reverse shuffle law.
+
+[Sampling.lean](../../../Shufflemath/HumanTime/Sampling.lean)
 gets `avg_draw_event` from the existing Tau Ceti subset count via `avg_draw`.
 [FewCuts.lean](../../../Shufflemath/HumanTime/FewCuts.lean) proves
 `Script.Plays.tv_ge_of_draw_count` for any count predicate and
 `tv_ge_of_quota` using Mathlib's `Finset.exists_subsuperset_card_eq`.
-`commander_quota` in [Habits.lean](../../../Shufflemath/HumanTime/Habits.lean)
-checks TV above \(381/1000\) for 25 forced cards and both sizes at most
-50. The packet classification and allocation bound remain on paper.
+[FiveCuts.lean](../../../Shufflemath/HumanTime/FiveCuts.lean) checks the
+three tests. The singleton and interval events have uniform probability
+at most \(3/5\). For the interval, each individual count has probability
+at most \(1/5\), checked using integer binomial coefficients in both
+orientations. The remaining case forces at least 25 cards into 50 places.
+`commander_quota` gives TV above \(381/1000\) there. Thus
+`Script.Plays.five_cuts_by` rules out every four-cut script through that
+threshold. [MainResults.fewest_cuts](../../../Shufflemath/MainResults.lean)
+pairs this with the two-swap routine for every tolerance from \(1/10\)
+through \(381/1000\). The sharper decimal bounds above and the general
+allocation argument remain paper proofs with exact Python.
 
 ## Two cuts with a finite pass budget
 

@@ -57,6 +57,7 @@ each, recombine, repeat. That is also our strategy. They take each pile as perfe
 | A minimum time for every deck, hand and threshold and all constant prices at which a cut is not very cheap compared with a riffle | `Script.Plays.time_ge_any` (`HumanTime/AnySize.lean`) |
 | With at most two cuts, either TV exceeds 1/3 or it is at least the probability that a uniform sample the size of the overhang hits the original overhang (at least five cards, deck larger than the hand) | `Script.Plays.two_cut_bound` (`HumanTime/FourCuts.lean`) |
 | Two full hands need four cuts, for every threshold up to 1/3 | `Script.Plays.four_cuts` (`HumanTime/FourCuts.lean`) |
+| [Five cuts are necessary](planning/proof-strategies/2026-12-27-cut-obstructions.md#what-survives-four-cuts) for 99 or 100 cards with a limit of 50 at TV ≤ 0.381, even with arbitrary mixing in hand. Ideal riffles attain this cut minimum for every target from 1/10 through 0.381. | `Script.Plays.five_cuts_by` (`HumanTime/FiveCuts.lean`), `fewest_cuts` (`Shufflemath/MainResults.lean`) |
 | Clumpy riffles: a minimum that grows with the clumps | `Script.Plays.clumpy_time_ge` (`HumanTime/Keeping.lean`) |
 
 The ideas behind them: a riffle of `s` cards uses at most `s` random bits and there are `n!` orders to reach; and to spread cards evenly, a deck must be cut often enough

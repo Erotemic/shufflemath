@@ -163,6 +163,17 @@ theorem half_deck_not_shortest {n : ℕ} (hn : 51 ≤ n ∧ n ≤ 66) :
     ∃ a b c, Shuffles 50 n (1 / 10) (halves n a b c) ∧ (halves n a b c).riffles < (halves n 7 11 7).riffles :=
   ⟨6, 11, 7, half_deck_tenth_small hn, by simp [halves, Steps.riffles]⟩
 
+/-- **Five cuts are optimal** for a fixed routine with a 50-card limit.
+The same two swaps attain the minimum throughout this range of tolerances. -/
+theorem fewest_cuts {n : ℕ} (hn : n = 99 ∨ n = 100) {ε : ℝ}
+    (lo : 1 / 10 ≤ ε) (hi : ε ≤ 381 / 1000) :
+    IsLeast {k | ∃ st : Steps, Shuffles 50 n ε st ∧ st.cuts = k} 5 := by
+  have good := half_deck_tenth (n := n) (by omega)
+  refine ⟨⟨halves n 7 11 7, ⟨good.ok, fun E => (good.near E).trans lo⟩, rfl⟩, ?_⟩
+  rintro k ⟨st, h, rfl⟩
+  obtain ⟨as, r', play, tv, _, cuts⟩ := h.script (by omega)
+  exact (play.five_cuts hn tv hi).trans_eq cuts
+
 /-- What the routine costs at constant prices. -/
 theorem halves_cost (n a b c : ℕ) (ρ x y m : ℚ) :
     (halves n a b c).cost (constant ρ x y m) [n] = 2 * (a + b + c) * ρ + 5 * x + 5 * y + 2 * m := by
@@ -172,7 +183,7 @@ theorem halves_cost (n a b c : ℕ) (ρ x y m : ℚ) :
 cut and a stack. -/
 theorem half_deck_factor {n : ℕ} (hn : n = 99 ∨ n = 100) {ρ x y m : ℚ} (hρ : 0 ≤ ρ) (hm : 0 ≤ m) (cheap : m ≤ x + y) {st : Steps}
     (h : Shuffles 50 n (1 / 10) st) : (halves n 7 11 7).cost (constant ρ x y m) [n] ≤ 50 / 11 * st.cost (constant ρ x y m) [n] := by
-  have least : 11 ≤ st.riffles ∧ 4 ≤ st.cuts := by
+  have least : 11 ≤ st.riffles ∧ 5 ≤ st.cuts := by
     obtain ⟨as, r', play, tv, passes, cuts⟩ := h.script (by omega)
     have tv : as.tv n 0 r' ≤ (1 / 3 : ℚ) := tv.trans (by norm_num)
     rw [← passes, ← cuts]
@@ -180,7 +191,7 @@ theorem half_deck_factor {n : ℕ} (hn : n = 99 ∨ n = 100) {ρ x y m : ℚ} (h
     · exact needs_99 play tv
     · exact needs_100 play tv
   have a := mul_le_mul_of_nonneg_left (by exact_mod_cast least.1 : (11 : ℚ) ≤ st.riffles) hρ
-  have b := mul_le_mul_of_nonneg_left (by exact_mod_cast least.2 : (4 : ℚ) ≤ st.cuts) (hm.trans cheap)
+  have b := mul_le_mul_of_nonneg_left (by exact_mod_cast least.2 : (5 : ℚ) ≤ st.cuts) (hm.trans cheap)
   have t := h.cost_ge (ρ := ρ) (x := x) (y := y) hm
   rw [halves_cost]
   push_cast
@@ -227,17 +238,17 @@ lemma thousand_tenth : TimeBetween 50 1000 (1 / 10) 881 6904 := .of_catalogue 25
 /-- **The table in the README**, for hands of 50 cards. -/
 theorem times :
     TimeBetween 50 52 (1 / 3) 23 56 ∧ TimeBetween 50 52 (1 / 10) 23 72 ∧
-    TimeBetween 50 99 (1 / 3) 49 154 ∧ TimeBetween 50 99 (1 / 10) 49 172 ∧
-    TimeBetween 50 100 (1 / 3) 49 154 ∧ TimeBetween 50 100 (1 / 10) 49 172 ∧
+    TimeBetween 50 99 (1 / 3) 53 154 ∧ TimeBetween 50 99 (1 / 10) 53 172 ∧
+    TimeBetween 50 100 (1 / 3) 53 154 ∧ TimeBetween 50 100 (1 / 10) 53 172 ∧
     TimeBetween 50 200 (1 / 3) 91 454 ∧ TimeBetween 50 200 (1 / 10) 115 511 ∧
     TimeBetween 50 500 (1 / 3) 300 1804 ∧ TimeBetween 50 500 (1 / 10) 376 2092 ∧
     TimeBetween 50 1000 (1 / 3) 713 6406 ∧ TimeBetween 50 1000 (1 / 10) 881 6904 :=
   ⟨.of_catalogue 0 6 (by decide) (by decide +kernel),
     .of_catalogue 1 6 (by decide) (by decide +kernel),
-    .of_catalogue 4 13 (by decide) (by decide +kernel),
-    .of_catalogue 5 13 (by decide) (by decide +kernel),
-    .of_catalogue 8 13 (by decide) (by decide +kernel),
-    .of_catalogue 9 13 (by decide) (by decide +kernel),
+    .of_catalogue 4 14 (by decide) (by decide +kernel),
+    .of_catalogue 5 14 (by decide) (by decide +kernel),
+    .of_catalogue 8 14 (by decide) (by decide +kernel),
+    .of_catalogue 9 14 (by decide) (by decide +kernel),
     .of_catalogue 12 23 (by decide) (by decide +kernel),
     .of_catalogue 13 29 (by decide) (by decide +kernel),
     .of_catalogue 16 75 (by decide) (by decide +kernel),

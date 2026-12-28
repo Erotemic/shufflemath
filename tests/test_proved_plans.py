@@ -17,8 +17,8 @@ SIZED = load_profile(str(ROOT / "examples/profiles/size_dependent_example.json")
 
 # (cards, 1/eps): lower bound, plan without carries, carries, as in the Lean theorems `Between ...`
 LEAN = {(52, 3): (23, 56, 0), (52, 10): (23, 72, 0), (52, 100): (30, 84, 0), (52, 1000): (30, 103, 0),
-        (99, 3): (49, 152, 2), (99, 10): (49, 170, 2), (99, 100): (55, 248, 2), (99, 1000): (55, 334, 3),
-        (100, 3): (49, 152, 2), (100, 10): (49, 170, 2), (100, 100): (55, 248, 2), (100, 1000): (55, 334, 3),
+        (99, 3): (53, 152, 2), (99, 10): (53, 170, 2), (99, 100): (56, 248, 2), (99, 1000): (59, 334, 3),
+        (100, 3): (53, 152, 2), (100, 10): (53, 170, 2), (100, 100): (59, 248, 2), (100, 1000): (59, 334, 3),
         (200, 3): (91, 432, 22), (200, 10): (115, 489, 22), (200, 100): (128, 708, 33), (200, 1000): (134, 939, 33),
         (500, 3): (300, 1626, 178), (500, 10): (376, 1914, 178), (500, 100): (405, 2667, 267), (500, 1000): (421, 3537, 356),
         (1000, 3): (713, 5998, 408), (1000, 10): (881, 6496, 408), (1000, 100): (933, 7804, 408), (1000, 1000): (961, 10443, 544)}
@@ -72,6 +72,18 @@ class TestProved(unittest.TestCase):
             self.assertEqual(proved_lower(REFERENCE, 60, eps).seconds, 30)
             self.assertIn("known_three_set", proved_lower(REFERENCE, 60, eps).proof)
         self.assertNotIn("known_three", proved_lower(REFERENCE, 51, F(1, 51)).proof)
+
+    def test_fifth_cut(self):
+        # Beyond the catalogue thresholds and with smaller hands.
+        for n in (99, 100):
+            for cap in (47, 50):
+                profile = replace(REFERENCE, max_riffle_cards=cap)
+                floor = proved_lower(profile, n, F(381, 1000))
+                self.assertIn("known_five", floor.proof)
+                self.assertNotIn("known_five", proved_lower(profile, n, F(382, 1000)).proof)
+            larger = replace(REFERENCE, max_riffle_cards=51)
+            self.assertNotIn("known_five", proved_lower(larger, n, F(1, 3)).proof)
+        self.assertNotIn("known_five", proved_lower(REFERENCE, 98, F(1, 3)).proof)
 
     def test_every_deck_in_one_hand(self):
         for n in range(2, 51):

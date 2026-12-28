@@ -233,7 +233,9 @@ def _known(cap: int, n: int, eps: F) -> List[Tuple[Tuple[int, int, int], str]]:
     passes = coin_passes(factorial(n), min(n, cap), eps)
     if passes:
         out.append(((1, 0, passes), f"known_support {passes - 1} {EVAL}"))
-    if 4 <= cap and 2 * cap <= n + 1 and eps <= F(1, 3):
+    if n in (99, 100) and cap <= 50 and eps <= F(381, 1000):
+        out.append(((0, 1, 5), "known_five (by decide) (by decide) (by norm_num)"))
+    elif 4 <= cap and 2 * cap <= n + 1 and eps <= F(1, 3):
         out.append(((0, 1, 4), "known_four (by decide) (by decide) (by norm_num)"))
     elif cap < n and n >= 5 and eps <= F(1, 3) and eps < two_cut_tv_floor(n, cap):
         out.append(((0, 1, 3), f"known_three_set (by decide) (by decide) {EVAL} {EVAL}"))

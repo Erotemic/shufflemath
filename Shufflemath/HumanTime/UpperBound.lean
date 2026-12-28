@@ -218,7 +218,7 @@ theorem ninety_nine_hundredth_reached : ninety_nine_hundredth_plan.Reaches 50 99
     (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.1
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem ninety_nine_hundredth : Between 99 (1 / 100) 55 248 2 :=
+theorem ninety_nine_hundredth : Between 99 (1 / 100) 56 248 2 :=
   Reaches.between ⟨_, _, ninety_nine_hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_99' hc h hε
 
 def ninety_nine_thousandth_plan : Script (Fin 4) := twoPiles 50 25 (13, 13) [(14, 14), (14, 14), (10, 10)]
@@ -228,7 +228,7 @@ theorem ninety_nine_thousandth_reached : ninety_nine_thousandth_plan.Reaches 50 
     (by norm_num) pile50_ok pile49_ok (by decide +kernel) (far99_above chain_99) chain_99.2
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem ninety_nine_thousandth : Between 99 (1 / 1000) 55 334 3 :=
+theorem ninety_nine_thousandth : Between 99 (1 / 1000) 59 334 3 :=
   Reaches.between ⟨_, _, ninety_nine_thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_99 hc h hε
 
 def hundred_hundredth_plan : Script (Fin 4) := twoPiles 50 25 (15, 15) [(11, 11), (12, 12)]
@@ -238,7 +238,7 @@ theorem hundred_hundredth_reached : hundred_hundredth_plan.Reaches 50 100 (1 / 1
     (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.1
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem hundred_hundredth : Between 100 (1 / 100) 55 248 2 :=
+theorem hundred_hundredth : Between 100 (1 / 100) 59 248 2 :=
   Reaches.between ⟨_, _, hundred_hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_100' hc h hε
 
 def hundred_thousandth_plan : Script (Fin 4) := twoPiles 50 25 (13, 13) [(14, 14), (14, 14), (10, 10)]
@@ -248,7 +248,7 @@ theorem hundred_thousandth_reached : hundred_thousandth_plan.Reaches 50 100 (1 /
     (by norm_num) pile50_ok pile50_ok (by decide +kernel) (far99_above chain_100) chain_100.2
     ⟨by decide +kernel, by decide +kernel⟩ (by decide) (by decide +kernel) (by decide +kernel)
 
-theorem hundred_thousandth : Between 100 (1 / 1000) 55 334 3 :=
+theorem hundred_thousandth : Between 100 (1 / 1000) 59 334 3 :=
   Reaches.between ⟨_, _, hundred_thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_100 hc h hε
 
 end Shufflemath.HumanTime

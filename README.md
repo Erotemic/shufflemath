@@ -11,10 +11,10 @@ at a time: riffle each half 7 times, swap, 11 times, swap, 7 times. For [**big p
 For [1,000 cards](docs/big-piles.md#a-grid-for-1000-cards), use four rows of five piles.
 Alternate deals along rows and down columns so each pile sends just four or five packets per deal.
 
-**Can you skip a cut?** With 99 or 100 cards and a limit of 50, the two swaps
-use [the minimum of five cuts](docs/planning/proof-strategies/2026-12-27-cut-obstructions.md)
-including the initial split. This is a paper proof with exact Python for fixed
-routines. Faster routines with the same number of cuts may exist.
+**Can you skip a cut?** With 99 or 100 cards and a limit of 50, keep the initial
+split and both cuts in each swap. Lean proves that [five cuts are the minimum](docs/planning/proof-strategies/2026-12-27-cut-obstructions.md#what-survives-four-cuts)
+for any fixed routine at either target, 1/3 or 1/10. Faster routines with
+the same number of cuts may exist.
 
 **Can you handle 50 out of 60?** [Rotate the ten resting cards](docs/how-to-shuffle.md#a-shortcut-for-60-cards-when-you-can-handle-50)
 between batches of 11, 11, 9 and 9 riffles. Lean checks a full-deck distance at most 1/10. The plan takes
@@ -55,15 +55,15 @@ The times are synthetic. A riffle costs 3 s, a cut and putting the piles back to
 |---|---|---|---|---|
 | | our shuffle | nothing is faster than | our shuffle | nothing is faster than |
 | 52 cards | 56 s | 23 s | 72 s | 23 s |
-| 99 or 100 cards | 154 s | 49 s | 172 s | 49 s |
+| 99 or 100 cards | 154 s | 53 s | 172 s | 53 s |
 | 200 cards | 454 s | 91 s | 511 s | 115 s |
 | 500 cards | 1804 s | 300 s | 2092 s | 376 s |
 | 1000 cards | 6406 s | 713 s | 6904 s | 881 s |
 
 If you can riffle all 99 or 100 cards at once, 11 riffles (33 s) are within 1/10. Every legal shuffle takes at least 22 s, so the factor is **1.5**.
 
-With a hand of 50, for 100 cards within 1/10, our shuffle takes at most 3.6 times as long as the best one there is. The truth is somewhere in between: the minimums
-only count riffles and cuts that nobody can avoid, and are probably too low.
+With a hand of 50, for 100 cards within 1/10, our shuffle takes at most **3.25 times** as long as the fastest legal shuffle (172/53).
+The 53 seconds pay for at least 11 riffles, five cuts and five stacks. We still do not know how few riffles will work with five cuts.
 
 "Within 1/10 of random" means that no bet on the final order, by someone who knows exactly how you shuffled, wins more than 10 percentage points more often
 than with a perfectly shuffled deck (total variation distance). The well-known seven riffles leave 52 cards at 0.3341, a little more than 1/3. Those riffles take the whole deck in

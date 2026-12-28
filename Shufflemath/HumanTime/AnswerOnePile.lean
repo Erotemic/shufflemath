@@ -87,6 +87,15 @@ theorem known_four {cap n : ℕ} {ε : ℚ} (c4 : 4 ≤ cap) (big : 2 * cap ≤ 
     have := play.four_cuts c4 big tv (by have := (Rat.cast_le (K := ℝ)).mpr small; push_cast at this; exact this)
     simpa using this
 
+/-- Smaller hands can only restrict the set of legal scripts. -/
+theorem known_five {cap n : ℕ} {ε : ℚ} (hc : cap ≤ 50) (hn : n = 99 ∨ n = 100)
+    (small : ε ≤ 381 / 1000) : Always cap n ε (0, 1, 5) :=
+  fun ι _ _ bs r r' play tv => by
+    have large : bs.Plays 50 n r r' := ⟨play.legal.mono hc, play.ends⟩
+    have bound := (Rat.cast_le (K := ℝ)).mpr small
+    push_cast at bound
+    simpa using large.five_cuts hn tv bound
+
 /-- Whoever does not cut riffles as often as the exact law asks. -/
 theorem known_riffles {cap n m : ℕ} {ε : ℚ} (h2 : 2 ≤ n) (few : ∀ q < m, ε < rifflePassTV n q) : Always cap n ε (1, m, m) :=
   fun ι _ _ bs r r' play tv => by

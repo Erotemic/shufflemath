@@ -120,19 +120,19 @@ theorem half_deck_third {N : ℕ} (hN : 51 ≤ N ∧ N ≤ 100) : (halfDeck N 7 
 /-! ### 99 and 100 cards, with what every shuffle needs -/
 
 /-- **99 cards within 1/3.** -/
-theorem ninety_nine_third : Between 99 (1 / 3) 49 152 2 :=
+theorem ninety_nine_third : Between 99 (1 / 3) 53 152 2 :=
   Reaches.between ⟨_, _, half_deck_third (N := 99) (by norm_num)⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_99 hc h hε
 
 /-- **99 cards within 1/10.** -/
-theorem ninety_nine_tenth : Between 99 (1 / 10) 49 170 2 :=
+theorem ninety_nine_tenth : Between 99 (1 / 10) 53 170 2 :=
   Reaches.between ⟨_, _, half_deck_tenth (N := 99) (by norm_num)⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_99 hc h (hε.trans (Rat.cast_le.mpr (by norm_num)))
 
 /-- **100 cards within 1/3.** -/
-theorem hundred_third : Between 100 (1 / 3) 49 152 2 :=
+theorem hundred_third : Between 100 (1 / 3) 53 152 2 :=
   Reaches.between ⟨_, _, half_deck_third (N := 100) (by norm_num)⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_100 hc h hε
 
 /-- **100 cards within 1/10.** -/
-theorem hundred_tenth : Between 100 (1 / 10) 49 170 2 :=
+theorem hundred_tenth : Between 100 (1 / 10) 53 170 2 :=
   Reaches.between ⟨_, _, half_deck_tenth (N := 100) (by norm_num)⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_100 hc h (hε.trans (Rat.cast_le.mpr (by norm_num)))
 
 end Shufflemath.HumanTime

@@ -1,6 +1,6 @@
 module
 
-public import Shufflemath.HumanTime.FourCuts
+public import Shufflemath.HumanTime.FiveCuts
 public import Shufflemath.HumanTime.Marks
 public import Shufflemath.HumanTime.Mixing
 
@@ -9,7 +9,7 @@ public import Shufflemath.HumanTime.Mixing
 /-!
 # Lower bounds in seconds
 
-Every legal script pays for its stacks and cuts (`Script.Plays.stacks_gt`, `Script.Plays.three_cuts`, `Script.Plays.four_cuts`) and for its
+Every legal script pays for its stacks and cuts (`Script.Plays.stacks_gt`, `Script.Plays.three_cuts`, `Script.Plays.four_cuts`, `Script.Plays.five_cuts`) and for its
 riffles (`Script.Plays.gaps_gt` or `Script.Plays.support`).  `counts_*` are these two counts, checked
 on numbers and free of prices; `time_ge_*` price them: 500 cards within 1/1000 of uniform take at
 least 421 s.
@@ -221,22 +221,22 @@ theorem time_ge_third_52 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 52 r r')
   mod_cast h.time_ge (by norm_num) c0 (t := 23) (by have := needs_52 h hε; omega)
 
 theorem needs_99 (h : as.Plays 50 99 r r') (hε : as.tv 99 r r' ≤ (1 / 3 : ℚ)) :
-    11 ≤ as.total Action.passCount (newView 99 r) ∧ 4 ≤ as.total Action.cutCount (newView 99 r) :=
-  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸ h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 10
+    11 ≤ as.total Action.passCount (newView 99 r) ∧ 5 ≤ as.total Action.cutCount (newView 99 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸ h.five_cuts (by norm_num) hε (by norm_num)) 10
     (by decide +kernel)
 
 theorem time_ge_third_99 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 99 r r')
-    (hε : as.tv 99 r r' ≤ (1 / 3 : ℚ)) : 49 ≤ as.time (reference c) 99 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 49) (by have := needs_99 h hε; omega)
+    (hε : as.tv 99 r r' ≤ (1 / 3 : ℚ)) : 53 ≤ as.time (reference c) 99 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 53) (by have := needs_99 h hε; omega)
 
 theorem needs_100 (h : as.Plays 50 100 r r') (hε : as.tv 100 r r' ≤ (1 / 3 : ℚ)) :
-    11 ≤ as.total Action.passCount (newView 100 r) ∧ 4 ≤ as.total Action.cutCount (newView 100 r) :=
-  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸ h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 10
+    11 ≤ as.total Action.passCount (newView 100 r) ∧ 5 ≤ as.total Action.cutCount (newView 100 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸ h.five_cuts (by norm_num) hε (by norm_num)) 10
     (by decide +kernel)
 
 theorem time_ge_third_100 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 100 r r')
-    (hε : as.tv 100 r r' ≤ (1 / 3 : ℚ)) : 49 ≤ as.time (reference c) 100 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 49) (by have := needs_100 h hε; omega)
+    (hε : as.tv 100 r r' ≤ (1 / 3 : ℚ)) : 53 ≤ as.time (reference c) 100 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 53) (by have := needs_100 h hε; omega)
 
 theorem counts_52 (h : as.Plays 50 52 r r') (hε : as.tv 52 r r' ≤ (1 / 100 : ℚ)) :
     3 ≤ as.total Action.cutCount (newView 52 r) ∧ 278 < 49 *
@@ -249,44 +249,46 @@ theorem time_ge_52 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 52 r r')
   mod_cast h.time_ge (by norm_num) c0 (t := 30) (by have := counts_52 h hε; omega)
 
 theorem counts_99 (h : as.Plays 50 99 r r') (hε : as.tv 99 r r' ≤ (1 / 1000 : ℚ)) :
-    4 ≤ as.total Action.cutCount (newView 99 r) ∧ 649 < 49 *
+    5 ≤ as.total Action.cutCount (newView 99 r) ∧ 649 < 49 *
       as.total Action.passCount (newView 99 r) + 8 * as.total Action.cutCount (newView 99 r) :=
   h.counts hε (by norm_num) (h.stacks_eq (by norm_num) ▸
-    h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 6 649 [98, 66, 40, 25, 17, 13, 11] (by decide +kernel)
+    h.five_cuts (by norm_num) hε (by norm_num)) 6 649 [98, 66, 40, 25, 17, 13, 11] (by decide +kernel)
 
 theorem time_ge_99 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 99 r r')
-    (hε : as.tv 99 r r' ≤ (1 / 1000 : ℚ)) : 55 ≤ as.time (reference c) 99 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 55) (by have := counts_99 h hε; omega)
+    (hε : as.tv 99 r r' ≤ (1 / 1000 : ℚ)) : 59 ≤ as.time (reference c) 99 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 59) (by have := counts_99 h hε; omega)
 
 theorem counts_99' (h : as.Plays 50 99 r r') (hε : as.tv 99 r r' ≤ (1 / 100 : ℚ)) :
-    4 ≤ as.total Action.cutCount (newView 99 r) ∧ 624 < 49 *
+    5 ≤ as.total Action.cutCount (newView 99 r) ∧ 624 < 49 *
       as.total Action.passCount (newView 99 r) + 8 * as.total Action.cutCount (newView 99 r) :=
   h.counts hε (by norm_num) (h.stacks_eq (by norm_num) ▸
-    h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 6 624 [98, 62, 37, 22, 14, 9, 7] (by decide +kernel)
+    h.five_cuts (by norm_num) hε (by norm_num)) 6 624 [98, 62, 37, 22, 14, 9, 7] (by decide +kernel)
 
 theorem time_ge_99' {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 99 r r')
-    (hε : as.tv 99 r r' ≤ (1 / 100 : ℚ)) : 55 ≤ as.time (reference c) 99 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 55) (by have := counts_99' h hε; omega)
+    (hε : as.tv 99 r r' ≤ (1 / 100 : ℚ)) : 56 ≤ as.time (reference c) 99 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 56) (by have := counts_99' h hε; omega)
 
 theorem counts_100 (h : as.Plays 50 100 r r') (hε : as.tv 100 r r' ≤ (1 / 1000 : ℚ)) :
-    4 ≤ as.total Action.cutCount (newView 100 r) ∧ 657 < 49 *
+    5 ≤ as.total Action.cutCount (newView 100 r) ∧ 657 < 49 *
       as.total Action.passCount (newView 100 r) + 8 * as.total Action.cutCount (newView 100 r) :=
   h.counts hε (by norm_num) (h.stacks_eq (by norm_num) ▸
-    h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 6 657 [99, 66, 40, 25, 17, 13, 11] (by decide +kernel)
+    h.five_cuts (by norm_num) hε (by norm_num)) 6 657 [99, 66, 40, 25, 17, 13, 11] (by decide +kernel)
 
 theorem time_ge_100 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 100 r r')
-    (hε : as.tv 100 r r' ≤ (1 / 1000 : ℚ)) : 55 ≤ as.time (reference c) 100 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 55) (by have := counts_100 h hε; omega)
+    (hε : as.tv 100 r r' ≤ (1 / 1000 : ℚ)) : 59 ≤ as.time (reference c) 100 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 59) (by have := counts_100 h hε; omega)
 
 theorem counts_100' (h : as.Plays 50 100 r r') (hε : as.tv 100 r r' ≤ (1 / 100 : ℚ)) :
-    4 ≤ as.total Action.cutCount (newView 100 r) ∧ 631 < 49 *
+    5 ≤ as.total Action.cutCount (newView 100 r) ∧ 631 < 49 *
       as.total Action.passCount (newView 100 r) + 8 * as.total Action.cutCount (newView 100 r) :=
   h.counts hε (by norm_num) (h.stacks_eq (by norm_num) ▸
-    h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 6 631 [99, 63, 37, 22, 14, 10, 7] (by decide +kernel)
+    h.five_cuts (by norm_num) hε (by norm_num)) 6 631 [99, 63, 37, 22, 14, 10, 7] (by decide +kernel)
 
 theorem time_ge_100' {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 100 r r')
-    (hε : as.tv 100 r r' ≤ (1 / 100 : ℚ)) : 55 ≤ as.time (reference c) 100 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 55) (by have := counts_100' h hε; omega)
+    (hε : as.tv 100 r r' ≤ (1 / 100 : ℚ)) : 59 ≤ as.time (reference c) 100 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 59) (by
+    have := counts_100' h hε
+    by_cases five : as.total Action.cutCount (newView 100 r) = 5 <;> omega)
 
 theorem counts_200 (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 1000 : ℚ)) :
     11 ≤ as.total Action.cutCount (newView 200 r) ∧ 1523 < 49 *
