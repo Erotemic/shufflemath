@@ -97,6 +97,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), for the catalogue bounds |
 | L, full decks with more than two hands | [Possible card names at one place](proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) | Lean | `Script.Plays.cover_cuts_by`, `known_cover` |
 | L, fixed scripts and ordered draws | [Packet allocations](proof-strategies/2026-12-27-cut-obstructions.md#how-many-orders-can-the-cuts-supply) | Lean | `Script.Plays.allocation_cuts_by`, `known_allocation`, `time_ge_draw_100` |
+| L, fixed Commander split and two swaps | [Position events](proof-strategies/2026-12-27-two-swap-floor.md) | paper proof + exact Python | The stronger pass bounds for this family are outside Lean. |
 | L, fixed scripts with few cuts | [Forced counts and finite two-cut tests](proof-strategies/2026-12-27-cut-obstructions.md) | paper proof + exact Python | Lean proves the packet classification and the fifth cut for Commander. The endpoint tests remain on paper. |
 
 The first table gives the Lean minimums. The stronger lower bounds in the
@@ -245,6 +246,9 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M4. Imperfect riffles | **met as worded 2026-12-25, but U is weak**. Lean, both directions, every deck, hand, threshold and constant price: `every_faulty`, `every_clumpy`, `every_clumpy_faulty` (`EveryRiffle.lean`), by reduction to the ideal riffle. The plans and factors are astronomically large. Useful numbers: failing riffles, L and U in the planner; clumpy riffles, L for every deck (`clumpy_time_ge`), U for every deck since 2026-12-26 by a coupling (`clumpy_plans.py`), 15x to 57x L at stay 0.55 for 50 to 1000 cards. Open as an improvement: faster decay in the neighbour coupling, and its proof in Lean |
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 | M6. Readable | **met as worded 2026-12-26**: [README](../../README.md), [results](../results.md) (known mathematics with sources, and what goes further; no expert has reviewed the comparison), `Earlier/` for Lean that no result uses, [index](../README.md) of documents and scripts |
+| M7. Commander routine | **Met**. [Exact cuts, both piles following identical counts](../how-to-shuffle.md#a-faster-five-pass-start-for-commander) in Lean. |
+| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the pass intervals at 1/10 are 17–46 for 99 and 18–46 for 100. The lower ends use exact Python and a paper proof. |
+| M9. Big piles | **Met for short draws**. [Recursive pooling](../big-piles.md#seven-or-25-draws-from-any-size-pile), paper proof and exact Python at every size. |
 
 ## Next steps
 
@@ -307,7 +311,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2h2. **Met 2026-12-27**. [Sum over packet words](proof-strategies/2026-12-27-packet-moments.md#sum-over-all-words-in-lean). | M3, M8 | Lean recurrence by remaining sizes and first label. |
 | P2h3. **Met 2026-12-27**. Recover the moment from one evaluation. | M3, M8 | `moment_table` uses the existing `pack_digit` twice. |
 | P2h. **Met 2026-12-27**. [Five passes to start](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) on both Commander halves. | M3, M8 | Lean checks 40 and 46 passes. Both plans are in the default catalogue. |
-| P2i. Lower bounds on passes with two swaps. | M8 | Exclude shorter batches by testing necessary events of the physical law. An upper bound that misses the target cannot exclude a routine. |
+| P2i. **Met 2026-12-27**. [Lower bounds on passes with two fixed swaps](proof-strategies/2026-12-27-two-swap-floor.md). | M8 | Paper proof and exact Python. At least 12 at 1/3. At 1/10 at least 17 on 99 and 18 on 100. |
+| P2j. Sharpen the 99-card pass bound at 1/10. | M8 | Decide the three remaining 17-pass schedules by a stronger event, such as three cards tracked jointly. |
 
 Background on each front:
 
@@ -352,6 +357,14 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [one- and two-card tests](proof-strategies/2026-12-27-two-swap-floor.md) (M8, P2i).**
+  Paper proof and exact Python. Keeping exactly the Commander split,
+  two swaps and final stack, six independent batch lengths need at
+  least 12 passes at 1/3 and 17 or 18 at 1/10. At the reference
+  prices these scripts cost at least 58, 73 or 76 seconds respectively.
+  The all-script L remains 53. Next is P2j. Three of 26,334 allocations
+  at 17 passes on 99 cards survive the selected position tests.
 
 - **2026-12-27, [five passes on each half](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) (M3, M8, P2h).**
   Lean. `compute_eq` proves the table evaluation, and the kernel

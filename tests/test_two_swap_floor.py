@@ -1,0 +1,84 @@
+"""Check the two-swap obstruction independently with literal forward shuffles."""
+import unittest
+from collections import defaultdict
+from fractions import Fraction as F
+from itertools import permutations
+from math import factorial
+
+from experiments.human_shuffle.tv import point_mass, riffle_steps
+
+try:
+    import numpy as np
+except ImportError:
+    np = None
+else:
+    from dev.human_shuffle_planner.two_swap_floor import UNIT, PairRows, TwoSwapRows
+
+
+def replay(n, k, batches):
+    law = point_mass(tuple(range(n)))
+    for phase in range(3):
+        law = riffle_steps(law, 0, 2*k, batches[2*phase])
+        law = riffle_steps(law, 2*k, n-2*k, batches[2*phase+1])
+        if phase < 2:
+            law = {d[:k]+d[2*k:3*k]+d[k:2*k]+d[3*k:]: p for d, p in law.items()}
+    return law
+
+
+@unittest.skipIf(np is None, "developer certificate needs numpy")
+class TestTwoSwapFloor(unittest.TestCase):
+    def test_literal_positions(self):
+        for n, k, batches in ((5, 1, (1, 2, 0, 1, 2, 1)), (7, 2, (1, 0, 2, 1, 0, 1))):
+            law = replay(n, k, batches)
+            self.assertEqual(sum(law.values()), 1)
+            one = TwoSwapRows(n, k, 2)
+            two = PairRows(one)
+            full_tv = sum(max(p-F(1, factorial(n)), 0) for p in law.values())
+            for rev in (False, True):
+                self.assertLessEqual(two.conditional(batches, 0, range(1, n), rev), full_tv)
+            self.assertLessEqual(two.witness(batches, F(1)), full_tv)
+            matrix = one.rows(batches, range(n))
+            reverse = one.rows(batches, range(n), reverse=True)
+            np.testing.assert_array_equal(matrix.T, reverse)
+            for i, j in permutations(range(n), 2):
+                values = defaultdict(F)
+                back = defaultdict(F)
+                for d, mass in law.items():
+                    values[d[i], d[j]] += mass
+                    back[d.index(i), d.index(j)] += mass
+                for rev, dist in ((False, values), (True, back)):
+                    row = two.row(batches, (i, j), reverse=rev)
+                    self.assertEqual(int(row.sum()), UNIT)
+                    for pair in permutations(range(n), 2):
+                        self.assertEqual(F(int(row[pair]), UNIT), dist[pair])
+                    np.testing.assert_array_equal(row.sum(axis=1), (reverse if rev else matrix)[i])
+
+    def test_truncation(self):
+        # After many passes a full-law mass has a denominator larger
+        # than UNIT. Every retained pair entry must still be a lower bound.
+        batches = (8, 9, 10, 11, 12, 13)
+        law = replay(5, 1, batches)
+        model = PairRows(TwoSwapRows(5, 1, 13))
+        row = model.row(batches, (0, 1))
+        self.assertLess(int(row.sum()), UNIT)
+        for pair in permutations(range(5), 2):
+            self.assertLessEqual(F(int(row[pair]), UNIT),
+                                 sum(mass for d, mass in law.items() if d[:2] == pair))
+        self.assertLessEqual(model.conditional(batches, 0, [1, 2, 3, 4]),
+                             sum(max(p-F(1, 120), 0) for p in law.values()))
+        with self.assertRaises(ValueError):
+            model.conditional(batches, 0, [1, 1])
+        with self.assertRaises(ValueError):
+            model.model.exclude(1, F(99, 100))
+
+    def test_one_card_floor(self):
+        for size in (99, 100):
+            model = TwoSwapRows(size, 25, 15)
+            for passes, eps, allocations in ((11, F(1, 3), 4368), (15, F(1, 10), 15504)):
+                tested, weakest = model.exclude(passes, eps)
+                self.assertEqual(tested, allocations)
+                self.assertGreater(weakest, eps)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -22,22 +22,35 @@ def pairs(n):
     return np.where(i == j, -1, i * (n - 1) + j - (j > i))
 
 
-def one_pass(s):
+def one_pass(s, *, counts=False):
     """Kernels of one GSR pass on one card and on ordered pairs: every output place draws a fair coin, heads take the
-    top packet in order."""
-    ix, one, two = pairs(s), np.zeros((s, s)), np.zeros((s * (s - 1),) * 2)
-    b = [[comb(n, k) / 2 ** n for k in range(n + 1)] for n in range(s + 1)]
+    top packet in order. With counts=True return exact integer numbers
+    of binary words, with input positions indexing rows and output positions
+    indexing columns. Each entry is then at most 2**s.
+    """
+    if counts and not 1 <= s <= 62:
+        raise ValueError("integer word counts require 1 to 62 cards")
+    dtype = np.int64 if counts else float
+    ix = pairs(s)
+    one, two = np.zeros((s, s), dtype=dtype), np.zeros((s * (s - 1),) * 2, dtype=dtype)
+    def coefficient(n, k):
+        return comb(n, k) if counts else comb(n, k) / 2**n
+    b = [[coefficient(n, k) for k in range(n + 1)] for n in range(s + 1)]
     for i in range(s):
         for z in range(i + 1):                      # heads above place i
             for w in range(s - i):                  # heads below
-                p = b[i][z] * b[s - 1 - i][w] / 2
+                p = b[i][z] * b[s - 1 - i][w]
+                if not counts:
+                    p /= 2
                 one[z, i] += p
                 one[w + i, i] += p
         for j in range(i + 1, s):
             for z in range(i + 1):
                 for u in range(j - i):              # heads between
                     for w in range(s - j):
-                        p = b[i][z] * b[j - i - 1][u] * b[s - 1 - j][w] / 4
+                        p = b[i][z] * b[j - i - 1][u] * b[s - 1 - j][w]
+                        if not counts:
+                            p /= 4
                         for x in (0, 1):            # tails at place i, at place j
                             for y in (0, 1):
                                 heads = z + u + w + 2 - x - y
