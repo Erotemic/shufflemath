@@ -80,6 +80,18 @@ class TestProved(unittest.TestCase):
                 self.assertEqual([a.args[1] for a in r.actions if a.kind == "riffle"],
                                  [5, 5, *checked, 7, 7])
 
+    def test_variable_riffle_floor(self):
+        # Neither printed pile realizes the cheapest pass. The minimum
+        # on the legal range occurs at 17, not at either endpoint.
+        priced = replace(REFERENCE,
+                         costs_constant={k: v for k, v in REFERENCE.costs_constant.items() if k != "riffle"},
+                         costs_formula={"riffle": "min(3, 2 + (s-17)*(s-17))"})
+        bound = proved_lower(priced, 99, F(1, 3))
+        self.assertEqual(bound.seconds, 42)
+        self.assertIn("of_price_floor", bound.proof)
+        undefined = replace(priced, costs_formula={"riffle": "1/((s-17)*(s-17))"})
+        self.assertIsNone(proved_lower(undefined, 99, F(1, 3)).seconds)
+
     def test_translation_moves_the_same_cards(self):
         for e in catalogue():
             profile = REFERENCE if e.cap == 50 else SIZED

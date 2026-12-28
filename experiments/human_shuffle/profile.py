@@ -55,9 +55,10 @@ class ProfileError(ValueError):
 _TOKEN = re.compile(r"\s*(?:(\d+/\d+|\d*\.\d+|\d+)|([()+*/,-])|(min|max)|([stk]))")
 
 
-def _tokenize(text: str) -> List[str]:
+def cost_tokens(text: str) -> List[Tuple[str, str]]:
+    """Tokens shared by the exact evaluator and the Lean exporter."""
     pos = 0
-    out: List[str] = []
+    out: List[Tuple[str, str]] = []
     while pos < len(text):
         m = _TOKEN.match(text, pos)
         if not m:
@@ -159,7 +160,7 @@ def eval_cost_expression(text: str, variables: Mapping[str, Fraction],
     a formula like ``9*s-17`` is negative at placeholder values yet positive
     at every legal size.
     """
-    p = _Parser(_tokenize(text), text)
+    p = _Parser(cost_tokens(text), text)
     val = p.parse(variables)
     if require_nonnegative and val < 0:
         raise ProfileError(f"cost expression {text!r} evaluated negative")

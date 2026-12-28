@@ -145,6 +145,18 @@ Fast handling alone gives no evidence that a mash follows the GSR model.
 [Recording whole packet sequences](docs/planning/proof-strategies/2026-12-27-packets.md)
 can reveal a card that barely moves even when average clump size looks ordinary.
 
+If a full hand slows you down, try the [two-speed profile](examples/profiles/two_riffle_speeds.json).
+It charges four seconds for 50 cards and three for every smaller pile.
+At 99 cards and 1/3 the extra middle pass goes to the smaller pile.
+Lean checks **151 seconds** and a **53-second minimum**. With fixed cut,
+stack and carry prices, the planner can use the cheapest riffle from
+two cards through your hand limit to bound competing routines.
+
+```bash
+python3 experiments/human_shuffle_plan.py --profile examples/profiles/two_riffle_speeds.json \
+    --n 99 --epsilon 1/3 --output instructions
+```
+
 ## Build and check
 
 ```bash

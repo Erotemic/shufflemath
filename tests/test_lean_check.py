@@ -81,16 +81,20 @@ class TestLeanCheck(unittest.TestCase):
         ordered = plan(REFERENCE, 99, F(1, 3), proved=True)
         self.assertEqual(ordered.actions[9], Action("riffle", (1, 6)))
         # Four seconds for 50 cards, three for 49. The shorter batch belongs on A.
-        priced = replace(REFERENCE,
-                         costs_constant={k: v for k, v in REFERENCE.costs_constant.items() if k != "riffle"},
-                         costs_formula={"riffle": "max(3, s-46)"})
+        priced = load_profile(str(ROOT / "examples/profiles/two_riffle_speeds.json"))
         cheaper = plan(priced, 99, F(1, 3), proved=True)
-        self.assertEqual(cheaper.incumbent_seconds, 151)
+        self.assertEqual((cheaper.lower_bound_seconds, cheaper.incumbent_seconds), (53, 151))
         self.assertEqual([a.args[1] for a in cheaper.actions if a.kind == "riffle"], [5, 5, 6, 7, 7, 7])
+        interior = replace(priced, costs_formula={"riffle": "min(3, max(2, 2 + (s-17)*(s-17)))"})
+        hidden = plan(interior, 99, F(1, 3), proved=True)
+        self.assertEqual((hidden.lower_bound_seconds, hidden.incumbent_seconds), (42, 133))
         whole = replace(REFERENCE, max_riffle_cards=100)
         cases = {
             "whole deck with support bound": (whole, plan(whole, 100, F(1, 10), proved=True), True),
             "extra pass on cheaper pile": (priced, cheaper, True),
+            "cheapest pass at 17 cards": (interior, hidden, True),
+            "excess lower bound at variable prices": (
+                priced, replace(cheaper, lower_bound_seconds=F(54)), False),
             "ordered packets": (REFERENCE, ordered, True),
             "five in the middle, price adjusted": (
                 REFERENCE, replace(ordered, actions=swap(ordered.actions, 9, Action("riffle", (1, 5))),
@@ -155,8 +159,9 @@ class TestWithoutLean(unittest.TestCase):
         self.assertTrue(run.stdout.startswith("NOT PROVED IN LEAN"))
 
     def test_formulas(self):
-        self.assertEqual(_formula("2 + min(k,s-k)/5"), "2 + (min ((k : ℚ)) ((s : ℚ)-(k : ℚ)))/5")
-        self.assertEqual(_formula("0.5*s"), "(1 / 2)*(s : ℚ)")
+        self.assertEqual(_formula("2 + min(k,s-k)/5"), "2 + (min ((k : ℚ)) ((s : ℚ) - (k : ℚ))) / 5")
+        self.assertEqual(_formula("0.5*s"), "(1 / 2) * (s : ℚ)")
+        self.assertEqual(_formula("min (3,max(1/2,(s-2)))"), "(min (3) ((max ((1 / 2)) (((s : ℚ) - 2)))))")
 
 
 if __name__ == "__main__":

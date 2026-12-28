@@ -21,6 +21,7 @@ public import Shufflemath.HumanTime.Allocation
 public import Shufflemath.HumanTime.AllocationExamples
 public import Shufflemath.HumanTime.Alternate
 public import Shufflemath.HumanTime.Answer
+public import Shufflemath.HumanTime.PriceFloor
 public import Shufflemath.HumanTime.AnswerOnePile
 public import Shufflemath.HumanTime.AnswerOverlap
 public import Shufflemath.HumanTime.AnswerTwoPiles

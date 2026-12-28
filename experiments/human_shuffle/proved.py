@@ -27,7 +27,7 @@ from . import two_halves
 
 PATH = Path(__file__).with_name("catalogue.tsv")
 
-#: `sizeDependent` in `Headline.lean`, the one profile with prices by size that has a bound in Lean.
+#: `sizeDependent` in `Headline.lean`, the profile with a dedicated size-dependent bound.
 SIZE_DEPENDENT = {"riffle": "1 + s/10", "cut": "2 + min(k,s-k)/5", "stack": "1 + (s+t)/50", "move_chunk": "1 + s/30"}
 
 
@@ -267,9 +267,8 @@ def _known(cap: int, n: int, eps: F) -> List[Tuple[Tuple[int, int, int], str]]:
     return out
 
 
-def _by_counts(profile, n: int, eps: F) -> List[Bound]:
-    r, handling = profile.costs_constant["riffle"], profile.costs_constant["cut"] + profile.costs_constant["stack"]
-    cap, out = profile.max_riffle_cards, []
+def _by_counts(cap: int, n: int, eps: F, r: F, handling: F) -> List[Bound]:
+    out = []
     known = _known(cap, n, eps)
     gaps = [((min(n, cap) - 1, v + 2, b + 1), f"known_gaps {v} {b} {list(ms)} (by decide) {EVAL}") for v, b, ms in _survivors(n, eps)]
     for extra in gaps or [None]:
@@ -285,19 +284,46 @@ def _by_counts(profile, n: int, eps: F) -> List[Bound]:
     return out
 
 
+def _pass_floor(profile) -> Optional[F]:
+    """Minimum price over legal riffle sizes, including intermediate sizes."""
+    if "riffle" in profile.costs_constant:
+        return profile.costs_constant["riffle"]
+    if "riffle" not in profile.costs_formula or profile.max_riffle_cards < 2:
+        return None
+    try:
+        return min(profile.cost("riffle", s=s) for s in range(2, profile.max_riffle_cards + 1))
+    except (ValueError, ArithmeticError):
+        # A formula valid on the printed piles may be undefined elsewhere.
+        return None
+
+
 def proved_lower(profile, n: int, eps: F) -> Bound:
-    """Largest lower bound in Lean: at constant prices, or at :data:`SIZE_DEPENDENT`."""
-    constant = all(name in profile.costs_constant for name in ("riffle", "cut", "stack", "move_chunk"))
+    """Strongest available lower certificate for this profile and target."""
+    prices = profile.costs_constant
+    handling_fixed = all(k in prices for k in ("cut", "stack", "move_chunk"))
     sized = all(profile.costs_formula.get(k) == v for k, v in SIZE_DEPENDENT.items())
-    found = _by_counts(profile, n, eps) if constant and n >= 2 else []
+    cap = profile.max_riffle_cards
+    rate = _pass_floor(profile) if handling_fixed else None
+    found = []
+    if rate is not None:
+        handling = prices["cut"] + prices["stack"]
+        if n >= 2:
+            found.extend(_by_counts(cap, n, eps, rate, handling))
     for at, e in enumerate(catalogue()):
         if e.cards != n or e.cap < profile.max_riffle_cards or e.eps < eps:
             continue
-        if constant:
-            handling = profile.costs_constant["cut"] + profile.costs_constant["stack"]
-            seconds, passes, cuts = _least(e.low, profile.costs_constant["riffle"], handling)
+        if rate is not None:
+            seconds, passes, cuts = _least(e.low, rate, handling)
             found.append(Bound(seconds, f"Lean: {passes} passes, {cuts} cuts and stacks",
                                f"{_good(at)}.fastest {-(-seconds // handling)} {' '.join([EVAL] * 5)}"))
         elif sized and e.sized is not None:
             found.append(Bound(e.sized, "Lean: prices by size", f"{_good(at)}.fastest_sized {EVAL} {EVAL} rfl {EVAL}"))
-    return max(found, key=lambda b: b.seconds, default=Bound(None, "Lean has no lower bound for this deck at these prices"))
+    best = max(found, key=lambda b: b.seconds, default=Bound(None, "Lean has no lower bound for this deck at these prices"))
+    if rate is None or "riffle" in prices or best.seconds is None:
+        return best
+    # The constant-price proof ignores carries. Lean checks the proposed
+    # floor on the full hand range and transports that proof to prices.
+    proof = (f"AtLeast.of_price_floor (ρ := ({rate})) (x := ({prices['cut']})) (y := ({prices['stack']})) "
+             f"({best.proof}) {EVAL} (fun _ _ _ _ => le_rfl) (fun _ _ _ _ => le_rfl) "
+             f"(fun _ => (show (0 : ℚ) ≤ ({prices['move_chunk']}) by decide +kernel))")
+    return Bound(best.seconds, f"{best.source}, at least {rate} s per riffle", proof)

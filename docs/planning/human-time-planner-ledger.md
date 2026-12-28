@@ -100,6 +100,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | L, full decks with more than two hands | [Possible card names at one place](proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) | Lean | `Script.Plays.cover_cuts_by`, `known_cover` |
 | L, fixed scripts and ordered draws | [Packet allocations](proof-strategies/2026-12-27-cut-obstructions.md#how-many-orders-can-the-cuts-supply) | Lean | `Script.Plays.allocation_cuts_by`, `known_allocation`, `time_ge_draw_100` |
 | L, fixed Commander split and two swaps | [Position events](proof-strategies/2026-12-27-two-swap-floor.md) | paper proof + exact Python | Lean proves the score and joint range inequalities. The numerical exclusions are outside Lean. |
+| L, variable riffle prices with fixed handling costs | [Two riffle speeds](../../examples/profiles/two_riffle_speeds.json) | Lean | `AtLeast.of_price_floor` transfers any constant lower bound with free carries. |
 | L, fixed scripts with few cuts | [Forced counts and finite two-cut tests](proof-strategies/2026-12-27-cut-obstructions.md) | paper proof + exact Python | Lean proves the packet classification and the fifth cut for Commander. The endpoint tests remain on paper. |
 
 The first table gives the Lean minimums. The stronger lower bounds in the
@@ -340,7 +341,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P6a. **Met 2026-12-27**. Certify the ordered-prefix run recurrence. | M3, M8 | Lean checks the shared factor, counts at six and seven passes and the 37-pass script in `ordered_third`. |
 | P6b. **Met 2026-12-27**. Promote the seven-and-six middle split. | M3, M8 | The checked catalogue gives 133/53 at 1/3, or 85 seconds for the two-player assignment. |
 | P6c. **Met 2026-12-27**. Put the extra middle pass on the cheaper pile. | M3, M7 | `ordered_either` proves both orientations in Lean. On 99 cards the catalogue includes both. |
-| P6d. Transfer time bounds to prices that vary by riffle size. | M2, M3 | Reuse `time_ge_linear` to verify the lower bound for the price example and reject incorrect floors. |
+| P6d. **Met 2026-12-28**. Transfer time bounds to prices that vary by riffle size. | M2, M3 | `AtLeast.of_price_floor` reuses `time_ge_linear`. Lean checks 151/53 in the two-speed example. |
+| P7. Combine the number of cards returning to A with position evidence. | M8 | Raise the two-swap floor at 1/3 or 1/10 by excluding all allocations of 13 or 20 passes, or prove a limit of this test. |
 
 Background on each front:
 
@@ -383,6 +385,16 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-28, pricing all legal riffles (M2, M3, P6d).**
+  The planner checks a proposed minimum on every pile from two
+  cards to the hand limit in Lean. With fixed handling charges
+  it can reuse the constant-price lower certificates. At 99 cards
+  and 1/3 Lean accepts 53 seconds for the two-speed profile and
+  rejects 54. A nested price formula with a two-second minimum
+  at 17 cards gives 42 seconds even though the printed plan
+  riffles only 49 and 50. The exporter shares the evaluator's
+  tokenizer so nested `min` and `max` calls retain their grouping.
 
 - **2026-12-27, two prices for two pile sizes (M3, M7, P6c).**
   At four seconds per pass on 50 and three on 49, the planner

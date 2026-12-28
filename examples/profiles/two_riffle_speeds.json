@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "name": "two_riffle_speeds",
+  "provenance": "synthetic",
+  "provenance_notes": "Illustrative price change at the hand limit. Three seconds through 49 cards and four seconds for 50 cards.",
+  "max_riffle_cards": 50,
+  "max_storage_piles": 1000000,
+  "max_stack_cards": null,
+  "costs_constant": {
+    "cut": "2",
+    "stack": "2",
+    "move_chunk": "1"
+  },
+  "costs_formula": {
+    "riffle": "max(3, s-46)"
+  },
+  "objective": "expected_seconds",
+  "randomized_counts_enabled": false
+}

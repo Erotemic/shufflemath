@@ -55,6 +55,7 @@ each, recombine, repeat. That is also our strategy. They take each pile as perfe
 | Result | Lean |
 |---|---|
 | A minimum time for every deck, hand and threshold and all constant prices at which a cut is not very cheap compared with a riffle | `Script.Plays.time_ge_any` (`HumanTime/AnySize.lean`) |
+| A minimum at constant prices with free carries holds at any prices that are at least as high on legal operations. Only riffle sizes from two cards to the hand limit need checking. | `AtLeast.of_price_floor` (`HumanTime/PriceFloor.lean`) |
 | With at most two cuts, either TV exceeds 1/3 or it is at least the probability that a uniform sample the size of the overhang hits the original overhang (at least five cards, deck larger than the hand) | `Script.Plays.two_cut_bound` (`HumanTime/FourCuts.lean`) |
 | Two full hands need four cuts, for every threshold up to 1/3 | `Script.Plays.four_cuts` (`HumanTime/FourCuts.lean`) |
 | [Spreading cards across hands](planning/proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) takes at least 2H + D − 3 cuts, where H = ⌈n/m⌉, D = ⌈(1−ε)n/m⌉ ≥ 2 and m is the hand limit. | `Script.Plays.cover_cuts_by` (`HumanTime/PacketCover.lean`) |
