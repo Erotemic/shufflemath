@@ -11,11 +11,11 @@ pass counts over the two piles combined.
 
 | Size | Target | At least | Enough in Lean | Time interval |
 |---|---|---:|---:|---:|
-| 99 or 100 | 1/3 | 12 | 38 | 58–136 s |
+| 99 or 100 | 1/3 | 13 | 38 | 61–136 s |
 | 99 or 100 | 1/10 | 19 | 42 | 79–148 s |
 
 The bounds allow unequal counts on the two piles. Matching counts
-require an even total, hence at least 20 passes at 1/10. Times assume three
+require an even total, hence at least 14 passes at 1/3 and 20 at 1/10. Times assume three
 seconds per pass and the fixed 22 seconds of handling. A routine
 allowed to change the cuts or omit a physical handling step lies
 outside this comparison. The Lean lower bound for **all** legal fixed
@@ -272,6 +272,66 @@ necessary at 1/3. The last two block a proof that 20 are necessary
 at 1/10. A joint event involving more of the order, or even a
 different triple, might still exclude these allocations.
 
+## Combining positions into one score
+
+[The score checker](../../../dev/human_shuffle_planner/position_score.py)
+uses the same pair kernel to study the whole deck. Group the names into
+colours and give each (position i, colour a) an integer weight w(i,a).
+Let S be the sum of the weights in the final deck. Write P for the
+script and Q for a uniform permutation. For any integer h and d > 0,
+
+    d² TV(P,Q) ≥ E_Q min(d², (S−h)²) − E_P (S−h)².
+
+Indeed the clipped square lies in [0,d²], and removing its cap only
+increases the expectation subtracted on the right. This uses no
+independence between positions. It works with any real score and
+any two laws.
+
+To upper bound the last expectation, subtract integers summing to h
+from the rows of w. Call the resulting matrix v. Expand the square.
+For every ordered pair of positions i,j we need the expectation of
+v(i,a)v(j,b) under the joint colour law. Start the pair calculation
+with an indicator on two sets of names, zero on the diagonal. Each
+kernel is doubly stochastic, so the transported entries are still
+between zero and one. Downward rounding supplies a lower mass
+for every colour pair. For i=j use the one-card law. In each block
+multiply the retained masses by the signed products, then charge all
+missing mass at max_a |v(i,a)| max_b |v(j,b)|. This upper bounds the
+answer even for negative weights. With at most 124 positions and
+|v| ≤ 512, the absolute sum before rescaling is at most
+124² · 512² · 2^30 < 2^63.
+
+For Q all colour words of the prescribed multiplicities are equally
+likely. Expand the product over positions i of
+
+    sum_a x_a z^w(i,a).
+
+Take the coefficient of the assigned powers of x. The coefficient of
+each z^s counts words of score s. Subtract each row minimum before
+expanding and restore the sum at the end. At each step the number of
+positions used determines one colour count. Store the others, keeping
+the polynomial in z as an integer whose base exceeds the total number
+of full words. Each partial word of given counts can be completed by
+appending the remaining colours in fixed order. That injection proves
+there is no carry between scores.
+
+Floating point proposes groups by similarity of position profiles and
+weights from the difference in means and a regularized covariance matrix.
+The exact integer check works for any partition and integer weights.
+The following minima are rounded down to millionths among the cases
+that needed the score. Each row covers all C(17,5) = 6,188 allocations.
+
+| Size | Return count | One card | Pair | Score | Weakest score bound |
+|---|---:|---:|---:|---:|---:|
+| 99 | 3,911 | 2,239 | 30 | 8 | 0.340554 |
+| 100 | 3,911 | 2,259 | 11 | 7 | 0.345491 |
+
+Both minima occur at 2/2, 3/3, 1/1. Six colours suffice there and
+five for the remaining cases. This raises the minimum at 1/3 to at
+least 13 passes. For 2/2, 5/5, 2/3 at 1/10, the same method gives
+at least 0.116247 and 0.118257 respectively. It excludes all four
+examples where the individual tests above stop.
+
 ## Reproduction
 
 Run from the repository root with NumPy. SciPy speeds up sparse
@@ -286,6 +346,7 @@ PYTHONPATH=. python3 tests/test_two_swap_floor.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/two_swap_floor.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/triple_positions.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/middle_batches.py
+PYTHONPATH=. python3 dev/human_shuffle_planner/position_score.py
 ~~~
 
 Reproduce the limits of the individual tests from the repository root.

@@ -143,8 +143,8 @@ for every fixed routine in the model. Five is the minimum at both targets.
 The fewest riffles for a five-cut routine is still open.
 
 **How much room is there to shorten the counts?** If you keep exactly
-these two swaps and split, [counting returning cards and tracking up to three names](planning/proof-strategies/2026-12-27-two-swap-floor.md)
-rules out fewer than 12 passes in total at 1/3. At 1/10 you need at
+these two swaps and split, [counting returning cards and scoring positions](planning/proof-strategies/2026-12-27-two-swap-floor.md)
+rules out fewer than 13 passes in total at 1/3. At 1/10 you need at
 least 19 on either deck, or 20 with matching counts. At that target
 **each middle pile needs at least four passes and one needs five**.
 No amount of extra shuffling at the start or finish can make up for

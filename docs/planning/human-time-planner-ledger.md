@@ -80,9 +80,9 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
-| U, shorter Commander plans at 1/3 and 1/10 | [Order inside packets](proof-strategies/2026-12-27-packet-damping.md) | paper proof + exact Python | no |
+| U, default Commander plans at 1/3 and 1/10 | [Order inside packets](proof-strategies/2026-12-27-packet-damping.md) | Lean | `damped_third`, `damped_tenth`, `commander_packets` |
 | U, seven or 25 ordered draws at any N with hands of 50 | [Recursive pools](proof-strategies/2026-12-27-recursive-pools.md) | paper proof + exact Python | no |
-| U, N=99 and 100 at 1/3 and 1/10 | [Five passes to start](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) | Lean | `packet_third`, `packet_tenth`, `commander_packets` |
+| U, earlier 40- and 46-pass scripts | [Five passes to start](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) | Lean | `packet_third`, `packet_tenth` |
 | U, earlier schedules with unequal middle batches | [Reversal and joint TV](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) | Lean | `staggered_third`, `staggered_tenth`, `sharp_swaps_work` |
 | U, 100 ordered draws from 500 | [Two observed piles](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) | paper proof + exact Python | Lean proves the pair projection, final order estimate and combination rule. The assignment estimates and connection to the physical script remain open. |
 | U, catalogue routes at 200, 500, 503 and 1000 | [Hook bound](../results.md#why-two-deals-can-be-enough), `Rates.mixes` and `Rates.mixes_pair` with finite riffle errors in `Fits.plan` and `Fits.plan_by` | Lean | **yes** |
@@ -248,7 +248,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 | M6. Readable | **met as worded 2026-12-26**: [README](../../README.md), [results](../results.md) (known mathematics with sources, and what goes further; no expert has reviewed the comparison), `Earlier/` for Lean that no result uses, [index](../README.md) of documents and scripts |
 | M7. Commander routine | **Met**. [Exact cuts, both piles following identical counts](../how-to-shuffle.md#a-faster-five-pass-start-for-commander) in Lean. |
-| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the intervals are 12–38 passes at 1/3 and 19–42 at 1/10. Lower endpoints use exact Python and a paper proof. Lean certifies the upper endpoints. |
+| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the intervals are 13–38 passes at 1/3 and 19–42 at 1/10. Lower endpoints use exact Python and a paper proof. Lean certifies the upper endpoints. |
 | M9. Big piles | **Met for short draws**. [Recursive pooling](../big-piles.md#seven-or-25-draws-from-any-size-pile), paper proof and exact Python at every size. |
 
 ## Next steps
@@ -331,7 +331,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2y. **Met 2026-12-27**. Transport the middle error. | M3, M8 | Lean, `middle_transport` derives the test bound from the moments and a link between the packet kernel and the test. |
 | P2z. **Met 2026-12-27**. Prove the physical exchange and faster scripts. | M3, M8 | Lean, `cross_exchange` for arbitrary legal sizes and `damped_third`, `damped_tenth` for 99 and 100. |
 | P2z2. **Met 2026-12-27**. Promote the two faster scripts to the checked catalogue. | M3, M8 | Lean checks the default plans, prices and factors at 99 and 100. |
-| P4. Combine positional discrepancies across many names. | M8 | Use a bounded test derived from a quadratic score, check its moments by pairs and count its uniform law. Target the surviving 12- and 19-pass allocations. |
+| P4. **Met 2026-12-27**. [Score positions together](proof-strategies/2026-12-27-two-swap-floor.md#combining-positions-into-one-score). | M8 | Paper proof and exact Python raise the 1/3 floor to 13 and exclude the 19-pass example at 1/10. |
+| P4b. Combine overlapping triple tests. | M8 | Certify the integer range of their sum and replay all 42,504 allocations of 19 passes at 1/10 at both sizes. |
 
 Background on each front:
 
@@ -374,6 +375,11 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, score all positions (M8, P4).** Paper proof and exact
+  Python. A clipped quadratic excludes all remaining 12-pass allocations.
+  The weakest score bound exceeds 0.3405 on 99 cards and 0.3454 on 100.
+  Literal shuffles check the moments and the uniform score recurrence.
 
 - **2026-12-27, default Commander routines (M3, M8, P2z2).** Lean.
   At both sizes the reference times fall from 142 to 136 seconds at

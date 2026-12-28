@@ -37,8 +37,8 @@ def projected_tv(row, outcomes, scale):
 
 
 def _multiply(left, right):
-    # Each input has row and column sums <= UNIT. Every product and
-    # partial dot product fits in UNIT**2 = 2**60, even before division.
+    # A kernel has row and column sums <= UNIT. The field it acts
+    # on has entries <= UNIT, so every dot product fits in 2**60.
     return (left @ right) // UNIT
 
 
@@ -171,13 +171,32 @@ class PairRows:
                      for s in (model.cut, model.n-model.cut)]
 
     def row(self, batches, pair, reverse=False):
+        n = self.model.n
+        if pair[0] == pair[1] or not all(0 <= z < n for z in pair):
+            raise ValueError("need two distinct places in the deck")
+        out = np.zeros((n, n), dtype=np.int64)
+        out[pair] = UNIT
+        return self._transport(batches, out, reverse)
+
+    def event(self, batches, first, second, reverse=False):
+        """Sum rows over a rectangle of distinct pairs, rounding down.
+
+        With reverse=True the two sets specify input names. Entry (i, j)
+        bounds the chance that positions i and j receive those colours.
+        As with row(), entries on the diagonal are zero.
+        """
+        n = self.model.n
+        if any(not 0 <= z < n for group in (first, second) for z in group):
+            raise ValueError("event outside the deck")
+        out = np.zeros((n, n), dtype=np.int64)
+        out[np.ix_(first, second)] = UNIT
+        np.fill_diagonal(out, 0)
+        return self._transport(batches, out, reverse)
+
+    def _transport(self, batches, out, reverse):
         model, m = self.model, self.model.cut
         A, B = slice(0, m), slice(m, model.n)
-        out = np.zeros((model.n, model.n), dtype=np.int64)
-        if pair[0] == pair[1] or not all(0 <= z < model.n for z in pair):
-            raise ValueError("need two distinct places in the deck")
         model.check(batches)
-        out[pair] = UNIT
         for phase, offset in enumerate((0, 2, 4) if reverse else (4, 2, 0)):
             block = batches[offset:offset+2]
             one = []

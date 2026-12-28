@@ -1,6 +1,6 @@
 """Check the two-swap obstruction independently with literal forward shuffles."""
 import unittest
-from collections import defaultdict
+from collections import Counter, defaultdict
 from fractions import Fraction as F
 from itertools import permutations
 from math import comb, factorial
@@ -15,6 +15,9 @@ except ImportError:
 else:
     from dev.human_shuffle_planner.two_swap_floor import UNIT, PairRows, TwoSwapRows, projected_tv
     from dev.human_shuffle_planner.triple_positions import MASS, TripleRows, forward
+    from dev.human_shuffle_planner.position_score import (
+        colour_pairs, score_bound, square_upper, uniform_scores,
+    )
 
 
 def replay(n, k, batches):
@@ -49,6 +52,41 @@ class TestReturnCount(unittest.TestCase):
 
 @unittest.skipIf(np is None, "developer certificate needs numpy")
 class TestTwoSwapFloor(unittest.TestCase):
+    def test_position_scores(self):
+        for n, take, batches in ((7, 2, (1, 0, 2, 1, 0, 1)), (5, 1, (8, 9, 10, 11, 12, 13))):
+            law = replay(n, take, batches)
+            model = PairRows(TwoSwapRows(n, take, max(batches)))
+            groups = [list(range(j, n, 3)) for j in range(3)]
+            masses = colour_pairs(model, batches, groups)
+            sizes = list(map(len, groups))
+            weights = np.arange(3*n, dtype=np.int64).reshape(n, 3)**2 % 11 - 5
+            def score(deck):
+                return sum(int(weights[i, card % 3]) for i, card in enumerate(deck))
+
+            # Distinct colour words have identical numbers of lifts to named decks.
+            words = {tuple(i % 3 for i in d) for d in permutations(range(n))}
+            self.assertEqual(uniform_scores(sizes, weights), Counter(map(score, words)))
+            for center in (-3, 4):
+                square = sum(p*(score(d)-center)**2 for d, p in law.items())
+                upper = square_upper(masses, weights, center)
+                self.assertLessEqual(square, upper)
+                if n == 7:
+                    self.assertEqual(square, upper)
+                def loss(d):
+                    return min(81, (score(d)-center)**2)
+                actual = (F(sum(map(loss, words)), len(words)) -
+                          sum(p*loss(d) for d, p in law.items())) / 81
+                bound = score_bound(masses, sizes, weights, center, 9)
+                self.assertLessEqual(bound, actual)
+                self.assertLessEqual(actual, sum(max(p-F(1, factorial(n)), 0)
+                                                 for p in law.values()))
+            with self.assertRaises(ValueError):
+                colour_pairs(model, batches, groups[1:])
+            with self.assertRaises(ValueError):
+                square_upper(masses, weights, 100000)
+            with self.assertRaises(ValueError):
+                score_bound(masses, sizes, weights, 1, 0)
+
     def test_literal_positions(self):
         for n, k, batches in ((5, 1, (1, 2, 0, 1, 2, 1)), (7, 2, (1, 0, 2, 1, 0, 1))):
             law = replay(n, k, batches)

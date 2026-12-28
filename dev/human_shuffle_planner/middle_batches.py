@@ -65,34 +65,49 @@ def middle_limits(n):
     return third, tenth
 
 
-def exclude_eighteen(n):
-    """Check every allocation at 1/10, stopping on a missing witness."""
+def remaining_allocations(n, budget, target):
+    """Return a pair model, exclusion counts and survivors after the cheap tests."""
     from dev.human_shuffle_planner.two_swap_floor import PairRows, TwoSwapRows, _splits
-    from dev.human_shuffle_planner.triple_positions import TripleRows
 
     middle_limits(n)
-    model = TwoSwapRows(n, 25, 18)
-    pairs, triples = PairRows(model), TripleRows(model)
-    target = Fraction(1, 10)
-    tested = [0] * 4
-    weakest = Fraction(1)
-    for batches in _splits(18, 6):
+    if target == Fraction(1, 10):
+        shortest, total = 4, 9
+    elif target == Fraction(1, 3):
+        shortest, total = 1, 4
+    else:
+        raise ValueError("no middle limits for this threshold")
+    model = TwoSwapRows(n, 25, budget)
+    pairs = PairRows(model)
+    counts, remaining = [0] * 3, []
+    for batches in _splits(budget, 6):
         left, right = batches[2:4]
-        if min(left, right) < 4 or left+right < 9:
-            tested[0] += 1
+        if min(left, right) < shortest or left+right < total:
+            counts[0] += 1
         elif model.witness(batches, target) > target:
-            tested[1] += 1
+            counts[1] += 1
         elif pairs.witness(batches, target) > target:
-            tested[2] += 1
+            counts[2] += 1
         else:
-            bound = triples.witness(batches, (0, 49, n-1))
-            if bound <= target:
-                raise ArithmeticError(f"cannot exclude {batches} at {target}")
-            weakest = min(weakest, bound)
-            tested[3] += 1
-    if sum(tested) != comb(23, 5):
+            remaining.append(batches)
+    if sum(counts)+len(remaining) != comb(budget+5, 5):
         raise ArithmeticError("incomplete pass allocation count")
-    return tested, weakest
+    return pairs, counts, remaining
+
+
+def exclude_eighteen(n):
+    """Check every allocation at 1/10, stopping on a missing witness."""
+    from dev.human_shuffle_planner.triple_positions import TripleRows
+
+    target = Fraction(1, 10)
+    pairs, counts, remaining = remaining_allocations(n, 18, target)
+    triples = TripleRows(pairs.model)
+    weakest = Fraction(1)
+    for batches in remaining:
+        bound = triples.witness(batches, (0, 49, n-1))
+        if bound <= target:
+            raise ArithmeticError(f"cannot exclude {batches} at {target}")
+        weakest = min(weakest, bound)
+    return [*counts, len(remaining)], weakest
 
 
 def observation_ceilings(n, batches):
