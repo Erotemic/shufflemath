@@ -322,7 +322,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2p. **Met 2026-12-27**. [Both packets centered](proof-strategies/2026-12-27-packet-damping.md#applying-it-to-two-packets). | M3, M8 | Lean, `packetPair_sq` derives the interaction bound from the three averages. |
 | P2q. **Met 2026-12-27**. Recombine the four orthogonal components of one final pile. | M3, M8 | Lean, `packet_blocks_le` gives the constant and centered squared multipliers on decomposed inputs. |
 | P2r. **Met 2026-12-27**. [Randomize one input packet](proof-strategies/2026-12-27-packet-damping.md#revealing-positions-in-lean). | M3, M8 | Lean, `mix_first` and `mix_last` give 1 + J for either packet at every cut, with kernel bounds for all three Commander cases. |
-| P2s. Bound the squared norm after mixing both incoming packets. | M3, M8 | Lean, separate the two internal descent counts from the join, then check W ≤ 1.04 at seven passes on 49 and 50 cards. |
+| P2s. **Met 2026-12-27**. [Mix both incoming packets](proof-strategies/2026-12-27-packet-damping.md#numerical-inputs-without-a-permutation-matrix). | M3, M8 | Lean, `mix_both` and kernel checks give W < 1.04 at seven passes on 49 and 50 cards. |
+| P2t. Apply the four moment estimates to the packet operator. | M3, M8 | Lean, check Z ≤ 0.016 on both Commander pile sizes and bound the output of one destination without a supplied decomposition. |
 
 Background on each front:
 
@@ -365,6 +366,13 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, both input packets (M3, M8, P2s).** Lean.
+  `join_descents` ranks the two lists separately by the existing
+  `pat` and `exists_order`. The comparison at the cut contributes at
+  most one. Two Eulerian sums bound the likelihood uniformly, giving
+  `mix_both` for any two nonempty packets and any number of passes.
+  Next is P2t.
 
 - **2026-12-27, one input packet (M3, M8, P2r).** Lean.
   `InputRanks.sum_observation` counts arbitrary statistics of the

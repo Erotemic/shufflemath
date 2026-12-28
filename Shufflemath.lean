@@ -47,6 +47,7 @@ public import Shufflemath.HumanTime.HalfDeck
 public import Shufflemath.HumanTime.JointRiffles
 public import Shufflemath.HumanTime.PacketMoment
 public import Shufflemath.HumanTime.InputFifty
+public import Shufflemath.HumanTime.InputJoinFifty
 public import Shufflemath.HumanTime.PacketRuns
 public import Shufflemath.HumanTime.RunCounts
 public import Shufflemath.HumanTime.PacketRecurrence

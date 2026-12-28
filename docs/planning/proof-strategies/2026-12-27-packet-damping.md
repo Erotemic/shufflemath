@@ -175,6 +175,14 @@ gives an upper h and lower l valid for every output. This averaged
 density has mean one, so W = min(1+C, 1 + (1−l)(h−1)) suffices
 by orthogonal projection and the bound on its range.
 
+[InputJoin](../../../Shufflemath/HumanTime/InputJoin.lean) proves
+the range estimate in Lean for every nonempty pair of packets.
+`join_descents` uses two changes of variable, one in each packet.
+`between` applies the existing Eulerian sum twice. Averaging
+(h−q)(q−l) ≥ 0 gives the second moment bound in `mix_both`.
+The [two numerical checks](../../../Shufflemath/HumanTime/InputJoinFifty.lean)
+give W < 1.04 for 25+25 and 25+24 after seven passes.
+
 For J(t,u), fix the ordered positions of the first t names. Let i
 count their descents and let b unused slots precede their last
 position. If the u remaining positions in input-name order begin at
