@@ -303,6 +303,16 @@ of W₁ Z₂ and Z₁ W₂. [TwoDestinations](../../../Shufflemath/HumanTime/Two
 specializes the bound to the four incoming packets of Commander,
 with squared multipliers 1.0816 and 0.01664.
 
+[MiddleFifty](../../../Shufflemath/HumanTime/MiddleFifty.lean) and
+[MomentBudget](../../../Shufflemath/HumanTime/MomentBudget.lean)
+check the following rounded bounds in Lean for both sizes. The
+second column includes the constant one in the full second moment.
+
+| Middle passes | Full | Packet sets | Upper bound on sqrt(V)/2 |
+|---:|---:|---:|---:|
+| 7 | 1.888 | 1.021 | 0.149 |
+| 9 | 1.0414 | 1.00123 | 0.032 |
+
 Take L1 by Cauchy–Schwarz over sets and orders, divide by two for
 TV, and use the triangle inequality. For the Commander scripts the
 full bound is **E + sqrt(V)/2**. If the sign check fails the

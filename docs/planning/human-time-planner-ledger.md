@@ -327,7 +327,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2u. **Met 2026-12-27**. [Control sign using the last riffles](proof-strategies/2026-12-27-packet-damping.md#two-swaps-in-the-final-pile). | M3, M8 | Lean, `parity_seven` bounds either squared sign projection by 0.009 using two separated swaps. |
 | P2v. **Met 2026-12-27**. Remove the parity condition. | M3, M8 | Lean, `destination_seven` applies to every incoming weight. Python now uses the same sign estimate when it fits. |
 | P2w. **Met 2026-12-27**. Combine two destination bounds. | M3, M8 | Lean, `MomentBound.tensor` allows correlated inputs and unequal rates. `two_destinations` gives 1.0816 and 0.01664. |
-| P2x. Certify the middle moments at seven and nine passes. | M3, M8 | Lean, kernel checks of the folded and full second moments for 49 and 50, then the two scalar error budgets. |
+| P2x. **Met 2026-12-27**. Middle moments at seven and nine passes. | M3, M8 | Lean, `budget_seven` and `budget_nine` check the scalar budgets for 0.149 and 0.032. |
+| P2y. Transport the middle error through the four packets. | M3, M8 | Lean, show that averaging over packet orders gives the two moments for any reindexing of the four packets, then bound the difference on tests. |
 
 Background on each front:
 
@@ -370,6 +371,12 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, scalar budgets (M3, M8, P2x).** Lean.
+  The same paired polynomial gives moments at both middle pass
+  counts. With the full and folded moments rounded up, the squared
+  residuals fit in (2 × 0.149)² and (2 × 0.032)². These are the
+  arithmetic inputs to the comparison. P2y connects them to tests.
 
 - **2026-12-27, two destinations (M3, M8, P2w).** Lean.
   A general squared norm estimate for a product of kernels uses the
