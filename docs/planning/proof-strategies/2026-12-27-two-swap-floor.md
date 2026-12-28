@@ -384,6 +384,18 @@ Both sizes need the combined test for 4/4, 4/5, 1/1 and
 0.10048 at 100. Padding the last batch rules out every shorter
 routine with these same two swaps.
 
+## What Lean checks
+
+[ObservationBounds.lean](../../../Shufflemath/HumanTime/ObservationBounds.lean)
+proves the statistical inequalities for arbitrary finite observations
+of a single outcome. The theorem `pair_score` charges missing mass in
+every pair, including the diagonal, and applies `clipped_loss` to the
+sum of the centred scores. The theorem `overlapping_tests` combines
+nonnegative marginal tests using the width of their sum. Both use
+the library's finite expectation and TV results. The computation of
+the masses, uniform histograms, table ranges and allocation sweeps
+remains a paper proof with exact Python.
+
 ## Reproduction
 
 Run from the repository root with NumPy. SciPy speeds up sparse

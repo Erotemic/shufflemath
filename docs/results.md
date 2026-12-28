@@ -118,6 +118,12 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | Fillers that are skipped do no harm, so a plan for 500 cards serves every smaller pile | `Script.Plays.fair_filled`, `share_filled` (`HumanTime/Draws.lean`) |
 | Any pile of up to 1000 cards, hands of 50: a plan with every draw within 1/3, and one within 1/10 | `big_pile_third`, `big_pile_tenth` (`HumanTime/BigPile.lean`) |
 
+The [observation bounds](planning/proof-strategies/2026-12-27-two-swap-floor.md#what-lean-checks)
+in `HumanTime/ObservationBounds.lean` turn several correlated observations
+into lower bounds on TV. Lean proves the clipped quadratic inequality
+from lower pair masses (`pair_score`) and the joint range test for any
+number of tables (`overlapping_tests`).
+
 Full-deck TV controls every draw. The allocation and ordering theorems
 also apply when only the draw has a guarantee. For the 100-draw routines,
 the first three input estimates and their connection to the physical steps
@@ -208,8 +214,8 @@ With your own constant prices, as long as a carry costs no more than a cut and a
 | Deck | within 1/3 | | within 1/10 | |
 |---|---|---|---|---|
 | 52 | 3.2 | `fifty_two_third` | 4 | `fifty_two_tenth` |
-| 99 | 3.64 | `ninety_nine_third` | 4.19 | `ninety_nine_tenth` |
-| 100 | 3.64 | `hundred_third` | 4.19 | `hundred_tenth` |
+| 99 | 38/11 | `ninety_nine_third` | 42/11 | `ninety_nine_tenth` |
+| 100 | 38/11 | `hundred_third` | 42/11 | `hundred_tenth` |
 | 200 | 4.32 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
 | 500 | 8.35 | `five_hundred_third` | 8.35 | `five_hundred_tenth` |
 | 1000 | 8.27 | `thousand_third` | 9.24 | `thousand_tenth` |

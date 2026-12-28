@@ -98,7 +98,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), for the catalogue bounds |
 | L, full decks with more than two hands | [Possible card names at one place](proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) | Lean | `Script.Plays.cover_cuts_by`, `known_cover` |
 | L, fixed scripts and ordered draws | [Packet allocations](proof-strategies/2026-12-27-cut-obstructions.md#how-many-orders-can-the-cuts-supply) | Lean | `Script.Plays.allocation_cuts_by`, `known_allocation`, `time_ge_draw_100` |
-| L, fixed Commander split and two swaps | [Position events](proof-strategies/2026-12-27-two-swap-floor.md) | paper proof + exact Python | The stronger pass bounds for this family are outside Lean. |
+| L, fixed Commander split and two swaps | [Position events](proof-strategies/2026-12-27-two-swap-floor.md) | paper proof + exact Python | Lean proves the score and joint range inequalities. The numerical exclusions are outside Lean. |
 | L, fixed scripts with few cuts | [Forced counts and finite two-cut tests](proof-strategies/2026-12-27-cut-obstructions.md) | paper proof + exact Python | Lean proves the packet classification and the fifth cut for Commander. The endpoint tests remain on paper. |
 
 The first table gives the Lean minimums. The stronger lower bounds in the
@@ -333,7 +333,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2z2. **Met 2026-12-27**. Promote the two faster scripts to the checked catalogue. | M3, M8 | Lean checks the default plans, prices and factors at 99 and 100. |
 | P4. **Met 2026-12-27**. [Score positions together](proof-strategies/2026-12-27-two-swap-floor.md#combining-positions-into-one-score). | M8 | Paper proof and exact Python raise the 1/3 floor to 13 and exclude the 19-pass example at 1/10. |
 | P4b. **Met 2026-12-27**. [Combine overlapping triple tests](proof-strategies/2026-12-27-two-swap-floor.md#four-overlapping-triples). | M8 | Paper proof and exact Python exclude all 42,504 allocations of 19 passes at 1/10 at both sizes. |
-| P4c. Formalize the two statistical tests. | M8 | Use `ex_map`, `Within` and the existing finite TV inequalities to prove the score bound with missing pair mass and the overlapping-table bound. Build `Shufflemath.HumanTime.ObservationBounds` and run the full gate. |
+| P4c. **Met 2026-12-27**. [Formalize the two statistical tests](proof-strategies/2026-12-27-two-swap-floor.md#what-lean-checks). | M8 | Lean proves `pair_score` and `overlapping_tests` on arbitrary finite observation spaces. |
+| P5. Share a checked script among players. | M3, M7 | Prove that independent riffle jobs commute, check the concrete assignment and time in Lean, and replay the CLI with two and five players, including a corrupted schedule. |
 
 Background on each front:
 
@@ -376,6 +377,11 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, observation bounds (M8, P4c).** Lean.
+  `pair_score` and `overlapping_tests` prove the two generic
+  inequalities from the finite TV and expectation APIs. The results
+  page now gives the exact constant-price factors 38/11 and 42/11.
 
 - **2026-12-27, overlapping triples (M8, P4b).** Paper proof and
   exact Python. All 19-pass schedules fail at 1/10. The last two

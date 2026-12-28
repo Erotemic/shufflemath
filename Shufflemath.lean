@@ -126,6 +126,7 @@ public import Shufflemath.HumanTime.ManySlices
 public import Shufflemath.HumanTime.Marks
 public import Shufflemath.HumanTime.Mixing
 public import Shufflemath.HumanTime.Modes
+public import Shufflemath.HumanTime.ObservationBounds
 public import Shufflemath.HumanTime.OneCard
 public import Shufflemath.HumanTime.OneHand
 public import Shufflemath.HumanTime.Overlap
