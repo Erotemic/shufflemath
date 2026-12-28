@@ -345,10 +345,10 @@ Lean checks both full scripts at their requested thresholds of
 
 ~~~bash
 PYTHONPATH=. python3 tests/test_packet_moments.py
-python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_constant_time.json --n 100 --epsilon 1/10 --unproved --output instructions
+python3 experiments/human_shuffle_plan.py --profile examples/profiles/reference_constant_time.json --n 100 --epsilon 1/10 --output instructions
 ~~~
 
-The default still selects the Lean catalogue. The paper result at
-1/10 has ratio 148/53 < 3 against the all-script Lean floor.
+The default selects the Lean catalogue. At 1/10 the ratio
+is 148/53 < 3 against the all-script Lean floor.
 [Lower bounds with the same two swaps](2026-12-27-two-swap-floor.md)
 still leave the minimum open.

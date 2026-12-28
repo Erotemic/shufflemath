@@ -17,8 +17,9 @@ top 25 of B. These make the new A. Put the remaining A cards on the
 remaining B cards for the new B. Finish with A on B. These scripts keep the same
 handling and save three passes each over the staggered schedules. At
 the reference prices every fixed script with hands of 50 costs at least
-53 seconds. In particular \(160/53>3\), even though the one-decimal
-table displays 3.0. The fewest possible passes are unknown.
+53 seconds. The [current catalogue](2026-12-27-packet-damping.md)
+also bounds the middle error after the final riffles, improving
+these times to 136 and 148 seconds. The fewest passes remain unknown.
 
 ## Two orders with the same top set
 
@@ -140,7 +141,7 @@ above one are expected. [PacketSwaps.lean](../../../Shufflemath/HumanTime/Packet
 uses 1.608 for both halves and 471/1,000,000 for the exchange
 parameter. The theorems `packet_third` and `packet_tenth` check the
 scripts with exact cuts, the total variation targets and the handling
-counts. The planner imports these results through `catalogue_good`.
+counts. The faster scripts reuse the first-phase bound `packet_front`.
 
 ### Group by the number of runs in Python
 
@@ -210,9 +211,9 @@ set directly for every cut through size seven and replay independent
 forward binary riffles through size six. At sizes 49 and 50 each row
 sum must be the Eulerian count times \(t!u!\). Four integer evaluations
 compare the two recurrences, including both Commander sizes. These
-checks do not certify a polynomial identity. The tests also replay and
-price both scripts, compare their actions with the Lean catalogue and
-check the opt-in search at the tighter Python thresholds.
+checks do not certify a polynomial identity. The tests also check
+the two older bounds and replay the current shorter schedules in
+the Lean catalogue.
 
 ~~~bash
 PYTHONPATH=. python3 tests/test_packet_moments.py

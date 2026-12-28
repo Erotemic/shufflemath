@@ -93,7 +93,7 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | [Sum over all words by their first run](planning/proof-strategies/2026-12-27-packet-moments.md#sum-over-all-words-in-lean) with two packets | `batch_zero`, `batch_step`, `total_batch` (`HumanTime/PacketRecurrence.lean`) |
 | Recover the exact moment from one integer evaluation | `table_entry`, `moment_table` (`HumanTime/PacketDigits.lean`) |
 | Evaluate the recurrence with shared smaller cases and check both numerical bounds in the kernel | `layers_eq`, `compute_eq` (`HumanTime/PacketTable.lean`), `forty_nine`, `fifty` (`HumanTime/PacketFifty.lean`) |
-| Five passes at the start for both piles at 99 and 100 cards. This gives 40 passes at 1/3 and 46 at 1/10 | `packet_third`, `packet_tenth` (`HumanTime/PacketSwaps.lean`), `commander_packets`, `half_deck_factor` (`Shufflemath/MainResults.lean`) |
+| Five passes at the start followed by two swaps and seven final passes at 99 and 100 cards. This gives 38 passes at 1/3 and 42 at 1/10 | `damped_third`, `damped_tenth` (`HumanTime/DampedSwaps.lean`), `commander_packets`, `half_deck_factor` (`Shufflemath/MainResults.lean`) |
 | With exact cuts at 99 and 100 cards, B can skip one middle riffle. This gives 43 passes at 1/3 and 49 at 1/10 | `staggered_third`, `staggered_tenth` (`HumanTime/SharpSwaps.lean`), `commander_shorter` (`Shufflemath/MainResults.lean`) |
 | Smaller decks: 6, 11 and 7 are within 1/10 for 51 to 66 cards, 6, 9 and 6 within 1/3 for 51 to 72, so the routine above is not the shortest of its kind there | `short_tenth`, `short_third` (`HumanTime/ShorterHalves.lean`); `half_deck_not_shortest` (`Shufflemath/MainResults.lean`) |
 | The same routine, 7, 11 and 7, with each of the five cuts off on its own: by at most 2 cards within 1/3, by at most 1 within 1/6 | `miscounted_third`, `miscounted_sixth` (`HumanTime/Miscounted.lean`); in plain terms `loose_third`, `loose_sixth` (`Shufflemath/MainResults.lean`) |
@@ -128,10 +128,10 @@ uses the paired counts. Lean checks both Commander scripts including
 the numerical bounds. Five cuts are necessary. The minimum number of
 riffles for those cuts is open.
 
-**Paper proof and exact Python.** [Damping within the four packets](planning/proof-strategies/2026-12-27-packet-damping.md)
+**Lean.** [Damping within the four packets](planning/proof-strategies/2026-12-27-packet-damping.md)
 reduces the totals to 38 and 42 passes. At 1/10 the time ratio
 against the all-script Lean floor is below three at both sizes.
-The two scripts are available with `--unproved`. Lean checks the
+Both scripts are in the default catalogue. Lean checks the
 comparison after the last riffles (`three_phases_after_last`) and
 the dimension and convolution bounds for packets of at least 17
 cards (`packet_dimension`, `packet_operator`, `packet_operator_avg`).
@@ -153,6 +153,9 @@ two multipliers for arbitrary joint weights.
 `MomentBound.tensor` combines two such estimates even when
 the incoming errors are correlated. The specialization
 `two_destinations` gives 1.0816 and 0.01664.
+The test bound `middle_transport` uses the full and packet-set
+moments. For any legal exchange size `cross_exchange` proves that
+the physical exchange swaps exactly the two middle packet coordinates.
 
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 exclude all allocations below 12 passes at 1/3 and below 19 at 1/10

@@ -166,14 +166,15 @@ def ends_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
 
 
 def packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
-    """Exact Python search. Lean also certifies the two Commander catalogue scripts."""
+    """Use the full middle distance. Lean checks two cases in PacketSwaps."""
     yield from _ends_plan(n, cap, eps, packet_moment)
 
 
 def damped_packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
     """Commander with the residual middle error bounded after the last phase.
 
-    Keep both players on identical counts. Paper proof and exact Python.
+    Keep both players on identical counts. Lean checks the catalogue
+    schedules at 1/3 and 1/10. Tighter bounds here use exact Python.
     """
     if n not in (99, 100) or cap < 50:
         return

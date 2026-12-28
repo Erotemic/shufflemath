@@ -48,6 +48,12 @@ deal, `PilePlans.Fits.reaches_of_powers` in `Shufflemath.HumanTime.RatedDeal`
 accepts a mixing bound on the table and checks independent counts of
 cuts, stacks and carries. See [results](results.md).
 
+For error estimates through a final batch, `HumanTime.MomentTensor`
+combines squared norm bounds for independent kernels with correlated
+inputs. `HumanTime.MomentTransport` applies such a bound to tests
+after a change of packet order. The Commander application is
+`HumanTime.DampedSwaps` in the same `Shufflemath` library.
+
 The Python modules below are in [experiments/human_shuffle](../experiments/human_shuffle/).
 
 | Task | API |

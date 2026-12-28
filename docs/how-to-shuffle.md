@@ -49,17 +49,17 @@ A single card needs no shuffling.
 > 3. Take the top **25** from each pile. Combine those packets to
 >    make the new A and combine the rest to make B. Put A’s packet
 >    on top in both cases.
-> 4. Riffle each pile **11** times.
+> 4. Riffle each pile **9** times.
 > 5. Repeat step 3.
 > 6. Riffle each pile **7** times and put A on B.
 
-Lean checks the whole deck at 1/10. For 1/3 use **5, 9, 6** with the
+Lean checks the whole deck at 1/10. For 1/3 use **5, 7, 7** with the
 same two swaps.
 
 | Target | First | After swap 1 | After swap 2 | Passes | Example time |
 |---|---:|---:|---:|---:|---:|
-| 1/3 | 5 | 9 | 6 | 40 | 142 s |
-| 1/10 | 5 | 11 | 7 | 46 | 160 s |
+| 1/3 | 5 | 7 | 7 | 38 | 136 s |
+| 1/10 | 5 | 9 | 7 | 42 | 148 s |
 
 Why do five at the start suffice? After the first swap the next batch
 mixes the cards within each new pile. The [calculation](planning/proof-strategies/2026-12-27-packet-moments.md)
@@ -67,17 +67,14 @@ tracks which names went into each packet and charges separately for the
 error in that next batch. Five passes alone would leave the order of
 each original pile very predictable. Do both swaps and the final batch.
 
+Why seven at the end? The [last batch](planning/proof-strategies/2026-12-27-packet-damping.md)
+also mixes away much of the order left inside the incoming packets.
+Both piles can use the shorter middle counts in the table. On 99 cards
+the smaller pile has 49 cards throughout. Leave 24 below its cut.
+
 With two equally fast players, take one pile each. At 1/10 you each do
-23 passes, meeting after the first five and the next eleven. The times
-above are for one person.
-
-### Shorter counts with a paper proof
-
-For the same two exact swaps, [a paper proof and exact Python](planning/proof-strategies/2026-12-27-packet-damping.md)
-give **5, 7, 7** per pile at 1/3 and **5, 9, 7** at 1/10. Seven
-passes at the end reduce errors in the order inside each incoming
-packet. These counts await Lean and independent review. The planner
-offers them with `--unproved`.
+21 passes, meeting after the first five and the next nine. At 1/3
+you each do 19. The times above are for one person.
 
 ### Other sizes from 51 through 98
 
@@ -152,11 +149,11 @@ least 19 on either deck, or 20 with matching counts. At that target
 **each middle pile needs at least four passes and one needs five**.
 No amount of extra shuffling at the start or finish can make up for
 less. These are lower bounds by a paper proof and exact Python.
-Use the 40 or 46 passes above for the Lean guarantee.
+Use the 38 or 42 passes above for the Lean guarantee.
 
-**Try timing both sizes.** For 100 cards the exact-cut routine at 1/10 takes 46 half-deck riffles, five cuts, five stacks and two carries.
+**Try timing both sizes.** For 100 cards the exact-cut routine at 1/10 takes 42 half-deck riffles, five cuts, five stacks and two carries.
 If a half takes 3 seconds per riffle and handling takes 22 seconds in all, eleven whole-deck riffles are quicker whenever
-each takes less than 160/11 seconds (about 14.5). Use your own times and only count a size you can riffle well.
+each takes less than 148/11 seconds (about 13.45). Use your own times and only count a size you can riffle well.
 
 ## A shortcut for 60 cards when you can handle 50
 
@@ -197,7 +194,7 @@ For 99 or 100 cards:
 
 **Is there anything faster?** Among ways that only riffle the whole deck, no: 11 is the fewest. If counted cuts and piles are allowed too, we do not know; with a riffle at 3 seconds and
 a cut and putting together at 4, Lean proves that no list of such steps takes less than 22 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
-160 seconds with exact cuts. Every legal routine takes at least 53 seconds, so this takes at most 3.02 times as long as the fastest.
+148 seconds with exact cuts. Every legal routine takes at least 53 seconds, so this takes at most 2.80 times as long as the fastest.
 
 ## What we assume
 
@@ -219,7 +216,7 @@ The Lean guarantees are stated in plain terms in [`Shufflemath/MainResults.lean`
 |---|---|
 | 9 and 11 riffles, up to 100 cards | `whole_deck` (`Commander.lean`) |
 | the routine for halves, 51 to 100 cards | `half_deck_tenth`, `half_deck_third` (`HalfDeck.lean`) |
-| 5 riffles at first, exact cuts for 99 and 100 | `packet_third`, `packet_tenth` (`PacketSwaps.lean`), `commander_packets` (`MainResults.lean`) |
+| 5 riffles at first, exact cuts for 99 and 100 | `damped_third`, `damped_tenth` (`DampedSwaps.lean`), `commander_packets` (`MainResults.lean`) |
 | 6 riffles at first, for smaller decks | `short_tenth`, `short_third` (`ShorterHalves.lean`) |
 | the same with cuts that are off by 1 or 2 cards | `miscounted_sixth`, `miscounted_third` (`Miscounted.lean`) |
 | 11 is the fewest at 99 and 100 cards; seven riffles | `hundred_riffles`, `seven_riffles` (`Habits.lean`) |

@@ -154,8 +154,8 @@ class TestPacketMoments(unittest.TestCase):
 
     def test_prices_and_scope(self):
         for n in (99, 100):
-            for d, r, c, seconds, upper in [
-                (3, 9, 6, 142, F("0.298307")), (10, 11, 7, 160, F("0.095596")),
+            for d, r, c, upper in [
+                (3, 9, 6, F("0.298307")), (10, 11, 7, F("0.095596")),
             ]:
                 target = F(1, d)
                 p, = packet_plan(n, 50, target)
@@ -163,19 +163,19 @@ class TestPacketMoments(unittest.TestCase):
                 self.assertLessEqual(p.middle + p.ends, p.bound)
                 self.assertLessEqual(p.bound, upper)
                 checked = plan(REF, n, target, proved=True)
-                self.assertEqual(checked.incumbent_seconds, seconds)
-                self.assertEqual(checked.tv_upper, target)
-                self.assertEqual([a.args[1] for a in checked.actions if a.kind == "riffle"],
-                                 [5, 5, r, r, c, c])
                 damped, = damped_packet_plan(n, 50, target)
                 result = plan(REF, n, target)
                 seconds = 136 if d == 3 else 148
                 middle = 7 if d == 3 else 9
-                self.assertEqual(result.incumbent_seconds, seconds)
-                self.assertEqual(result.tv_upper, damped.bound)
+                self.assertEqual(checked.incumbent_seconds, seconds)
+                self.assertEqual(checked.lower_bound_seconds, 53)
+                self.assertLess(checked.incumbent_seconds, 3 * checked.lower_bound_seconds)
+                self.assertEqual(checked.tv_upper, target)
+                self.assertEqual(result.actions, checked.actions)
+                self.assertEqual(damped.riffles, ((5, 5), (middle, middle), (7, 7)))
                 self.assertLessEqual(damped.ends + damped.middle, damped.bound)
                 self.assertLessEqual(damped.bound, F("0.213565" if d == 3 else "0.099271"))
-                self.assertIn("paper proof + exact Python", " ".join(result.notes))
+                self.assertIn("Lean", " ".join(checked.notes))
                 self.assertEqual(interpret(REF, result.actions, n).total_seconds, seconds)
                 self.assertEqual([a.args[1] for a in result.actions if a.kind == "riffle"],
                                  [5, 5, middle, middle, 7, 7])

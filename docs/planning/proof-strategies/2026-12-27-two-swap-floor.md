@@ -1,18 +1,18 @@
 # How short could two swaps be?
 
-**Paper proof and exact Python.** Keep the [Commander cuts](../../how-to-shuffle.md#a-faster-five-pass-start-for-commander)
+**Lower bounds by paper proof and exact Python.** The
+[upper bounds are in Lean](2026-12-27-packet-damping.md#physical-scripts-in-lean).
+Keep the [Commander cuts](../../how-to-shuffle.md#a-faster-five-pass-start-for-commander)
 and vary all six riffle counts independently, including zero. Begin
 with 50 cards in A. Both swaps put the top 25 of each pile together,
 leaving the other cards together, A’s packet first each time. Finish
 with A on B. Assume independent forward GSR riffles. The table gives
 pass counts over the two piles combined.
 
-| Size | Target | At least | Enough on paper | Enough in Lean | Time interval on paper |
-|---|---|---:|---:|---:|---:|
-| 99 | 1/3 | 12 | 38 | 40 | 58–136 s |
-| 100 | 1/3 | 12 | 38 | 40 | 58–136 s |
-| 99 | 1/10 | 19 | 42 | 46 | 79–148 s |
-| 100 | 1/10 | 19 | 42 | 46 | 79–148 s |
+| Size | Target | At least | Enough in Lean | Time interval |
+|---|---|---:|---:|---:|
+| 99 or 100 | 1/3 | 12 | 38 | 58–136 s |
+| 99 or 100 | 1/10 | 19 | 42 | 79–148 s |
 
 The bounds allow unequal counts on the two piles. Matching counts
 require an even total, hence at least 20 passes at 1/10. Times assume three
