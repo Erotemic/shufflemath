@@ -444,6 +444,82 @@ tuples. The program rounds capacities down to units of 2⁻³⁰ and
 checks the proposed flow with integer inequalities. Neither endpoint
 requires the solver to be optimal.
 
+## Choosing a card after counting returns
+
+Compute the joint law of the return count C and the position of
+any one named card. After seeing C, choose which name to locate
+or which position to inspect. The observer sees a finished shuffle
+and the original labels. The player performing the routine still
+follows fixed steps face down.
+
+### One pile
+
+The [prefix and position kernel](../../../experiments/human_shuffle/prefix_positions.py)
+refines the [prefix formula](#a-general-formula-for-two-prefixes).
+Use its notation and hold the distinguished slot i and digit v
+fixed. Remove that slot from the list of marked slots. The remaining
+j+k slots in position order have alphabet sizes v+1 for the first
+j and v for the last k. Write these sizes as Aₗ. To find the input
+rank of a particular slot h, give it digit x and form
+
+    ∏_{l<h} (Aₗ−x−1 + (x+1) z)  ∏_{l>h} (Aₗ−x + x z).
+
+The coefficient at degree b counts assignments in which exactly b
+slots precede h in the stable sort. Sum over 0 ≤ x < Aₕ. The missing
+distinguished slot always has rank m−1. Multiply by the number of
+assignments to the unmarked slots from the prefix formula and sum
+over v. Each coefficient before summing over x has degree at most
+m−2 in x and v together. The power sum adds at most one degree,
+so after multiplication by the unmarked factors the degree in v
+is at most s−1. Thus the same Newton weights give the exact sum
+even for very large alphabets.
+
+The cut and the distinguished slot divide the remaining positions
+into at most three intervals. For a given hit count the number of
+marks in each interval is fixed. In an interval of length L with
+d marks, the number of choices placing the b-th mark at offset u
+is C(u,b) C(L−1−u,d−1−b), with indices starting at zero. Multiply by
+the unrestricted choices in the other intervals. This places each
+rank count in the correct output row. The implementation evaluates
+the rank polynomial at base 2^(sr+1). Every final coefficient counts
+at most 2^(sr) words, so the digits recover the counts without carry.
+
+To count unmarked names, reverse input and output order and complement
+every digit. Stable ranks reverse, and c hits become s−m−t+c in the
+two complementary prefixes. Summing over c recovers the single-card
+matrix. Every row and column at a given c sums to its prefix count.
+The tests also compare every entry to literal small-deck shuffles.
+
+### Two swaps
+
+The [script calculation](../../../dev/human_shuffle_planner/return_positions.py)
+convolves the two middle kernels. For each tagged pile use the full
+matrix on that side and the scalar hit count on the other. The two
+exchanges permute the rows and columns. The initial and final
+one-card kernels multiply on opposite sides of each matrix since
+neither batch changes the return count.
+
+At uniformity and given C=c, the four blocks contain c, 50−c,
+50−c and n−100+c cards. Each entry within a block has conditional
+probability equal to its count divided by the block area. Multiply
+by the hypergeometric probability of c. For each c, subtract those
+joint probabilities from the actual ones. The largest positive
+excess summed along one row or one column gives the best event
+using the selected position or name. Add over the disjoint count
+outcomes. These are exact TVs for the indicated observation schemes,
+rounded down to millionths.
+
+| Size | Passes | Choose a position | Choose a name | Either |
+|---|---|---:|---:|---:|
+| 99 | 2/2, 3/3, 1/2 | 0.264770 | 0.300501 | 0.300501 |
+| 100 | 2/2, 3/3, 1/2 | 0.266207 | 0.303410 | 0.303410 |
+| 99 | 4/4, 5/5, 1/1 | 0.068877 | 0.083555 | 0.083555 |
+| 100 | 4/4, 5/5, 1/1 | 0.068437 | 0.082575 | 0.082575 |
+
+At 13 passes the adaptive observation proves more than the separate
+count and triple laws can prove. At 20 passes the separate triple
+test is stronger. Neither comparison excludes these allocations.
+
 ## What Lean checks
 
 [ObservationBounds.lean](../../../Shufflemath/HumanTime/ObservationBounds.lean)
@@ -468,7 +544,7 @@ above still use exact Python for the histograms and flow certificates.
 ## Reproduction
 
 Run from the repository root with NumPy. SciPy speeds up sparse
-products and supplies the optimizers for the last two commands. The tests compare every pair in both directions to literal
+products and supplies the optimizers for the triple and flow tests. The tests compare every pair in both directions to literal
 forward shuffles on five and seven cards. They also check the stable
 rank recursion on one to three axes, the full three-card calculation
 on small decks and downward rounding on longer batches.
@@ -482,6 +558,7 @@ PYTHONPATH=. python3 dev/human_shuffle_planner/middle_batches.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/position_score.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/triple_cover.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/marginal_flow.py
+PYTHONPATH=. python3 dev/human_shuffle_planner/return_positions.py
 ~~~
 
 Reproduce the limits of the individual tests from the repository root.

@@ -18,6 +18,8 @@ else:
     from dev.human_shuffle_planner.triple_positions import MASS, TripleRows, forward
     from dev.human_shuffle_planner.triple_cover import bin_triples, combined_lower
     from dev.human_shuffle_planner.marginal_flow import marginal_interval, position_groups
+    from dev.human_shuffle_planner.return_positions import adaptive_tv, joint_positions
+    from experiments.human_shuffle.prefix_positions import prefix_position_counts
     from dev.human_shuffle_planner.position_score import (
         colour_pairs, score_bound, square_upper, uniform_scores,
     )
@@ -55,6 +57,37 @@ class TestReturnCount(unittest.TestCase):
 
 @unittest.skipIf(np is None, "developer certificate needs numpy")
 class TestTwoSwapFloor(unittest.TestCase):
+    def test_prefix_positions(self):
+        for n, r in ((3, 0), (4, 3), (5, 2), (6, 1)):
+            law = riffle_steps(point_mass(tuple(range(n))), 0, n, r)
+            for marked, take in product(range(n+1), repeat=2):
+                actual = prefix_position_counts(n, marked, take, r)
+                expected = np.zeros_like(actual)
+                for deck, p in law.items():
+                    c = sum(card < marked for card in deck[:take])
+                    for i, name in enumerate(deck):
+                        expected[c, i, name] += p*(1 << (n*r))
+                np.testing.assert_array_equal(expected, actual)
+
+    def test_joint_positions(self):
+        for n, k, steps in ((5, 1, (1, 2, 0, 1, 2, 1)), (7, 2, (1, 0, 2, 1, 0, 1))):
+            law = replay(n, k, steps)
+            counts, denominator = joint_positions(n, k, steps)
+            exact, fair = np.zeros_like(counts), np.zeros_like(counts)
+            for deck in permutations(range(n)):
+                c = sum(name < 2*k for name in deck[:2*k])
+                for i, name in enumerate(deck):
+                    exact[c, i, name] += law.get(deck, 0)*denominator
+                    fair[c, i, name] += 1
+            np.testing.assert_array_equal(counts, exact)
+            gain = np.maximum(0, exact*factorial(n) - fair*denominator)
+            slots = gain.sum(axis=2).max(axis=1)
+            names = gain.sum(axis=1).max(axis=1)
+            result = tuple(F(sum(row), denominator*factorial(n))
+                           for row in (slots, names, np.maximum(slots, names)))
+            self.assertEqual(adaptive_tv(n, k, steps), result)
+            self.assertLessEqual(result[-1], sum(max(p-F(1, factorial(n)), 0) for p in law.values()))
+
     @unittest.skipUnless(find_spec("scipy"), "flow proposal needs SciPy")
     def test_marginal_interval(self):
         # A 2 by 2 joint table has only one free cell. With dyadic

@@ -128,8 +128,10 @@ def position_counts(s: int, r: int) -> Tuple[Tuple[int, ...], ...]:
 
 
 @lru_cache(maxsize=128)
-def _summation_weights(size: int, alphabet: int) -> Tuple[int, ...]:
+def summation_weights(size: int, alphabet: int) -> Tuple[int, ...]:
     """Sum a degree < size polynomial on range(alphabet) from its first values."""
+    if size < 1 or alphabet < 0:
+        raise ValueError("need a positive degree bound and a nonnegative range")
     if alphabet <= size:
         return (1,) * alphabet
     # Sum the Newton basis binom(v, k), then expand each forward
@@ -154,7 +156,7 @@ def prefix_hits(size: int, marked: int, take: int, passes: int) -> Tuple[int, ..
     if not marked or not take or not passes:
         counts[min(take, marked)] = a**size
         return tuple(counts)
-    weights = _summation_weights(size, a)
+    weights = summation_weights(size, a)
     for i in range(size):
         # In the stable sort of the output digits, position i has
         # rank marked-1. Earlier ties precede it, later ties follow it.

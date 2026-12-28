@@ -38,6 +38,8 @@ the earlier library moved to `Earlier/`; the rest was not. If one of them disagr
 ## Using the mathematics without running a search
 
 In Lean, import `Shufflemath.Observation` for TV of mapped distributions.
+For two observed marginals, `Shufflemath.Marginals` gives a lower bound
+by intersections and a way to construct another law with the same marginals.
 `Shufflemath.HumanTime.Sampling` gives uniform sample counts. Use
 `Script.Plays.tv_ge_of_draw_count` in `Shufflemath.HumanTime.FewCuts`
 to turn any forced count event into a TV lower bound.
@@ -66,6 +68,8 @@ The Python modules below are in [experiments/human_shuffle](../experiments/human
 | Bound independent errors after an observation | `probability.independent_chi2`, `observations.common_pass_bound` |
 | [Bound the middle error after the last riffles](planning/proof-strategies/2026-12-27-packet-damping.md) | `packet_damping.middle_error`, `two_halves.damped_packet_plan` |
 | [Count prefix hits after any number of riffles](planning/proof-strategies/2026-12-27-two-swap-floor.md#how-many-cards-return-to-a) | `probability.prefix_hits` |
+| [Count prefix hits and a named card's position jointly](planning/proof-strategies/2026-12-27-two-swap-floor.md#choosing-a-card-after-counting-returns) | `prefix_positions.prefix_position_counts` |
+| [Check for bias in repeated complete runs](planning/proof-strategies/2026-12-27-packets.md#test-a-whole-routine-on-fresh-runs) | `packets.run_orders`, `holdout.held_out`, `probability.neighbour_tail` |
 | [Retain the order sent to one pile](planning/proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination) | `packet_moments.packet_moment(..., ordered=True)`, `packet_damping.marginal_middle_error` |
 | [Count paired orders by descents and packet membership](planning/proof-strategies/2026-12-27-packet-moments.md) | `packet_moments.packet_pair_counts`, `packet_moments.packet_moment` |
 | Compute or sample joint source counts with given margins | `observations.table_probability`, `observations.sample_table` |

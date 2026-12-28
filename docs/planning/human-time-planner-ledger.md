@@ -345,7 +345,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P7. **Met 2026-12-28**. [Combine the return count with three positions](proof-strategies/2026-12-27-two-swap-floor.md#what-two-separate-marginals-can-prove). | M8 | Paper proof and exact Python show why these two marginals alone cannot exclude 13 or 20 passes. |
 | P7a. **Met 2026-12-28**. Formalize the obstruction from shared mass. | M8 | Lean, `Table.rectangle_bound` and `Dist.match_observations` give both sides of the test for finite observations. |
 | P8. **Met 2026-12-28**. [Test whole routines on held-out repetitions](proof-strategies/2026-12-27-packets.md#test-a-whole-routine-on-fresh-runs). | M4, M5 | Paper proof and exact Python. One-sided TV bound for independent runs, allowing dependent passes within a run. |
-| P9. Track the dependence between the return count and positions. | M8 | Compute a joint observation through both swaps, check it against literal small decks and test the 13- and 20-pass allocations that escape P7. |
+| P9. **Met 2026-12-28**. [Track a card and the return count jointly](proof-strategies/2026-12-27-two-swap-floor.md#choosing-a-card-after-counting-returns). | M8 | Exact Python and paper proof. Choosing one name after observing the count improves the 13-pass test but leaves the example below 1/3. |
+| P9b. Combine count-dependent tests of several positions. | M8 | Use joint count and position laws with pair or triple information to exclude the remaining allocations at 13 or 20 passes, or give a sharp limitation of the combined test. |
 
 Background on each front:
 
@@ -388,6 +389,14 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-28, choose a tag after counting (M8, P9).**
+  `prefix_position_counts` computes the joint integer kernel for
+  arbitrary prefixes and pass counts. Composing it through the
+  two swaps gives TV at least 0.300501 and 0.303410 on the
+  13-pass examples. Both exceed the upper endpoints for what
+  follows from the two separate marginals alone. One adaptive tag
+  cannot exclude these examples. The family floors stay at 13 and 20.
 
 - **2026-12-28, held-out whole runs (M4, M5, P8).**
   `--holdout-runs` tests either tagged positions or the number of
