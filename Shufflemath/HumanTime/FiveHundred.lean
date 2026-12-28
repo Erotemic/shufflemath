@@ -191,7 +191,7 @@ theorem third_reached : third_plan.Reaches 50 500 (1 / 3) (290, 189, 189, 178) :
     (r := fun _ => 11) (rs := [fun _ => 9, fun _ => 9])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem third : Between 500 (1 / 3) 300 1626 178 :=
+theorem third : Between 500 (1 / 3) 324 1626 178 :=
   Reaches.between ⟨_, _, third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_500 hc h hε
 
 /-- Two routes. -/

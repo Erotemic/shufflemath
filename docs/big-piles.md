@@ -98,6 +98,16 @@ The time bounds compare single-person routines only.
 
 Half an hour is long. But 500 cards last for five games of 100 draws, so it is about 6 minutes a game for one person.
 
+**Why exchange packets across the table?** Imagine ten piles of 50. Pair
+them off and let each pair swap cards and shuffle as long as it likes.
+If the pairs stay fixed and you stack them in a fixed order, only 100
+cards could end up on top. In a uniform deck the other 400 would come
+up 80% of the time. That alone puts the routine at least 0.8 from uniform.
+Send packets across pairs. The [general proof](planning/proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place)
+shows that every fixed routine reaching 1/3 with hands of 50 needs at
+least 24 cuts for 500 cards, or eight cuts for 200. These are lower
+bounds. The routines above use more cuts.
+
 ### Two deals for 500 or 503 cards
 
 For **500 cards**, the same two deals work at both thresholds. To go from

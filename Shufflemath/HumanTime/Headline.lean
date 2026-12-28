@@ -1,6 +1,7 @@
 module
 
 public import Shufflemath.HumanTime.FiveCuts
+public import Shufflemath.HumanTime.PacketCover
 public import Shufflemath.HumanTime.Marks
 public import Shufflemath.HumanTime.Mixing
 
@@ -382,16 +383,16 @@ theorem time_ge_503' (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 1
     10 * (as.total Action.cutCount (newView 503 r) : ℕ) := by exact_mod_cast gaps
   linarith
 
-/-! 200 and more cards within 1/3 and 1/10: the cuts from the entropy of the split, the riffles from the number of orders. -/
+/-! 200 and more cards within 1/3 and 1/10: the cuts from packet coverage or entropy, the riffles from the number of orders. -/
 
 theorem needs_third_200 (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 3 : ℚ)) :
-    25 ≤ as.total Action.passCount (newView 200 r) ∧ 4 ≤ as.total Action.cutCount (newView 200 r) :=
-  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸ h.four_cuts (by norm_num) (by norm_num) hε (by norm_num)) 24
-    (by decide +kernel)
+    25 ≤ as.total Action.passCount (newView 200 r) ∧ 8 ≤ as.total Action.cutCount (newView 200 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸
+    h.cover_cuts (by norm_num) hε 3 1 (by norm_num) (by decide)) 24 (by decide +kernel)
 
 theorem time_ge_third_200 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 200 r r')
-    (hε : as.tv 200 r r' ≤ (1 / 3 : ℚ)) : 91 ≤ as.time (reference c) 200 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 91) (by have := needs_third_200 h hε; omega)
+    (hε : as.tv 200 r r' ≤ (1 / 3 : ℚ)) : 107 ≤ as.time (reference c) 200 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 107) (by have := needs_third_200 h hε; omega)
 
 theorem needs_tenth_200 (h : as.Plays 50 200 r r') (hε : as.tv 200 r r' ≤ (1 / 10 : ℚ)) :
     25 ≤ as.total Action.passCount (newView 200 r) ∧ 10 ≤ as.total Action.cutCount (newView 200 r) :=
@@ -403,13 +404,13 @@ theorem time_ge_tenth_200 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 200 r r')
   mod_cast h.time_ge (by norm_num) c0 (t := 115) (by have := needs_tenth_200 h hε; omega)
 
 theorem needs_third_500 (h : as.Plays 50 500 r r') (hε : as.tv 500 r r' ≤ (1 / 3 : ℚ)) :
-    76 ≤ as.total Action.passCount (newView 500 r) ∧ 18 ≤ as.total Action.cutCount (newView 500 r) :=
-  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
-    17 168 (by norm_num) (by decide +kernel)) 75 (by decide +kernel)
+    76 ≤ as.total Action.passCount (newView 500 r) ∧ 24 ≤ as.total Action.cutCount (newView 500 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸
+    h.cover_cuts (by norm_num) hε 9 5 (by norm_num) (by decide)) 75 (by decide +kernel)
 
 theorem time_ge_third_500 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 500 r r')
-    (hε : as.tv 500 r r' ≤ (1 / 3 : ℚ)) : 300 ≤ as.time (reference c) 500 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 300) (by have := needs_third_500 h hε; omega)
+    (hε : as.tv 500 r r' ≤ (1 / 3 : ℚ)) : 324 ≤ as.time (reference c) 500 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 324) (by have := needs_third_500 h hε; omega)
 
 theorem needs_tenth_500 (h : as.Plays 50 500 r r') (hε : as.tv 500 r r' ≤ (1 / 10 : ℚ)) :
     76 ≤ as.total Action.passCount (newView 500 r) ∧ 37 ≤ as.total Action.cutCount (newView 500 r) :=
@@ -421,13 +422,13 @@ theorem time_ge_tenth_500 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 500 r r')
   mod_cast h.time_ge (by norm_num) c0 (t := 376) (by have := needs_tenth_500 h hε; omega)
 
 theorem needs_third_1000 (h : as.Plays 50 1000 r r') (hε : as.tv 1000 r r' ≤ (1 / 3 : ℚ)) :
-    171 ≤ as.total Action.passCount (newView 1000 r) ∧ 50 ≤ as.total Action.cutCount (newView 1000 r) :=
-  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
-    49 335 (by norm_num) (by decide +kernel)) 170 (by decide +kernel)
+    171 ≤ as.total Action.passCount (newView 1000 r) ∧ 51 ≤ as.total Action.cutCount (newView 1000 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸
+    h.cover_cuts (by norm_num) hε 19 12 (by norm_num) (by decide)) 170 (by decide +kernel)
 
 theorem time_ge_third_1000 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 1000 r r')
-    (hε : as.tv 1000 r r' ≤ (1 / 3 : ℚ)) : 713 ≤ as.time (reference c) 1000 r :=
-  mod_cast h.time_ge (by norm_num) c0 (t := 713) (by have := needs_third_1000 h hε; omega)
+    (hε : as.tv 1000 r r' ≤ (1 / 3 : ℚ)) : 717 ≤ as.time (reference c) 1000 r :=
+  mod_cast h.time_ge (by norm_num) c0 (t := 717) (by have := needs_third_1000 h hε; omega)
 
 theorem needs_tenth_1000 (h : as.Plays 50 1000 r r') (hε : as.tv 1000 r r' ≤ (1 / 10 : ℚ)) :
     171 ≤ as.total Action.passCount (newView 1000 r) ∧ 92 ≤ as.total Action.cutCount (newView 1000 r) :=
@@ -439,18 +440,18 @@ theorem time_ge_tenth_1000 {c : ℚ} (c0 : 0 ≤ c) (h : as.Plays 50 1000 r r')
   mod_cast h.time_ge (by norm_num) c0 (t := 881) (by have := needs_tenth_1000 h hε; omega)
 
 theorem needs_third_503 (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 3 : ℚ)) :
-    81 ≤ as.total Action.passCount (newView 503 r) ∧ 20 ≤ as.total Action.cutCount (newView 503 r) :=
-  h.needs hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num)
-    19 169 (by norm_num) (by decide +kernel)) 80 (by decide +kernel)
+    81 ≤ as.total Action.passCount (newView 503 r) ∧ 27 ≤ as.total Action.cutCount (newView 503 r) :=
+  h.needs hε (by norm_num) (h.stacks_eq (by norm_num) ▸
+    h.cover_cuts (by norm_num) hε 10 6 (by norm_num) (by decide)) 80 (by decide +kernel)
 
 theorem time_ge_third_503 (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 3 : ℚ)) :
-    524.9 ≤ as.time sizeDependent 503 r := by
+    547.60 ≤ as.time sizeDependent 503 r := by
   have cuts := (needs_third_503 h hε).2
   have coins := h.coins_gt hε 3793 (by decide +kernel)
   have := time_sizeDependent_coins as (newView 503 r) h.legal
   rw [h.stacks_eq (by norm_num)] at this
   rw [Script.time]
-  have c1 : (20 : ℚ) ≤ (as.total Action.cutCount (newView 503 r) : ℕ) := by exact_mod_cast cuts
+  have c1 : (27 : ℚ) ≤ (as.total Action.cutCount (newView 503 r) : ℕ) := by exact_mod_cast cuts
   have g1 : (3794 : ℚ) ≤ (as.total Action.coinCount (newView 503 r) : ℕ) := by exact_mod_cast coins
   linarith
 

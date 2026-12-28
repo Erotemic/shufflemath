@@ -96,6 +96,16 @@ theorem known_five {cap n : ℕ} {ε : ℚ} (hc : cap ≤ 50) (hn : n = 99 ∨ n
     push_cast at bound
     simpa using large.five_cuts hn tv bound
 
+/-- Test the number of final packets and the earliest possible join
+that can supply a final position. -/
+theorem known_cover {cap n : ℕ} {ε : ℚ} (q k : ℕ) (hm : 0 < cap)
+    (gap : ε < 1 - (k+1) * cap / (n : ℚ)) (hq : q * cap < n) :
+    Always cap n ε (0, 1, 2*q+k+1) :=
+  fun ι _ _ bs r r' play tv => by
+    have bound := (Rat.cast_lt (K := ℝ)).mpr gap
+    push_cast at bound
+    simpa using play.cover_cuts hm tv q k bound hq
+
 /-- Whoever does not cut riffles as often as the exact law asks. -/
 theorem known_riffles {cap n m : ℕ} {ε : ℚ} (h2 : 2 ≤ n) (few : ∀ q < m, ε < rifflePassTV n q) : Always cap n ε (1, m, m) :=
   fun ι _ _ bs r r' play tv => by

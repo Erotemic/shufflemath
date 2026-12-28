@@ -299,7 +299,7 @@ theorem third_reached : third_plan.Plays 47 503 0 0 ∧ third_plan.tv 503 0 0 �
     (by decide +kernel) (ε := 1 / 3) (by decide +kernel)
   exact ⟨h, tv, time.trans (by decide +kernel)⟩
 
-theorem third : Between (1 / 3) 524.9 3403.46 :=
+theorem third : Between (1 / 3) 547.60 3403.46 :=
   ⟨⟨_, _, third_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_third_503 h hε⟩
 
 /-- Three routes. -/

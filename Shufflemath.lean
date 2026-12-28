@@ -72,6 +72,7 @@ public import Shufflemath.HumanTime.FiveCuts
 public import Shufflemath.HumanTime.FiveHundred
 public import Shufflemath.HumanTime.FiveHundredThree
 public import Shufflemath.HumanTime.PacketCounts
+public import Shufflemath.HumanTime.PacketCover
 public import Shufflemath.HumanTime.PacketEnds
 public import Shufflemath.HumanTime.PacketPath
 public import Shufflemath.HumanTime.PacketScript

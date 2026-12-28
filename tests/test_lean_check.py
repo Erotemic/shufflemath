@@ -40,6 +40,8 @@ class TestLeanCheck(unittest.TestCase):
         whole = replace(REFERENCE, max_riffle_cards=100)
         cases = {
             "whole deck with support bound": (whole, plan(whole, 100, F(1, 10), proved=True), True),
+            "five cuts": (REFERENCE, plan(REFERENCE, 99, F(1, 10), proved=True), True),
+            "packet coverage": (REFERENCE, plan(REFERENCE, 200, F(1, 3), proved=True), True),
             "three cuts": (REFERENCE, plan(REFERENCE, 60, F(1, 100), proved=True), True),
             "two hands": (REFERENCE, plan(REFERENCE, 75, F(1, 10), proved=True), True),
             "full hand and resting packet": (REFERENCE, overlap, True),

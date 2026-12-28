@@ -19,10 +19,10 @@ SIZED = load_profile(str(ROOT / "examples/profiles/size_dependent_example.json")
 LEAN = {(52, 3): (23, 56, 0), (52, 10): (23, 72, 0), (52, 100): (30, 84, 0), (52, 1000): (30, 103, 0),
         (99, 3): (53, 152, 2), (99, 10): (53, 170, 2), (99, 100): (56, 248, 2), (99, 1000): (59, 334, 3),
         (100, 3): (53, 152, 2), (100, 10): (53, 170, 2), (100, 100): (59, 248, 2), (100, 1000): (59, 334, 3),
-        (200, 3): (91, 432, 22), (200, 10): (115, 489, 22), (200, 100): (128, 708, 33), (200, 1000): (134, 939, 33),
-        (500, 3): (300, 1626, 178), (500, 10): (376, 1914, 178), (500, 100): (405, 2667, 267), (500, 1000): (421, 3537, 356),
-        (1000, 3): (713, 5998, 408), (1000, 10): (881, 6496, 408), (1000, 100): (933, 7804, 408), (1000, 1000): (961, 10443, 544)}
-LEAN_SIZED = {3: ("524.9", "3403.46"), 10: ("593", "4621.60"), 100: ("624.9", "5535.60"), 1000: ("649.5", "7177.24")}
+        (200, 3): (107, 432, 22), (200, 10): (115, 489, 22), (200, 100): (128, 708, 33), (200, 1000): (134, 939, 33),
+        (500, 3): (324, 1626, 178), (500, 10): (376, 1914, 178), (500, 100): (405, 2667, 267), (500, 1000): (421, 3537, 356),
+        (1000, 3): (717, 5998, 408), (1000, 10): (881, 6496, 408), (1000, 100): (933, 7804, 408), (1000, 1000): (961, 10443, 544)}
+LEAN_SIZED = {3: ("547.6", "3403.46"), 10: ("593", "4621.60"), 100: ("624.9", "5535.60"), 1000: ("649.5", "7177.24")}
 
 
 def slots_replay(script, n):
@@ -79,11 +79,25 @@ class TestProved(unittest.TestCase):
             for cap in (47, 50):
                 profile = replace(REFERENCE, max_riffle_cards=cap)
                 floor = proved_lower(profile, n, F(381, 1000))
-                self.assertIn("known_five", floor.proof)
+                self.assertIn("(0, 1, 5)", floor.proof)
+                if cap == 50:
+                    self.assertIn("known_five", floor.proof)
                 self.assertNotIn("known_five", proved_lower(profile, n, F(382, 1000)).proof)
             larger = replace(REFERENCE, max_riffle_cards=51)
             self.assertNotIn("known_five", proved_lower(larger, n, F(1, 3)).proof)
         self.assertNotIn("known_five", proved_lower(REFERENCE, 98, F(1, 3)).proof)
+
+    def test_packet_coverage(self):
+        # At equality a position can still be confined to a pair of
+        # hands. Moving just below it forces one more join.
+        self.assertIn("known_cover 3 0 ", proved_lower(REFERENCE, 200, F(1, 2)).proof)
+        self.assertIn("known_cover 3 1 ", proved_lower(REFERENCE, 200, F(499, 1000)).proof)
+        self.assertNotIn("known_cover", proved_lower(REFERENCE, 200, F(3, 4)).proof)
+        for n, q, k in [(150, 2, 0), (199, 3, 1), (200, 3, 1), (201, 4, 1),
+                        (500, 9, 5), (1000, 19, 12)]:
+            low = proved_lower(REFERENCE, n, F(1, 3))
+            self.assertIn(f"known_cover {q} {k} ", low.proof)
+            self.assertIn(f"(0, 1, {2 * q + k + 1})", low.proof)
 
     def test_every_deck_in_one_hand(self):
         for n in range(2, 51):

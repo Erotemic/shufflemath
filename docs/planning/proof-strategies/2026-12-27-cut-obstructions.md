@@ -1,9 +1,10 @@
 # What cuts can do that more riffles cannot
 
-**Lean for the fifth cut at 99 and 100 cards, paper proofs and exact Python for the general bounds.**
+**Lean for the fifth cut at 99 and 100 cards and for the bound from possible
+card names. Paper proofs and exact Python for the other bounds.**
 Assume a fixed sequence of counted cuts,
 whole-pile moves, stacks and shuffles within a pile of at most \(m\) cards.
-The first two tests allow arbitrary laws within each hand. The last needs
+The packet tests allow arbitrary laws within each hand. The last needs
 independent forward GSR passes. None allows a random choice of cut sizes.
 See [code](../../../experiments/human_shuffle/cut_obstructions.py) and
 [tests](../../../tests/test_cut_obstructions.py).
@@ -42,6 +43,58 @@ At a split we can give either child any subset of the right size. Every
 actual order is still represented, with original cards and final places
 interchanged. Uniform permutations are invariant under inversion. This
 argument needs no assumption on the probabilities of reversed operations.
+
+## How many hands must reach each place?
+
+**Lean.** Let \(H=\lceil n/m\rceil\) be the number of hands needed to
+hold the deck and \(D=\lceil(1-\epsilon)n/m\rceil\). For a positive hand
+limit \(m\) and \(D\ge 2\), every fixed routine reaching full-deck
+TV at most \(\epsilon\) needs at least
+
+\[
+                   C\ \ge\ 2H+D-3
+\]
+
+cuts. This bound allows arbitrary mixing in hand.
+
+**Example.** Suppose there are 500 cards, a hand holds 50 and the
+target is 1/3. A position that could only take cards from six fixed
+hands would miss at least 200 cards. The chance of seeing one of those
+200 in a uniform deck is 40%, already too large. Every position must
+therefore be able to receive cards from at least seven hands.
+The first five joins cannot do that. At least ten further joins and ten
+final packets give \(5+10+10-1=24\) cuts. In particular, an exact
+multiple of the hand size in \((1-\epsilon)n\) does not call for an
+extra hand. The inequality excluding a small set of names is strict.
+
+**Proof.** Fix the family of outcomes from the packet description. A
+position that always receives one of \(b\) specified cards witnesses TV
+at least \(1-b/n\). In particular a fixed position is impossible. Every
+initial and final packet therefore fits a hand, since an oversize packet
+would pass through unchanged.
+
+1. After \(j\) joins, any selection of \(p\) packets draws from at most
+   \((p+j)m\) possible card names. This holds initially. Trace a selection
+   back over a split by taking the parent if either child was selected.
+   The selection does not grow. Tracing it back over a join adds at most
+   one packet. Thus the bound also holds when both children of an earlier
+   split contribute to the same later packet.
+2. Call a packet wide when its possible names exceed \((D-1)m\).
+   Every final packet must be wide by the position test, since
+   \((D-1)m < (1-\epsilon)n\). No packet can be wide in the first
+   \(D-2\) joins, by step 1 with \(p=1\).
+3. Count the cards in wide packets. Splitting cannot increase this
+   count. Each subsequent join increases it by at most \(m\).
+   It must reach \(n\), so there are at least \(H\) further joins.
+   At least \(H\) packets remain. Now use \(q+t\le C+1\).
+
+[PacketCover.lean](../../../Shufflemath/HumanTime/PacketCover.lean)
+formalizes step 1 as `Supply`, with a multiset containing all the selected
+cards in every outcome. `Path.late` counts the joins after the first
+\(D-2\). `Script.Plays.cover_cuts_by` combines this with the position test
+for any in-hand law. The planner supplies integer witnesses \(H-1\)
+and \(D-2\) to `known_cover`. These need only satisfy the two strict
+inequalities, so Lean can check them without evaluating a ceiling on reals.
 
 ## How many orders can the cuts supply?
 

@@ -136,23 +136,10 @@ more than 0.381 from uniform, for any law of the in-hand shuffles. -/
 theorem Script.Plays.five_cuts_by (h : as.Plays 50 n r r') (H : Handled n r as T)
     (hn : n = 99 ∨ n = 100) {ε : ℝ} (hε : lawTV n T r' ≤ ε) (small : ε ≤ 381 / 1000) :
     5 ≤ as.total Action.cutCount (newView n r) := by
-  obtain ⟨E,sure,all⟩ := Packets.terminal h H (by omega)
-  have L := H.isLaw h.legal
-  let Ω := {S : ι → List ℕ // E S ∧ Fits n S (as.view (newView n r))}
-  obtain ⟨start,fit,e⟩ := sure.exists L
-  let _ : Inhabited Ω := ⟨⟨start,e,fit⟩⟩
-  choose g eq using fun w : Ω => w.property.2.deck h.ends
-  have order (w : Ω) : w.val r' = deck (g w) := by rw [eq w, onePile_same]
-  have spread := h.commander_spread H hn (hε.trans small) g (by
-    intro P hp
-    exact Never.mono L sure fun S fits bad inside =>
-      hp ⟨S,inside,fits⟩ (by rw [← order]; exact bad))
-  obtain ⟨bs,good,readS,built⟩ := all (fun w : Ω => w.val) (fun w => w.property.1)
-  have total (w : Ω) : (pieces bs).sum w = Multiset.range n := by
-    rw [read_sum,readS,← w.property.2.cards,eq w,onePile_same]
-    exact (sum_onePile r' (deck (g w)) (fun l : List ℕ => (l : Multiset ℕ)) rfl).symm
-  have bound := spread.cost (by omega) (by omega) (by omega) good
-    (fun w => (readS w).trans (order w)) total built
+  apply with_outcomes h H (by omega)
+  intro Ω inst g bs lift good order total built
+  have spread := h.commander_spread H hn (hε.trans small) g lift
+  have bound := spread.cost (by omega) (by omega) (by omega) good order total built
   omega
 
 theorem Script.Plays.five_cuts (h : as.Plays 50 n r r') (hn : n = 99 ∨ n = 100)

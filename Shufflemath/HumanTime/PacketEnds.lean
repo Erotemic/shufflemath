@@ -126,7 +126,7 @@ lemma Constant.named (a : Constant x) (le : x default ≤ Multiset.range n) (hn 
 
 /-- The visible strips have fixed position sets. An oversize strip would
 even have its first card fixed, contradicting the singleton test. -/
-lemma Spread.ends (h : Spread m (names Ω n) g) (hm : 0 < m)
+lemma ends_of_moving (moving : ∀ i j, (∀ w, i = g w j) → False)
     {bs : List (Strip Ω)} (good : ∀ b ∈ bs, Good m b) (idx : List (Fin n))
     (order : ∀ w, read bs w = idx.map fun i => (g w i).val) :
     FitsHand m (pieces bs) ∧ ∀ y ∈ pieces bs, Named g y := by
@@ -144,7 +144,7 @@ lemma Spread.ends (h : Spread m (names Ω n) g) (hm : 0 < m)
       cases e : idx.take k with
       | nil => rw [part default,e] at pos; simp at pos
       | cons i l =>
-        apply h.no_fixed hm (g default i) i
+        apply moving (g default i) i
         intro w
         have eq := constant big w
         rw [part w,part default,e,List.map_cons,List.map_cons] at eq
@@ -157,7 +157,7 @@ theorem Spread.cost (h : Spread m (names Ω n) g) (hm : 0 < m) (big : 2*m ≤ n+
     (order : ∀ w, read bs w = deck (g w))
     (total : ∀ w, (pieces bs).sum w = Multiset.range n)
     {k : ℕ} (built : Built m k (pieces bs)) : 6 ≤ k := by
-  obtain ⟨small,fin⟩ := h.ends hm good (List.finRange n) (fun w => by
+  obtain ⟨small,fin⟩ := ends_of_moving (g := g) (h.no_fixed hm) good (List.finRange n) (fun w => by
     rw [order]; exact List.ext_getElem (by simp [deck]) (by simp [deck]))
   have sz : size (pieces bs).sum = n := by simp [size,total]
   have q : Full m (pieces bs) :=
@@ -169,5 +169,34 @@ theorem Spread.cost (h : Spread m (names Ω n) g) (hm : 0 < m) (big : 2*m ≤ n+
     (fixed _ hx).named (by rw [← total default,← path.total]; exact below hx default) (by omega)
   exact le_trans ((h.wide p q (path.total ▸ sz) initial fin).five
     (h.swap.wide q p sz fin initial) p path) cost
+
+universe u
+
+/-- Reason simultaneously about all outcomes in a set of probability one.
+The final packets come with the deck order, their joint contents and a
+path budget. Any event excluded by this family is null for the actual law. -/
+theorem with_outcomes {ι : Type u} [DecidableEq ι] [Fintype ι] {as : Script ι} {r r' : ι}
+    {T : ((ι → List ℕ) → ℝ) → ℝ} (h : as.Plays m n r r') (H : Handled n r as T)
+    (hn : 0 < n) {goal : Prop}
+    (prove : ∀ {Ω : Type u} [Inhabited Ω] (g : Ω → Perm (Fin n)) (bs : List (Strip Ω)),
+      (∀ (P : List ℕ → Prop), (∀ w, ¬ P (deck (g w))) → Never T fun S => P (S r')) →
+      (∀ b ∈ bs, Good m b) → (∀ w, read bs w = deck (g w)) →
+      (∀ w, (pieces bs).sum w = Multiset.range n) →
+      Built m (1 + as.total Action.cutCount (newView n r)) (pieces bs) → goal) : goal := by
+  obtain ⟨E,sure,all⟩ := Packets.terminal h H hn
+  have L := H.isLaw h.legal
+  let Ω := {S : ι → List ℕ // E S ∧ Fits n S (as.view (newView n r))}
+  obtain ⟨start,fit,e⟩ := sure.exists L
+  let _ : Inhabited Ω := ⟨⟨start,e,fit⟩⟩
+  choose g eq using fun w : Ω => w.property.2.deck h.ends
+  have order (w : Ω) : w.val r' = deck (g w) := by rw [eq w, onePile_same]
+  obtain ⟨bs,good,readS,built⟩ := all (fun w : Ω => w.val) (fun w => w.property.1)
+  have total (w : Ω) : (pieces bs).sum w = Multiset.range n := by
+    rw [read_sum,readS,← w.property.2.cards,eq w,onePile_same]
+    exact (sum_onePile r' (deck (g w)) (fun l : List ℕ => (l : Multiset ℕ)) rfl).symm
+  refine prove g bs ?_ good (fun w => (readS w).trans (order w)) total built
+  intro P hp
+  exact Never.mono L sure fun S fits bad inside =>
+    hp ⟨S,inside,fits⟩ (by rw [← order]; exact bad)
 
 end Shufflemath.HumanTime.Packets

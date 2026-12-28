@@ -74,7 +74,7 @@ theorem third_reached : third_plan.Reaches 50 1000 (1 / 3) (1414, 439, 439, 408)
     (r := fun _ => 11) (rs := [fun _ => 10, fun u => if u < 14 then 10 else 9, fun _ => 10, fun _ => 10, fun _ => 10, fun _ => 10])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem third : Between 1000 (1 / 3) 713 5998 408 :=
+theorem third : Between 1000 (1 / 3) 717 5998 408 :=
   Reaches.between ⟨_, _, third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_1000 hc h hε
 
 /-- Six routes. -/

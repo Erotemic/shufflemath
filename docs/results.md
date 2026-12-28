@@ -57,6 +57,7 @@ each, recombine, repeat. That is also our strategy. They take each pile as perfe
 | A minimum time for every deck, hand and threshold and all constant prices at which a cut is not very cheap compared with a riffle | `Script.Plays.time_ge_any` (`HumanTime/AnySize.lean`) |
 | With at most two cuts, either TV exceeds 1/3 or it is at least the probability that a uniform sample the size of the overhang hits the original overhang (at least five cards, deck larger than the hand) | `Script.Plays.two_cut_bound` (`HumanTime/FourCuts.lean`) |
 | Two full hands need four cuts, for every threshold up to 1/3 | `Script.Plays.four_cuts` (`HumanTime/FourCuts.lean`) |
+| [Spreading cards across hands](planning/proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) takes at least 2H + D − 3 cuts, where H = ⌈n/m⌉, D = ⌈(1−ε)n/m⌉ ≥ 2 and m is the hand limit. | `Script.Plays.cover_cuts_by` (`HumanTime/PacketCover.lean`) |
 | [Five cuts are necessary](planning/proof-strategies/2026-12-27-cut-obstructions.md#what-survives-four-cuts) for 99 or 100 cards with a limit of 50 at TV ≤ 0.381, even with arbitrary mixing in hand. Ideal riffles attain this cut minimum for every target from 1/10 through 0.381. | `Script.Plays.five_cuts_by` (`HumanTime/FiveCuts.lean`), `fewest_cuts` (`Shufflemath/MainResults.lean`) |
 | Clumpy riffles: a minimum that grows with the clumps | `Script.Plays.clumpy_time_ge` (`HumanTime/Keeping.lean`) |
 
@@ -144,9 +145,9 @@ With your own constant prices, as long as a carry costs no more than a cut and a
 | 52 | 3.2 | `fifty_two_third` | 4 | `fifty_two_tenth` |
 | 99 | 4 | `ninety_nine_third` | 4.55 | `ninety_nine_tenth` |
 | 100 | 4 | `hundred_third` | 4.55 | `hundred_tenth` |
-| 200 | 12.25 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
-| 500 | 20.4 | `five_hundred_third` | 9.92 | `five_hundred_tenth` |
-| 1000 | 16.94 | `thousand_third` | 9.24 | `thousand_tenth` |
+| 200 | 6.125 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
+| 500 | 15.30 | `five_hundred_third` | 9.92 | `five_hundred_tenth` |
+| 1000 | 16.61 | `thousand_third` | 9.24 | `thousand_tenth` |
 
 These are worst cases over all prices. For prices like the reference ones the planner proves smaller factors.
 
