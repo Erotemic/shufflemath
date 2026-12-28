@@ -291,6 +291,18 @@ bound the average squared output by
 
     V = W₁ W₂ F + max(W₁ Z₂, Z₁ W₂, Z₁ Z₂) (R−F).
 
+[MomentTensor](../../../Shufflemath/HumanTime/MomentTensor.lean)
+proves this for arbitrary finite kernels and correlated inputs.
+If w is the input, average it in each coordinate. The sum of
+the variances of the resulting two functions is at most the
+variance of w. This follows by subtracting the row means before
+applying Jensen to each column. Apply the single-kernel estimates
+in succession and use that inequality on the two marginal terms.
+For W ≥ Z ≥ 0 on each side the centered multiplier is the larger
+of W₁ Z₂ and Z₁ W₂. [TwoDestinations](../../../Shufflemath/HumanTime/TwoDestinations.lean)
+specializes the bound to the four incoming packets of Commander,
+with squared multipliers 1.0816 and 0.01664.
+
 Take L1 by Cauchy–Schwarz over sets and orders, divide by two for
 TV, and use the triangle inequality. For the Commander scripts the
 full bound is **E + sqrt(V)/2**. If the sign check fails the

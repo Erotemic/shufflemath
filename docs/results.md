@@ -150,6 +150,9 @@ Two separated swaps in a sum reduce the sign projection to second
 differences. Lean bounds its squared norm by 0.009 (`parity_seven`).
 Since this fits under 0.016, `destination_seven` gives the same
 two multipliers for arbitrary joint weights.
+`MomentBound.tensor` combines two such estimates even when
+the incoming errors are correlated. The specialization
+`two_destinations` gives 1.0816 and 0.01664.
 
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 exclude all allocations below 12 passes at 1/3 and below 19 at 1/10
