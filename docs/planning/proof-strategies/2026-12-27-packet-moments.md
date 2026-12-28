@@ -65,6 +65,21 @@ the cut and 1 otherwise. The two orders have the same word. A step from
 1 to 0 is a descent in both position lists. A step from 0 to 1 is an
 ascent in both. All remaining comparisons lie within constant runs.
 
+[PacketRuns.lean](../../../Shufflemath/HumanTime/PacketRuns.lean)
+proves this split for any monotone labelling of positions. If \(d(w)\)
+counts the falls of the label word and \(H_w(X)\) enumerates the
+permutations with labels \(w\) by their descents internal to runs,
+`counts_by_word` gives
+\[
+ \sum_{i,j} C_{ij}X^iY^j
+   = \sum_w (XY)^{d(w)} H_w(X) H_w(Y).
+\]
+Mathlib's `List.splitBy` partitions positions into maximal runs.
+TauCeti's `List.card_descentSet_get_append_cons` counts comparisons
+at their boundaries and `descentSet_standardize` preserves every
+comparison counted inside a run. The formula also holds at empty
+and full cuts. It still sums over words.
+
 Let \(E_\ell(X)=\sum_i E(\ell,i)X^i\) be the Eulerian polynomial. For
 one color define \(R_{n,h}(X,Y)\) to count pairs of bijections of its
 \(n\) names to its \(n\) positions, summed over all compositions of \(n\)

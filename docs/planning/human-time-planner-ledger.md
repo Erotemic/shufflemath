@@ -301,7 +301,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2d. **Met 2026-12-27**. [One fewer middle riffle](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) at both targets for 99 and 100. | M8 | Lean refutes minimality of the 44- and 50-pass scripts when the batches may differ. The true minimum remains open. |
 | P2e. **Met 2026-12-27**. [Count paired orders by packet runs](proof-strategies/2026-12-27-packet-moments.md). | M8 | Exact Python and paper proof give 40 and 46 passes at 99 and 100 cards. |
 | P2f. **Met 2026-12-27**. [Packet moment](proof-strategies/2026-12-27-packet-moments.md#what-lean-checks) from pairs of orders. | M3, M8 | Lean proves the formula for every cut and the Eulerian row sums. |
-| P2g. Prove the decomposition of descents along runs of packet labels. | M3, M8 | In Lean, separate the forced descents at run boundaries from the internal descents of independently ranked runs. |
+| P2g. **Met 2026-12-27**. [Descents along runs](proof-strategies/2026-12-27-packet-moments.md#count-the-pairs-by-runs). | M3, M8 | Lean separates forced descents from the internal descents of independently ranked runs. |
+| P2h1. Count arrangements for a given word by removing the first run. | M3, M8 | Prove in Lean that the chosen positions contribute an Eulerian factor, then recurse on the remaining positions. |
 | P2h. Count the resulting paired runs efficiently. | M3, M8 | Use the decomposition to certify the faster first-phase calculation for 49 and 50 cards in Lean. |
 | P2i. Lower bounds on passes with two swaps. | M8 | Exclude shorter batches by testing necessary events of the physical law. An upper bound that misses the target cannot exclude a routine. |
 
@@ -348,6 +349,13 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [runs of packet labels](proof-strategies/2026-12-27-packet-moments.md#count-the-pairs-by-runs) (M3, M8, P2g).**
+  Lean. For any monotone packet labels, `by_word` separates the descents
+  of the common word from the two sums over internal orders. The
+  specialization `counts_by_word` gives the generating function of the
+  paired counts. The fast evaluation still needs a counting argument.
+  Next is P2h1.
 
 - **2026-12-27, [packet moment](proof-strategies/2026-12-27-packet-moments.md#what-lean-checks) (M3, M8, P2f).**
   Lean. For any partition and any real weights, the second moment
