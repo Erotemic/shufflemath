@@ -294,7 +294,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P3d. **Met 2026-12-27**. [Conditional ordering](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) and exact GSR finish for two outputs. | M9 | Lean checks the combination rule and both numerical implications for 100 draws. |
 | P3e. **Met 2026-12-27**. [Pair projection](proof-strategies/2026-12-27-colored-draws.md#the-part-detected-by-two-cards) for arbitrary groupings of equal piles. | M9 | Lean proves the conditional expectation, second moment and retained fraction of 569/2565 for two outputs from ten piles of 50. |
 | P2c. **Met 2026-12-27**. [Whole-deck minimums](../how-to-shuffle.md#if-you-can-riffle-or-mash-the-whole-deck-at-once) at both thresholds for every size 2 to 100. | M8 | Lean certifies every transition and excludes all shorter cut-free scripts. |
-| P3f. Extend the ordered-draw rule beyond 1000 cards. | M9 | A fixed recipe for any deck size with an explicit error bound for ordered draws, time and independent exact checks. |
+| P3f. **Met 2026-12-27**. [Recursive pools](../big-piles.md#seven-or-25-draws-from-any-size-pile) at every deck size with hands of 50. | M9 | Paper proof and exact Python for seven ordered draws at 1/10 and 25 at 1/3. |
+| P2d. Test the shortest-routine claim for Commander with two swaps. | M8 | Combine a sharper first-phase moment and the joint middle TV in Lean. Check whether a middle pile can skip one pass at both targets for 99 and 100. |
 
 Background on each front:
 
@@ -339,6 +340,16 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [recursive pools](proof-strategies/2026-12-27-recursive-pools.md) (M9, P3f).**
+  Paper proof and exact Python. A recursion for the observed second moment
+  and a bound charging only the visited nodes give one rule at every N
+  with hands of 50. A polynomial certificate gives TV at most 0.099153
+  for seven draws or 0.328978 for 25. The planner can pool larger groups
+  at the bottom. At 2,000 cards the resulting fixed scripts cost 2,353 s
+  against L = 419 for seven at 1/10 and 2,556 s against 380 for 25 at 1/3.
+  Literal tests check small named decks, the exact moment and the printed
+  scripts. These are prefix results only. Next is P2d.
 
 - **2026-12-27, fewest whole-deck riffles (M8, P2c).** Lean.
   `ValidLimits.fewest` reduces a table to its endpoints using

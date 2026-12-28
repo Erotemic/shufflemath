@@ -10,8 +10,13 @@ from pathlib import Path
 import pytest
 
 from experiments.human_shuffle.actions import PlanError, apply_action, initial_layout
-from experiments.human_shuffle.draws import (Pool, balanced_pool, choose_balanced_plan, draw_counts,
-                                              main, plan_draws, uniform_pool_tv)
+from dev.human_shuffle_planner.check_recursive_pools import guarantees
+from experiments.human_shuffle.draws import (
+    Pool, balanced_pool, choose_balanced_plan, choose_recursive_plan, draw_counts,
+    main, plan_draws, pool_chi2, recursive_pool, uniform_pool_tv,
+)
+from experiments.human_shuffle.pool_bounds import pocket_passes, queried_pass_bound
+from experiments.human_shuffle.probability import independent_chi2
 from experiments.human_shuffle.profile import load_profile
 from experiments.human_shuffle.tv import forward_noise
 
@@ -19,7 +24,7 @@ PROFILES = Path(__file__).resolve().parents[1] / "examples" / "profiles"
 REF = load_profile(PROFILES / "reference_constant_time.json")
 
 
-def literal_tv(plan, uniform):
+def literal_distances(plan, uniform):
     """Execute the printed script, using either all local orders or binary words."""
     n = plan.execution.n
     law = {initial_layout(n): F(1)}
@@ -47,20 +52,26 @@ def literal_tv(plan, uniform):
         draws[deck[:plan.draws]] += mass
     assert sum(draws.values()) == 1
     fair = F(1, perm(n, plan.draws))
-    return sum(max(p - fair, 0) for p in draws.values())
+    return (sum(max(p - fair, 0) for p in draws.values()),
+            sum(p*p / fair for p in draws.values()) - 1)
 
 
 @pytest.mark.parametrize("pool", [
     Pool(((2, 1), (3, 2))),
     Pool(((3, 1), (3, 1))),
+    Pool(((2, 1), (2, 1), (2, 1))),
     Pool(((Pool(((2, 1), (2, 1))), 1), (2, 1))),
     Pool(((Pool(((2, 1), (2, 1))), 2), (2, 1))),
 ])
 def test_exact_named_draws(pool):
     for k in range(1, sum(take for _, take in pool.packets) + 1):
         plan = plan_draws(REF, pool, k, F(9, 10))
-        assert literal_tv(plan, True) == plan.uniform_pool_tv
-        assert literal_tv(plan, False) <= plan.tv_upper <= F(9, 10)
+        tv, chi2 = literal_distances(plan, True)
+        assert tv == plan.uniform_pool_tv
+        assert chi2 == pool_chi2(pool, k)
+        assert literal_distances(plan, False)[0] <= plan.tv_upper <= F(9, 10)
+        bounded = plan_draws(REF, pool, k, F(1), by_moment=True)
+        assert literal_distances(bounded, False)[0] <= bounded.tv_upper <= 1
 
 
 def test_pooling_twice():
@@ -142,6 +153,61 @@ def test_draw_counts():
     assert draw_counts(4, 2, 1, F(1, 2)) == (1, 1)
     assert draw_counts(4, 2, 1, F(499, 1000)) == (2, 2)
     assert draw_counts(4, 2, 2, F(11, 12)) == (0, 0)
+
+
+def test_recursive_certificate():
+    limits = list(guarantees())
+    assert [(d, v) for d, v, _ in limits] == [(7, F(255651, 250000)), (25, F(1321547, 1000000))]
+    assert limits[0][2] < F("0.099153")
+    assert limits[1][2] < F("0.328978")
+    for n in (25, 50, 51, 52, 53, 54, 100, 101, 503, 1001, 6400, 6401):
+        root = recursive_pool(n, 50)
+        for d, v, _ in limits:
+            assert 1 + pool_chi2(root, d) <= v
+    for levels, passes in [(8, 14), (32, 15), (128, 16)]:
+        n = 50 * 2**(levels-1)
+        assert pocket_passes(n) == passes
+        assert pocket_passes(n+1) == passes+1
+
+
+def test_query_budget():
+    levels = ((4,), (4, 3), (2, 4, 3, 3))
+    r, upper = queried_pass_bound(levels, 2, F(0), F(1, 10))
+    # At depth two only the largest two of four factors are charged.
+    assert independent_chi2((4, 4, 3, 4, 3), r) <= 4 * upper**2
+    assert 4 * upper**2 < independent_chi2((4, 4, 3, 2, 4, 3, 3), r)
+
+
+def test_recursive_plans():
+    for k, target, expected, bound in [
+        (7, F(1, 10), (10, 14, 2353, 419), F("0.095024")),
+        (25, F(1, 3), (5, 13, 2556, 380), F("0.309811")),
+    ]:
+        width, plan = choose_recursive_plan(REF, 2000, k, target)
+        run = plan.execution
+        assert (width, plan.passes_per_pile, run.total_seconds, plan.lower_seconds) == expected
+        assert plan.tv_upper <= bound <= target
+        assert run.total_seconds == sum(run.breakdown(REF).values())
+        plain = plan_draws(REF, recursive_pool(2000, 50), k, target, by_moment=True)
+        assert plain.execution.total_seconds == 5772
+    with pytest.raises(PlanError, match="no recursive pool"):
+        choose_recursive_plan(replace(REF, max_storage_piles=2), 1001, 7, F(1, 10))
+    with pytest.raises(ValueError, match="width"):
+        recursive_pool(500, 50, 51)
+
+
+def test_recursive_cli(monkeypatch, capsys):
+    args = ["draws", "--profile", str(PROFILES / "reference_constant_time.json"),
+            "--unproved", "--n", "500", "--draws", "25", "--epsilon", "1/3", "--recursive"]
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    out = capsys.readouterr().out
+    assert "Recursive width: 5" in out and "600 s" in out and "0.318319" in out
+    assert "riffle 507" in out and "outside Lean" in out
+    monkeypatch.setattr(sys, "argv", args + ["2", "--steps"])
+    main()
+    out = capsys.readouterr().out
+    assert "Recursive width: 2" in out and "Cut pile" in out
 
 
 if __name__ == "__main__":

@@ -114,6 +114,12 @@ also apply when only the draw has a guarantee. For the 100-draw routines,
 the first three input estimates and their connection to the physical steps
 still rely on the paper proof and exact Python.
 
+**Paper proof and exact Python.** [Recursive pooling](planning/proof-strategies/2026-12-27-recursive-pools.md)
+works at every deck size with hands of 50. The first seven draws are
+within 0.099153 and the first 25 within 0.328978. The second moment
+follows a recursion over the two packets. Only shuffles reached by
+tracing the drawn positions backwards need to enter the finite error.
+
 ### Why two deals can be enough
 
 A clean statistic of degree k is orthogonal to all statistics of fewer cards.

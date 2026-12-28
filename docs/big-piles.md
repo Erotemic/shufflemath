@@ -1,6 +1,6 @@
 # How to shuffle a big pile (Cards Against Humanity and the like)
 
-For any pile of up to 1000 cards. For 51 to 100 cards see [how-to-shuffle.md](how-to-shuffle.md), which is much quicker.
+For [a few draws](#seven-or-25-draws-from-any-size-pile) from any number of cards, or a whole pile up to 1000 cards. For 51 to 100 cards see [how-to-shuffle.md](how-to-shuffle.md), which is much quicker.
 
 ## If you will use most of the pile
 
@@ -247,6 +247,67 @@ python3 -m experiments.human_shuffle.draws --unproved --profile examples/profile
 If you have a trusted dealer and fresh private random counts, you can also use
 [the private table](#if-you-need-100-cards-from-500) with `--sample-counts --draws 7`. This takes
 121 riffles, at most 463 s including the table lookup. The TV bound is 0.080096.
+
+## Seven or 25 draws from any size pile
+
+**With hands of 50, the same shuffle covers the first seven draws within
+1/10 and the first 25 within 1/3.** Choose how many you need before
+playing. Stop there. The guarantee includes the order of the cards.
+It assumes exact counts and independent GSR riffles. The evidence is a
+[paper proof with exact Python](planning/proof-strategies/2026-12-27-recursive-pools.md).
+
+1. Cut the deck into two near-equal halves. Keep halving each pile bigger
+   than 50. Keep track of which piles came from the same split.
+2. Riffle each small pile **14 times**.
+3. Undo the last split by taking the top **25** from each of the two
+   piles, stacking the packets and riffling the result **14 times**.
+   Set the unused cards aside. If a split was 25 and 26, take **24**
+   from each instead. Work back up through all the splits in this way.
+4. Use the top of the final packet. Stack the unused cards underneath.
+   Never draw into that reserve on this guarantee.
+
+If the original deck already fits in one hand, just do step 2. One card
+needs no shuffle. Fourteen works up through 6,400 cards. Above that,
+count the levels of riffles along the longest branch, including the first
+and last piles. Use 15 riffles everywhere for 9 to 32 levels, 16 for 33
+to 128, then add one each time the level limit quadruples. No fillers or
+random counts are required.
+
+### Faster choices when you know the size
+
+For **seven draws from 2,000**, make four groups of ten piles of 50.
+Riffle every pile **14 times**. Take five cards from each pile to make
+one packet of 50 per group. Riffle each packet **14 times**. Combine
+the four packets in pairs, taking 25 from each and riffling the result
+**14 times**. Repeat with the last two packets and draw seven.
+
+For **25 draws from 2,000**, start with eight groups of five piles of 50,
+take **ten** per pile, and use **13** riffles throughout. Again combine
+in pairs, taking 25 from each, until one packet remains. These timings
+include collecting the reserves. At the reference prices, the plain rule
+with 14 passes on 127 piles takes 6,153 seconds for 2,000 cards.
+The wider groupings save over an hour for seven draws.
+
+| Cards | Draws | Riffles | TV at most | Time | Minimum time bound |
+|---:|---:|---:|---:|---:|---:|
+| 500 | 25 | 169 | 0.318319 | 10 min | 90 s |
+| 2,000 | 7 | 658 | 0.095024 | 39 min 13 s | 419 s |
+| 2,000 | 25 | 715 | 0.309811 | 42 min 36 s | 380 s |
+
+The 500-card row uses two groups of five piles of 50. Use the same
+packets and counts as the 25-draw routine above. The reference prices
+are synthetic. The lower bounds cover all fixed scripts for the same
+draw target. To compare groupings or print all the cuts, run
+
+```bash
+python3 -m experiments.human_shuffle.draws --unproved --recursive \
+    --profile examples/profiles/reference_constant_time.json \
+    --n 2000 --draws 7 --epsilon 1/10 --steps
+```
+
+Use `--recursive 2` to keep the binary splits. The planner computes a
+pass count for the supplied size and can use fewer than 14. Other hand
+limits of at least four can be checked individually.
 
 ## Where it is proved
 

@@ -38,6 +38,11 @@ They have paper proofs and Python checks outside Lean. The reserve may remain pr
 | [7](docs/big-piles.md#if-you-only-need-a-few-cards) | 156 riffles, 561 s | 121 riffles, at most 463 s |
 | [100](docs/big-piles.md#if-you-need-100-cards-from-500) | 192 riffles, 1151 s | 132 riffles, at most 546 s |
 
+For [**any pile size**](docs/big-piles.md#seven-or-25-draws-from-any-size-pile),
+a fixed routine with hands of 50 covers the first seven draws within 1/10
+and 25 within 1/3. A faster version for 2,000 cards takes 39 minutes 13
+seconds for seven draws at the example prices. Paper proof and exact Python.
+
 For 100 draws with fixed counts, riffle ten piles of 50 **8 times each**,
 redistribute in packets of five, riffle each new pile **9 times**, then take
 five from each for A and five for B. Riffle A and B **11 times each**.
