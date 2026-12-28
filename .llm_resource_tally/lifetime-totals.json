@@ -19,16 +19,16 @@
     "non_committing_work": "requires_reconcile",
     "compaction_usage": "measured_signals_only_when_runtime_omits_usage"
   },
-  "through": "2026-12-28T00:29:34.325923+00:00",
-  "ledger_rows": 2391,
-  "commits_accounted": 2035,
-  "turns": 85562,
+  "through": "2026-12-28T01:29:44.150601+00:00",
+  "ledger_rows": 2394,
+  "commits_accounted": 2038,
+  "turns": 85739,
   "tokens": {
-    "input": 233988228,
+    "input": 234228186,
     "cache_write": 17641951,
-    "cache_read": 10295447593,
-    "output": 117312242,
-    "billable_input": 10547077772
+    "cache_read": 10318224097,
+    "output": 117374150,
+    "billable_input": 10570094234
   },
   "by_model": {
     "litellm/qwen3.8-27b-dbirks-hyperqwen-long": {
@@ -110,18 +110,18 @@
       "output": 13187
     },
     "gpt-6.3-astra": {
-      "input": 1890095,
+      "input": 2130053,
       "cache_write": 0,
-      "cache_read": 159692960,
-      "output": 448497
+      "cache_read": 182469464,
+      "output": 510405
     }
   },
   "by_activity": {
     "unlabeled": {
-      "input": 233988228,
+      "input": 234228186,
       "cache_write": 17641951,
-      "cache_read": 10295447593,
-      "output": 117312242
+      "cache_read": 10318224097,
+      "output": 117374150
     }
   },
   "by_agent": {
@@ -138,10 +138,10 @@
       "output": 35404873
     },
     "codex": {
-      "input": 1890095,
+      "input": 2130053,
       "cache_write": 0,
-      "cache_read": 159692960,
-      "output": 448497
+      "cache_read": 182469464,
+      "output": 510405
     }
   },
   "server_tool_calls": {
@@ -149,7 +149,7 @@
     "web_fetch": 0
   },
   "time": {
-    "wall_clock_s": 5113297.0
+    "wall_clock_s": 5116886.0
   },
   "compaction_signals": {
     "events": 351,
