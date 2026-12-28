@@ -42,6 +42,22 @@ top set by the two descent numbers. Write the counts as \(C_{ij}\). Then
  M(s,t,r)=\frac{\binom st}{A^{2s}}\sum_{i,j} C_{ij} w_i w_j .
 \]
 
+### What Lean checks
+
+[PacketMoment.lean](../../../Shufflemath/HumanTime/PacketMoment.lean)
+proves the last formula in `folded_moment` for all \(s>0\),
+\(0\le t\le s\) and \(r\ge 0\). The general identity `mean_square`
+works with any partition of the positions and any real weights. It uses
+the symmetry and idempotence of the averaging operator in `Rounds.lean`.
+The reduction to two descent numbers uses `riffles_mass`, which in turn
+uses TauCeti's count of words that sort to a specified order.
+
+The theorem `row_sum` proves \(\sum_j C_{ij}=E(s,i)t!u!\) for \(i<s\).
+Each first order admits exactly \(t!u!\) second orders. This gives a
+check on the calculation, but many different matrices have those row
+sums. The fast evaluation by runs below still relies on the paper proof
+and exact Python.
+
 ## Count the pairs by runs
 
 Read the names in their **original** order. Write 0 if a name lands above

@@ -41,6 +41,7 @@ public import Shufflemath.HumanTime.Colours
 public import Shufflemath.HumanTime.Commander
 public import Shufflemath.HumanTime.HalfDeck
 public import Shufflemath.HumanTime.JointRiffles
+public import Shufflemath.HumanTime.PacketMoment
 public import Shufflemath.HumanTime.ReversedEnds
 public import Shufflemath.HumanTime.SharpSwaps
 public import Shufflemath.HumanTime.ShortPaths

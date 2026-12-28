@@ -87,6 +87,7 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | Whole deck in one hand, up to 100 cards: 9 riffles are within 1/3, 11 within 1/10 | `whole_deck` (`HumanTime/Commander.lean`) |
 | Half the deck at a time, 51 to 100 cards: 7, 11 and 7 riffles of each half with two swaps are within 1/10; 7, 9 and 6 within 1/3 ([proof in words](planning/proof-strategies/2026-12-26-ends-in-mean-square.md)) | `half_deck_tenth`, `half_deck_third` (`HumanTime/HalfDeck.lean`) |
 | [Reversal and exact middle distance](planning/proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) for two swaps | `ahead_sq_rev` (`HumanTime/ReversedEnds.lean`), `jointTV_eq`, `joint_phase_near` (`HumanTime/JointRiffles.lean`) |
+| [Second moment after a cut](planning/proof-strategies/2026-12-27-packet-moments.md#what-lean-checks) from pairs of orders, for any pile size and cut | `mean_square`, `row_sum`, `folded_moment` (`HumanTime/PacketMoment.lean`) |
 | With exact cuts at 99 and 100 cards, B can skip one middle riffle. This gives 43 passes at 1/3 and 49 at 1/10 | `staggered_third`, `staggered_tenth` (`HumanTime/SharpSwaps.lean`), `commander_shorter`, `half_deck_factor` (`Shufflemath/MainResults.lean`) |
 | Smaller decks: 6, 11 and 7 are within 1/10 for 51 to 66 cards, 6, 9 and 6 within 1/3 for 51 to 72, so the routine above is not the shortest of its kind there | `short_tenth`, `short_third` (`HumanTime/ShorterHalves.lean`); `half_deck_not_shortest` (`Shufflemath/MainResults.lean`) |
 | The same routine, 7, 11 and 7, with each of the five cuts off on its own: by at most 2 cards within 1/3, by at most 1 within 1/6 | `miscounted_third`, `miscounted_sixth` (`HumanTime/Miscounted.lean`); in plain terms `loose_third`, `loose_sixth` (`Shufflemath/MainResults.lean`) |
@@ -116,7 +117,7 @@ also apply when only the draw has a guarantee. For the 100-draw routines,
 the first three input estimates and their connection to the physical steps
 still rely on the paper proof and exact Python.
 
-**Paper proof and exact Python.** [Counting pairs of orders with the same top set](planning/proof-strategies/2026-12-27-packet-moments.md)
+**Paper proof and exact Python.** [Counting the pairs by runs](planning/proof-strategies/2026-12-27-packet-moments.md)
 gives the first-phase second moment exactly. At 99 and 100 cards the two-swap
 plans then need only 40 passes at 1/3 and 46 at 1/10. The Lean scripts
 above take 43 and 49. Neither calculation proves a pass minimum.

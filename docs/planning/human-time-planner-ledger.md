@@ -88,7 +88,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python with proved rounding | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | U, N=52 | by degree, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | paper + Python with proved rounding | no |
-| U, N=99 and 100 at 1/3 and 1/10, optional | [Counting runs](proof-strategies/2026-12-27-packet-moments.md) | paper proof + exact Python | The joint middle and last phase are proved. The exact first-phase moment remains on paper. |
+| U, N=99 and 100 at 1/3 and 1/10, optional | [Counting runs](proof-strategies/2026-12-27-packet-moments.md) | paper proof + exact Python | Lean proves the first-phase formula, joint middle distance and last-phase bound. The fast evaluation by runs remains on paper. |
 | U, N=99 and 100 | by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md) | paper + Python with proved rounding | no |
 | Both sides: N=52 [30, 84] / [30, 103] at 1/100 / 1/1000 | `by_degree_hundredth`, `by_degree_thousandth` in `Shufflemath/HumanTime/FiftyTwo.lean`, from `turning_degree` | Lean | **yes, one model, kernel-evaluated** |
 | Both sides: N=99 [56, 248] / [59, 334], N=100 [59, 248] / [59, 334] at 1/100 / 1/1000 | `ninety_nine_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
@@ -255,7 +255,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P1b. **Met 2026-12-27**. [Rotate the resting packet](proof-strategies/2026-12-27-two-cuts.md#rotate-the-whole-resting-packet). For 60 cards, cap 50 and TV 1/10, the Lean planner gives 139/30. The shorter 118/30 uses `--unproved`. | M7 | X < 5 in Lean |
 | P1c. The routine for halves with cuts that are off by a few cards | M7 | **Done, in Lean**: for 51 to 100 cards and 7, 11, 7 riffles, every cut off on its own by up to 2 cards is within 1/3 (`miscounted_third`), by 1 within 1/6 (`miscounted_sixth`); [the proof](proof-strategies/2026-12-26-ends-in-mean-square.md). In plain terms: `loose_third`, `loose_sixth` in `MainResults.lean` |
 | P2. **Done 2026-12-26** (`Habits.lean`): no riffles, seven riffles, one swap (more than 1/3; exact Python says at least 0.84), and 11 riffles are the fewest at 99 and 100 cards. **The routine for halves is not the shortest of its kind**: at 100 cards the certificate by degree (paper proof + Python with proved rounding) gives 7, 11 (10 for one half) and 7 riffles with the same two swaps, 49 in all against 58, and within 0.00975 instead of 1/10 | M8 | |
-| P2b. **Done 2026-12-26, another way**: 7, 11, 7 (50 riffles, 1/10) and 7, 9, 6 (44, 1/3) in Lean for every deck of 51 to 100 cards, by [ends in mean square](proof-strategies/2026-12-26-ends-in-mean-square.md) (`HalfDeck.lean`). **Not the shortest for 51 to 66 cards, in Lean** (`half_deck_not_shortest`: 6, 11, 7), so M8's "shortest of its kind" cannot be proved for the routine as it is; whether it is at 99 and 100 cards is open. Open: the certificate by degree in Lean would show 1/100 for the same riffles, and at 1/100 the Lean plan still has 76 | M7, M8 | |
+| P2b. **Done 2026-12-26, another way**: 7, 11, 7 (50 riffles, 1/10) and 7, 9, 6 (44, 1/3) in Lean for every deck of 51 to 100 cards, by [ends in mean square](proof-strategies/2026-12-26-ends-in-mean-square.md) (`HalfDeck.lean`). **Not the shortest for 51 to 66 cards, in Lean** (`half_deck_not_shortest`: 6, 11, 7), so M8's "shortest of its kind" cannot be proved for the routine as it is; P2d now rules it out at 99 and 100 cards too. Open: the certificate by degree in Lean would show 1/100 for the same riffles, and at 1/100 the Lean plan still has 76 | M7, M8 | |
 | P3. **First version done 2026-12-26**: [the page](../big-piles.md). One shuffle serves all games until the pile runs out, and fillers let the plans for 100, 200, 500 and 1000 cards serve every pile up to 1000 (`Draws.lean`, `BigPile.lean`). Weak: 30 minutes for 500 cards | M9 | |
 | P3b. **Met 2026-12-27**. [Ordered draws with fixed counts](proof-strategies/2026-12-27-colored-draws.md). Paper proof and exact Python for 100 draws from 500 with 192 passes at 1/10 or 168 at 1/3. [Private random counts](proof-strategies/2026-12-27-pooled-draws.md) take 132 passes at 1/10. | M9 | a proved fixed plan for 100 draws from 500 with fewer than 200 riffles |
 | P3c. **Met 2026-12-27**. [Without fillers](../big-piles.md#without-fillers). Paper proof and exact Python for every size 101 to 1000, hands of 50, at 1/3 and 1/10. The Lean catalogue still uses fillers. | M9 | filling adds at most a quarter |
@@ -300,7 +300,10 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P3f. **Met 2026-12-27**. [Recursive pools](../big-piles.md#seven-or-25-draws-from-any-size-pile) at every deck size with hands of 50. | M9 | Paper proof and exact Python for seven ordered draws at 1/10 and 25 at 1/3. |
 | P2d. **Met 2026-12-27**. [One fewer middle riffle](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) at both targets for 99 and 100. | M8 | Lean refutes minimality of the 44- and 50-pass scripts when the batches may differ. The true minimum remains open. |
 | P2e. **Met 2026-12-27**. [Count paired orders by packet runs](proof-strategies/2026-12-27-packet-moments.md). | M8 | Exact Python and paper proof give 40 and 46 passes at 99 and 100 cards. |
-| P2f. Reduce the first-phase moment to pairs of orders agreeing on their packet labels. | M3, M8 | Lean should express the average square as a weighted sum over pairs, using the inverse descents of the two orders. |
+| P2f. **Met 2026-12-27**. [Packet moment](proof-strategies/2026-12-27-packet-moments.md#what-lean-checks) from pairs of orders. | M3, M8 | Lean proves the formula for every cut and the Eulerian row sums. |
+| P2g. Prove the decomposition of descents along runs of packet labels. | M3, M8 | In Lean, separate the forced descents at run boundaries from the internal descents of independently ranked runs. |
+| P2h. Count the resulting paired runs efficiently. | M3, M8 | Use the decomposition to certify the faster first-phase calculation for 49 and 50 cards in Lean. |
+| P2i. Lower bounds on passes with two swaps. | M8 | Exclude shorter batches by testing necessary events of the physical law. An upper bound that misses the target cannot exclude a routine. |
 
 Background on each front:
 
@@ -345,6 +348,14 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [packet moment](proof-strategies/2026-12-27-packet-moments.md#what-lean-checks) (M3, M8, P2f).**
+  Lean. For any partition and any real weights, the second moment
+  after averaging is a sum over pairs with matching packet labels.
+  For a single cut after GSR riffles, `folded_moment` gives the exact
+  weighted sum by two inverse descent numbers. The proof of `row_sum`
+  recovers the marginal check of the Python implementation. Both the
+  new module and the aggregator build. Next is P2g.
 
 - **2026-12-27, [five-pass starts](proof-strategies/2026-12-27-packet-moments.md) (M8, P2e).**
   Paper proof and exact Python. Runs of packet labels give a bivariate
