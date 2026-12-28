@@ -9,7 +9,7 @@ import unittest
 
 from experiments.human_shuffle.colored_draws import (
     color_ratios, domination, draw_certificate, first_layer, high_degree_chi2, middle_layer,
-    pair_chi2, source_variances)
+    pair_chi2, pair_retained, source_variances)
 from experiments.human_shuffle.observations import table_probability
 from experiments.human_shuffle.output_piles import balanced_outputs, fixed_outputs
 from experiments.human_shuffle.probability import position_counts
@@ -66,6 +66,28 @@ class TestColoredDraws(unittest.TestCase):
                 for i, j in product(range(s), repeat=2):
                     self.assertEqual(F(counts[i][j], 1 << (s*r)),
                                      sum(w for o, w in orders.items() if o[i] == j))
+
+    def test_conditional_pair_given_all_labels(self):
+        # Condition on the entire recorded assignment, including every
+        # other card, and count the completions giving a shared fine pile.
+        for groups in ((3,), (1, 2), (1, 1, 1), (2, 2), (1, 1, 2)):
+            labels = [j for j, g in enumerate(groups) for _ in range(2 * g)]
+            totals, hits = Counter(), Counter()
+            for order in permutations(range(len(labels))):
+                key = tuple(labels[i] for i in order)
+                totals[key] += 1
+                hits[key] += order[0] // 2 == order[1] // 2
+            mean = F(1, len(labels) - 1)
+            var = 0
+            for key, count in totals.items():
+                p = F(hits[key], count)
+                self.assertEqual(p, F(key[0] == key[1], 2 * groups[key[0]] - 1))
+                var += count * (p - mean)**2
+            self.assertEqual(var / sum(totals.values()) / (mean * (1 - mean)), pair_retained(2, groups))
+        self.assertEqual(pair_retained(50, (1, 1, 8)), F(569, 2565))
+        for groups in ((), (1,), (2, 0)):
+            with self.assertRaises(ValueError):
+                pair_retained(50, groups)
 
     def test_pair_projection_and_high_degrees(self):
         # The centered number of pairs from the same source is the exact

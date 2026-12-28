@@ -80,7 +80,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
-| U, 100 ordered draws from 500 | [Two observed piles](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) | paper proof + exact Python | Lean proves the final order estimate and combination rule. The assignment estimates and connection to the physical script remain open. |
+| U, 100 ordered draws from 500 | [Two observed piles](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) | paper proof + exact Python | Lean proves the pair projection, final order estimate and combination rule. The assignment estimates and connection to the physical script remain open. |
 | U, catalogue routes at 200, 500, 503 and 1000 | [Hook bound](../results.md#why-two-deals-can-be-enough), `Rates.mixes` and `Rates.mixes_pair` with finite riffle errors in `Fits.plan` and `Fits.plan_by` | Lean | **yes** |
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python with proved rounding | no |
@@ -292,7 +292,9 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | B3. **Met 2026-12-27**. [Packet coverage](proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) at any hand size. | M3 | Lean raises L for 200, 500, 503 and 1000 cards at 1/3. |
 | B4. **Met 2026-12-27**. [Ordered draws and whole decks](proof-strategies/2026-12-27-cut-obstructions.md#checking-the-allocation-bound-in-lean). | M3, M9 | Lean proves the allocation bound for fixed positions and 122 seconds for 100 draws from 500 at 1/3 and 1/10. |
 | P3d. **Met 2026-12-27**. [Conditional ordering](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) and exact GSR finish for two outputs. | M9 | Lean checks the combination rule and both numerical implications for 100 draws. |
-| P3e. Quantify the effect of merging the unobserved piles on two marked cards. | M9 | Prove the [conditional expectation and second moment](proof-strategies/2026-12-27-colored-draws.md#the-part-detected-by-two-cards) for any number of equal observed piles and a reserve, then check the retained fraction for two outputs from ten piles of 50. |
+| P3e. **Met 2026-12-27**. [Pair projection](proof-strategies/2026-12-27-colored-draws.md#the-part-detected-by-two-cards) for arbitrary groupings of equal piles. | M9 | Lean proves the conditional expectation, second moment and retained fraction of 569/2565 for two outputs from ten piles of 50. |
+| P2c. Find the fewest whole-deck passes at both main thresholds for every size 51 to 100. | M8 | Prove both sides of each transition in Lean and publish the table. The minimum number of passes for two swaps is a separate question. |
+| P3f. Extend the ordered-draw rule beyond 1000 cards. | M9 | A fixed recipe for any deck size with an explicit error bound for ordered draws, time and independent exact checks. |
 
 Background on each front:
 
@@ -337,6 +339,14 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [merging reserve piles](proof-strategies/2026-12-27-colored-draws.md#the-part-detected-by-two-cards) (M9, P3e).**
+  Lean. The prediction for two marked cards holds against any test on
+  the full recorded assignment. `PairProjection.merge` covers any choice
+  of hidden piles. Exact Python checks every assignment on small decks,
+  including several merged groups. The degree decomposition and the
+  physical plan remain paper proofs with exact Python. Times unchanged.
+  Next is P2c.
 
 - **2026-12-27, [how the final order contributes](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) (M9, P3d).**
   Lean. `OrderErrors.of_mixture` handles incoming orders conditional on the

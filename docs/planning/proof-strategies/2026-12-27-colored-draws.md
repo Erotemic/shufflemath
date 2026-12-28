@@ -1,7 +1,7 @@
 # Two balanced routes for an ordered part of a deck
 
 **Paper proof and exact Python for the physical routines. Lean checks the
-two final batches of GSR riffles, the conditional error bound in section 5
+pair projection in section 1, the two final batches of GSR riffles, the conditional error bound in section 5
 and its final arithmetic.**
 [Certificate](../../../experiments/human_shuffle/colored_draws.py),
 [physical planner](../../../experiments/human_shuffle/output_piles.py),
@@ -86,6 +86,22 @@ Thus the retained fraction of its squared norm is
 
 This projection is on **output** piles only. Averaging the source
 identities as well would change the problem.
+
+[PairProjection.lean](../../../Shufflemath/HumanTime/PairProjection.lean)
+checks the conditional expectation against any test of the recorded group
+of **every** card. Fix the first marked card's position. Exchanging the
+second mark with each other name in its recorded group leaves the test
+unchanged. Among the other positions in that group exactly \(s-1\) share
+the first mark's fine pile, provided the marks have the same recorded
+group. This proves the prediction, even with that extra position known.
+
+More generally let group \(i\) contain \(g_i\) fine piles. Multiplying
+the prediction by itself and using it as the test gives
+\(v = u\sum_i (g_i/p)(s-1)/(sg_i-1)\). In the example \((1,1,8)\),
+`merge` and `retained_100_of_500` give **569/2565** of the original
+variance, about 22.18%. This is a fraction of one centered statistic's
+variance. The eigenvalue, multiplicity and passage to the full divergence
+above still rely on the paper argument.
 
 ### The remaining degrees, with integer bounds
 

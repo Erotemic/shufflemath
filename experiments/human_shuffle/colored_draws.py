@@ -31,18 +31,32 @@ def high_degree_chi2(piles: int, cell: int) -> F:
     return repeated_chi2(((cell,) * piles,) * piles, 2, higher_only=True)
 
 
+def pair_retained(size: int, groups: Tuple[int, ...]) -> F:
+    """Fraction of same-pile variance visible after grouping equal piles.
+
+    Each entry counts the original piles in one recorded group. For
+    example, (1, 1, 8) records two outputs and one pooled reserve.
+    """
+    piles = sum(groups)
+    if size < 2 or piles < 2 or any(g < 1 for g in groups):
+        raise ValueError("need at least two nontrivial piles and positive groups")
+    mean = F(size - 1, piles * size - 1)
+    # Given the first card, the other shares its original pile with
+    # probability (size-1)/(g*size-1) inside its recorded group.
+    ratio = sum(F(g * (size - 1), g * size - 1) for g in groups) / piles
+    return (ratio - mean) / (1 - mean)
+
+
 def pair_chi2(piles: int, cell: int, observed: int) -> F:
     """Exact degree-two contribution after merging unobserved piles."""
     p, s = piles, piles * cell
     if p < 2 or not 1 <= observed <= p or cell < 1:
         raise ValueError("invalid margins")
     n = p * s
-    rest = n - observed * s
-    same = F(s - 1, n - 1)
-    second = F(observed * s * (s - 1), n * (n - 1))
-    if rest:
-        second += F(rest * (rest - 1), n * (n - 1)) * F(s - 1, rest - 1)**2
-    retained = (second - same**2) / (same * (1 - same))
+    groups = (1,) * observed
+    if observed < piles:
+        groups += (piles - observed,)
+    retained = pair_retained(s, groups)
     eigenvalue = F(cell - 1, s - 1) - F(cell, s)
     return n * (n - 3) // 2 * eigenvalue**4 * retained
 

@@ -114,6 +114,7 @@ public import Shufflemath.HumanTime.OneCard
 public import Shufflemath.HumanTime.OneHand
 public import Shufflemath.HumanTime.Overlap
 public import Shufflemath.HumanTime.PackedChain
+public import Shufflemath.HumanTime.PairProjection
 public import Shufflemath.HumanTime.PairRow
 public import Shufflemath.HumanTime.PairTrace
 public import Shufflemath.HumanTime.Passes
