@@ -12,7 +12,7 @@ pass counts over the two piles combined.
 | Size | Target | At least | Enough in Lean | Time interval |
 |---|---|---:|---:|---:|
 | 99 or 100 | 1/3 | 13 | 38 | 61–136 s |
-| 99 or 100 | 1/10 | 19 | 42 | 79–148 s |
+| 99 or 100 | 1/10 | 20 | 42 | 82–148 s |
 
 The bounds allow unequal counts on the two piles. Matching counts
 require an even total, hence at least 14 passes at 1/3 and 20 at 1/10. Times assume three
@@ -332,10 +332,62 @@ least 13 passes. For 2/2, 5/5, 2/3 at 1/10, the same method gives
 at least 0.116247 and 0.118257 respectively. It excludes all four
 examples where the individual tests above stop.
 
+## Four overlapping triples
+
+[The combined checker](../../../dev/human_shuffle_planner/triple_cover.py)
+uses the first and last card of each initial pile, numbered 0, 49,
+50 and n−1. For each of these four names assign the final positions
+to eight bins. The bins may differ between names. For each j, omit
+name j and let T_j be a table of integers indexed by the bins of
+the three remaining names, in order. Define
+
+    F(x₀,x₁,x₂,x₃) = ∑_j T_j(x with coordinate j omitted).
+
+The expectations of the four terms use only three-name marginals.
+Their dependence matters when bounding the range. Enumerate all
+8⁴ tuples of bins and set w = max F − min F. Even tuples that cannot
+occur may be included. Then
+
+    w TV(P,Q) ≥ E_P F − E_Q F.
+
+For w > 0 this is the test (F − min F)/w. Subtract the minimum from
+each individual table first. This preserves the range and the
+difference in expectations. The resulting entries are nonnegative,
+so the integer lower masses of the triple calculation give a lower
+bound on E_P F. Count distinct ordered triples of positions for Q.
+The exact denominator per triple is n(n−1)(n−2).
+
+A linear program proposes four tables whose sum lies in [0,1]
+and whose mean difference is large. It uses one constraint in each
+direction per bin tuple. Multiply its solution by a million and round.
+The certificate recomputes the range and expectations with integers.
+It relies on neither feasibility nor optimality of the numerical
+solution. Bin counts and lower masses sum to at most 124³ and 2^50
+respectively per triple, so their aggregation fits in int64. The
+verifier caps the absolute table entries at 10^9. Expectation products
+use arbitrary precision integers.
+
+### Nineteen passes cannot work at 1/10
+
+Check all C(24,5) = 42,504 allocations per deck. After the count,
+one-card and pair tests, try the score and then the triples with
+names 0, i, n−1 for i = 49 and 50. Apply the combined test to the
+remaining cases. Counts stop at the first successful exclusion.
+
+| Size | Return count | One card | Pair | Score | Triple | Combined |
+|---|---:|---:|---:|---:|---:|---:|
+| 99 | 38,500 | 3,823 | 114 | 49 | 16 | 2 |
+| 100 | 38,500 | 3,800 | 146 | 38 | 18 | 2 |
+
+Both sizes need the combined test for 4/4, 4/5, 1/1 and
+4/4, 5/4, 1/1. Its bounds exceed 0.10015 at 99 cards and
+0.10048 at 100. Padding the last batch rules out every shorter
+routine with these same two swaps.
+
 ## Reproduction
 
 Run from the repository root with NumPy. SciPy speeds up sparse
-products. The tests compare every pair in both directions to literal
+products and supplies the linear optimizer for the last command. The tests compare every pair in both directions to literal
 forward shuffles on five and seven cards. They also check the stable
 rank recursion on one to three axes, the full three-card calculation
 on small decks and downward rounding on longer batches.
@@ -347,6 +399,7 @@ PYTHONPATH=. python3 dev/human_shuffle_planner/two_swap_floor.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/triple_positions.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/middle_batches.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/position_score.py
+PYTHONPATH=. python3 dev/human_shuffle_planner/triple_cover.py
 ~~~
 
 Reproduce the limits of the individual tests from the repository root.

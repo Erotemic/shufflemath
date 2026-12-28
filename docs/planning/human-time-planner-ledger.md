@@ -248,7 +248,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 | M6. Readable | **met as worded 2026-12-26**: [README](../../README.md), [results](../results.md) (known mathematics with sources, and what goes further; no expert has reviewed the comparison), `Earlier/` for Lean that no result uses, [index](../README.md) of documents and scripts |
 | M7. Commander routine | **Met**. [Exact cuts, both piles following identical counts](../how-to-shuffle.md#a-faster-five-pass-start-for-commander) in Lean. |
-| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the intervals are 13–38 passes at 1/3 and 19–42 at 1/10. Lower endpoints use exact Python and a paper proof. Lean certifies the upper endpoints. |
+| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the intervals are 13–38 passes at 1/3 and 20–42 at 1/10. Lower endpoints use exact Python and a paper proof. Lean certifies the upper endpoints. |
 | M9. Big piles | **Met for short draws**. [Recursive pooling](../big-piles.md#seven-or-25-draws-from-any-size-pile), paper proof and exact Python at every size. |
 
 ## Next steps
@@ -332,7 +332,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2z. **Met 2026-12-27**. Prove the physical exchange and faster scripts. | M3, M8 | Lean, `cross_exchange` for arbitrary legal sizes and `damped_third`, `damped_tenth` for 99 and 100. |
 | P2z2. **Met 2026-12-27**. Promote the two faster scripts to the checked catalogue. | M3, M8 | Lean checks the default plans, prices and factors at 99 and 100. |
 | P4. **Met 2026-12-27**. [Score positions together](proof-strategies/2026-12-27-two-swap-floor.md#combining-positions-into-one-score). | M8 | Paper proof and exact Python raise the 1/3 floor to 13 and exclude the 19-pass example at 1/10. |
-| P4b. Combine overlapping triple tests. | M8 | Certify the integer range of their sum and replay all 42,504 allocations of 19 passes at 1/10 at both sizes. |
+| P4b. **Met 2026-12-27**. [Combine overlapping triple tests](proof-strategies/2026-12-27-two-swap-floor.md#four-overlapping-triples). | M8 | Paper proof and exact Python exclude all 42,504 allocations of 19 passes at 1/10 at both sizes. |
+| P4c. Formalize the two statistical tests. | M8 | Use `ex_map`, `Within` and the existing finite TV inequalities to prove the score bound with missing pair mass and the overlapping-table bound. Build `Shufflemath.HumanTime.ObservationBounds` and run the full gate. |
 
 Background on each front:
 
@@ -375,6 +376,13 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, overlapping triples (M8, P4b).** Paper proof and
+  exact Python. All 19-pass schedules fail at 1/10. The last two
+  cases on each deck use a joint test on four names reconstructed
+  from their triple marginals. Its integer bound exceeds 0.10015.
+  The fixed-swap floor rises to 82 seconds. The 53-second Lean
+  floor for arbitrary legal scripts stays unchanged.
 
 - **2026-12-27, score all positions (M8, P4).** Paper proof and exact
   Python. A clipped quadratic excludes all remaining 12-pass allocations.

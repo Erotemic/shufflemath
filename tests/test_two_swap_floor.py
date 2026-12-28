@@ -15,6 +15,7 @@ except ImportError:
 else:
     from dev.human_shuffle_planner.two_swap_floor import UNIT, PairRows, TwoSwapRows, projected_tv
     from dev.human_shuffle_planner.triple_positions import MASS, TripleRows, forward
+    from dev.human_shuffle_planner.triple_cover import bin_triples, combined_lower
     from dev.human_shuffle_planner.position_score import (
         colour_pairs, score_bound, square_upper, uniform_scores,
     )
@@ -52,6 +53,33 @@ class TestReturnCount(unittest.TestCase):
 
 @unittest.skipIf(np is None, "developer certificate needs numpy")
 class TestTwoSwapFloor(unittest.TestCase):
+    def test_combined_triples(self):
+        n, names, k = 7, (0, 3, 4, 6), 3
+        batches = (1, 0, 2, 1, 0, 1)
+        triples = TripleRows(TwoSwapRows(n, 2, 2))
+        labels = np.arange(4*n, dtype=np.int64).reshape(4, n)**2 % k
+        mass, count = bin_triples(triples, batches, names, labels, k)
+        tables = np.arange(4*k**3, dtype=np.int64).reshape(4, k, k, k)**2 % 17 - 9
+        law = replay(n, 2, batches)
+        def score(deck):
+            bins = tuple(labels[i, deck.index(card)] for i, card in enumerate(names))
+            return sum(int(tables[i][bins[:i]+bins[i+1:]]) for i in range(4))
+
+        actual = sum(p*score(d) for d, p in law.items())
+        fair = F(sum(map(score, permutations(range(n)))), factorial(n))
+        # Include every bin tuple in the range, even impossible ones.
+        values = [int(tables[0, b, c, d]+tables[1, a, c, d]+
+                      tables[2, a, b, d]+tables[3, a, b, c])
+                  for a, b, c, d in np.ndindex((k,)*4)]
+        bound = combined_lower(mass, count, tables)
+        self.assertEqual(bound, (actual-fair)/(max(values)-min(values)))
+        self.assertLessEqual(combined_lower(mass//2, count, tables), bound)
+        self.assertEqual(combined_lower(mass, count, tables*0), 0)
+        with self.assertRaises(ValueError):
+            combined_lower(mass*2, count, tables)
+        with self.assertRaises(ValueError):
+            bin_triples(triples, batches, (0, 1, 1, 2), labels, k)
+
     def test_position_scores(self):
         for n, take, batches in ((7, 2, (1, 0, 2, 1, 0, 1)), (5, 1, (8, 9, 10, 11, 12, 13))):
             law = replay(n, take, batches)
