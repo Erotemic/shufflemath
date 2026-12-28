@@ -143,6 +143,9 @@ Lean also computes the exact second moment after randomizing either
 input packet (`mix_first`, `mix_last`) by [revealing positions](planning/proof-strategies/2026-12-27-packet-damping.md#revealing-positions-in-lean).
 When both packets are mixed, `mix_both` bounds the second moment
 by considering the two outcomes of the comparison at the cut.
+With zero sign average on every row and column, `packet_weight_le`
+needs only the joint weight. The certificate `factors_seven` gives
+squared multipliers 1.04 and 0.016 for either Commander pile.
 
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 exclude all allocations below 12 passes at 1/3 and below 19 at 1/10

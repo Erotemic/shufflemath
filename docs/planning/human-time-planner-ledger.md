@@ -323,7 +323,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2q. **Met 2026-12-27**. Recombine the four orthogonal components of one final pile. | M3, M8 | Lean, `packet_blocks_le` gives the constant and centered squared multipliers on decomposed inputs. |
 | P2r. **Met 2026-12-27**. [Randomize one input packet](proof-strategies/2026-12-27-packet-damping.md#revealing-positions-in-lean). | M3, M8 | Lean, `mix_first` and `mix_last` give 1 + J for either packet at every cut, with kernel bounds for all three Commander cases. |
 | P2s. **Met 2026-12-27**. [Mix both incoming packets](proof-strategies/2026-12-27-packet-damping.md#numerical-inputs-without-a-permutation-matrix). | M3, M8 | Lean, `mix_both` and kernel checks give W < 1.04 at seven passes on 49 and 50 cards. |
-| P2t. Apply the four moment estimates to the packet operator. | M3, M8 | Lean, check Z ≤ 0.016 on both Commander pile sizes and bound the output of one destination without a supplied decomposition. |
+| P2t. **Met 2026-12-27**. Apply the four moments to the packet operator. | M3, M8 | Lean, `Factors.apply` and `factors_seven` give W = 1.04 and Z = 0.016 on both sizes for weights with zero sign averages. |
+| P2u. Control the sign using the last riffles. | M3, M8 | Replace the separate L1 charge for the middle by a squared norm bound on the final sign projection. Check two separated swaps and the GSR second differences. |
 
 Background on each front:
 
@@ -366,6 +367,14 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, one destination (M3, M8, P2t).** Lean.
+  `packet_weight_le` constructs the four components directly from a
+  joint weight. `Factors.bounds` checks the constant and the three
+  centered rates against the rational inputs. The two Commander
+  estimates use `batchChiSq` for the full density, the two one-packet
+  moments and the join bound. The remaining parity condition on
+  the weights is the subject of P2u.
 
 - **2026-12-27, both input packets (M3, M8, P2s).** Lean.
   `join_descents` ranks the two lists separately by the existing

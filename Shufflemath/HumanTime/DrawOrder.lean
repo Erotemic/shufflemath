@@ -93,7 +93,7 @@ lemma avg_product (f : α → ℝ) (g : β → ℝ) :
 
 variable [Nonempty α] [Nonempty β]
 
-private lemma avg_center_sq {f : α → ℝ} (h : avg f = 1) :
+lemma avg_center_sq {f : α → ℝ} (h : avg f = 1) :
     (avg fun x => (f x - 1)^2) = (avg fun x => f x ^ 2) - 1 := by
   rw [show (fun x => (f x - 1)^2) = (fun x => f x ^ 2 - 2 * f x + 1) by funext x; ring,
     avg_add,avg_sub,avg_mul,h,avg_same]

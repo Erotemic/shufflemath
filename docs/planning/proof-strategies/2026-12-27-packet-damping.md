@@ -161,9 +161,17 @@ uses the exact w (the squared norm of the averaged density) on the
 mean and the maximum of
 the three centered multipliers on the rest. Replacing that squared
 norm by W in the positive terms and by one in the subtractions
-gives the displayed estimate. The arithmetic, removal of signs,
-combination across destinations and application to these physical
-scripts still use the paper proof and exact Python.
+gives the displayed estimate.
+
+[PacketWeight](../../../Shufflemath/HumanTime/PacketWeight.lean)
+constructs those four parts for any joint weight with zero sign
+average along every row and column. In
+[InputRates](../../../Shufflemath/HumanTime/InputRates.lean),
+`Factors.apply` takes four rational inequalities as a certificate.
+`factors_seven` in [InputRatesFifty](../../../Shufflemath/HumanTime/InputRatesFifty.lean)
+checks them for both sizes with W = 1.04 and Z = 0.016. The
+removal of signs, combination across destinations and application
+to the physical scripts still use the paper proof and exact Python.
 
 ### Numerical inputs without a permutation matrix
 
