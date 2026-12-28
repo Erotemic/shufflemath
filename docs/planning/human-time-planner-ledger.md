@@ -88,7 +88,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python with proved rounding | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | U, N=52 | by degree, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | paper + Python with proved rounding | no |
-| U, N=99 and 100 at 1/3 and 1/10, optional | [Counting runs](proof-strategies/2026-12-27-packet-moments.md) | paper proof + exact Python | Lean proves the first-phase formula, joint middle distance and last-phase bound. The fast evaluation by runs remains on paper. |
+| U, N=99 and 100 at 1/3 and 1/10, optional | [Counting runs](proof-strategies/2026-12-27-packet-moments.md) | paper proof + exact Python | Lean proves the first-phase formula, joint middle distance and last-phase bound. Lean also proves a recurrence by first run. Its full-size numerical evaluation remains open. |
 | U, N=99 and 100 | by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md) | paper + Python with proved rounding | no |
 | Both sides: N=52 [30, 84] / [30, 103] at 1/100 / 1/1000 | `by_degree_hundredth`, `by_degree_thousandth` in `Shufflemath/HumanTime/FiftyTwo.lean`, from `turning_degree` | Lean | **yes, one model, kernel-evaluated** |
 | Both sides: N=99 [56, 248] / [59, 334], N=100 [59, 248] / [59, 334] at 1/100 / 1/1000 | `ninety_nine_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
@@ -303,7 +303,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2f. **Met 2026-12-27**. [Packet moment](proof-strategies/2026-12-27-packet-moments.md#what-lean-checks) from pairs of orders. | M3, M8 | Lean proves the formula for every cut and the Eulerian row sums. |
 | P2g. **Met 2026-12-27**. [Descents along runs](proof-strategies/2026-12-27-packet-moments.md#count-the-pairs-by-runs). | M3, M8 | Lean separates forced descents from the internal descents of independently ranked runs. |
 | P2h1. **Met 2026-12-27**. Count arrangements for a fixed word. | M3, M8 | `runs_eq` in Lean reduces the sum to one binomial coefficient and one Eulerian polynomial per run. |
-| P2h2. Sum over packet words by first label and run length. | M3, M8 | A Lean recurrence for the bivariate generating function with a state consisting of the remaining packet sizes and first label. |
+| P2h2. **Met 2026-12-27**. [Sum over packet words](proof-strategies/2026-12-27-packet-moments.md#sum-over-all-words-in-lean). | M3, M8 | Lean recurrence by remaining sizes and first label. |
+| P2h3. Obtain the moment from a single integer evaluation of the recurrence. | M3, M8 | Use the existing digit lemmas to recover all coefficients safely in Lean. |
 | P2h. Count the resulting paired runs efficiently. | M3, M8 | Use the decomposition to certify the faster first-phase calculation for 49 and 50 cards in Lean. |
 | P2i. Lower bounds on passes with two swaps. | M8 | Exclude shorter batches by testing necessary events of the physical law. An upper bound that misses the target cannot exclude a routine. |
 
@@ -350,6 +351,12 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [binary packet words](proof-strategies/2026-12-27-packet-moments.md#sum-over-all-words-in-lean) (M3, M8, P2h2).**
+  Lean. `total_batch` and `batch_step` give a recurrence for the full
+  generating function. Four integer evaluations agree with the Python
+  grouping by numbers of runs, including both Commander sizes. Next
+  is P2h3. The short scripts remain opt-in.
 
 - **2026-12-27, [orders inside runs](proof-strategies/2026-12-27-packet-moments.md#count-the-pairs-by-runs) (M3, M8, P2h1).**
   Lean. `orders_euler` applies to any set of positions, including one

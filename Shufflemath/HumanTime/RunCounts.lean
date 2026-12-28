@@ -237,6 +237,29 @@ lemma runEval_step (c : β → ℕ) (hn : 0 < n) (hw : ∀ b ∈ w.head?, a ≠ 
     have h : b ≠ a := (hw b (by simp)).symm
     simp [h]
 
+/-- Maximal constant prefix of a nonempty word. -/
+lemma exists_run (b : β) (rest : List β) :
+    ∃ k tail, 0 < k ∧ b :: rest = List.replicate k b ++ tail ∧
+      (∀ a ∈ tail.head?, b ≠ a) ∧ tail.length < (b :: rest).length := by
+  let k := (rest.takeWhile (· == b)).length + 1
+  let tail := rest.dropWhile (· == b)
+  have dec : b :: rest = List.replicate k b ++ tail := by
+    have eq : rest.takeWhile (· == b) = List.replicate (k-1) b := by
+      apply List.eq_replicate_of_mem
+      intro a ha
+      simpa using List.all_eq_true.mp (List.all_takeWhile (p := (· == b)) (l := rest)) a ha
+    rw [show k = k - 1 + 1 by unfold k; omega,List.replicate_succ,← eq,List.cons_append]
+    rw [List.takeWhile_append_dropWhile]
+  have bound : ∀ a ∈ tail.head?, b ≠ a := by
+    intro a ha
+    have h := List.head?_dropWhile_not (· == b) rest
+    change tail.head? = some a at ha
+    change (match tail.head? with | some y => (y == b) = false | none => True) at h
+    rw [ha] at h
+    exact (show a ≠ b by simpa using h).symm
+  have pos : 0 < k := Nat.succ_pos _
+  exact ⟨k,tail,pos,dec,bound,Nat.lt_succ_of_le (List.dropWhile_sublist _).length_le⟩
+
 /-- On words of the right length the recursion gives exactly the sum
 over all orders. An impossible word contributes zero. -/
 theorem weight_eq (u : α → β) (S : Finset α) (w : List β) (e : #S = w.length) (x : R) :
@@ -247,23 +270,7 @@ theorem weight_eq (u : α → β) (S : Finset α) (w : List β) (e : #S = w.leng
     rw [h,runEval]
     simp [weight,realize,orders,internal,sum_filter]
   | b :: rest =>
-    let k := (rest.takeWhile (· == b)).length + 1
-    let tail := rest.dropWhile (· == b)
-    have dec : b :: rest = List.replicate k b ++ tail := by
-      have eq : rest.takeWhile (· == b) = List.replicate (k-1) b := by
-        apply List.eq_replicate_of_mem
-        intro a ha
-        simpa using List.all_eq_true.mp (List.all_takeWhile (p := (· == b)) (l := rest)) a ha
-      rw [show k = k - 1 + 1 by unfold k; omega,List.replicate_succ,← eq,List.cons_append]
-      rw [List.takeWhile_append_dropWhile]
-    have bound : ∀ a ∈ tail.head?, b ≠ a := by
-      intro a ha
-      have h := List.head?_dropWhile_not (· == b) rest
-      change tail.head? = some a at ha
-      change (match tail.head? with | some y => (y == b) = false | none => True) at h
-      rw [ha] at h
-      exact (show a ≠ b by simpa using h).symm
-    have pos : 0 < k := Nat.succ_pos _
+    obtain ⟨k,tail,pos,dec,bound,short⟩ := exists_run b rest
     rw [dec] at e ⊢
     rw [first_run u S pos bound,runEval_step _ pos bound]
     refine (sum_congr rfl (g := fun _ => eulerEval k x *
@@ -278,7 +285,7 @@ theorem weight_eq (u : α → β) (S : Finset α) (w : List β) (e : #S = w.leng
     · rw [sum_const,nsmul_eq_mul,card_powersetCard]
       rfl
 termination_by w.length
-decreasing_by exact Nat.lt_succ_of_le (List.dropWhile_sublist _).length_le
+decreasing_by exact short
 
 theorem runs_eq (label w : Fin n → β) (x : R) :
     runs label w x = runEval x (stock label univ) (List.ofFn w) := by

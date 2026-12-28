@@ -55,8 +55,8 @@ uses TauCeti's count of words that sort to a specified order.
 The theorem `row_sum` proves \(\sum_j C_{ij}=E(s,i)t!u!\) for \(i<s\).
 Each first order admits exactly \(t!u!\) second orders. This gives a
 check on the calculation, but many different matrices have those row
-sums. The fast evaluation by runs below still relies on the paper proof
-and exact Python.
+sums. Lean also proves a recurrence for the full generating function.
+The numerical evaluation at 49 and 50 cards uses exact Python.
 
 ## Count the pairs by runs
 
@@ -92,6 +92,27 @@ packet sizes by induction, so the factor for the run is
 \(\binom n\ell E_\ell(X)\). The Lean theorem `runs_eq` implements this
 calculation for any number of packet labels, including an impossible
 word for which one of the binomial coefficients vanishes.
+
+### Sum over all words in Lean
+
+[PacketRecurrence.lean](../../../Shufflemath/HumanTime/PacketRecurrence.lean)
+sums the fixed-word formula by **first** label and **first** run length.
+For remaining sizes \(c=(t,u)\), let \(B_a(c)\) be the paired generating
+function on words starting with label \(a\). Write \(n=t+u\). Both
+initial labels allow the empty word at \(n=0\), with value 1.
+For positive \(n\), `batch_step` gives
+\[
+ B_a(c) = \sum_{k=1}^n \binom{c_a}k^2 E_k(X)E_k(Y)
+ (XY)^{[a=1,\ k<n]} B_{1-a}(c-k e_a).
+\]
+Terms with \(k>c_a\) vanish. For every other term the counts of
+unused slots and the next label specify the whole remaining problem.
+The power of \(XY\) accounts for a downward transition to the other
+label, so the last run never incurs one. For a nonempty pile
+`total_batch` identifies \(B_0(c)+B_1(c)\) with
+\(\sum C_{ij}X^iY^j\) over any commutative semiring.
+
+### Group by the number of runs in Python
 
 Let \(E_\ell(X)=\sum_i E(\ell,i)X^i\) be the Eulerian polynomial. For
 one color define \(R_{n,h}(X,Y)\) to count pairs of bijections of its
@@ -157,7 +178,9 @@ bound only. Failure of this bound cannot rule out a shorter routine.
 [The tests](../../../tests/test_packet_moments.py) count orders by top
 set directly for every cut through size seven and replay independent
 forward binary riffles through size six. At sizes 49 and 50 each row
-sum must be the Eulerian count times \(t!u!\). They also replay and
+sum must be the Eulerian count times \(t!u!\). Four integer evaluations
+compare the two recurrences, including both Commander sizes. These
+checks do not certify a polynomial identity. The tests also replay and
 price both scripts and check that the default planner still uses Lean.
 
 ~~~bash

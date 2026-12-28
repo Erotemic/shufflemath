@@ -1,6 +1,7 @@
 """Independent checks of the first-phase packet certificate."""
 from collections import Counter
 from fractions import Fraction as F
+from functools import lru_cache
 from itertools import permutations
 from math import comb, factorial
 from pathlib import Path
@@ -52,6 +53,32 @@ class TestPacketMoments(unittest.TestCase):
             self.assertEqual(tuple(zip(*counts)), counts)
             self.assertEqual(packet_moment(size, 25, 0), comb(size, 25))
             self.assertLess(packet_moment(size, 25, 5), F("1.608"))
+
+    def test_first_run_recurrence(self):
+        # Lean groups words by first run length. Python groups by the
+        # number of runs in each packet. Compare evaluations over integers.
+        for x, y in [(0, 0), (1, 1), (2, 3), (19, 7)]:
+            def evaluate(row, z):
+                return sum(a*z**i for i, a in enumerate(row))
+
+            @lru_cache(None)
+            def run(k):
+                row = eulerian(k)
+                return evaluate(row, x) * evaluate(row, y)
+
+            @lru_cache(None)
+            def batch(a, b, down):
+                if not (a or b):
+                    return 1
+                transition = x*y if down and b else 1
+                return transition * sum(
+                    comb(a, k)**2 * run(k) * batch(b, a-k, not down)
+                    for k in range(1, a+1))
+
+            for n, t in [(7, 0), (7, 1), (7, 7), (49, 25), (50, 25)]:
+                counts = packet_pair_counts(n, t)
+                self.assertEqual(evaluate([evaluate(row, y) for row in counts], x),
+                                 batch(t, n-t, False) + batch(n-t, t, True))
 
     def test_prices_and_scope(self):
         for n in (99, 100):
