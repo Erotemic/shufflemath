@@ -11,11 +11,10 @@ pass counts over the two piles combined.
 |---|---|---:|---:|---:|
 | 99 | 1/3 | 12 | 40 | 58–142 s |
 | 100 | 1/3 | 12 | 40 | 58–142 s |
-| 99 | 1/10 | 17 | 46 | 73–160 s |
+| 99 | 1/10 | 18 | 46 | 76–160 s |
 | 100 | 1/10 | 18 | 46 | 76–160 s |
 
-At 99 cards the lower bound for **matching** counts on both piles
-rises to 18 at 1/10 because the total is even. Times assume three
+The bounds allow unequal counts on the two piles. Times assume three
 seconds per pass and the fixed 22 seconds of handling. A routine
 allowed to change the cuts or omit a physical handling step lies
 outside this comparison. The Lean lower bound for **all** legal fixed
@@ -118,25 +117,76 @@ only needs a witness. The intermediate sums fit in signed 64 bits
 even at the implementation limit of n = 124, since the bound
 4 n²(n−1)(n−2) D is below 2^63.
 
-The following three allocations survive these tests, grouped by
-phase in A/B order. **Their full-deck TV remains unknown.**
+## Three named cards together
 
-- 5/4, 3/3, 1/1
-- 5/5, 2/3, 1/1
-- 5/5, 3/2, 1/1
+[The three-card check](../../../dev/human_shuffle_planner/triple_positions.py)
+follows the first and last cards of A and the last card of B. These
+are names fixed **before** the shuffle. Under uniformity their three
+final positions are uniform on n(n−1)(n−2) distinct ordered triples.
+Here are the exact excesses over uniform on the selected sets of
+triples for the remaining three allocations.
 
-A sharper necessary test could follow three cards jointly, avoiding
-the union bound. [The upper calculation](2026-12-27-packet-moments.md)
-does not decide which short routines fail.
+| First A/B | Middle A/B | Last A/B | TV at least |
+|---|---|---|---:|
+| 5/4 | 3/3 | 1/1 | 7820197040362299097/75684117637868027904 |
+| 5/5 | 2/3 | 1/1 | 1255096207976178139/12040655078751731712 |
+| 5/5 | 3/2 | 1/1 | 27648816121404178091/264894411732538097664 |
+
+All three exceed 1/10. This completes the exclusion of all 26,334
+allocations at 99 cards. [The upper calculation](2026-12-27-packet-moments.md)
+still leaves a gap.
+
+### One pass on any number of tracked positions
+
+In a pile of s cards let f be the input joint mass on d named
+positions. The binary word of a forward riffle sends output slot j
+to input slot R(j), its zero-based rank when we stably sort the bits.
+Thus the output mass at q is the average of f(R(q)), applying the
+**same** permutation to every coordinate.
+
+Build the stable ranks in order, leaving unprocessed slots in place.
+After processing i slots with z zeros, the first z ranks hold zeros
+and the next i−z hold ones. Processing a one leaves every rank alone.
+Processing a zero moves rank i to z and shifts ranks z through i−1
+up one. Call this permutation C(z,i). The remaining transformations
+depend on the prefix only through i and z. Averaging over the next
+fair bit gives the backwards recursion
+
+    T(s,z)(q) = f(q)
+    T(i,z)(q) = (T(i+1,z)(q) + T(i+1,z+1)(C(z,i)(q))) / 2.
+
+The result is T(0,0). For fixed d this takes O(s^(d+2)) operations
+and O(s^(d+1)) storage using two consecutive layers. At d=3 the full
+transition matrix alone would have order s^6 entries.
+
+Partition the joint mass by the pile of each name. In a mixed block
+apply the pair kernel to the two names together and the independent
+single kernel to the remaining name. At an exchange permute every
+axis by the fixed packet swap. Repeated positions have mass zero.
+
+Store mass in units of 1/H, with H = 2^50. Round each average down
+and retain the previous lower kernels in units of 1/D. For a kernel
+product with an H-scaled vector v, split v = B h + l with B = 2^25,
+0 ≤ l < B. Exact downward division is possible using
+
+    floor(K v / D) = floor((K h + floor(K l / B)) / (D / B)).
+
+Both dot products are at most D B = 2^55 since each kernel row sums
+to at most D. Every step preserves nonnegativity and underestimates
+the exact entry, so the total remains at most H. Sum the entries
+above uniform first, then subtract the uniform mass of that set
+using arbitrary precision fractions.
 
 ## Reproduction
 
 Run from the repository root with NumPy. SciPy speeds up sparse
 products. The tests compare every pair in both directions to literal
-forward shuffles on five and seven cards, and check downward rounding
-separately on longer batches.
+forward shuffles on five and seven cards. They also check the stable
+rank recursion on one to three axes, the full three-card calculation
+on small decks and downward rounding on longer batches.
 
 ~~~bash
 PYTHONPATH=. python3 tests/test_two_swap_floor.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/two_swap_floor.py
+PYTHONPATH=. python3 dev/human_shuffle_planner/triple_positions.py
 ~~~

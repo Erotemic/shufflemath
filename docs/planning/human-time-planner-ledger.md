@@ -247,7 +247,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 | M6. Readable | **met as worded 2026-12-26**: [README](../../README.md), [results](../results.md) (known mathematics with sources, and what goes further; no expert has reviewed the comparison), `Earlier/` for Lean that no result uses, [index](../README.md) of documents and scripts |
 | M7. Commander routine | **Met**. [Exact cuts, both piles following identical counts](../how-to-shuffle.md#a-faster-five-pass-start-for-commander) in Lean. |
-| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the pass intervals at 1/10 are 17–46 for 99 and 18–46 for 100. The lower ends use exact Python and a paper proof. |
+| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps both sizes need 12–40 passes at 1/3 and 18–46 at 1/10. The lower ends use exact Python and a paper proof. |
 | M9. Big piles | **Met for short draws**. [Recursive pooling](../big-piles.md#seven-or-25-draws-from-any-size-pile), paper proof and exact Python at every size. |
 
 ## Next steps
@@ -312,7 +312,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2h3. **Met 2026-12-27**. Recover the moment from one evaluation. | M3, M8 | `moment_table` uses the existing `pack_digit` twice. |
 | P2h. **Met 2026-12-27**. [Five passes to start](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) on both Commander halves. | M3, M8 | Lean checks 40 and 46 passes. Both plans are in the default catalogue. |
 | P2i. **Met 2026-12-27**. [Lower bounds on passes with two fixed swaps](proof-strategies/2026-12-27-two-swap-floor.md). | M8 | Paper proof and exact Python. At least 12 at 1/3. At 1/10 at least 17 on 99 and 18 on 100. |
-| P2j. Sharpen the 99-card pass bound at 1/10. | M8 | Decide the three remaining 17-pass schedules by a stronger event, such as three cards tracked jointly. |
+| P2j. **Met 2026-12-27**. [Three named cards together](proof-strategies/2026-12-27-two-swap-floor.md#three-named-cards-together) on 99 cards. | M8 | All three remaining 17-pass schedules fail at 1/10. |
+| P2k. Bound the middle batches independently of the other four. | M8 | Count original A cards in final A exactly and compare with the uniform hypergeometric law. |
 
 Background on each front:
 
@@ -357,6 +358,13 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [three positions](proof-strategies/2026-12-27-two-swap-floor.md#three-named-cards-together) (M8, P2j).**
+  Paper proof and exact Python. The stable rank recursion handles any
+  fixed number of names in one pile. At 99 cards tracking three of them
+  excludes the last three 17-pass allocations at 1/10. This raises
+  the floor for these swaps to 76 seconds, leaving L = 53 for all
+  scripts. Next is P2k, the count across the two swaps.
 
 - **2026-12-27, [one- and two-card tests](proof-strategies/2026-12-27-two-swap-floor.md) (M8, P2i).**
   Paper proof and exact Python. Keeping exactly the Commander split,

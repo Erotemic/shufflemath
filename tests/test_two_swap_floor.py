@@ -13,6 +13,7 @@ except ImportError:
     np = None
 else:
     from dev.human_shuffle_planner.two_swap_floor import UNIT, PairRows, TwoSwapRows
+    from dev.human_shuffle_planner.triple_positions import MASS, TripleRows, forward
 
 
 def replay(n, k, batches):
@@ -52,6 +53,32 @@ class TestTwoSwapFloor(unittest.TestCase):
                     for pair in permutations(range(n), 2):
                         self.assertEqual(F(int(row[pair]), UNIT), dist[pair])
                     np.testing.assert_array_equal(row.sum(axis=1), (reverse if rev else matrix)[i])
+
+    def test_triple_recursion(self):
+        from experiments.human_shuffle.tv import forward_noise
+        for n in (3, 4, 6):
+            for dims in (1, 2, 3):
+                data = np.arange(n**dims, dtype=np.int64).reshape((n,)*dims) * (1 << n)
+                expected = np.zeros_like(data)
+                for perm, probability in forward_noise(n):
+                    shifted = data[np.ix_(*([perm]*dims))]
+                    expected += (shifted // probability.denominator) * probability.numerator
+                np.testing.assert_array_equal(forward(data), expected)
+
+    def test_triple_swaps(self):
+        for n, k, batches in ((5, 1, (1, 2, 0, 1, 2, 1)), (7, 2, (1, 0, 2, 1, 0, 1))):
+            law = replay(n, k, batches)
+            model = TripleRows(TwoSwapRows(n, k, 2))
+            for triple in [(0, 1, 2), (0, 2*k-1, n-1), (n-2, 0, n-1), (n-1, n-2, n-3)]:
+                row = model.row(batches, triple)
+                self.assertEqual(int(row.sum()), MASS)
+                counts = defaultdict(F)
+                for d, mass in law.items():
+                    counts[tuple(d.index(i) for i in triple)] += mass
+                for places in permutations(range(n), 3):
+                    self.assertEqual(F(int(row[places]), MASS), counts[places])
+                self.assertEqual(model.witness(batches, triple),
+                                 sum(max(p-F(1, n*(n-1)*(n-2)), 0) for p in counts.values()))
 
     def test_truncation(self):
         # After many passes a full-law mass has a denominator larger

@@ -192,7 +192,6 @@ class PairRows:
                     return Fraction(best, count * UNIT)
         return Fraction(best, count * UNIT)
 
-
     def conditional(self, batches, anchor, partners, reverse=True):
         """Union of two shortfall events chosen for each value of the anchor.
 
@@ -233,8 +232,9 @@ def check_seventeen(size):
     eps = Fraction(1, 10)
     model = TwoSwapRows(size, 25, 17)
     joint = PairRows(model)
-    after_one, after_two, survivors = 0, 0, []
+    tested, after_one, after_two, survivors = 0, 0, 0, []
     for batches in _splits(17, 6):
+        tested += 1
         if model.witness(batches, eps) > eps:
             continue
         after_one += 1
@@ -245,6 +245,8 @@ def check_seventeen(size):
         if all(joint.conditional(batches, a, [i for i in edges if i != a]) <= eps
                for a in (0, size-1, 49, 50)):
             survivors.append(batches)
+    if tested != comb(22, 5):
+        raise ArithmeticError("incomplete pass allocation count")
     return after_one, after_two, survivors
 
 

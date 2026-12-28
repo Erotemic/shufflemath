@@ -129,8 +129,8 @@ the numerical bounds. Five cuts are necessary. The minimum number of
 riffles for those cuts is open.
 
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
-exclude all allocations below 12 passes at 1/3, and below 17 at 99
-cards or 18 at 100 cards at 1/10. The six batch lengths vary independently.
+exclude all allocations below 12 passes at 1/3 and below 18 at 1/10
+for 99 and 100 cards. The six batch lengths vary independently.
 This comparison keeps the exact packet sizes and stacking order.
 
 **Paper proof and exact Python.** [Recursive pooling](planning/proof-strategies/2026-12-27-recursive-pools.md)

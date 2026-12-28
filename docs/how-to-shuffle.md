@@ -138,10 +138,10 @@ for every fixed routine in the model. Five is the minimum at both targets.
 The fewest riffles for a five-cut routine is still open.
 
 **How much room is there to shorten the counts?** If you keep exactly
-these two swaps and split, [tracking one or two cards](planning/proof-strategies/2026-12-27-two-swap-floor.md)
+these two swaps and split, [tracking up to three cards](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 rules out fewer than 12 passes in total at 1/3. At 1/10 you need at
-least 17 for 99 cards or 18 for 100. If both piles follow matching
-counts you need at least 18 either way. These are lower bounds by a
+least 18 on either deck, even if the piles use different counts.
+These are lower bounds by a
 paper proof and exact Python. Use the 40 or 46 passes above for the
 Lean guarantee.
 
