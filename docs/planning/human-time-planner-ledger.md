@@ -321,7 +321,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2o. **Met 2026-12-27**. [One-packet convolution](proof-strategies/2026-12-27-packet-damping.md#the-one-packet-estimate-in-lean). | M3, M8 | Lean, `packet_operator` and `packet_operator_avg` allow any action on a larger pile. |
 | P2p. **Met 2026-12-27**. [Both packets centered](proof-strategies/2026-12-27-packet-damping.md#applying-it-to-two-packets). | M3, M8 | Lean, `packetPair_sq` derives the interaction bound from the three averages. |
 | P2q. **Met 2026-12-27**. Recombine the four orthogonal components of one final pile. | M3, M8 | Lean, `packet_blocks_le` gives the constant and centered squared multipliers on decomposed inputs. |
-| P2r. Compute the error of randomizing one incoming packet. | M3, M8 | Lean, count inverse descents by the first rank and the slot at the join, and derive the exact J(t,u) formula used by `one_packet_chi2`. |
+| P2r. **Met 2026-12-27**. [Randomize one input packet](proof-strategies/2026-12-27-packet-damping.md#revealing-positions-in-lean). | M3, M8 | Lean, `mix_first` and `mix_last` give 1 + J for either packet at every cut, with kernel bounds for all three Commander cases. |
+| P2s. Bound the squared norm after mixing both incoming packets. | M3, M8 | Lean, separate the two internal descent counts from the join, then check W ≤ 1.04 at seven passes on 49 and 50 cards. |
 
 Background on each front:
 
@@ -364,6 +365,14 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, one input packet (M3, M8, P2r).** Lean.
+  `InputRanks.sum_observation` counts arbitrary statistics of the
+  GSR word counts by successive ranks among unused slots. Squaring
+  gives the exact one-packet moment. Prefix sums let the kernel
+  check all three cases in one small module, `InputFifty`. The
+  independent Python test uses the first-rank and subset counts.
+  The headline plans haven't changed. Next is P2s.
 
 One entry per landed change: what changed, evidence, next step.
 

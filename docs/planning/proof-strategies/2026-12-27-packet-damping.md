@@ -193,6 +193,36 @@ Indeed each list has u! completions with equal mass after averaging.
 This is `one_packet_chi2`. Tests compare both packet calculations
 with literal repeated forward riffles through six cards.
 
+### Revealing positions in Lean
+
+[InputRanks](../../../Shufflemath/HumanTime/InputRanks.lean) counts
+the same observations in another order. Record the zero-based rank
+of each position among the slots still available. If the last rank
+was a, the next rank h creates a descent exactly when h < a.
+Mathlib's `Perm.decomposeFin'` preserves the order of the other slots.
+Starting with a = 0 omits a comparison at the beginning.
+
+With n slots remaining and d descents so far, add the entries for
+(n−1, h, d+1) for h < a and (n−1, h, d) for h ≥ a. At n = 0 use
+the GSR word count for d. At n = u square the sum, since the two
+orders agree through the first t names and complete independently.
+Above that cut continue adding. Two prefix sums for each (n,d)
+give every preceding rank in O(n) arithmetic operations. The whole
+table takes O(s³) operations.
+
+In [InputPacket](../../../Shufflemath/HumanTime/InputPacket.lean),
+`mix_last` proves the normalization s!/(u! 2^(2rs)) against the
+physical permutation average. For `mix_first`, reversing both lists
+preserves descents by TauCeti's reversal identities. Both statements
+include empty packets. The [kernel checks](../../../Shufflemath/HumanTime/InputFifty.lean)
+give the following strict intervals after seven passes.
+
+| Named t | Randomized u | J(t,u) |
+|---:|---:|---:|
+| 25 | 25 | (0.369, 0.370) |
+| 25 | 24 | (0.352, 0.353) |
+| 24 | 25 | (0.336, 0.337) |
+
 ## Putting the two destinations together
 
 Let R be the chi-square of the two independent middle orders against

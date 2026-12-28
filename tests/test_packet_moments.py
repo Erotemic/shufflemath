@@ -13,7 +13,7 @@ from experiments.human_shuffle.packet_damping import (
 )
 from experiments.human_shuffle.packet_moments import packet_moment, packet_pair_counts
 from experiments.human_shuffle.planner import plan
-from experiments.human_shuffle.probability import eulerian
+from experiments.human_shuffle.probability import eulerian, gsr_weights
 from experiments.human_shuffle.profile import load_profile
 from experiments.human_shuffle.tv import point_mass, riffle_steps
 from experiments.human_shuffle.two_halves import ahead_bound, damped_packet_plan, packet_plan
@@ -22,6 +22,27 @@ REF = load_profile(Path(__file__).resolve().parents[1] / "examples/profiles/refe
 
 
 class TestPacketMoments(unittest.TestCase):
+    def test_input_packet_by_unused_slot_rank(self):
+        # Lean deletes the first entry until the shared prefix ends.
+        # Python instead counts choices of a subset around the join.
+        def moment(t, u, r):
+            weights = gsr_weights(t+u, r)
+
+            @lru_cache(None)
+            def walk(n, previous, drops):
+                if n == 0:
+                    return weights[drops][1]
+                total = sum(walk(n-1, h, drops + (h < previous)) for h in range(n))
+                # Two independent completions from exactly the same prefix.
+                return total**2 if n == u else total
+
+            return F(factorial(t+u) * walk(t+u, 0, 0),
+                     factorial(u) * (1 << (2*r*(t+u))))
+
+        for t, u in [(1, 1), (2, 4), (5, 2), (24, 25), (25, 24), (25, 25)]:
+            for r in (0, 2, 7):
+                self.assertEqual(moment(t, u, r), 1 + one_packet_chi2(t, u, r))
+
     def test_every_pair_by_inverse_descents(self):
         for size in range(1, 8):
             for take in range(size+1):

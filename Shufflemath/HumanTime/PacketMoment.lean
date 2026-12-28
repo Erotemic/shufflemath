@@ -121,7 +121,7 @@ def numerator (s t a : ℕ) : ℕ :=
 def moment (s t r : ℕ) : ℚ :=
   ((s.choose t * numerator s t (2^r) : ℕ) : ℚ) / ((2^r : ℚ)^s)^2
 
-private lemma likelihood (r : ℕ) (p : Perm (Fin s)) :
+lemma likelihood (r : ℕ) (p : Perm (Fin s)) :
     dens s r p⁻¹ =
       s.factorial / ((2:ℝ)^r)^s * (labelFiberNum s (2^r) (descentCount s p) : ℝ) := by
   rw [dens,riffles_mass,show (p⁻¹).symm = p from inv_inv p,labelFiberNum]

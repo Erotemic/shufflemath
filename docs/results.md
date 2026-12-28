@@ -139,6 +139,8 @@ When the error averages to zero on each packet, `packetPair_sq`
 bounds its effect by the interaction remaining after subtracting
 both averages of the final density. The theorem `packet_blocks_le`
 combines the mean, each packet and their interaction for one pile.
+Lean also computes the exact second moment after randomizing either
+input packet (`mix_first`, `mix_last`) by [revealing positions](planning/proof-strategies/2026-12-27-packet-damping.md#revealing-positions-in-lean).
 
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 exclude all allocations below 12 passes at 1/3 and below 19 at 1/10
