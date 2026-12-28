@@ -71,10 +71,15 @@ private theorem damped_reaches (hn : N = 99 ∨ N = 100)
   rw [avg_cut hm.le ha hk g] at near
   exact near.trans (by exact_mod_cast target)
 
-/-- One player saves a pass in the second pile. -/
-theorem ordered_third (h : N = 99 ∨ N = 100) :
-    (fiveSeven (7,6)).Reaches 50 N (1/3) (37,5,5,2) := by
-  refine damped_reaches (b := (7,6)) h (M := 254/1000) ?_ (by norm_num) ?_
+/-- Either pile can take the shorter middle batch, independently
+of whether the second pile has 49 or 50 cards. -/
+theorem ordered_either (h : N = 99 ∨ N = 100) {r v : ℕ}
+    (passes : (r,v) = (7,6) ∨ (r,v) = (6,7)) :
+    (fiveSeven (r,v)).Reaches 50 N (1/3) (37,5,5,2) := by
+  have count : 37 = 24 + r + v := by
+    rcases passes with eq | eq <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj eq <;> rfl
+  rw [count]
+  refine damped_reaches (b := (r,v)) h (M := 254/1000) ?_ (by norm_num) ?_
   · intro hm hk g hg σ
     let hs := twoPilePartition_sum N 50 hm.le
     let sa := twoPilePartition_sum 50 25 (by decide)
@@ -82,8 +87,17 @@ theorem ordered_third (h : N = 99 ∨ N = 100) :
     push_cast
     exact OutputPacket.after_exchange hs hm.le sa sb _ _
       (cross_exchange hm.le (by decide : 25 ≤ 50) hk hs sa sb) (by norm_num)
-      (OutputPacket.ordered_budget (by omega) sa sb) hg σ
-  · rcases h with rfl | rfl <;> decide +kernel
+      (OutputPacket.ordered_budget passes (by omega) sa sb) hg σ
+  · rcases passes with eq | eq <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj eq <;>
+      rcases h with rfl | rfl <;> decide +kernel
+
+theorem ordered_third (h : N = 99 ∨ N = 100) :
+    (fiveSeven (7,6)).Reaches 50 N (1/3) (37,5,5,2) :=
+  ordered_either h (.inl rfl)
+
+theorem ordered_third_flip (h : N = 99 ∨ N = 100) :
+    (fiveSeven (6,7)).Reaches 50 N (1/3) (37,5,5,2) :=
+  ordered_either h (.inr rfl)
 
 theorem damped_third (h : N = 99 ∨ N = 100) :
     (packetSwaps 7 7).Reaches 50 N (1/3) (38,5,5,2) := by

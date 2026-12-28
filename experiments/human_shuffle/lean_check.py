@@ -39,8 +39,14 @@ def _prices(profile) -> str:
     if None not in constant:
         return "constant " + " ".join(map(_q, constant))
     # an action without a price is not used in the plan; it gets 0 only because Lean wants four prices
-    out = [f"fun {v} => " + (_formula(profile.costs_formula[x]) if x in profile.costs_formula else _q(profile.costs_constant.get(x, 0)))
-           for x, v in NAMES.items()]
+    out = []
+    for op, names in NAMES.items():
+        formula = profile.costs_formula.get(op)
+        body = _formula(formula) if formula else _q(profile.costs_constant.get(op, 0))
+        # Mixed profiles can have a fixed price for some operations or
+        # a formula using only one of the two sizes. Keep the Lean file quiet.
+        args = " ".join(name if re.search(rf"\b{name}\b", body) else "_" for name in names.split())
+        out.append(f"fun {args} => {body}")
     return "⟨" + ", ".join(out) + "⟩"
 
 

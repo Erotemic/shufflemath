@@ -93,7 +93,7 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | [Sum over all words by their first run](planning/proof-strategies/2026-12-27-packet-moments.md#sum-over-all-words-in-lean) with two packets | `batch_zero`, `batch_step`, `total_batch` (`HumanTime/PacketRecurrence.lean`) |
 | Recover the exact moment from one integer evaluation | `table_entry`, `moment_table` (`HumanTime/PacketDigits.lean`) |
 | Evaluate the recurrence with shared smaller cases and check both numerical bounds in the kernel | `layers_eq`, `compute_eq` (`HumanTime/PacketTable.lean`), `forty_nine`, `fifty` (`HumanTime/PacketFifty.lean`) |
-| Five passes at the start followed by two swaps and seven final passes at 99 and 100 cards. This gives 37 passes at 1/3 and 42 at 1/10 | `ordered_third`, `damped_tenth` (`HumanTime/DampedSwaps.lean`), `commander_ordered`, `commander_packets`, `half_deck_factor` (`Shufflemath/MainResults.lean`) |
+| Five passes at the start followed by two swaps and seven final passes at 99 and 100 cards. This gives 37 passes at 1/3 and 42 at 1/10 | `ordered_either`, `ordered_third`, `damped_tenth` (`HumanTime/DampedSwaps.lean`), `commander_ordered`, `commander_packets`, `half_deck_factor` (`Shufflemath/MainResults.lean`) |
 | Independent riffle jobs can be shared in any order between handling steps. The planner checks pile assignments and elapsed time for the printed schedule. | `perm_chance` in namespace `Parallel` and the executable check `Parallel.valid` (`HumanTime/Parallel.lean`) |
 | With seven initial riffles on each pile at 99 and 100 cards, unequal middle batches give 43 passes at 1/3 and 49 at 1/10 | `staggered_third`, `staggered_tenth` (`HumanTime/SharpSwaps.lean`), `commander_shorter` (`Shufflemath/MainResults.lean`) |
 | Smaller decks: 6, 11 and 7 are within 1/10 for 51 to 66 cards, 6, 9 and 6 within 1/3 for 51 to 72, so the routine above is not the shortest of its kind there | `short_tenth`, `short_third` (`HumanTime/ShorterHalves.lean`); `half_deck_not_shortest` (`Shufflemath/MainResults.lean`) |
@@ -165,7 +165,8 @@ moments. For any legal exchange size `cross_exchange` proves that
 the physical exchange swaps exactly the two middle packet coordinates.
 
 [Keeping one ordered packet](planning/proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination)
-lets B skip one middle pass at 1/3. Lean proves the ordered draw
+lets either pile skip one middle pass at 1/3. For 99 cards the planner
+prices both assignments and picks the cheaper one. Lean proves the ordered draw
 collision formula (`ordered_moment` in `HumanTime/OrderedPacketMoment.lean`)
 and `MomentBound.tensor_marginals` in `HumanTime/MomentTensor.lean`.
 The [shared run count](planning/proof-strategies/2026-12-27-packet-damping.md#the-37-pass-certificate-in-lean)

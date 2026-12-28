@@ -90,7 +90,9 @@ def catalogue : List Entry := [
   ⟨1000, 50, 1 / 3, _, Thousand.third_plan, [(1, 0, 171), (0, 1, 110)], none⟩,
   ⟨1000, 50, 1 / 10, _, Thousand.tenth_plan, [(1, 0, 171), (0, 1, 110)], none⟩,
   ⟨1000, 50, 1 / 100, _, Thousand.hundredth_plan, [(1, 0, 171), (0, 1, 110)], none⟩,
-  ⟨1000, 50, 1 / 1000, _, Thousand.thousandth_plan, [(0, 1, 110), (49, 11, 9910)], none⟩]
+  ⟨1000, 50, 1 / 1000, _, Thousand.thousandth_plan, [(0, 1, 110), (49, 11, 9910)], none⟩,
+  -- The two piles at 99 cards can have different per-pass prices.
+  ⟨99, 50, 1 / 3, _, fiveSeven (6,7), [(1, 0, 11), (0, 1, 5)], none⟩]
 
 /-- **Every plan and every lower bound of the catalogue is proved.** -/
 theorem catalogue_good : ∀ e ∈ catalogue, e.Good := by
@@ -139,6 +141,7 @@ theorem catalogue_good : ∀ e ∈ catalogue, e.Good := by
     ⟨Thousand.third_reached.1, Thousand.third_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_third_1000 h hε), no⟩⟩,
     ⟨Thousand.tenth_reached.1, Thousand.tenth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_tenth_1000 h hε), no⟩⟩,
     ⟨Thousand.hundredth_reached.1, Thousand.hundredth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_1000' h hε), no⟩⟩,
-    ⟨Thousand.thousandth_reached.1, Thousand.thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_1000 h hε) rfl, no⟩⟩⟩
+    ⟨Thousand.thousandth_reached.1, Thousand.thousandth_reached.2.1, fun _ _ _ _ _ _ h hε => ⟨two (counts_1000 h hε) rfl, no⟩⟩,
+    ⟨(ordered_third_flip (N := 99) (by norm_num)).1, (ordered_third_flip (N := 99) (by norm_num)).2.1, fun _ _ _ _ _ _ h hε => ⟨both (needs_99 h hε), no⟩⟩⟩
 
 end Shufflemath.HumanTime

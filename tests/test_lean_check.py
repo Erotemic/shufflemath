@@ -80,9 +80,17 @@ class TestLeanCheck(unittest.TestCase):
         overlap = plan(REFERENCE, 60, F(1, 10), proved=True)
         ordered = plan(REFERENCE, 99, F(1, 3), proved=True)
         self.assertEqual(ordered.actions[9], Action("riffle", (1, 6)))
+        # Four seconds for 50 cards, three for 49. The shorter batch belongs on A.
+        priced = replace(REFERENCE,
+                         costs_constant={k: v for k, v in REFERENCE.costs_constant.items() if k != "riffle"},
+                         costs_formula={"riffle": "max(3, s-46)"})
+        cheaper = plan(priced, 99, F(1, 3), proved=True)
+        self.assertEqual(cheaper.incumbent_seconds, 151)
+        self.assertEqual([a.args[1] for a in cheaper.actions if a.kind == "riffle"], [5, 5, 6, 7, 7, 7])
         whole = replace(REFERENCE, max_riffle_cards=100)
         cases = {
             "whole deck with support bound": (whole, plan(whole, 100, F(1, 10), proved=True), True),
+            "extra pass on cheaper pile": (priced, cheaper, True),
             "ordered packets": (REFERENCE, ordered, True),
             "five in the middle, price adjusted": (
                 REFERENCE, replace(ordered, actions=swap(ordered.actions, 9, Action("riffle", (1, 5))),

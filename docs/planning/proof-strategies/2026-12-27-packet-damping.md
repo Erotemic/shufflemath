@@ -350,8 +350,9 @@ Lean checks both full scripts at their requested thresholds of
 passes on both piles, then seven on A and six on B, then seven on
 both. All cuts are unchanged. The 38-pass version has identical counts
 on both piles, which is convenient for two players. The table gives
-the tighter exact Python estimates. The reversed split of six on A
-and seven on B has a paper proof and exact Python only.
+the tighter exact Python estimates. Lean checks both orientations.
+On 99 cards the catalogue includes both so the planner can give the
+seventh pass to whichever pile is cheaper.
 
 | Cards | Middle A / B | Middle TV charge | Total TV at most | Time alone |
 |---|---|---:|---:|---:|
@@ -439,7 +440,7 @@ reverses both the names and positions for the suffix. These estimates
 apply to actual forward riffles. The following are upper bounds on the
 second moments before subtracting one.
 
-| Source | Passes | Full order | Ordered prefix | Ordered suffix | Sets |
+| Source at reference prices | Passes | Full order | Ordered prefix | Ordered suffix | Sets |
 |---|---:|---:|---:|---:|---:|
 | A | 7 | 1.888 | 1.390 | 1.390 | 1.021 |
 | B | 6 | 11.031 | 3.546 | 3.546 | 1.095 |
@@ -449,7 +450,10 @@ Use W = V = 1.04 and Z = Y = 0.016 in the inequality above.
 bounds the middle contribution by 0.254 and transports it across the
 second exchange. Adding the same 0.068 from the ends gives 0.322.
 `ordered_third` in [DampedSwaps](../../../Shufflemath/HumanTime/DampedSwaps.lean)
-checks the steps and the 1/3 target on both decks. The smaller decimals
+checks the steps and the 1/3 target on both decks. Each row holds
+at both sizes. Interchanging the rows preserves all four products.
+`ordered_either` checks both orientations, including the tally.
+The smaller decimals
 from the Python run use tighter intermediate rounding.
 
 ## Reproduce

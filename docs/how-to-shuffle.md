@@ -54,7 +54,9 @@ A single card needs no shuffling.
 > 6. Riffle each pile **7** times and put A on B.
 
 For 1/3 change only step 4. Riffle **A seven times and B six times**.
-Lean checks both routines for the whole deck.
+Lean checks both routines for the whole deck. For 99 cards, if the
+49-card pile is quicker to riffle, **do six on A and seven on B**
+in step 4 at 1/3. Lean checks either choice. Keep the cuts unchanged.
 
 | Target | First | After swap 1 | After swap 2 | Passes | Example time |
 |---|---:|---:|---:|---:|---:|
@@ -175,7 +177,7 @@ Include counting the exact cuts. Then compare these totals.
 
 | Target | Whole deck | Two piles, one player |
 |---|---|---|
-| 1/3 | 9 whole passes | 19 passes on A + 18 on B + handling |
+| 1/3 | 9 whole passes | 18 per pile + one extra on the quicker pile + handling |
 | 1/10 | 11 whole passes | 21 passes on A + 21 on B + handling |
 
 At three seconds per half-deck pass and 22 seconds for handling,
@@ -244,7 +246,7 @@ The Lean guarantees are stated in plain terms in [`Shufflemath/MainResults.lean`
 |---|---|
 | 9 and 11 riffles, up to 100 cards | `whole_deck` (`Commander.lean`) |
 | the routine for halves, 51 to 100 cards | `half_deck_tenth`, `half_deck_third` (`HalfDeck.lean`) |
-| 37 passes for 99 and 100, with one fewer on B | `ordered_third` (`DampedSwaps.lean`), `commander_ordered` (`MainResults.lean`) |
+| 37 passes for 99 and 100, with one fewer on either pile | `ordered_either`, `ordered_third` (`DampedSwaps.lean`), `commander_ordered` (`MainResults.lean`) |
 | 38 or 42 passes with matching counts | `damped_third`, `damped_tenth` (`DampedSwaps.lean`), `commander_packets` (`MainResults.lean`) |
 | 6 riffles at first, for smaller decks | `short_tenth`, `short_third` (`ShorterHalves.lean`) |
 | the same with cuts that are off by 1 or 2 cards | `miscounted_sixth`, `miscounted_third` (`Miscounted.lean`) |

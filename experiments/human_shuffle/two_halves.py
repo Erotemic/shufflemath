@@ -182,7 +182,7 @@ def damped_packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
 def staggered_packet_plans(n: int, cap: int, eps: F) -> Iterator[Ends]:
     """Search both orientations so size-dependent prices can break a tie.
 
-    The catalogue uses seven middle passes on A and six on B at 1/3.
+    Lean checks both choices at 1/3. The catalogue breaks ties in favor of A.
     """
     yield from _damped_plans(n, cap, eps, stagger=True)
 

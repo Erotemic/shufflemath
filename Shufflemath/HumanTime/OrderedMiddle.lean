@@ -6,7 +6,7 @@ public import Shufflemath.HumanTime.ExchangePackets
 
 @[expose] public section
 
-/-! # The middle error with seven passes on A and six on B -/
+/-! # The middle error with seven passes on one pile and six on the other -/
 
 namespace Shufflemath.HumanTime.OutputPacket
 
@@ -40,15 +40,21 @@ lemma full_six (h : s = 49 ∨ s = 50) : 1 + batchChiSq s 6 ≤ 11031/1000 := by
     simp only [batchChiSq,meanSq,allOrders,labelFiberNum,Nat.choose_eq_descFactorial_div_factorial] <;>
     decide +kernel
 
-theorem first_source (ha : ∑ i, caps 50 25 i = 50) :
+theorem source_seven (h : s = 49 ∨ s = 50) (ha : ∑ i, caps s 25 i = s) :
     Observations ha 7 (1888/1000) (139/100) (139/100) (1021/1000) := by
-  have h := observations_of_counts ha (by decide) (by decide) (W := 2^432) (by decide +kernel)
-    (show 1 + batchChiSq 50 7 ≤ 1888/1000 by linarith only [chi.1])
-    ordered_fifty.2 ordered_fifty.2 middle_fifty.1
-  push_cast at h
-  exact h
+  rcases h with rfl | rfl
+  · have b := observations_of_counts ha (by decide) (by decide) (W := 2^432) (by decide +kernel)
+      (show 1 + batchChiSq 49 7 ≤ 1888/1000 by linarith only [chi.2])
+      ordered_forty_nine.2 ordered_short.2 middle_forty_nine.1
+    push_cast at b
+    exact b
+  · have b := observations_of_counts ha (by decide) (by decide) (W := 2^432) (by decide +kernel)
+      (show 1 + batchChiSq 50 7 ≤ 1888/1000 by linarith only [chi.1])
+      ordered_fifty.2 ordered_fifty.2 middle_fifty.1
+    push_cast at b
+    exact b
 
-theorem second_source (h : s = 49 ∨ s = 50) (hb : ∑ i, caps s 25 i = s) :
+theorem source_six (h : s = 49 ∨ s = 50) (hb : ∑ i, caps s 25 i = s) :
     Observations hb 6 (11031/1000) (3546/1000) (3546/1000) (1095/1000) := by
   have full := full_six h
   rcases h with rfl | rfl
@@ -61,18 +67,23 @@ theorem second_source (h : s = 49 ∨ s = 50) (hb : ∑ i, caps s 25 i = s) :
     push_cast at b
     exact b
 
-theorem ordered_budget (h : s = 49 ∨ s = 50) (ha : ∑ i, caps 50 25 i = 50)
+theorem ordered_budget {r v : ℕ} (passes : (r,v) = (7,6) ∨ (r,v) = (6,7))
+    (h : s = 49 ∨ s = 50) (ha : ∑ i, caps 50 25 i = 50)
     (hb : ∑ i, caps s 25 i = s) :
     size (residual (routing ha hb (transposePackets (by decide : 25 ≤ 50) s))
-      (tensorKernel (finish ha 7) (finish hb 7)) (difference 50 s 7 6))^2 ≤
+      (tensorKernel (finish ha 7) (finish hb 7)) (difference 50 s r v))^2 ≤
         (2 * (254/1000))^2 := by
   let e := transposePackets (by decide : 25 ≤ 50) s
-  have bound := (first_source ha).residual_le (second_source h hb)
-    (finish_bound ha (destination_seven (.inr rfl) ha))
-    (finish_bound hb (destination_seven h hb)) (by norm_num) (by norm_num)
-    (Equiv.prodComm _ _) (Equiv.prodComm _ _) (routing ha hb e) e
-    (fun _ => rfl) (fun _ _ => rfl) (by decide) (by omega)
-  exact bound.trans (by norm_num)
+  have both {A B C D E F G H : ℝ} {a b : ℕ}
+      (left : Observations ha a A B C D) (right : Observations hb b E F G H) :=
+    left.residual_le right
+      (finish_bound ha (destination_seven (.inr rfl) ha))
+      (finish_bound hb (destination_seven h hb)) (by norm_num) (by norm_num)
+      (Equiv.prodComm _ _) (Equiv.prodComm _ _) (routing ha hb e) e
+      (fun _ => rfl) (fun _ _ => rfl) (by decide) (by omega)
+  rcases passes with e | e <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj e
+  · exact (both (source_seven (.inr rfl) ha) (source_six h hb)).trans (by norm_num)
+  · exact (both (source_six (.inr rfl) ha) (source_seven h hb)).trans (by norm_num)
 
 variable {N m u : ℕ} (hN : ∑ i, caps N m i = N)
 

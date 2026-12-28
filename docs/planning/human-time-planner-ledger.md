@@ -339,7 +339,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P6. **Met 2026-12-27**. [Keep both destination marginals](proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination). | M8 | Paper proof and exact Python give 37 passes at 1/3. Lean proves the collision formula and tensor inequality. |
 | P6a. **Met 2026-12-27**. Certify the ordered-prefix run recurrence. | M3, M8 | Lean checks the shared factor, counts at six and seven passes and the 37-pass script in `ordered_third`. |
 | P6b. **Met 2026-12-27**. Promote the seven-and-six middle split. | M3, M8 | The checked catalogue gives 133/53 at 1/3, or 85 seconds for the two-player assignment. |
-| P6c. Put the extra middle pass on the cheaper pile. | M3, M7 | Prove the six-and-seven orientation and check that prices by size can select it on 99 cards. |
+| P6c. **Met 2026-12-27**. Put the extra middle pass on the cheaper pile. | M3, M7 | `ordered_either` proves both orientations in Lean. On 99 cards the catalogue includes both. |
+| P6d. Transfer time bounds to prices that vary by riffle size. | M2, M3 | Reuse `time_ge_linear` to verify the lower bound for the price example and reject incorrect floors. |
 
 Background on each front:
 
@@ -382,6 +383,12 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, two prices for two pile sizes (M3, M7, P6c).**
+  At four seconds per pass on 50 and three on 49, the planner
+  chooses six on A and seven on B, taking 151 seconds instead of
+  152 with reference handling costs. The two-pile counts and
+  elapsed times at the headline profiles stay unchanged.
 
 - **2026-12-27, 37 passes by default (M3, M8, P6b).** Lean checks
   `commander_ordered`, both catalogue entries, 133/53 at reference
