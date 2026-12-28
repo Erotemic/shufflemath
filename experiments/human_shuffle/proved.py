@@ -112,7 +112,8 @@ RIFFLES = f"(by simp only [{_LAW}]; decide +kernel)"
 PHASES = f"(by simp only [PhaseBelow, phaseTV, phaseSlicedTV, slicedTV, secondOrder, {_LAW}]; decide +kernel)"
 
 
-ENDS = f"(by simp only [PileFront, meanSq, secondOrder, {_LAW}]; decide +kernel)"
+ENDS = ("(by simp only [SharpSwaps, aheadBound, meanSq, oddBound, oddDiff, secondOrder, "
+        "jointTV, jointDiff, FiniteDeck.labelFiberNum, Nat.choose_eq_descFactorial_div_factorial]; decide +kernel)")
 
 
 def _good(at: int) -> str:
@@ -154,9 +155,9 @@ def _halves(profile, n: int, eps: F) -> List[Plan]:
             f"two_piles_work (2 ^ {p.bits}) {script}\n    {numbers}\n    (by decide) {EVAL} rfl\n    {PHASES}\n    {' '.join([EVAL] * 8)}")
     for p in two_halves.ends_plan(n, cap, eps):
         (a, _), b, (c, _) = p.riffles
-        add(p, "two_swaps_work", "AnswerTwoPiles",
-            f"two_swaps_work (m := {p.top}) (k := {p.swap}) (a := {a}) (b := ({b[0]}, {b[1]})) (c := {c})\n    "
-            f"(v := {p.part}) (z := {p.second}) (l := {p.exchange}) (y := {p.ends}) (t := {p.middle})\n    {EVAL}\n    {ENDS}\n    {' '.join([EVAL] * 7)}")
+        add(p, "sharp_swaps_work", "AnswerTwoPiles",
+            f"sharp_swaps_work (m := {p.top}) (k := {p.swap}) (a := {a}) (b := ({b[0]}, {b[1]})) (c := {c})\n    "
+            f"(l := {p.exchange})\n    {ENDS}\n    {' '.join([EVAL] * 6)}")
     return out
 
 

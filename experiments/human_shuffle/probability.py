@@ -42,6 +42,16 @@ def likelihoods(s: int, r: int) -> Tuple[Tuple[int, Fraction], ...]:
     return tuple((count, Fraction(w * f, 1 << (s * r))) for count, w in gsr_weights(s, r))
 
 
+@lru_cache(maxsize=512)
+def joint_tv(s: int, t: int, r: int, u: int) -> Fraction:
+    """TV of two independent GSR batches against two uniform local orders."""
+    left, right = gsr_weights(s, r), gsr_weights(t, u)
+    orders = factorial(s) * factorial(t)
+    words = 1 << (r*s + u*t)
+    excess = sum(c*d * abs(orders*x*y - words) for c, x in left for d, y in right)
+    return Fraction(excess, 2 * orders * words)
+
+
 @lru_cache(maxsize=None)
 def local_chi2(s: int, r: int) -> Fraction:
     """Exact chi-square of r-pass forward GSR (a = 2**r words) vs uniform.

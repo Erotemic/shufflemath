@@ -19,12 +19,12 @@ headline tables. The U/L column is rounded to the nearest tenth. Use the exact f
 | N=52, 1/10 | 23 | 72 | 3.1x | BOUNDED | Lean-proved plan for 52 cards within 1/10 | Lean: 5 passes, 2 cuts and stacks |
 | N=52, 1/100 | 30 | 84 | 2.8x | BOUNDED | Lean-proved plan for 52 cards within 1/100 | Lean: 6 passes, 3 cuts and stacks |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | Lean-proved plan for 52 cards within 1/1000 | Lean: 6 passes, 3 cuts and stacks |
-| N=99, 1/3 | 53 | 154 | 2.9x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
-| N=99, 1/10 | 53 | 172 | 3.2x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
+| N=99, 1/3 | 53 | 151 | 2.8x | BOUNDED | Lean-proved plan for 99 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
+| N=99, 1/10 | 53 | 169 | 3.2x | BOUNDED | Lean-proved plan for 99 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
 | N=99, 1/100 | 56 | 250 | 4.5x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 12 passes, 5 cuts and stacks |
 | N=99, 1/1000 | 59 | 337 | 5.7x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 5 cuts and stacks |
-| N=100, 1/3 | 53 | 154 | 2.9x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
-| N=100, 1/10 | 53 | 172 | 3.2x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
+| N=100, 1/3 | 53 | 151 | 2.8x | BOUNDED | Lean-proved plan for 100 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
+| N=100, 1/10 | 53 | 169 | 3.2x | BOUNDED | Lean-proved plan for 100 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
 | N=100, 1/100 | 59 | 250 | 4.2x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 5 cuts and stacks |
 | N=100, 1/1000 | 59 | 337 | 5.7x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 5 cuts and stacks |
 | N=200, 1/3 | 123 | 454 | 3.7x | BOUNDED | Lean-proved plan for 200 cards within 1/3 | Lean: 25 passes, 12 cuts and stacks |
@@ -80,6 +80,8 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
+| U, seven or 25 ordered draws at any N with hands of 50 | [Recursive pools](proof-strategies/2026-12-27-recursive-pools.md) | paper proof + exact Python | no |
+| U, N=99 and 100 at 1/3 and 1/10 | [Reversal and joint TV](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) | Lean | `staggered_third`, `staggered_tenth`, `sharp_swaps_work` |
 | U, 100 ordered draws from 500 | [Two observed piles](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) | paper proof + exact Python | Lean proves the pair projection, final order estimate and combination rule. The assignment estimates and connection to the physical script remain open. |
 | U, catalogue routes at 200, 500, 503 and 1000 | [Hook bound](../results.md#why-two-deals-can-be-enough), `Rates.mixes` and `Rates.mixes_pair` with finite riffle errors in `Fits.plan` and `Fits.plan_by` | Lean | **yes** |
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
@@ -112,8 +114,8 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 | N=52, 1/10 | 23 | 20 | 3 | 0 | 72 | 72 |
 | N=52, 1/100 | 30 | 24 | 3 | 0 | 84 | 84 |
 | N=52, 1/1000 | 30 | 29 | 4 | 0 | 103 | 103 |
-| N=99 and 100, 1/3 | 53 | 44 | 5 | 2 | 152 | 154 |
-| N=99 and 100, 1/10 | 53 | 50 | 5 | 2 | 170 | 172 |
+| N=99 and 100, 1/3 | 53 | 43 | 5 | 2 | 149 | 151 |
+| N=99 and 100, 1/10 | 53 | 49 | 5 | 2 | 167 | 169 |
 | N=99, 1/100 | 56 | 76 | 5 | 2 | 248 | 250 |
 | N=100, 1/100 | 59 | 76 | 5 | 2 | 248 | 250 |
 | N=99 and 100, 1/1000 | 59 | 102 | 7 | 3 | 334 | 337 |
@@ -157,11 +159,11 @@ repeat these numbers elsewhere.
 | N=52, 1/10 | 27 | 69 | 2.6x | BOUNDED | two-sided: piles=1x50+1x2, routes=F, passes/phase=[10, 10] | two cuts need 7 passes, more cuts need 5 |
 | N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/3 | 53 | 154 | 2.9x | BOUNDED | Lean-proved plan for 99 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
+| N=99, 1/3 | 53 | 151 | 2.8x | BOUNDED | Lean-proved plan for 99 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
 | N=99, 1/10 | 53 | 166 | 3.1x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 20, 14] | support knapsack + 5 cuts/stacks |
 | N=99, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 591 pass gaps |
 | N=99, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/3 | 53 | 154 | 2.9x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
+| N=100, 1/3 | 53 | 151 | 2.8x | BOUNDED | Lean-proved plan for 100 cards in two halves (sharp_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | support knapsack + 5 cuts/stacks |
 | N=100, 1/10 | 53 | 166 | 3.1x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 20, 14] | support knapsack + 5 cuts/stacks |
 | N=100, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 599 pass gaps |
 | N=100, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 623 pass gaps |
@@ -295,7 +297,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P3e. **Met 2026-12-27**. [Pair projection](proof-strategies/2026-12-27-colored-draws.md#the-part-detected-by-two-cards) for arbitrary groupings of equal piles. | M9 | Lean proves the conditional expectation, second moment and retained fraction of 569/2565 for two outputs from ten piles of 50. |
 | P2c. **Met 2026-12-27**. [Whole-deck minimums](../how-to-shuffle.md#if-you-can-riffle-or-mash-the-whole-deck-at-once) at both thresholds for every size 2 to 100. | M8 | Lean certifies every transition and excludes all shorter cut-free scripts. |
 | P3f. **Met 2026-12-27**. [Recursive pools](../big-piles.md#seven-or-25-draws-from-any-size-pile) at every deck size with hands of 50. | M9 | Paper proof and exact Python for seven ordered draws at 1/10 and 25 at 1/3. |
-| P2d. Test the shortest-routine claim for Commander with two swaps. | M8 | Combine a sharper first-phase moment and the joint middle TV in Lean. Check whether a middle pile can skip one pass at both targets for 99 and 100. |
+| P2d. **Met 2026-12-27**. [One fewer middle riffle](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) at both targets for 99 and 100. | M8 | Lean refutes minimality of the 44- and 50-pass scripts when the batches may differ. The true minimum remains open. |
+| P2e. Calculate the first-phase second moment exactly from runs of packet labels. | M8 | Prove a recurrence, compare with literal shuffles on small decks and check for shorter two-swap scripts. |
 
 Background on each front:
 
@@ -340,6 +343,17 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [shorter Commander scripts](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) (M1, M3, M8, P2d).**
+  Lean. Reversing the names cancels the even remainder in the first
+  cross term. The exact product distance replaces the sum in the
+  middle. With B taking one fewer middle pass, 99 and 100 cards need
+  at most 151 s at 1/3 and 169 s at 1/10. L stays 53. The factors at
+  all constant prices with carries no dearer than a cut and a stack
+  fall to 43/11 and 49/11. The 1/10 script still has one more pass
+  than a paper certificate. Lean accepted the 28 printed catalogue
+  answers and 20 additional cases including 60 cards with hands of
+  30. Next is P2e.
 
 - **2026-12-27, [recursive pools](proof-strategies/2026-12-27-recursive-pools.md) (M9, P3f).**
   Paper proof and exact Python. A recursion for the observed second moment

@@ -1,7 +1,7 @@
 """Plans for a deck that fits in two hands: riffle both halves, swap about half of each, riffle again, and so on.
 
 :func:`plans` finds riffle counts and the numbers that ``two_piles_work`` (``Shufflemath/HumanTime/AnswerTwoPiles.lean``) asks for.
-The bound is `planTV` in ``Damping.lean``; Lean checks every number again.  :func:`ends_plan` does the same for ``two_swaps_work`` (``TwoSwaps.lean``),
+The bound is `planTV` in ``Damping.lean``; Lean checks every number again.  :func:`ends_plan` does the same for ``sharp_swaps_work`` (``SharpSwaps.lean``),
 which needs fewer riffles at loose thresholds.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from operator import add
 from typing import Iterator, NamedTuple, Sequence, Tuple
 
 from .faulty import pile_tv
-from .probability import gsr_weights
+from .probability import gsr_weights, joint_tv, sqrt_upper
 
 Pair = Tuple[int, int]
 
@@ -127,12 +127,10 @@ NORM = {6: 84482460, 7: 7331400, 8: 1434180, 9: 337760, 10: 83197, 11: 20723, 12
 
 
 class Ends(NamedTuple):
-    """Two swaps, with the first and the last phase bounded in mean square (``TwoSwaps.lean``)."""
+    """Two swaps, with the first and the last phase bounded in mean square (``SharpSwaps.lean``)."""
     top: int
     swap: int
     riffles: Tuple[Pair, Pair, Pair]
-    part: F                                 # `v`, `z`, `l`, `y` of `EndNumbers`, and the middle phase
-    second: F
     exchange: F
     ends: F
     middle: F
@@ -144,16 +142,24 @@ def root_up(x: F, scale: int = 10**5) -> F:
     return F(isqrt(ceil(x * scale**2)) + 1, scale)
 
 
-@lru_cache(maxsize=None)
-def second_order(s: int, r: int) -> F:
-    """`meanSq` of `secondOrder` in ``Squares.lean``."""
-    a, f = 2**r, factorial(s)
-    off = sum(c * (2 * f * w - 2 * a**s - a**(s - 1) * s * (s - 1 - 2 * d))**2 for d, (c, w) in enumerate(gsr_weights(s, r)))
-    return F(off, 4 * a**(2 * s) * f)
+@lru_cache(maxsize=512)
+def ahead_bound(s: int, t: int, r: int) -> F:
+    """First-phase second moment after forgetting order inside the two packets."""
+    if not 2 <= s or not 0 <= t <= s or r < 0:
+        raise ValueError("invalid split or pass count")
+    words, orders = 2**(r*s), factorial(s)
+    beta = F(s, 2**(r+1))
+    rows = gsr_weights(s, r)
+    rest = [F(orders * w, words) - 1 - beta * (s-1-2*d)
+            for d, (_, w) in enumerate(rows)]
+    variance = F(2*t*(s-t), s*(s-1))
+    error = sum(c * (x*x + beta * abs(x-y))
+                for (c, _), x, y in zip(rows, rest, reversed(rest)))
+    return 1 + beta**2 * variance + error / orders
 
 
 def ends_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
-    """The plan of this kind with the fewest riffles, if there is one."""
+    """Fewest certified passes in the searched range with a balanced middle."""
     m, k = (n + 1) // 2, (n + 1) // 4
     low = n - m
     if m > min(cap, 50) or low < 6:
@@ -161,23 +167,21 @@ def ends_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
     focus = F(comb(n, m), comb(m, k) * comb(low, k))
     exchange = up(max(F(1, low**2), F(low + 1, (low - 1)**2)**2, 4 * (focus - 1) / comb(n, 3)), 10**7)
     cuts = ((m, m - k), (low, k))
-    part = root_up(max(F(2 * t * (s - t), s * (s - 1)) for s, t in cuts))
     best = None
     for a in range(5, 13):
-        second = root_up(max(second_order(s, a) for s, _ in cuts))
         front = focus
-        for s, _ in cuts:
-            front *= 1 + (s * part / 2**(a + 1) + second)**2
+        for s, t in cuts:
+            front *= ahead_bound(s, t, a)
         for c, norm in NORM.items():
-            ends = root_up((front - 1) * (exchange + F(norm, 10**10)) / 4)
+            ends = sqrt_upper((front - 1) * (exchange + F(norm, 10**10)) / 4)
             for both in range(8, 40):
                 riffles = 2 * a + both + 2 * c
                 if ends >= eps or best and riffles >= best[0]:
                     break
                 b = both - both // 2, both // 2
-                middle = up(pile_tv(m, b[0]) + pile_tv(low, b[1]))
+                middle = joint_tv(m, low, *b)
                 if ends + middle <= eps:
-                    best = riffles, Ends(m, k, ((a, a), b, (c, c)), part, second, exchange, ends, middle, ends + middle)
+                    best = riffles, Ends(m, k, ((a, a), b, (c, c)), exchange, ends, middle, min(eps, up(ends + middle)))
                     break
     if best:
         yield best[1]

@@ -5,7 +5,7 @@ Status: **Lean** (`TwoSwaps.lean`, `two_swaps_near`; for 51 to 100 cards `half_d
 Riffle both piles `a` times, exchange, `b` times, exchange, `c` times. The earlier proof added the distance of every phase from a perfect mix, so every phase had to be
 nearly perfect alone. Here only the middle one has to be. That gives 7, 11, 7 riffles for each half instead of 11, 9, 9 (100 cards, within 1/10).
 
-1. **Middle phase.** Replace it by a perfect mix of both piles. This costs its exact distance `t` from that mix.
+1. **Middle phase.** Replace it by a perfect mix of both piles. The original argument uses the sum of the two local distances as an upper bound t.
 2. **End.** Of any statistic of the deck, the perfect mix, the exchange and `c` riffles leave at most the share `l + ν` of the mean square:
    - `l` bounds the squared eigenvalues of "mix, exchange, mix" (`swap_small`). Statistics of one or two cards lose nearly everything in an exchange of half a pile
      (`clean_shrinks`). A statistic of `j >= 3` cards comes in at least `C(N, j) / (j + 1)` copies, so the trace leaves little for each.
@@ -20,6 +20,68 @@ nearly perfect alone. Here only the middle one has to be. That gives 7, 11, 7 ri
 |---|---|---|---|
 | 7, 11, 7 | 0.0406 | 0.0592 | 0.0998 |
 | 7, 9, 6 | 0.1614 | 0.1621 | 0.3235 |
+
+## One fewer middle riffle
+
+**Lean, 2026-12-27.** For both 99 and 100, start with 50 in A.
+At each swap, make the top 25 of each pile the new A, keeping A's
+packet first. The symmetric batches above can be shortened while
+keeping all five cuts. Here are the targets, using the
+same \(l=471/10^6\) for both sizes.
+
+| Cards | First A/B | Middle A/B | Last A/B | Passes | Target |
+|---|---:|---:|---:|---:|---:|
+| 99 or 100 | 7/7 | 9/8 | 6/6 | 43 | 1/3 |
+| 99 or 100 | 7/7 | 11/10 | 7/7 | 49 | 1/10 |
+
+The printed script is checked by [sharp_swaps_work](../../../Shufflemath/HumanTime/AnswerTwoPiles.lean).
+[SharpSwaps.near](../../../Shufflemath/HumanTime/SharpSwaps.lean) combines the
+following improvements. The kernel compares rational numbers after
+squaring the nonnegative error budget that remains after the middle.
+
+**Middle.** Let \(D,E\) be the two GSR densities against the uniform
+orders of their respective piles. Independence gives the exact local TV
+\(\mathbb E|DE-1|/2\), with expectation under the uniform product.
+[JointRiffles](../../../Shufflemath/HumanTime/JointRiffles.lean) computes
+this by two Eulerian sums. For any test whose values lie in a unit
+interval, subtract the midpoint before bounding the error. This holds
+at each incoming order. For 50 and 50 with 11 and 10 passes the result
+is less than 0.045. Adding the separate distances costs more than 0.060.
+
+**Front.** On a pile of \(s\) cards let \(q\) send each name to its
+position, \(t\) be the cut and \(A=2^r\). Write the GSR density as
+\(1+\beta K(q)+R(q)\), where \(\beta=s/(2A)\) and \(K\) counts
+ascents minus descents. Averaging within each of the two packets
+turns \(K\) into
+\[
+ f(q) = 1_{\{q(0)<t\}}-1_{\{q(s-1)<t\}} .
+\]
+The variance of this averaged density is at most
+\(\mathbb E(\beta f+R)^2\) by Jensen, since averaging again fixes \(f\).
+Reverse the names by \(J(i)=s-1-i\). The order \(qJ\) is uniform
+when \(q\) is uniform, and \(f(qJ)=-f(q)\). Consequently
+\[
+ 2\mathbb E[f(q)R(q)] = \mathbb E[f(q)(R(q)-R(qJ))]
+ \le \mathbb E|R(q)-R(qJ)|.
+\]
+Reversal replaces \(d\) descents by \(s-1-d\). This leaves only Eulerian
+sums and the known \(\mathbb E f^2=2t(s-t)/(s(s-1))\). The new bound
+on the second moment is
+\[
+ 1+\beta^2\mathbb E f^2 + \mathbb E R^2 +
+ \beta\mathbb E|R(q)-R(qJ)|.
+\]
+[ReversedEnds](../../../Shufflemath/HumanTime/ReversedEnds.lean)
+proves this for every cut and pass count with \(s\ge2\).
+For a 25/25 cut after seven passes it is below 1.307. Multiply the two
+bounds and the old exchange factor to get \(X\). The last phase
+estimate is unchanged.
+
+The shorter scripts disprove minimality of the earlier 44- and
+50-pass routines among two-swap routines allowing unequal batches.
+The minimum pass count is open. In particular the
+[paper certificate by degree](2026-12-26-two-full-piles.md)
+already gives a 48-pass candidate for the stricter target.
 
 **Limits.** The end term does not fall below 1/50 with any number of riffles, because `l` stays, so at 1/100 the planner still uses the older plans (76 riffles). The
 [certificate by degree](2026-12-26-two-full-piles.md), not in Lean, says that 7, 11 and 7 are even within 1/100: it does not lose the square root of `X`.

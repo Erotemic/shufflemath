@@ -2,7 +2,7 @@ module
 
 public import Shufflemath.HumanTime.Answer
 public import Shufflemath.HumanTime.UpperBound
-public import Shufflemath.HumanTime.TwoSwaps
+public import Shufflemath.HumanTime.SharpSwaps
 
 @[expose] public section
 
@@ -84,5 +84,16 @@ theorem two_swaps_work {N m k a c cap : ℕ} {b : ℕ × ℕ} {v z l y t ε U : 
   have hp : (twoPiles m k (a, a) [b, (c, c)]).Plays cap N 0 0 := ⟨legal, one⟩
   hp.works ((two_swaps_near h piles.1 piles.2.1 piles.2.2 hp).trans (Rat.cast_le.mpr sum))
     (by have := h.2.2.2.2.2.2.1.1; have := h.2.2.2.2.2.2.1.2.1; omega) le_rfl said ends ok cost
+
+/-- Verify the printed steps using the exact joint middle distance and reversal. -/
+theorem sharp_swaps_work {N m k a c cap : ℕ} {b : ℕ × ℕ} {l ε U : ℚ} {P : Profile} {steps : Steps}
+    (h : SharpSwaps N m k a b c l ε)
+    (legal : (twoPiles m k (a,a) [b,(c,c)]).Legal cap (newView N 0))
+    (one : ∀ i ≠ 0, (twoPiles m k (a,a) [b,(c,c)]).view (newView N 0) i = [])
+    (said : (twoPiles m k (a,a) [b,(c,c)]).say [0] = steps.expand)
+    (ends : (twoPiles m k (a,a) [b,(c,c)]).seats [0] = [0])
+    (ok : steps.Ok cap [N] [N]) (cost : steps.cost P [N] = U) : steps.Works cap N ε P U :=
+  have hp : (twoPiles m k (a,a) [b,(c,c)]).Plays cap N 0 0 := ⟨legal, one⟩
+  hp.works (h.near hp) (by have := h.1.2.1; omega) le_rfl said ends ok cost
 
 end Shufflemath.HumanTime

@@ -1,5 +1,7 @@
 """`proved=True`: the scripts that Lean wrote out, translated and priced by the planner."""
 import sys
+from collections import Counter
+from math import comb, factorial
 import unittest
 from dataclasses import replace
 from fractions import Fraction as F
@@ -12,13 +14,17 @@ from experiments.human_shuffle.planner import plan
 from experiments.human_shuffle.profile import load_profile
 from experiments.human_shuffle.proved import catalogue, on_row, proved_lower
 
+from experiments.human_shuffle.probability import joint_tv
+from experiments.human_shuffle.tv import point_mass, riffle_steps
+from experiments.human_shuffle.two_halves import ahead_bound, ends_plan
+
 REFERENCE = load_profile(str(ROOT / "examples/profiles/reference_constant_time.json"))
 SIZED = load_profile(str(ROOT / "examples/profiles/size_dependent_example.json"))
 
 # (cards, 1/eps): lower bound, plan without carries, carries, as in the Lean theorems `Between ...`
 LEAN = {(52, 3): (23, 56, 0), (52, 10): (23, 72, 0), (52, 100): (30, 84, 0), (52, 1000): (30, 103, 0),
-        (99, 3): (53, 152, 2), (99, 10): (53, 170, 2), (99, 100): (56, 248, 2), (99, 1000): (59, 334, 3),
-        (100, 3): (53, 152, 2), (100, 10): (53, 170, 2), (100, 100): (59, 248, 2), (100, 1000): (59, 334, 3),
+        (99, 3): (53, 149, 2), (99, 10): (53, 167, 2), (99, 100): (56, 248, 2), (99, 1000): (59, 334, 3),
+        (100, 3): (53, 149, 2), (100, 10): (53, 167, 2), (100, 100): (59, 248, 2), (100, 1000): (59, 334, 3),
         (200, 3): (123, 432, 22), (200, 10): (123, 489, 22), (200, 100): (132, 708, 33), (200, 1000): (135, 939, 33),
         (500, 3): (404, 1626, 178), (500, 10): (404, 1914, 178), (500, 100): (413, 2667, 267), (500, 1000): (422, 3537, 356),
         (1000, 3): (953, 5998, 408), (1000, 10): (953, 6496, 408), (1000, 100): (953, 7804, 408), (1000, 1000): (974, 10443, 544)}
@@ -47,6 +53,32 @@ class TestProved(unittest.TestCase):
         for inv, (low, seconds) in LEAN_SIZED.items():
             r = plan(SIZED, 503, F(1, inv), proved=True)
             self.assertEqual((r.lower_bound_seconds, r.incumbent_seconds), (F(low), F(seconds)))
+
+    def test_two_batches_and_reversal(self):
+        # Independent forward shuffles of disjoint named packets.
+        for s, t, r, u in [(3, 2, 0, 2), (3, 4, 2, 1), (4, 3, 3, 2)]:
+            first = riffle_steps(point_mass(tuple(range(s+t))), 0, s, r)
+            law = riffle_steps(first, s, t, u)
+            fair = F(1, factorial(s)*factorial(t))
+            self.assertEqual(joint_tv(s, t, r, u),
+                             sum(max(p - fair, 0) for p in law.values()))
+            for k in range(s+1):
+                packet = Counter()
+                for deck, prob in first.items():
+                    packet[frozenset(deck[:k])] += prob
+                second = comb(s, k)*sum(p*p for p in packet.values())
+                self.assertLessEqual(second, ahead_bound(s, k, r))
+
+    def test_commander_middle_batch(self):
+        for n in (99, 100):
+            for eps, middle, last in [(F(1, 3), (9, 8), 6), (F(1, 10), (11, 10), 7)]:
+                candidate, = ends_plan(n, 50, eps)
+                self.assertEqual(candidate.riffles, ((7, 7), middle, (last, last)))
+                self.assertLessEqual(candidate.middle + candidate.ends, candidate.bound)
+                self.assertLessEqual(candidate.bound, eps)
+                r = plan(REFERENCE, n, eps, proved=True)
+                self.assertEqual([a.args[1] for a in r.actions if a.kind == "riffle"],
+                                 [7, 7, *middle, last, last])
 
     def test_translation_moves_the_same_cards(self):
         for e in catalogue():
@@ -124,7 +156,7 @@ class TestProved(unittest.TestCase):
         self.assertEqual(plan(large, 100, F(1, 10), proved=True).incumbent_seconds, 119)
         for n, r in got.items():
             self.assertLess(0, r.lower_bound_seconds)
-            self.assertLessEqual(r.incumbent_seconds, 172)
+            self.assertLessEqual(r.incumbent_seconds, 169)
             self.assertEqual(sorted(interpret(REFERENCE, r.actions, n).final_layout[0]), list(range(n)))
 
     def test_ideal_riffles_only(self):

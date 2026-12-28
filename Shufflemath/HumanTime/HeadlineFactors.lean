@@ -25,23 +25,23 @@ theorem fifty_two_tenth : WithinFactor 50 52 (1 / 10 : ℚ) (1 / 10 : ℚ) (4) :
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 99 cards at 1 / 3. -/
-theorem ninety_nine_third : WithinFactor 50 99 (1 / 3 : ℚ) (1 / 3 : ℚ) 4 :=
-  Reaches.within_counts ⟨_, _, (half_deck_third (N := 99) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_99 h hε)
+theorem ninety_nine_third : WithinFactor 50 99 (1 / 3 : ℚ) (1 / 3 : ℚ) (43 / 11) :=
+  Reaches.within_counts ⟨_, _, (staggered_third (N := 99) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_99 h hε)
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 99 cards at 1 / 10. -/
-theorem ninety_nine_tenth : WithinFactor 50 99 (1 / 10 : ℚ) (1 / 10 : ℚ) (50 / 11) :=
-  Reaches.within_counts ⟨_, _, (half_deck_tenth (N := 99) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_99 h (hε.trans (Rat.cast_le.mpr (by norm_num))))
+theorem ninety_nine_tenth : WithinFactor 50 99 (1 / 10 : ℚ) (1 / 10 : ℚ) (49 / 11) :=
+  Reaches.within_counts ⟨_, _, (staggered_tenth (N := 99) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_99 h (hε.trans (Rat.cast_le.mpr (by norm_num))))
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 100 cards at 1 / 3. -/
-theorem hundred_third : WithinFactor 50 100 (1 / 3 : ℚ) (1 / 3 : ℚ) 4 :=
-  Reaches.within_counts ⟨_, _, (half_deck_third (N := 100) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_100 h hε)
+theorem hundred_third : WithinFactor 50 100 (1 / 3 : ℚ) (1 / 3 : ℚ) (43 / 11) :=
+  Reaches.within_counts ⟨_, _, (staggered_third (N := 100) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_100 h hε)
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 100 cards at 1 / 10. -/
-theorem hundred_tenth : WithinFactor 50 100 (1 / 10 : ℚ) (1 / 10 : ℚ) (50 / 11) :=
-  Reaches.within_counts ⟨_, _, (half_deck_tenth (N := 100) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_100 h (hε.trans (Rat.cast_le.mpr (by norm_num))))
+theorem hundred_tenth : WithinFactor 50 100 (1 / 10 : ℚ) (1 / 10 : ℚ) (49 / 11) :=
+  Reaches.within_counts ⟨_, _, (staggered_tenth (N := 100) (by norm_num))⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_100 h (hε.trans (Rat.cast_le.mpr (by norm_num))))
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 200 cards at 1 / 3. -/

@@ -216,16 +216,20 @@ lemma Ends.back (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T₂ X l
   rw [← parts]
 
 /-- **Riffle two piles, exchange, riffle, exchange, riffle**: the distance from uniform.  The exchanges may be uneven and change the sizes of the piles. -/
-theorem three_phases (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T₂ X l ν) (h₁ : m₁ < N) (h₁' : 0 < m₁) {b : ℕ × ℕ} {y : ℝ}
+theorem three_phases_of_middle (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T₂ X l ν) (h₁ : m₁ < N) {b : ℕ × ℕ}
+    {M : ℝ} (middle : ∀ {G : Deck N → ℝ}, Within 1 G → ∀ σ,
+      |ex (phaseKernel (twoPilePartition_sum N m₁ h₁.le) b σ) G -
+        ex (pileIdealProtocol N 2 (caps N m₁) (twoPilePartition_sum N m₁ h₁.le) σ) G| ≤ M)
+    {y : ℝ}
     (y0 : 0 ≤ y) (hy : (X - 1) * (l + ν) ≤ (2 * y) ^ 2) {g : Deck N → ℝ} (hg : Within 1 g) (σ : Deck N) :
     |ex (phaseKernel (twoPilePartition_sum N m₀ h₀) (a, a) σ) (fun σ => ex (phaseKernel (twoPilePartition_sum N m₁ h₁.le) b (σ * T₁)) fun σ =>
-      ex (phaseKernel (twoPilePartition_sum N m₂ h₂) (c, c) (σ * T₂)) g) - avg g| ≤ (phaseTV N m₁ b : ℚ) + y := by
+      ex (phaseKernel (twoPilePartition_sum N m₂ h₂) (c, c) (σ * T₂)) g) - avg g| ≤ M + y := by
   have hs := twoPilePartition_sum N m₁ h₁.le
   have hs₂ := twoPilePartition_sum N m₂ h₂
   let G : Deck N → ℝ := fun σ => ex (phaseKernel hs₂ (c, c) (σ * T₂)) g
   have G1 : Within 1 G := (hg.ex _).comp fun σ => σ * T₂
   let I : Deck N → ℝ := fun σ => ex (pileIdealProtocol N 2 (caps N m₁) hs σ) G
-  have mid : ∀ σ, |ex (phaseKernel hs b σ) G - I σ| ≤ (phaseTV N m₁ b : ℚ) := fun σ => by simpa using phase_near h₁ h₁' hs b G 1 G1 σ
+  have mid : ∀ σ, |ex (phaseKernel hs b σ) G - I σ| ≤ M := middle G1
   -- the rest has mean 0
   let g₁ : Deck N → ℝ := fun σ => g σ - avg g
   have g₁0 : avg g₁ = 0 := by simp only [g₁]; rw [avg_sub, avg_same, sub_self]
@@ -274,5 +278,14 @@ theorem three_phases (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T�
   change |ex first (fun y => ex (phaseKernel hs b (y * T₁)) G) - avg g| ≤ _
   rw [split]
   exact (abs_add_le _ _).trans (add_le_add (abs_ex_le _ fun y => mid (y * T₁)) ends)
+
+/-- The sum of the two local distances always suffices for the middle. -/
+theorem three_phases (E : Ends N m₀ m₁ m₂ t₀ t₁ a c h₀ h₂ T₁ T₂ X l ν) (h₁ : m₁ < N) (h₁' : 0 < m₁) {b : ℕ × ℕ} {y : ℝ}
+    (y0 : 0 ≤ y) (hy : (X - 1) * (l + ν) ≤ (2 * y) ^ 2) {g : Deck N → ℝ} (hg : Within 1 g) (σ : Deck N) :
+    |ex (phaseKernel (twoPilePartition_sum N m₀ h₀) (a, a) σ) (fun σ => ex (phaseKernel (twoPilePartition_sum N m₁ h₁.le) b (σ * T₁)) fun σ =>
+      ex (phaseKernel (twoPilePartition_sum N m₂ h₂) (c, c) (σ * T₂)) g) - avg g| ≤ (phaseTV N m₁ b : ℚ) + y := by
+  refine three_phases_of_middle E h₁ (b := b) ?_ y0 hy hg σ
+  intro G hG τ
+  simpa using phase_near h₁ h₁' (twoPilePartition_sum N m₁ h₁.le) b G 1 hG τ
 
 end Shufflemath.HumanTime

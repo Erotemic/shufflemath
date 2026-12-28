@@ -50,9 +50,25 @@ A single card needs no shuffling.
 
 In a hurry: 7, 9 and 6 instead of 7, 11 and 7. That gets within 1/3 instead of 1/10.
 
+**For 99 or 100 cards, count exactly and save one pass.** Start with A
+holding 50 and B holding 49 or 50. In each swap, take the top 25 from
+each pile. Stack those packets to make A and the rest to make B. Put
+A's packet on top both times. Only B's middle batch gets shorter.
+
+| Target | First A / B | After swap 1 | After swap 2 | Total |
+|---|---:|---:|---:|---:|
+| 1/10 | 7 / 7 | 11 / 10 | 7 / 7 | 49 |
+| 1/3 | 7 / 7 | 9 / 8 | 6 / 6 | 43 |
+
+Lean checks [both shortcuts](planning/proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle).
+With two equally fast players, one on each pile, the extra pass used by
+the original routine fits while A finishes. Use the matching counts
+if they are easier to remember.
+
 **Smaller decks, such as 60 cards, need a little less** if you count exactly: 6, 11 and 7 for up to 66 cards (within 1/10), 6, 9 and 6 for up to 72 (within 1/3).
 
-**You need not count exactly.** Cutting "in half" means half of the pile in your hand. For 7, 11 and 7 riffles:
+**If your cuts are approximate, use 7, 11 and 7 on both piles.**
+The following allowances apply only to those matching counts.
 
 | Every cut is off by at most | Distance from random, for any deck of 51 to 100 cards |
 |---|---|
@@ -102,9 +118,9 @@ hand perfectly. Lean checks [why this happens](planning/proof-strategies/2026-12
 for every fixed routine in the model. Five is the minimum at both targets.
 The fewest riffles for a five-cut routine is still open.
 
-**Try timing both sizes.** For 100 cards the routine for halves takes 50 half-deck riffles, five cuts, five stacks and two carries.
+**Try timing both sizes.** For 100 cards the exact-cut routine at 1/10 takes 49 half-deck riffles, five cuts, five stacks and two carries.
 If a half takes 3 seconds per riffle and handling takes 22 seconds in all, eleven whole-deck riffles are quicker whenever
-each takes less than 172/11 seconds (about 15.6). Use your own times and only count a size you can riffle well.
+each takes less than 169/11 seconds (about 15.4). Use your own times and only count a size you can riffle well.
 
 ## A shortcut for 60 cards when you can handle 50
 
@@ -118,12 +134,12 @@ each takes less than 172/11 seconds (about 15.6). Use your own times and only co
 
 Change the resting ten three times. With just one change, even perfect mixing leaves a distance
 of [at least 0.8637](planning/proof-strategies/2026-12-27-two-cuts.md) by a paper proof.
-At the example prices the routine costs 139 seconds. Splitting into halves takes 163 seconds.
+At the example prices the routine costs 139 seconds. With two piles of 30, the planner checks 6, 10 and 7 passes on each pile for 160 seconds.
 If you riffle 30 in 3 seconds and handling prices stay the same, use the routine above
-when you can riffle 50 well in under **3.6 seconds**. At that point the two routines tie.
+when you can riffle 50 well in under **3.525 seconds**. At that point the two routines tie.
 
 For the same deck and cuts, a shorter **7, 9, 9, 8** routine costs 118 seconds and breaks
-even at about 4.36 seconds per riffle of 50. Its evidence is a paper proof and exact Python.
+even at about 4.27 seconds per riffle of 50. Its evidence is a paper proof and exact Python.
 For other deck sizes, run the planner. The number of changes matters as much as the batch lengths.
 
 ## What "within 1/10" means
@@ -145,7 +161,7 @@ For 99 or 100 cards:
 
 **Is there anything faster?** Among ways that only riffle the whole deck, no: 11 is the fewest. If counted cuts and piles are allowed too, we do not know; with a riffle at 3 seconds and
 a cut and putting together at 4, Lean proves that no list of such steps takes less than 22 seconds, against 33 for the eleven riffles. For half a deck at a time the routine takes about
-172 seconds. Every legal routine takes at least 53 seconds, so this takes at most 3.25 times as long as the fastest.
+169 seconds with exact cuts. Every legal routine takes at least 53 seconds, so this takes at most 3.19 times as long as the fastest.
 
 ## What we assume
 
