@@ -387,6 +387,64 @@ Both sizes need the combined test for 4/4, 4/5, 1/1 and
 0.10048 at 100. Padding the last batch rules out every shorter
 routine with these same two swaps.
 
+## What two separate marginals can prove
+
+Suppose we know the entire law of C, the number of original A cards
+back in A, and the entire law of Z, the ordered positions of cards
+0, 49 and n−1. How far from uniform must a deck with these two
+marginals be? Minimize over **all deck laws** having those same
+marginals. The [flow calculation](../../../dev/human_shuffle_planner/marginal_flow.py)
+brackets that minimum. Each interval is rounded outwards.
+
+| Size | Passes | Lower | Upper |
+|---|---|---:|---:|
+| 99 | 2/2, 3/3, 1/2 | 0.272989 | 0.273290 |
+| 100 | 2/2, 3/3, 1/2 | 0.278255 | 0.278556 |
+| 99 | 4/4, 5/5, 1/1 | 0.091023 | 0.091281 |
+| 100 | 4/4, 5/5, 1/1 | 0.091101 | 0.091364 |
+
+Only the lower endpoint carries over to the script. For instance,
+the two exact marginals together at 99 cards and 13 passes admit
+a deck law within 0.274 of uniform. To exclude this allocation at
+1/3 we need information beyond those two marginals. The actual
+dependence between the count and the three positions could help.
+
+### Bounding the least distance
+
+Write a and b for the actual marginals and Q for the uniform deck's
+joint law on (C,Z). For any row set S and column set J the probability
+of their intersection is at least a(S)+b(J)−1. Subtract Q(S,J) to
+get a lower bound on TV. For fixed S, include columns whose available
+lower mass exceeds their uniform mass on S. The flow's residual cut
+proposes S. This bound holds for any choice of S and J.
+
+For the upper endpoint, keep the actual joint masses in rows where
+some column is impossible. Write δ for their total. On the remaining
+rows, find nonnegative F bounded entrywise by Q, with row sums at
+most a and column sums at most b. Subtract the kept rows' column
+masses from b. If F now exceeds any column budget, trim that column
+to fit. This costs at most δ in total. Fill the residual row and
+column demands by their product divided by their common sum, doing
+nothing if it is zero. Every such cell is possible. The resulting
+joint law matches a and b and shares at least sum(F)−δ with Q.
+Draw a uniform permutation within each chosen cell. This preserves
+both marginals and the TV distance, at most 1−sum(F)+δ.
+
+For d tracked cards, each distinct tuple z has uniform mass (n−d)!/n!.
+Conditional on z,
+choose slots for the remaining original A names uniformly among
+the n−d unused slots. Thus the conditional return histogram is
+hypergeometric shifted by the known returns. It depends only on
+which side of the cut each tracked card occupies. Group tuples by
+those sides and by the integer quotient of their lower masses by
+⌈2⁵⁰ / (1024 times the number of tuples)⌉, capped at 1024.
+For the lower bound add up the retained masses in a group.
+For the upper bound use its cardinality times the smallest retained
+mass. Any flow into this group can then be shared equally among its
+tuples. The program rounds capacities down to units of 2⁻³⁰ and
+checks the proposed flow with integer inequalities. Neither endpoint
+requires the solver to be optimal.
+
 ## What Lean checks
 
 [ObservationBounds.lean](../../../Shufflemath/HumanTime/ObservationBounds.lean)
@@ -402,7 +460,7 @@ remains a paper proof with exact Python.
 ## Reproduction
 
 Run from the repository root with NumPy. SciPy speeds up sparse
-products and supplies the linear optimizer for the last command. The tests compare every pair in both directions to literal
+products and supplies the optimizers for the last two commands. The tests compare every pair in both directions to literal
 forward shuffles on five and seven cards. They also check the stable
 rank recursion on one to three axes, the full three-card calculation
 on small decks and downward rounding on longer batches.
@@ -415,6 +473,7 @@ PYTHONPATH=. python3 dev/human_shuffle_planner/triple_positions.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/middle_batches.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/position_score.py
 PYTHONPATH=. python3 dev/human_shuffle_planner/triple_cover.py
+PYTHONPATH=. python3 dev/human_shuffle_planner/marginal_flow.py
 ~~~
 
 Reproduce the limits of the individual tests from the repository root.

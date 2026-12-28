@@ -2,10 +2,11 @@
 import unittest
 from collections import Counter, defaultdict
 from fractions import Fraction as F
-from itertools import permutations
+from importlib.util import find_spec
+from itertools import permutations, product
 from math import comb, factorial
 
-from dev.human_shuffle_planner.middle_batches import middle_limits, return_tv
+from dev.human_shuffle_planner.middle_batches import middle_limits, return_counts, return_tv
 from experiments.human_shuffle.tv import point_mass, riffle_steps
 
 try:
@@ -16,6 +17,7 @@ else:
     from dev.human_shuffle_planner.two_swap_floor import UNIT, PairRows, TwoSwapRows, projected_tv
     from dev.human_shuffle_planner.triple_positions import MASS, TripleRows, forward
     from dev.human_shuffle_planner.triple_cover import bin_triples, combined_lower
+    from dev.human_shuffle_planner.marginal_flow import marginal_interval, position_groups
     from dev.human_shuffle_planner.position_score import (
         colour_pairs, score_bound, square_upper, uniform_scores,
     )
@@ -53,6 +55,60 @@ class TestReturnCount(unittest.TestCase):
 
 @unittest.skipIf(np is None, "developer certificate needs numpy")
 class TestTwoSwapFloor(unittest.TestCase):
+    @unittest.skipUnless(find_spec("scipy"), "flow proposal needs SciPy")
+    def test_marginal_interval(self):
+        # A 2 by 2 joint table has only one free cell. With dyadic
+        # entries the optimum is at an integer breakpoint in these units.
+        for corner, left, top in product(range(5), range(9), range(9)):
+            fair = (corner, 4-corner, 4-corner, corner)
+            def distance(x):
+                cells = (x, top-x, left-x, 8-top-left+x)
+                return F(sum(abs(a-b) for a, b in zip(cells, fair)), 16)
+            exact = min(distance(x) for x in range(max(0, left+top-8), min(left, top)+1))
+            groups = [(1, left, left, fair[::2]), (1, 8-left, 8-left, fair[1::2])]
+            lo, hi = marginal_interval((top, 8-top), groups, 8)
+            self.assertLessEqual(lo, exact)
+            self.assertLessEqual(exact, hi)
+            if 0 < corner < 4:
+                self.assertEqual(lo, hi)
+
+    @unittest.skipUnless(find_spec("scipy"), "flow proposal needs SciPy")
+    def test_return_and_positions(self):
+        n, take, names = 7, 2, (0, 3, 6)
+        batches = (1, 0, 2, 1, 0, 1)
+        law = replay(n, take, batches)
+        joint, uniform = defaultdict(F), Counter()
+        for deck in permutations(range(n)):
+            c = sum(card < 2*take for card in deck[:2*take])
+            z = tuple(deck.index(i) for i in names)
+            joint[c, z] += law.get(deck, 0)
+            uniform[c, z] += 1
+        scale = 1 << sum(r*s for r, s in zip(batches, [4, 3]*3))
+        row = np.zeros((n,)*3, dtype=np.int64)
+        for (c, z), p in joint.items():
+            row[z] += int(p*scale)
+        groups = list(position_groups(n, 4, names, row, scale, 32))
+        marginal = Counter()
+        for (c, z), count in uniform.items():
+            marginal[c] += count
+        for c, count in marginal.items():
+            prob = sum(F(k*hist[c], sum(hist)) for k, _, _, hist in groups)/sum(g[0] for g in groups)
+            self.assertEqual(prob, F(count, factorial(n)))
+        # Check each conditional histogram by isolating one named tuple.
+        for z in permutations(range(n), len(names)):
+            point = np.zeros_like(row)
+            point[z] = 1
+            hist, = [h for _, _, mass, h in position_groups(n, 4, names, point, 1, 2) if mass]
+            for c, count in enumerate(hist):
+                self.assertEqual(F(count, sum(hist)), F(uniform[c, z], factorial(n-len(names))))
+        lo, hi = marginal_interval(return_counts(n, take, *batches[2:4]), groups, scale)
+        actual = sum(max(p-F(uniform[key], factorial(n)), 0) for key, p in joint.items())
+        self.assertLessEqual(lo, actual)
+        self.assertLessEqual(lo, hi)
+        row[0, 0, 1] = 1
+        with self.assertRaises(ValueError):
+            list(position_groups(n, 4, names, row, scale, 32))
+
     def test_combined_triples(self):
         n, names, k = 7, (0, 3, 4, 6), 3
         batches = (1, 0, 2, 1, 0, 1)

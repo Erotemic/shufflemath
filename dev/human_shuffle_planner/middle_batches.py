@@ -18,8 +18,8 @@ def _fair_counts(n, marked, take):
 
 
 @lru_cache(maxsize=1024)
-def return_tv(n, take, left, right):
-    """Exact TV of the return count. None denotes local uniform order.
+def return_counts(n, take, left, right):
+    """Word counts by number of returning cards. None denotes local uniform order.
 
     Start with piles 2*take and n-2*take. On each swap the new A
     contains the first take cards from each pile, A's packet first.
@@ -34,6 +34,13 @@ def return_tv(n, take, left, right):
     for i, x in enumerate(a):
         for j, y in enumerate(b):
             actual[i+j] += x*y
+    return tuple(actual)
+
+
+@lru_cache(maxsize=1024)
+def return_tv(n, take, left, right):
+    """Exact TV of the return count. None denotes local uniform order."""
+    actual = return_counts(n, take, left, right)
     fair = _fair_counts(n, 2*take, 2*take)
     m, d = sum(actual), sum(fair)
     return Fraction(sum(abs(d*x-m*y) for x, y in zip(actual, fair)), 2*m*d)
