@@ -431,8 +431,7 @@ Draw a uniform permutation within each chosen cell. This preserves
 both marginals and the TV distance, at most 1−sum(F)+δ.
 
 For d tracked cards, each distinct tuple z has uniform mass (n−d)!/n!.
-Conditional on z,
-choose slots for the remaining original A names uniformly among
+Conditional on z, choose slots for the remaining original A names uniformly among
 the n−d unused slots. Thus the conditional return histogram is
 hypergeometric shifted by the known returns. It depends only on
 which side of the cut each tracked card occupies. Group tuples by
@@ -456,6 +455,15 @@ nonnegative marginal tests using the width of their sum. Both use
 the library's finite expectation and TV results. The computation of
 the masses, uniform histograms, table ranges and allocation sweeps
 remains a paper proof with exact Python.
+
+[Marginals.lean](../../../Shufflemath/Marginals.lean) proves the two
+inequalities for separate observations. `Table.rectangle_bound` allows
+fractional row and column selections. `Table.matching_marginals` trims
+columns, fills the deficits and proves the shared mass bound even with
+forbidden cells. `Dist.match_observations` lifts this construction to
+the original sample space by reweighting each fiber. These results
+apply to arbitrary finite reference laws. The four numerical intervals
+above still use exact Python for the histograms and flow certificates.
 
 ## Reproduction
 

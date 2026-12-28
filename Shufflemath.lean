@@ -13,6 +13,7 @@ public import Shufflemath.Laws
 public import Shufflemath.Eulerian
 public import Shufflemath.RiffleLaw
 public import Shufflemath.Observation
+public import Shufflemath.Marginals
 public import Shufflemath.Blocks
 
 -- Shuffles in a person's time: lower bounds, plans, the planner's catalogue

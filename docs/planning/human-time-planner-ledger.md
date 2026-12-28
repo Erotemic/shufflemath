@@ -343,7 +343,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P6c. **Met 2026-12-27**. Put the extra middle pass on the cheaper pile. | M3, M7 | `ordered_either` proves both orientations in Lean. On 99 cards the catalogue includes both. |
 | P6d. **Met 2026-12-28**. Transfer time bounds to prices that vary by riffle size. | M2, M3 | `AtLeast.of_price_floor` reuses `time_ge_linear`. Lean checks 151/53 in the two-speed example. |
 | P7. **Met 2026-12-28**. [Combine the return count with three positions](proof-strategies/2026-12-27-two-swap-floor.md#what-two-separate-marginals-can-prove). | M8 | Paper proof and exact Python show why these two marginals alone cannot exclude 13 or 20 passes. |
-| P7a. Formalize the obstruction from shared mass. | M8 | Prove in Lean that a feasible partial table yields a supported joint law with the prescribed marginals and lift it through an observation. |
+| P7a. **Met 2026-12-28**. Formalize the obstruction from shared mass. | M8 | Lean, `Table.rectangle_bound` and `Dist.match_observations` give both sides of the test for finite observations. |
+| P8. Test human riffle sequences on held-out repetitions. | M4, M5 | Give a finite-sample TV obstruction with exact coverage checks, preserving dependence within a routine and separating synthetic fixtures from observations. |
 
 Background on each front:
 
@@ -386,6 +387,12 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-28, two marginal laws in Lean (M8, P7a).**
+  `Shufflemath/Marginals.lean` constructs an alternative law on the
+  original space. It matches the two marginals, respects forbidden
+  cells and attains the shared mass guarantee. The numerical flow
+  checks remain outside Lean.
 
 - **2026-12-28, limits of separate observations (M8, P7).**
   A flow gives a deck law matching the exact return count and the

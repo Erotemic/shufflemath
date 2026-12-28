@@ -126,6 +126,12 @@ into lower bounds on TV. Lean proves the clipped quadratic inequality
 from lower pair masses (`pair_score`) and the joint range test for any
 number of tables (`overlapping_tests`).
 
+When only two separate observation laws are known, [their limits](planning/proof-strategies/2026-12-27-two-swap-floor.md#what-two-separate-marginals-can-prove)
+can also be certified. `Table.rectangle_bound` and `Dist.match_observations`
+in `Shufflemath/Marginals.lean` bracket the smallest TV compatible
+with both. The examples combining the return count and three named
+positions use a paper proof and integer computations.
+
 Full-deck TV controls every draw. The allocation and ordering theorems
 also apply when only the draw has a guarantee. For the 100-draw routines,
 the first three input estimates and their connection to the physical steps
