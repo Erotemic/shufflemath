@@ -230,29 +230,29 @@ lemma TimeBetween.of_catalogue (at_ most : ℕ) (h : at_ < catalogue.length) {n 
   exact ⟨g.steps n0 le_rfl ends ok cost, fun _ st => (g.fastest most n0 cap.ge le_rfl le_rfl enough).steps n0 zero_le_one st⟩
 
 set_option maxRecDepth 1000000 in
-lemma thousand_third : TimeBetween 50 1000 (1 / 3) 717 6406 := .of_catalogue 24 180 (by decide) (by decide +kernel)
+lemma thousand_third : TimeBetween 50 1000 (1 / 3) 953 6406 := .of_catalogue 24 239 (by decide) (by decide +kernel)
 
 set_option maxRecDepth 1000000 in
-lemma thousand_tenth : TimeBetween 50 1000 (1 / 10) 881 6904 := .of_catalogue 25 221 (by decide) (by decide +kernel)
+lemma thousand_tenth : TimeBetween 50 1000 (1 / 10) 953 6904 := .of_catalogue 25 239 (by decide) (by decide +kernel)
 
 /-- **The table in the README**, for hands of 50 cards. -/
 theorem times :
     TimeBetween 50 52 (1 / 3) 23 56 ∧ TimeBetween 50 52 (1 / 10) 23 72 ∧
     TimeBetween 50 99 (1 / 3) 53 154 ∧ TimeBetween 50 99 (1 / 10) 53 172 ∧
     TimeBetween 50 100 (1 / 3) 53 154 ∧ TimeBetween 50 100 (1 / 10) 53 172 ∧
-    TimeBetween 50 200 (1 / 3) 107 454 ∧ TimeBetween 50 200 (1 / 10) 115 511 ∧
-    TimeBetween 50 500 (1 / 3) 324 1804 ∧ TimeBetween 50 500 (1 / 10) 376 2092 ∧
-    TimeBetween 50 1000 (1 / 3) 717 6406 ∧ TimeBetween 50 1000 (1 / 10) 881 6904 :=
+    TimeBetween 50 200 (1 / 3) 123 454 ∧ TimeBetween 50 200 (1 / 10) 123 511 ∧
+    TimeBetween 50 500 (1 / 3) 404 1804 ∧ TimeBetween 50 500 (1 / 10) 404 2092 ∧
+    TimeBetween 50 1000 (1 / 3) 953 6406 ∧ TimeBetween 50 1000 (1 / 10) 953 6904 :=
   ⟨.of_catalogue 0 6 (by decide) (by decide +kernel),
     .of_catalogue 1 6 (by decide) (by decide +kernel),
     .of_catalogue 4 14 (by decide) (by decide +kernel),
     .of_catalogue 5 14 (by decide) (by decide +kernel),
     .of_catalogue 8 14 (by decide) (by decide +kernel),
     .of_catalogue 9 14 (by decide) (by decide +kernel),
-    .of_catalogue 12 27 (by decide) (by decide +kernel),
-    .of_catalogue 13 29 (by decide) (by decide +kernel),
-    .of_catalogue 16 81 (by decide) (by decide +kernel),
-    .of_catalogue 17 94 (by decide) (by decide +kernel), thousand_third, thousand_tenth⟩
+    .of_catalogue 12 31 (by decide) (by decide +kernel),
+    .of_catalogue 13 31 (by decide) (by decide +kernel),
+    .of_catalogue 16 101 (by decide) (by decide +kernel),
+    .of_catalogue 17 101 (by decide) (by decide +kernel), thousand_third, thousand_tenth⟩
 
 /-- **Whoever can riffle 99 or 100 cards at once** needs 33 seconds with eleven riffles, and nothing takes less than 22. -/
 theorem times_whole_deck_support : TimeBetween 100 99 (1 / 10) 22 33 ∧ TimeBetween 100 100 (1 / 10) 22 33 := by

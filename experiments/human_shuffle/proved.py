@@ -21,6 +21,7 @@ from typing import List, NamedTuple, Optional, Tuple
 
 from .actions import Action, PlanError, interpret
 from .bounds import coin_passes, two_cut_tv_floor
+from .cut_obstructions import allocation_splits
 from .faulty import pile_tv as riffle_tv
 from . import two_halves
 
@@ -233,22 +234,32 @@ def _known(cap: int, n: int, eps: F) -> List[Tuple[Tuple[int, int, int], str]]:
     passes = coin_passes(factorial(n), min(n, cap), eps)
     if passes:
         out.append(((1, 0, passes), f"known_support {passes - 1} {EVAL}"))
+    cuts, proof = 0, ""
     if 0 < 2 * cap < n and eps < 1 - F(cap, n):
         # At least q+1 packets remain. The first k joins cannot supply
         # a final position. Strict inequalities matter at exact multiples.
         q = (n - 1) // cap
         k = ceil((1 - eps) * F(n, cap)) - 2
-        out.append(((0, 1, 2 * q + k + 1), f"known_cover {q} {k} (by decide) {EVAL} (by decide)"))
+        cuts, proof = 2 * q + k + 1, f"known_cover {q} {k} (by decide) {EVAL} (by decide)"
     elif n in (99, 100) and cap <= 50 and eps <= F(381, 1000):
-        out.append(((0, 1, 5), "known_five (by decide) (by decide) (by norm_num)"))
+        cuts, proof = 5, "known_five (by decide) (by decide) (by norm_num)"
     elif 4 <= cap and 2 * cap <= n + 1 and eps <= F(1, 3):
-        out.append(((0, 1, 4), "known_four (by decide) (by decide) (by norm_num)"))
+        cuts, proof = 4, "known_four (by decide) (by decide) (by norm_num)"
     elif cap < n and n >= 5 and eps <= F(1, 3) and eps < two_cut_tv_floor(n, cap):
-        out.append(((0, 1, 3), f"known_three_set (by decide) (by decide) {EVAL} {EVAL}"))
+        cuts, proof = 3, f"known_three_set (by decide) (by decide) {EVAL} {EVAL}"
     elif cap < n and eps < F(1, n):
-        out.append(((0, 1, 3), "known_three (by decide) (by decide) (by norm_num)"))
+        cuts, proof = 3, "known_three (by decide) (by decide) (by norm_num)"
     elif cap < n and n >= 5 and eps <= F(1, 3):
-        out.append(((0, 1, 2), "known_two (by decide) (by decide) (by norm_num)"))
+        cuts, proof = 2, "known_two (by decide) (by decide) (by norm_num)"
+    if 2 <= cap < n and (1 - eps) * n > 1:
+        # Every position is marked. The witnesses count setup cuts and
+        # subsequent joins separately, as in known_allocation.
+        a = (n - 1) // cap
+        b = allocation_splits(n, cap, n, ceil((1 - eps) * factorial(n)))
+        if b and a + b > cuts:
+            cuts, proof = a + b, f"known_allocation {a} {b} (by decide) {EVAL} (by decide) {EVAL}"
+    if cuts:
+        out.append(((0, 1, cuts), proof))
     if n <= cap:
         m = next(m for m in count() if riffle_tv(n, m) <= eps)
         out.append(((1, m, m), f"known_riffles (by decide) {RIFFLES}"))

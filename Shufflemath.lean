@@ -17,6 +17,8 @@ public import Shufflemath.Blocks
 
 -- Shuffles in a person's time: lower bounds, plans, the planner's catalogue
 public import Shufflemath.HumanTime.AllPrices
+public import Shufflemath.HumanTime.Allocation
+public import Shufflemath.HumanTime.AllocationExamples
 public import Shufflemath.HumanTime.Alternate
 public import Shufflemath.HumanTime.Answer
 public import Shufflemath.HumanTime.AnswerOnePile
@@ -52,6 +54,8 @@ public import Shufflemath.HumanTime.Damping
 public import Shufflemath.HumanTime.Descents
 public import Shufflemath.HumanTime.Entropy
 public import Shufflemath.HumanTime.EvenRate
+public import Shufflemath.HumanTime.DrawCuts
+public import Shufflemath.HumanTime.DrawTimes
 public import Shufflemath.HumanTime.Draws
 public import Shufflemath.HumanTime.EveryDeck
 public import Shufflemath.HumanTime.EveryDeckFactor
@@ -71,6 +75,8 @@ public import Shufflemath.HumanTime.FiftyTwoLaw88
 public import Shufflemath.HumanTime.FiveCuts
 public import Shufflemath.HumanTime.FiveHundred
 public import Shufflemath.HumanTime.FiveHundredThree
+public import Shufflemath.HumanTime.OrderBound
+public import Shufflemath.HumanTime.OrderedDraws
 public import Shufflemath.HumanTime.PacketCounts
 public import Shufflemath.HumanTime.PacketCover
 public import Shufflemath.HumanTime.PacketEnds

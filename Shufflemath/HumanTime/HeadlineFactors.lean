@@ -45,7 +45,7 @@ theorem hundred_tenth : WithinFactor 50 100 (1 / 10 : ℚ) (1 / 10 : ℚ) (50 / 
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 200 cards at 1 / 3. -/
-theorem two_hundred_third : WithinFactor 50 200 (1 / 3 : ℚ) (1 / 3 : ℚ) (49 / 8) :=
+theorem two_hundred_third : WithinFactor 50 200 (1 / 3 : ℚ) (1 / 3 : ℚ) (108 / 25) :=
   Reaches.within_counts ⟨_, _, FourPiles.third_reached⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_third_200 h hε)
     (by norm_num) (by norm_num) (by norm_num)
 
@@ -55,17 +55,17 @@ theorem two_hundred_tenth : WithinFactor 50 200 (1 / 10 : ℚ) (1 / 10 : ℚ) (1
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 500 cards at 1 / 3. -/
-theorem five_hundred_third : WithinFactor 50 500 (1 / 3 : ℚ) (1 / 3 : ℚ) (367 / 24) :=
+theorem five_hundred_third : WithinFactor 50 500 (1 / 3 : ℚ) (1 / 3 : ℚ) (367 / 44) :=
   Reaches.within_counts ⟨_, _, FiveHundred.third_reached⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_third_500 h hε)
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 500 cards at 1 / 10. -/
-theorem five_hundred_tenth : WithinFactor 50 500 (1 / 10 : ℚ) (1 / 10 : ℚ) (367 / 37) :=
+theorem five_hundred_tenth : WithinFactor 50 500 (1 / 10 : ℚ) (1 / 10 : ℚ) (367 / 44) :=
   Reaches.within_counts ⟨_, _, FiveHundred.tenth_reached⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_tenth_500 h hε)
     (by norm_num) (by norm_num) (by norm_num)
 
 /-- 1000 cards at 1 / 3. -/
-theorem thousand_third : WithinFactor 50 1000 (1 / 3 : ℚ) (1 / 3 : ℚ) (847 / 51) :=
+theorem thousand_third : WithinFactor 50 1000 (1 / 3 : ℚ) (1 / 3 : ℚ) (1414 / 171) :=
   Reaches.within_counts ⟨_, _, Thousand.third_reached⟩ (by norm_num) (fun _ _ _ _ _ _ h hε => needs_third_1000 h hε)
     (by norm_num) (by norm_num) (by norm_num)
 

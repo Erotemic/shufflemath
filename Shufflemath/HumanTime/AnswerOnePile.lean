@@ -106,6 +106,17 @@ theorem known_cover {cap n : ℕ} {ε : ℚ} (q k : ℕ) (hm : 0 < cap)
     push_cast at bound
     simpa using play.cover_cuts hm tv q k bound hq
 
+/-- A full-deck allocation witness. Use descending factorials so that
+checking the binomial coefficient also works for large hands. -/
+theorem known_allocation {cap n : ℕ} {ε : ℚ} (a b : ℕ) (hm : 0 < cap)
+    (small : 1 < (1-ε)*n) (room : a*cap < n)
+    (few : (↑((cap.descFactorial (cap/2) / (cap/2).factorial) ^ (b-1) *
+        (cap.factorial ^ (n/cap) * (n%cap).factorial)) : ℚ) < (1-ε)*n.factorial) :
+    Always cap n ε (0, 1, a+b) :=
+  fun ι _ _ bs r r' play tv => by
+    simpa using play.allocation_cuts hm tv small a b room
+      (by rw [Nat.choose_eq_descFactorial_div_factorial]; exact few)
+
 /-- Whoever does not cut riffles as often as the exact law asks. -/
 theorem known_riffles {cap n m : ℕ} {ε : ℚ} (h2 : 2 ≤ n) (few : ∀ q < m, ε < rifflePassTV n q) : Always cap n ε (1, m, m) :=
   fun ι _ _ bs r r' play tv => by

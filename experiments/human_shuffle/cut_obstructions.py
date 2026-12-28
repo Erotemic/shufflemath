@@ -35,6 +35,19 @@ def terminal_orders(n: int, cap: int, draws: int) -> int:
     return orders
 
 
+def allocation_splits(n: int, cap: int, draws: int, target: int) -> int:
+    """Least reverse splits whose allocation count can supply target orders."""
+    if not 2 <= cap <= n or not 1 <= draws <= n or target < 0:
+        raise ValueError("need 2 <= capacity <= deck size, valid draws and nonnegative target")
+    choices = min(1 << draws, comb(cap, cap // 2))
+    orders = terminal_orders(n, cap, draws)
+    splits = 0
+    while orders < target:
+        orders *= choices
+        splits += 1
+    return splits
+
+
 @lru_cache(maxsize=512)
 def allocation_cuts(n: int, cap: int, draws: int, eps: F) -> int:
     """Necessary cuts for any fixed script, even with perfect mixers.
@@ -62,12 +75,7 @@ def allocation_cuts(n: int, cap: int, draws: int, eps: F) -> int:
     # packet holds untouched cards. Count backwards from the output.
     setup = min((n - 1) // cap, (lo + cap - 1) // cap)
     reach = (ceil((1 - eps) * n) - 1) // cap
-    choices = min(1 << draws, comb(cap, cap // 2))
-    orders = terminal_orders(n, cap, draws)
-    splits = 0
-    while orders < target:
-        orders *= choices
-        splits += 1
+    splits = allocation_splits(n, cap, draws, target)
     return setup + max(reach, splits)
 
 

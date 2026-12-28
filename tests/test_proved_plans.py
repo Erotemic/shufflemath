@@ -19,10 +19,10 @@ SIZED = load_profile(str(ROOT / "examples/profiles/size_dependent_example.json")
 LEAN = {(52, 3): (23, 56, 0), (52, 10): (23, 72, 0), (52, 100): (30, 84, 0), (52, 1000): (30, 103, 0),
         (99, 3): (53, 152, 2), (99, 10): (53, 170, 2), (99, 100): (56, 248, 2), (99, 1000): (59, 334, 3),
         (100, 3): (53, 152, 2), (100, 10): (53, 170, 2), (100, 100): (59, 248, 2), (100, 1000): (59, 334, 3),
-        (200, 3): (107, 432, 22), (200, 10): (115, 489, 22), (200, 100): (128, 708, 33), (200, 1000): (134, 939, 33),
-        (500, 3): (324, 1626, 178), (500, 10): (376, 1914, 178), (500, 100): (405, 2667, 267), (500, 1000): (421, 3537, 356),
-        (1000, 3): (717, 5998, 408), (1000, 10): (881, 6496, 408), (1000, 100): (933, 7804, 408), (1000, 1000): (961, 10443, 544)}
-LEAN_SIZED = {3: ("547.6", "3403.46"), 10: ("593", "4621.60"), 100: ("624.9", "5535.60"), 1000: ("649.5", "7177.24")}
+        (200, 3): (123, 432, 22), (200, 10): (123, 489, 22), (200, 100): (132, 708, 33), (200, 1000): (135, 939, 33),
+        (500, 3): (404, 1626, 178), (500, 10): (404, 1914, 178), (500, 100): (413, 2667, 267), (500, 1000): (422, 3537, 356),
+        (1000, 3): (953, 5998, 408), (1000, 10): (953, 6496, 408), (1000, 100): (953, 7804, 408), (1000, 1000): (974, 10443, 544)}
+LEAN_SIZED = {3: ("618.88", "3403.46"), 10: ("619", "4621.60"), 100: ("630.99", "5535.60"), 1000: ("653.54", "7177.24")}
 
 
 def slots_replay(script, n):
@@ -59,7 +59,7 @@ class TestProved(unittest.TestCase):
         self.assertEqual(plan(REFERENCE, 52, F(1, 10**8), proved=True).status, "NO_PLAN_WITHIN_BUDGET")
         self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2000))[0], 30)
         self.assertEqual(proved_lower(REFERENCE, 52, F(1, 50))[0], 30)
-        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2))[0], 15)
+        self.assertEqual(proved_lower(REFERENCE, 52, F(1, 2))[0], 23)
         self.assertIsNone(proved_lower(SIZED, 52, F(1, 100))[0])    # riffles of 47 only, prices without a theorem
         self.assertIsNone(plan(REFERENCE, 150, F(1, 100), proved=True).incumbent_seconds)     # three hands
 
@@ -90,14 +90,23 @@ class TestProved(unittest.TestCase):
     def test_packet_coverage(self):
         # At equality a position can still be confined to a pair of
         # hands. Moving just below it forces one more join.
-        self.assertIn("known_cover 3 0 ", proved_lower(REFERENCE, 200, F(1, 2)).proof)
-        self.assertIn("known_cover 3 1 ", proved_lower(REFERENCE, 200, F(499, 1000)).proof)
+        profile = replace(REFERENCE, max_riffle_cards=8)
+        self.assertIn("known_cover 2 0 ", proved_lower(profile, 17, F(1, 17)).proof)
+        self.assertIn("known_cover 2 1 ", proved_lower(profile, 17, F(1, 34)).proof)
         self.assertNotIn("known_cover", proved_lower(REFERENCE, 200, F(3, 4)).proof)
-        for n, q, k in [(150, 2, 0), (199, 3, 1), (200, 3, 1), (201, 4, 1),
-                        (500, 9, 5), (1000, 19, 12)]:
+
+    def test_packet_allocations(self):
+        for n, setup, joins in [(150, 2, 5), (199, 3, 9), (200, 3, 9),
+                                (201, 4, 9), (500, 9, 35), (1000, 19, 91)]:
             low = proved_lower(REFERENCE, n, F(1, 3))
-            self.assertIn(f"known_cover {q} {k} ", low.proof)
-            self.assertIn(f"(0, 1, {2 * q + k + 1})", low.proof)
+            self.assertIn(f"known_allocation {setup} {joins} ", low.proof)
+            self.assertIn(f"(0, 1, {setup + joins})", low.proof)
+            self.assertNotIn("known_cover", low.proof)
+        profile = replace(REFERENCE, max_riffle_cards=35)
+        self.assertIn("known_allocation 14 59 ", proved_lower(profile, 500, F(1, 3)).proof)
+        # A fixed card ceases to rule out success at equality.
+        self.assertNotIn("known_allocation", proved_lower(REFERENCE, 52, F(51, 52)).proof)
+        self.assertIn("known_allocation", proved_lower(REFERENCE, 52, F(50, 52)).proof)
 
     def test_every_deck_in_one_hand(self):
         for n in range(2, 51):

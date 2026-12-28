@@ -74,7 +74,7 @@ theorem third_reached : third_plan.Reaches 50 1000 (1 / 3) (1414, 439, 439, 408)
     (r := fun _ => 11) (rs := [fun _ => 10, fun u => if u < 14 then 10 else 9, fun _ => 10, fun _ => 10, fun _ => 10, fun _ => 10])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem third : Between 1000 (1 / 3) 717 5998 408 :=
+theorem third : Between 1000 (1 / 3) 953 5998 408 :=
   Reaches.between ⟨_, _, third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_1000 hc h hε
 
 /-- Six routes. -/
@@ -87,7 +87,7 @@ theorem tenth_reached : tenth_plan.Reaches 50 1000 (1 / 10) (1580, 439, 439, 408
     (r := fun _ => 13) (rs := [fun _ => 11, fun _ => 11, fun _ => 11, fun _ => 11, fun _ => 11, fun _ => 11])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem tenth : Between 1000 (1 / 10) 881 6496 408 :=
+theorem tenth : Between 1000 (1 / 10) 953 6496 408 :=
   Reaches.between ⟨_, _, tenth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_tenth_1000 hc h hε
 
 /-- Six routes. -/
@@ -101,7 +101,7 @@ theorem hundredth_reached : hundredth_plan.Reaches 50 1000 (1 / 100) (2016, 439,
     (rs := [fun u => if u < 16 then 14 else 13, fun _ => 14, fun _ => 14, fun _ => 14, fun _ => 14, fun _ => 14])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem hundredth : Between 1000 (1 / 100) 933 7804 408 :=
+theorem hundredth : Between 1000 (1 / 100) 953 7804 408 :=
   Reaches.between ⟨_, _, hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000' hc h hε
 
 /-- Eight routes. -/
@@ -115,7 +115,7 @@ theorem thousandth_reached : thousandth_plan.Reaches 50 1000 (1 / 1000) (2709, 5
     (rs := [fun _ => 13, fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 17, fun _ => 12, fun _ => 11])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem thousandth : Between 1000 (1 / 1000) 961 10443 544 :=
+theorem thousandth : Between 1000 (1 / 1000) 974 10443 544 :=
   Reaches.between ⟨_, _, thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_1000 hc h hε
 
 end Shufflemath.HumanTime.Thousand

@@ -1,7 +1,8 @@
 # What cuts can do that more riffles cannot
 
-**Lean for the fifth cut at 99 and 100 cards and for the bound from possible
-card names. Paper proofs and exact Python for the other bounds.**
+**Lean for the fifth cut at 99 and 100 cards, the bound from possible
+card names and the allocation bound for ordered draws and full decks.
+Paper proofs and exact Python for the other bounds.**
 Assume a fixed sequence of counted cuts,
 whole-pile moves, stacks and shuffles within a pile of at most \(m\) cards.
 The packet tests allow arbitrary laws within each hand. The last needs
@@ -147,6 +148,57 @@ For 500 cards, hands of 50 and TV \(1/10\), this needs 44 cuts for the
 whole deck and 17 for 100 draws. The result applies to any chosen ordered
 positions. Charging one stack per cut assumes a final single deck.
 
+### Checking the allocation bound in Lean
+
+[OrderedDraws.lean](../../../Shufflemath/HumanTime/OrderedDraws.lean)
+defines `DrawsWithin` by the event test on an ordered tuple of distinct
+positions. It uses Mathlib's `Equiv.extendSubtype` to match completions
+of different tuples and `Fintype.card_embedding_eq` to count the tuples.
+`DrawsWithin.support` applies even if the rest of the deck is predictable.
+
+[OrderBound.lean](../../../Shufflemath/HumanTime/OrderBound.lean) avoids
+sorting in the proof. For any positive integer \(d\), put
+\(S_d(s)=\prod_{j=1}^s\max(j,d)\). Then
+
+\[
+  (s)_a d^s \le d^a S_d(s),\qquad
+  W \le \left\lfloor
+     \frac{d^k S_d(m)^{\lfloor n/m\rfloor} S_d(n\bmod m)}{d^n}
+     \right\rfloor .
+\]
+
+The first inequality charges \(d\) for each unused factor. Moving cards
+towards a full packet increases the product weakly, giving the second.
+Take \(d\) equal to the \(k\)-th largest factor to get equality. Factors
+above \(d\) survive, and each remaining selected factor contributes \(d\),
+including ties. Lean accepts **any** positive witness. For 100 draws from
+500 with hands of 50 choose \(d=41\), giving \(W=((50)_{10})^{10}\).
+For the whole deck use \(d=1\).
+
+[Allocation.lean](../../../Shufflemath/HumanTime/Allocation.lean)
+partitions outcomes at each reverse split by the marks sent left.
+To bound the number of parts by a binomial coefficient, pad each subset
+to the left child's size with a prefix of a common list of dummy marks.
+There are enough dummies because all remaining marks fit on the right.
+Intersecting with the genuine marks recovers the subset. Once the
+allocation is fixed, count injections into each original packet.
+
+[DrawCuts.lean](../../../Shufflemath/HumanTime/DrawCuts.lean)
+removes the untouched oversize packets, retaining their cost.
+`Script.Plays.draw_budget` gives the simultaneous constraints on the
+packet count, number of joins, support and reach of a single mark.
+`Script.Plays.allocation_cuts_by` tests numerical witnesses against these
+constraints for any in-hand law. The planner emits `known_allocation` for
+full decks when this improves the other cut tests.
+
+For the 100-draw example, nine setup cuts and eight further joins are
+necessary at both \(1/3\) and \(1/10\). At \(1/100\), one place needs
+495 possible names, so eight joins with reach at most 450 no longer suffice.
+[DrawTimes.lean](../../../Shufflemath/HumanTime/DrawTimes.lean) adds the
+independent GSR coin bound of 18 passes, giving 122 and 126 seconds
+respectively for the two cut counts. Neither the cut nor the time test
+allows privately randomized cut sizes.
+
 ## What survives four cuts?
 
 For full-deck TV, enlarge a smaller hand if necessary to
@@ -245,8 +297,8 @@ orientations. The remaining case forces at least 25 cards into 50 places.
 `Script.Plays.five_cuts_by` rules out every four-cut script through that
 threshold. [MainResults.fewest_cuts](../../../Shufflemath/MainResults.lean)
 pairs this with the two-swap routine for every tolerance from \(1/10\)
-through \(381/1000\). The sharper decimal bounds above and the general
-allocation argument remain paper proofs with exact Python.
+through \(381/1000\). The sharper decimal bounds for four cuts remain
+paper proofs with exact Python.
 
 ## Two cuts with a finite pass budget
 

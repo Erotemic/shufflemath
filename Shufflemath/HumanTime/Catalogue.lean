@@ -48,16 +48,16 @@ section
 variable {ι : Type} [LinearOrder ι] [Fintype ι] {as : Script ι} {r r' : ι}
 
 theorem counts_503 (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 1000 : ℚ)) :
-    47 ≤ as.total Action.cutCount (newView 503 r) ∧ 4482 < 46 *
+    49 ≤ as.total Action.cutCount (newView 503 r) ∧ 4482 < 46 *
       as.total Action.passCount (newView 503 r) + 10 * as.total Action.cutCount (newView 503 r) :=
-  h.counts hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 46 2
-    (by norm_num) (by decide +kernel)) 8 4482 [502, 302, 170, 94, 52, 31, 20, 14, 11] (by decide +kernel)
+  h.counts hε (by norm_num) (c₀ := 48) (h.stacks_eq (by norm_num) ▸
+    allocation_503 h (hε.trans (Rat.cast_le.mpr (by norm_num)))) 8 4482 [502, 302, 170, 94, 52, 31, 20, 14, 11] (by decide +kernel)
 
 theorem counts_503' (h : as.Plays 47 503 r r') (hε : as.tv 503 r r' ≤ (1 / 100 : ℚ)) :
-    46 ≤ as.total Action.cutCount (newView 503 r) ∧ 4300 < 46 *
+    49 ≤ as.total Action.cutCount (newView 503 r) ∧ 4300 < 46 *
       as.total Action.passCount (newView 503 r) + 10 * as.total Action.cutCount (newView 503 r) :=
-  h.counts hε (by norm_num) (h.stacks_gt (by norm_num) (by norm_num) hε (by norm_num) (by norm_num) 45 7
-    (by norm_num) (by decide +kernel)) 8 4300 [502, 299, 167, 90, 49, 27, 16, 11, 8] (by decide +kernel)
+  h.counts hε (by norm_num) (c₀ := 48) (h.stacks_eq (by norm_num) ▸
+    allocation_503 h (hε.trans (Rat.cast_le.mpr (by norm_num)))) 8 4300 [502, 299, 167, 90, 49, 27, 16, 11, 8] (by decide +kernel)
 
 end
 
@@ -74,22 +74,22 @@ def catalogue : List Entry := [
   ⟨100, 50, 1 / 10, _, halfDeck 100 7 11 7, [(1, 0, 11), (0, 1, 5)], none⟩,
   ⟨100, 50, 1 / 100, _, hundred_hundredth_plan, [(0, 1, 5), (49, 8, 632)], none⟩,
   ⟨100, 50, 1 / 1000, _, hundred_thousandth_plan, [(0, 1, 5), (49, 8, 658)], none⟩,
-  ⟨200, 50, 1 / 3, _, FourPiles.third_plan, [(1, 0, 25), (0, 1, 8)], none⟩,
-  ⟨200, 50, 1 / 10, _, FourPiles.tenth_plan, [(1, 0, 25), (0, 1, 10)], none⟩,
-  ⟨200, 50, 1 / 100, _, FourPiles.hundredth_plan, [(0, 1, 11), (49, 9, 1461)], none⟩,
-  ⟨200, 50, 1 / 1000, _, FourPiles.thousandth_plan, [(0, 1, 11), (49, 9, 1524)], none⟩,
-  ⟨500, 50, 1 / 3, _, FiveHundred.third_plan, [(1, 0, 76), (0, 1, 24)], none⟩,
-  ⟨500, 50, 1 / 10, _, FiveHundred.tenth_plan, [(1, 0, 76), (0, 1, 37)], none⟩,
-  ⟨500, 50, 1 / 100, _, FiveHundred.hundredth_plan, [(0, 1, 42), (49, 10, 4272)], none⟩,
-  ⟨500, 50, 1 / 1000, _, FiveHundred.thousandth_plan, [(0, 1, 43), (49, 10, 4453)], none⟩,
-  ⟨503, 47, 1 / 3, _, FiveHundredThree.third_plan, [(1, 0, 81), (0, 1, 27)], some 547.60⟩,
-  ⟨503, 47, 1 / 10, _, FiveHundredThree.tenth_plan, [(1, 0, 81), (0, 1, 41)], some 593⟩,
-  ⟨503, 47, 1 / 100, _, FiveHundredThree.hundredth_plan, [(0, 1, 46), (46, 10, 4301)], some 624.9⟩,
-  ⟨503, 47, 1 / 1000, _, FiveHundredThree.thousandth_plan, [(0, 1, 47), (46, 10, 4483)], some 649.5⟩,
-  ⟨1000, 50, 1 / 3, _, Thousand.third_plan, [(1, 0, 171), (0, 1, 51)], none⟩,
-  ⟨1000, 50, 1 / 10, _, Thousand.tenth_plan, [(1, 0, 171), (0, 1, 92)], none⟩,
-  ⟨1000, 50, 1 / 100, _, Thousand.hundredth_plan, [(1, 0, 171), (0, 1, 105)], none⟩,
-  ⟨1000, 50, 1 / 1000, _, Thousand.thousandth_plan, [(0, 1, 106), (49, 11, 9910)], none⟩]
+  ⟨200, 50, 1 / 3, _, FourPiles.third_plan, [(1, 0, 25), (0, 1, 12)], none⟩,
+  ⟨200, 50, 1 / 10, _, FourPiles.tenth_plan, [(1, 0, 25), (0, 1, 12)], none⟩,
+  ⟨200, 50, 1 / 100, _, FourPiles.hundredth_plan, [(0, 1, 12), (49, 9, 1461)], none⟩,
+  ⟨200, 50, 1 / 1000, _, FourPiles.thousandth_plan, [(0, 1, 12), (49, 9, 1524)], none⟩,
+  ⟨500, 50, 1 / 3, _, FiveHundred.third_plan, [(1, 0, 76), (0, 1, 44)], none⟩,
+  ⟨500, 50, 1 / 10, _, FiveHundred.tenth_plan, [(1, 0, 76), (0, 1, 44)], none⟩,
+  ⟨500, 50, 1 / 100, _, FiveHundred.hundredth_plan, [(0, 1, 44), (49, 10, 4272)], none⟩,
+  ⟨500, 50, 1 / 1000, _, FiveHundred.thousandth_plan, [(0, 1, 44), (49, 10, 4453)], none⟩,
+  ⟨503, 47, 1 / 3, _, FiveHundredThree.third_plan, [(1, 0, 81), (0, 1, 49)], some 618.88⟩,
+  ⟨503, 47, 1 / 10, _, FiveHundredThree.tenth_plan, [(1, 0, 81), (0, 1, 49)], some 619⟩,
+  ⟨503, 47, 1 / 100, _, FiveHundredThree.hundredth_plan, [(0, 1, 49), (46, 10, 4301)], some 630.99⟩,
+  ⟨503, 47, 1 / 1000, _, FiveHundredThree.thousandth_plan, [(0, 1, 49), (46, 10, 4483)], some 653.54⟩,
+  ⟨1000, 50, 1 / 3, _, Thousand.third_plan, [(1, 0, 171), (0, 1, 110)], none⟩,
+  ⟨1000, 50, 1 / 10, _, Thousand.tenth_plan, [(1, 0, 171), (0, 1, 110)], none⟩,
+  ⟨1000, 50, 1 / 100, _, Thousand.hundredth_plan, [(1, 0, 171), (0, 1, 110)], none⟩,
+  ⟨1000, 50, 1 / 1000, _, Thousand.thousandth_plan, [(0, 1, 110), (49, 11, 9910)], none⟩]
 
 /-- **Every plan and every lower bound of the catalogue is proved.** -/
 theorem catalogue_good : ∀ e ∈ catalogue, e.Good := by

@@ -56,9 +56,15 @@ The times are synthetic. A riffle costs 3 s, a cut and putting the piles back to
 | | our shuffle | nothing is faster than | our shuffle | nothing is faster than |
 | 52 cards | 56 s | 23 s | 72 s | 23 s |
 | 99 or 100 cards | 154 s | 53 s | 172 s | 53 s |
-| 200 cards | 454 s | 107 s | 511 s | 115 s |
-| 500 cards | 1804 s | 324 s | 2092 s | 376 s |
-| 1000 cards | 6406 s | 717 s | 6904 s | 881 s |
+| 200 cards | 454 s | 123 s | 511 s | 123 s |
+| 500 cards | 1804 s | 404 s | 2092 s | 404 s |
+| 1000 cards | 6406 s | 953 s | 6904 s | 953 s |
+
+For 500 cards, every fixed routine meeting either target needs at least
+76 riffles, 44 cuts and 44 stacks. If the promise covers just
+[100 draws in order](docs/big-piles.md#if-you-need-100-cards-from-500),
+Lean proves a lower bound of 18 riffles, 17 cuts and 17 stacks, or **122 s**.
+Both comparisons assume one player who returns the cards to a single deck.
 
 If you can riffle all 99 or 100 cards at once, 11 riffles (33 s) are within 1/10. Every legal shuffle takes at least 22 s, so the factor is **1.5**.
 

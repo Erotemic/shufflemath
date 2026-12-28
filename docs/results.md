@@ -98,6 +98,9 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | Result | Lean |
 |---|---|
 | After a shuffle within `ε`, whatever is asked about the draws of all games until the pile runs out is within `ε` of fair | `Script.Plays.fair_games` (`HumanTime/Draws.lean`) |
+| The ordered draws at any fixed set of positions must cover at least a fraction `1-ε` of all possible ordered samples | `DrawsWithin.support` (`HumanTime/OrderedDraws.lean`) |
+| [Cut bounds from packet allocations](planning/proof-strategies/2026-12-27-cut-obstructions.md#how-many-orders-can-the-cuts-supply), even with arbitrary in-hand mixing | `Script.Plays.allocation_cuts_by`, `Script.Plays.allocation_cuts` (`HumanTime/DrawCuts.lean`) |
+| 100 draws from 500, hands of 50, one final deck. At least 122 s at 1/3 or 1/10, and 126 s at 1/100 or 1/1000 | `time_ge_draw_100`, `time_ge_draw_100_hundredth` (`HumanTime/DrawTimes.lean`) |
 | Fillers that are skipped do no harm, so a plan for 500 cards serves every smaller pile | `Script.Plays.fair_filled`, `share_filled` (`HumanTime/Draws.lean`) |
 | Any pile of up to 1000 cards, hands of 50: a plan with every draw within 1/3, and one within 1/10 | `big_pile_third`, `big_pile_tenth` (`HumanTime/BigPile.lean`) |
 
@@ -145,9 +148,9 @@ With your own constant prices, as long as a carry costs no more than a cut and a
 | 52 | 3.2 | `fifty_two_third` | 4 | `fifty_two_tenth` |
 | 99 | 4 | `ninety_nine_third` | 4.55 | `ninety_nine_tenth` |
 | 100 | 4 | `hundred_third` | 4.55 | `hundred_tenth` |
-| 200 | 6.125 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
-| 500 | 15.30 | `five_hundred_third` | 9.92 | `five_hundred_tenth` |
-| 1000 | 16.61 | `thousand_third` | 9.24 | `thousand_tenth` |
+| 200 | 4.32 | `two_hundred_third` | 5.08 | `two_hundred_tenth` |
+| 500 | 8.35 | `five_hundred_third` | 8.35 | `five_hundred_tenth` |
+| 1000 | 8.27 | `thousand_third` | 9.24 | `thousand_tenth` |
 
 These are worst cases over all prices. For prices like the reference ones the planner proves smaller factors.
 

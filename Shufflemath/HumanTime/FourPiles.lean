@@ -169,7 +169,7 @@ theorem third_reached : third_plan.Reaches 50 200 (1 / 3) (108, 27, 27, 22) :=
     (r := fun _ => 10) (rs := [fun _ => 8, fun _ => 9])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem third : Between 200 (1 / 3) 107 432 22 :=
+theorem third : Between 200 (1 / 3) 123 432 22 :=
   Reaches.between ⟨_, _, third_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_third_200 hc h hε
 
 /-- Two routes. -/
@@ -182,7 +182,7 @@ theorem tenth_reached : tenth_plan.Reaches 50 200 (1 / 10) (127, 27, 27, 22) :=
     (r := fun u => if u < 3 then 12 else 11) (rs := [fun _ => 10, fun _ => 10])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem tenth : Between 200 (1 / 10) 115 489 22 :=
+theorem tenth : Between 200 (1 / 10) 123 489 22 :=
   Reaches.between ⟨_, _, tenth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_tenth_200 hc h hε
 
 /-- Three routes. -/
@@ -195,7 +195,7 @@ theorem hundredth_reached : hundredth_plan.Reaches 50 200 (1 / 100) (184, 39, 39
     (r := fun _ => 12) (rs := [fun _ => 12, fun _ => 12, fun _ => 10])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem hundredth : Between 200 (1 / 100) 128 708 33 :=
+theorem hundredth : Between 200 (1 / 100) 132 708 33 :=
   Reaches.between ⟨_, _, hundredth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200' hc h hε
 
 /-- Three routes. -/
@@ -208,7 +208,7 @@ theorem thousandth_reached : thousandth_plan.Reaches 50 200 (1 / 1000) (261, 39,
     (r := fun u => if u < 1 then 18 else 17) (rs := [fun _ => 17, fun _ => 17, fun _ => 14])
     (by decide +kernel) (by decide +kernel)) (by decide +kernel)
 
-theorem thousandth : Between 200 (1 / 1000) 134 939 33 :=
+theorem thousandth : Between 200 (1 / 1000) 135 939 33 :=
   Reaches.between ⟨_, _, thousandth_reached⟩ (by norm_num) fun _ _ _ _ _ _ _ hc h hε => time_ge_200 hc h hε
 
 end Shufflemath.HumanTime.FourPiles

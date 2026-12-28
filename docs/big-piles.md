@@ -103,10 +103,12 @@ them off and let each pair swap cards and shuffle as long as it likes.
 If the pairs stay fixed and you stack them in a fixed order, only 100
 cards could end up on top. In a uniform deck the other 400 would come
 up 80% of the time. That alone puts the routine at least 0.8 from uniform.
-Send packets across pairs. The [general proof](planning/proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place)
-shows that every fixed routine reaching 1/3 with hands of 50 needs at
-least 24 cuts for 500 cards, or eight cuts for 200. These are lower
-bounds. The routines above use more cuts.
+Send packets across pairs. Even if every riffle perfectly mixed its pile,
+the cuts would still limit how many orders you could make. With hands of
+50, the [count of possible orders](planning/proof-strategies/2026-12-27-cut-obstructions.md#how-many-orders-can-the-cuts-supply)
+requires at least 44 cuts for 500 cards, 12 for 200, and 110 for 1000.
+These minimums hold for any fixed routine at either full-deck target.
+The routines above use more cuts.
 
 ### Two deals for 500 or 503 cards
 
@@ -254,6 +256,8 @@ If you have a trusted dealer and fresh private random counts, you can also use
 | the two-deal routines for 500 and 503 cards | `FiveHundred.third_reached`, `FiveHundred.tenth_reached`, `FiveHundredThree.third_reached` |
 | fillers do no harm | `Script.Plays.fair_filled`, `share_filled` (`Draws.lean`) |
 | all games from one shuffle | `Script.Plays.fair_games` (`Draws.lean`) |
+| cuts for any fixed choice of draws | `Script.Plays.allocation_cuts_by` (`DrawCuts.lean`) |
+| minimum time for 100 ordered draws from 500 | `time_ge_draw_100` (`DrawTimes.lean`) |
 
 `fillers`, `big_pile_third`, `big_pile_tenth` and `times` in [`Shufflemath/MainResults.lean`](../Shufflemath/MainResults.lean) say the same in plain terms.
 
@@ -289,11 +293,15 @@ deck. Stop there. The 400 cards underneath can still be predictable.
 These are **synthetic times** with independent GSR riffles and exact packet sizes.
 Handling alone costs 575 seconds for 119 cuts, 119 stacks and 99 carries. At
 three seconds per riffle, the stricter plan adds just 72 seconds for one player.
-Both targets require at least 18 passes and [17 cuts with matching stacks](planning/proof-strategies/2026-12-27-cut-obstructions.md)
-for any single-player fixed script at these prices. That gives a lower bound of
-122 seconds and factors of at most 9.44 and 8.85 respectively.
+**Lower bound in Lean.** If one person follows a fixed routine and finishes
+with one deck, either target requires at least 18 passes and
+[17 cuts with matching stacks](planning/proof-strategies/2026-12-27-cut-obstructions.md#how-many-orders-can-the-cuts-supply).
+That costs at least 122 seconds. The two plans therefore take at most
+9.44 and 8.85 times the fastest possible time at their respective targets.
+The lower bound holds for any 100 distinct positions chosen in advance.
+The times and guarantees for the two routines above cover the first 100.
 
-[Paper proof and exact Python, outside Lean](planning/proof-strategies/2026-12-27-colored-draws.md).
+**Upper bounds by [paper proof and exact Python](planning/proof-strategies/2026-12-27-colored-draws.md).**
 The calculation treats A, B and the reserve as three destinations. It keeps
 the dependence between A and B while ignoring the order within the reserve.
 

@@ -299,7 +299,7 @@ theorem third_reached : third_plan.Plays 47 503 0 0 ∧ third_plan.tv 503 0 0 �
     (by decide +kernel) (ε := 1 / 3) (by decide +kernel)
   exact ⟨h, tv, time.trans (by decide +kernel)⟩
 
-theorem third : Between (1 / 3) 547.60 3403.46 :=
+theorem third : Between (1 / 3) 618.88 3403.46 :=
   ⟨⟨_, _, third_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_third_503 h hε⟩
 
 /-- Three routes. -/
@@ -315,7 +315,7 @@ theorem tenth_reached : tenth_plan.Plays 47 503 0 0 ∧ tenth_plan.tv 503 0 0 �
     (by decide +kernel) (ε := 1 / 10) (by decide +kernel)
   exact ⟨h, tv, time.trans (by decide +kernel)⟩
 
-theorem tenth : Between (1 / 10) 593 4621.60 :=
+theorem tenth : Between (1 / 10) 619 4621.60 :=
   ⟨⟨_, _, tenth_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_tenth_503 h hε⟩
 
 /-- Three routes. -/
@@ -331,7 +331,7 @@ theorem hundredth_reached : hundredth_plan.Plays 47 503 0 0 ∧ hundredth_plan.t
     (by decide +kernel) (ε := 1 / 100) (by decide +kernel)
   exact ⟨h, tv, time.trans (by decide +kernel)⟩
 
-theorem hundredth : Between (1 / 100) 624.9 5535.60 :=
+theorem hundredth : Between (1 / 100) 630.99 5535.60 :=
   ⟨⟨_, _, hundredth_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_503' h hε⟩
 
 /-- Four routes. -/
@@ -347,7 +347,7 @@ theorem thousandth_reached : thousandth_plan.Plays 47 503 0 0 ∧ thousandth_pla
     (by decide +kernel) (ε := 1 / 1000) (by decide +kernel)
   exact ⟨h, tv, time.trans (by decide +kernel)⟩
 
-theorem thousandth : Between (1 / 1000) 649.5 7177.24 :=
+theorem thousandth : Between (1 / 1000) 653.54 7177.24 :=
   ⟨⟨_, _, thousandth_reached⟩, fun _ _ _ _ _ _ h hε => time_ge_503 h hε⟩
 
 end Shufflemath.HumanTime.FiveHundredThree

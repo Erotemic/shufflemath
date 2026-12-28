@@ -27,22 +27,22 @@ headline tables. The U/L column is rounded to the nearest tenth. Use the exact f
 | N=100, 1/10 | 53 | 172 | 3.2x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_swaps_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 11 passes, 5 cuts and stacks |
 | N=100, 1/100 | 59 | 250 | 4.2x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 5 cuts and stacks |
 | N=100, 1/1000 | 59 | 337 | 5.7x | BOUNDED | Lean-proved plan for 100 cards in two halves (two_piles_work, Shufflemath/HumanTime/AnswerTwoPiles.lean) | Lean: 13 passes, 5 cuts and stacks |
-| N=200, 1/3 | 107 | 454 | 4.2x | BOUNDED | Lean-proved plan for 200 cards within 1/3 | Lean: 25 passes, 8 cuts and stacks |
-| N=200, 1/10 | 115 | 511 | 4.4x | BOUNDED | Lean-proved plan for 200 cards within 1/10 | Lean: 25 passes, 10 cuts and stacks |
-| N=200, 1/100 | 128 | 741 | 5.8x | BOUNDED | Lean-proved plan for 200 cards within 1/100 | Lean: 28 passes, 11 cuts and stacks |
-| N=200, 1/1000 | 134 | 972 | 7.3x | BOUNDED | Lean-proved plan for 200 cards within 1/1000 | Lean: 30 passes, 11 cuts and stacks |
-| N=500, 1/3 | 324 | 1804 | 5.6x | BOUNDED | Lean-proved plan for 500 cards within 1/3 | Lean: 76 passes, 24 cuts and stacks |
-| N=500, 1/10 | 376 | 2092 | 5.6x | BOUNDED | Lean-proved plan for 500 cards within 1/10 | Lean: 76 passes, 37 cuts and stacks |
-| N=500, 1/100 | 405 | 2934 | 7.2x | BOUNDED | Lean-proved plan for 500 cards within 1/100 | Lean: 79 passes, 42 cuts and stacks |
-| N=500, 1/1000 | 421 | 3893 | 9.2x | BOUNDED | Lean-proved plan for 500 cards within 1/1000 | Lean: 83 passes, 43 cuts and stacks |
-| N=1000, 1/3 | 717 | 6406 | 8.9x | BOUNDED | Lean-proved plan for 1000 cards within 1/3 | Lean: 171 passes, 51 cuts and stacks |
-| N=1000, 1/10 | 881 | 6904 | 7.8x | BOUNDED | Lean-proved plan for 1000 cards within 1/10 | Lean: 171 passes, 92 cuts and stacks |
-| N=1000, 1/100 | 933 | 8212 | 8.8x | BOUNDED | Lean-proved plan for 1000 cards within 1/100 | Lean: 171 passes, 105 cuts and stacks |
-| N=1000, 1/1000 | 961 | 10987 | 11.4x | BOUNDED | Lean-proved plan for 1000 cards within 1/1000 | Lean: 179 passes, 106 cuts and stacks |
-| N=503, 1/3 (size-dep., cap 47) | 547.6 | 3403.46 | 6.2x | BOUNDED | Lean-proved plan for 503 cards within 1/3 | Lean: prices by size |
-| N=503, 1/10 (size-dep., cap 47) | 593 | 4621.6 | 7.8x | BOUNDED | Lean-proved plan for 503 cards within 1/10 | Lean: prices by size |
-| N=503, 1/100 (size-dep., cap 47) | 624.9 | 5535.6 | 8.9x | BOUNDED | Lean-proved plan for 503 cards within 1/100 | Lean: prices by size |
-| N=503, 1/1000 (size-dep., cap 47) | 649.5 | 7177.24 | 11.1x | BOUNDED | Lean-proved plan for 503 cards within 1/1000 | Lean: prices by size |
+| N=200, 1/3 | 123 | 454 | 3.7x | BOUNDED | Lean-proved plan for 200 cards within 1/3 | Lean: 25 passes, 12 cuts and stacks |
+| N=200, 1/10 | 123 | 511 | 4.2x | BOUNDED | Lean-proved plan for 200 cards within 1/10 | Lean: 25 passes, 12 cuts and stacks |
+| N=200, 1/100 | 132 | 741 | 5.6x | BOUNDED | Lean-proved plan for 200 cards within 1/100 | Lean: 28 passes, 12 cuts and stacks |
+| N=200, 1/1000 | 135 | 972 | 7.2x | BOUNDED | Lean-proved plan for 200 cards within 1/1000 | Lean: 29 passes, 12 cuts and stacks |
+| N=500, 1/3 | 404 | 1804 | 4.5x | BOUNDED | Lean-proved plan for 500 cards within 1/3 | Lean: 76 passes, 44 cuts and stacks |
+| N=500, 1/10 | 404 | 2092 | 5.2x | BOUNDED | Lean-proved plan for 500 cards within 1/10 | Lean: 76 passes, 44 cuts and stacks |
+| N=500, 1/100 | 413 | 2934 | 7.1x | BOUNDED | Lean-proved plan for 500 cards within 1/100 | Lean: 79 passes, 44 cuts and stacks |
+| N=500, 1/1000 | 422 | 3893 | 9.2x | BOUNDED | Lean-proved plan for 500 cards within 1/1000 | Lean: 82 passes, 44 cuts and stacks |
+| N=1000, 1/3 | 953 | 6406 | 6.7x | BOUNDED | Lean-proved plan for 1000 cards within 1/3 | Lean: 171 passes, 110 cuts and stacks |
+| N=1000, 1/10 | 953 | 6904 | 7.2x | BOUNDED | Lean-proved plan for 1000 cards within 1/10 | Lean: 171 passes, 110 cuts and stacks |
+| N=1000, 1/100 | 953 | 8212 | 8.6x | BOUNDED | Lean-proved plan for 1000 cards within 1/100 | Lean: 171 passes, 110 cuts and stacks |
+| N=1000, 1/1000 | 974 | 10987 | 11.3x | BOUNDED | Lean-proved plan for 1000 cards within 1/1000 | Lean: 178 passes, 110 cuts and stacks |
+| N=503, 1/3 (size-dep., cap 47) | 618.88 | 3403.46 | 5.5x | BOUNDED | Lean-proved plan for 503 cards within 1/3 | Lean: prices by size |
+| N=503, 1/10 (size-dep., cap 47) | 619 | 4621.6 | 7.5x | BOUNDED | Lean-proved plan for 503 cards within 1/10 | Lean: prices by size |
+| N=503, 1/100 (size-dep., cap 47) | 630.99 | 5535.6 | 8.8x | BOUNDED | Lean-proved plan for 503 cards within 1/100 | Lean: prices by size |
+| N=503, 1/1000 (size-dep., cap 47) | 653.54 | 7177.24 | 11.0x | BOUNDED | Lean-proved plan for 503 cards within 1/1000 | Lean: prices by size |
 <!-- /proved-table -->
 
 Clumpy riffles: the next card comes from the same packet as the last one with probability `stay` (1/2 is GSR; clumps have mean
@@ -91,7 +91,8 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | U, N=99 fallback, 476 s | `deterministic99Family148_cost_and_tv` | | **yes** |
 | L, N >= 52 | surviving pairs, [2026-12-24](proof-strategies/2026-12-24-surviving-pairs.md), and support; number of cuts, [mixing](proof-strategies/2026-12-24-mixing-cuts.md) and [few cuts](proof-strategies/2026-12-24-few-cuts.md) | exact rationals | **yes**, for every legal script: `Shufflemath/HumanTime/Headline.lean` (`time_ge_500`, ...), for the catalogue bounds |
 | L, full decks with more than two hands | [Possible card names at one place](proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) | Lean | `Script.Plays.cover_cuts_by`, `known_cover` |
-| L, fixed scripts and ordered draws | [packet allocations, forced counts and finite two-cut tests](proof-strategies/2026-12-27-cut-obstructions.md) | paper proof + exact Python | Lean proves the packet classification and the fifth cut for Commander. The general allocation and endpoint bounds are on paper. |
+| L, fixed scripts and ordered draws | [Packet allocations](proof-strategies/2026-12-27-cut-obstructions.md#how-many-orders-can-the-cuts-supply) | Lean | `Script.Plays.allocation_cuts_by`, `known_allocation`, `time_ge_draw_100` |
+| L, fixed scripts with few cuts | [Forced counts and finite two-cut tests](proof-strategies/2026-12-27-cut-obstructions.md) | paper proof + exact Python | Lean proves the packet classification and the fifth cut for Commander. The endpoint tests remain on paper. |
 
 The first table gives the Lean minimums. The stronger lower bounds in the
 `--unproved` and imperfect-riffle tables include paper proofs. Both use the
@@ -115,28 +116,28 @@ time is 3 R + 4 C + c M at the reference prices, and `Between` states both direc
 | N=99, 1/100 | 56 | 76 | 5 | 2 | 248 | 250 |
 | N=100, 1/100 | 59 | 76 | 5 | 2 | 248 | 250 |
 | N=99 and 100, 1/1000 | 59 | 102 | 7 | 3 | 334 | 337 |
-| N=200, 1/3 | 107 | 108 | 27 | 22 | 432 | 454 |
-| N=200, 1/10 | 115 | 127 | 27 | 22 | 489 | 511 |
-| N=200, 1/100 | 128 | 184 | 39 | 33 | 708 | 741 |
-| N=200, 1/1000 | 134 | 261 | 39 | 33 | 939 | 972 |
-| N=500, 1/3 | 324 | 290 | 189 | 178 | 1626 | 1804 |
-| N=500, 1/10 | 376 | 386 | 189 | 178 | 1914 | 2092 |
-| N=500, 1/100 | 405 | 517 | 279 | 267 | 2667 | 2934 |
-| N=500, 1/1000 | 421 | 687 | 369 | 356 | 3537 | 3893 |
-| N=1000, 1/3 | 717 | 1414 | 439 | 408 | 5998 | 6406 |
-| N=1000, 1/10 | 881 | 1580 | 439 | 408 | 6496 | 6904 |
-| N=1000, 1/100 | 933 | 2016 | 439 | 408 | 7804 | 8212 |
-| N=1000, 1/1000 | 961 | 2709 | 579 | 544 | 10443 | 10987 |
+| N=200, 1/3 | 123 | 108 | 27 | 22 | 432 | 454 |
+| N=200, 1/10 | 123 | 127 | 27 | 22 | 489 | 511 |
+| N=200, 1/100 | 132 | 184 | 39 | 33 | 708 | 741 |
+| N=200, 1/1000 | 135 | 261 | 39 | 33 | 939 | 972 |
+| N=500, 1/3 | 404 | 290 | 189 | 178 | 1626 | 1804 |
+| N=500, 1/10 | 404 | 386 | 189 | 178 | 1914 | 2092 |
+| N=500, 1/100 | 413 | 517 | 279 | 267 | 2667 | 2934 |
+| N=500, 1/1000 | 422 | 687 | 369 | 356 | 3537 | 3893 |
+| N=1000, 1/3 | 953 | 1414 | 439 | 408 | 5998 | 6406 |
+| N=1000, 1/10 | 953 | 1580 | 439 | 408 | 6496 | 6904 |
+| N=1000, 1/100 | 953 | 2016 | 439 | 408 | 7804 | 8212 |
+| N=1000, 1/1000 | 974 | 2709 | 579 | 544 | 10443 | 10987 |
 
 The 503-card row has prices that depend on pile size, so its plans are timed action by action
 (`FiveHundredThree.lean`, piles 8x46 + 3x45, cap 47, carries included):
 
 | Deck, TV | L | routes | passes R | U |
 |---|---|---|---|---|
-| N=503, 1/3 | 547.60 | 2 | 361 | 3403.46 |
-| N=503, 1/10 | 593 | 3 | 471 | 4621.60 |
-| N=503, 1/100 | 624.9 | 3 | 635 | 5535.60 |
-| N=503, 1/1000 | 649.5 | 4 | 821 | 7177.24 |
+| N=503, 1/3 | 618.88 | 2 | 361 | 3403.46 |
+| N=503, 1/10 | 619 | 3 | 471 | 4621.60 |
+| N=503, 1/100 | 630.99 | 3 | 635 | 5535.60 |
+| N=503, 1/1000 | 653.54 | 4 | 821 | 7177.24 |
 
 ## Faster plans that Lean has not confirmed (`--unproved`)
 
@@ -288,7 +289,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | H5. **Already met by `cc9b8c76`**. The TauCeti migration replaced the active `FiniteDeck/` tree. The two long proofs remain in the frozen `Earlier/` archive. | M6 | The current library and headline results build without those files. |
 | B2. **Met 2026-12-27**. The [short packet classification](proof-strategies/2026-12-27-cut-obstructions.md#what-lean-proves) and count test prove that 99 and 100 cards need five cuts with a limit of 50. | M3, M8 | `MainResults.fewest_cuts` and the eight catalogue rows |
 | B3. **Met 2026-12-27**. [Packet coverage](proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) at any hand size. | M3 | Lean raises L for 200, 500, 503 and 1000 cards at 1/3. |
-| B4. Extend the packet lower bounds to ordered draws in Lean. | M3, M9 | Prove the [allocation bound](proof-strategies/2026-12-27-cut-obstructions.md#how-many-orders-can-the-cuts-supply) for a fixed set of positions and check the 100 draws from 500 example. |
+| B4. **Met 2026-12-27**. [Ordered draws and whole decks](proof-strategies/2026-12-27-cut-obstructions.md#checking-the-allocation-bound-in-lean). | M3, M9 | Lean proves the allocation bound for fixed positions and 122 seconds for 100 draws from 500 at 1/3 and 1/10. |
+| P3d. Combine the errors from the observed sets and their final ordering. | M9 | Prove the [conditional inequality](proof-strategies/2026-12-27-colored-draws.md#5-order-the-observed-cards) in Lean and check the numerical implications for both fixed 100-draw routines. |
 
 Background on each front:
 
@@ -333,6 +335,19 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [allocations for ordered draws](proof-strategies/2026-12-27-cut-obstructions.md#checking-the-allocation-bound-in-lean) (M3, M9, B4).**
+  Lean. Mark any fixed positions. Each reverse split pays for at most a central
+  binomial coefficient of choices. A threshold on the falling factorials
+  bounds the remaining orders without sorting. For 100 draws from 500 with
+  hands of 50 this proves at least 17 cuts and 18 GSR passes at 1/3 or 1/10.
+  The fixed plans still have paper proofs with exact Python, giving 1079/122
+  and 1151/122. At 1/100 or 1/1000 the lower bound rises to 126 seconds.
+  Full-deck lower bounds at 1/3 rise from 107 to 123 seconds at 200, 324 to 404
+  at 500, 547.60 to 618.88 at 503 with prices by size, and 717 to 953 at 1000.
+  U is unchanged. Lean checked all 16 revised catalogue answers and eight other
+  cases including 500 cards with hands of 35. The aggregator, catalogue export,
+  exact reference controls and all 79 test files passed. Next is P3d.
 
 - **2026-12-27, [how many hands must reach each place](proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) (M3, B3).**
   Lean. `Packets.with_outcomes` gives both cut proofs the same family of outcomes.

@@ -9,7 +9,8 @@ import unittest
 
 from experiments.human_shuffle.bounds import charged_cuts_time_lower_bound, min_cuts
 from experiments.human_shuffle.cut_obstructions import (
-    _count_floor, allocation_cuts, four_cut_tv_floor, terminal_orders, three_cut_tv_floor, two_cut_pass_floor)
+    _count_floor, allocation_cuts, allocation_splits, four_cut_tv_floor, terminal_orders,
+    three_cut_tv_floor, two_cut_pass_floor)
 from experiments.human_shuffle.profile import load_profile
 from experiments.human_shuffle.tv import point_mass, riffle_steps, tv
 
@@ -107,7 +108,19 @@ class TestCutObstructions(unittest.TestCase):
                     self.assertEqual(terminal_orders(n, m, k), best(n, m, k))
         self.assertEqual(allocation_cuts(1000, 50, 1000, F(1, 3)), 110)
         self.assertEqual(allocation_cuts(500, 50, 500, F(1, 10)), 44)
-        self.assertEqual(allocation_cuts(500, 50, 100, F(1, 10)), 17)
+
+    def test_hundred_draws(self):
+        # The Lean threshold d=41 pays for ten draws per hand. The
+        # allocation test needs eight joins, then the marginal overtakes it.
+        orders = perm(50, 10) ** 10
+        self.assertEqual(terminal_orders(500, 50, 100), orders)
+        boundary = orders * comb(50, 25) ** 7
+        self.assertEqual(allocation_splits(500, 50, 100, boundary), 7)
+        self.assertEqual(allocation_splits(500, 50, 100, boundary + 1), 8)
+        for denominator, cuts in [(3, 17), (10, 17), (100, 18), (1000, 18)]:
+            self.assertEqual(allocation_cuts(500, 50, 100, F(1, denominator)), cuts)
+        with self.assertRaises(ValueError):
+            allocation_splits(500, 1, 100, 2)
 
     def test_thresholds_and_models(self):
         for n in (99, 100):
