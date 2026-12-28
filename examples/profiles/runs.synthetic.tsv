@@ -1,0 +1,17 @@
+record_id	kind	deck_size	payload	notes	synthetic
+r1-pass1	word	6	1;0;0;0;0;0	repeated rotation	true
+r1-pass2	word	6	1;0;0;0;0;0	repeated rotation	true
+r2-pass1	word	6	1;1;0;0;0;0	repeated rotation	true
+r2-pass2	word	6	1;1;0;0;0;0	repeated rotation	true
+r3-pass1	word	6	1;1;1;0;0;0	repeated rotation	true
+r3-pass2	word	6	1;1;1;0;0;0	repeated rotation	true
+r4-pass1	word	6	1;1;0;0;0;0	repeated rotation	true
+r4-pass2	word	6	1;1;0;0;0;0	repeated rotation	true
+r5-pass1	word	6	1;0;0;0;0;0	repeated rotation	true
+r5-pass2	word	6	1;0;0;0;0;0	repeated rotation	true
+r6-pass1	word	6	1;1;0;0;0;0	repeated rotation	true
+r6-pass2	word	6	1;1;0;0;0;0	repeated rotation	true
+r7-pass1	word	6	1;1;0;0;0;0	repeated rotation	true
+r7-pass2	word	6	1;1;0;0;0;0	repeated rotation	true
+r8-pass1	word	6	1;1;1;0;0;0	repeated rotation	true
+r8-pass2	word	6	1;1;1;0;0;0	repeated rotation	true

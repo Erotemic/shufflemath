@@ -24,6 +24,26 @@ def choose(n: int, k: int) -> int:
 
 
 @lru_cache(maxsize=512)
+def neighbour_tail(n: int, k: int) -> Fraction:
+    """Uniform chance at least k original directed adjacencies survive.
+
+    Gluing j specified edges leaves (n-j)! orders, even for overlapping
+    edges. Binomial inversion turns these counts into a tail probability.
+    """
+    if n < 1 or k < 0:
+        raise ValueError("need a positive deck and a nonnegative threshold")
+    if k == 0:
+        return Fraction(1)
+    # C(n-1,j) (n-j)! / n! = (n-j)/(n j!). Use n! as denominator.
+    total, scale = 0, 1
+    for j in range(n-1, k-1, -1):
+        term = comb(j-1, k-1)*(n-j)*scale
+        total += term if (j-k) % 2 == 0 else -term
+        scale *= j
+    return Fraction(total, factorial(n))
+
+
+@lru_cache(maxsize=512)
 def gsr_weights(s: int, r: int) -> Tuple[Tuple[int, int], ...]:
     """(number of orders, mass numerator) indexed by inverse descents.
 

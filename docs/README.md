@@ -27,7 +27,7 @@ the earlier library moved to `Earlier/`; the rest was not. If one of them disagr
 | `experiments/human_shuffle_plan.py`, `experiments/human_shuffle/` | current: the planner |
 | `python3 -m experiments.human_shuffle.even_piles` | [101 to 1000 cards without fillers](big-piles.md#without-fillers), paper proof and exact Python |
 | `python3 -m experiments.human_shuffle.output_piles` | [several ordered outputs and parallel play](big-piles.md#if-you-need-100-cards-from-500), paper proof and Python |
-| `python3 -m experiments.human_shuffle.packets` | [complete source words](planning/proof-strategies/2026-12-27-packets.md), conditional exclusion tests |
+| `python3 -m experiments.human_shuffle.packets` | [Complete source words](planning/proof-strategies/2026-12-27-packets.md), independent replay and held-out tests of whole runs |
 | `python3 -m experiments.human_shuffle.draws` | [short ordered draws](big-piles.md#if-you-only-need-a-few-cards) and [recursive pools](big-piles.md#seven-or-25-draws-from-any-size-pile), paper proof and exact Python |
 | `experiments/human_shuffle_profile_from_timing.py`, `experiments/timing_*.py`, `experiments/quality_data.py` | current: from measurements to a price profile |
 | `dev/human_shuffle_planner/*_numbers.py`, `headline_table.py`, `export_catalogue.lean` | current: the numbers Lean checks and the tables |

@@ -1,4 +1,4 @@
-"""Detect persistent card positions under independent replay of observed riffle packets."""
+"""Test recorded riffle packets by replay or with independent held-out runs."""
 from __future__ import annotations
 
 import argparse
@@ -9,17 +9,39 @@ from pathlib import Path
 from typing import Iterable, Sequence, Tuple
 
 from ..quality_data import QualityRecord, fit_clumpiness, parse_tsv, word_to_runs
-from .tv import word_positions
+from .holdout import held_out
+from .tv import riffle_positions, word_positions
 
 
-def packet_law(records: Sequence[QualityRecord]) -> Counter:
-    """Integer frequencies of forward permutations, retaining cut and packet dependence."""
+def _packet_orders(records: Sequence[QualityRecord]):
     if not records or len({r.synthetic for r in records}) != 1:
         raise ValueError("provide one dataset without mixing synthetic and observed rows")
     n = records[0].deck_size
     if not n or any(r.kind != "word" or r.deck_size != n or len(r.payload) != n for r in records):
         raise ValueError("need complete binary source words for one declared pile size")
-    return Counter(word_positions(r.payload) for r in records)
+    return (word_positions(r.payload) for r in records)
+
+
+def packet_law(records: Sequence[QualityRecord]) -> Counter:
+    """Integer frequencies of forward permutations, retaining cut and packet dependence."""
+    return Counter(_packet_orders(records))
+
+
+def run_orders(records: Sequence[QualityRecord], passes: int):
+    """Compose successive complete words, restarting labels for each run."""
+    if passes <= 0 or len(records) % passes:
+        raise ValueError("need a positive pass count and complete runs with no leftover rows")
+    steps = _packet_orders(records)
+    if len({r.record_id for r in records}) != len(records):
+        raise ValueError("each pass needs its own record ID")
+    n = records[0].deck_size
+    orders = []
+    for _ in range(len(records)//passes):
+        deck = tuple(range(n))
+        for _ in range(passes):
+            deck = riffle_positions(deck, 0, n, next(steps))
+        orders.append(deck)
+    return orders
 
 
 def tagged_tv(law: Counter, tag: int, passes: int) -> Fraction:
@@ -68,11 +90,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tsv", type=Path, help="quality_data TSV, one complete source word per riffle")
     parser.add_argument("--passes", type=int, required=True)
-    parser.add_argument("--radius", type=Fraction, default=Fraction(0),
-                        help="assumed conditional per-pass TV error from independent replay")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--radius", type=Fraction, default=Fraction(0),
+                      help="assumed conditional per-pass TV error from independent replay")
+    mode.add_argument("--holdout-runs", type=int,
+                      help="reserve the last R independent whole runs for a single validation test")
+    parser.add_argument("--alpha", type=Fraction, help="holdout error probability, default 1/20")
     args = parser.parse_args()
     try:
         records = parse_tsv(args.tsv.read_text())
+        if args.holdout_runs is not None:
+            orders = run_orders(records, args.passes)
+            result = held_out(orders, args.holdout_runs,
+                              args.alpha if args.alpha is not None else Fraction(1, 20))
+            print("Synthetic fixture." if records[0].synthetic else "Input records without a synthetic flag.")
+            print(f"{len(orders)-result.runs} pilot runs. Each run uses {args.passes} passes "
+                  f"on {len(orders[0])} cards.")
+            print(f"Pilot event: {result.event.describe()}.")
+            print(f"Uniform probability {result.event.uniform}. Held-out hits {result.hits}/{result.runs}.")
+            print(f"One-sided full-order TV lower confidence bound "
+                  f"{floor(result.lower * 10**6)/10**6:.6f} at confidence {1-result.alpha}.")
+            print("Requires fresh independent runs with the same law, a preselected split and one test. "
+                  "A small bound cannot certify a shuffle.")
+            return
+        if args.alpha is not None:
+            parser.error("--alpha requires --holdout-runs")
         law = packet_law(records)
         n = records[0].deck_size
         tags = sorted({0, n // 2, n - 1})

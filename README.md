@@ -144,6 +144,10 @@ to build a profile. The [player guide](docs/how-to-shuffle.md) shows where the f
 Fast handling alone gives no evidence that a mash follows the GSR model.
 [Recording whole packet sequences](docs/planning/proof-strategies/2026-12-27-packets.md)
 can reveal a card that barely moves even when average clump size looks ordinary.
+With independent repetitions of a whole routine, [reserve some runs for testing](docs/planning/proof-strategies/2026-12-27-packets.md#test-a-whole-routine-on-fresh-runs).
+The test can detect neighbors that stay together even when the individual
+passes are dependent. It gives a lower confidence bound on TV. A small
+bound leaves open whether your shuffle works.
 
 If a full hand slows you down, try the [two-speed profile](examples/profiles/two_riffle_speeds.json).
 It charges four seconds for 50 cards and three for every smaller pile.

@@ -344,7 +344,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P6d. **Met 2026-12-28**. Transfer time bounds to prices that vary by riffle size. | M2, M3 | `AtLeast.of_price_floor` reuses `time_ge_linear`. Lean checks 151/53 in the two-speed example. |
 | P7. **Met 2026-12-28**. [Combine the return count with three positions](proof-strategies/2026-12-27-two-swap-floor.md#what-two-separate-marginals-can-prove). | M8 | Paper proof and exact Python show why these two marginals alone cannot exclude 13 or 20 passes. |
 | P7a. **Met 2026-12-28**. Formalize the obstruction from shared mass. | M8 | Lean, `Table.rectangle_bound` and `Dist.match_observations` give both sides of the test for finite observations. |
-| P8. Test human riffle sequences on held-out repetitions. | M4, M5 | Give a finite-sample TV obstruction with exact coverage checks, preserving dependence within a routine and separating synthetic fixtures from observations. |
+| P8. **Met 2026-12-28**. [Test whole routines on held-out repetitions](proof-strategies/2026-12-27-packets.md#test-a-whole-routine-on-fresh-runs). | M4, M5 | Paper proof and exact Python. One-sided TV bound for independent runs, allowing dependent passes within a run. |
+| P9. Track the dependence between the return count and positions. | M8 | Compute a joint observation through both swaps, check it against literal small decks and test the 13- and 20-pass allocations that escape P7. |
 
 Background on each front:
 
@@ -387,6 +388,13 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-28, held-out whole runs (M4, M5, P8).**
+  `--holdout-runs` tests either tagged positions or the number of
+  original directed adjacencies. Integer binomial inversion gives a
+  one-sided confidence bound. The tests enumerate through eight
+  cards and check the binomial tail and coverage on small samples.
+  The rotation example is synthetic. No human pass law is inferred.
 
 - **2026-12-28, two marginal laws in Lean (M8, P7a).**
   `Shufflemath/Marginals.lean` constructs an alternative law on the
