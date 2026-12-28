@@ -14,6 +14,7 @@ from operator import add
 from typing import Iterator, NamedTuple, Sequence, Tuple
 
 from .faulty import pile_tv
+from .packet_damping import middle_error
 from .packet_moments import packet_moment
 from .probability import gsr_weights, joint_tv, sqrt_upper
 
@@ -167,6 +168,27 @@ def ends_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
 def packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
     """Exact Python search. Lean also certifies the two Commander catalogue scripts."""
     yield from _ends_plan(n, cap, eps, packet_moment)
+
+
+def damped_packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
+    """Commander with the residual middle error bounded after the last phase.
+
+    Keep both players on identical counts. Paper proof and exact Python.
+    """
+    if n not in (99, 100) or cap < 50:
+        return
+    exchange = F(471, 10**6)
+    focus = F(comb(n, 50), comb(50, 25)*comb(n-50, 25))
+    front = focus*packet_moment(50, 25, 5)*packet_moment(n-50, 25, 5)
+    ends = sqrt_upper((front-1)*(exchange + F(NORM[7], 10**10)) / 4)
+    if ends >= eps:
+        return
+    for r in (7, 8, 9, 10, 11):
+        middle = middle_error(50, n-50, 25, r, 7)
+        if ends + middle <= eps:
+            yield Ends(50, 25, ((5, 5), (r, r), (7, 7)), exchange, ends, middle,
+                       min(eps, up(ends+middle)))
+            return
 
 
 def _ends_plan(n: int, cap: int, eps: F, moment) -> Iterator[Ends]:

@@ -12,6 +12,8 @@ Put 50 in A and the rest in B. Riffle each pile **5 times, swap,
 11 times, swap, 7 times**, then stack A on B. At each swap make A
 from the top 25 of each pile and B from the rest, with A’s packet
 on top in both. Count exactly. Lean checks both routines at 1/10.
+A [paper proof with exact Python](docs/how-to-shuffle.md#shorter-counts-with-a-paper-proof)
+reduces the middle count to nine at 1/10. It awaits Lean and independent review.
 There is a [table for smaller decks](docs/how-to-shuffle.md).
 For [**big piles**](docs/big-piles.md), shuffle once and play until the pile runs out.
 For [1,000 cards](docs/big-piles.md#a-grid-for-1000-cards), use four rows of five piles.

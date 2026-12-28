@@ -80,6 +80,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
+| U, shorter Commander plans at 1/3 and 1/10 | [Order inside packets](proof-strategies/2026-12-27-packet-damping.md) | paper proof + exact Python | no |
 | U, seven or 25 ordered draws at any N with hands of 50 | [Recursive pools](proof-strategies/2026-12-27-recursive-pools.md) | paper proof + exact Python | no |
 | U, N=99 and 100 at 1/3 and 1/10 | [Five passes to start](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) | Lean | `packet_third`, `packet_tenth`, `commander_packets` |
 | U, earlier schedules with unequal middle batches | [Reversal and joint TV](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) | Lean | `staggered_third`, `staggered_tenth`, `sharp_swaps_work` |
@@ -162,12 +163,12 @@ repeat these numbers elsewhere.
 | N=52, 1/10 | 27 | 69 | 2.6x | BOUNDED | two-sided: piles=1x50+1x2, routes=F, passes/phase=[10, 10] | two cuts need 7 passes, more cuts need 5 |
 | N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/3 | 53 | 142 | 2.7x | BOUNDED | Lean-proved plan for 99 cards within 1/3 | support knapsack + 5 cuts/stacks |
-| N=99, 1/10 | 53 | 160 | 3.0x | BOUNDED | Lean-proved plan for 99 cards within 1/10 | support knapsack + 5 cuts/stacks |
+| N=99, 1/3 | 53 | 136 | 2.6x | BOUNDED | packet moment certificate, passes=((5, 5), (7, 7), (7, 7)) | support knapsack + 5 cuts/stacks |
+| N=99, 1/10 | 53 | 148 | 2.8x | BOUNDED | packet moment certificate, passes=((5, 5), (9, 9), (7, 7)) | support knapsack + 5 cuts/stacks |
 | N=99, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 591 pass gaps |
 | N=99, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/3 | 53 | 142 | 2.7x | BOUNDED | Lean-proved plan for 100 cards within 1/3 | support knapsack + 5 cuts/stacks |
-| N=100, 1/10 | 53 | 160 | 3.0x | BOUNDED | Lean-proved plan for 100 cards within 1/10 | support knapsack + 5 cuts/stacks |
+| N=100, 1/3 | 53 | 136 | 2.6x | BOUNDED | packet moment certificate, passes=((5, 5), (7, 7), (7, 7)) | support knapsack + 5 cuts/stacks |
+| N=100, 1/10 | 53 | 148 | 2.8x | BOUNDED | packet moment certificate, passes=((5, 5), (9, 9), (7, 7)) | support knapsack + 5 cuts/stacks |
 | N=100, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 599 pass gaps |
 | N=100, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 623 pass gaps |
 | N=200, 1/3 | 123 | 447 | 3.6x | BOUNDED | two-sided: piles=4x50, routes=FF, passes/phase=[38, 36, 33] | support knapsack + 12 cuts/stacks |
@@ -247,7 +248,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 | M6. Readable | **met as worded 2026-12-26**: [README](../../README.md), [results](../results.md) (known mathematics with sources, and what goes further; no expert has reviewed the comparison), `Earlier/` for Lean that no result uses, [index](../README.md) of documents and scripts |
 | M7. Commander routine | **Met**. [Exact cuts, both piles following identical counts](../how-to-shuffle.md#a-faster-five-pass-start-for-commander) in Lean. |
-| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps both sizes need 12–40 passes at 1/3 and 19–46 at 1/10. The lower ends use exact Python and a paper proof. |
+| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps both sizes need 12–38 passes at 1/3 and 19–42 at 1/10 by exact Python and a paper proof. Lean certifies 40 and 46. |
 | M9. Big piles | **Met for short draws**. [Recursive pooling](../big-piles.md#seven-or-25-draws-from-any-size-pile), paper proof and exact Python at every size. |
 
 ## Next steps
@@ -314,7 +315,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2i. **Met 2026-12-27**. [Lower bounds on passes with two fixed swaps](proof-strategies/2026-12-27-two-swap-floor.md). | M8 | Paper proof and exact Python. At least 12 at 1/3. At 1/10 at least 17 on 99 and 18 on 100. |
 | P2j. **Met 2026-12-27**. [Three named cards together](proof-strategies/2026-12-27-two-swap-floor.md#three-named-cards-together) on 99 cards. | M8 | All three remaining 17-pass schedules fail at 1/10. |
 | P2k. **Met 2026-12-27**. [Count original A cards in final A](proof-strategies/2026-12-27-two-swap-floor.md#how-many-cards-return-to-a). | M8 | At least nine passes in the middle and 19 overall at 1/10. |
-| P2l. Bound how much middle error survives the final riffles. | M8 | Use the symmetry within the four packets to lower U. Check the estimate on small decks and by exact rational arithmetic at both Commander sizes. |
+| P2l. **Met 2026-12-27**. [Bound how much middle error survives the final riffles](proof-strategies/2026-12-27-packet-damping.md). | M8 | 38 and 42 passes. Both opt-in plans have X < 3. |
+| P2m. Make the three-phase theorem use the error observed after the final riffles. | M3, M8 | Lean proof with existing full middle TV bound as a corollary. |
 
 Background on each front:
 
@@ -359,6 +361,12 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [order within packets](proof-strategies/2026-12-27-packet-damping.md) (M8, P2l).**
+  Paper proof and exact Python. The last seven riffles reduce the
+  middle error. Both decks now have 5, 7, 7 at 1/3 and 5, 9, 7 at
+  1/10 in the opt-in planner. All four factors are below three.
+  The Lean default is unchanged. Next is P2m.
 
 - **2026-12-27, [return count](proof-strategies/2026-12-27-two-swap-floor.md#how-many-cards-return-to-a) (M8, P2k).**
   Paper proof and exact Python. At 1/10 the middle batches must each

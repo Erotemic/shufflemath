@@ -7,12 +7,12 @@ leaving the other cards together, A’s packet first each time. Finish
 with A on B. Assume independent forward GSR riffles. The table gives
 pass counts over the two piles combined.
 
-| Size | Target | At least | Enough in Lean | Time interval for these steps |
-|---|---|---:|---:|---:|
-| 99 | 1/3 | 12 | 40 | 58–142 s |
-| 100 | 1/3 | 12 | 40 | 58–142 s |
-| 99 | 1/10 | 19 | 46 | 79–160 s |
-| 100 | 1/10 | 19 | 46 | 79–160 s |
+| Size | Target | At least | Enough on paper | Enough in Lean | Time interval on paper |
+|---|---|---:|---:|---:|---:|
+| 99 | 1/3 | 12 | 38 | 40 | 58–136 s |
+| 100 | 1/3 | 12 | 38 | 40 | 58–136 s |
+| 99 | 1/10 | 19 | 42 | 46 | 79–148 s |
+| 100 | 1/10 | 19 | 42 | 46 | 79–148 s |
 
 The bounds allow unequal counts on the two piles. Matching counts
 require an even total, hence at least 20 passes at 1/10. Times assume three
@@ -134,7 +134,7 @@ triples for the remaining three allocations.
 | 5/5 | 3/2 | 1/1 | 27648816121404178091/264894411732538097664 |
 
 All three exceed 1/10. This completes the exclusion of all 26,334
-allocations at 99 cards. [The upper calculation](2026-12-27-packet-moments.md)
+allocations at 99 cards. [The upper calculation](2026-12-27-packet-damping.md)
 still leaves a gap.
 
 ### One pass on any number of tracked positions

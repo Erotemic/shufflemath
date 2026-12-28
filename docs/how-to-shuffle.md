@@ -71,6 +71,14 @@ With two equally fast players, take one pile each. At 1/10 you each do
 23 passes, meeting after the first five and the next eleven. The times
 above are for one person.
 
+### Shorter counts with a paper proof
+
+For the same two exact swaps, [a paper proof and exact Python](planning/proof-strategies/2026-12-27-packet-damping.md)
+give **5, 7, 7** per pile at 1/3 and **5, 9, 7** at 1/10. Seven
+passes at the end reduce errors in the order inside each incoming
+packet. These counts await Lean and independent review. The planner
+offers them with `--unproved`.
+
 ### Other sizes from 51 through 98
 
 Start with the larger half in A. Use the cuts in the table below

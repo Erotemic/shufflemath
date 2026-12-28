@@ -8,12 +8,15 @@ from pathlib import Path
 import unittest
 
 from experiments.human_shuffle.actions import interpret
+from experiments.human_shuffle.packet_damping import (
+    first_rank, input_moment_bound, one_packet_chi2, packet_factors, sign_mass,
+)
 from experiments.human_shuffle.packet_moments import packet_moment, packet_pair_counts
 from experiments.human_shuffle.planner import plan
 from experiments.human_shuffle.probability import eulerian
 from experiments.human_shuffle.profile import load_profile
 from experiments.human_shuffle.tv import point_mass, riffle_steps
-from experiments.human_shuffle.two_halves import ahead_bound, packet_plan
+from experiments.human_shuffle.two_halves import ahead_bound, damped_packet_plan, packet_plan
 
 REF = load_profile(Path(__file__).resolve().parents[1] / "examples/profiles/reference_constant_time.json")
 
@@ -80,6 +83,37 @@ class TestPacketMoments(unittest.TestCase):
                 self.assertEqual(evaluate([evaluate(row, y) for row in counts], x),
                                  batch(t, n-t, False) + batch(n-t, t, True))
 
+    def test_input_packets(self):
+        # Here the names in a packet are averaged *before* the forward
+        # riffles. The first-phase calculation averages output slots.
+        for n in range(2, 7):
+            law = point_mass(tuple(range(n)))
+            for passes in range(4):
+                for t in range(1, n):
+                    one, both, signed = Counter(), Counter(), Counter()
+                    for order, mass in law.items():
+                        positions = tuple(order.index(i) for i in range(t))
+                        one[positions] += mass
+                        both[frozenset(positions)] += mass
+                        parity = sum(x > y for j, y in enumerate(order[:t]) for x in order[:j])
+                        signed[order[t:]] += (-1)**parity * mass
+                    self.assertEqual(factorial(n)//factorial(n-t) * sum(x*x for x in one.values()),
+                                     1+one_packet_chi2(t, n-t, passes))
+                    self.assertLessEqual(comb(n, t)*sum(x*x for x in both.values()),
+                                         input_moment_bound(t, n-t, passes))
+                    if t >= 2:
+                        self.assertLessEqual(sum(map(abs, signed.values())), sign_mass(n, t, passes))
+                law = riffle_steps(law, 0, n, 1)
+
+    def test_packet_operator_factors(self):
+        for t in (24, 25):
+            self.assertEqual(tuple(map(sum, zip(*first_rank(t)))), eulerian(t))
+            constant, centered = packet_factors(25, t, 7)
+            self.assertLess(constant, F(104, 100))
+            self.assertLess(centered, F(16, 1000))
+        with self.assertRaises(ValueError):
+            packet_factors(23, 25, 7)
+
     def test_prices_and_scope(self):
         for n in (99, 100):
             for d, r, c, seconds, upper in [
@@ -90,17 +124,23 @@ class TestPacketMoments(unittest.TestCase):
                 self.assertEqual(p.riffles, ((5, 5), (r, r), (c, c)))
                 self.assertLessEqual(p.middle + p.ends, p.bound)
                 self.assertLessEqual(p.bound, upper)
-                result = plan(REF, n, p.bound)
+                checked = plan(REF, n, target, proved=True)
+                self.assertEqual(checked.incumbent_seconds, seconds)
+                self.assertEqual(checked.tv_upper, target)
+                self.assertEqual([a.args[1] for a in checked.actions if a.kind == "riffle"],
+                                 [5, 5, r, r, c, c])
+                damped, = damped_packet_plan(n, 50, target)
+                result = plan(REF, n, target)
+                seconds = 136 if d == 3 else 148
+                middle = 7 if d == 3 else 9
                 self.assertEqual(result.incumbent_seconds, seconds)
-                self.assertEqual(result.tv_upper, p.bound)
+                self.assertEqual(result.tv_upper, damped.bound)
+                self.assertLessEqual(damped.ends + damped.middle, damped.bound)
+                self.assertLessEqual(damped.bound, F("0.213565" if d == 3 else "0.099271"))
                 self.assertIn("paper proof + exact Python", " ".join(result.notes))
                 self.assertEqual(interpret(REF, result.actions, n).total_seconds, seconds)
                 self.assertEqual([a.args[1] for a in result.actions if a.kind == "riffle"],
-                                 [5, 5, r, r, c, c])
-                checked = plan(REF, n, target, proved=True)
-                self.assertEqual(checked.incumbent_seconds, seconds)
-                self.assertEqual(checked.actions, result.actions)
-                self.assertEqual(checked.tv_upper, target)
+                                 [5, 5, middle, middle, 7, 7])
             self.assertFalse(list(packet_plan(n, 49, F(1, 3))))
             self.assertFalse(list(packet_plan(n, 50, F(1, 100))))
 
