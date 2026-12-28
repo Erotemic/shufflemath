@@ -81,7 +81,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
 | U, default Commander plans at 1/3 and 1/10 | [Order inside packets](proof-strategies/2026-12-27-packet-damping.md) | Lean | `damped_third`, `damped_tenth`, `commander_packets` |
-| U, 37-pass Commander variant at 1/3 | [Ordered prefix](proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination) | paper proof + exact Python | Lean proves the collision formula and the tensor inequality. |
+| U, 37-pass Commander variant at 1/3 | [Ordered prefix](proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination) | Lean | `computeOrdered_eq`, `ordered_budget`, `ordered_third` |
 | U, seven or 25 ordered draws at any N with hands of 50 | [Recursive pools](proof-strategies/2026-12-27-recursive-pools.md) | paper proof + exact Python | no |
 | U, earlier 40- and 46-pass scripts | [Five passes to start](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) | Lean | `packet_third`, `packet_tenth` |
 | U, earlier schedules with unequal middle batches | [Reversal and joint TV](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) | Lean | `staggered_third`, `staggered_tenth`, `sharp_swaps_work` |
@@ -249,7 +249,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 | M6. Readable | **met as worded 2026-12-26**: [README](../../README.md), [results](../results.md) (known mathematics with sources, and what goes further; no expert has reviewed the comparison), `Earlier/` for Lean that no result uses, [index](../README.md) of documents and scripts |
 | M7. Commander routine | **Met**. [Exact cuts, both piles following identical counts](../how-to-shuffle.md#a-faster-five-pass-start-for-commander) in Lean. |
-| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the intervals are 13–37 passes at 1/3 and 20–42 at 1/10. Both lower endpoints and the 37-pass upper endpoint use a paper proof and exact Python. Lean certifies 38 and 42 passes. |
+| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the intervals are 13–37 passes at 1/3 and 20–42 at 1/10. The lower endpoints use a paper proof and exact Python. Lean certifies both upper endpoints. |
 | M9. Big piles | **Met for short draws**. [Recursive pooling](../big-piles.md#seven-or-25-draws-from-any-size-pile), paper proof and exact Python at every size. |
 
 ## Next steps
@@ -337,7 +337,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P4c. **Met 2026-12-27**. [Formalize the two statistical tests](proof-strategies/2026-12-27-two-swap-floor.md#what-lean-checks). | M8 | Lean proves `pair_score` and `overlapping_tests` on arbitrary finite observation spaces. |
 | P5. **Met 2026-12-27**. [Share a checked script](../big-piles.md#how-the-time-comparison-works). | M3, M7 | Lean checks batch order invariance, concrete pile assignments and elapsed time. |
 | P6. **Met 2026-12-27**. [Keep both destination marginals](proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination). | M8 | Paper proof and exact Python give 37 passes at 1/3. Lean proves the collision formula and tensor inequality. |
-| P6a. Certify the ordered-prefix run recurrence. | M3, M8 | Derive the shared prefix run factor in Lean, check 49 and 50 cards at six and seven passes, then transport it to the 37-pass script. |
+| P6a. **Met 2026-12-27**. Certify the ordered-prefix run recurrence. | M3, M8 | Lean checks the shared factor, counts at six and seven passes and the 37-pass script in `ordered_third`. |
+| P6b. Promote the seven-and-six middle split. | M3, M8 | Export the Lean catalogue, update the practical advice and replay the serial and shared plans for all headline decks. |
 
 Background on each front:
 
@@ -380,6 +381,12 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, ordered runs (M3, M8, P6a).** Lean proves the
+  ordered-prefix count at every cut and evaluates it at 49 and
+  50 cards. The middle error is at most 0.254. Adding 0.068 from
+  the ends gives 0.322 for the physical script with 37 passes,
+  five cuts, five stacks and two carries.
 
 - **2026-12-27, order reaching each destination (M8, P6).** Paper proof
   and exact Python. Seven passes on A and six on B in the middle give

@@ -133,7 +133,7 @@ def factor (x y : R) (c : Fin 2 → ℕ) (a : Fin 2) (k n : ℕ) : R :=
 theorem batch_zero (x y : R) (c : Fin 2 → ℕ) (a : Fin 2) : batch x y c a 0 = 1 := by
   have e : starts a 0 = {[]} := by ext w; simp [mem_starts]; grind
   rw [batch,e,sum_singleton]
-  simp [term,falls,TauCeti.descentSet_eq_empty_of_le_one,runEval]
+  simp [term,falls,TauCeti.descentSet_eq_empty_of_le_one,runEval,runWith]
 
 theorem batch_step (x y : R) (c : Fin 2 → ℕ) (a : Fin 2) (hn : 0 < n) :
     batch x y c a n = ∑ k ∈ Icc 1 n, factor x y c a k (n-k) *
@@ -149,12 +149,9 @@ theorem batch_step (x y : R) (c : Fin 2 → ℕ) (a : Fin 2) (hn : 0 < n) :
   unfold factor term
   ring
 
-theorem total_batch (hs : 0 < n) (t : ℕ) (ht : t ≤ n) (x y : R) :
-    (∑ i ∈ range n, ∑ j ∈ range n, (counts n t i j : R) * (x^i * y^j)) =
-      let c := fun i : Fin 2 => if i = 0 then t else n - t
-      batch x y c 0 n + batch x y c 1 n := by
-  let c := fun i : Fin 2 => if i = 0 then t else n - t
-  have stock_eq : stock (half n t) univ = c := funext (room_half ht)
+lemma sum_words (hs : 0 < n) (f : List (Fin 2) → R) :
+    (∑ w : Fin n → Fin 2, f (List.ofFn w)) =
+      (∑ w ∈ starts 0 n, f w) + ∑ w ∈ starts 1 n, f w := by
   have split : words n = starts 0 n ∪ starts 1 n := by
     ext w
     cases w with
@@ -169,12 +166,16 @@ theorem total_batch (hs : 0 < n) (t : ℕ) (ht : t ≤ n) (x y : R) :
       have z := (mem_starts.mp hw).2 a (by simp)
       have o := (mem_starts.mp h).2 a (by simp)
       omega
+  rw [← sum_union dis,← split,words,sum_image List.ofFn_injective.injOn]
+
+theorem total_batch (hs : 0 < n) (t : ℕ) (ht : t ≤ n) (x y : R) :
+    (∑ i ∈ range n, ∑ j ∈ range n, (counts n t i j : R) * (x^i * y^j)) =
+      let c := fun i : Fin 2 => if i = 0 then t else n - t
+      batch x y c 0 n + batch x y c 1 n := by
+  let c := fun i : Fin 2 => if i = 0 then t else n - t
+  have stock_eq : stock (half n t) univ = c := funext (room_half ht)
   rw [counts_by_word hs]
   simp only [runs_eq,stock_eq]
-  calc
-    _ = ∑ w ∈ words n, term x y c w := by
-      rw [words,sum_image List.ofFn_injective.injOn]
-      simp only [term,falls,List.descentSet_get_ofFn]
-    _ = _ := by rw [split,sum_union dis]; rfl
+  simpa only [batch,term,falls,List.descentSet_get_ofFn] using sum_words hs (term x y c)
 
 end Shufflemath.HumanTime.PacketMoment

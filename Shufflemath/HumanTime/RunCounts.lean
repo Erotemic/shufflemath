@@ -151,19 +151,26 @@ private lemma put_run (ht : T ∈ powersetCard n (S.filter fun i => u i = a))
     exact ⟨hp,le.trans (filter_subset _ _),last⟩
   · rw [List.map_append,List.map_eq_replicate_iff.mpr cp,e,len]
 
-/-- Choose the positions of the first run, sum over their orders by
-descents, and continue with all the other positions. The tail may be empty. -/
-theorem first_run (u : α → β) (S : Finset α) (hn : 0 < n)
-    (hw : ∀ b ∈ w.head?, a ≠ b) (x : R) :
-    weight u S (List.replicate n a ++ w) x =
-      ∑ T ∈ powersetCard n (S.filter fun i => u i = a),
-        eulerEval n x * weight u (S \ T) w x := by
-  unfold weight
+/-- Sum over the possible first runs of the given length and label.
+The continuation receives both the set of chosen positions and their order. -/
+noncomputable def runSum (u : α → β) (S : Finset α) (a : β) (n : ℕ)
+    (f : Finset α → List α → R) : R :=
+  ∑ T ∈ powersetCard n (S.filter fun i => u i = a), ∑ p ∈ orders T, f T p
+
+/-- Expose the first run without discarding information about its order.
+This allows a second arrangement to depend on the positions in the first. -/
+theorem weighted_run (u : α → β) (S : Finset α) (hn : 0 < n)
+    (hw : ∀ b ∈ w.head?, a ≠ b) (x : R) (f : List α → R) :
+    (∑ p ∈ realize u S (List.replicate n a ++ w), x ^ internal u p * f p) =
+      runSum u S a n fun T p => x ^ falls p *
+        ∑ q ∈ realize u (S \ T) w, x ^ internal u q * f (p ++ q) := by
+  unfold runSum
   rw [← sum_fiberwise_of_maps_to (g := fun p => (p.take n).toFinset)
     (t := powersetCard n (S.filter fun i => u i = a)) (fun _ h => (take_run h).1)]
   refine sum_congr rfl fun T ht => ?_
   obtain ⟨le,card⟩ := mem_powersetCard.mp ht
-  rw [← orders_euler T card hn,sum_mul_sum,← sum_product']
+  simp only [mul_sum]
+  rw [← sum_product']
   symm
   refine sum_bij (fun pq _ => pq.1 ++ pq.2) ?_ ?_ ?_ ?_
   · intro pq h
@@ -185,8 +192,21 @@ theorem first_run (u : α → β) (S : Finset α) (hn : 0 < n)
       exact Option.mem_map.mpr ⟨z,hz,rfl⟩
     have len : p.length = n := (length_order hp).trans card
     have ne : p ≠ [] := by intro e; simp [e] at len; omega
-    exact (pow_add _ _ _).symm.trans (congrArg (x ^ ·) (internal_append cp ne cq).symm)
+    dsimp only
+    rw [internal_append cp ne cq,pow_add,mul_assoc]
 
+/-- Choose the positions of the first run, sum over their orders by
+descents, and continue with all the other positions. The tail may be empty. -/
+theorem first_run (u : α → β) (S : Finset α) (hn : 0 < n)
+    (hw : ∀ b ∈ w.head?, a ≠ b) (x : R) :
+    weight u S (List.replicate n a ++ w) x =
+      ∑ T ∈ powersetCard n (S.filter fun i => u i = a),
+        eulerEval n x * weight u (S \ T) w x := by
+  have h := weighted_run u S hn hw x (fun _ => 1)
+  simp only [mul_one,runSum,← sum_mul] at h
+  unfold weight
+  refine h.trans (sum_congr rfl fun T ht => ?_)
+  rw [orders_euler T (mem_powersetCard.mp ht).2 hn]
 
 /-- How many positions of each label remain. -/
 def stock (u : α → β) (S : Finset α) (b : β) : ℕ := #(S.filter fun i => u i = b)
@@ -208,34 +228,45 @@ lemma stock_sdiff (h : T ∈ powersetCard n (S.filter fun i => u i = a)) :
     have : x ∈ T → u x = a := fun h => (mem_filter.mp (le h)).2
     grind
 
-/-- Read a packet word run by run. At each step one binomial coefficient
-counts every choice of positions, including the case of insufficient stock. -/
-def runEval (x : R) (c : β → ℕ) (word : List β) : R :=
+/-- Evaluate a packet word with a local factor depending on the label,
+the available number of positions for it, and the length of its next run. -/
+def runWith (f : β → ℕ → ℕ → R) (c : β → ℕ) (word : List β) : R :=
   match word with
   | [] => 1
   | b :: rest =>
     let k := (rest.takeWhile (· == b)).length + 1
-    ((c b).choose k : R) * (eulerEval k x *
-      runEval x (Function.update c b (c b - k)) (rest.dropWhile (· == b)))
+    f b (c b) k * runWith f (Function.update c b (c b - k)) (rest.dropWhile (· == b))
 termination_by word.length
 decreasing_by exact Nat.lt_succ_of_le (List.dropWhile_sublist _).length_le
 
 /-- One step in the count for a fixed word. No residual subset occurs on the right. -/
-lemma runEval_step (c : β → ℕ) (hn : 0 < n) (hw : ∀ b ∈ w.head?, a ≠ b) (x : R) :
-    runEval x c (List.replicate n a ++ w) =
-      ((c a).choose n : R) * (eulerEval n x *
-        runEval x (Function.update c a (c a - n)) w) := by
+lemma runWith_step (c : β → ℕ) (hn : 0 < n) (hw : ∀ b ∈ w.head?, a ≠ b)
+    (f : β → ℕ → ℕ → R) :
+    runWith f c (List.replicate n a ++ w) =
+      f a (c a) n * runWith f (Function.update c a (c a - n)) w := by
   obtain _ | n := n
   · omega
   have good : ∀ b ∈ List.replicate n a, (b == a) = true :=
     fun _ h => by simp [List.eq_of_mem_replicate h]
-  rw [List.replicate_succ,List.cons_append,runEval,List.takeWhile_append_of_pos good,
+  rw [List.replicate_succ,List.cons_append,runWith,List.takeWhile_append_of_pos good,
     List.dropWhile_append_of_pos good]
   cases w with
   | nil => simp
   | cons b w =>
     have h : b ≠ a := (hw b (by simp)).symm
     simp [h]
+
+/-- Read a packet word run by run. At each step one binomial coefficient
+counts every choice of positions, including the case of insufficient stock. -/
+def runEval (x : R) (c : β → ℕ) (word : List β) : R :=
+  runWith (fun _ m k => (m.choose k : R) * eulerEval k x) c word
+
+lemma runEval_step (c : β → ℕ) (hn : 0 < n) (hw : ∀ b ∈ w.head?, a ≠ b) (x : R) :
+    runEval x c (List.replicate n a ++ w) =
+      ((c a).choose n : R) * (eulerEval n x *
+        runEval x (Function.update c a (c a - n)) w) := by
+  unfold runEval
+  rw [runWith_step _ hn hw,mul_assoc]
 
 /-- Maximal constant prefix of a nonempty word. -/
 lemma exists_run (b : β) (rest : List β) :
@@ -267,7 +298,7 @@ theorem weight_eq (u : α → β) (S : Finset α) (w : List β) (e : #S = w.leng
   match w with
   | [] =>
     have h : S = ∅ := by simpa using e
-    rw [h,runEval]
+    rw [h,runEval,runWith]
     simp [weight,realize,orders,internal,sum_filter]
   | b :: rest =>
     obtain ⟨k,tail,pos,dec,bound,short⟩ := exists_run b rest

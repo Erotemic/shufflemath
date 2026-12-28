@@ -96,6 +96,7 @@ public import Shufflemath.HumanTime.FiveHundredThree
 public import Shufflemath.HumanTime.OrderBound
 public import Shufflemath.HumanTime.OrderedDraws
 public import Shufflemath.HumanTime.OrderedPacketMoment
+public import Shufflemath.HumanTime.OrderedFifty
 public import Shufflemath.HumanTime.PacketCounts
 public import Shufflemath.HumanTime.PacketCover
 public import Shufflemath.HumanTime.PacketEnds

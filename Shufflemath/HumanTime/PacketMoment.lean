@@ -77,13 +77,13 @@ lemma folded_eq (t : ℕ) (w : Perm (Fin s) → ℝ) (p : Perm (Fin s)) :
 
 /-- Count the two inverse descent numbers of output orders, represented
 by maps from names to positions. This is a specification for run counting. -/
-def counts (s t i j : ℕ) : ℕ :=
-  #((matching (half s t)).filter fun pq =>
+def countsFor (u : Fin s → C) (i j : ℕ) : ℕ :=
+  #((matching u).filter fun pq =>
     (descentCount s pq.1, descentCount s pq.2) = (i,j))
 
-theorem by_descents {R : Type*} [Semiring R] (hs : 0 < s) (t : ℕ) (f : ℕ → ℕ → R) :
-    (∑ pq ∈ matching (half s t), f (descentCount s pq.1) (descentCount s pq.2)) =
-      ∑ i ∈ range s, ∑ j ∈ range s, (counts s t i j : R) * f i j := by
+theorem by_descents_for {R : Type*} [Semiring R] (hs : 0 < s) (u : Fin s → C) (f : ℕ → ℕ → R) :
+    (∑ pq ∈ matching u, f (descentCount s pq.1) (descentCount s pq.2)) =
+      ∑ i ∈ range s, ∑ j ∈ range s, (countsFor u i j : R) * f i j := by
   rw [← sum_fiberwise_of_maps_to
     (g := fun pq : Perm (Fin s) × Perm (Fin s) =>
       (descentCount s pq.1,descentCount s pq.2))
@@ -95,6 +95,13 @@ theorem by_descents {R : Type*} [Semiring R] (hs : 0 < s) (t : ℕ) (f : ℕ →
     obtain ⟨a,b⟩ := Prod.mk.inj (mem_filter.mp h).2
     rw [a,b]),sum_const,nsmul_eq_mul]
   rfl
+
+def counts (s t i j : ℕ) : ℕ := countsFor (half s t) i j
+
+theorem by_descents {R : Type*} [Semiring R] (hs : 0 < s) (t : ℕ) (f : ℕ → ℕ → R) :
+    (∑ pq ∈ matching (half s t), f (descentCount s pq.1) (descentCount s pq.2)) =
+      ∑ i ∈ range s, ∑ j ∈ range s, (counts s t i j : R) * f i j := by
+  exact by_descents_for hs (half s t) f
 
 /-- Forgetting the second descent count recovers an Eulerian row,
 with one copy for each reordering inside the two packets. -/

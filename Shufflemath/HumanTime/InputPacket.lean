@@ -28,8 +28,8 @@ input names and giving the entire pile r forward riffles. -/
 def moment (s t r : ℕ) : ℚ :=
   ((s.factorial * squares s t r : ℕ) : ℚ) / ((s-t).factorial * (((2:ℚ)^r)^s)^2)
 
-lemma tail_sum (ht : t ≤ s) (hs : ∑ i, caps s t i = s)
-    (p : Perm (Fin s)) (w : Perm (Fin s) → ℕ) :
+lemma tail_sum {R : Type*} [AddCommMonoid R] (ht : t ≤ s) (hs : ∑ i, caps s t i = s)
+    (p : Perm (Fin s)) (w : Perm (Fin s) → R) :
     ∑ x, w (p * pile hs 1 x) = ∑ q, if Agree t p q then w q else 0 := by
   have fixed (x) (i : Fin s) (hi : i.val < t) : pile hs 1 x i = i :=
     embed_right_left hs x ⟨i,hi⟩ ht

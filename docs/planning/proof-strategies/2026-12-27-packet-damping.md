@@ -343,11 +343,12 @@ Lean checks both full scripts at their requested thresholds of
 
 ## Keeping the order in just one destination
 
-**Paper proof and exact Python for 37 passes at 1/3.** Use five
+**Lean and exact Python for 37 passes at 1/3.** Use five
 passes on both piles, then seven on A and six on B, then seven on
-both. The same proof also works with six on A and seven on B.
-All cuts are unchanged. The Lean-checked 38-pass catalogue entry remains
-the simpler routine for two players.
+both. All cuts are unchanged. The 38-pass version has identical counts
+on both piles, which is convenient for two players. The table gives
+the tighter exact Python estimates. The reversed split of six on A
+and seven on B has a paper proof and exact Python only.
 
 | Cards | Middle A / B | Middle TV charge | Total TV at most | Time alone |
 |---|---|---:|---:|---:|
@@ -416,10 +417,37 @@ the sets to get the squared bound
 In particular, the interaction R−A−B+F gets coefficient ZY. Only
 a single destination's centred multiplier was guaranteed in the
 previous estimate. Take half the upper square root and add the same
-end error E as before. The ordered run count, its transport through
-the physical exchange and the numerical 37-pass result remain outside
-Lean. Reproduce the shorter variant by adding `--unproved` to
-the planner command below and changing the threshold to `1/3`.
+end error E as before. Lean now checks the shorter routine from the two actual exchanges.
+
+### The 37-pass certificate in Lean
+
+[SharedRuns](../../../Shufflemath/HumanTime/SharedRuns.lean) keeps two
+sets of unused positions. Their visible positions agree exactly.
+Their hidden positions may differ, provided their sizes match.
+`shared_step` gives the two run factors above. Both counting rules
+use the same `runWith` and `runLayers_eq`. The
+[ordered table](../../../Shufflemath/HumanTime/OrderedPacketTable.lean)
+checks the likelihood moment at every cut of any nonempty pile.
+
+[OrderedFifty](../../../Shufflemath/HumanTime/OrderedFifty.lean)
+evaluates the three needed pairs of pile and packet sizes, (50,25),
+(49,25) and (49,24). The [output packet proof](../../../Shufflemath/HumanTime/OutputPacket.lean)
+reverses both the names and positions for the suffix. These estimates
+apply to actual forward riffles. The following are upper bounds on the
+second moments before subtracting one.
+
+| Source | Passes | Full order | Ordered prefix | Ordered suffix | Sets |
+|---|---:|---:|---:|---:|---:|
+| A | 7 | 1.888 | 1.390 | 1.390 | 1.021 |
+| B | 6 | 11.031 | 3.546 | 3.546 | 1.095 |
+
+Use W = V = 1.04 and Z = Y = 0.016 in the inequality above.
+[OrderedMiddle](../../../Shufflemath/HumanTime/OrderedMiddle.lean)
+bounds the middle contribution by 0.254 and transports it across the
+second exchange. Adding the same 0.068 from the ends gives 0.322.
+`ordered_third` in [DampedSwaps](../../../Shufflemath/HumanTime/DampedSwaps.lean)
+checks the steps and the 1/3 target on both decks. The smaller decimals
+from the Python run use tighter intermediate rounding.
 
 ## Reproduce
 

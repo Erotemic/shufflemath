@@ -11,12 +11,11 @@ pass counts over the two piles combined.
 
 | Size | Target | At least | Enough in Lean | Time interval |
 |---|---|---:|---:|---:|
-| 99 or 100 | 1/3 | 13 | 38 | 61–136 s |
+| 99 or 100 | 1/3 | 13 | 37 | 61–133 s |
 | 99 or 100 | 1/10 | 20 | 42 | 82–148 s |
 
 [Unequal middle batches](2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination)
-lower the upper endpoint at 1/3 to 37 passes or 133 seconds by paper
-proof and exact Python. The table shows the Lean upper bounds.
+save one pass at 1/3. Lean checks seven passes on A and six on B.
 
 The bounds allow unequal counts on the two piles. Matching counts
 require an even total, hence at least 14 passes at 1/3 and 20 at 1/10. Times assume three
