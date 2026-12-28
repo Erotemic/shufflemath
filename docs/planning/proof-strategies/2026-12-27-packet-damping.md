@@ -239,6 +239,34 @@ give the following strict intervals after seven passes.
 | 25 | 24 | (0.352, 0.353) |
 | 24 | 25 | (0.336, 0.337) |
 
+### Two swaps in the final pile
+
+Lean gives a second way to handle parity, entirely inside a final
+pile. Write P for averaging against the sign of the first packet.
+For two odd permutations A and B within that packet, P applied to
+
+    q(p) − q(pA) − q(pB) + q(pAB)
+
+is 4Pq. Suppose the absolute value of this difference times K is
+at most the sum of the four likelihoods. Squaring, averaging and
+using Cauchy–Schwarz gives K² ‖Pq‖² ≤ ‖q‖². This is
+[`parity_difference`](../../../Shufflemath/HumanTime/PacketParity.lean).
+
+For the position list, [swap entries 1 and 2, then 4 and 5](../../../Shufflemath/HumanTime/PacketSwapsParity.lean)
+in one-based numbering. The two swaps affect disjoint comparisons.
+Each changes the descent count by at most one, since an increase
+inside the swapped pair can only decrease the two neighboring
+comparisons. The four weights therefore cancel or give, up to sign,
+the second difference w(d)−2w(d+1)+w(d+2). Their sum in the latter
+case is w(d)+2w(d+1)+w(d+2). The [integer test](../../../Shufflemath/HumanTime/PacketCurvature.lean)
+uses just s−2 inequalities for any packet of size at least six.
+Reversal transports it to the last packet.
+
+For both sizes after seven passes, the [Lean checks](../../../Shufflemath/HumanTime/ParityFifty.lean)
+give K = 15 and ‖q‖² < 1.888. Thus ‖Pq‖² ≤ 0.009 on either packet.
+The swaps in this calculation are changes of variable in a sum.
+Players perform no extra moves.
+
 ## Putting the two destinations together
 
 Let R be the chi-square of the two independent middle orders against

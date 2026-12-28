@@ -324,7 +324,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2r. **Met 2026-12-27**. [Randomize one input packet](proof-strategies/2026-12-27-packet-damping.md#revealing-positions-in-lean). | M3, M8 | Lean, `mix_first` and `mix_last` give 1 + J for either packet at every cut, with kernel bounds for all three Commander cases. |
 | P2s. **Met 2026-12-27**. [Mix both incoming packets](proof-strategies/2026-12-27-packet-damping.md#numerical-inputs-without-a-permutation-matrix). | M3, M8 | Lean, `mix_both` and kernel checks give W < 1.04 at seven passes on 49 and 50 cards. |
 | P2t. **Met 2026-12-27**. Apply the four moments to the packet operator. | M3, M8 | Lean, `Factors.apply` and `factors_seven` give W = 1.04 and Z = 0.016 on both sizes for weights with zero sign averages. |
-| P2u. Control the sign using the last riffles. | M3, M8 | Replace the separate L1 charge for the middle by a squared norm bound on the final sign projection. Check two separated swaps and the GSR second differences. |
+| P2u. **Met 2026-12-27**. [Control sign using the last riffles](proof-strategies/2026-12-27-packet-damping.md#two-swaps-in-the-final-pile). | M3, M8 | Lean, `parity_seven` bounds either squared sign projection by 0.009 using two separated swaps. |
+| P2v. Remove the parity condition in the one-destination theorem. | M3, M8 | Lean, show the sign contributions are orthogonal and fit under the same squared multiplier Z. |
 
 Background on each front:
 
@@ -367,6 +368,13 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, parity from the final pile (M3, M8, P2u).** Lean.
+  Two separated swaps give a mixed difference. For GSR this
+  reduces to second differences of the likelihood by descent count.
+  `parity_seven` gives a squared norm below the 0.016 budget.
+  P2v will use this on arbitrary weights. The earlier L1 proof
+  remains valid and independent.
 
 - **2026-12-27, one destination (M3, M8, P2t).** Lean.
   `packet_weight_le` constructs the four components directly from a

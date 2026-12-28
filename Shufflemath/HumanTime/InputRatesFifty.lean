@@ -13,7 +13,7 @@ namespace Shufflemath.HumanTime.InputPacket
 open FiniteDeck
 
 set_option maxRecDepth 8000 in
-private lemma chi : batchChiSq 50 7 < 888/1000 ∧ batchChiSq 49 7 < 820/1000 := by
+lemma chi : batchChiSq 50 7 < 888/1000 ∧ batchChiSq 49 7 < 820/1000 := by
   simp only [batchChiSq,meanSq,allOrders,labelFiberNum,Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 

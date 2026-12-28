@@ -127,18 +127,20 @@ lemma pile_rev (ht : t ≤ s) (hs : ∑ i, caps s t i = s)
     rw [a,Fin.rev_rev,embed_left hs _ _ ht,pos,pos,embed_right hs' _ _ (Nat.sub_le ..)]
     simp
 
-/-- The same calculation applies when the first t input names are mixed. -/
-theorem mix_first (ht : t ≤ s) (hs : ∑ i, caps s t i = s) (r : ℕ) :
-    size (mixPile (pile hs 0) (fun p => dens s r p⁻¹)) ^ 2 = (moment s (s-t) r : ℝ) := by
-  let hs' := twoPilePartition_sum s (s-t) (Nat.sub_le ..)
+/-- Reverse both lists to transport either the ordinary or the signed
+packet average to the opposite end. -/
+theorem reversal (ht : t ≤ s) (hs : ∑ i, caps s t i = s)
+    (hs' : ∑ i, caps s (s-t) i = s) (r : ℕ) (w : ℤˣ → ℝ) :
+    size (reorder (pile hs 0) (fun x => w (Perm.sign x)) (fun p => dens s r p⁻¹)) ^ 2 =
+      size (reorder (pile hs' 1) (fun x => w (Perm.sign x)) (fun p => dens s r p⁻¹)) ^ 2 := by
   let e := Fin.revPerm.trans (finCongr (Nat.sub_sub_self ht).symm)
-  rw [← mix_last (Nat.sub_le s t) hs' r,size_sq,size_sq,
+  rw [size_sq,size_sq,
     ← avg_equiv (Fin.revPerm.permCongr : Perm (Fin s) ≃ _) (fun p =>
-      mixPile (pile hs' 1) (fun y => dens s r y⁻¹) p ^ 2)]
+      reorder (pile hs' 1) (fun x => w (Perm.sign x)) (fun y => dens s r y⁻¹) p ^ 2)]
   congr 1
   funext p
-  simp only [mixPile,reorder,one_mul]
-  refine congrArg (· ^ 2) (Eq.trans ?_ (avg_equiv e.permCongr (fun x => dens s r
+  unfold reorder
+  refine congrArg (· ^ 2) (Eq.trans ?_ (avg_equiv e.permCongr (fun x => w (Perm.sign x) * dens s r
     (Fin.revPerm.permCongr p * pile hs' 1 x)⁻¹)))
   have eq (x : Perm (Fin t)) : Fin.revPerm.permCongr p * pile hs' 1 (e.permCongr x) =
       Fin.revPerm.permCongr (p * pile hs 0 x) := by
@@ -147,6 +149,12 @@ theorem mix_first (ht : t ≤ s) (hs : ∑ i, caps s t i = s) (r : ℕ) :
     exact (map_mul Fin.revPerm.permCongrHom p (pile hs 0 x)).symm
   congr 1
   funext x
-  rw [eq,likelihood_rev]
+  rw [eq,likelihood_rev,Perm.sign_permCongr]
+
+/-- The same calculation applies when the first t input names are mixed. -/
+theorem mix_first (ht : t ≤ s) (hs : ∑ i, caps s t i = s) (r : ℕ) :
+    size (mixPile (pile hs 0) (fun p => dens s r p⁻¹)) ^ 2 = (moment s (s-t) r : ℝ) := by
+  let hs' := twoPilePartition_sum s (s-t) (Nat.sub_le ..)
+  exact (reversal ht hs hs' r (fun _ => 1)).trans (mix_last (Nat.sub_le s t) hs' r)
 
 end Shufflemath.HumanTime.InputPacket
