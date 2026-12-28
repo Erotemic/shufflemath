@@ -83,6 +83,7 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 
 | Result | Lean |
 |---|---|
+| [Fewest whole-deck riffles](how-to-shuffle.md#if-you-can-riffle-or-mash-the-whole-deck-at-once) at 1/3 and 1/10 for each size 2 to 100 | `ValidLimits.fewest`, `fewest_third`, `fewest_tenth` (`HumanTime/WholeDeckMinimum.lean`) |
 | Whole deck in one hand, up to 100 cards: 9 riffles are within 1/3, 11 within 1/10 | `whole_deck` (`HumanTime/Commander.lean`) |
 | Half the deck at a time, 51 to 100 cards: 7, 11 and 7 riffles of each half with two swaps are within 1/10; 7, 9 and 6 within 1/3 ([proof in words](planning/proof-strategies/2026-12-26-ends-in-mean-square.md)) | `half_deck_tenth`, `half_deck_third` (`HumanTime/HalfDeck.lean`) |
 | Smaller decks: 6, 11 and 7 are within 1/10 for 51 to 66 cards, 6, 9 and 6 within 1/3 for 51 to 72, so the routine above is not the shortest of its kind there | `short_tenth`, `short_third` (`HumanTime/ShorterHalves.lean`); `half_deck_not_shortest` (`Shufflemath/MainResults.lean`) |

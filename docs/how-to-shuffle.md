@@ -9,7 +9,34 @@ The stricter Commander targets and the shorter 60-card variant have paper proofs
 > **Riffle the whole deck 11 times.** (9 times if you are in a hurry.)
 
 That is all: no piles, no counting. Eleven riffles get any deck of up to 100 cards within 1/10 of perfectly random, nine within 1/3.
-For 99 or 100 cards ten are not enough for 1/10.
+If you know the size, use this shorter table. Each entry is the **fewest**
+whole-deck riffles for the target. Lean checks that every shorter run fails
+even when you pause between batches. The comparison allows no separate cuts.
+
+| Cards | Within 1/3 | Within 1/10 |
+|---|---:|---:|
+| 51 | 7 | 9 |
+| 52 to 57 | 8 | 9 |
+| 58 to 83 | 8 | 10 |
+| 84 to 92 | 9 | 10 |
+| 93 to 100 | 9 | 11 |
+
+Seven on 52 cards misses 1/3 by less than a thousandth. Eight clears it.
+For smaller decks, read each column down to the first size that covers
+your deck. Each row adds one pass.
+
+| Largest deck | Passes for 1/3 | Largest deck | Passes for 1/10 |
+|---:|---:|---:|---:|
+| 3 | 1 | 3 | 3 |
+| 4 | 2 | 5 | 4 |
+| 7 | 3 | 9 | 5 |
+| 12 | 4 | 13 | 6 |
+| 20 | 5 | 22 | 7 |
+| 32 | 6 | 36 | 8 |
+| 51 | 7 | 57 | 9 |
+
+These [cutoffs](../Shufflemath/HumanTime/WholeDeckMinimum.lean) start at two cards.
+A single card needs no shuffling.
 
 ## If you can only do half the deck
 

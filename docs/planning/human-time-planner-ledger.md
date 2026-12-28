@@ -293,7 +293,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | B4. **Met 2026-12-27**. [Ordered draws and whole decks](proof-strategies/2026-12-27-cut-obstructions.md#checking-the-allocation-bound-in-lean). | M3, M9 | Lean proves the allocation bound for fixed positions and 122 seconds for 100 draws from 500 at 1/3 and 1/10. |
 | P3d. **Met 2026-12-27**. [Conditional ordering](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) and exact GSR finish for two outputs. | M9 | Lean checks the combination rule and both numerical implications for 100 draws. |
 | P3e. **Met 2026-12-27**. [Pair projection](proof-strategies/2026-12-27-colored-draws.md#the-part-detected-by-two-cards) for arbitrary groupings of equal piles. | M9 | Lean proves the conditional expectation, second moment and retained fraction of 569/2565 for two outputs from ten piles of 50. |
-| P2c. Find the fewest whole-deck passes at both main thresholds for every size 51 to 100. | M8 | Prove both sides of each transition in Lean and publish the table. The minimum number of passes for two swaps is a separate question. |
+| P2c. **Met 2026-12-27**. [Whole-deck minimums](../how-to-shuffle.md#if-you-can-riffle-or-mash-the-whole-deck-at-once) at both thresholds for every size 2 to 100. | M8 | Lean certifies every transition and excludes all shorter cut-free scripts. |
 | P3f. Extend the ordered-draw rule beyond 1000 cards. | M9 | A fixed recipe for any deck size with an explicit error bound for ordered draws, time and independent exact checks. |
 
 Background on each front:
@@ -339,6 +339,14 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, fewest whole-deck riffles (M8, P2c).** Lean.
+  `ValidLimits.fewest` reduces a table to its endpoints using
+  `rifflePassTV_mono` and the exact law for cut-free scripts. At 1/3
+  the last size for seven is 51, for eight it is 83. At 1/10 the last
+  size for nine is 57, for ten it is 92. This covers 2 to 100 and
+  confirms nine and eleven for Commander. The fewest passes with two
+  swaps is still open. Next is P3f.
 
 - **2026-12-27, [merging reserve piles](proof-strategies/2026-12-27-colored-draws.md#the-part-detected-by-two-cards) (M9, P3e).**
   Lean. The prediction for two marked cards holds against any test on

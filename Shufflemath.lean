@@ -157,4 +157,5 @@ public import Shufflemath.HumanTime.UnevenNumbers
 public import Shufflemath.HumanTime.Trade
 public import Shufflemath.HumanTime.Miscounted
 public import Shufflemath.HumanTime.UpperBound
+public import Shufflemath.HumanTime.WholeDeckMinimum
 public import Shufflemath.HumanTime.Words
