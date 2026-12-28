@@ -151,9 +151,19 @@ descents. Write w = ‖P₁ P₂ q‖₂², so 1 ≤ w ≤ W.
   packet actions need only commute. Put the larger packet on the
   inner index to get the displayed divisor.
 
-These comparisons use the actual packet memberships at every step.
-The assembly of the blocks and the numerical evaluations still use
-the paper proof and exact Python.
+[PacketBlocks](../../../Shufflemath/HumanTime/PacketBlocks.lean)
+proves the combination for a single final pile in Lean. Write the
+weight as mean + g(x) + f(y) + h(x,y), with f,g centered and h
+centered in each coordinate. Theorems `packet_weight_sq` and
+`packet_blocks_sq` give the exact sum of squared norms at the input
+and output. With the one-packet signs removed, `packet_blocks_le`
+uses the exact w (the squared norm of the averaged density) on the
+mean and the maximum of
+the three centered multipliers on the rest. Replacing that squared
+norm by W in the positive terms and by one in the subtractions
+gives the displayed estimate. The arithmetic, removal of signs,
+combination across destinations and application to these physical
+scripts still use the paper proof and exact Python.
 
 ### Numerical inputs without a permutation matrix
 

@@ -320,7 +320,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2n. **Met 2026-12-27**. Prove the dimension bound on one packet. | M3, M8 | Lean, `packet_dimension` for every size t ≥ 17. |
 | P2o. **Met 2026-12-27**. [One-packet convolution](proof-strategies/2026-12-27-packet-damping.md#the-one-packet-estimate-in-lean). | M3, M8 | Lean, `packet_operator` and `packet_operator_avg` allow any action on a larger pile. |
 | P2p. **Met 2026-12-27**. [Both packets centered](proof-strategies/2026-12-27-packet-damping.md#applying-it-to-two-packets). | M3, M8 | Lean, `packetPair_sq` derives the interaction bound from the three averages. |
-| P2q. Recombine the four orthogonal components of one final pile. | M3, M8 | Lean, the constant and centered bounds W and Z for the full packet operator with the sign terms removed. |
+| P2q. **Met 2026-12-27**. Recombine the four orthogonal components of one final pile. | M3, M8 | Lean, `packet_blocks_le` gives the constant and centered squared multipliers on decomposed inputs. |
+| P2r. Compute the error of randomizing one incoming packet. | M3, M8 | Lean, count inverse descents by the first rank and the slot at the join, and derive the exact J(t,u) formula used by `one_packet_chi2`. |
 
 Background on each front:
 
@@ -365,6 +366,14 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, combining the four components (M3, M8, P2q).** Lean.
+  The mean, either packet alone, and both packets together give
+  orthogonal terms before and after the final pile action. The bound
+  uses the largest centered multiplier and charges the mean separately.
+  Next is P2r, the exact one-packet calculation. Sign cancellation,
+  the passage to two destinations and the physical script still need
+  Lean before the shorter opt-in scripts can become the default.
 
 - **2026-12-27, both packets centered (M3, M8, P2p).** Lean.
   Reusing the pile projections gives the exact interaction energy.
