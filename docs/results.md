@@ -131,7 +131,10 @@ riffles for those cuts is open.
 **Paper proof and exact Python.** [Damping within the four packets](planning/proof-strategies/2026-12-27-packet-damping.md)
 reduces the totals to 38 and 42 passes. At 1/10 the time ratio
 against the all-script Lean floor is below three at both sizes.
-The two scripts are available with `--unproved`.
+The two scripts are available with `--unproved`. Lean checks the
+comparison after the last riffles (`three_phases_after_last`) and
+the dimension bound for a single packet of at least 17 cards
+(`packet_dimension`).
 
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 exclude all allocations below 12 passes at 1/3 and below 19 at 1/10

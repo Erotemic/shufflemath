@@ -116,7 +116,9 @@ invariant under the corresponding packet translations. The trace
 bounds the eigenvalue times that multiplicity.
 
 * For one nonconstant, unsigned packet of size t ≥ 24 the dimension
-  is at least t−1. Apply [dim_big](../../../Shufflemath/HumanTime/BigSpaces.lean)
+  is at least t−1. Lean proves this already for t ≥ 17 in
+  [packet_dimension](../../../Shufflemath/HumanTime/PacketDimension.lean).
+  Apply [dim_big](../../../Shufflemath/HumanTime/BigSpaces.lean)
   after inversion to convert left translations to right translations.
   Take a = floor(sqrt(t−1)) and D = t−1. The condition `Roomy` follows
   from [overlap_le](../../../Shufflemath/HumanTime/Blocks.lean).

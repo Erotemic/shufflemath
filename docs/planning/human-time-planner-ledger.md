@@ -317,7 +317,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2k. **Met 2026-12-27**. [Count original A cards in final A](proof-strategies/2026-12-27-two-swap-floor.md#how-many-cards-return-to-a). | M8 | At least nine passes in the middle and 19 overall at 1/10. |
 | P2l. **Met 2026-12-27**. [Bound how much middle error survives the final riffles](proof-strategies/2026-12-27-packet-damping.md). | M8 | 38 and 42 passes. Both opt-in plans have X < 3. |
 | P2m. **Met 2026-12-27**. Use only the middle error observed after the final riffles. | M3, M8 | Lean, `three_phases_after_last` includes the old estimate as a corollary. |
-| P2n. Prove the dimension bound on one packet. | M3, M8 | Lean, t−1 dimensions outside constants and sign using `dim_big` and `copies_space`. |
+| P2n. **Met 2026-12-27**. Prove the dimension bound on one packet. | M3, M8 | Lean, `packet_dimension` for every size t ≥ 17. |
+| P2o. Turn the dimension estimate into a convolution bound. | M3, M8 | Lean, control the squared norm for a packet input orthogonal to constant and sign. |
 
 Background on each front:
 
@@ -362,6 +363,11 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, dimension on one packet (M3, M8, P2n).** Lean.
+  Every nonzero invariant space outside constants and sign has
+  dimension at least t−1 for all t ≥ 17. This combines the estimate
+  on copies of a single card with `dim_big`. Next is P2o.
 
 - **2026-12-27, three phases (M3, M8, P2m).** Lean.
   The comparison can depend on the actual final kernel. This covers
