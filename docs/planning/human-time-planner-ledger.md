@@ -80,6 +80,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
+| U, 100 ordered draws from 500 | [Two observed piles](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) | paper proof + exact Python | Lean proves the final order estimate and combination rule. The assignment estimates and connection to the physical script remain open. |
 | U, catalogue routes at 200, 500, 503 and 1000 | [Hook bound](../results.md#why-two-deals-can-be-enough), `Rates.mixes` and `Rates.mixes_pair` with finite riffle errors in `Fits.plan` and `Fits.plan_by` | Lean | **yes** |
 | U, routed plans | ideal chain: Plancherel trace, [2026-12-22](proof-strategies/2026-12-22-plancherel-routing-certificate.md) | paper + exact Python | no |
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python with proved rounding | no |
@@ -290,7 +291,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | B2. **Met 2026-12-27**. The [short packet classification](proof-strategies/2026-12-27-cut-obstructions.md#what-lean-proves) and count test prove that 99 and 100 cards need five cuts with a limit of 50. | M3, M8 | `MainResults.fewest_cuts` and the eight catalogue rows |
 | B3. **Met 2026-12-27**. [Packet coverage](proof-strategies/2026-12-27-cut-obstructions.md#how-many-hands-must-reach-each-place) at any hand size. | M3 | Lean raises L for 200, 500, 503 and 1000 cards at 1/3. |
 | B4. **Met 2026-12-27**. [Ordered draws and whole decks](proof-strategies/2026-12-27-cut-obstructions.md#checking-the-allocation-bound-in-lean). | M3, M9 | Lean proves the allocation bound for fixed positions and 122 seconds for 100 draws from 500 at 1/3 and 1/10. |
-| P3d. Combine the errors from the observed sets and their final ordering. | M9 | Prove the [conditional inequality](proof-strategies/2026-12-27-colored-draws.md#5-order-the-observed-cards) in Lean and check the numerical implications for both fixed 100-draw routines. |
+| P3d. **Met 2026-12-27**. [Conditional ordering](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) and exact GSR finish for two outputs. | M9 | Lean checks the combination rule and both numerical implications for 100 draws. |
+| P3e. Quantify the effect of merging the unobserved piles on two marked cards. | M9 | Prove the [conditional expectation and second moment](proof-strategies/2026-12-27-colored-draws.md#the-part-detected-by-two-cards) for any number of equal observed piles and a reserve, then check the retained fraction for two outputs from ten piles of 50. |
 
 Background on each front:
 
@@ -335,6 +337,19 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [how the final order contributes](proof-strategies/2026-12-27-colored-draws.md#what-lean-checks) (M9, P3d).**
+  Lean. `OrderErrors.of_mixture` handles incoming orders conditional on the
+  selected names. `OrderErrors.of_two_riffles` uses `dens_sq` for each
+  independent output batch. `DrawsWithin.of_order` combines the assignment
+  and final errors for the ordered tuple, allowing the interaction term
+  to be bounded in absolute mean. Two batches on 50 cards have half RMS at
+  most 0.035632946 for 11 passes each or 0.145191067 for nine. The combined
+  bounds of 0.091325 and 0.291104 still depend on three assignment estimates
+  and the physical representation, on paper with exact Python. The fixed
+  script times and factors are unchanged. Lean accepted all 28 printed
+  catalogue answers and eight additional cases. The aggregate build,
+  catalogue export and all 79 test files passed. Next is P3e.
 
 - **2026-12-27, [allocations for ordered draws](proof-strategies/2026-12-27-cut-obstructions.md#checking-the-allocation-bound-in-lean) (M3, M9, B4).**
   Lean. Mark any fixed positions. Each reverse split pays for at most a central

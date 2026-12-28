@@ -290,6 +290,13 @@ deck. Stop there. The 400 cards underneath can still be predictable.
 | 1/10 | 8, 9, 11 | 192 | 0.091325 | 19 min 11 s | 12 min 24 s |
 | 1/3 | 7, 8, 9 | 168 | 0.291104 | 17 min 59 s | 12 min 6 s |
 
+**How many games will you play?** At 1/10, preparing just 100 cards saves
+15 min 41 s compared with the 34 min 52 s full-deck routine. If you plan
+to use more than 100 cards without replacement, shuffle the whole deck
+once. You can then play five games of 100 draws by setting used cards
+aside. The 1/10 guarantee covers all five games together. If the rules
+require returning cards between games, prepare a fresh draw each time.
+
 These are **synthetic times** with independent GSR riffles and exact packet sizes.
 Handling alone costs 575 seconds for 119 cuts, 119 stacks and 99 carries. At
 three seconds per riffle, the stricter plan adds just 72 seconds for one player.
@@ -304,6 +311,9 @@ The times and guarantees for the two routines above cover the first 100.
 **Upper bounds by [paper proof and exact Python](planning/proof-strategies/2026-12-27-colored-draws.md).**
 The calculation treats A, B and the reserve as three destinations. It keeps
 the dependence between A and B while ignoring the order within the reserve.
+Lean checks the last riffles of A and B and
+[how the four error bounds combine](planning/proof-strategies/2026-12-27-colored-draws.md#what-lean-checks).
+The three earlier estimates for these particular deals still rely on the paper proof.
 
 ```bash
 python3 -m experiments.human_shuffle.output_piles --unproved --n 500 --draws 100 \

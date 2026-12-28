@@ -55,6 +55,8 @@ public import Shufflemath.HumanTime.Descents
 public import Shufflemath.HumanTime.Entropy
 public import Shufflemath.HumanTime.EvenRate
 public import Shufflemath.HumanTime.DrawCuts
+public import Shufflemath.HumanTime.DrawOrder
+public import Shufflemath.HumanTime.DrawOrderExamples
 public import Shufflemath.HumanTime.DrawTimes
 public import Shufflemath.HumanTime.Draws
 public import Shufflemath.HumanTime.EveryDeck

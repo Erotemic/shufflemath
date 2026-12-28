@@ -172,6 +172,21 @@ class TestColoredDraws(unittest.TestCase):
         self.assertLessEqual(distance, cert.finite)
         self.assertLess(cert.finite, 1)
 
+    def test_order_error_inputs(self):
+        # Inputs to DrawOrderExamples.lean, rounded outwards to 10^-9.
+        # Recheck both the exact certificate and the squared inequality.
+        for batches, billionths, target in (
+                ((8, 9, 11), (29419838, 31611351, 14217256, 35632946), F(91325, 10**6)),
+                ((7, 8, 9), (29419838, 111948256, 75486374, 145191067), F(291104, 10**6))):
+            cert = draw_certificate(10, 5, 2, *batches)
+            bounds = tuple(F(v, 10**9) for v in billionths)
+            for exact, upper in zip((cert.ideal, cert.singles, cert.interaction, cert.finish), bounds):
+                self.assertLessEqual(exact, upper)
+            ideal, singles, interaction, finish = bounds
+            room = target - ideal - interaction
+            self.assertGreaterEqual(room, 0)
+            self.assertLessEqual(singles**2 * (1 + 4 * finish**2) + finish**2, room**2)
+
     def test_fixed_player_routines(self):
         for denominator, a, b, d, passes, seconds, upper in (
                 (10, 8, 9, 11, 192, 1151, F(91325, 10**6)), (3, 7, 8, 9, 168, 1079, F(291104, 10**6))):

@@ -101,10 +101,16 @@ The ideas behind them: a riffle of `s` cards uses at most `s` random bits and th
 | The ordered draws at any fixed set of positions must cover at least a fraction `1-ε` of all possible ordered samples | `DrawsWithin.support` (`HumanTime/OrderedDraws.lean`) |
 | [Cut bounds from packet allocations](planning/proof-strategies/2026-12-27-cut-obstructions.md#how-many-orders-can-the-cuts-supply), even with arbitrary in-hand mixing | `Script.Plays.allocation_cuts_by`, `Script.Plays.allocation_cuts` (`HumanTime/DrawCuts.lean`) |
 | 100 draws from 500, hands of 50, one final deck. At least 122 s at 1/3 or 1/10, and 126 s at 1/100 or 1/1000 | `time_ge_draw_100`, `time_ge_draw_100_hundredth` (`HumanTime/DrawTimes.lean`) |
+| Combine the errors of assigning cards to observed sets and ordering them, allowing any mixture of incoming orders | `OrderErrors.of_mixture`, `DrawsWithin.of_order` (`HumanTime/DrawOrder.lean`) |
+| Final ordering error for two independent piles of 50 cards, each riffled 9 or 11 times | `OrderErrors.of_two_riffles` (`HumanTime/DrawOrder.lean`), `finish_50_9`, `finish_50_11` (`HumanTime/DrawOrderExamples.lean`) |
+| [Given four error bounds](planning/proof-strategies/2026-12-27-colored-draws.md#what-lean-checks), the combined TV is at most 0.091325 or 0.291104 | `orderBound_8_9_11`, `orderBound_7_8_9` (`HumanTime/DrawOrderExamples.lean`) |
 | Fillers that are skipped do no harm, so a plan for 500 cards serves every smaller pile | `Script.Plays.fair_filled`, `share_filled` (`HumanTime/Draws.lean`) |
 | Any pile of up to 1000 cards, hands of 50: a plan with every draw within 1/3, and one within 1/10 | `big_pile_third`, `big_pile_tenth` (`HumanTime/BigPile.lean`) |
 
-These follow easily from the distance of the whole order; the point is what they say about playing.
+Full-deck TV controls every draw. The allocation and ordering theorems
+also apply when only the draw has a guarantee. For the 100-draw routines,
+the first three input estimates and their connection to the physical steps
+still rely on the paper proof and exact Python.
 
 ### Why two deals can be enough
 

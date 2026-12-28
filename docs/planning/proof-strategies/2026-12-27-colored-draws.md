@@ -1,6 +1,9 @@
 # Two balanced routes for an ordered part of a deck
 
-**Paper proof and exact Python, outside Lean.** [Certificate](../../../experiments/human_shuffle/colored_draws.py),
+**Paper proof and exact Python for the physical routines. Lean checks the
+two final batches of GSR riffles, the conditional error bound in section 5
+and its final arithmetic.**
+[Certificate](../../../experiments/human_shuffle/colored_draws.py),
 [physical planner](../../../experiments/human_shuffle/output_piles.py),
 [independent finite checks](../../../tests/test_colored_draws.py),
 [player instructions](../../big-piles.md#if-you-need-100-cards-from-500).
@@ -285,6 +288,46 @@ The code also takes the minimum with the plain triangle bound
 \(I+L+H+F\) and with one. In all versions the target is the entire
 ordered draw. The calculation includes the uncertainty in order
 within both outputs even for known starting order.
+
+### What Lean checks
+
+[DrawOrder.lean](../../../Shufflemath/HumanTime/DrawOrder.lean) uses two
+finite uniform indices. The first can be the entire random seed of the
+ideal deal. It produces the sets \(Y\), which need not have equal
+probabilities. The second specifies an ordering of each observed set.
+The observation can forget the seed, the reserve and any auxiliary labels.
+
+* `OrderErrors.of_mixture` allows a different distribution of incoming
+  orders for every assignment. For any exact finite distribution of
+  relabellings, averaging the translated densities preserves the mean
+  and cannot increase the mean square error.
+* `OrderErrors.of_two_riffles` applies this to two independent batches of
+  GSR riffles. The two outputs can have different sizes and pass counts.
+  It uses `dens_sq` from `Squares.lean` and multiplies the second moments
+  of the densities. If the single-pile chi-square divergences are \(x,y\),
+  the product divergence is \((1+x)(1+y)-1\).
+* `OrderErrors.joint_sq` and `OrderErrors.joint_abs` give the square and
+  absolute mean bounds above. The last density need only be nonnegative,
+  normalized and satisfy the conditional mean square estimate.
+* `DrawsWithin.of_order` turns the resulting density bound into the event
+  test on the ordered sample. It assumes the ideal event error is at most
+  \(I\) and the actual law has the stated representation on these indices.
+
+For the two 100-draw routines the inputs below are rational upper bounds
+rounded up to billionths. The displayed outputs are rounded up to millionths.
+
+| Passes per pile | \(I\) | \(L\) | \(H\) | \(F\) | Combined |
+|---|---:|---:|---:|---:|---:|
+| 7, 8, 9 | 0.029419838 | 0.111948256 | 0.075486374 | 0.145191067 | 0.291104 |
+| 8, 9, 11 | 0.029419838 | 0.031611351 | 0.014217256 | 0.035632946 | 0.091325 |
+
+[DrawOrderExamples.lean](../../../Shufflemath/HumanTime/DrawOrderExamples.lean)
+checks both \(F\) entries directly from the Eulerian numbers, then checks
+each implication by squaring the remaining allowance after deducting
+\(I+H\). The test `test_order_error_inputs` compares every input to
+`draw_certificate` with exact fractions. The bounds on \(I,L,H\) in
+sections 1–4 and the identification of the densities with the physical
+scripts remain paper proofs.
 
 ## 6. Reproduction and scope
 
