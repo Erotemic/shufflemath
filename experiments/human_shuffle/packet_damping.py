@@ -127,3 +127,29 @@ def middle_error(top: int, bottom: int, take: int, middle: int, last: int) -> F:
     packets = [(top, top-take), (top, take), (bottom, take), (bottom, bottom-take)]
     signs = sum(2**i * sign_mass(s, t, middle) for i, (s, t) in enumerate(packets))
     return min(F(1), (sqrt_upper(square) + signs) / 2)
+
+
+@lru_cache(maxsize=128)
+def marginal_middle_error(top: int, bottom: int, take: int,
+                          middle: Tuple[int, int], last: int) -> F:
+    """Keep both destination marginals in MomentBound.tensor_marginals.
+
+    After the exchange the first destination sees the two ordered
+    prefixes. The second sees the suffixes, counted by reversal.
+    """
+    def factors(t, u):
+        w, z = packet_factors(t, u, last)
+        z = max(z, input_sign_sq(t+u, last))
+        return max(w, z), z
+
+    w, z = factors(top-take, take)
+    v, y = factors(take, bottom-take)
+    a, b = middle
+    raw = (1+local_chi2(top, a)) * (1+local_chi2(bottom, b)) - 1
+    common = packet_moment(top, top-take, a) * packet_moment(bottom, take, b) - 1
+    first = (packet_moment(top, top-take, a, ordered=True) *
+             packet_moment(bottom, take, b, ordered=True)) - 1
+    second = (packet_moment(top, take, a, ordered=True) *
+              packet_moment(bottom, bottom-take, b, ordered=True)) - 1
+    square = z * (y*raw + (v-y)*first) + (w-z) * (y*second + (v-y)*common)
+    return min(F(1), sqrt_upper(square)/2)

@@ -448,18 +448,17 @@ def plan(profile: HumanProfile, n: int, eps: Fraction, *,
     # The general search also returns tighter TV bounds than the Lean catalogue.
     if model == "ideal" and profile.max_riffle_cards < n:
         for generate, source in ((two_halves.packet_plan, "packet_moments"),
-                                 (two_halves.damped_packet_plan, "packet_damping")):
-            p = next(generate(n, profile.max_riffle_cards, eps), None)
-            if p is None:
-                continue
-            acts = on_row(two_halves.script(p), n)
-            try:
-                cost = interpret(profile, acts, n, model="ideal").total_seconds
-            except (PlanError, ValueError):
-                continue
-            candidates.append((cost, p.bound, acts, (
-                f"packet moment certificate, passes={p.riffles}; paper proof + exact Python, "
-                f"see experiments/human_shuffle/{source}.py",)))
+                                 (two_halves.damped_packet_plan, "packet_damping"),
+                                 (two_halves.staggered_packet_plans, "packet_damping")):
+            for p in generate(n, profile.max_riffle_cards, eps):
+                acts = on_row(two_halves.script(p), n)
+                try:
+                    cost = interpret(profile, acts, n, model="ideal").total_seconds
+                except (PlanError, ValueError):
+                    continue
+                candidates.append((cost, p.bound, acts, (
+                    f"packet moment certificate, passes={p.riffles}; paper proof + exact Python, "
+                    f"see experiments/human_shuffle/{source}.py",)))
 
     if not candidates:
         return PlannerResult(

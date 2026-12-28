@@ -61,6 +61,12 @@ same two swaps.
 | 1/3 | 5 | 7 | 7 | 38 | 136 s |
 | 1/10 | 5 | 9 | 7 | 42 | 148 s |
 
+**Shuffling alone at 1/3.** A [paper proof and exact Python](planning/proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination)
+give **37 passes**. In the middle do seven on A and six on B.
+Keep five at the start and seven at the end on each pile. This
+saves three seconds at the example prices. With two equally fast
+players, keep matching counts since you finish at the same time.
+
 Why do five at the start suffice? After the first swap the next batch
 mixes the cards within each new pile. The [calculation](planning/proof-strategies/2026-12-27-packet-moments.md)
 tracks which names went into each packet and charges separately for the

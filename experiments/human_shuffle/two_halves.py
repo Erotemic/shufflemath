@@ -14,7 +14,7 @@ from operator import add
 from typing import Iterator, NamedTuple, Sequence, Tuple
 
 from .faulty import pile_tv
-from .packet_damping import middle_error
+from .packet_damping import marginal_middle_error, middle_error
 from .packet_moments import packet_moment
 from .probability import gsr_weights, joint_tv, sqrt_upper
 
@@ -176,6 +176,15 @@ def damped_packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
     Keep both players on identical counts. Lean checks the catalogue
     schedules at 1/3 and 1/10. Tighter bounds here use exact Python.
     """
+    yield from _damped_plans(n, cap, eps, stagger=False)
+
+
+def staggered_packet_plans(n: int, cap: int, eps: F) -> Iterator[Ends]:
+    """Search both orientations so size-dependent prices can break a tie."""
+    yield from _damped_plans(n, cap, eps, stagger=True)
+
+
+def _damped_plans(n: int, cap: int, eps: F, *, stagger: bool) -> Iterator[Ends]:
     if n not in (99, 100) or cap < 50:
         return
     exchange = F(471, 10**6)
@@ -184,12 +193,15 @@ def damped_packet_plan(n: int, cap: int, eps: F) -> Iterator[Ends]:
     ends = sqrt_upper((front-1)*(exchange + F(NORM[7], 10**10)) / 4)
     if ends >= eps:
         return
-    for r in (7, 8, 9, 10, 11):
-        middle = middle_error(50, n-50, 25, r, 7)
-        if ends + middle <= eps:
-            yield Ends(50, 25, ((5, 5), (r, r), (7, 7)), exchange, ends, middle,
-                       min(eps, up(ends+middle)))
-            return
+    for left, right in ([(0, 1), (1, 0)] if stagger else [(0, 0)]):
+        for r in range(7, 12):
+            counts = (r-left, r-right)
+            middle = (marginal_middle_error(50, n-50, 25, counts, 7) if stagger
+                      else middle_error(50, n-50, 25, r, 7))
+            if ends + middle <= eps:
+                yield Ends(50, 25, ((5, 5), counts, (7, 7)), exchange, ends, middle,
+                           min(eps, up(ends+middle)))
+                break
 
 
 def _ends_plan(n: int, cap: int, eps: F, moment) -> Iterator[Ends]:

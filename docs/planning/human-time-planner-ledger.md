@@ -81,6 +81,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | Side | Certificate | Proof | Lean |
 |---|---|---|---|
 | U, default Commander plans at 1/3 and 1/10 | [Order inside packets](proof-strategies/2026-12-27-packet-damping.md) | Lean | `damped_third`, `damped_tenth`, `commander_packets` |
+| U, 37-pass Commander variant at 1/3 | [Ordered prefix](proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination) | paper proof + exact Python | Lean proves the collision formula and the tensor inequality. |
 | U, seven or 25 ordered draws at any N with hands of 50 | [Recursive pools](proof-strategies/2026-12-27-recursive-pools.md) | paper proof + exact Python | no |
 | U, earlier 40- and 46-pass scripts | [Five passes to start](proof-strategies/2026-12-27-packet-moments.md#what-the-kernel-evaluates) | Lean | `packet_third`, `packet_tenth` |
 | U, earlier schedules with unequal middle batches | [Reversal and joint TV](proof-strategies/2026-12-26-ends-in-mean-square.md#one-fewer-middle-riffle) | Lean | `staggered_third`, `staggered_tenth`, `sharp_swaps_work` |
@@ -90,7 +91,7 @@ margin for rounding, no review, not in Lean ([proof](proof-strategies/2026-12-26
 | U, split routes (N=500 at 1/1000, N=1000) | the same with a two-step trace, [2026-12-24](proof-strategies/2026-12-24-split-routes.md) | paper + Python with proved rounding | no |
 | U, routed plans | finite riffles: two-sided residual, [2026-12-24](proof-strategies/2026-12-24-two-sided-residual.md) | paper + exact Python | no |
 | U, N=52 | by degree, [resting cards](proof-strategies/2026-12-25-resting-cards.md) | paper + Python with proved rounding | no |
-| U, tighter decimal TV estimates for 99 and 100 | [Counting runs](proof-strategies/2026-12-27-packet-moments.md) | paper proof + exact Python | Lean certifies the same scripts at 1/3 and 1/10 by a separate recurrence. |
+| U, tighter decimal TV estimates for the earlier 40- and 46-pass scripts | [Counting runs](proof-strategies/2026-12-27-packet-moments.md) | paper proof + exact Python | Lean certifies the same scripts at 1/3 and 1/10 by a separate recurrence. |
 | U, N=99 and 100 | by degree, [two full piles](proof-strategies/2026-12-26-two-full-piles.md) | paper + Python with proved rounding | no |
 | Both sides: N=52 [30, 84] / [30, 103] at 1/100 / 1/1000 | `by_degree_hundredth`, `by_degree_thousandth` in `Shufflemath/HumanTime/FiftyTwo.lean`, from `turning_degree` | Lean | **yes, one model, kernel-evaluated** |
 | Both sides: N=99 [56, 248] / [59, 334], N=100 [59, 248] / [59, 334] at 1/100 / 1/1000 | `ninety_nine_hundredth` ... `hundred_thousandth` in `Shufflemath/HumanTime/UpperBound.lean`, from `twoPiles_tv_le` | Lean | **yes, one model, kernel-evaluated** |
@@ -163,11 +164,11 @@ repeat these numbers elsewhere.
 | N=52, 1/10 | 27 | 69 | 2.6x | BOUNDED | two-sided: piles=1x50+1x2, routes=F, passes/phase=[10, 10] | two cuts need 7 passes, more cuts need 5 |
 | N=52, 1/100 | 30 | 83 | 2.8x | BOUNDED | by degree: piles=1x50+1x2, routes=FF, passes/phase=[6, 11, 6] | surviving pairs: 3 cuts, 263 pass gaps |
 | N=52, 1/1000 | 30 | 103 | 3.4x | BOUNDED | by degree: piles=1x50+1x2, routes=FFF, passes/phase=[6, 8, 8, 6] | surviving pairs: 3 cuts, 273 pass gaps |
-| N=99, 1/3 | 53 | 136 | 2.6x | BOUNDED | Lean-proved plan for 99 cards within 1/3 | support knapsack + 5 cuts/stacks |
+| N=99, 1/3 | 53 | 133 | 2.5x | BOUNDED | packet moment certificate, passes=((5, 5), (7, 6), (7, 7)) | support knapsack + 5 cuts/stacks |
 | N=99, 1/10 | 53 | 148 | 2.8x | BOUNDED | Lean-proved plan for 99 cards within 1/10 | support knapsack + 5 cuts/stacks |
 | N=99, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 49), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 591 pass gaps |
 | N=99, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 49), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 615 pass gaps |
-| N=100, 1/3 | 53 | 136 | 2.6x | BOUNDED | Lean-proved plan for 100 cards within 1/3 | support knapsack + 5 cuts/stacks |
+| N=100, 1/3 | 53 | 133 | 2.5x | BOUNDED | packet moment certificate, passes=((5, 5), (7, 6), (7, 7)) | support knapsack + 5 cuts/stacks |
 | N=100, 1/10 | 53 | 148 | 2.8x | BOUNDED | Lean-proved plan for 100 cards within 1/10 | support knapsack + 5 cuts/stacks |
 | N=100, 1/100 | 59 | 166 | 2.8x | BOUNDED | by degree: piles=(50, 50), routes=FF, passes/phase=[14, 20, 14] | surviving pairs: 5 cuts, 599 pass gaps |
 | N=100, 1/1000 | 59 | 208 | 3.5x | BOUNDED | by degree: piles=(50, 50), routes=FFF, passes/phase=[14, 16, 16, 13] | surviving pairs: 5 cuts, 623 pass gaps |
@@ -248,7 +249,7 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | M5. CLI and report | **done 2026-12-25**: `experiments/human_shuffle_plan.py --output instructions` prints the steps in words, the time by kind, the TV bound, L, U, X and what backs each; `headline_table.py` rewrites the tables here |
 | M6. Readable | **met as worded 2026-12-26**: [README](../../README.md), [results](../results.md) (known mathematics with sources, and what goes further; no expert has reviewed the comparison), `Earlier/` for Lean that no result uses, [index](../README.md) of documents and scripts |
 | M7. Commander routine | **Met**. [Exact cuts, both piles following identical counts](../how-to-shuffle.md#a-faster-five-pass-start-for-commander) in Lean. |
-| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the intervals are 13–38 passes at 1/3 and 20–42 at 1/10. Lower endpoints use exact Python and a paper proof. Lean certifies the upper endpoints. |
+| M8. Better than the habits | **Open**. Lean proves the habit comparisons, fewest whole-deck riffles and fewest cuts. For the two fixed Commander swaps the intervals are 13–37 passes at 1/3 and 20–42 at 1/10. Both lower endpoints and the 37-pass upper endpoint use a paper proof and exact Python. Lean certifies 38 and 42 passes. |
 | M9. Big piles | **Met for short draws**. [Recursive pooling](../big-piles.md#seven-or-25-draws-from-any-size-pile), paper proof and exact Python at every size. |
 
 ## Next steps
@@ -335,7 +336,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P4b. **Met 2026-12-27**. [Combine overlapping triple tests](proof-strategies/2026-12-27-two-swap-floor.md#four-overlapping-triples). | M8 | Paper proof and exact Python exclude all 42,504 allocations of 19 passes at 1/10 at both sizes. |
 | P4c. **Met 2026-12-27**. [Formalize the two statistical tests](proof-strategies/2026-12-27-two-swap-floor.md#what-lean-checks). | M8 | Lean proves `pair_score` and `overlapping_tests` on arbitrary finite observation spaces. |
 | P5. **Met 2026-12-27**. [Share a checked script](../big-piles.md#how-the-time-comparison-works). | M3, M7 | Lean checks batch order invariance, concrete pile assignments and elapsed time. |
-| P6. Separate the error reaching only one destination from the error reaching both. | M8 | Count ordered prefixes, test those moments against small decks and try one fewer middle pass at 1/3 with the two fixed swaps. |
+| P6. **Met 2026-12-27**. [Keep both destination marginals](proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination). | M8 | Paper proof and exact Python give 37 passes at 1/3. Lean proves the collision formula and tensor inequality. |
+| P6a. Certify the ordered-prefix run recurrence. | M3, M8 | Derive the shared prefix run factor in Lean, check 49 and 50 cards at six and seven passes, then transport it to the 37-pass script. |
 
 Background on each front:
 
@@ -378,6 +380,15 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, order reaching each destination (M8, P6).** Paper proof
+  and exact Python. Seven passes on A and six on B in the middle give
+  37 passes at 1/3, 133 seconds and a factor of 133/53 on both decks.
+  The checked default still uses 38 passes and 136 seconds. Both take
+  85 seconds with two equally fast players and two-second round trips.
+  Lean proves `ordered_moment` and `tensor_marginals`. The Python counts
+  agree with direct enumeration through seven cards and with the forward
+  riffle law at every cut through six cards.
 
 - **2026-12-27, checked assignments (M3, M7, P5).** Lean.
   `Parallel.perm_chance` preserves the law between handling steps.

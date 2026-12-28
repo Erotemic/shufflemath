@@ -341,6 +341,86 @@ and 0.100. The table above uses tighter rational inputs in Python.
 Lean checks both full scripts at their requested thresholds of
 1/3 and 1/10, together with their actions and counts.
 
+## Keeping the order in just one destination
+
+**Paper proof and exact Python for 37 passes at 1/3.** Use five
+passes on both piles, then seven on A and six on B, then seven on
+both. The same proof also works with six on A and seven on B.
+All cuts are unchanged. The Lean-checked 38-pass catalogue entry remains
+the simpler routine for two players.
+
+| Cards | Middle A / B | Middle TV charge | Total TV at most | Time alone |
+|---|---|---:|---:|---:|
+| 99 | 7 / 6 | 0.240654 | 0.307546 | 133 s |
+| 99 | 6 / 7 | 0.246717 | 0.313609 | 133 s |
+| 100 | either | 0.250300 | 0.318177 | 133 s |
+
+All decimals are rounded up independently. The planner tries both
+orientations to account for different prices at 49 and 50 cards.
+
+### A moment for ordered draws
+
+Write O(s,t,r) for the second moment of the likelihood of the
+first t **output cards in order** after r passes on s cards. This
+differs from randomizing one packet of the input before the passes.
+Let p and q be maps from names to positions. The two prefixes agree
+if the position labels agree on each name, labelling each position
+below t by itself and the rest by one common label (zero-based).
+There are (s−t)! completions of every prefix. Thus O is the probability
+that two independent copies agree times C(s,t)t!. For the suffix
+of length t the same formula holds by reversing both the names and
+the positions. This preserves the inverse descent count.
+
+[OrderedPacketMoment.lean](../../../Shufflemath/HumanTime/OrderedPacketMoment.lean)
+proves the matching criterion, the fiber size and the collision formula
+for every t ≤ s. To evaluate it efficiently, modify the
+[run calculation](2026-12-27-packet-moments.md). For a run of length
+k among m unused prefix slots, choose the positions once, then choose
+the same order in both copies. The bivariate factor changes from
+C(m,k)² A_k(x) A_k(y) to C(m,k) A_k(xy), where A_k counts permutations
+by descents. Each descent enters both degrees. Suffix runs and the
+forced descents between runs are unchanged. The old coefficient bound
+still applies since the matching relation has only been restricted.
+This recurrence is implemented by `packet_moment(..., ordered=True)`.
+
+### Two marginal energies
+
+Let R be the second moment of f = p−1 over all packet sets and
+orders, F the corresponding moment after averaging both destination
+orders, and A and B the moments after retaining respectively just the
+first or just the second destination's orders. The sets are retained
+throughout. The middle shuffles are independent. Consequently each
+moment is a product of two second moments, minus one.
+
+* For R use both full GSR likelihoods.
+* For F use M for both sources, retaining just the sets.
+* For A use O on the two prefixes going to A.
+* For B use O on the two suffixes going to B.
+
+For example, retaining the ordered prefix of a source already
+determines both its packet sets. Its conditional density on that
+observation is exactly the ordered-prefix likelihood. All four
+subtractions use the fact that the averaged density has mean one.
+
+Let (W,Z) and (V,Y) be the squared multipliers for the two final
+piles on constants and on centred weights, including signs. Apply
+the one-pile inequality first in A for each output of B. The term
+with coefficient Z retains the entire input to B. The term with
+coefficient W−Z averages out A. Apply the B inequality to each term.
+[MomentBound.tensor_marginals](../../../Shufflemath/HumanTime/MomentTensor.lean)
+proves the resulting inequality for every joint weight. Average over
+the sets to get the squared bound
+
+    Z (Y R + (V−Y) A) + (W−Z) (Y B + (V−Y) F).
+
+In particular, the interaction R−A−B+F gets coefficient ZY. Only
+a single destination's centred multiplier was guaranteed in the
+previous estimate. Take half the upper square root and add the same
+end error E as before. The ordered run count, its transport through
+the physical exchange and the numerical 37-pass result remain outside
+Lean. Reproduce the shorter variant by adding `--unproved` to
+the planner command below and changing the threshold to `1/3`.
+
 ## Reproduce
 
 ~~~bash

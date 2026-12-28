@@ -14,7 +14,7 @@ from .probability import eulerian, gsr_weights
 
 
 @lru_cache(maxsize=128)
-def _runs(n: int, bits: int) -> Tuple[Tuple[int, ...], ...]:
+def _runs(n: int, bits: int, shared: bool = False) -> Tuple[Tuple[int, ...], ...]:
     """Count pairs of internal orders for each number of runs of one color.
 
     Entry [h][i] is a polynomial in the second descent count evaluated
@@ -25,26 +25,29 @@ def _runs(n: int, bits: int) -> Tuple[Tuple[int, ...], ...]:
         return ((1,),)
     rows = [[]] + [[0] * (n-h+1) for h in range(1, n+1)]
     for length in range(1, n+1):
-        # Choose the positions in this run separately in the two orders.
+        # When the packet is ordered the two positions and internal
+        # permutations coincide. Its descent count enters both degrees.
         e = eulerian(length)
-        column = sum(x << (bits*j) for j, x in enumerate(e)) * comb(n, length)**2
-        for h, smaller in enumerate(_runs(n-length, bits)):
+        column = comb(n, length)
+        if not shared:
+            column *= column * sum(x << (bits*j) for j, x in enumerate(e))
+        for h, smaller in enumerate(_runs(n-length, bits, shared)):
             for i, count in enumerate(smaller):
                 weighted = count * column
                 for j, x in enumerate(e):
-                    rows[h+1][i+j] += weighted * x
+                    rows[h+1][i+j] += (weighted * x) << (bits*j if shared else 0)
     return tuple(map(tuple, rows))
 
 
 @lru_cache(maxsize=64)
-def packet_pair_counts(size: int, take: int) -> Tuple[Tuple[int, ...], ...]:
-    """Pairs of orders with the same top set, by their inverse descents."""
+def packet_pair_counts(size: int, take: int, *, ordered=False) -> Tuple[Tuple[int, ...], ...]:
+    """Pairs sharing the top set or ordered prefix, by inverse descents."""
     if not 0 <= take <= size or size < 1:
         raise ValueError("need a nonempty pile and a cut inside it")
     # Each coefficient counts at most 2**size words and size! choices
     # twice. Round the digit width up for cache sharing between sizes.
     bits = 1 << (size + 2 * factorial(size).bit_length()).bit_length()
-    first, second = _runs(take, bits), _runs(size-take, bits)
+    first, second = _runs(take, bits, ordered), _runs(size-take, bits)
     totals = [0] * size
     for h, left in enumerate(first):
         for k in range(max(0, h-1), min(h+2, len(second))):
@@ -62,9 +65,10 @@ def packet_pair_counts(size: int, take: int) -> Tuple[Tuple[int, ...], ...]:
 
 
 @lru_cache(maxsize=512)
-def packet_moment(size: int, take: int, passes: int) -> Fraction:
-    """One plus chi-square of the top set against a uniform subset."""
-    counts = packet_pair_counts(size, take)
+def packet_moment(size: int, take: int, passes: int, *, ordered=False) -> Fraction:
+    """One plus chi-square of the top set or ordered prefix against uniform."""
+    counts = packet_pair_counts(size, take, ordered=ordered)
     weights = [w for _, w in gsr_weights(size, passes)]
     same = sum(w * sum(c*v for c, v in zip(row, weights)) for row, w in zip(counts, weights))
-    return Fraction(comb(size, take) * same, 1 << (2*size*passes))
+    outcomes = comb(size, take) * (factorial(take) if ordered else 1)
+    return Fraction(outcomes * same, 1 << (2*size*passes))

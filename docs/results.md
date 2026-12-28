@@ -164,6 +164,12 @@ The test bound `middle_transport` uses the full and packet-set
 moments. For any legal exchange size `cross_exchange` proves that
 the physical exchange swaps exactly the two middle packet coordinates.
 
+[Keeping one ordered packet](planning/proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination)
+lets B skip one middle pass at 1/3. Lean proves the ordered draw
+collision formula (`ordered_moment` in `HumanTime/OrderedPacketMoment.lean`)
+and `MomentBound.tensor_marginals` in `HumanTime/MomentTensor.lean`.
+The 37-pass result uses a paper proof and exact Python.
+
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 exclude all allocations below 13 passes at 1/3 and below 20 at 1/10
 for 99 and 100 cards. The six batch lengths vary independently.

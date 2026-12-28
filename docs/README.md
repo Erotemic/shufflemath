@@ -66,6 +66,7 @@ The Python modules below are in [experiments/human_shuffle](../experiments/human
 | Bound independent errors after an observation | `probability.independent_chi2`, `observations.common_pass_bound` |
 | [Bound the middle error after the last riffles](planning/proof-strategies/2026-12-27-packet-damping.md) | `packet_damping.middle_error`, `two_halves.damped_packet_plan` |
 | [Count prefix hits after any number of riffles](planning/proof-strategies/2026-12-27-two-swap-floor.md#how-many-cards-return-to-a) | `probability.prefix_hits` |
+| [Retain the order sent to one pile](planning/proof-strategies/2026-12-27-packet-damping.md#keeping-the-order-in-just-one-destination) | `packet_moments.packet_moment(..., ordered=True)`, `packet_damping.marginal_middle_error` |
 | [Count paired orders by descents and packet membership](planning/proof-strategies/2026-12-27-packet-moments.md) | `packet_moments.packet_pair_counts`, `packet_moments.packet_moment` |
 | Compute or sample joint source counts with given margins | `observations.table_probability`, `observations.sample_table` |
 | Compile counts into handling steps and check capacity and cost | `actions.packet_actions`, `actions.interpret` |

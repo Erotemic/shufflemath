@@ -87,13 +87,15 @@ lemma transport_tensor (k : α → γ → ℝ) (l : β → δ → ℝ) (w : α �
   unfold tensorKernel
   ring
 
-/-- Two bounds tensorize without any independence hypothesis on w.
-Use the larger centered rate relative to the corresponding constant. -/
-theorem MomentBound.tensor {k : α → γ → ℝ} {l : β → δ → ℝ}
+omit [Nonempty α] [Nonempty β] in
+/-- Keep the energy of each marginal. An interaction invisible in both
+marginals receives the product of the two centered multipliers. -/
+theorem MomentBound.tensor_marginals {k : α → γ → ℝ} {l : β → δ → ℝ}
     (hk : MomentBound k W Z) (hl : MomentBound l V Y)
-    (hz : 0 ≤ Z) (hw : Z ≤ W) (hy : 0 ≤ Y) :
-    MomentBound (tensorKernel k l) (W*V) (max (W*Y) (Z*V)) := by
-  intro f
+    (hz : 0 ≤ Z) (hw : Z ≤ W) (f : α × β → ℝ) :
+    size (transport (tensorKernel k l) f)^2 ≤
+      Z * (Y * size f ^ 2 + (V-Y) * size (fun x => avg fun y => f (x,y)) ^ 2) +
+      (W-Z) * (Y * size (fun y => avg fun x => f (x,y)) ^ 2 + (V-Y) * avg f ^ 2) := by
   let w := fun x y => f (x,y)
   let g := fun p x => transport l (w x) p
   let a := fun x => avg (w x)
@@ -126,15 +128,31 @@ theorem MomentBound.tensor {k : α → γ → ℝ} {l : β → δ → ℝ}
     simp only [e,← size_sq]
     rw [show avg a = avg b from avg_comm w]
     exact hl b
-  have b0 : avg a ^ 2 ≤ size b ^ 2 := by
-    rw [show avg a = avg b from avg_comm w,size_sq]
-    exact sq_avg_le b
   rw [total,out,show avg f = avg a from avg_prod_type f]
-  refine combine_marginals hw hy (show avg a ^ 2 ≤ size a ^ 2 by rw [size_sq]; exact sq_avg_le _)
-    b0 (marginals_le w) ?_
   have h := avg_le_avg fun p => hk (g p)
   rw [avg_add,avg_mul,avg_mul] at h
   exact h.trans (add_le_add (mul_le_mul_of_nonneg_left first hz)
     (mul_le_mul_of_nonneg_left second (sub_nonneg.mpr hw)))
+
+/-- Two bounds tensorize without any independence hypothesis on w.
+Use the larger centered rate relative to the corresponding constant. -/
+theorem MomentBound.tensor {k : α → γ → ℝ} {l : β → δ → ℝ}
+    (hk : MomentBound k W Z) (hl : MomentBound l V Y)
+    (hz : 0 ≤ Z) (hw : Z ≤ W) (hy : 0 ≤ Y) :
+    MomentBound (tensorKernel k l) (W*V) (max (W*Y) (Z*V)) := by
+  intro f
+  let w := fun x y => f (x,y)
+  let a := fun x => avg (w x)
+  let b := fun y => avg fun x => w x y
+  have total : size f ^ 2 = avg fun x => size (w x)^2 := by
+    simp only [size_sq]
+    exact avg_prod_type _
+  have bound := hk.tensor_marginals hl hz hw f
+  have b0 : avg a ^ 2 ≤ size b ^ 2 := by
+    rw [show avg a = avg b from avg_comm w,size_sq]
+    exact sq_avg_le b
+  rw [total,show avg f = avg a from avg_prod_type f] at bound ⊢
+  exact combine_marginals hw hy (show avg a ^ 2 ≤ size a ^ 2 by rw [size_sq]; exact sq_avg_le _)
+    b0 (marginals_le w) bound
 
 end Shufflemath.HumanTime

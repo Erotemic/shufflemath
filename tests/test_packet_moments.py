@@ -16,7 +16,9 @@ from experiments.human_shuffle.planner import plan
 from experiments.human_shuffle.probability import eulerian, gsr_weights
 from experiments.human_shuffle.profile import load_profile
 from experiments.human_shuffle.tv import point_mass, riffle_steps
-from experiments.human_shuffle.two_halves import ahead_bound, damped_packet_plan, packet_plan
+from experiments.human_shuffle.two_halves import (
+    ahead_bound, damped_packet_plan, packet_plan, staggered_packet_plans,
+)
 
 REF = load_profile(Path(__file__).resolve().parents[1] / "examples/profiles/reference_constant_time.json")
 
@@ -46,27 +48,34 @@ class TestPacketMoments(unittest.TestCase):
     def test_every_pair_by_inverse_descents(self):
         for size in range(1, 8):
             for take in range(size+1):
-                # Bucket all orders by the actual set of names above the cut.
-                groups = {}
+                # Bucket orders by the set or the entire ordered prefix.
+                groups, ordered = {}, {}
                 for order in permutations(range(size)):
                     key = frozenset(order[:take])
                     d = sum(order.index(i) > order.index(i+1) for i in range(size-1))
                     groups.setdefault(key, Counter())[d] += 1
-                expected = tuple(tuple(sum(h[i]*h[j] for h in groups.values())
-                                       for j in range(size)) for i in range(size))
-                self.assertEqual(packet_pair_counts(size, take), expected)
+                    ordered.setdefault(order[:take], Counter())[d] += 1
+                for flag, buckets in ((False, groups), (True, ordered)):
+                    expected = tuple(tuple(sum(h[i]*h[j] for h in buckets.values())
+                                           for j in range(size)) for i in range(size))
+                    self.assertEqual(packet_pair_counts(size, take, ordered=flag), expected)
 
     def test_literal_forward_packets(self):
         for size in range(2, 7):
             law = point_mass(tuple(range(size)))
             for passes in range(4):
                 for take in range(size+1):
-                    top = Counter()
+                    top, prefix, suffix = Counter(), Counter(), Counter()
                     for deck, mass in law.items():
                         top[frozenset(deck[:take])] += mass
+                        prefix[deck[:take]] += mass
+                        suffix[deck[size-take:]] += mass
                     actual = comb(size, take) * sum(x*x for x in top.values())
                     self.assertEqual(packet_moment(size, take, passes), actual)
                     self.assertLessEqual(actual, ahead_bound(size, take, passes))
+                    for ordered in (prefix, suffix):
+                        observed = comb(size, take)*factorial(take)*sum(x*x for x in ordered.values())
+                        self.assertEqual(packet_moment(size, take, passes, ordered=True), observed)
                 law = riffle_steps(law, 0, size, 1)
 
     def test_full_size_margins(self):
@@ -77,6 +86,11 @@ class TestPacketMoments(unittest.TestCase):
             self.assertEqual(tuple(zip(*counts)), counts)
             self.assertEqual(packet_moment(size, 25, 0), comb(size, 25))
             self.assertLess(packet_moment(size, 25, 5), F("1.608"))
+            for take in {25, size-25}:
+                ordered = packet_pair_counts(size, take, ordered=True)
+                self.assertEqual(list(map(sum, ordered)),
+                                 [x*factorial(size-take) for x in eulerian(size)])
+                self.assertEqual(tuple(zip(*ordered)), ordered)
 
     def test_first_run_recurrence(self):
         # Lean groups words by first run length. Python groups by the
@@ -171,14 +185,23 @@ class TestPacketMoments(unittest.TestCase):
                 self.assertEqual(checked.lower_bound_seconds, 53)
                 self.assertLess(checked.incumbent_seconds, 3 * checked.lower_bound_seconds)
                 self.assertEqual(checked.tv_upper, target)
-                self.assertEqual(result.actions, checked.actions)
+                if d == 3:
+                    shorter = list(staggered_packet_plans(n, 50, target))
+                    self.assertEqual([p.riffles[1] for p in shorter], [(7, 6), (6, 7)])
+                    for candidate in shorter:
+                        self.assertLessEqual(candidate.ends + candidate.middle, candidate.bound)
+                        self.assertLessEqual(candidate.bound, F("0.318177"))
+                    self.assertEqual(result.tv_upper, shorter[0].bound)
+                    self.assertIn("exact Python", " ".join(result.notes))
+                else:
+                    self.assertEqual(result.actions, checked.actions)
                 self.assertEqual(damped.riffles, ((5, 5), (middle, middle), (7, 7)))
                 self.assertLessEqual(damped.ends + damped.middle, damped.bound)
                 self.assertLessEqual(damped.bound, F("0.213565" if d == 3 else "0.099271"))
                 self.assertIn("Lean", " ".join(checked.notes))
-                self.assertEqual(interpret(REF, result.actions, n).total_seconds, seconds)
+                self.assertEqual(interpret(REF, result.actions, n).total_seconds, 133 if d == 3 else 148)
                 self.assertEqual([a.args[1] for a in result.actions if a.kind == "riffle"],
-                                 [5, 5, middle, middle, 7, 7])
+                                 [5, 5, middle, 6 if d == 3 else middle, 7, 7])
             self.assertFalse(list(packet_plan(n, 49, F(1, 3))))
             self.assertFalse(list(packet_plan(n, 50, F(1, 100))))
 
