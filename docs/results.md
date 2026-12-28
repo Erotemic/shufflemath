@@ -148,6 +148,8 @@ needs only the joint weight. The certificate `factors_seven` gives
 squared multipliers 1.04 and 0.016 for either Commander pile.
 Two separated swaps in a sum reduce the sign projection to second
 differences. Lean bounds its squared norm by 0.009 (`parity_seven`).
+Since this fits under 0.016, `destination_seven` gives the same
+two multipliers for arbitrary joint weights.
 
 **Paper proof and exact Python.** [Position tests for two fixed swaps](planning/proof-strategies/2026-12-27-two-swap-floor.md)
 exclude all allocations below 12 passes at 1/3 and below 19 at 1/10

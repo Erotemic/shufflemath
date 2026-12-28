@@ -9,7 +9,7 @@ import unittest
 
 from experiments.human_shuffle.actions import interpret
 from experiments.human_shuffle.packet_damping import (
-    first_rank, input_moment_bound, one_packet_chi2, packet_factors, sign_mass,
+    first_rank, input_moment_bound, input_sign_sq, one_packet_chi2, packet_factors, sign_mass,
 )
 from experiments.human_shuffle.packet_moments import packet_moment, packet_pair_counts
 from experiments.human_shuffle.planner import plan
@@ -126,12 +126,29 @@ class TestPacketMoments(unittest.TestCase):
                         self.assertLessEqual(sum(map(abs, signed.values())), sign_mass(n, t, passes))
                 law = riffle_steps(law, 0, n, 1)
 
+    def test_input_parity(self):
+        # Independently sum the signed weights over the first six names
+        # on a seven-card deck, with the outside name's position fixed.
+        law = point_mass(tuple(range(7)))
+        for passes in range(5):
+            signed = Counter()
+            for order, mass in law.items():
+                names = [i for i in order if i < 6]
+                inversions = sum(x > y for j, y in enumerate(names) for x in names[:j])
+                signed[order.index(6)] += (-1)**inversions * mass
+            self.assertLessEqual(7 * sum(x*x for x in signed.values()), input_sign_sq(7, passes))
+            if passes < 4:
+                law = riffle_steps(law, 0, 7, 1)
+        with self.assertRaises(ValueError):
+            input_sign_sq(5, 2)
+
     def test_packet_operator_factors(self):
         for t in (24, 25):
             self.assertEqual(tuple(map(sum, zip(*first_rank(t)))), eulerian(t))
             constant, centered = packet_factors(25, t, 7)
             self.assertLess(constant, F(104, 100))
             self.assertLess(centered, F(16, 1000))
+            self.assertLess(input_sign_sq(25+t, 7), min(centered, F(9, 1000)))
         with self.assertRaises(ValueError):
             packet_factors(16, 25, 7)
 

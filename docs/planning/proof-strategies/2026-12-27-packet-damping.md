@@ -169,9 +169,7 @@ average along every row and column. In
 [InputRates](../../../Shufflemath/HumanTime/InputRates.lean),
 `Factors.apply` takes four rational inequalities as a certificate.
 `factors_seven` in [InputRatesFifty](../../../Shufflemath/HumanTime/InputRatesFifty.lean)
-checks them for both sizes with W = 1.04 and Z = 0.016. The
-removal of signs, combination across destinations and application
-to the physical scripts still use the paper proof and exact Python.
+checks them for both sizes with W = 1.04 and Z = 0.016.
 
 ### Numerical inputs without a permutation matrix
 
@@ -267,6 +265,20 @@ give K = 15 and ‖q‖² < 1.888. Thus ‖Pq‖² ≤ 0.009 on either packet.
 The swaps in this calculation are changes of variable in a sum.
 Players perform no extra moves.
 
+To use this estimate, subtract the signed average times sign from
+each row of the input weight. [RemoveParity](../../../Shufflemath/HumanTime/RemoveParity.lean)
+proves that this subtracts exactly the orthogonal sign projection
+from the output. If the coefficients are g(x), the omitted output
+is an average of translates of Pq weighted by g. Its squared norm
+is at most ‖g‖² ‖Pq‖² by Cauchy–Schwarz. The loss in squared input
+norm is exactly ‖g‖² and the overall mean is unchanged.
+Repeat for the columns. As long as both projected squared norms
+are at most Z, restoring both signs still gives the same bound.
+[`destination_seven`](../../../Shufflemath/HumanTime/PacketDestination.lean)
+therefore holds for all real weights, including negative weights.
+The Python planner uses the exact ratio of second differences
+to the four-term sum and checks it against its own, tighter Z.
+
 ## Putting the two destinations together
 
 Let R be the chi-square of the two independent middle orders against
@@ -279,9 +291,10 @@ bound the average squared output by
 
     V = W₁ W₂ F + max(W₁ Z₂, Z₁ W₂, Z₁ Z₂) (R−F).
 
-Take L1 by Cauchy–Schwarz over sets and orders, restore the discarded
-sign terms, divide by two for TV, and use the triangle inequality.
-The full bound is **E + (sqrt(V)+B)/2**. All arithmetic is rational
+Take L1 by Cauchy–Schwarz over sets and orders, divide by two for
+TV, and use the triangle inequality. For the Commander scripts the
+full bound is **E + sqrt(V)/2**. If the sign check fails the
+fallback is **E + (sqrt(V)+B)/2**. All arithmetic is rational
 with square roots rounded up. The two final pile types have W < 1.04
 and Z < 0.016 at seven passes.
 

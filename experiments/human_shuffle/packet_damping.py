@@ -92,6 +92,21 @@ def sign_mass(s: int, t: int, r: int) -> F:
     return min(F(1), rare * likelihoods(s, r)[0][1])
 
 
+@lru_cache(maxsize=64)
+def input_sign_sq(s: int, r: int) -> F:
+    """Squared sign projection bound for any first or last packet of size ≥ 6.
+
+    The swaps (0,1) and (3,4) give a second difference or cancel.
+    When all three weights vanish the comparison holds automatically.
+    """
+    if s < 6:
+        raise ValueError("the two swaps need a six-card packet")
+    w = [x for _, x in gsr_weights(s, r)]
+    ratios = (F(abs(x-2*y+z), x+2*y+z) for x, y, z in zip(w, w[1:], w[2:])
+              if x+2*y+z)
+    return (1+local_chi2(s, r)) * max(ratios, default=F(0))**2
+
+
 @lru_cache(maxsize=128)
 def middle_error(top: int, bottom: int, take: int, middle: int, last: int) -> F:
     """TV cost of substituting uniform middle piles, after the final passes.
@@ -104,8 +119,11 @@ def middle_error(top: int, bottom: int, take: int, middle: int, last: int) -> F:
     raw = independent_chi2((top, bottom), middle)
     folded = packet_moment(top, top-take, middle)*packet_moment(bottom, take, middle)-1
     square = a*c*folded + max(a*d, b*c, b*d)*(raw-folded)
-    # Remove the four sign projections in order. Each earlier
-    # complement costs at most a factor two in L1.
+    # The sign terms have orthogonal outputs. If the last passes
+    # already absorb them, no separate L1 allowance is needed.
+    if input_sign_sq(top, last) <= b and input_sign_sq(bottom, last) <= d:
+        return min(F(1), sqrt_upper(square) / 2)
+    # Otherwise use the earlier estimate on the middle piles.
     packets = [(top, top-take), (top, take), (bottom, take), (bottom, bottom-take)]
     signs = sum(2**i * sign_mass(s, t, middle) for i, (s, t) in enumerate(packets))
     return min(F(1), (sqrt_upper(square) + signs) / 2)

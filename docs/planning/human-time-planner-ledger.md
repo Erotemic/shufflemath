@@ -325,7 +325,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2s. **Met 2026-12-27**. [Mix both incoming packets](proof-strategies/2026-12-27-packet-damping.md#numerical-inputs-without-a-permutation-matrix). | M3, M8 | Lean, `mix_both` and kernel checks give W < 1.04 at seven passes on 49 and 50 cards. |
 | P2t. **Met 2026-12-27**. Apply the four moments to the packet operator. | M3, M8 | Lean, `Factors.apply` and `factors_seven` give W = 1.04 and Z = 0.016 on both sizes for weights with zero sign averages. |
 | P2u. **Met 2026-12-27**. [Control sign using the last riffles](proof-strategies/2026-12-27-packet-damping.md#two-swaps-in-the-final-pile). | M3, M8 | Lean, `parity_seven` bounds either squared sign projection by 0.009 using two separated swaps. |
-| P2v. Remove the parity condition in the one-destination theorem. | M3, M8 | Lean, show the sign contributions are orthogonal and fit under the same squared multiplier Z. |
+| P2v. **Met 2026-12-27**. Remove the parity condition. | M3, M8 | Lean, `destination_seven` applies to every incoming weight. Python now uses the same sign estimate when it fits. |
+| P2w. Combine two destination bounds. | M3, M8 | Prove a general tensor estimate in Lean for correlated inputs, specialize it to the actual pair of final piles and check the factors. |
 
 Background on each front:
 
@@ -368,6 +369,14 @@ Background on each front:
    decks. Wanted: a useful threshold on N, and a number of hands that grows with the deck.
 
 ## Log
+
+- **2026-12-27, arbitrary weights (M3, M8, P2v).** Lean.
+  `packetPair_restore` charges exactly the energy removed by the sign
+  projection times the squared norm of the projected final density.
+  `Factors.all` needs only the rational inequalities and curvature
+  test. Both Commander pile sizes meet them. Python keeps the older
+  L1 estimate as a fallback and tests signed counts on seven cards.
+  The next step is P2w.
 
 - **2026-12-27, parity from the final pile (M3, M8, P2u).** Lean.
   Two separated swaps give a mixed difference. For GSR this
