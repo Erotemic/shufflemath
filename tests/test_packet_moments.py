@@ -112,7 +112,7 @@ class TestPacketMoments(unittest.TestCase):
             self.assertLess(constant, F(104, 100))
             self.assertLess(centered, F(16, 1000))
         with self.assertRaises(ValueError):
-            packet_factors(23, 25, 7)
+            packet_factors(16, 25, 7)
 
     def test_prices_and_scope(self):
         for n in (99, 100):

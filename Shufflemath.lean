@@ -29,6 +29,7 @@ public import Shufflemath.HumanTime.AnyRiffle
 public import Shufflemath.HumanTime.AnySize
 public import Shufflemath.HumanTime.BigSpaces
 public import Shufflemath.HumanTime.PacketDimension
+public import Shufflemath.HumanTime.PacketOperator
 public import Shufflemath.HumanTime.HookBound
 public import Shufflemath.HumanTime.BlockSum
 public import Shufflemath.HumanTime.BigPile

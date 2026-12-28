@@ -318,7 +318,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2l. **Met 2026-12-27**. [Bound how much middle error survives the final riffles](proof-strategies/2026-12-27-packet-damping.md). | M8 | 38 and 42 passes. Both opt-in plans have X < 3. |
 | P2m. **Met 2026-12-27**. Use only the middle error observed after the final riffles. | M3, M8 | Lean, `three_phases_after_last` includes the old estimate as a corollary. |
 | P2n. **Met 2026-12-27**. Prove the dimension bound on one packet. | M3, M8 | Lean, `packet_dimension` for every size t ≥ 17. |
-| P2o. Turn the dimension estimate into a convolution bound. | M3, M8 | Lean, control the squared norm for a packet input orthogonal to constant and sign. |
+| P2o. **Met 2026-12-27**. [One-packet convolution](proof-strategies/2026-12-27-packet-damping.md#the-one-packet-estimate-in-lean). | M3, M8 | Lean, `packet_operator` and `packet_operator_avg` allow any action on a larger pile. |
+| P2p. Assemble the two packet estimates. | M3, M8 | Lean, show that the squared norm on both centered packets is bounded by K/(max(t,u)−1), with K derived from the three averages. |
 
 Background on each front:
 
@@ -363,6 +364,13 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, convolution (M3, M8, P2o).** Lean.
+  The centered, unsigned error in a packet of s ≥ 17 costs at most
+  its second moment divided by s−1 in squared operator norm. Averaging
+  over the other packet suffices for the two-packet interaction.
+  This simplifies the paper proof without changing the four reported
+  bounds. Next is P2p.
 
 - **2026-12-27, dimension on one packet (M3, M8, P2n).** Lean.
   Every nonzero invariant space outside constants and sign has

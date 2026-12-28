@@ -72,12 +72,15 @@ def input_moment_bound(t: int, u: int, r: int) -> F:
 @lru_cache(maxsize=64)
 def packet_factors(t: int, u: int, r: int) -> Tuple[F, F]:
     """Squared operator norm bounds on constants and on centered, unsigned inputs."""
-    if min(t, u) < 24:
-        raise ValueError("the dimension estimate here requires at least 24 cards per packet")
-    constant = input_moment_bound(t, u, r)
-    centered = max(one_packet_chi2(t, u, r)/(t-1),
-                   one_packet_chi2(u, t, r)/(u-1),
-                   local_chi2(t+u, r)/((t//2)*(u//2)))
+    if min(t, u) < 17:
+        raise ValueError("the dimension estimate here requires at least 17 cards per packet")
+    raw = local_chi2(t+u, r)
+    constant = min(input_moment_bound(t, u, r), 1+raw)
+    first, second = one_packet_chi2(t, u, r), one_packet_chi2(u, t, r)
+    # Subtract the two orthogonal averages by inclusion-exclusion.
+    # Apply packet_operator_avg on whichever packet is larger.
+    mixed = raw - first - second + constant - 1
+    centered = max(first/(t-1), second/(u-1), mixed/(max(t, u)-1))
     return constant, centered
 
 

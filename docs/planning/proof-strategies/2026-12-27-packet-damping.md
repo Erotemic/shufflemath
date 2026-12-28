@@ -99,51 +99,57 @@ when **only the second incoming packet** is first ordered uniformly.
 Let C be the chi-square of q. A squared norm bound on the three
 remaining blocks together is
 
-    Z = max(J(t,u)/(t−1), J(u,t)/(u−1),
-            C/(floor(t/2) floor(u/2))).
+    K = C − J(t,u) − J(u,t) + W − 1
+    Z = max(J(t,u)/(t−1), J(u,t)/(u−1), K/(max(t,u)−1)).
 
-The Hilbert–Schmidt norm squared of T is the average square of its
-kernel q(y⁻¹ z), or 1+C. The constant vector alone accounts for at
-least one by Jensen. Restricting to inputs constant on the second
-packet replaces the kernel by its average over that packet. Its
-squared norm is 1+J(t,u). Removing constants leaves at most J(t,u).
-Reversing both the input and output orders preserves the number of
-inverse descents and exchanges the two packet roles.
+### The one-packet estimate in Lean
 
-For clarity, the divisors in Z come from the multiplicity of a
-largest eigenvalue of the restricted T* T. Every eigenspace is
-invariant under the corresponding packet translations. The trace
-bounds the eigenvalue times that multiplicity.
+For s ≥ 17 take a packet weight d with zero average and zero signed
+average. Let ι be any homomorphism embedding the packet action in
+a larger pile. [packet_operator](../../../Shufflemath/HumanTime/PacketOperator.lean)
+proves for every function Q on that pile
 
-* For one nonconstant, unsigned packet of size t ≥ 24 the dimension
-  is at least t−1. Lean proves this already for t ≥ 17 in
-  [packet_dimension](../../../Shufflemath/HumanTime/PacketDimension.lean).
-  Apply [dim_big](../../../Shufflemath/HumanTime/BigSpaces.lean)
-  after inversion to convert left translations to right translations.
-  Take a = floor(sqrt(t−1)) and D = t−1. The condition `Roomy` follows
-  from [overlap_le](../../../Shufflemath/HumanTime/Blocks.lean).
-  For a < j ≤ t−2 put k = min(j,t−j). If k=j, C(2j,j)/(j+1)
-  is at least j² ≥ t for j ≥ 5, by induction starting at 42.
-  Otherwise C(t,k)/(k+1) ≥ t−1 by treating k=2 separately and using
-  C(t,3)/(floor(t/2)+1) for k ≥ 3. The exceptional spaces in
-  `dim_big` cause no loss. Constants and signs are absent. A
-  nonconstant function of one card and its translates already span
-  at least t−1 dimensions, since a linear relation among its t
-  translates must have equal coefficients by exchanging two places.
-  Multiplying by sign preserves dimension.
-* For two nonconstant unsigned packets it suffices to use disjoint
-  transpositions in each factor. The commuting involutions diagonalize
-  simultaneously over the reals. Some product of two disjoint
-  transpositions in the first factor acts nontrivially. Otherwise
-  all transpositions act alike, since any two admit a common disjoint
-  one, leaving only constants and signs in that factor. Its negative
-  eigenspace is invariant under the second factor. By the same
-  argument some double transposition in the second acts nontrivially
-  there. Extend the two pairs to maximal lists of disjoint swaps and
-  choose a common eigenvector negative on both double transpositions.
-  Its individual signs in each list are mixed. Permuting the pairs
-  independently produces at least floor(t/2) floor(u/2) distinct
-  sign patterns and hence that many independent vectors.
+    ‖average_y d(y) Q(ι(y)⁻¹ z)‖₂² ≤ ‖d‖₂² ‖Q‖₂² / (s−1).
+
+The input need not be a density. This follows by applying
+[push_sq_le](../../../Shufflemath/HumanTime/ShuffleNorm.lean) and
+`size_reorder`. The one-card contributions for d and its product with
+sign are each bounded by the second moment divided by s−1 by
+`split_one`. The remaining spaces have at least s−1 dimensions.
+[PacketDimension](../../../Shufflemath/HumanTime/PacketDimension.lean)
+proves the dimension bound for all nonzero translation-invariant
+spaces without the constant and sign directions. Its estimate
+`roomy_linear` for the higher degrees suffices here. Lean also proves
+`packet_operator_avg`, which permits d to depend on an additional
+index and the output to be translated by that index. Average the
+squared norms of the slices on the right by Jensen.
+
+### Applying it to two packets
+
+Let P₁ and P₂ average input-name permutations separately in the
+first and second packet of q. They are commuting orthogonal
+projections. Thus ‖P₂ q‖₂² = 1 + J(t,u), and
+‖P₁ q‖₂² = 1 + J(u,t). The second identity follows by reversing
+both the input and output orders, preserving the number of inverse
+descents. Write w = ‖P₁ P₂ q‖₂², so 1 ≤ w ≤ W.
+
+* For an input varying only on the first packet, the average over
+  the second replaces q by P₂ q. Centering on the first permits
+  subtraction of P₁ P₂ q. The remaining squared norm is
+  1 + J(t,u) − w ≤ J(t,u). Apply `packet_operator` and exchange
+  packet roles for the other single-packet block.
+* For an input centered separately on both packets, replace q by
+  (I−P₁)(I−P₂) q. Every omitted term vanishes by averaging on one
+  of the packets. The squared norm of this function equals
+  1+C − (1+J(t,u)) − (1+J(u,t)) + w ≤ K.
+  Now fix the order of the smaller packet and apply the one-packet
+  estimate in the larger. The fixed permutation is a translation
+  commuting with the larger packet. Averaging the results is
+  exactly `packet_operator_avg`. This gives the third term in Z.
+
+These comparisons use the actual packet memberships at every step.
+The assembly of the blocks and the numerical evaluations still use
+the paper proof and exact Python.
 
 ### Numerical inputs without a permutation matrix
 
@@ -152,7 +158,8 @@ position list the two internal descent counts are independent
 Eulerian counts. The boundary comparison adds zero or one. The GSR
 likelihood decreases with descents. Averaging it in those two cases
 gives an upper h and lower l valid for every output. This averaged
-density has mean one, so W = 1 + (1−l)(h−1) suffices.
+density has mean one, so W = min(1+C, 1 + (1−l)(h−1)) suffices
+by orthogonal projection and the bound on its range.
 
 For J(t,u), fix the ordered positions of the first t names. Let i
 count their descents and let b unused slots precede their last
