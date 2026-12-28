@@ -80,6 +80,19 @@ at their boundaries and `descentSet_standardize` preserves every
 comparison counted inside a run. The formula also holds at empty
 and full cuts. It still sums over words.
 
+For a single prescribed word,
+[RunCounts.lean](../../../Shufflemath/HumanTime/RunCounts.lean)
+computes \(H_w(X)\) by removing the first run. Suppose its label has
+\(n\) unused positions and occurs \(\ell\) times before the label changes.
+Choose any \(\ell\) of the \(n\) positions. The order embedding of the
+chosen set, `Finset.orderEmbOfFin`, preserves the descent count for
+every permutation. The \(\ell!\) orders therefore contribute the Eulerian
+polynomial \(E_\ell(X)\). The remaining weight depends only on the new
+packet sizes by induction, so the factor for the run is
+\(\binom n\ell E_\ell(X)\). The Lean theorem `runs_eq` implements this
+calculation for any number of packet labels, including an impossible
+word for which one of the binomial coefficients vanishes.
+
 Let \(E_\ell(X)=\sum_i E(\ell,i)X^i\) be the Eulerian polynomial. For
 one color define \(R_{n,h}(X,Y)\) to count pairs of bijections of its
 \(n\) names to its \(n\) positions, summed over all compositions of \(n\)

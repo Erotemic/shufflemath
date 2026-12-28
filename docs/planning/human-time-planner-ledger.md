@@ -302,7 +302,8 @@ Defined in [`docs/GOAL.md`](../GOAL.md); X = U/L.
 | P2e. **Met 2026-12-27**. [Count paired orders by packet runs](proof-strategies/2026-12-27-packet-moments.md). | M8 | Exact Python and paper proof give 40 and 46 passes at 99 and 100 cards. |
 | P2f. **Met 2026-12-27**. [Packet moment](proof-strategies/2026-12-27-packet-moments.md#what-lean-checks) from pairs of orders. | M3, M8 | Lean proves the formula for every cut and the Eulerian row sums. |
 | P2g. **Met 2026-12-27**. [Descents along runs](proof-strategies/2026-12-27-packet-moments.md#count-the-pairs-by-runs). | M3, M8 | Lean separates forced descents from the internal descents of independently ranked runs. |
-| P2h1. Count arrangements for a given word by removing the first run. | M3, M8 | Prove in Lean that the chosen positions contribute an Eulerian factor, then recurse on the remaining positions. |
+| P2h1. **Met 2026-12-27**. Count arrangements for a fixed word. | M3, M8 | `runs_eq` in Lean reduces the sum to one binomial coefficient and one Eulerian polynomial per run. |
+| P2h2. Sum over packet words by first label and run length. | M3, M8 | A Lean recurrence for the bivariate generating function with a state consisting of the remaining packet sizes and first label. |
 | P2h. Count the resulting paired runs efficiently. | M3, M8 | Use the decomposition to certify the faster first-phase calculation for 49 and 50 cards in Lean. |
 | P2i. Lower bounds on passes with two swaps. | M8 | Exclude shorter batches by testing necessary events of the physical law. An upper bound that misses the target cannot exclude a routine. |
 
@@ -349,6 +350,12 @@ Background on each front:
 ## Log
 
 One entry per landed change: what changed, evidence, next step.
+
+- **2026-12-27, [orders inside runs](proof-strategies/2026-12-27-packet-moments.md#count-the-pairs-by-runs) (M3, M8, P2h1).**
+  Lean. `orders_euler` applies to any set of positions, including one
+  with gaps. In `weight_eq`, each choice of positions for the first
+  run leaves the same counts for the remaining word. This eliminates
+  all subset enumeration for a fixed word. Next is P2h2.
 
 - **2026-12-27, [runs of packet labels](proof-strategies/2026-12-27-packet-moments.md#count-the-pairs-by-runs) (M3, M8, P2g).**
   Lean. For any monotone packet labels, `by_word` separates the descents
